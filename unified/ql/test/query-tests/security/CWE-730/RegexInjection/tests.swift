@@ -169,7 +169,7 @@ func regexInjectionTests(cond: Bool, varString: String, myUrl: URL) throws {
 	if (varString == okInput) {
 		_ = try Regex(taintedString).firstMatch(in: varString) // $ Alert
 	}
-	if (okInputs.contains(taintedString)) {
+	if (okInputs.contains(taintedString)) { // $ SPURIOUS: Alert - Array.contains matched as BidirectionalCollection regex eval
 		_ = try Regex(taintedString).firstMatch(in: varString) // $ SPURIOUS: Alert // GOOD (effectively sanitized by the check) [FALSE POSITIVE]
 	}
 	if (okInputs.firstIndex(of: taintedString) != nil) {
@@ -181,7 +181,7 @@ func regexInjectionTests(cond: Bool, varString: String, myUrl: URL) throws {
 	if let index = okInputs.index(of: taintedString) {
 		_ = try Regex(taintedString).firstMatch(in: varString) // $ SPURIOUS: Alert // GOOD (effectively sanitized by the check) [FALSE POSITIVE]
 	}
-	if (okSet.contains(taintedString)) {
+	if (okSet.contains(taintedString)) { // $ SPURIOUS: Alert - Set.contains matched as BidirectionalCollection regex eval
 		_ = try Regex(taintedString).firstMatch(in: varString) // $ SPURIOUS: Alert // GOOD (effectively sanitized by the check) [FALSE POSITIVE]
 	}
 
