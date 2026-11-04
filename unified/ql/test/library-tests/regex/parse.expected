@@ -6324,118 +6324,118 @@ redos_variants.swift:
 #  579| [RegExpConstant, RegExpNormalChar] c
 
 regex.swift:
-#  112| [RegExpDot] .
+#  128| [RegExpDot] .
 
-#  112| [RegExpStar] .*
+#  128| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  129| [RegExpDot] .
+#  136| [RegExpConstant, RegExpNormalChar] x
 
-#  129| [RegExpStar] .*
+#  136| [RegExpPlus] x+
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] x
+
+#  147| [RegExpDot] .
+
+#  147| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  131| [RegExpDot] .
+#  149| [RegExpDot] .
 
-#  131| [RegExpStar] .*
+#  149| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  136| [RegExpDot] .
+#  154| [RegExpDot] .
 
-#  136| [RegExpStar] .*
+#  154| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  150| [RegExpDot] .
+#  168| [RegExpDot] .
 
-#  150| [RegExpStar] .*
+#  168| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  151| [RegExpDot] .
+#  169| [RegExpDot] .
 
-#  151| [RegExpStar] .*
+#  169| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  152| [RegExpDot] .
+#  170| [RegExpDot] .
 
-#  152| [RegExpStar] .*
+#  170| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  153| [RegExpDot] .
+#  171| [RegExpDot] .
 
-#  153| [RegExpStar] .*
+#  171| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  155| [RegExpDot] .
+#  173| [RegExpDot] .
 
-#  155| [RegExpStar] .*
+#  173| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  160| [RegExpDot] .
+#  178| [RegExpDot] .
 
-#  160| [RegExpStar] .*
+#  178| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  160| [RegExpDot] .
+#  178| [RegExpDot] .
 
-#  160| [RegExpPlus] .+
+#  178| [RegExpPlus] .+
 #-----| 0 -> [RegExpDot] .
 
-#  167| [RegExpGroup] ([\w.]+)
+#  185| [RegExpGroup] ([\w.]+)
 #-----| 0 -> [RegExpPlus] [\w.]+
 
-#  167| [RegExpStar] ([\w.]+)*
+#  185| [RegExpStar] ([\w.]+)*
 #-----| 0 -> [RegExpGroup] ([\w.]+)
 
-#  167| [RegExpCharacterClass] [\w.]
+#  185| [RegExpCharacterClass] [\w.]
 #-----| 0 -> [RegExpCharacterClassEscape] \w
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] .
 
-#  167| [RegExpPlus] [\w.]+
+#  185| [RegExpPlus] [\w.]+
 #-----| 0 -> [RegExpCharacterClass] [\w.]
 
-#  167| [RegExpCharacterClassEscape] \w
+#  185| [RegExpCharacterClassEscape] \w
 
-#  167| [RegExpConstant, RegExpNormalChar] .
+#  185| [RegExpConstant, RegExpNormalChar] .
 
-#  174| [RegExpConstant, RegExpNormalChar] 
-#  174| 
+#  190| [RegExpGroup] (a|b)
+#-----| 0 -> [RegExpAlt] a|b
 
-#  175| [RegExpConstant, RegExpEscape] \n
+#  190| [RegExpConstant, RegExpNormalChar] a
 
-#  176| [RegExpConstant, RegExpEscape] \n
-
-#  186| [RegExpConstant, RegExpNormalChar] aa
-
-#  186| [RegExpAlt] aa|bb
-#-----| 0 -> [RegExpConstant, RegExpNormalChar] aa
-#-----| 1 -> [RegExpConstant, RegExpNormalChar] bb
-
-#  186| [RegExpConstant, RegExpNormalChar] bb
-
-#  190| [RegExpConstant, RegExpNormalChar] aa
-
-#  190| [RegExpAlt] aa|
-#  190| bb
-#-----| 0 -> [RegExpConstant, RegExpNormalChar] aa
-#-----| 1 -> [RegExpConstant, RegExpNormalChar] 
-#-----| bb
-
-#  190| [RegExpConstant, RegExpNormalChar] 
-#  190| bb
-
-#  198| [RegExpCharacterClass] [a-z]
-#-----| 0 -> [RegExpCharacterRange] a-z
-
-#  198| [RegExpConstant, RegExpNormalChar] a
-
-#  198| [RegExpCharacterRange] a-z
+#  190| [RegExpAlt] a|b
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] a
-#-----| 1 -> [RegExpConstant, RegExpNormalChar] z
+#-----| 1 -> [RegExpConstant, RegExpNormalChar] b
 
-#  198| [RegExpConstant, RegExpNormalChar] z
+#  190| [RegExpConstant, RegExpNormalChar] b
 
-#  199| [RegExpCharacterClass] [a-zA-Z]
+#  194| [RegExpConstant, RegExpNormalChar] a
+
+#  194| [RegExpPlus] a+
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] a
+
+#  197| [RegExpGroup] (a|b)
+#-----| 0 -> [RegExpAlt] a|b
+
+#  197| [RegExpPlus] (a|b)+
+#-----| 0 -> [RegExpGroup] (a|b)
+
+#  197| [RegExpConstant, RegExpNormalChar] a
+
+#  197| [RegExpAlt] a|b
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] a
+#-----| 1 -> [RegExpConstant, RegExpNormalChar] b
+
+#  197| [RegExpConstant, RegExpNormalChar] b
+
+#  199| [RegExpCharacterClass] [a-z]
 #-----| 0 -> [RegExpCharacterRange] a-z
-#-----| 1 -> [RegExpCharacterRange] A-Z
+
+#  199| [RegExpPlus] [a-z]+
+#-----| 0 -> [RegExpCharacterClass] [a-z]
 
 #  199| [RegExpConstant, RegExpNormalChar] a
 
@@ -6445,206 +6445,273 @@ regex.swift:
 
 #  199| [RegExpConstant, RegExpNormalChar] z
 
-#  199| [RegExpConstant, RegExpNormalChar] A
+#  202| [RegExpConstant, RegExpNormalChar] abc
 
-#  199| [RegExpCharacterRange] A-Z
+#  207| [RegExpConstant, RegExpNormalChar] 
+#  207| 
+
+#  208| [RegExpConstant, RegExpEscape] \n
+
+#  209| [RegExpConstant, RegExpEscape] \n
+
+#  211| [RegExpConstant, RegExpNormalChar] a
+
+#  211| [RegExpPlus] a+
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] a
+
+#  212| [RegExpCharacterClassEscape] \d
+
+#  212| [RegExpPlus] \d+
+#-----| 0 -> [RegExpCharacterClassEscape] \d
+
+#  213| [RegExpConstant, RegExpNormalChar] ab
+
+#  223| [RegExpConstant, RegExpNormalChar] aa
+
+#  223| [RegExpAlt] aa|bb
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] aa
+#-----| 1 -> [RegExpConstant, RegExpNormalChar] bb
+
+#  223| [RegExpConstant, RegExpNormalChar] bb
+
+#  227| [RegExpConstant, RegExpNormalChar] aa
+
+#  227| [RegExpAlt] aa|
+#  227| bb
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] aa
+#-----| 1 -> [RegExpConstant, RegExpNormalChar] 
+#-----| bb
+
+#  227| [RegExpConstant, RegExpNormalChar] 
+#  227| bb
+
+#  235| [RegExpCharacterClass] [a-z]
+#-----| 0 -> [RegExpCharacterRange] a-z
+
+#  235| [RegExpConstant, RegExpNormalChar] a
+
+#  235| [RegExpCharacterRange] a-z
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] a
+#-----| 1 -> [RegExpConstant, RegExpNormalChar] z
+
+#  235| [RegExpConstant, RegExpNormalChar] z
+
+#  236| [RegExpCharacterClass] [a-zA-Z]
+#-----| 0 -> [RegExpCharacterRange] a-z
+#-----| 1 -> [RegExpCharacterRange] A-Z
+
+#  236| [RegExpConstant, RegExpNormalChar] a
+
+#  236| [RegExpCharacterRange] a-z
+#-----| 0 -> [RegExpConstant, RegExpNormalChar] a
+#-----| 1 -> [RegExpConstant, RegExpNormalChar] z
+
+#  236| [RegExpConstant, RegExpNormalChar] z
+
+#  236| [RegExpConstant, RegExpNormalChar] A
+
+#  236| [RegExpCharacterRange] A-Z
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] A
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] Z
 
-#  199| [RegExpConstant, RegExpNormalChar] Z
+#  236| [RegExpConstant, RegExpNormalChar] Z
 
-#  202| [RegExpCharacterClass] [a-]
+#  239| [RegExpCharacterClass] [a-]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] a
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] -
 
-#  202| [RegExpConstant, RegExpNormalChar] a
+#  239| [RegExpConstant, RegExpNormalChar] a
 
-#  202| [RegExpConstant, RegExpNormalChar] -
+#  239| [RegExpConstant, RegExpNormalChar] -
 
-#  203| [RegExpCharacterClass] [-a]
+#  240| [RegExpCharacterClass] [-a]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] -
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] a
 
-#  203| [RegExpConstant, RegExpNormalChar] -
+#  240| [RegExpConstant, RegExpNormalChar] -
 
-#  203| [RegExpConstant, RegExpNormalChar] a
+#  240| [RegExpConstant, RegExpNormalChar] a
 
-#  204| [RegExpCharacterClass] [-]
+#  241| [RegExpCharacterClass] [-]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] -
 
-#  204| [RegExpConstant, RegExpNormalChar] -
+#  241| [RegExpConstant, RegExpNormalChar] -
 
-#  205| [RegExpCharacterClass] [*]
+#  242| [RegExpCharacterClass] [*]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] *
 
-#  205| [RegExpConstant, RegExpNormalChar] *
+#  242| [RegExpConstant, RegExpNormalChar] *
 
-#  206| [RegExpCharacterClass] [^a]
+#  243| [RegExpCharacterClass] [^a]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] a
 
-#  206| [RegExpConstant, RegExpNormalChar] a
+#  243| [RegExpConstant, RegExpNormalChar] a
 
-#  207| [RegExpCharacterClass] [a^]
+#  244| [RegExpCharacterClass] [a^]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] a
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] ^
 
-#  207| [RegExpConstant, RegExpNormalChar] a
+#  244| [RegExpConstant, RegExpNormalChar] a
 
-#  207| [RegExpConstant, RegExpNormalChar] ^
+#  244| [RegExpConstant, RegExpNormalChar] ^
 
-#  208| [RegExpCharacterClass] [\\]
+#  245| [RegExpCharacterClass] [\\]
 #-----| 0 -> [RegExpConstant, RegExpEscape] \\
 
-#  208| [RegExpConstant, RegExpEscape] \\
+#  245| [RegExpConstant, RegExpEscape] \\
 
-#  209| [RegExpCharacterClass] [\\\]]
+#  246| [RegExpCharacterClass] [\\\]]
 #-----| 0 -> [RegExpConstant, RegExpEscape] \\
 #-----| 1 -> [RegExpConstant, RegExpEscape] \]
 
-#  209| [RegExpConstant, RegExpEscape] \\
+#  246| [RegExpConstant, RegExpEscape] \\
 
-#  209| [RegExpConstant, RegExpEscape] \]
+#  246| [RegExpConstant, RegExpEscape] \]
 
-#  210| [RegExpCharacterClass] [:]
+#  247| [RegExpCharacterClass] [:]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] :
 
-#  210| [RegExpConstant, RegExpNormalChar] :
+#  247| [RegExpConstant, RegExpNormalChar] :
 
-#  211| [RegExpNamedCharacterProperty] [:digit:]
+#  248| [RegExpNamedCharacterProperty] [:digit:]
 
-#  212| [RegExpNamedCharacterProperty] [:alnum:]
+#  249| [RegExpNamedCharacterProperty] [:alnum:]
 
-#  215| [RegExpCharacterClass] []a]
+#  252| [RegExpCharacterClass] []a]
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] ]
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] a
 
-#  215| [RegExpConstant, RegExpNormalChar] ]
+#  252| [RegExpConstant, RegExpNormalChar] ]
 
-#  215| [RegExpConstant, RegExpNormalChar] a
+#  252| [RegExpConstant, RegExpNormalChar] a
 
-#  217| [RegExpNamedCharacterProperty] [:aaaaa:]
+#  254| [RegExpNamedCharacterProperty] [:aaaaa:]
 
-#  222| [RegExpZeroWidthMatch] (?i)
+#  259| [RegExpZeroWidthMatch] (?i)
 
-#  222| [RegExpSequence] (?i)abc
+#  259| [RegExpSequence] (?i)abc
 #-----| 0 -> [RegExpZeroWidthMatch] (?i)
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] abc
 
-#  222| [RegExpConstant, RegExpNormalChar] abc
+#  259| [RegExpConstant, RegExpNormalChar] abc
 
-#  223| [RegExpZeroWidthMatch] (?s)
+#  260| [RegExpZeroWidthMatch] (?s)
 
-#  223| [RegExpSequence] (?s)abc
+#  260| [RegExpSequence] (?s)abc
 #-----| 0 -> [RegExpZeroWidthMatch] (?s)
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] abc
 
-#  223| [RegExpConstant, RegExpNormalChar] abc
+#  260| [RegExpConstant, RegExpNormalChar] abc
 
-#  224| [RegExpZeroWidthMatch] (?is)
+#  261| [RegExpZeroWidthMatch] (?is)
 
-#  224| [RegExpSequence] (?is)abc
+#  261| [RegExpSequence] (?is)abc
 #-----| 0 -> [RegExpZeroWidthMatch] (?is)
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] abc
 
-#  224| [RegExpConstant, RegExpNormalChar] abc
+#  261| [RegExpConstant, RegExpNormalChar] abc
 
-#  225| [RegExpGroup] (?i-s)
+#  262| [RegExpGroup] (?i-s)
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] -s
 
-#  225| [RegExpSequence] (?i-s)abc
+#  262| [RegExpSequence] (?i-s)abc
 #-----| 0 -> [RegExpGroup] (?i-s)
 #-----| 1 -> [RegExpConstant, RegExpNormalChar] abc
 
-#  225| [RegExpConstant, RegExpNormalChar] -s
+#  262| [RegExpConstant, RegExpNormalChar] -s
 
-#  225| [RegExpConstant, RegExpNormalChar] abc
+#  262| [RegExpConstant, RegExpNormalChar] abc
 
-#  228| [RegExpConstant, RegExpNormalChar] abc
+#  265| [RegExpConstant, RegExpNormalChar] abc
 
-#  228| [RegExpSequence] abc(?i)def
+#  265| [RegExpSequence] abc(?i)def
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] abc
 #-----| 1 -> [RegExpZeroWidthMatch] (?i)
 #-----| 2 -> [RegExpConstant, RegExpNormalChar] def
 
-#  228| [RegExpZeroWidthMatch] (?i)
+#  265| [RegExpZeroWidthMatch] (?i)
 
-#  228| [RegExpConstant, RegExpNormalChar] def
+#  265| [RegExpConstant, RegExpNormalChar] def
 
-#  229| [RegExpConstant, RegExpNormalChar] abc
+#  266| [RegExpConstant, RegExpNormalChar] abc
 
-#  229| [RegExpSequence] abc(?i:def)ghi
+#  266| [RegExpSequence] abc(?i:def)ghi
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] abc
 #-----| 1 -> [RegExpGroup] (?i:def)
 #-----| 2 -> [RegExpConstant, RegExpNormalChar] ghi
 
-#  229| [RegExpGroup] (?i:def)
+#  266| [RegExpGroup] (?i:def)
 #-----| 0 -> [RegExpConstant, RegExpNormalChar] :def
 
-#  229| [RegExpConstant, RegExpNormalChar] :def
+#  266| [RegExpConstant, RegExpNormalChar] :def
 
-#  229| [RegExpConstant, RegExpNormalChar] ghi
+#  266| [RegExpConstant, RegExpNormalChar] ghi
 
-#  230| [RegExpZeroWidthMatch] (?i)
+#  267| [RegExpZeroWidthMatch] (?i)
 
-#  230| [RegExpConstant, RegExpNormalChar] abc
+#  267| [RegExpConstant, RegExpNormalChar] abc
 
-#  230| [RegExpConstant, RegExpNormalChar] -i
+#  267| [RegExpConstant, RegExpNormalChar] -i
 
-#  230| [RegExpConstant, RegExpNormalChar] def
+#  267| [RegExpConstant, RegExpNormalChar] def
 
-#  233| [RegExpConstant, RegExpNormalChar] abc
+#  270| [RegExpConstant, RegExpNormalChar] abc
 
-#  234| [RegExpConstant, RegExpNormalChar] abc
+#  271| [RegExpConstant, RegExpNormalChar] abc
 
-#  235| [RegExpConstant, RegExpNormalChar] abc
+#  272| [RegExpConstant, RegExpNormalChar] abc
 
-#  236| [RegExpConstant, RegExpNormalChar] abc
+#  273| [RegExpConstant, RegExpNormalChar] abc
 
-#  237| [RegExpConstant, RegExpNormalChar] abc
+#  274| [RegExpConstant, RegExpNormalChar] abc
 
-#  238| [RegExpConstant, RegExpNormalChar] abc
+#  275| [RegExpConstant, RegExpNormalChar] abc
 
-#  241| [RegExpDot] .
+#  278| [RegExpDot] .
 
-#  241| [RegExpStar] .*
+#  278| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  242| [RegExpDot] .
+#  279| [RegExpDot] .
 
-#  242| [RegExpStar] .*
+#  279| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  243| [RegExpDot] .
+#  280| [RegExpDot] .
 
-#  243| [RegExpStar] .*
+#  280| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  246| [RegExpDot] .
+#  283| [RegExpDot] .
 
-#  246| [RegExpStar] .*
+#  283| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  251| [RegExpDot] .
+#  285| [RegExpConstant, RegExpNormalChar] abc
 
-#  251| [RegExpStar] .*
+#  291| [RegExpDot] .
+
+#  291| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  252| [RegExpDot] .
+#  292| [RegExpDot] .
 
-#  252| [RegExpStar] .*
+#  292| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  253| [RegExpDot] .
+#  293| [RegExpDot] .
 
-#  253| [RegExpStar] .*
+#  293| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  254| [RegExpDot] .
+#  294| [RegExpDot] .
 
-#  254| [RegExpStar] .*
+#  294| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
 
-#  257| [RegExpDot] .
+#  297| [RegExpDot] .
 
-#  257| [RegExpStar] .*
+#  297| [RegExpStar] .*
 #-----| 0 -> [RegExpDot] .
+
+#  298| [RegExpConstant, RegExpNormalChar] abc

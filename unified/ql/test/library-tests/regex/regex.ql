@@ -10,7 +10,11 @@ string quote(string s) { if s.matches("% %") then result = "\"" + s + "\"" else 
 
 module RegexTest implements TestSig {
   string getARelevantTag() {
-    result = ["regex", "unevaluated-regex", "input", "redos-vulnerable", "hasParseFailure", "modes"]
+    result =
+      [
+        "regex", "unevaluated-regex", "input", "redos-vulnerable", "hasParseFailure", "modes",
+        "replacement"
+      ]
   }
 
   predicate hasActualResult(Location location, string element, string tag, string value) {
@@ -55,6 +59,14 @@ module RegexTest implements TestSig {
       element = regex.toString() and
       tag = "unevaluated-regex" and
       value = quote(regex.getText().replaceAll("\n", "NEWLINE"))
+    )
+    or
+    exists(RegexEval eval |
+      eval.isUsedAsReplace() and
+      location = eval.getLocation() and
+      element = eval.toString() and
+      tag = "replacement" and
+      value = ""
     )
   }
 
