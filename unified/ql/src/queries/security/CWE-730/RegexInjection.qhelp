@@ -16,7 +16,7 @@ exponential time to evaluate in the worst case.
 <recommendation>
 <p>
 Before embedding user input into a regular expression, use a sanitization
-function such as <code>NSRegularExpression::escapedPattern(for:)</code> to escape
+function such as <code>NSRegularExpression.escapedPattern(for:)</code> to escape
 meta-characters that have special meaning.
 </p>
 </recommendation>
@@ -38,13 +38,13 @@ meanings in regular expressions.
 <references>
 <li>
 OWASP:
-<a href="https://www.owasp.org/index.php/Regular_expression_Denial_of_Service_-_ReDoS">Regular expression Denial of Service - ReDoS</a>.
+<a href="https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS">Regular expression Denial of Service - ReDoS</a>.
 </li>
 <li>
 Wikipedia: <a href="https://en.wikipedia.org/wiki/ReDoS">ReDoS</a>.
 </li>
 <li>
-Swift: <a href="https://developer.apple.com/documentation/foundation/nsregularexpression/1408386-escapedpattern">NSRegularExpression.escapedPattern(for:)</a>.
+Swift: <a href="https://developer.apple.com/documentation/foundation/nsregularexpression/escapedpattern(for:)">NSRegularExpression.escapedPattern(for:)</a>.
 </li>
 </references>
 </qhelp>
