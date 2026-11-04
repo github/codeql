@@ -2,8 +2,8 @@
  * @kind graph
  */
 
-import swift
-import codeql.swift.regex.Regex as RE
+import unified
+import codeql.unified.regex.Regex as RE
 
 query predicate nodes(RE::RegExpTerm n, string attr, string val) {
   attr = "semmle.label" and

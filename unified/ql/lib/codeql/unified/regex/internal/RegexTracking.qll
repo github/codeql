@@ -4,11 +4,10 @@
  * mode flags that have been set.
  */
 
-import swift
-import codeql.swift.regex.RegexTreeView
-import codeql.swift.dataflow.DataFlow
+import unified
+import codeql.unified.regex.RegexTreeView
 private import ParseRegex
-private import codeql.swift.regex.Regex
+private import codeql.unified.regex.Regex
 
 /**
  * A data flow configuration for tracking string literals that are used to
@@ -16,7 +15,7 @@ private import codeql.swift.regex.Regex
  * expressions.
  */
 private module StringLiteralUseConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { node.asExpr() instanceof StringLiteralExpr }
+  predicate isSource(DataFlow::Node node) { node.asExpr() instanceof StringLiteral }
 
   predicate isSink(DataFlow::Node node) {
     // evaluated directly as a regular expression
@@ -82,7 +81,7 @@ private module RegexParseModeConfig implements DataFlow::StateConfigSig {
 
   predicate isAdditionalFlowStep(DataFlow::Node nodeFrom, DataFlow::Node nodeTo) {
     // flow through array construction
-    exists(ArrayExpr arr |
+    exists(ArrayLiteral arr |
       nodeFrom.asExpr() = arr.getAnElement() and
       nodeTo.asExpr() = arr
     )

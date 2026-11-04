@@ -2,7 +2,7 @@
  * Provides a class hierarchy corresponding to a parse tree of regular expressions.
  */
 
-import swift
+import unified
 private import internal.ParseRegex
 private import codeql.util.Numbers
 private import codeql.regex.nfa.NfaUtils as NfaUtils

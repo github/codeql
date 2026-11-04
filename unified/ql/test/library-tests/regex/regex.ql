@@ -1,7 +1,7 @@
-import swift
-import codeql.swift.regex.Regex
-private import codeql.swift.regex.internal.ParseRegex
-private import codeql.swift.regex.RegexTreeView::RegexTreeView as TreeView
+import unified
+import codeql.unified.regex.Regex
+private import codeql.unified.regex.internal.ParseRegex
+private import codeql.unified.regex.RegexTreeView::RegexTreeView as TreeView
 import codeql.regex.nfa.ExponentialBackTracking::Make<TreeView>
 import utils.test.InlineExpectationsTest
 
@@ -45,7 +45,7 @@ module RegexTest implements TestSig {
       location = eval.getLocation() and
       element = eval.toString() and
       tag = "regex" and
-      value = quote(regex.toString().replaceAll("\n", "NEWLINE"))
+      value = quote(regex.getText().replaceAll("\n", "NEWLINE"))
     )
     or
     exists(RegExp regex |
@@ -54,7 +54,7 @@ module RegexTest implements TestSig {
       location = regex.getLocation() and
       element = regex.toString() and
       tag = "unevaluated-regex" and
-      value = quote(regex.toString().replaceAll("\n", "NEWLINE"))
+      value = quote(regex.getText().replaceAll("\n", "NEWLINE"))
     )
   }
 

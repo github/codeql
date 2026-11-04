@@ -8,9 +8,9 @@
  * the `x` (free-spacing) flag.
  */
 
-import swift
+import unified
 private import RegexTracking
-private import codeql.swift.regex.Regex
+private import codeql.unified.regex.Regex
 
 /**
  * A mode character that can be used in a regular expression.
@@ -273,7 +273,7 @@ abstract class RegExp extends Expr {
   /**
    * Gets the text of this regex.
    */
-  string getText() { result = this.(StringLiteralExpr).getValue() }
+  string getText() { result = this.(StringLiteral).getStringValue() }
 
   /** Gets the `i`th character of this regex */
   string getChar(int i) { result = this.getText().charAt(i) }

@@ -2,11 +2,42 @@
  * Provides classes and predicates for reasoning about regular expressions.
  */
 
-import swift
-import codeql.swift.regex.RegexTreeView
-private import codeql.swift.dataflow.DataFlow
+import unified
+import codeql.unified.regex.RegexTreeView
 private import internal.ParseRegex
 private import internal.RegexTracking
+private import codeql.util.Unit
+private import codeql.unified.internal.dataflow.Content
+
+/**
+ * Matches Swift API names and argument labels, allowing omitted default arguments.
+ * TODO: Qualify method receivers once standard library types are available.
+ */
+bindingset[type, name]
+private predicate isCallTo(CallExpr call, string type, string name) {
+  exists(string method, string labels |
+    method = name.regexpCapture("([^()]+)\\((.*)\\)", 1) and
+    labels = name.regexpCapture("([^()]+)\\((.*)\\)", 2)
+  |
+    (
+      method = "init" and
+      (
+        call.getCalleeName() = type
+        or
+        call.getCallee().(MemberAccessExpr).getMemberName() = "init" and
+        getSimpleNameFromExpr(call.getCallee().(MemberAccessExpr).getBase()) = type
+      )
+      or
+      method != "init" and
+      call.getCallee().(MemberAccessExpr).getMemberName() = method
+    ) and
+    forall(Argument arg | arg = call.getAnArgument() |
+      arg.isPositional() and labels.splitAt(":") = "_"
+      or
+      arg.getName() = labels.splitAt(":")
+    )
+  )
+}
 
 /**
  * A data flow node whose value may flow to a position where it is interpreted
@@ -45,7 +76,7 @@ private class RegexFromRegexPatternSource extends RegExp {
  * ```
  */
 private class ParsedStringRegex extends RegexPatternSource {
-  StringLiteralExpr expr;
+  StringLiteral expr;
   DataFlow::Node use;
 
   ParsedStringRegex() {
@@ -83,8 +114,8 @@ private class RegexRegexCreation extends RegexCreation {
 
   RegexRegexCreation() {
     exists(CallExpr call |
-      call.getStaticTarget().(Method).hasQualifiedName("Regex", ["init(_:)", "init(_:as:)"]) and
-      input.asExpr() = call.getArgument(0).getExpr() and
+      isCallTo(call, "Regex", ["init(_:)", "init(_:as:)"]) and
+      input.asExpr() = call.getArgument(0).getValue() and
       this.asExpr() = call
     )
   }
@@ -100,10 +131,8 @@ private class NSRegularExpressionRegexCreation extends RegexCreation {
 
   NSRegularExpressionRegexCreation() {
     exists(CallExpr call |
-      call.getStaticTarget()
-          .(Method)
-          .hasQualifiedName("NSRegularExpression", "init(pattern:options:)") and
-      input.asExpr() = call.getArgument(0).getExpr() and
+      isCallTo(call, "NSRegularExpression", "init(pattern:options:)") and
+      input.asExpr() = call.getNamedArgument("pattern") and
       this.asExpr() = call
     )
   }
@@ -111,7 +140,7 @@ private class NSRegularExpressionRegexCreation extends RegexCreation {
   override DataFlow::Node getStringInput() { result = input }
 
   override DataFlow::Node getAnOptionsInput() {
-    result.asExpr() = this.asExpr().(CallExpr).getArgument(1).getExpr()
+    result.asExpr() = this.asExpr().(CallExpr).getNamedArgument("options")
   }
 }
 
@@ -188,21 +217,21 @@ class RegexRegexAdditionalFlowStep extends RegexAdditionalFlowStep {
   ) {
     // `Regex` methods that modify the parse mode of an existing `Regex` object.
     exists(CallExpr ce |
-      nodeFrom.asExpr() = ce.getQualifier() and
+      nodeFrom.asExpr() = ce.getCallee().(MemberAccessExpr).getBase() and
       nodeTo.asExpr() = ce and
       // decode the parse mode being set
       (
-        ce.getStaticTarget().(Method).hasQualifiedName("Regex", "ignoresCase(_:)") and
+        isCallTo(ce, "Regex", "ignoresCase(_:)") and
         mode = MkIgnoreCase()
         or
-        ce.getStaticTarget().(Method).hasQualifiedName("Regex", "dotMatchesNewlines(_:)") and
+        isCallTo(ce, "Regex", "dotMatchesNewlines(_:)") and
         mode = MkDotAll()
         or
-        ce.getStaticTarget().(Method).hasQualifiedName("Regex", "anchorsMatchLineEndings(_:)") and
+        isCallTo(ce, "Regex", "anchorsMatchLineEndings(_:)") and
         mode = MkMultiLine()
       ) and
       // decode the value being set
-      if ce.getArgument(0).getExpr().(BooleanLiteralExpr).getValue() = false
+      if ce.getArgument(0).getValue().(BooleanLiteral).getValue() = "false"
       then isSet = false // mode is set to false
       else isSet = true // mode is set to true OR mode is set to default (=true) OR mode is set to an unknown value
     )
@@ -218,43 +247,23 @@ private class NSRegularExpressionRegexAdditionalFlowStep extends RegexAdditional
   override predicate setsParseMode(DataFlow::Node node, RegexParseMode mode, boolean isSet) {
     // `NSRegularExpression.Options` values (these are typically combined, then passed into
     // the `NSRegularExpression` initializer).
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSRegularExpression.Options", "caseInsensitive") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "caseInsensitive" and
     mode = MkIgnoreCase() and
     isSet = true
     or
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSRegularExpression.Options", "allowCommentsAndWhitespace") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "allowCommentsAndWhitespace" and
     mode = MkVerbose() and
     isSet = true
     or
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSRegularExpression.Options", "dotMatchesLineSeparators") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "dotMatchesLineSeparators" and
     mode = MkDotAll() and
     isSet = true
     or
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSRegularExpression.Options", "anchorsMatchLines") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "anchorsMatchLines" and
     mode = MkMultiLine() and
     isSet = true
     or
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSRegularExpression.Options", "useUnicodeWordBoundaries") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "useUnicodeWordBoundaries" and
     mode = MkUnicodeBoundary() and
     isSet = true
   }
@@ -270,19 +279,11 @@ private class NSStringRegexAdditionalFlowStep extends RegexAdditionalFlowStep {
     // `NSString.CompareOptions` values (these are typically combined with
     // `NSString.CompareOptions.regularExpression`, then passed into a `StringProtocol`
     // or `NSString` method).
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSString.CompareOptions", "caseInsensitive") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "caseInsensitive" and
     mode = MkIgnoreCase() and
     isSet = true
     or
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSString.CompareOptions", "anchored") and
+    node.asExpr().(MemberAccessExpr).getMemberName() = "anchored" and
     mode = MkAnchoredStart() and
     isSet = true
   }
@@ -327,11 +328,14 @@ abstract class RegexEval extends CallExpr {
    */
   RegExp getARegex() {
     // string literal used directly as a regex
-    DataFlow::exprNode(result).(ParsedStringRegex).getAParse() = this.getRegexInputNode()
+    exists(ParsedStringRegex source |
+      source.asExpr() = result and source.getAParse() = this.getRegexInputNode()
+    )
     or
     // string literal -> regex object -> use
-    exists(RegexCreation regexCreation |
-      DataFlow::exprNode(result).(ParsedStringRegex).getAParse() = regexCreation.getStringInput() and
+    exists(RegexCreation regexCreation, ParsedStringRegex source |
+      source.asExpr() = result and
+      source.getAParse() = regexCreation.getStringInput() and
       RegexUseFlow::flow(regexCreation, this.getRegexInputNode())
     )
   }
@@ -361,48 +365,38 @@ private class AlwaysRegexEval extends RegexEval {
   DataFlow::Node stringInput;
 
   AlwaysRegexEval() {
-    this.getStaticTarget()
-        .(Method)
-        .hasQualifiedName("Regex", ["firstMatch(in:)", "prefixMatch(in:)", "wholeMatch(in:)"]) and
-    regexInput.asExpr() = this.getQualifier() and
-    stringInput.asExpr() = this.getArgument(0).getExpr()
+    isCallTo(this, "Regex", ["firstMatch(in:)", "prefixMatch(in:)", "wholeMatch(in:)"]) and
+    regexInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
+    stringInput.asExpr() = this.getNamedArgument("in")
     or
-    this.getStaticTarget()
-        .(Method)
-        .hasQualifiedName("NSRegularExpression",
-          [
-            "numberOfMatches(in:options:range:)", "enumerateMatches(in:options:range:using:)",
-            "matches(in:options:range:)", "firstMatch(in:options:range:)",
-            "rangeOfFirstMatch(in:options:range:)",
-            "replaceMatches(in:options:range:withTemplate:)",
-            "stringByReplacingMatches(in:options:range:withTemplate:)"
-          ]) and
-    regexInput.asExpr() = this.getQualifier() and
-    stringInput.asExpr() = this.getArgument(0).getExpr()
+    isCallTo(this, "NSRegularExpression",
+      [
+        "numberOfMatches(in:options:range:)", "enumerateMatches(in:options:range:using:)",
+        "matches(in:options:range:)", "firstMatch(in:options:range:)",
+        "rangeOfFirstMatch(in:options:range:)", "replaceMatches(in:options:range:withTemplate:)",
+        "stringByReplacingMatches(in:options:range:withTemplate:)"
+      ]) and
+    regexInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
+    stringInput.asExpr() = this.getNamedArgument("in")
     or
-    this.getStaticTarget()
-        .(Method)
-        .hasQualifiedName("BidirectionalCollection",
-          [
-            "contains(_:)", "firstMatch(of:)", "firstRange(of:)", "matches(of:)",
-            "prefixMatch(of:)", "ranges(of:)",
-            "split(separator:maxSplits:omittingEmptySubsequences:)", "starts(with:)",
-            "trimmingPrefix(_:)", "wholeMatch(of:)"
-          ]) and
-    regexInput.asExpr() = this.getArgument(0).getExpr() and
-    stringInput.asExpr() = this.getQualifier()
+    isCallTo(this, "BidirectionalCollection",
+      [
+        "contains(_:)", "firstMatch(of:)", "firstRange(of:)", "matches(of:)", "prefixMatch(of:)",
+        "ranges(of:)", "split(separator:maxSplits:omittingEmptySubsequences:)", "starts(with:)",
+        "trimmingPrefix(_:)", "wholeMatch(of:)"
+      ]) and
+    regexInput.asExpr() = this.getArgument(0).getValue() and
+    stringInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
     or
-    this.getStaticTarget()
-        .(Method)
-        .hasQualifiedName("RangeReplaceableCollection",
-          [
-            "replace(_:maxReplacements:with:)", "replace(_:with:maxReplacements:)",
-            "replacing(_:maxReplacements:with:)", "replacing(_:subrange:maxReplacements:with:)",
-            "replacing(_:with:maxReplacements:)", "replacing(_:with:subrange:maxReplacements:)",
-            "trimPrefix(_:)"
-          ]) and
-    regexInput.asExpr() = this.getArgument(0).getExpr() and
-    stringInput.asExpr() = this.getQualifier()
+    isCallTo(this, "RangeReplaceableCollection",
+      [
+        "replace(_:maxReplacements:with:)", "replace(_:with:maxReplacements:)",
+        "replacing(_:maxReplacements:with:)", "replacing(_:subrange:maxReplacements:with:)",
+        "replacing(_:with:maxReplacements:)", "replacing(_:with:subrange:maxReplacements:)",
+        "trimPrefix(_:)"
+      ]) and
+    regexInput.asExpr() = this.getArgument(0).getValue() and
+    stringInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
   }
 
   override DataFlow::Node getRegexInputNode() { result = regexInput }
@@ -410,7 +404,7 @@ private class AlwaysRegexEval extends RegexEval {
   override DataFlow::Node getStringInputNode() { result = stringInput }
 
   override predicate isUsedAsReplace() {
-    this.getStaticTarget().getName().matches(["replac%", "stringByReplac%", "trim%"])
+    this.getCalleeName().matches(["replac%", "stringByReplac%", "trim%"])
   }
 }
 
@@ -427,22 +421,18 @@ private class NSStringCompareOptionsPotentialRegexEval extends CallExpr {
 
   NSStringCompareOptionsPotentialRegexEval() {
     (
-      this.getStaticTarget()
-          .(Method)
-          .hasQualifiedName("StringProtocol",
-            ["range(of:options:range:locale:)", "replacingOccurrences(of:with:options:range:)"])
+      isCallTo(this, "StringProtocol",
+        ["range(of:options:range:locale:)", "replacingOccurrences(of:with:options:range:)"])
       or
-      this.getStaticTarget()
-          .(Method)
-          .hasQualifiedName("NSString",
-            [
-              "range(of:options:)", "range(of:options:range:)", "range(of:options:range:locale:)",
-              "replacingOccurrences(of:with:options:range:)"
-            ])
+      isCallTo(this, "NSString",
+        [
+          "range(of:options:)", "range(of:options:range:)", "range(of:options:range:locale:)",
+          "replacingOccurrences(of:with:options:range:)"
+        ])
     ) and
-    regexInput.asExpr() = this.getArgument(0).getExpr() and
-    stringInput.asExpr() = this.getQualifier() and
-    optionsInput.asExpr() = this.getArgumentWithLabel("options").getExpr()
+    regexInput.asExpr() = this.getNamedArgument("of") and
+    stringInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
+    optionsInput.asExpr() = this.getNamedArgument("options")
   }
 
   DataFlow::Node getRegexInput() { result = regexInput }
@@ -459,11 +449,7 @@ private class NSStringCompareOptionsPotentialRegexEval extends CallExpr {
 private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node node) {
     // creation of a `NSString.CompareOptions.regularExpression` value
-    node.asExpr()
-        .(MemberRefExpr)
-        .getMember()
-        .(FieldDecl)
-        .hasQualifiedName("NSString.CompareOptions", "regularExpression")
+    node.asExpr().(MemberAccessExpr).getMemberName() = "regularExpression"
   }
 
   predicate isSink(DataFlow::Node node) {
@@ -471,10 +457,10 @@ private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
     any(NSStringCompareOptionsPotentialRegexEval potentialEval).getAnOptionsInput() = node
   }
 
-  predicate allowImplicitRead(DataFlow::Node node, DataFlow::ContentSet c) {
+  predicate allowImplicitRead(DataFlow::Node node, ContentSet c) {
     // flow out from collection content at the sink.
     isSink(node) and
-    c.getAReadContent() instanceof DataFlow::Content::CollectionContent
+    c.getAReadContent().isArrayElement()
   }
 }
 
@@ -505,5 +491,5 @@ private class NSStringCompareOptionsRegexEval extends RegexEval instanceof NSStr
     result = this.(NSStringCompareOptionsPotentialRegexEval).getAnOptionsInput()
   }
 
-  override predicate isUsedAsReplace() { this.getStaticTarget().getName().matches("replac%") }
+  override predicate isUsedAsReplace() { this.getCalleeName().matches("replac%") }
 }
