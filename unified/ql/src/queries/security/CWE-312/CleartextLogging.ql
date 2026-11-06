@@ -37,8 +37,8 @@ predicate heuristicSink(DataFlow::Node node) {
     (
       logLikeHeuristic(f.getName())
       or
-      exists(ClassLikeDeclaration type |
-        f = type.getAMemberIncludingExtensions() and
+      exists(ClassLikeElement type |
+        f = type.getAMember() and
         logLikeHeuristic(type.getName())
       )
     ) and
