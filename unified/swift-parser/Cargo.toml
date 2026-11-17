@@ -32,7 +32,6 @@ workspace = true
 [features]
 bench = ["dep:clap"]
 test-runner = [
-    "rust-parser",
     "dep:clap",
     "dep:codeql-extractor",
     "dep:serde",
@@ -41,8 +40,6 @@ test-runner = [
     "dep:tracing",
     "dep:yeast",
 ]
-# Select the native frontend in the extractor modules reused by the runner.
-rust-parser = []
 
 # When updating these dependencies, run `rust/update_cargo_deps.sh`
 [dependencies]
@@ -52,8 +49,8 @@ serde_json = { version = "1.0.154", features = ["unbounded_depth"], optional = t
 toml = { version = "1.1", optional = true }
 tracing = { version = "0.1", optional = true }
 
-codeql-extractor = { path = "../../shared/tree-sitter-extractor", optional = true }
-yeast = { path = "../../shared/yeast", optional = true }
+codeql-extractor = { path = "../../crates/tree-sitter-extractor", optional = true }
+yeast = { path = "../../crates/yeast", optional = true }
 
 [dev-dependencies]
 # Enable the runner for fixture tests without adding default library dependencies.

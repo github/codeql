@@ -331,7 +331,6 @@ _CRATE_EDITIONS = {
     "unified/extractor": "2024",
     "unified/extractor-unsupported-os": "2024",
     "unified/swift-parser": "2024",
-    "unified/swift-syntax-rs": "2024",
 }
 
 _NORMAL_DEPENDENCIES = {
@@ -506,8 +505,6 @@ _NORMAL_DEPENDENCIES = {
             "clap": Label("@vendor_rs//clap-4.6.7"),
             "rayon": Label("@vendor_rs//rayon-1.12.0"),
             "regex": Label("@vendor_rs//regex-1.13.1"),
-            "serde": Label("@vendor_rs//serde-1.0.229"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "tracing": Label("@vendor_rs//tracing-0.1.44"),
             "tracing-subscriber": Label("@vendor_rs//tracing-subscriber-0.3.23"),
         },
@@ -522,8 +519,6 @@ _NORMAL_DEPENDENCIES = {
             "toml": Label("@vendor_rs//toml-1.1.8+spec-1.1.0"),
             "tracing": Label("@vendor_rs//tracing-0.1.44"),
         },
-    },
-    "unified/swift-syntax-rs": {
     },
 }
 
@@ -593,8 +588,6 @@ _NORMAL_ALIASES = {
         _COMMON_CONDITION: {
         },
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _NORMAL_DEV_DEPENDENCIES = {
@@ -638,8 +631,6 @@ _NORMAL_DEV_DEPENDENCIES = {
     },
     "unified/swift-parser": {
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _NORMAL_DEV_ALIASES = {
@@ -679,8 +670,6 @@ _NORMAL_DEV_ALIASES = {
     },
     "unified/swift-parser": {
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _PROC_MACRO_DEPENDENCIES = {
@@ -717,8 +706,6 @@ _PROC_MACRO_DEPENDENCIES = {
     "unified/extractor-unsupported-os": {
     },
     "unified/swift-parser": {
-    },
-    "unified/swift-syntax-rs": {
     },
 }
 
@@ -757,8 +744,6 @@ _PROC_MACRO_ALIASES = {
     },
     "unified/swift-parser": {
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _PROC_MACRO_DEV_DEPENDENCIES = {
@@ -795,8 +780,6 @@ _PROC_MACRO_DEV_DEPENDENCIES = {
     "unified/extractor-unsupported-os": {
     },
     "unified/swift-parser": {
-    },
-    "unified/swift-syntax-rs": {
     },
 }
 
@@ -836,8 +819,6 @@ _PROC_MACRO_DEV_ALIASES = {
     "unified/extractor-unsupported-os": {
     },
     "unified/swift-parser": {
-    },
-    "unified/swift-syntax-rs": {
     },
 }
 
@@ -882,8 +863,6 @@ _BUILD_DEPENDENCIES = {
     },
     "unified/swift-parser": {
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _BUILD_ALIASES = {
@@ -925,8 +904,6 @@ _BUILD_ALIASES = {
     },
     "unified/swift-parser": {
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _BUILD_PROC_MACRO_DEPENDENCIES = {
@@ -964,8 +941,6 @@ _BUILD_PROC_MACRO_DEPENDENCIES = {
     },
     "unified/swift-parser": {
     },
-    "unified/swift-syntax-rs": {
-    },
 }
 
 _BUILD_PROC_MACRO_ALIASES = {
@@ -1002,8 +977,6 @@ _BUILD_PROC_MACRO_ALIASES = {
     "unified/extractor-unsupported-os": {
     },
     "unified/swift-parser": {
-    },
-    "unified/swift-syntax-rs": {
     },
 }
 

@@ -49,21 +49,18 @@ fn snapshot(parsed: &ParsedTree) -> Value {
 // Preorder records ignore arena ids and storage choices, without recursive JSON.
 fn tree<I: TreeId>(ast: &Ast<I>) -> Vec<Value> {
     let mut nodes = Vec::new();
-    let mut parents = Vec::new();
-    let mut cursor = ast.walk();
-    loop {
-        let id = cursor.node_id();
-        let node = cursor.node();
-        let field = cursor.field_name();
-        let has_children = cursor.goto_first_child();
-        let text = if has_children {
-            node.opt_string_content().filter(|text| !text.is_empty())
-        } else {
+    let mut pending = vec![(ast.get_root(), None, None)];
+    while let Some((id, parent, field)) = pending.pop() {
+        let node = ast.get_node(id).expect("snapshot node must exist");
+        let children: Vec<_> = ast.children(id).collect();
+        let text = if children.is_empty() {
             Some(ast.source_text(id))
+        } else {
+            node.opt_string_content().filter(|text| !text.is_empty())
         };
         let index = nodes.len();
         nodes.push(json!({
-            "parent": parents.last(),
+            "parent": parent,
             "field": field,
             "kind": node.kind_name(),
             "named": node.is_named(),
@@ -73,18 +70,12 @@ fn tree<I: TreeId>(ast: &Ast<I>) -> Vec<Value> {
             "range": node.source_range(),
             "text": text,
         }));
-        if has_children {
-            parents.push(index);
-            continue;
-        }
-        loop {
-            if cursor.goto_next_sibling() {
-                break;
-            }
-            if !cursor.goto_parent() {
-                return nodes;
-            }
-            parents.pop();
-        }
+        pending.extend(
+            children
+                .into_iter()
+                .rev()
+                .map(|(field, child)| (child, Some(index), field)),
+        );
     }
+    nodes
 }

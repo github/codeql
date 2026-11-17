@@ -30,8 +30,6 @@ bazel_dep(name = "gazelle", version = "0.54.0")
 bazel_dep(name = "rules_dotnet", version = "0.23.0-codeql.1")
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
 bazel_dep(name = "rules_rust", version = "0.75.0")
-bazel_dep(name = "rules_swift", version = "4.3.0-codeql.1")
-bazel_dep(name = "swift-syntax", version = "604.0.0")
 bazel_dep(name = "zstd", version = "1.6.0")
 
 bazel_dep(name = "buildifier_prebuilt", version = "10.2.0", dev_dependency = True)
@@ -264,6 +262,7 @@ use_repo(
     "swift-resource-dir-macos",
 )
 
+<<<<<<< HEAD
 # Hermetic swift.org toolchain for building `unified/swift-syntax-rs`.
 #
 # The version is pinned as a literal rather than read from
@@ -293,6 +292,8 @@ register_toolchains(
     dev_dependency = True,
 )
 
+=======
+>>>>>>> d1434788c (Unified: Remove the SwiftSyntax extractor backend)
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
 node.toolchain(
     name = "nodejs",
