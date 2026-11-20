@@ -91,15 +91,20 @@ isSource
 | test.swift:236:13:236:13 | v | subscript-setter-source |
 | test.swift:258:11:258:11 | x | optional-source |
 | test.swift:332:9:332:24 | ... .instanceProp | instance-prop-source |
+| test.swift:333:9:333:29 | ... .staticProp | static-prop-source |
 | test.swift:342:33:342:33 | x | static-subtype-source |
 | test.swift:393:13:393:24 | instanceProp | instance-prop-source |
+| test.swift:398:13:398:22 | staticProp | static-prop-source |
 | test.swift:400:13:400:24 | instanceProp | instance-prop-source |
 | test.swift:406:13:406:24 | instanceProp | instance-prop-source |
+| test.swift:411:13:411:22 | staticProp | static-prop-source |
 | test.swift:413:13:413:24 | instanceProp | instance-prop-source |
 | test.swift:421:9:421:21 | ... .innerProp | nested-in-declared-source |
 | test.swift:426:13:426:25 | ... .innerProp | nested-in-declared-source |
 | test.swift:432:13:432:25 | ... .innerProp | nested-in-declared-source |
 | test.swift:439:13:439:21 | modelProp | declared-model-prop-source |
+| test.swift:444:9:444:32 | ... .staticProp | static-prop-source |
+| test.swift:445:9:445:24 | ... .instanceProp | instance-prop-source |
 matchesCryptoCallable
 | test.swift:352:5:352:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
 | test.swift:353:5:353:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
