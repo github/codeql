@@ -80,12 +80,12 @@ func t11() {
 class TestTypeSub: TestType {
     func t12() {
         setField(source("t12.1"))
-        sink(getField())  // $ MISSING: hasValueFlow=t12.1
+        sink(getField())  // $ hasValueFlow=t12.1
     }
 
     func t13() {
         setField(source("t13.1"))
-        sink(self.getField())  // $ MISSING: hasValueFlow=t13.1
+        sink(self.getField())  // $ hasValueFlow=t13.1
     }
 
     func t14() {
@@ -96,6 +96,6 @@ class TestTypeSub: TestType {
 extension TestType {
     func t15() {
         setField(source("t15.1"))
-        sink(getField())  // $ MISSING: hasValueFlow=t15.1
+        sink(getField())  // $ hasValueFlow=t15.1
     }
 }
