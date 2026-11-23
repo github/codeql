@@ -35,14 +35,12 @@ deprecated module AndroidFileLeakConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node src) {
     exists(
       OnActivityForResultMethod oafr, ConditionBlock cb, CompileTimeConstantExpr cc,
-      VarAccess intentVar
+      VarAccess intentVar, ValueOrReferenceEqualsExpr condition
     |
-      cb.getCondition()
-          .(ValueOrReferenceEqualsExpr)
-          .hasOperands(oafr.getParameter(0).getAnAccess(), cc) and
+      condition.hasOperands(oafr.getParameter(0).getAnAccess(), cc) and
       cc.getIntValue() = any(AndroidFileIntentInput fi).getRequestCode() and
       intentVar.getType() instanceof TypeIntent and
-      cb.controls(intentVar.getBasicBlock(), true) and
+      cb.controls(condition, intentVar.getBasicBlock(), true) and
       src.asExpr() = intentVar
     )
   }
