@@ -91,9 +91,9 @@ Expr clearlyNotNullExpr(Expr reason) {
     (reason = r1 or reason = r2)
   )
   or
-  exists(SsaDefinition v, boolean branch, VarRead rval, Guard guard |
+  exists(SsaDefinition v, GuardValue branch, VarRead rval, Guard guard |
     guard = directNullGuard(v, branch, false) and
-    guard.controls(rval.getBasicBlock(), branch) and
+    guard.valueControls(rval.getBasicBlock(), branch) and
     reason = guard and
     rval = v.getARead() and
     result = rval and
@@ -192,8 +192,8 @@ predicate nullCheckMethod(Method m, boolean branch, boolean isnull) {
  * If `result` evaluates to `branch`, then `e` is guaranteed to be null if `isnull`
  * is true, and non-null if `isnull` is false.
  */
-Expr basicNullGuard(Expr e, boolean branch, boolean isnull) {
-  Guards_v3::nullGuard(result, any(GuardValue v | v.asBooleanValue() = branch), e, isnull)
+Expr basicNullGuard(Expr e, GuardValue branch, boolean isnull) {
+  Guards_v3::nullGuard(result, branch, e, isnull)
 }
 
 /**
@@ -202,7 +202,7 @@ Expr basicNullGuard(Expr e, boolean branch, boolean isnull) {
  * If `result` evaluates to `branch`, then `v` is guaranteed to be null if `isnull`
  * is true, and non-null if `isnull` is false.
  */
-Expr directNullGuard(SsaDefinition v, boolean branch, boolean isnull) {
+Expr directNullGuard(SsaDefinition v, GuardValue branch, boolean isnull) {
   result = basicNullGuard(sameValue(v, _), branch, isnull)
 }
 
