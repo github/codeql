@@ -41,3 +41,7 @@
 | Test.java:29:13:29:19 | ... < ... | false | Test.java:29:28:29:28 | 1 |
 | Test.java:29:13:29:19 | ... < ... | true | Test.java:29:24:29:24 | 0 |
 | Test.java:33:8:33:18 | ... < ... | true | Test.java:34:5:34:8 | <Expr>; |
+| Test.java:40:7:40:29 | ...instanceof... | false | Test.java:42:10:44:3 | { ... } |
+| Test.java:40:7:40:29 | ...instanceof... | true | Test.java:40:32:42:3 | { ... } |
+| Test.java:45:9:45:31 | ...instanceof... | false | Test.java:45:35:47:3 | { ... } |
+| Test.java:45:9:45:31 | ...instanceof... | true | Test.java:47:10:49:3 | { ... } |
