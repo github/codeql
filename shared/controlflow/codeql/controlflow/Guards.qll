@@ -113,9 +113,57 @@ signature module InputSig<LocationSig Location, TypSig ControlFlowNode, TypSig B
   default predicate caseMatchEdge(Case c, BasicBlock bb1, BasicBlock bb2) { none() }
 
   /**
+   * A pattern that can match or fail to match a value.
+   *
+   * Sub patterns, if any, are treated conjunctively, which means they all must
+   * match in order for the whole pattern to match (unless this pattern is an
+   * `OrPattern` or a `NotPattern`).
+   */
+  class Pattern extends AstNode {
+    Pattern getASubPattern();
+  }
+
+  /**
+   * A pattern that matches when all of its nested patterns match, but does not
+   * by itself perform any test.
+   */
+  class AndPattern extends Pattern;
+
+  /**
+   * A pattern that matches when any of its nested patterns match, but does not
+   * by itself perform any test.
+   */
+  class OrPattern extends Pattern;
+
+  /**
+   * A pattern that matches when its nested pattern does not match, but does not
+   * by itself perform any test.
+   */
+  class NotPattern extends Pattern {
+    /** Gets the nested pattern that this pattern negates. */
+    Pattern getNegatedPattern();
+  }
+
+  /**
+   * A pattern matching expression.
+   *
+   * In Java this is `x instanceof Pattern`, and in C# this is `x is Pattern`.
+   */
+  class PatternMatchExpr extends Expr {
+    /** Gets the expression being matched. */
+    Expr getExpr();
+
+    /** Gets the pattern being matched against. */
+    AstNode getPattern();
+  }
+
+  /**
    * Holds if `subPattern` is a non-deconstructing sub-pattern of `pattern`,
    * such that the value being matched against `pattern` is the same as the
    * value being matched against `subPattern`.
+   *
+   * `AndPattern`, `OrPattern`, and `NotPattern` are automatically considered
+   * non-deconstructing sub-patterns.
    */
   default predicate nonDeconstructingSubPattern(AstNode pattern, AstNode subPattern) { none() }
 
@@ -319,6 +367,9 @@ module Make<
     /** Holds if this value represents a successful pattern match. */
     predicate isMatch() { this = TMatch(true) }
 
+    /** Holds if this value represents an unsuccessful pattern match. */
+    predicate isNonMatch() { this = TMatch(false) }
+
     /** Holds if this value represents a pattern match with the given outcome. */
     predicate isMatch(boolean outcome) { this = TMatch(outcome) }
 
@@ -446,9 +497,19 @@ module Make<
       pattern = c.getAPattern()
     )
     or
-    exists(AstNode parent |
-      exprMatch(e, parent) and
+    exists(PatternMatchExpr pm |
+      e = pm.getExpr() and
+      pattern = pm.getPattern()
+    )
+    or
+    exists(AstNode parent | exprMatch(e, parent) |
       nonDeconstructingSubPattern(parent, pattern)
+      or
+      pattern = parent.(AndPattern).getASubPattern()
+      or
+      pattern = parent.(OrPattern).getASubPattern()
+      or
+      pattern = parent.(NotPattern).getASubPattern()
     )
   }
 
@@ -467,16 +528,21 @@ module Make<
    * node in the basic block `bb` and not by a branch edge.
    *
    * For example, this holds for short-circuiting boolean expressions like
-   * `a || b` where the control-flow branching happens at `a` and `b`, while
-   * the nodes for the implied value of the entire expression occur later
-   * within the subsequent basic blocks.
+   * `a || b` and disjunctive patterns like `p or q`, where the control-flow
+   * branching happens at the operands, while the nodes for the implied value
+   * of the entire expression or pattern occur later within subsequent basic blocks.
    */
   private predicate midBlockGuard(Expr e, BasicBlock bb, GuardValue v) {
-    exists(ControlFlowNode node, BooleanSuccessor s |
+    exists(ControlFlowNode node, ConditionalSuccessor s |
       nodeIsAfterValue(node, e, s) and
       bb.getNode(_) = node and
       not e.(PreGuard).hasValueBranchEdge(_, bb, v) and
-      v.asBooleanValue() = s.getValue()
+      (
+        s instanceof BooleanSuccessor and v.asBooleanValue() = s.getValue()
+        or
+        // A block-wide match fact must hold at the start of the block.
+        s instanceof MatchingSuccessor and bb.getNode(0) = node and v.isMatch(s.getValue())
+      )
     )
   }
 
@@ -581,6 +647,20 @@ module Make<
     or
     g1.(NotExpr).getOperand() = g2 and v1.asBooleanValue().booleanNot() = v2.asBooleanValue()
     or
+    not g1 instanceof OrPattern and
+    not g1 instanceof NotPattern and
+    g1.(Pattern).getASubPattern() = g2 and
+    v1.isMatch() and
+    v2 = v1
+    or
+    g1.(OrPattern).getASubPattern() = g2 and v1.isNonMatch() and v2 = v1
+    or
+    exists(boolean match |
+      g2 = g1.(NotPattern).getNegatedPattern() and
+      v1.isMatch(match) and
+      v2.isMatch(match.booleanNot())
+    )
+    or
     exists(GuardValue eqval, ConstantExpr constant, GuardValue cv |
       g1.isEquality(g2, constant, eqval) and
       constantHasValue(constant, cv)
@@ -600,7 +680,7 @@ module Make<
     )
     or
     exists(NonNullExpr nonnull |
-      equalityTestSymmetric(g1, g2, nonnull, v1.asBooleanValue()) and
+      g1.isEquality(g2, nonnull, v1) and
       v2.isNonNullValue() and
       not g2 instanceof NonNullExpr // disregard trivial guard
     )
@@ -614,6 +694,9 @@ module Make<
       v2.asBooleanValue() = false and
       g1 != g2
     )
+    or
+    g1 = any(PatternMatchExpr pme | g2 = pme.getPattern()) and
+    v2.isMatch(v1.asBooleanValue())
   }
 
   private predicate normalExitBlock(BasicBlock bb) { bb.getNode(_) instanceof NormalExitNode }
@@ -953,7 +1036,7 @@ module Make<
         or
         exists(Expr nonnull |
           exprHasValue(nonnull, v2) and
-          equalityTestSymmetric(g1, g2, nonnull, v1.asBooleanValue()) and
+          g1.isEquality(g2, nonnull, v1) and
           v2.isNonNullValue()
         )
       ) and
