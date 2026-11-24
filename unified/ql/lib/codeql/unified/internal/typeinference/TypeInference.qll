@@ -294,13 +294,28 @@ module Input3 implements InputSig3 {
     abstract Field getField();
   }
 
+  /**
+   * Holds if the member `name` accessed by `mae` should be looked up in `ns`, based on the
+   * inferred type of its base.
+   *
+   * If the base is an instance of a class, `ns` contains the instance members of that class. If
+   * the base has a meta type, such as `X.Type`, or is a leading dot, `ns` contains the static
+   * members of `X`.
+   */
   pragma[nomagic]
   private predicate lookupMemberNamespace(MemberAccessExpr mae, NamespaceNode ns, string name) {
     not exists(getStaticBindingTargetFromRef(mae)) and // if a static member can be resolved, use it
     name = mae.getMemberName() and
     if mae.getBase() instanceof InferredTypeExpr
     then ns.isStaticMemberNamespace(LeadingDot::inferQualifierType(mae, TypePath::nil()).asClass())
-    else ns.isInstanceMemberNamespace(inferType(mae.getBase()).asClass())
+    else (
+      ns.isInstanceMemberNamespace(inferType(mae.getBase()).asClass())
+      or
+      ns.isStaticMemberNamespace(inferType(mae.getBase())
+            .(MetaType)
+            .getInstanceType()
+            .getClassLikeDeclaration())
+    )
   }
 
   pragma[nomagic]
