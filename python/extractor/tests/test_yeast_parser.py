@@ -17,13 +17,16 @@ def test_non_utf8_source_is_passed_as_utf8(mocker, monkeypatch):
     encoding, source = encoding_from_source(path.read_bytes())
     source = source.decode(encoding)
     process = mocker.Mock(returncode=0)
-    process.communicate.return_value = (b'{"status":"not_parsed"}', b"")
+    process.communicate.return_value = (
+        b'[1, 0, ["Module"], [], [[0, null, true, 0, 0, 0, 0, []]]]',
+        b"",
+    )
     popen = mocker.patch(
         "semmle.python.parser.yeast_parser.subprocess.Popen",
         return_value=process,
     )
 
-    assert yeast_parser.parse(str(path), source, Logger()) is None
+    assert yeast_parser.parse(str(path), source, Logger()) is not None
     command, command_separator, cwd = yeast_parser._parser_command()
     popen.assert_called_once_with(
         command + command_separator + [str(path)],
