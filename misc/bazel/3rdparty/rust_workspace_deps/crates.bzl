@@ -358,6 +358,7 @@ _NORMAL_DEPENDENCIES = {
         _COMMON_CONDITION: {
             "anyhow": Label("@vendor_rs//anyhow-1.0.104"),
             "clap": Label("@vendor_rs//clap-4.6.7"),
+            "serde": Label("@vendor_rs//serde-1.0.229"),
             "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
             "tree-sitter-language": Label("@vendor_rs//tree-sitter-language-0.1.7"),

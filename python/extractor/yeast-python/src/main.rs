@@ -1,4 +1,4 @@
-use std::io::Read;
+use std::io::{BufWriter, Read};
 use std::path::Path;
 
 use anyhow::Result;
@@ -19,7 +19,8 @@ fn main() -> Result<()> {
     let mut source = String::new();
     std::io::stdin().read_to_string(&mut source)?;
 
-    let result = parser::parse(source_path, &source)?;
-    serde_json::to_writer(std::io::stdout().lock(), &result)?;
+    let output = BufWriter::new(std::io::stdout().lock());
+    let ast = parser::parse(source_path, &source)?;
+    parser::write_json(&ast, output)?;
     Ok(())
 }

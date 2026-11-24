@@ -3516,6 +3516,7 @@ dependencies = [
  "anyhow",
  "cc",
  "clap",
+ "serde",
  "serde_json",
  "tree-sitter",
  "tree-sitter-language",

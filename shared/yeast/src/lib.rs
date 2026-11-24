@@ -918,6 +918,20 @@ impl<Id: TreeId> Ast<Id> {
         self.schema.field_id_for_name(name)
     }
 
+    /// Return the named fields of `id` in field-id order.
+    pub fn field_entries(&self, id: Id) -> Vec<(&'static str, &[Id])> {
+        let Some(node) = self.get_node(id) else {
+            return Vec::new();
+        };
+        node.fields
+            .iter()
+            .filter_map(|(&field_id, children)| {
+                self.field_name_for_id(field_id)
+                    .map(|field_name| (field_name, children.as_slice()))
+            })
+            .collect()
+    }
+
     /// Return the children of a named field, or an empty slice if it is absent.
     pub fn field_children_by_name(&self, id: Id, field_name: &str) -> &[Id] {
         let Some(field_id) = self.field_id_for_name(field_name) else {
@@ -925,6 +939,15 @@ impl<Id: TreeId> Ast<Id> {
         };
         self.get_node(id)
             .map_or(&[], |node| node.field_children(field_id))
+    }
+
+    /// Return whether a named field is declared as multiple for this node kind.
+    pub fn field_is_multiple(&self, id: Id, field_name: &str) -> Option<bool> {
+        let node = self.get_node(id)?;
+        let field_id = self.field_id_for_name(field_name)?;
+        self.schema
+            .field_cardinality(node.kind_name(), field_id)
+            .map(|cardinality| cardinality.multiple)
     }
 
     /// Append children to a named field on an existing node.
