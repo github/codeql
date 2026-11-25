@@ -75,10 +75,12 @@ isSource
 | test.swift:305:33:305:33 | x | static-subtype-source |
 | test.swift:356:13:356:24 | instanceProp | instance-prop-source |
 | test.swift:360:13:360:22 | staticProp | static-prop-source |
-| test.swift:366:13:366:24 | instanceProp | instance-prop-source |
-| test.swift:370:13:370:22 | staticProp | static-prop-source |
-| test.swift:375:9:375:32 | ... .staticProp | static-prop-source |
-| test.swift:376:9:376:24 | ... .instanceProp | instance-prop-source |
+| test.swift:361:13:361:27 | ... .staticProp | static-prop-source |
+| test.swift:369:13:369:24 | instanceProp | instance-prop-source |
+| test.swift:373:13:373:22 | staticProp | static-prop-source |
+| test.swift:374:13:374:27 | ... .staticProp | static-prop-source |
+| test.swift:380:9:380:32 | ... .staticProp | static-prop-source |
+| test.swift:381:9:381:24 | ... .instanceProp | instance-prop-source |
 matchesCryptoCallable
 | test.swift:315:5:315:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
 | test.swift:316:5:316:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
