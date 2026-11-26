@@ -1,0 +1,54 @@
+uniqueEnclosingCallable
+uniqueCallEnclosingCallable
+uniqueType
+uniqueNodeLocation
+missingLocation
+uniqueNodeToString
+parameterCallable
+localFlowIsLocal
+readStepIsLocal
+storeStepIsLocal
+| namespace.ts:13:18:13:26 | "ns-body" | namespace.ts:13:11:13:27 | [static argument array] | Store step does not preserve enclosing callable. |
+| namespace.ts:14:16:14:16 | y | namespace.ts:14:8:14:17 | [static argument array] | Store step does not preserve enclosing callable. |
+compatibleTypesReflexive
+unreachableNodeCCtx
+localCallNodes
+| namespace.ts:13:11:13:27 | SOURCE("ns-body") | namespace.ts:13:11:13:27 | [static argument array] | ArgumentNode and call does not share enclosing callable. |
+| namespace.ts:14:8:14:17 | BARRIER(y) | namespace.ts:14:8:14:17 | [static argument array] | ArgumentNode and call does not share enclosing callable. |
+postIsNotPre
+postHasUniquePre
+uniquePostUpdate
+postIsInSameCallable
+| namespace.ts:5:10:11:3 | [post update] functio ... x);\\n  } | PostUpdateNode does not share callable with its pre-update node. |
+| namespace.ts:13:11:13:16 | [post update] SOURCE | PostUpdateNode does not share callable with its pre-update node. |
+| namespace.ts:13:18:13:26 | [post update] "ns-body" | PostUpdateNode does not share callable with its pre-update node. |
+| namespace.ts:14:8:14:14 | [post update] BARRIER | PostUpdateNode does not share callable with its pre-update node. |
+| namespace.ts:14:16:14:16 | [post update] y | PostUpdateNode does not share callable with its pre-update node. |
+reverseRead
+argHasPostUpdate
+postWithInFlow
+viableImplInCallContextTooLarge
+uniqueParameterNodeAtPosition
+uniqueParameterNodePosition
+uniqueContentApprox
+identityLocalStep
+missingArgumentCall
+multipleArgumentCall
+| tst.js:42:7:42:7 | x | tst.js:42:7:42:12 | x.trim (as accessor call) | Multiple calls for argument node. |
+| tst.js:42:7:42:7 | x | tst.js:42:7:42:14 | x.trim() | Multiple calls for argument node. |
+| tst.js:51:7:51:7 | x | tst.js:51:7:51:12 | x.trim (as accessor call) | Multiple calls for argument node. |
+| tst.js:51:7:51:7 | x | tst.js:51:7:51:14 | x.trim() | Multiple calls for argument node. |
+| tst.js:91:8:91:14 | BARRIER | tst.js:91:8:91:19 | BARRIER.call (as accessor call) | Multiple calls for argument node. |
+| tst.js:91:8:91:14 | BARRIER | tst.js:91:8:91:28 | BARRIER ... ull, x) | Multiple calls for argument node. |
+| tst.js:91:8:91:14 | BARRIER | tst.js:91:8:91:28 | reflective call | Multiple calls for argument node. |
+| tst.js:91:21:91:24 | null | tst.js:91:8:91:28 | BARRIER ... ull, x) | Multiple calls for argument node. |
+| tst.js:91:21:91:24 | null | tst.js:91:8:91:28 | reflective call | Multiple calls for argument node. |
+| tst.js:91:27:91:27 | x | tst.js:91:8:91:28 | BARRIER ... ull, x) | Multiple calls for argument node. |
+| tst.js:91:27:91:27 | x | tst.js:91:8:91:28 | reflective call | Multiple calls for argument node. |
+| tst.js:97:8:97:14 | BARRIER | tst.js:97:8:97:19 | BARRIER.call (as accessor call) | Multiple calls for argument node. |
+| tst.js:97:8:97:14 | BARRIER | tst.js:97:8:97:22 | BARRIER.call(y) | Multiple calls for argument node. |
+| tst.js:97:8:97:14 | BARRIER | tst.js:97:8:97:22 | reflective call | Multiple calls for argument node. |
+| tst.js:97:21:97:21 | y | tst.js:97:8:97:22 | BARRIER.call(y) | Multiple calls for argument node. |
+| tst.js:97:21:97:21 | y | tst.js:97:8:97:22 | reflective call | Multiple calls for argument node. |
+lambdaCallEnclosingCallableMismatch
+speculativeStepAlreadyHasModel

@@ -34,8 +34,8 @@ private module Cached {
     TValueNode(AST::ValueNode nd) or
     /** An SSA node from the legacy SSA library */
     TSsaDefNode(SsaDefinition d) or
-    /** Use of a variable or 'this', with flow from a post-update node (from an earlier use) */
-    TSsaUseNode(ControlFlowNode use) { use = any(Ssa2::SsaConfig::SourceVariable v).getAUse() } or
+    /** Use of a variable or `this`, with flow from an SSA definition or earlier post-update node. */
+    TSsaUseNode(ControlFlowNode use) { use = any(Ssa2::ReadNode read).getControlFlowNode() } or
     /** A synthesized variable read (new SSA library). Definitions are represented by TSsaDefNode. */
     TSsaSynthReadNode(Ssa2::SsaSynthReadNode read) or
     TCapturedVariableNode(LocalVariable v) { v.isCaptured() } or

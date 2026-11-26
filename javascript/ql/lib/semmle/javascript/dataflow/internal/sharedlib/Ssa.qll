@@ -1,7 +1,8 @@
 /**
- * Instantiates the shared SSA library for JavaScript, but only to establish use-use flow.
+ * Instantiates the shared SSA library for JavaScript, providing SSA data flow
+ * for uncaptured local variables and use-use flow for `this`.
  *
- * JavaScript's old SSA library is still responsible for the ordinary SSA flow.
+ * JavaScript's old SSA library is still used for early-stage local flow and type inference.
  */
 overlay[local?]
 module;
@@ -22,21 +23,25 @@ module SsaConfig implements InputSig<js::Location, js::Cfg::BasicBlock> {
   }
 
   predicate variableWrite(js::Cfg::BasicBlock bb, int i, SourceVariable v, boolean certain) {
+    bb instanceof js::ReachableBasicBlock and
     certain = true and
     (
       bb.defAt(i, v.asLocalVariable(), _)
       or
       // Implicit initialization and function parameters
-      bb = getEntryBlock(v.getDeclaringContainer()) and
+      bb = getEntryBlock(v.getDeclaringContainer().getFunctionBoundary()) and
       i = -1
     )
   }
 
   predicate variableRead(js::Cfg::BasicBlock bb, int i, SourceVariable v, boolean certain) {
-    bb.useAt(i, v.asLocalVariable(), _) and certain = true
-    or
+    bb instanceof js::ReachableBasicBlock and
     certain = true and
-    bb.getNode(i).(ThisUse).getBindingContainer() = v.asThisContainer()
+    (
+      bb.useAt(i, v.asLocalVariable(), _)
+      or
+      bb.getNode(i).(ThisUse).getBindingContainer() = v.asThisContainer()
+    )
   }
 
   predicate ssaCachedStageRevRef() { DataFlowIntegrationImpl::ssaCachedStageRevRef2() }
@@ -57,9 +62,14 @@ module SsaDataflowInput implements DataFlowIntegrationInputSig {
   private import codeql.util.Boolean
 
   predicate ssaDefHasSource(WriteDefinition def) {
-    // This library only handles use-use flow after a post-update, there are no definitions, only uses.
-    none()
+    exists(SsaConfig::SourceVariable v, js::Cfg::BasicBlock bb, int i | def.definesAt(v, bb, i) |
+      any(js::SsaExplicitDefinition d).definesAt(bb, i, v.asLocalVariable())
+      or
+      i = -1 and any(js::SsaImplicitInit d).definesAt(bb, _, v.asLocalVariable())
+    )
   }
+
+  predicate includeWriteDefsInFlowStep() { none() }
 
   class GuardValue = Boolean;
 

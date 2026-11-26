@@ -91,6 +91,7 @@
 | optionalSanitizer.js:39:18:39:25 | tainted3 | optionalSanitizer.js:26:16:26:39 | documen ... .search | optionalSanitizer.js:39:18:39:25 | tainted3 | Cross-site scripting vulnerability due to $@. | optionalSanitizer.js:26:16:26:39 | documen ... .search | user-provided value |
 | optionalSanitizer.js:43:18:43:25 | tainted3 | optionalSanitizer.js:26:16:26:39 | documen ... .search | optionalSanitizer.js:43:18:43:25 | tainted3 | Cross-site scripting vulnerability due to $@. | optionalSanitizer.js:26:16:26:39 | documen ... .search | user-provided value |
 | optionalSanitizer.js:45:18:45:56 | sanitiz ...  target | optionalSanitizer.js:26:16:26:39 | documen ... .search | optionalSanitizer.js:45:18:45:56 | sanitiz ...  target | Cross-site scripting vulnerability due to $@. | optionalSanitizer.js:26:16:26:39 | documen ... .search | user-provided value |
+| optionalSanitizer.js:67:18:67:27 | reassigned | optionalSanitizer.js:49:16:49:39 | documen ... .search | optionalSanitizer.js:67:18:67:27 | reassigned | Cross-site scripting vulnerability due to $@. | optionalSanitizer.js:49:16:49:39 | documen ... .search | user-provided value |
 | pages/[id].jsx:10:44:10:45 | id | pages/[id].jsx:5:18:5:29 | router.query | pages/[id].jsx:10:44:10:45 | id | Cross-site scripting vulnerability due to $@. | pages/[id].jsx:5:18:5:29 | router.query | user-provided value |
 | pages/[id].jsx:13:44:13:52 | params.id | pages/[id].jsx:25:11:25:24 | context.params | pages/[id].jsx:13:44:13:52 | params.id | Cross-site scripting vulnerability due to $@. | pages/[id].jsx:25:11:25:24 | context.params | user-provided value |
 | pages/[id].jsx:16:44:16:51 | params.q | pages/[id].jsx:26:10:26:22 | context.query | pages/[id].jsx:16:44:16:51 | params.q | Cross-site scripting vulnerability due to $@. | pages/[id].jsx:26:10:26:22 | context.query | user-provided value |
@@ -437,6 +438,10 @@ edges
 | optionalSanitizer.js:45:41:45:46 | target | optionalSanitizer.js:28:24:28:24 | x | provenance |  |
 | optionalSanitizer.js:45:41:45:46 | target | optionalSanitizer.js:45:29:45:47 | sanitizeBad(target) | provenance |  |
 | optionalSanitizer.js:45:51:45:56 | target | optionalSanitizer.js:45:18:45:56 | sanitiz ...  target | provenance |  |
+| optionalSanitizer.js:49:7:49:12 | target | optionalSanitizer.js:65:18:65:23 | target | provenance |  |
+| optionalSanitizer.js:49:16:49:39 | documen ... .search | optionalSanitizer.js:49:7:49:12 | target | provenance |  |
+| optionalSanitizer.js:65:5:65:14 | reassigned | optionalSanitizer.js:67:18:67:27 | reassigned | provenance |  |
+| optionalSanitizer.js:65:18:65:23 | target | optionalSanitizer.js:65:5:65:14 | reassigned | provenance |  |
 | pages/[id].jsx:3:30:3:35 | params [id] | pages/[id].jsx:13:44:13:49 | params [id] | provenance |  |
 | pages/[id].jsx:3:30:3:35 | params [q] | pages/[id].jsx:16:44:16:49 | params [q] | provenance |  |
 | pages/[id].jsx:5:9:5:14 | { id } | pages/[id].jsx:5:11:5:12 | id | provenance |  |
@@ -1042,6 +1047,11 @@ nodes
 | optionalSanitizer.js:45:29:45:47 | sanitizeBad(target) | semmle.label | sanitizeBad(target) |
 | optionalSanitizer.js:45:41:45:46 | target | semmle.label | target |
 | optionalSanitizer.js:45:51:45:56 | target | semmle.label | target |
+| optionalSanitizer.js:49:7:49:12 | target | semmle.label | target |
+| optionalSanitizer.js:49:16:49:39 | documen ... .search | semmle.label | documen ... .search |
+| optionalSanitizer.js:65:5:65:14 | reassigned | semmle.label | reassigned |
+| optionalSanitizer.js:65:18:65:23 | target | semmle.label | target |
+| optionalSanitizer.js:67:18:67:27 | reassigned | semmle.label | reassigned |
 | pages/[id].jsx:3:30:3:35 | params [id] | semmle.label | params [id] |
 | pages/[id].jsx:3:30:3:35 | params [q] | semmle.label | params [q] |
 | pages/[id].jsx:5:9:5:14 | { id } | semmle.label | { id } |

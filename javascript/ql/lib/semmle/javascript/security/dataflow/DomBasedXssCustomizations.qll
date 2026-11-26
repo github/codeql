@@ -5,6 +5,7 @@
 
 import javascript
 private import semmle.javascript.dataflow.InferredTypes
+private import semmle.javascript.dataflow.internal.DataFlowPrivate as DataFlowPrivate
 
 module DomBasedXss {
   private import Xss::Shared as Shared
@@ -376,6 +377,33 @@ module DomBasedXss {
     )
   }
 
+  private predicate reachesFromOptionallySanitizedPhi(SsaPhiNode phi, SsaVariable v) {
+    isOptionallySanitizedEdgeInternal(_, DataFlow::ssaDefinitionNode(phi)) and
+    v = phi
+    or
+    exists(SsaVariable pred |
+      reachesFromOptionallySanitizedPhi(phi, pred) and
+      v.(SsaPseudoDefinition).getAnInput() = pred
+    )
+  }
+
+  private predicate reachesWithoutOptionallySanitizedPhi(SsaPhiNode phi, SsaVariable v) {
+    isOptionallySanitizedEdgeInternal(_, DataFlow::ssaDefinitionNode(phi)) and
+    v.getSourceVariable() = phi.getSourceVariable() and
+    not v instanceof SsaPseudoDefinition
+    or
+    exists(SsaVariable pred |
+      reachesWithoutOptionallySanitizedPhi(phi, pred) and
+      v != phi and
+      v.(SsaPseudoDefinition).getAnInput() = pred
+    )
+  }
+
+  private SsaVariable getARefinedUseVar(SsaPhiNode phi) {
+    reachesFromOptionallySanitizedPhi(phi, result) and
+    not reachesWithoutOptionallySanitizedPhi(phi, result)
+  }
+
   /**
    * Holds if `node` should be considered optionally sanitized as it occurs in a branch
    * that controls whether sanitization is enabled.
@@ -385,6 +413,14 @@ module DomBasedXss {
    */
   predicate isOptionallySanitizedNode(DataFlow::Node node) {
     isOptionallySanitizedEdgeInternal(_, node)
+    or
+    exists(SsaPhiNode phi, BasicBlock predBb |
+      isOptionallySanitizedEdgeInternal(DataFlow::ssaDefinitionNode(phi.getInputFromBlock(predBb)),
+        DataFlow::ssaDefinitionNode(phi)) and
+      node = DataFlowPrivate::ssaPhiInputNode(phi, predBb)
+    )
+    or
+    node = DataFlowPrivate::ssaUseNode(getARefinedUseVar(_).getAUse())
   }
 
   /**

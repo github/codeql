@@ -44,3 +44,54 @@ function badSanitizer() {
 
   $('myId').html(sanitize ? sanitizeBad(target) : target); // $ Alert
 }
+
+function rephinedOptionalSanitizer() {
+  var target = document.location.search; // $ Source
+
+  var rephined = target;
+  if (sanitize) {
+    rephined = DOMPurify.sanitize(rephined);
+  }
+  if (typeof rephined === "string") {
+    console.log("ok");
+  }
+  $('myId').html(rephined);
+
+  var reassigned = target;
+  if (sanitize) {
+    reassigned = DOMPurify.sanitize(reassigned);
+  }
+  if (other) {
+    reassigned = target;
+  }
+  $('myId').html(reassigned); // $ Alert
+
+  var safeFallback = target;
+  if (sanitize) {
+    safeFallback = DOMPurify.sanitize(safeFallback);
+  }
+  if (other) {
+    safeFallback = "<p>Empty</p>";
+  }
+  $('myId').html(safeFallback);
+
+  var checkedFallback = target;
+  if (sanitize) {
+    checkedFallback = DOMPurify.sanitize(checkedFallback);
+  }
+  if (!checkedFallback) {
+    checkedFallback = "<p>Empty</p>";
+  }
+  $('myId').html(checkedFallback);
+
+  var switchSanitized = target;
+  switch (mode) {
+    case "sanitize":
+      switchSanitized = DOMPurify.sanitize(switchSanitized);
+      break;
+  }
+  if (!switchSanitized) {
+    switchSanitized = "<p>Empty</p>";
+  }
+  $('myId').html(switchSanitized);
+}

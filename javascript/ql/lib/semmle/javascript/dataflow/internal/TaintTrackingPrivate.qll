@@ -5,8 +5,6 @@ private import semmle.javascript.dataflow.internal.Contents::Public
 private import semmle.javascript.dataflow.internal.sharedlib.FlowSummaryImpl as FlowSummaryImpl
 private import semmle.javascript.dataflow.internal.FlowSummaryPrivate as FlowSummaryPrivate
 private import semmle.javascript.dataflow.internal.BarrierGuards
-private import semmle.javascript.dataflow.internal.sharedlib.Ssa as Ssa2
-private import codeql.util.Boolean
 
 cached
 predicate defaultAdditionalTaintStep(DataFlow::Node node1, DataFlow::Node node2) {
@@ -36,40 +34,6 @@ predicate defaultAdditionalTaintStep(DataFlow::Node node1, DataFlow::Node node2,
   defaultAdditionalTaintStep(node1, node2) and model = "" // TODO: set model
 }
 
-private predicate guardChecksFalsy(
-  Ssa2::SsaDataflowInput::Guard g, Ssa2::Definition def, Boolean outcome
-) {
-  exists(ConditionGuardNode guard |
-    guard.getTest() = g and
-    guard.getOutcome() = outcome and
-    g = Ssa2::getARead(def) and
-    outcome = false
-  )
-}
-
-/**
- * Holds if `node` should act as a taint barrier, as it occurs after a variable has been checked to be falsy.
- *
- * For example:
- * ```js
- * if (!x) {
- *   use(x); // <-- 'x' is a varAccessBarrier
- * }
- * ```
- *
- * This is particularly important for ensuring that query-specific barrier guards work when they
- * occur after a truthiness-check:
- * ```js
- * if (x && !isSafe(x)) {
- *   throw new Error()
- * }
- * use(x); // both inputs to the phi-read for 'x' are blocked (one by varAccessBarrier, one by isSafe(x))
- * ```
- */
-private predicate varAccessBarrier(DataFlow::Node node) {
-  getNodeFromSsa2(Ssa2::SsaBarrierGuard<guardChecksFalsy/3>::getABarrierNode()) = node
-}
-
 /**
  * Holds if `node` should be a sanitizer in all global taint flow configurations
  * but not in local taint.
@@ -77,7 +41,6 @@ private predicate varAccessBarrier(DataFlow::Node node) {
 cached
 predicate defaultTaintSanitizer(DataFlow::Node node) {
   node instanceof DataFlow::VarAccessBarrier or
-  varAccessBarrier(node) or
   node = MakeBarrierGuard<TaintTracking::AdditionalBarrierGuard>::getABarrierNode()
 }
 
