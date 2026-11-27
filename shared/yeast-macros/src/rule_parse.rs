@@ -390,10 +390,7 @@ pub(crate) fn split_guard(input: TokenStream) -> Result<(TokenStream, Option<syn
 
 fn consume_capture(tokens: &mut Tokens) -> Result<Ident> {
     expect_punct(tokens, '@', "expected `@`")?;
-    if peek_is_at(tokens) {
-        tokens.next();
-    }
-    expect_ident(tokens, "expected capture name after `@` or `@@`")
+    expect_ident(tokens, "expected capture name after `@`")
 }
 
 fn expect_cardinality(tokens: &mut Tokens) -> Result<Cardinality> {
@@ -496,7 +493,7 @@ mod tests {
         let rule = parse_rule(quote! {
             (call
                 argument: (_)* @args
-                method: (identifier) @@name)
+                method: (identifier) @name)
             where !args.is_empty()
             =>
             call? {
@@ -542,14 +539,27 @@ mod tests {
     #[test]
     fn parses_template_replacement() {
         let rule = parse_rule(quote! {
-            (identifier) @@name
+            (call method: (identifier) @name)
             =>
-            (identifier #{name})
+            (call method: (identifier #{name}))
         })
         .unwrap();
 
         assert!(rule.guard.is_none());
         assert!(matches!(rule.replacement, Replacement::Templates(_)));
+    }
+
+    #[test]
+    fn rejects_double_at_capture_marker() {
+        let result = parse_rule(quote! {
+            (identifier) @@name
+            =>
+            (identifier #{name})
+        });
+        let Err(error) = result else {
+            panic!("expected double-at capture marker to be rejected");
+        };
+        assert_eq!(error.to_string(), "expected capture name after `@`");
     }
 
     #[test]

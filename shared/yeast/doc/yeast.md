@@ -156,10 +156,8 @@ Query arms are tried in order. The result is the expression from the first
 matching arm, and the macro panics when none match. Add a catch-all arm such as
 `_ => { None }` when an unmatched node is expected. Captures are bound as raw
 input ids: a required capture is an `Id`, an optional capture is an
-`Option<Id>`, and a repeated capture is a `Vec<Id>`. `@` and `@@` are
-equivalent in `query_match!`; neither form eagerly translates the capture.
-Like `tree!` and `trees!`, `query_match!` uses the ambient `BuildCtx` binding
-named `ctx`.
+`Option<Id>`, and a repeated capture is a `Vec<Id>`. Like `tree!` and `trees!`,
+`query_match!` uses the ambient `BuildCtx` binding named `ctx`.
 
 An arm may include a rule-style `where` guard:
 
@@ -493,7 +491,7 @@ alternative, Yeast evaluates its optional `if {guard}` and preflights every
 nodes. The first alternative that can be constructed is emitted:
 
 ```rust
-rule!((breakStmt label: _? @@lbl) => (break_expr label: [(identifier #{lbl})]))
+rule!((breakStmt label: _? @lbl) => (break_expr label: [(identifier #{lbl})]))
 ```
 
 Here an optional capture is being wrapped in a leaf. A multi-way choice can
@@ -541,9 +539,10 @@ choice is a separate dependency boundary.
 enclosing field (or to the rule body's id list). Dispatch happens via
 the [`IntoFieldIds`] trait, which is implemented for:
 
-- `Id` — pushes the single id.
-- Any `IntoIterator<Item: Into<Id>>` — extends with all yielded ids
-  (covers `Vec<Id>`, `Option<Id>`, iterator chains, etc.).
+- `OutputId` — appends the output node directly.
+- `Id` — recursively translates the input node before appending its results.
+- Any `IntoIterator` of either type — appends or translates every yielded id
+  (covering `Vec`, `Option`, iterator chains, etc.).
 
 So the same `{expr}` syntax handles single ids, splices, and zero-or-many
 options uniformly:
@@ -610,8 +609,6 @@ yeast::rule!(
     }
 );
 ```
-
-The legacy `@@name` spelling is temporarily accepted as an alias for `@name`.
 
 ## The `rule!` macro
 

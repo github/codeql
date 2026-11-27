@@ -217,8 +217,6 @@ pub fn tree_schema(input: TokenStream) -> TokenStream {
 /// - `@name` (after `*`/`+`) → `name: Vec<Id>`
 /// - `@name` (after `?`) → `name: Option<Id>`
 ///
-/// The legacy `@@name` spelling is accepted as an alias for `@name`.
-///
 /// A guard is an optional Rust condition between the query and `=>`. It is
 /// evaluated after the query matches and before the transform. Returning false
 /// makes the driver try the next rule. Both `ctx` and `ast` provide read-only
@@ -255,8 +253,8 @@ pub fn rule(input: TokenStream) -> TokenStream {
 ///     output: "ast_types.yml",
 ///     [
 ///         (source_file (_)* @cs) => (top_level body: {..cs}),
-///         (simple_identifier) @@id => (name_expr identifier: (identifier #{id})),
-///         rule!((integer_literal) @@lit => (int_literal #{lit})),
+///         (simple_identifier) @id => (name_expr identifier: (identifier #{id})),
+///         rule!((integer_literal) @lit => (int_literal #{lit})),
 ///         helper_fn(),
 ///     ]
 /// };

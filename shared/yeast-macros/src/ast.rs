@@ -86,7 +86,7 @@ pub(crate) enum Pattern {
     Unnamed(String),
     /// A captured pattern such as `(identifier) @name`.
     Capture {
-        /// Capture identifier after `@` or the legacy `@@` spelling.
+        /// Capture identifier after `@`.
         name: Ident,
         pattern: Box<Pattern>,
         cardinality: Cardinality,

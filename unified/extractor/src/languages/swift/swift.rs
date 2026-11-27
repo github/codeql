@@ -351,7 +351,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // declarations (`let x = 1, y = 2`), so the wrapped node is captured with
         // `_*` and the result annotated `stmt*` to splice all of them.
         rule!(
-            (codeBlockItem item: (ifConfigDecl) @@item)
+            (codeBlockItem item: (ifConfigDecl) @item)
             =>
             stmt* {
                 ctx.conditional_compilation_as_expr = true;
@@ -363,22 +363,22 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // swift-syntax does not distinguish the lexical integer/string forms
         // (hex/binary/octal, single- vs multi-line, raw): each is a single
         // `*LiteralExpr` kind, so one rule per literal type suffices.
-        rule!((integerLiteralExpr) @@node => expr {
+        rule!((integerLiteralExpr) @node => expr {
             tree!((int_literal #{node}))
         }),
-        rule!((floatLiteralExpr) @@node => expr {
+        rule!((floatLiteralExpr) @node => expr {
             tree!((float_literal #{node}))
         }),
-        rule!((booleanLiteralExpr) @@node => expr {
+        rule!((booleanLiteralExpr) @node => expr {
             tree!((boolean_literal #{node}))
         }),
-        rule!((nilLiteralExpr) @@node => expr {
+        rule!((nilLiteralExpr) @node => expr {
             tree!((builtin_expr #{node}))
         }),
-        rule!((simpleStringLiteralExpr) @@node => (string_literal #{node})),
+        rule!((simpleStringLiteralExpr) @node => (string_literal #{node})),
         // String literal with a single constant segment (for some reason not typed as simpleStringLiteralExpr)
         rule!(
-            (stringLiteralExpr segments: (stringSegment) segments: _* @@rest) @@node
+            (stringLiteralExpr segments: (stringSegment) segments: _* @rest) @node
             where rest.is_empty()
             =>
             (string_literal #{node})
@@ -388,7 +388,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             =>
             (string_interpolation_expr element: {segments})
         ),
-        rule!((stringSegment content: @@content) => (string_literal #{content})),
+        rule!((stringSegment content: @content) => (string_literal #{content})),
         rule!(
             (expressionSegment expressions: _* @expressions)
             =>
@@ -396,7 +396,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 callee: (builtin_expr "interpolation")
                 argument: {expressions})
         ),
-        rule!((regexLiteralExpr) @@node => expr {
+        rule!((regexLiteralExpr) @node => expr {
             tree!((regex_literal #{node}))
         }),
         // ---- Names ----
@@ -411,16 +411,16 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             =>
             (unsupported_node)
         ),
-        rule!((declReferenceExpr baseName: (identifier) @@name) => expr {
+        rule!((declReferenceExpr baseName: (identifier) @name) => expr {
             tree!((identifier #{name}))
         }),
         // A bare name reference (`x`), and an operator used as a value (`+` in
         // `reduce(0, +)`), are both `declReferenceExpr`; its `baseName` is the
         // referenced identifier / operator symbol.
-        rule!((declReferenceExpr baseName: @@name) => (identifier #{name})),
+        rule!((declReferenceExpr baseName: @name) => (identifier #{name})),
         // A discard `_` used as an expression — e.g. the target of a discarding
         // assignment `_ = x`. swift-syntax models it as a `discardAssignmentExpr`.
-        rule!((discardAssignmentExpr wildcard: @@w) => (ignore_pattern #{w})),
+        rule!((discardAssignmentExpr wildcard: @w) => (ignore_pattern #{w})),
         // A generic specialization in expression position (`C<Foo>`,
         // `Array<Int>`) is represented by swift-syntax as a
         // `genericSpecializationExpr`. When used as a call target
@@ -428,7 +428,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // `generic_type_expr`, so we map it directly to that shape.
         rule!(
             (genericSpecializationExpr
-                expression: (declReferenceExpr baseName: @@name)
+                expression: (declReferenceExpr baseName: @name)
                 genericArgumentClause: (genericArgumentClause arguments: (genericArgument argument: @args)*))
             =>
             (generic_type_expr
@@ -443,13 +443,13 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A `binaryOperatorExpr` wraps the operator token; unwrap it to the
         // operator leaf. Used by `infixOperatorExpr` (folded) and `sequenceExpr`
         // (unresolved).
-        rule!((binaryOperatorExpr operator: @@op) => (infix_operator #{op})),
+        rule!((binaryOperatorExpr operator: @op) => (infix_operator #{op})),
         // A `binaryOperator`-based `infixOperatorExpr` represents both ordinary
         // binary applications (`a + b`) and compound assignments (`x += y`).
         // Both have the same target AST shape; the QL library distinguishes
         // assignments by the operator spelling.
         rule!(
-            (infixOperatorExpr leftOperand: @l operator: (binaryOperatorExpr) @@op rightOperand: @r)
+            (infixOperatorExpr leftOperand: @l operator: (binaryOperatorExpr) @op rightOperand: @r)
             =>
             (binary_expr left: {l} operator: (infix_operator #{op}) right: {r})
         ),
@@ -468,15 +468,15 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // to an opaque `unsupported_node`. These bare nodes only occur inside an
         // unresolved sequence — folded forms are handled by the dedicated rules
         // above (assignment) and below (`ternaryExpr`).
-        rule!((assignmentExpr) @@op => (infix_operator #{op})),
-        rule!((unresolvedAsExpr) @@op => (infix_operator #{op})),
-        rule!((unresolvedIsExpr) @@op => (infix_operator #{op})),
+        rule!((assignmentExpr) @op => (infix_operator #{op})),
+        rule!((unresolvedAsExpr) @op => (infix_operator #{op})),
+        rule!((unresolvedIsExpr) @op => (infix_operator #{op})),
         // The ternary is a three-part operator (`? thenExpr :`) that *wraps* a
         // nested expression. Splice it into `?`, the then-expression, `:` so the
         // then-expression survives as a real (traversable) operand rather than
         // being buried in an opaque token.
         rule!(
-            (unresolvedTernaryExpr questionMark: @@q thenExpression: @then colon: @@c)
+            (unresolvedTernaryExpr questionMark: @q thenExpression: @then colon: @c)
             =>
             expr_or_operator* {
                 trees!((infix_operator #{q}) {then} (infix_operator #{c}))
@@ -489,16 +489,16 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // infix operators, rather than guessing a structure.
         rule!((sequenceExpr elements: _* @els) => (unresolved_operator_sequence element: {els})),
         // Prefix unary operators (`!a`, `-x`).
-        rule!((prefixOperatorExpr operator: @@op expression: @operand) => (unary_expr operator: (prefix_operator #{op}) operand: {operand})),
+        rule!((prefixOperatorExpr operator: @op expression: @operand) => (unary_expr operator: (prefix_operator #{op}) operand: {operand})),
         // Postfix unary operators (e.g., `x!`, `x...`, `x++`).
         rule!(
-            (postfixOperatorExpr expression: @operand operator: @@op)
+            (postfixOperatorExpr expression: @operand operator: @op)
             =>
             (unary_expr operator: (postfix_operator #{op}) operand: {operand})
         ),
         // In-out expressions, `&x`, are translated to unary expressions.
         rule!(
-            (inOutExpr ampersand: @@amp expression: @operand)
+            (inOutExpr ampersand: @amp expression: @operand)
             =>
             (unary_expr operator: (prefix_operator #{amp}) operand: {operand})
         ),
@@ -506,8 +506,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // grouping and preserve the expression itself. Actual tuple literals
         // retain their translated labeled elements as `argument` children.
         rule!((tupleExpr
-            elements: (labeledExpr label: _? @@lbl expression: @element)
-            elements: _* @@rest)
+            elements: (labeledExpr label: _? @lbl expression: @element)
+            elements: _* @rest)
             where rest.is_empty() && lbl.is_none() => expr { element }),
         rule!((tupleExpr elements: _* @elements) => (tuple_expr element: {elements})),
         // A code block contains its statements directly.
@@ -523,9 +523,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (variableDecl
                 attributes: _* @attrs
                 modifiers: _* @mods
-                bindingSpecifier: @@spec
+                bindingSpecifier: @spec
                 bindings: (patternBinding
-                    pattern: (identifierPattern identifier: @@name)
+                    pattern: (identifierPattern identifier: @name)
                     typeAnnotation: (typeAnnotation type: @ty)
                     accessorBlock: (accessorBlock accessors: (codeBlockItem)+) @body))
             =>
@@ -557,12 +557,12 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (variableDecl
                 attributes: _* @attrs
                 modifiers: _* @mods
-                bindingSpecifier: @@spec
+                bindingSpecifier: @spec
                 bindings: (patternBinding
-                    pattern: (identifierPattern identifier: @@name)
+                    pattern: (identifierPattern identifier: @name)
                     typeAnnotation: (typeAnnotation type: @ty)
-                    initializer: (initializerClause value: @@val)?
-                    accessorBlock: (accessorBlock accessors: (accessorDecl)+ @@accessors)))
+                    initializer: (initializerClause value: @val)?
+                    accessorBlock: (accessorBlock accessors: (accessorDecl)+ @accessors)))
             =>
             member* {
                 let ty = ctx.translate_one(ty);
@@ -599,12 +599,12 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // accessor; each one after the first is tagged `chained_declaration`.
         rule!(
             (subscriptDecl
-                modifiers: _* @@mods
-                subscriptKeyword: @@kw
-                genericParameterClause: (genericParameterClause parameters: _* @@type_params)?
-                parameterClause: (functionParameterClause parameters: _* @@params)
-                returnClause: (returnClause type: @@ret)
-                accessorBlock: (accessorBlock accessors: (accessorDecl)+ @@accessors))
+                modifiers: _* @mods
+                subscriptKeyword: @kw
+                genericParameterClause: (genericParameterClause parameters: _* @type_params)?
+                parameterClause: (functionParameterClause parameters: _* @params)
+                returnClause: (returnClause type: @ret)
+                accessorBlock: (accessorBlock accessors: (accessorDecl)+ @accessors))
             =>
             member* {
                 ctx.subscript = Some(SubscriptContext {
@@ -627,12 +627,12 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A subscript with a getter-only body (`subscript(i: Int) -> T { … }`).
         rule!(
             (subscriptDecl
-                modifiers: _* @@mods
-                subscriptKeyword: @@kw
-                genericParameterClause: (genericParameterClause parameters: _* @@type_params)?
-                parameterClause: (functionParameterClause parameters: _* @@params)
-                returnClause: (returnClause type: @@ret)
-                accessorBlock: _? @@body)
+                modifiers: _* @mods
+                subscriptKeyword: @kw
+                genericParameterClause: (genericParameterClause parameters: _* @type_params)?
+                parameterClause: (functionParameterClause parameters: _* @params)
+                returnClause: (returnClause type: @ret)
+                accessorBlock: _? @body)
             =>
             function_declaration {
                 let sub = SubscriptContext {
@@ -655,9 +655,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (accessorDecl
                 modifiers: _* @acc_mods
-                accessorSpecifier: @@spec
-                parameters: (accessorParameters name: @@param_name)?
-                body: _? @@body)
+                accessorSpecifier: @spec
+                parameters: (accessorParameters name: @param_name)?
+                body: _? @body)
             where ctx.subscript.is_some()
             =>
             member {
@@ -690,9 +690,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // explicitly (`set(v)`) or else implicitly `newValue`/`oldValue`.
         rule!(
             (accessorDecl
-                accessorSpecifier: @@spec
-                parameters: (accessorParameters name: @@param_name)?
-                body: _? @@body)
+                accessorSpecifier: @spec
+                parameters: (accessorParameters name: @param_name)?
+                body: _? @body)
             =>
             accessor_declaration {
                 let spec_text = ctx.source_text(spec);
@@ -750,7 +750,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (patternBinding
                 pattern: @pattern
                 typeAnnotation: (typeAnnotation type: @ty)?
-                initializer: (initializerClause value: @@val)?)
+                initializer: (initializerClause value: @val)?)
             =>
             (variable_declaration
                 modifier: {ctx.outer_modifiers.clone()}
@@ -769,8 +769,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (variableDecl
                 attributes: _* @attrs
                 modifiers: _* @mods
-                bindingSpecifier: @@spec
-                bindings: _* @@bindings)
+                bindingSpecifier: @spec
+                bindings: _* @bindings)
             =>
             stmt* {
                 // The binding (`let`/`var`) leads, then attributes then modifiers
@@ -788,7 +788,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // An enum-case payload parameter (`radius: Double`, or just `Double`).
         // The label (`firstName`) is optional.
         rule!(
-            (enumCaseParameter firstName: _? @@name type: @ty)
+            (enumCaseParameter firstName: _? @name type: @ty)
             =>
             (parameter
                 external_name_node: [(identifier #{name})]
@@ -804,8 +804,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // `chained_declaration` tag.
         rule!(
             (enumCaseElement
-                name: @@name
-                parameterClause: (enumCaseParameterClause parameters: _* @params) @@clause)
+                name: @name
+                parameterClause: (enumCaseParameterClause parameters: _* @params) @clause)
             =>
             class_like_declaration {
                 let constructor = tree!((constructor_declaration
@@ -822,7 +822,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             }
         ),
         rule!(
-            (enumCaseElement name: @@name rawValue: (initializerClause value: @val))
+            (enumCaseElement name: @name rawValue: (initializerClause value: @val))
             =>
             (variable_declaration
                 modifier: {ctx.outer_modifiers.clone()}
@@ -832,7 +832,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 value: {val})
         ),
         rule!(
-            (enumCaseElement name: @@name)
+            (enumCaseElement name: @name)
             =>
             (variable_declaration
                 modifier: {ctx.outer_modifiers.clone()}
@@ -847,7 +847,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // published into `ctx`
         // for the element rules above, which build the actual declaration.
         rule!(
-            (enumCaseDecl modifiers: _* @mods elements: _* @@cases)
+            (enumCaseDecl modifiers: _* @mods elements: _* @cases)
             =>
             member* {
                 ctx.outer_modifiers = trees!({mods});
@@ -862,7 +862,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         // `identifierPattern` wraps a single identifier token.
         rule!(
-            (identifierPattern identifier: @@name)
+            (identifierPattern identifier: @name)
             =>
             (identifier #{name})
         ),
@@ -874,7 +874,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A `let`/`var` value-binding pattern (`let x`) inside a case or `if case`
         // preserves the binding specifier around its inner pattern.
         rule!(
-            (valueBindingPattern bindingSpecifier: @@spec pattern: @p)
+            (valueBindingPattern bindingSpecifier: @spec pattern: @p)
             =>
             (expr_pattern modifier: (modifier #{spec}) expr: {p})
         ),
@@ -883,7 +883,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // unlabelled elements have no name.
         rule!((tuplePattern elements: _* @els) => (tuple_expr element: {els})),
         rule!(
-            (tuplePatternElement label: _? @@label pattern: @p)
+            (tuplePatternElement label: _? @label pattern: @p)
             =>
             (argument name_node: [(identifier #{label})] value: {p})
         ),
@@ -896,10 +896,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A wildcard *binding* pattern (`let _ = x`, `for _ in xs`). swift-syntax
         // models this as a `wildcardPattern`, distinct from the `_` match form
         // handled by the context-aware `discardAssignmentExpr` rule.
-        rule!((wildcardPattern) @@wildcard => (ignore_pattern #{wildcard})),
+        rule!((wildcardPattern) @wildcard => (ignore_pattern #{wildcard})),
         // An expression pattern only establishes pattern context; its child
         // determines the concrete pattern shape.
-        rule!((expressionPattern expression: @@e) => expr {
+        rule!((expressionPattern expression: @e) => expr {
             ctx.in_pattern = true;
             e
         }),
@@ -911,7 +911,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (functionDecl
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause parameters: _* @type_params)?
                 signature: (functionSignature
                     parameterClause: (functionParameterClause parameters: _* @params)
@@ -929,7 +929,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (functionDecl
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause parameters: _* @type_params)?
                 signature: (functionSignature
                     parameterClause: (functionParameterClause parameters: _* @params)
@@ -948,10 +948,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // context so its type and default value are not affected.
         rule!(
             (functionParameter
-                firstName: @@first
-                secondName: _? @@second
-                type: @@ty
-                defaultValue: (initializerClause value: @@val)?)
+                firstName: @first
+                secondName: _? @second
+                type: @ty
+                defaultValue: (initializerClause value: @val)?)
             where ctx.subscript.is_some() && second.is_none()
             =>
             parameter {
@@ -967,8 +967,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // with one name it is both the external and internal name.
         rule!(
             (functionParameter
-                firstName: @@first
-                secondName: @@second
+                firstName: @first
+                secondName: @second
                 type: @ty
                 defaultValue: (initializerClause value: @val)?)
             =>
@@ -980,7 +980,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         rule!(
             (functionParameter
-                firstName: @@first
+                firstName: @first
                 type: @ty
                 defaultValue: (initializerClause value: @val)?)
             =>
@@ -998,7 +998,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (functionCallExpr
                 calledExpression: (arrayExpr
-                    elements: (arrayElement expression: (genericSpecializationExpr) @element)) @@array
+                    elements: (arrayElement expression: (genericSpecializationExpr) @element)) @array
                 arguments: _* @args
                 trailingClosure: @tc
                 additionalTrailingClosures: _* @additional)
@@ -1018,7 +1018,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (functionCallExpr
                 calledExpression: (arrayExpr
-                    elements: (arrayElement expression: (genericSpecializationExpr) @element)) @@array
+                    elements: (arrayElement expression: (genericSpecializationExpr) @element)) @array
                 arguments: _* @args)
             =>
             call_expr {
@@ -1036,7 +1036,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // trailing closures.
         rule!(
             (functionCallExpr
-                calledExpression: @@rawCallee
+                calledExpression: @rawCallee
                 arguments: _* @args
                 trailingClosure: _? @trailing
                 additionalTrailingClosures: _* @additional)
@@ -1049,20 +1049,20 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         // A call or enum-case pattern argument.
         rule!(
-            (labeledExpr label: _? @@lbl expression: @val)
+            (labeledExpr label: _? @lbl expression: @val)
             =>
             (argument name_node: [(identifier #{lbl})] value: {val})
         ),
         // An additional labeled trailing closure, such as the `c: { ... }` in
         // `foo { 42 } c: { ... }`, is turned into an argument to the function.
         rule!(
-            (multipleTrailingClosureElement label: @@label closure: @closure)
+            (multipleTrailingClosureElement label: @label closure: @closure)
             =>
             (argument name_node: (identifier #{label}) value: {closure})
         ),
         rule!(
             (macroExpansionExpr
-                macroName: @@name
+                macroName: @name
                 genericArgumentClause: (genericArgumentClause arguments: (genericArgument argument: @type_args)*)?
                 arguments: _* @args
                 trailingClosure: _? @trailing
@@ -1085,8 +1085,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (memberAccessExpr
                 base: (arrayExpr
-                    elements: (arrayElement expression: (genericSpecializationExpr) @element)) @@array
-                declName: (declReferenceExpr baseName: @@member))
+                    elements: (arrayElement expression: (genericSpecializationExpr) @element)) @array
+                declName: (declReferenceExpr baseName: @member))
             =>
             member_access_expr {
                 let base = tree!((generic_type_expr
@@ -1099,7 +1099,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             }
         ),
         rule!(
-            (memberAccessExpr base: @base declName: (declReferenceExpr baseName: @@member))
+            (memberAccessExpr base: @base declName: (declReferenceExpr baseName: @member))
             =>
             (member_access_expr base: {base} member_name_node: (identifier #{member}))
         ),
@@ -1109,7 +1109,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         //   it denotes conditional acces on the `#if`'s base.
         // - Otherwise, it denotes a member access with an inferred base type.
         rule!(
-            (memberAccessExpr period: @@dot declName: (declReferenceExpr baseName: @@member)) @@node
+            (memberAccessExpr period: @dot declName: (declReferenceExpr baseName: @member)) @node
             =>
             (member_access_expr
                 base: [
@@ -1122,8 +1122,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // value; `break` / `continue` an optional target label; `throw` its
         // thrown expression.
         rule!((returnStmt expression: _? @val) => (return_expr value: {val})),
-        rule!((breakStmt label: _? @@lbl) => (break_expr label_name_node: [(identifier #{lbl})])),
-        rule!((continueStmt label: _? @@lbl) => (continue_expr label_name_node: [(identifier #{lbl})])),
+        rule!((breakStmt label: _? @lbl) => (break_expr label_name_node: [(identifier #{lbl})])),
+        rule!((continueStmt label: _? @lbl) => (continue_expr label_name_node: [(identifier #{lbl})])),
         rule!((fallThroughStmt) => (fallthrough_stmt)),
         rule!((throwStmt expression: @val) => (throw_expr value: {val})),
         // ---- Closures ----
@@ -1153,8 +1153,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Normalize so there is always an explicit initializer, expanding `[x]` into `[x = x]`.
         rule!(
             (closureCapture
-                specifier: (closureCaptureSpecifier specifier: @@spec)?
-                name: @@name
+                specifier: (closureCaptureSpecifier specifier: @spec)?
+                name: @name
                 initializer: (initializerClause value: @val)?)
             =>
             (variable_declaration
@@ -1173,14 +1173,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A closure parameter (`x: Int`, or just `x`). Unlike a function
         // parameter it has no external label; the type is optional.
         rule!(
-            (closureParameter firstName: @@name type: _? @ty)
+            (closureParameter firstName: @name type: _? @ty)
             =>
             (parameter pattern: {parameter_pattern(&mut ctx, name)} type: {ty})
         ),
         // A shorthand closure parameter (`x` in `{ x, y in … }`): a bare name
         // with no parentheses and no type.
         rule!(
-            (closureShorthandParameter name: @@name)
+            (closureShorthandParameter name: @name)
             =>
             (parameter pattern: {parameter_pattern(&mut ctx, name)})
         ),
@@ -1195,7 +1195,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (ifConfigDecl
                 clauses: (ifConfigClause elements: _* @items)
-                clauses: _* @@rest)
+                clauses: _* @rest)
             where !ctx.conditional_compilation_as_expr
             =>
             _* { items }
@@ -1203,7 +1203,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A conditional compilation block is translated into `if_expr` nodes
         // with branches occurring nested within the else branch.
         rule!(
-            (ifConfigDecl clauses: _* @@clauses) @@declaration
+            (ifConfigDecl clauses: _* @clauses) @declaration
             =>
             expr {
                 // Revert `conditional_compilation_as_expr` before processing
@@ -1236,7 +1236,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // already processed clauses (stored in `conditional_compilation_tail`)
         // inserted into the else branch.
         rule!(
-            (ifConfigClause condition: @@condition elements: _* @@items)
+            (ifConfigClause condition: @condition elements: _* @items)
             =>
             if_expr {
                 let is_postfix = mem::take(&mut ctx.in_postfix_conditional_compilation);
@@ -1253,7 +1253,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A conditional compilation clause without a condition (a final `#else`
         // block).
         rule!(
-            (ifConfigClause elements: _* @@items)
+            (ifConfigClause elements: _* @items)
             =>
             block {
                 let is_postfix = mem::take(&mut ctx.in_postfix_conditional_compilation);
@@ -1271,7 +1271,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // every branch. When `base` is absent (nested directly inside another
         // postfix `#if` clause), `#base` from the enclosing scope is reused.
         rule!(
-            (postfixIfConfigExpr base: _? @base config: @@config)
+            (postfixIfConfigExpr base: _? @base config: @config)
             =>
             expr {
                 let base = base.map(|base| ctx.translate_one(base));
@@ -1361,7 +1361,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // matching `Optional.some(p)`.
         rule!(
             (optionalBindingCondition
-                bindingSpecifier: @@spec
+                bindingSpecifier: @spec
                 pattern: @pattern
                 initializer: (initializerClause value: @val))
             =>
@@ -1378,8 +1378,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // pattern is always an identifier.
         rule!(
             (optionalBindingCondition
-                bindingSpecifier: @@spec
-                pattern: (identifierPattern identifier: @@name))
+                bindingSpecifier: @spec
+                pattern: (identifierPattern identifier: @name))
             =>
             (pattern_guard_expr
                 value: (identifier #{name})
@@ -1431,7 +1431,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // label and colon as separate tokens, so the label token is already the
         // bare name (no trailing `:` to strip).
         rule!(
-            (labeledStmt label: @@lbl statement: @stmt)
+            (labeledStmt label: @lbl statement: @stmt)
             =>
             (labeled_stmt label_name_node: (identifier #{lbl}) stmt: {stmt})
         ),
@@ -1464,7 +1464,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (subscriptCallExpr
                 calledExpression: @callee
-                leftSquare: @@left_square
+                leftSquare: @left_square
                 arguments: _* @args
                 trailingClosure: _? @trailing
                 additionalTrailingClosures: _* @additional)
@@ -1484,7 +1484,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         // ---- Optionals and errors ----
         // Optional chaining — unwrap the marker
-        rule!((optionalChainingExpr expression: @@inner) => expr {
+        rule!((optionalChainingExpr expression: @inner) => expr {
             let inner = ctx
                 .translate(inner)
                 .into_iter()
@@ -1503,8 +1503,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // try/try?/try! expr → unary_expr with operator "try", "try?" or "try!"
         rule!(
             (tryExpr
-                tryKeyword: @@keyword
-                questionOrExclamationMark: _? @@m
+                tryKeyword: @keyword
+                questionOrExclamationMark: _? @m
                 expression: @e)
             =>
             expr {
@@ -1548,7 +1548,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Catch block without error binding
         rule!((catchClause body: @body) => (catch_clause body: {body})),
         // As expression (type cast) — as?, as!
-        rule!((asExpr expression: @val asKeyword: @@keyword questionOrExclamationMark: _? @@mark type: @ty) => type_cast_expr {
+        rule!((asExpr expression: @val asKeyword: @keyword questionOrExclamationMark: _? @mark type: @ty) => type_cast_expr {
             let op = format!("as{}", mark.map_or_default(|m| ctx.source_text(m)));
             let operator = tree!((infix_operator #{op}
                 location: {keyword}
@@ -1556,29 +1556,29 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             tree!((type_cast_expr expr: {val} operator: {operator} type: {ty}))
         }),
         // Check expression (`x is T`) → type_test_expr
-        rule!((isExpr expression: @val isKeyword: @@keyword type: @ty) => (type_test_expr
+        rule!((isExpr expression: @val isKeyword: @keyword type: @ty) => (type_test_expr
             expr: {val}
             operator: (infix_operator "is" location: {keyword})
             type: {ty})),
         // Await expression → unary_expr with operator "await"
-        rule!((awaitExpr awaitKeyword: @@keyword expression: @val) => (unary_expr
+        rule!((awaitExpr awaitKeyword: @keyword expression: @val) => (unary_expr
             operator: (prefix_operator "await" location: {keyword})
             operand: {val})),
-        rule!((borrowExpr borrowKeyword: @@keyword expression: @val) => (unary_expr
+        rule!((borrowExpr borrowKeyword: @keyword expression: @val) => (unary_expr
             operator: (prefix_operator #{keyword})
             operand: {val})),
-        rule!((consumeExpr consumeKeyword: @@keyword expression: @val) => (unary_expr
+        rule!((consumeExpr consumeKeyword: @keyword expression: @val) => (unary_expr
             operator: (prefix_operator #{keyword})
             operand: {val})),
-        rule!((copyExpr copyKeyword: @@keyword expression: @val) => (unary_expr
+        rule!((copyExpr copyKeyword: @keyword expression: @val) => (unary_expr
             operator: (prefix_operator #{keyword})
             operand: {val})),
-        rule!((unsafeExpr unsafeKeyword: @@keyword expression: @val) => (unary_expr
+        rule!((unsafeExpr unsafeKeyword: @keyword expression: @val) => (unary_expr
             operator: (prefix_operator #{keyword})
             operand: {val})),
         // Force-unwrap (`x!`) → postfix unary_expr, via swift-syntax's dedicated
         // `forceUnwrapExpr` node.
-        rule!((forceUnwrapExpr expression: @e exclamationMark: @@mark) => (unary_expr
+        rule!((forceUnwrapExpr expression: @e exclamationMark: @mark) => (unary_expr
             operator: (postfix_operator "!" location: {mark})
             operand: {e})),
         // ---- Imports ----
@@ -1594,8 +1594,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (importDecl
                 attributes: _* @attrs
                 modifiers: _* @mods
-                importKindSpecifier: _? @@kind
-                path: (importPathComponent name: @@parts)*) @@decl
+                importKindSpecifier: _? @kind
+                path: (importPathComponent name: @parts)*) @decl
             =>
             import_declaration {
                 let last = *parts.last().expect("import has no path");
@@ -1616,12 +1616,12 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A leading attribute (`@objc`) or access/function/member/mutation/
         // ownership modifier (swift-syntax models each as a single `declModifier`)
         // becomes a `modifier`; its source text is the modifier spelling.
-        rule!((attribute) @@m => (modifier #{m})),
-        rule!((declModifier) @@m => (modifier #{m})),
+        rule!((attribute) @m => (modifier #{m})),
+        rule!((declModifier) @m => (modifier #{m})),
         // Type specifiers (`inout`, `sending`, ...) are mapped to modifiers.
-        rule!((simpleTypeSpecifier) @@m => (modifier #{m})),
-        rule!((lifetimeTypeSpecifier) @@m => (modifier #{m})),
-        rule!((nonisolatedTypeSpecifier) @@m => (modifier #{m})),
+        rule!((simpleTypeSpecifier) @m => (modifier #{m})),
+        rule!((lifetimeTypeSpecifier) @m => (modifier #{m})),
+        rule!((nonisolatedTypeSpecifier) @m => (modifier #{m})),
         // An attributed type is mapped to a modified type of its base type.
         rule!(
             (attributedType
@@ -1637,7 +1637,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 type: {base})
         ),
         rule!(
-            (someOrAnyType someOrAnySpecifier: @@spec constraint: @constraint)
+            (someOrAnyType someOrAnySpecifier: @spec constraint: @constraint)
             =>
             (modified_type_expr
                 modifier: (modifier #{spec})
@@ -1654,7 +1654,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // arguments.
         rule!(
             (identifierType
-                name: @@name
+                name: @name
                 genericArgumentClause: (genericArgumentClause arguments: (genericArgument argument: @args)*))
             =>
             (generic_type_expr
@@ -1666,14 +1666,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // so the wrapper is dropped in favour of the translated type.
         rule!((typeExpr type: @t) => expr { t }),
         // A named type (`Int`). `identifierType.name` is the type-name token.
-        rule!((identifierType name: @@n) => (identifier #{n})),
+        rule!((identifierType name: @n) => (identifier #{n})),
         // A qualified type (`Outer.Inner`, `NSString.CompareOptions`). swift-syntax
         // nests these as `memberType` nodes; preserve the nesting as ordinary
         // member access, wrapped in a generic type when it has type arguments.
         rule!(
             (memberType
                 baseType: @base
-                name: @@name
+                name: @name
                 genericArgumentClause: (genericArgumentClause arguments: (genericArgument argument: @args)*))
             =>
             (generic_type_expr
@@ -1681,7 +1681,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 type_argument: {args})
         ),
         rule!(
-            (memberType baseType: @base name: @@name)
+            (memberType baseType: @base name: @name)
             =>
             (member_access_expr base: {base} member_name_node: (identifier #{name}))
         ),
@@ -1710,12 +1710,12 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // context. The shared `tupleTypeElement` rule below reads it. An
         // element's label (`firstName`) is optional.
         rule!(
-            (tupleType elements: _* @@elems)
+            (tupleType elements: _* @elems)
             =>
             (tuple_expr element: {ctx.in_function_type = false; elems})
         ),
         rule!(
-            (functionType parameters: _* @@params returnClause: (returnClause type: @ret))
+            (functionType parameters: _* @params returnClause: (returnClause type: @ret))
             =>
             (function_expr
                 parameter: {ctx.in_function_type = true; params}
@@ -1723,7 +1723,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         rule!(
             (tupleTypeElement
-                firstName: _? @@name
+                firstName: _? @name
                 type: @ty)
             =>
             [
@@ -1738,8 +1738,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (genericParameter
                 attributes: _* @attrs
-                specifier: _? @@spec
-                name: @@name
+                specifier: _? @spec
+                name: @name
                 inheritedType: _? @bound)
             =>
             (type_parameter
@@ -1766,9 +1766,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // which we cannot check in the extractor.
         rule!(
             (classDecl
-                classKeyword: @@kind
+                classKeyword: @kind
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause
                     parameters: _* @params
                     genericWhereClause: (genericWhereClause requirements: _* @parameter_constraints)?)?
@@ -1796,9 +1796,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // `actor` keyword as a modifier.
         rule!(
             (actorDecl
-                actorKeyword: @@kind
+                actorKeyword: @kind
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause
                     parameters: _* @params
                     genericWhereClause: (genericWhereClause requirements: _* @parameter_constraints)?)?
@@ -1824,9 +1824,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Enum class declaration: same as a regular class but with an enum body.
         rule!(
             (enumDecl
-                enumKeyword: @@kind
+                enumKeyword: @kind
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause
                     parameters: _* @params
                     genericWhereClause: (genericWhereClause requirements: _* @parameter_constraints)?)?
@@ -1848,9 +1848,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // when no explicit initializer is present.
         rule!(
             (structDecl
-                structKeyword: @@kind
+                structKeyword: @kind
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause
                     parameters: _* @params
                     genericWhereClause: (genericWhereClause requirements: _* @parameter_constraints)?)?
@@ -1876,9 +1876,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Protocol declaration
         rule!(
             (protocolDecl
-                protocolKeyword: @@kind
+                protocolKeyword: @kind
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause parameters: _* @params)?
                 inheritanceClause: (inheritanceClause inheritedTypes: (inheritedType type: @bases)*)?
                 genericWhereClause: (genericWhereClause requirements: _* @declaration_constraints)?
@@ -1896,7 +1896,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // An `extension Foo.Bar { … }` is likewise a `class_like_declaration`.
         rule!(
             (extensionDecl
-                extensionKeyword: @@kind
+                extensionKeyword: @kind
                 modifiers: _* @mods
                 extendedType: @extendedType
                 inheritanceClause: (inheritanceClause inheritedTypes: (inheritedType type: @bases)*)?
@@ -1916,7 +1916,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // nest under `signature` (as for `functionDecl`).
         rule!(
             (initializerDecl
-                initKeyword: @@initK
+                initKeyword: @initK
                 modifiers: _* @mods
                 signature: (functionSignature
                     parameterClause: (functionParameterClause parameters: _* @params))
@@ -1930,7 +1930,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         rule!(
             (initializerDecl
-                initKeyword: @@initK
+                initKeyword: @initK
                 modifiers: _* @mods
                 signature: (functionSignature
                     parameterClause: (functionParameterClause parameters: _* @params)))
@@ -1955,7 +1955,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (typeAliasDecl
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 genericParameterClause: (genericParameterClause parameters: _* @type_params)?
                 initializer: (typeInitializerClause value: @val))
             =>
@@ -1969,7 +1969,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (associatedTypeDecl
                 modifiers: _* @mods
-                name: @@name
+                name: @name
                 inheritanceClause: (inheritanceClause inheritedTypes: (inheritedType type: @bound))?)
             =>
             (associated_type_declaration
@@ -2004,7 +2004,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Anything reaching this final generic handler has neither a
         // dedicated rule nor an explicit unsupported entry.
         rule!(
-            _ @@node
+            _ @node
             =>
             unhandled_node {
                 let input = ctx
