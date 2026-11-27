@@ -1,0 +1,25 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySinkModel"
+      },
+      "data": [
+        // namespace, type, subtypes, name, signature, ext, input, kind, provenance
+        // CryptoSwift
+        ["", "HKDF", true, "init(password:salt:info?:keyLength?:variant?:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
+        ["", "PKCS5.PBKDF1", true, "init(password:salt:variant?:iterations?:keyLength?:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
+        ["", "PKCS5.PBKDF2", true, "init(password:salt:iterations?:keyLength?:variant?:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
+        ["", "Scrypt", true, "init(password:salt:dkLen:N:r:p:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
+        // RNCryptor
+        ["", "RNCryptor", true, "key(forPassword:salt:settings:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
+        ["", "RNCryptor", true, "keyForPassword(_:salt:settings:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
+        ["", "RNEncryptor", true, "init(settings:password:iv:encryptionSalt:hmacSalt:handler:)", "", "", "Argument[encryptionSalt:,hmacSalt:]", "encryption-salt", "manual"],
+        ["", "RNEncryptor", true, "init(settings:password:IV:encryptionSalt:HMACSalt:handler:)", "", "", "Argument[encryptionSalt:,HMACSalt:]", "encryption-salt", "manual"],
+        ["", "RNEncryptor", true, "encryptData(_:with:password:iv:encryptionSalt:hmacSalt:)", "", "", "Argument[encryptionSalt:,hmacSalt:]", "encryption-salt", "manual"],
+        ["", "RNEncryptor", true, "encryptData(_:withSettings:password:IV:encryptionSalt:HMACSalt:)", "", "", "Argument[encryptionSalt:,HMACSalt:]", "encryption-salt", "manual"]
+      ]
+    }
+  ]
+}
