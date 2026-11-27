@@ -47,21 +47,11 @@ impl Range {
     /// Return the smallest range containing both ranges.
     #[must_use]
     pub fn union(self, other: Self) -> Self {
-        let (start_byte, start_point) = if self.start_byte <= other.start_byte {
-            (self.start_byte, self.start_point)
-        } else {
-            (other.start_byte, other.start_point)
-        };
-        let (end_byte, end_point) = if self.end_byte >= other.end_byte {
-            (self.end_byte, self.end_point)
-        } else {
-            (other.end_byte, other.end_point)
-        };
         Self {
-            start_byte,
-            end_byte,
-            start_point,
-            end_point,
+            start_byte: self.start_byte.min(other.start_byte),
+            end_byte: self.end_byte.max(other.end_byte),
+            start_point: self.start_point.min(other.start_point),
+            end_point: self.end_point.max(other.end_point),
         }
     }
 
@@ -141,6 +131,32 @@ mod tests {
             Point::new(1, 2).cmp(&Point::new(1, 2)),
             std::cmp::Ordering::Equal
         );
+    }
+
+    #[test]
+    fn union_contains_both_ranges() {
+        let first = Range {
+            start_byte: 2,
+            end_byte: 12,
+            start_point: Point::new(0, 2),
+            end_point: Point::new(1, 2),
+        };
+        let second = Range {
+            start_byte: 8,
+            end_byte: 15,
+            start_point: Point::new(0, 8),
+            end_point: Point::new(1, 5),
+        };
+        let expected = Range {
+            start_byte: 2,
+            end_byte: 15,
+            start_point: Point::new(0, 2),
+            end_point: Point::new(1, 5),
+        };
+
+        assert_eq!(first.union(second), expected);
+        assert_eq!(second.union(first), expected);
+        assert_eq!(expected.union(first), expected);
     }
 
     #[test]
