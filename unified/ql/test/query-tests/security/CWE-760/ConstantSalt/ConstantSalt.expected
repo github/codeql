@@ -31,6 +31,9 @@
 | test.swift:56:59:56:70 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:56:59:56:70 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:62:59:62:70 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:62:59:62:70 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:67:53:67:64 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:67:53:67:64 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
+| test.swift:84:45:84:51 | badSalt | test.swift:77:30:77:53 | ArrayLiteral | test.swift:84:45:84:51 | badSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:77:30:77:53 | ArrayLiteral | ArrayLiteral |
+| test.swift:86:53:86:59 | badSalt | test.swift:77:30:77:53 | ArrayLiteral | test.swift:86:53:86:59 | badSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:77:30:77:53 | ArrayLiteral | ArrayLiteral |
+| test.swift:88:47:88:53 | badSalt | test.swift:77:30:77:53 | ArrayLiteral | test.swift:88:47:88:53 | badSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:77:30:77:53 | ArrayLiteral | ArrayLiteral |
 edges
 | rncryptor.swift:47:9:47:69 | String(...) | rncryptor.swift:57:27:57:44 | getARandomString(...) | provenance |  |
 | rncryptor.swift:47:9:47:69 | String(...) | rncryptor.swift:58:27:58:44 | getARandomString(...) | provenance |  |
@@ -77,6 +80,10 @@ edges
 | test.swift:43:6:43:17 | constantSalt | test.swift:62:59:62:70 | constantSalt | provenance |  |
 | test.swift:43:6:43:17 | constantSalt | test.swift:67:53:67:64 | constantSalt | provenance |  |
 | test.swift:43:35:43:130 | ArrayLiteral | test.swift:43:6:43:17 | constantSalt | provenance |  |
+| test.swift:77:6:77:12 | badSalt | test.swift:84:45:84:51 | badSalt | provenance |  |
+| test.swift:77:6:77:12 | badSalt | test.swift:86:53:86:59 | badSalt | provenance |  |
+| test.swift:77:6:77:12 | badSalt | test.swift:88:47:88:53 | badSalt | provenance |  |
+| test.swift:77:30:77:53 | ArrayLiteral | test.swift:77:6:77:12 | badSalt | provenance |  |
 nodes
 | rncryptor.swift:47:9:47:69 | String(...) | semmle.label | String(...) |
 | rncryptor.swift:47:16:47:33 | "................" | semmle.label | "................" |
@@ -127,4 +134,9 @@ nodes
 | test.swift:56:59:56:70 | constantSalt | semmle.label | constantSalt |
 | test.swift:62:59:62:70 | constantSalt | semmle.label | constantSalt |
 | test.swift:67:53:67:64 | constantSalt | semmle.label | constantSalt |
+| test.swift:77:6:77:12 | badSalt | semmle.label | badSalt |
+| test.swift:77:30:77:53 | ArrayLiteral | semmle.label | ArrayLiteral |
+| test.swift:84:45:84:51 | badSalt | semmle.label | badSalt |
+| test.swift:86:53:86:59 | badSalt | semmle.label | badSalt |
+| test.swift:88:47:88:53 | badSalt | semmle.label | badSalt |
 subpaths
