@@ -84,12 +84,10 @@ pub(crate) enum Pattern {
     },
     /// An unnamed token pattern such as `"+"`.
     Unnamed(String),
-    /// A captured pattern such as `(identifier) @name` or `_ @@raw`.
+    /// A captured pattern such as `(identifier) @name`.
     Capture {
-        /// Capture identifier after `@` or `@@`.
+        /// Capture identifier after `@` or the legacy `@@` spelling.
         name: Ident,
-        /// Whether `@@` keeps the captured input node untranslated.
-        raw: bool,
         pattern: Box<Pattern>,
         cardinality: Cardinality,
     },

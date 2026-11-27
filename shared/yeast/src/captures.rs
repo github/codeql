@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{OutputId, TreeId};
+use crate::TreeId;
 
 #[derive(Debug, Clone)]
 pub struct Captures<Id: TreeId = crate::Id> {
@@ -87,69 +87,5 @@ impl<Id: TreeId> Captures<Id> {
         } else {
             Err("Repeated captures must have at least one capture".to_string())
         }
-    }
-}
-
-impl Captures<crate::Id> {
-    pub(crate) fn translate_except(
-        &self,
-        skip: &[&str],
-        mut f: impl FnMut(crate::Id) -> Vec<OutputId>,
-    ) -> TranslatedCaptures {
-        let mut translated = TranslatedCaptures::new();
-        for (name, ids) in &self.captures {
-            if skip.contains(name) {
-                continue;
-            }
-            for &id in ids {
-                for translated_id in f(id) {
-                    translated.insert(name, translated_id);
-                }
-            }
-        }
-        translated
-    }
-}
-
-/// Output ids produced by eagerly translating non-raw query captures.
-#[derive(Debug, Clone, Default)]
-pub struct TranslatedCaptures {
-    captures: BTreeMap<&'static str, Vec<OutputId>>,
-}
-
-impl TranslatedCaptures {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn get_var(&self, key: &str) -> Result<OutputId, String> {
-        let ids = self.captures.get(key);
-        if let Some(ids) = ids {
-            if ids.len() == 1 {
-                Ok(ids[0])
-            } else {
-                Err(format!(
-                    "Variable {} has {} matches, use * to allow repetition",
-                    key,
-                    ids.len()
-                ))
-            }
-        } else {
-            Err(format!("No variable named {key}"))
-        }
-    }
-
-    pub fn get_all(&self, key: &str) -> Vec<OutputId> {
-        self.captures.get(key).cloned().unwrap_or_default()
-    }
-
-    pub fn get_opt(&self, key: &str) -> Option<OutputId> {
-        self.captures
-            .get(key)
-            .and_then(|ids| (ids.len() == 1).then(|| ids[0]))
-    }
-
-    fn insert(&mut self, key: &'static str, id: OutputId) {
-        self.captures.entry(key).or_default().push(id);
     }
 }

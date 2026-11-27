@@ -25,7 +25,7 @@ pub use yeast_macros::tree_with_schema as __tree_with_schema;
 pub use yeast_macros::trees_with_schema as __trees_with_schema;
 pub use yeast_macros::{query, query_match_schema, rule, rules, tree_schema};
 
-use captures::{Captures, TranslatedCaptures};
+use captures::Captures;
 use query::QueryNode;
 
 /// Private payload for translation failures that should become file-level
@@ -1137,9 +1137,9 @@ impl From<tree_sitter::Range> for NodeContent {
 /// the framework's rule machinery. Constructed by the driver and passed as
 /// the last argument of every [`Transform`] invocation.
 ///
-/// The `rule!` macro eagerly translates `@` captures and translates raw input
-/// ids when they are returned or structurally interpolated. Manually-written
-/// transforms can call [`TranslatorHandle::translate`] directly.
+/// The `rule!` macro translates captured input ids when they are returned or
+/// structurally interpolated. Manually-written transforms can call
+/// [`TranslatorHandle::translate`] directly.
 pub struct TranslatorHandle<'a, C> {
     index: &'a RuleIndex<'a, C>,
     rewrite_depth: usize,
@@ -1181,22 +1181,6 @@ impl<C: Clone> TranslatorHandle<'_, C> {
             self.rewrite_depth + 1,
         )
     }
-
-    pub fn translate_captures(
-        &self,
-        captures: &Captures,
-        ast: &Ast,
-        output: &mut OutputAst,
-        user_ctx: &C,
-        skip: &[&str],
-    ) -> TranslatedCaptures {
-        captures.translate_except(skip, |id| {
-            if id == self.matched_root {
-                translation_failure("cannot eagerly translate a capture of the matched rule root");
-            }
-            self.translate(ast, output, user_ctx, id)
-        })
-    }
 }
 
 /// The transform function for a rule.
@@ -1205,9 +1189,8 @@ impl<C: Clone> TranslatorHandle<'_, C> {
 /// source range of the matched node, mutable user context, and a
 /// [`TranslatorHandle`]. Returns output IDs.
 ///
-/// Transforms receive raw input captures. Macro-generated transforms eagerly
-/// translate `@` captures and translate raw ids when they are returned or
-/// structurally interpolated.
+/// Transforms receive raw input captures. Macro-generated transforms translate
+/// them when they are returned or structurally interpolated.
 pub type Transform<C = ()> = Box<
     dyn Fn(
             &Ast,
@@ -1372,7 +1355,7 @@ fn apply_rules_inner<C: Clone>(
         }
 
         // The transform gets a private context clone. Its mutations are visible
-        // to transitively translated captures, but not to sibling rule attempts.
+        // to recursive translations it performs, but not to sibling rule attempts.
         let mut local = user_ctx.clone();
 
         // Build the translator handle the transform will use to recursively

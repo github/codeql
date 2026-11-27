@@ -1,15 +1,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    Ast, ContextNodeId, FieldId, Id, IntoFieldIds, KindId, LocationSource, NodeContent, OutputAst,
-    OutputId, Range, TranslatorHandle,
+    translation_failure, Ast, ContextNodeId, FieldId, Id, IntoFieldIds, KindId, LocationSource,
+    NodeContent, OutputAst, OutputId, Range, TranslatorHandle,
 };
 
 /// Context for building new AST nodes during a transformation.
 ///
 /// Used by the `tree!` and `trees!` macros. Holds a mutable reference to the
-/// output AST, translated captures, and a mutable user-defined context. Rule
-/// transforms additionally carry a shared immutable input AST.
+/// output AST and a mutable user-defined context. Rule transforms additionally
+/// carry a shared immutable input AST.
 ///
 /// The user context `C` is shared across rules via the framework's driver:
 /// outer rules can write to it before recursive translation, and inner rules
@@ -315,6 +315,18 @@ impl<C: Clone> BuildCtx<'_, C> {
             out.extend(translated);
         }
         out
+    }
+
+    /// Recursively translate `id`, requiring exactly one resulting node.
+    pub fn translate_one(&mut self, id: Id) -> OutputId {
+        let translated = self.translate(id);
+        match translated.as_slice() {
+            [id] => *id,
+            ids => translation_failure(format!(
+                "expected translation to produce one node, got {}",
+                ids.len()
+            )),
+        }
     }
 
     /// Run `f` with a temporary child [`BuildCtx`] whose `user_ctx` is

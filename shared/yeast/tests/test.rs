@@ -2206,13 +2206,9 @@ fn test_translation_does_not_recurse_into_wrapper_output() {
     );
 }
 
-/// Verify that `@@name` capture markers skip the auto-translate prefix:
-/// the body sees the *raw* (input-schema) `OutputId` and can read its
-/// source text or call `ctx.translate(...)` explicitly. Compare with
-/// the bare `@name` form, where the auto-translate prefix runs the
-/// same translation up front and the body sees the post-translate id.
+/// Captures remain raw until they are consumed by a structural interpolation.
 #[test]
-fn test_raw_capture_marker() {
+fn test_capture_is_translated_when_interpolated() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -2222,11 +2218,8 @@ fn test_raw_capture_marker() {
             =>
             (program stmt: {stmts})
         ),
-        // `@@raw_lhs` is untranslated: the body reads its source text
-        // ("x") and embeds it directly as the identifier content. `@rhs`
-        // is auto-translated (rhs already points to (integer "INT")).
         yeast::rule!(
-            (assignment left: (_) @@raw_lhs right: (_) @rhs)
+            (assignment left: (_) @raw_lhs right: (_) @rhs)
             =>
             call {
                 let text = ctx.source_text(raw_lhs);
@@ -2244,13 +2237,6 @@ fn test_raw_capture_marker() {
     let input = "x = 1";
     let ast = runner.run(input).unwrap();
     let dump = dump_ast(&ast, ast.get_root(), input);
-    // `method:` uses the raw source text ("x"); if `@@` were broken and
-    // auto-translation ran on `raw_lhs`, it would still produce the
-    // string "x" (source_text inherits the input range), so the dump
-    // wouldn't change here. The companion test
-    // `test_raw_capture_marker_explicit_translate` exercises the
-    // stronger property that `ctx.translate(raw_lhs)` succeeds and
-    // produces the translated `(identifier "ID")`.
     assert_dump_eq(
         &dump,
         r#"
@@ -2263,14 +2249,10 @@ fn test_raw_capture_marker() {
     );
 }
 
-/// Companion to `test_raw_capture_marker`: confirms that calling
-/// `ctx.translate(raw)` on a `@@`-captured `Id` from the rule body
-/// produces the correctly-translated output-schema node. With `@`, the
-/// translation has already happened, so `ctx.translate(...)` inside the
-/// body would attempt to re-translate an output node (which has no
-/// matching rule and would error).
+/// Calling `ctx.translate(...)` explicitly translates a capture before it is
+/// consumed by an output template.
 #[test]
-fn test_raw_capture_marker_explicit_translate() {
+fn test_capture_can_be_translated_explicitly() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -2281,7 +2263,7 @@ fn test_raw_capture_marker_explicit_translate() {
             (program stmt: {stmts})
         ),
         yeast::rule!(
-            (assignment left: (_) @@raw_lhs right: (_) @rhs)
+            (assignment left: (_) @raw_lhs right: (_) @rhs)
             =>
             call {
                 let translated_lhs = ctx.translate(raw_lhs);
@@ -2309,6 +2291,74 @@ fn test_raw_capture_marker_explicit_translate() {
               receiver: integer "INT"
     "#,
     );
+}
+
+#[test]
+fn test_capture_translation_uses_interpolation_context() {
+    let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
+    let schema =
+        yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
+    let rules: Vec<Rule<GuardTestContext>> = vec![
+        yeast::rule!(
+            (program (_)* @stmts)
+            =>
+            (program stmt: {stmts})
+        ),
+        yeast::rule!(
+            (assignment left: (_) @left right: (_) @right)
+            =>
+            (first_node
+                left: {ctx.enabled = true; left}
+                right: {right})
+        ),
+        yeast::rule!(
+            (identifier)
+            where ctx.enabled
+            =>
+            (identifier "enabled")
+        ),
+        yeast::rule!((identifier) => (identifier "disabled")),
+    ];
+    let phases = vec![Phase::new("translate", rules)];
+    let runner = Runner::with_schema(lang, &schema, &phases);
+    let mut user_ctx = GuardTestContext::default();
+
+    let input = "x = y";
+    let ast = runner.run_with_ctx(input, &mut user_ctx).unwrap();
+    let dump = dump_ast(&ast, ast.get_root(), input);
+    assert_dump_eq(
+        &dump,
+        r#"
+        program
+          stmt:
+            first_node
+              left: identifier "enabled"
+              right: identifier "disabled"
+    "#,
+    );
+}
+
+#[test]
+fn test_capture_is_translated_at_each_interpolation() {
+    let rule: Rule = rule!(
+        (call method: (identifier) @name)
+        =>
+        (first_node left: {name} right: {name})
+    );
+
+    let ast = run_and_ast("foo.bar()", vec![rule]);
+    let node = ast
+        .reachable_node_ids()
+        .into_iter()
+        .filter_map(|id| ast.get_node(id))
+        .find(|node| node.kind_name() == "first_node")
+        .expect("first_node exists");
+    let left = node.field_children(ast.field_id_for_name("left").unwrap());
+    let right = node.field_children(ast.field_id_for_name("right").unwrap());
+
+    assert_eq!(left.len(), 1);
+    assert_eq!(right.len(), 1);
+    assert_ne!(left[0], right[0]);
 }
 
 // ---- Cursor tests ----

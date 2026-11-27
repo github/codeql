@@ -60,15 +60,6 @@ pub(crate) fn parse_rule(input: TokenStream) -> Result<Rule> {
     let (pattern_and_guard, replacement) = split_arrow(input)?;
     let (pattern, guard) = split_guard(pattern_and_guard)?;
     let pattern = parse_pattern(pattern)?;
-    if let Pattern::Capture {
-        name, raw: false, ..
-    } = &pattern
-    {
-        return Err(syn::Error::new_spanned(
-            name,
-            "a capture of the rule root must use `@@`; the matched root cannot be eagerly translated",
-        ));
-    }
     Ok(Rule {
         pattern,
         guard,
@@ -264,10 +255,9 @@ fn maybe_capture(
                 "cannot capture a query sequence; capture the desired nodes explicitly",
             ));
         }
-        let (name, raw) = consume_capture(tokens)?;
+        let name = consume_capture(tokens)?;
         Ok(Pattern::Capture {
             name,
-            raw,
             pattern: Box::new(pattern),
             cardinality,
         })
@@ -398,18 +388,12 @@ pub(crate) fn split_guard(input: TokenStream) -> Result<(TokenStream, Option<syn
     Ok((pattern, Some(syn::parse2(guard_tokens)?)))
 }
 
-fn consume_capture(tokens: &mut Tokens) -> Result<(Ident, bool)> {
+fn consume_capture(tokens: &mut Tokens) -> Result<Ident> {
     expect_punct(tokens, '@', "expected `@`")?;
-    let raw = if peek_is_at(tokens) {
+    if peek_is_at(tokens) {
         tokens.next();
-        true
-    } else {
-        false
-    };
-    Ok((
-        expect_ident(tokens, "expected capture name after `@` or `@@`")?,
-        raw,
-    ))
+    }
+    expect_ident(tokens, "expected capture name after `@` or `@@`")
 }
 
 fn expect_cardinality(tokens: &mut Tokens) -> Result<Cardinality> {
@@ -569,19 +553,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_eager_capture_of_rule_root() {
-        let result = parse_rule(quote! {
+    fn parses_capture_of_rule_root() {
+        let rule = parse_rule(quote! {
             (identifier) @name
             =>
             (identifier #{name})
-        });
-        let Err(error) = result else {
-            panic!("expected eager rule-root capture to be rejected");
-        };
-        assert_eq!(
-            error.to_string(),
-            "a capture of the rule root must use `@@`; the matched root cannot be eagerly translated"
-        );
+        })
+        .unwrap();
+
+        assert!(rule.guard.is_none());
+        assert!(matches!(rule.replacement, Replacement::Templates(_)));
     }
 
     #[test]

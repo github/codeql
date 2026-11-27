@@ -589,27 +589,21 @@ rule!(
 )
 ```
 
-### Raw captures (`@@name`)
+### Capture translation
 
-The default `@name` capture marker is *auto-translated*: the macro recursively
-translates the captured node before binding it, so `{name}` in the output
-template splices a node that already conforms to the output schema.
+Every capture binds the original input-schema `Id`. Captures are recursively
+translated when returned from a transform or structurally interpolated into an
+output template. This allows each interpolation to apply its own user context.
 
-For rules that need the raw (input-schema) capture — typically to read
-its source text or to translate it explicitly with mutable context
-state between calls — use `@@name` instead. The body sees the original
-input-schema `Id`. Because these rules always have a Rust block body,
-they use the annotation form (see [the `rule!` macro
-section](#the-rule-macro) for the full grammar):
+Imperative transforms can inspect a capture before translating it or call
+`ctx.translate(...)` explicitly:
 
 ```rust
 yeast::rule!(
-    (assignment left: (_) @@raw_lhs right: (_) @rhs)
+    (assignment left: (_) @lhs right: (_) @rhs)
     =>
     call {
-        // raw_lhs is untranslated: read its original source text.
-        let text = ctx.ast.source_text(raw_lhs);
-        // rhs is already translated by the auto-translate prefix.
+        let text = ctx.source_text(lhs);
         tree!((call
             method: (identifier #{text.as_str()})
             receiver: {rhs}))
@@ -617,7 +611,7 @@ yeast::rule!(
 );
 ```
 
-Mix `@` and `@@` freely in the same rule.
+The legacy `@@name` spelling is temporarily accepted as an alias for `@name`.
 
 ## The `rule!` macro
 
@@ -635,14 +629,14 @@ yeast::rule!(
 
 // 2. Annotation form — a Rust block body preceded by the output kind.
 yeast::rule!(
-    (query_pattern child: (_)+ @@children)
+    (query_pattern child: (_)+ @children)
     =>
     output_kind* {
         // arbitrary Rust; must evaluate to a value compatible with the
         // declared multiplicity (see below).
         let mut result = Vec::new();
         for child in children {
-            result.extend(ctx.translate(child)?);
+            result.extend(ctx.translate(child));
         }
         result
     }
@@ -652,8 +646,8 @@ yeast::rule!(
 ### Guards
 
 A rule may include a Rust guard between its query and `=>`. The guard runs
-after the query matches but before any captures are translated. If it returns
-`false`, the rule is treated as a non-match and the driver tries the next rule.
+after the query matches and before the transform. If it returns `false`, the
+rule is treated as a non-match and the driver tries the next rule.
 Omitting the guard is equivalent to writing `where true`:
 
 ```rust
@@ -669,12 +663,9 @@ rule!(
 )
 ```
 
-Every capture is a raw input-schema id in the guard, regardless of whether it
-uses `@` or `@@`, because the guard runs before translation. The marker controls
-the transform binding only: `@inner` is translated after the guard accepts the
-rule, while a capture marked `@@` would remain raw in the transform as well.
-In this example `label` and `rest` are empty whenever the guard succeeds, so
-there is nothing to translate for those captures.
+Every capture is a raw input-schema id in both the guard and transform. In this
+example `label` and `rest` are empty whenever the guard succeeds, so only
+`inner` is translated when the transform returns it.
 
 Guards receive the user context as read-only `ctx` and the raw AST as `ast`.
 The transform receives a private clone of the context after the guard succeeds:
