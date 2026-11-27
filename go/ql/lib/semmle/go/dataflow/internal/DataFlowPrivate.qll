@@ -228,10 +228,14 @@ private module DataFlowInsnCached {
       laterRead = epilogueNodeAfterDefer(d) and
       (
         relevantDeferForSsaPostUpdate(d, anc) and
-        exists(SsaWithFields var, IR::Instruction laterUse |
-          anc = var.getAUseInstruction() and
-          laterUse = candidateDeferredLaterUse(laterRead) and
-          insnUsesSsaWithFields(laterUse, var)
+        (
+          exists(SsaWithFields var, IR::Instruction laterUse |
+            anc = var.getAUseInstruction() and
+            laterUse = candidateDeferredLaterUse(laterRead) and
+            insnUsesSsaWithFields(laterUse, var)
+          )
+          or
+          VariableCapture::deferredPostUpdateReachesCapturedResultRead(d, anc, laterRead)
         )
         or
         exists(ResultVariable rv |
@@ -242,6 +246,28 @@ private module DataFlowInsnCached {
           laterRead instanceof IR::ReadResultInstruction and
           laterRead.reads(rv)
         )
+      )
+    )
+  }
+
+  /**
+   * Holds if `anc` has a post-update node along the saved access path of a
+   * deferred call's receiver or argument, and `captureTarget` is a subsequent
+   * epilogue capture-store target reading the mutated state.
+   */
+  cached
+  predicate deferredPostUpdateCaptureStep(
+    IR::Instruction anc, VariableCapture::Flow::SynthesizedCaptureNode captureTarget
+  ) {
+    exists(DeferStmt d, IR::Instruction laterRead |
+      laterRead = epilogueNodeAfterDefer(d) and
+      (
+        deferMutatesInPlace(d, anc) and
+        VariableCapture::deferredPostUpdateReachesCaptureNode(d, anc, true, laterRead, captureTarget)
+        or
+        relevantDeferForSsaPostUpdate(d, anc) and
+        VariableCapture::deferredPostUpdateReachesCaptureNode(d, anc, false, laterRead,
+          captureTarget)
       )
     )
   }
@@ -273,6 +299,12 @@ private predicate deferredPostUpdateFlowStep(Node nodeFrom, Node nodeTo) {
     deferredPostUpdateInsnStep(anc, laterRead) and
     nodeFrom = getPostUpdateNodeForInsn(anc) and
     nodeTo = instructionNode(laterRead)
+  )
+  or
+  exists(IR::Instruction anc, VariableCapture::Flow::SynthesizedCaptureNode captureTarget |
+    deferredPostUpdateCaptureStep(anc, captureTarget) and
+    nodeFrom = getPostUpdateNodeForInsn(anc) and
+    nodeTo.(CaptureNode).getSynthesizedCaptureNode() = captureTarget
   )
 }
 

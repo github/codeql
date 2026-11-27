@@ -3,13 +3,29 @@ private import semmle.go.dataflow.internal.DataFlowPrivate as Impl
 private import semmle.go.dataflow.internal.DataFlowNodes::Private as Nodes
 import utils.test.InlineExpectationsTest
 
+private class ModelCopyToFirstArg extends DataFlow::FunctionModel {
+  ModelCopyToFirstArg() { this.getName() = "modelCopyToFirstArg" }
+
+  override predicate hasDataFlow(FunctionInput inp, FunctionOutput outp) {
+    inp.isParameter(1) and outp.isParameter(0)
+  }
+}
+
+private class ModelTaintToFirstArg extends TaintTracking::FunctionModel {
+  ModelTaintToFirstArg() { this.getName() = "modelTaintToFirstArg" }
+
+  override predicate hasTaintFlow(FunctionInput inp, FunctionOutput outp) {
+    inp.isParameter(1) and outp.isParameter(0)
+  }
+}
+
 module ArgumentNodesTest implements TestSig {
   string getARelevantTag() {
     result =
       [
         "closure-args", "callee-post", "closure-post", "argument-post", "syntactic-arg",
-        "receiver-post", "closure-params", "receiver-node", "function-receiver", "input-receiver",
-        "receiver-agreement"
+        "receiver-post", "model-effective-input", "closure-params", "receiver-node",
+        "function-receiver", "input-receiver", "receiver-agreement"
       ]
   }
 
@@ -34,13 +50,13 @@ module ArgumentNodesTest implements TestSig {
             .toString()
       or
       tag = "argument-post" and
-      call.getTarget().getName() = "callback" and
+      call.getTarget().getName() = ["callback", "callbackAny"] and
       value =
         count(DataFlow::PostUpdateNode post | post.getPreUpdateNode() = Impl::getArgument(call, 0))
             .toString()
       or
       tag = "syntactic-arg" and
-      call.getTarget().getName() = "callback" and
+      call.getTarget().getName() = ["callback", "callbackAny"] and
       value =
         count(DataFlow::ArgumentNode argument |
           argument.argumentOf(call.asExpr(), 0) and
@@ -52,6 +68,18 @@ module ArgumentNodesTest implements TestSig {
       value =
         count(DataFlow::PostUpdateNode post |
           post.getPreUpdateNode() = call.(DataFlow::MethodCallNode).getReceiver()
+        ).toString()
+      or
+      tag = "model-effective-input" and
+      call.getTarget().getName() = ["modelCopyToFirstArg", "modelTaintToFirstArg"] and
+      value =
+        count(DataFlow::Node inp |
+          (
+            exists(DataFlow::FunctionModel m | inp = m.getAnInputNode(call))
+            or
+            exists(TaintTracking::FunctionModel m | inp = m.getAnInputNode(call))
+          ) and
+          inp = Impl::getArgument(call, 1)
         ).toString()
     )
     or

@@ -108,6 +108,8 @@ private predicate closureDirectInstructionStep(IR::Instruction nodeFrom, IR::Ins
       nodeFrom = IR::evalExprInstruction(conv.getOperand().stripParens()) and
       nodeTo = IR::evalExprInstruction(conv)
     )
+    or
+    SsaImpl::tempDefUseStep(nodeFrom, nodeTo)
   )
 }
 
@@ -220,7 +222,10 @@ private Flow::ClosureNode asClosureNode(Node n) {
   or
   exists(IR::Instruction insn |
     insn = n.(PostUpdateNode).getPreUpdateNode().asInstruction() and
-    not DataFlow::insnHasOnlyDeferredPostUpdateNode(insn) and
+    (
+      not DataFlow::insnHasOnlyDeferredPostUpdateNode(insn) or
+      insn instanceof IR::DeferReadInstruction
+    ) and
     result.(Flow::ExprPostUpdateNode).getExpr() = insn
   )
   or
@@ -248,4 +253,103 @@ predicate clearsContent(Node n, CapturedVariableContent c) {
 
 predicate localFlowStep(Node nodeFrom, Node nodeTo) {
   Flow::localFlowStep(asClosureNode(nodeFrom), asClosureNode(nodeTo))
+}
+
+private predicate deferCaptureSeed(DeferStmt d, IR::Instruction anc, CapturedVariable v) {
+  DataFlow::isOnDeferSavedAccessPath(d, anc) and
+  DataFlow::insnHasPostUpdateNode(anc) and
+  anc.reads(v)
+}
+
+private predicate directCaptureWriteAt(CapturedVariable v, BasicBlock bb, int i) {
+  exists(CaptureInput::VariableWrite vw |
+    vw.writes(v, _) and
+    vw.hasCfgNode(bb, i)
+  )
+}
+
+private predicate deferSeedReachesBlockStart(
+  DeferStmt d, IR::Instruction anc, CapturedVariable v, BasicBlock bb
+) {
+  exists(BasicBlock startBb, int startIdx |
+    deferCaptureSeed(d, anc, v) and
+    anc = startBb.getNode(startIdx) and
+    not exists(int writeIdx |
+      writeIdx > startIdx and
+      directCaptureWriteAt(v, startBb, writeIdx)
+    ) and
+    bb = startBb.getASuccessor()
+  )
+  or
+  exists(BasicBlock pred |
+    deferSeedReachesBlockStart(d, anc, v, pred) and
+    not directCaptureWriteAt(v, pred, _) and
+    bb = pred.getASuccessor()
+  )
+}
+
+private predicate deferSeedReachesDeferCallWithoutWrite(
+  DeferStmt d, IR::Instruction anc, CapturedVariable v
+) {
+  exists(IR::Instruction deferCall | deferCall = IR::evalExprInstruction(d.getCall()) |
+    exists(BasicBlock bb, int startIdx, int endIdx |
+      deferCaptureSeed(d, anc, v) and
+      anc = bb.getNode(startIdx) and
+      deferCall = bb.getNode(endIdx) and
+      endIdx > startIdx and
+      not exists(int writeIdx |
+        writeIdx > startIdx and
+        writeIdx < endIdx and
+        directCaptureWriteAt(v, bb, writeIdx)
+      )
+    )
+    or
+    exists(BasicBlock bb, int endIdx |
+      deferSeedReachesBlockStart(d, anc, v, bb) and
+      deferCall = bb.getNode(endIdx) and
+      not exists(int writeIdx |
+        writeIdx < endIdx and
+        directCaptureWriteAt(v, bb, writeIdx)
+      )
+    )
+  )
+}
+
+/**
+ * Holds if `target` is a synthesized capture-store target for captured variable
+ * `v` at `laterRead`, and `anc` on `d`'s saved access path updates `v` without
+ * `v` being overwritten before `d` runs (unless `inPlace` holds, in which case
+ * `d` mutates `v` in place).
+ */
+pragma[inline]
+predicate deferredPostUpdateReachesCaptureNode(
+  DeferStmt d, IR::Instruction anc, boolean inPlace, IR::Instruction laterRead,
+  Flow::SynthesizedCaptureNode target
+) {
+  exists(CapturedVariable v, Flow::ExprNode closureNode |
+    deferCaptureSeed(d, anc, v) and
+    closureNode.getExpr() = laterRead and
+    Flow::storeStep(target, v, closureNode)
+  |
+    inPlace = true
+    or
+    inPlace = false and
+    deferSeedReachesDeferCallWithoutWrite(d, anc, v)
+  )
+}
+
+/**
+ * Holds if `laterRead` is a named `ReadResultInstruction` reading captured
+ * variable `v`, and `anc` on `d`'s saved access path updates `v` without `v`
+ * being overwritten before `d` runs.
+ */
+predicate deferredPostUpdateReachesCapturedResultRead(
+  DeferStmt d, IR::Instruction anc, IR::Instruction laterRead
+) {
+  exists(CapturedVariable v |
+    deferCaptureSeed(d, anc, v) and
+    laterRead instanceof IR::ReadResultInstruction and
+    laterRead.reads(v) and
+    deferSeedReachesDeferCallWithoutWrite(d, anc, v)
+  )
 }
