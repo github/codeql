@@ -27,6 +27,10 @@
 | rncryptor.swift:78:162:78:174 | myRandomSalt2 | rncryptor.swift:47:16:47:33 | "................" | rncryptor.swift:78:162:78:174 | myRandomSalt2 | The value $@ is used as a constant, which is insecure for hashing passwords. | rncryptor.swift:47:16:47:33 | "................" | "................" |
 | rncryptor.swift:79:135:79:147 | myRandomSalt1 | rncryptor.swift:47:16:47:33 | "................" | rncryptor.swift:79:135:79:147 | myRandomSalt1 | The value $@ is used as a constant, which is insecure for hashing passwords. | rncryptor.swift:47:16:47:33 | "................" | "................" |
 | rncryptor.swift:79:160:79:174 | myConstantSalt2 | rncryptor.swift:60:29:60:29 | 0 | rncryptor.swift:79:160:79:174 | myConstantSalt2 | The value $@ is used as a constant, which is insecure for hashing passwords. | rncryptor.swift:60:29:60:29 | 0 | 0 |
+| test.swift:51:49:51:60 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:51:49:51:60 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
+| test.swift:56:59:56:70 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:56:59:56:70 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
+| test.swift:62:59:62:70 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:62:59:62:70 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
+| test.swift:67:53:67:64 | constantSalt | test.swift:43:35:43:130 | ArrayLiteral | test.swift:67:53:67:64 | constantSalt | The value $@ is used as a constant, which is insecure for hashing passwords. | test.swift:43:35:43:130 | ArrayLiteral | ArrayLiteral |
 edges
 | rncryptor.swift:47:9:47:69 | String(...) | rncryptor.swift:57:27:57:44 | getARandomString(...) | provenance |  |
 | rncryptor.swift:47:9:47:69 | String(...) | rncryptor.swift:58:27:58:44 | getARandomString(...) | provenance |  |
@@ -68,6 +72,11 @@ edges
 | rncryptor.swift:60:6:60:20 | myConstantSalt2 | rncryptor.swift:79:160:79:174 | myConstantSalt2 | provenance |  |
 | rncryptor.swift:60:24:60:30 | Data(...) | rncryptor.swift:60:6:60:20 | myConstantSalt2 | provenance |  |
 | rncryptor.swift:60:29:60:29 | 0 | rncryptor.swift:60:24:60:30 | Data(...) | provenance |  |
+| test.swift:43:6:43:17 | constantSalt | test.swift:51:49:51:60 | constantSalt | provenance |  |
+| test.swift:43:6:43:17 | constantSalt | test.swift:56:59:56:70 | constantSalt | provenance |  |
+| test.swift:43:6:43:17 | constantSalt | test.swift:62:59:62:70 | constantSalt | provenance |  |
+| test.swift:43:6:43:17 | constantSalt | test.swift:67:53:67:64 | constantSalt | provenance |  |
+| test.swift:43:35:43:130 | ArrayLiteral | test.swift:43:6:43:17 | constantSalt | provenance |  |
 nodes
 | rncryptor.swift:47:9:47:69 | String(...) | semmle.label | String(...) |
 | rncryptor.swift:47:16:47:33 | "................" | semmle.label | "................" |
@@ -112,4 +121,10 @@ nodes
 | rncryptor.swift:78:162:78:174 | myRandomSalt2 | semmle.label | myRandomSalt2 |
 | rncryptor.swift:79:135:79:147 | myRandomSalt1 | semmle.label | myRandomSalt1 |
 | rncryptor.swift:79:160:79:174 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| test.swift:43:6:43:17 | constantSalt | semmle.label | constantSalt |
+| test.swift:43:35:43:130 | ArrayLiteral | semmle.label | ArrayLiteral |
+| test.swift:51:49:51:60 | constantSalt | semmle.label | constantSalt |
+| test.swift:56:59:56:70 | constantSalt | semmle.label | constantSalt |
+| test.swift:62:59:62:70 | constantSalt | semmle.label | constantSalt |
+| test.swift:67:53:67:64 | constantSalt | semmle.label | constantSalt |
 subpaths

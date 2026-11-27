@@ -18,16 +18,17 @@ private import codeql.unified.internal.typeinference.TypeInference as TypeInfere
  */
 class ConstantSaltSource extends Expr {
   ConstantSaltSource() {
-    // TODO: Also match byte-array literals whose elements infer as Int rather than UInt8,
-    // and support String.utf8 / [UInt8](...) byte-array conversions.
-    exists(TypeInference::Type arrayType, TypeInference::Type elemType |
-      this instanceof ArrayLiteral and
-      arrayType = TypeInference::inferType(this) and
-      arrayType.asClass().getName() = "Array" and
-      elemType =
-        TypeInference::inferType(this,
-          TypeInference::TypePath::singleton(arrayType.getPositionalTypeParameter(0))) and
-      elemType.asClass().getName() = "UInt8"
+    exists(ArrayLiteral arr | this = arr |
+      forex(Expr elem | elem = arr.getAnElement() | elem instanceof IntLiteral)
+      or
+      exists(TypeInference::Type arrayType, TypeInference::Type elemType |
+        arrayType = TypeInference::inferType(arr) and
+        arrayType.asClass().getName() = "Array" and
+        elemType =
+          TypeInference::inferType(arr,
+            TypeInference::TypePath::singleton(arrayType.getPositionalTypeParameter(0))) and
+        elemType.asClass().getName() = "UInt8"
+      )
     )
     or
     this instanceof StringLiteral
@@ -92,6 +93,8 @@ module ConstantSaltConfig implements DataFlow::ConfigSig {
     isSource(node)
   }
 
+  // TODO: Once property summaries and generic constructor selectors are supported in shared MaD,
+  // model String.utf8 and Array.init(_:) so constant strings converted via [UInt8](str.utf8) flow.
   predicate observeDiffInformedIncrementalMode() { any() }
 }
 
