@@ -1113,6 +1113,11 @@ module Public {
   }
 
   private predicate insnDirectlyHasDeferredPostUpdateNode(IR::Instruction insn) {
+    exists(DeferStmt d |
+      isLambdaCall(d.getCall()) and
+      insn = IR::deferReadCalleeInstruction(d)
+    )
+    or
     exists(AddressExpr ae |
       isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
       (

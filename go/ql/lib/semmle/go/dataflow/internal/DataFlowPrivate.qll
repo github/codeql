@@ -217,6 +217,14 @@ predicate deferredPostUpdateFlowStepForDefer(DeferStmt d, Node nodeFrom, Node no
       laterRead.reads(rv)
     )
   )
+  or
+  exists(IR::Instruction anc, IR::Instruction laterRead, boolean inPlace |
+    DataFlow::isOnDeferSavedAccessPath(d, anc) and
+    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
+    laterRead = epilogueNodeAfterDefer(d) and
+    (if deferMutatesInPlace(d, anc) then inPlace = true else inPlace = false) and
+    VariableCapture::deferredPostUpdateReachesCaptureTarget(d, anc, inPlace, laterRead, nodeTo)
+  )
 }
 
 /**

@@ -70,6 +70,8 @@ private predicate closureDirectInstructionStep(IR::Instruction nodeFrom, IR::Ins
       nodeFrom = IR::evalExprInstruction(conv.getOperand().stripParens()) and
       nodeTo = IR::evalExprInstruction(conv)
     )
+    or
+    SsaImpl::tempDefUseStep(nodeFrom, nodeTo)
   )
 }
 
@@ -177,7 +179,10 @@ private Flow::ClosureNode asClosureNode(Node n) {
   or
   exists(IR::Instruction insn |
     insn = n.(PostUpdateNode).getPreUpdateNode().asInstruction() and
-    DataFlow::insnHasSyncPostUpdateNode(insn) and
+    (
+      DataFlow::insnHasSyncPostUpdateNode(insn) or
+      insn instanceof IR::DeferReadInstruction
+    ) and
     result.(Flow::ExprPostUpdateNode).getExpr() = insn
   )
   or
@@ -205,4 +210,92 @@ predicate clearsContent(Node n, CapturedVariableContent c) {
 
 predicate localFlowStep(Node nodeFrom, Node nodeTo) {
   Flow::localFlowStep(asClosureNode(nodeFrom), asClosureNode(nodeTo))
+}
+
+private predicate deferCaptureSeed(DeferStmt d, IR::Instruction anc, CapturedVariable v) {
+  DataFlow::isOnDeferSavedAccessPath(d, anc) and
+  anc.reads(v)
+}
+
+private predicate directCaptureWriteAt(CapturedVariable v, BasicBlock bb, int i) {
+  exists(CaptureInput::VariableWrite vw |
+    vw.writes(v, _) and
+    vw.hasCfgNode(bb, i)
+  )
+}
+
+private predicate deferSeedReachesBlockStart(
+  DeferStmt d, IR::Instruction anc, CapturedVariable v, BasicBlock bb
+) {
+  exists(BasicBlock startBb, int startIdx |
+    deferCaptureSeed(d, anc, v) and
+    anc = startBb.getNode(startIdx) and
+    not exists(int writeIdx |
+      writeIdx > startIdx and
+      directCaptureWriteAt(v, startBb, writeIdx)
+    ) and
+    bb = startBb.getASuccessor()
+  )
+  or
+  exists(BasicBlock pred |
+    deferSeedReachesBlockStart(d, anc, v, pred) and
+    not directCaptureWriteAt(v, pred, _) and
+    bb = pred.getASuccessor()
+  )
+}
+
+private predicate deferSeedReachesDeferCallWithoutWrite(
+  DeferStmt d, IR::Instruction anc, CapturedVariable v
+) {
+  exists(IR::Instruction deferCall | deferCall = IR::evalExprInstruction(d.getCall()) |
+    exists(BasicBlock bb, int startIdx, int endIdx |
+      deferCaptureSeed(d, anc, v) and
+      anc = bb.getNode(startIdx) and
+      deferCall = bb.getNode(endIdx) and
+      endIdx > startIdx and
+      not exists(int writeIdx |
+        writeIdx > startIdx and
+        writeIdx < endIdx and
+        directCaptureWriteAt(v, bb, writeIdx)
+      )
+    )
+    or
+    exists(BasicBlock bb, int endIdx |
+      deferSeedReachesBlockStart(d, anc, v, bb) and
+      deferCall = bb.getNode(endIdx) and
+      not exists(int writeIdx |
+        writeIdx < endIdx and
+        directCaptureWriteAt(v, bb, writeIdx)
+      )
+    )
+  )
+}
+
+/**
+ * Holds if `target` reads a captured variable `v` at `laterRead` (either into
+ * a closure's `CaptureNode` or at a named `ReadResultInstruction`), and `anc`
+ * on `d`'s saved access path updates `v` without `v` being overwritten before
+ * `d` runs (unless `inPlace` holds, in which case `d` mutates `v` in place).
+ */
+predicate deferredPostUpdateReachesCaptureTarget(
+  DeferStmt d, IR::Instruction anc, boolean inPlace, IR::Instruction laterRead, Node target
+) {
+  exists(CapturedVariable v | deferCaptureSeed(d, anc, v) |
+    exists(Flow::ExprNode closureNode |
+      closureNode.getExpr() = laterRead and
+      Flow::storeStep(target.(CaptureNode).getSynthesizedCaptureNode(), v, closureNode)
+    |
+      inPlace = true
+      or
+      inPlace = false and
+      deferSeedReachesDeferCallWithoutWrite(d, anc, v)
+    )
+    or
+    inPlace = false and
+    laterRead instanceof IR::ReadResultInstruction and
+    not laterRead instanceof IR::ReadUnnamedResultInstruction and
+    laterRead.reads(v) and
+    deferSeedReachesDeferCallWithoutWrite(d, anc, v) and
+    target = instructionNode(laterRead)
+  )
 }
