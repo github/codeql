@@ -1,3 +1,0 @@
-query: queries/security/CWE-760/ConstantSalt.ql
-postprocess:
-  - utils/test/InlineExpectationsTestQuery.ql

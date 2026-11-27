@@ -69,7 +69,7 @@ func test() {
 	let scryptg1 = Scrypt(password: randomArray, salt: randomSalt, dkLen: 64, N: 16384, r: 8, p: 1) // GOOD
 }
 
-// Copy of the .qhelp example queries/security/CWE-760/ConstantSalt.swift
+// Copy of the .qhelp example queries/security/CWE-798/HardcodedCryptographicValue.swift
 
 func encrypt(choice: Int) throws {
 	// ...
