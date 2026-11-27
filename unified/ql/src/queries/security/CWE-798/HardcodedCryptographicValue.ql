@@ -1,11 +1,12 @@
 /**
- * @name Use of constant salts
- * @description Using constant salts for password hashing is not secure because potential attackers can precompute the hash value via dictionary attacks.
+ * @name Hard-coded cryptographic value
+ * @description Using hard-coded salts, initialization vectors, keys, or passwords
+ *              in cryptographic operations is not secure.
  * @kind path-problem
  * @problem.severity error
  * @security-severity 7.5
  * @precision high
- * @id unified/swift/constant-salt
+ * @id unified/swift/hard-coded-cryptographic-value
  * @tags security
  *       external/cwe/cwe-760
  */
@@ -14,10 +15,29 @@ import unified
 private import codeql.unified.internal.typeinference.TypeInference as TypeInference
 
 /**
- * A constant salt is created through a byte array, string literal, or number literal.
+ * A kind of cryptographic value modeled as a sink for this query.
  */
-class ConstantSaltSource extends Expr {
-  ConstantSaltSource() {
+class CryptographicValueKind extends string {
+  CryptographicValueKind() {
+    this = "salt"
+    // TODO: Enable "iv" (and potentially "key" and "password") as sinks are added.
+  }
+
+  /** Gets the models-as-data sink kind string for this cryptographic value kind. */
+  string getSinkModelKind() { result = "encryption-" + this }
+
+  /** Gets a description of this value kind for alert messages. */
+  string getDescription() {
+    this = "salt" and result = "a salt"
+    // e.g. "iv" -> "an initialization vector", "key" -> "a key", "password" -> "a password"
+  }
+}
+
+/**
+ * A hard-coded cryptographic value created through a byte-array, string, or number literal.
+ */
+class HardcodedCryptographicValueSource extends Expr {
+  HardcodedCryptographicValueSource() {
     exists(ArrayLiteral arr | this = arr |
       forex(Expr elem | elem = arr.getAnElement() | elem instanceof IntLiteral)
       or
@@ -40,14 +60,26 @@ class ConstantSaltSource extends Expr {
 }
 
 /**
- * A barrier for appending, since appending strings to a constant string
- * may (and often does) result in a non-constant string.
+ * A data flow sink for hard-coded cryptographic value vulnerabilities.
+ */
+class HardcodedCryptographicValueSink extends DataFlow::Node {
+  HardcodedCryptographicValueSink() {
+    exists(CryptographicValueKind kind | Models::isSink(this, kind.getSinkModelKind()))
+  }
+
+  /** Gets a kind of cryptographic value represented by this sink. */
+  CryptographicValueKind getAKind() { Models::isSink(this, result.getSinkModelKind()) }
+}
+
+/**
+ * A barrier for appending, since appending to a hard-coded string or array
+ * may (and often does) result in a non-constant value.
  *
  * Ideally, these would not be a barrier when there is flow to *all*
  * inputs.
  */
-private class AppendConstantSaltBarrier extends DataFlow::Node {
-  AppendConstantSaltBarrier() {
+private class AppendBarrier extends DataFlow::Node {
+  AppendBarrier() {
     exists(BinaryExpr be |
       be.getOperator().getValue() = ["+", "+="] and
       this.asExpr() = be.getAnOperand()
@@ -75,22 +107,25 @@ private class AppendConstantSaltBarrier extends DataFlow::Node {
 }
 
 /**
- * A taint configuration from the source of constant salts to expressions that use
- * them to initialize password-based encryption keys.
+ * A taint-tracking configuration for hard-coded cryptographic value vulnerabilities.
  */
-module ConstantSaltConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { node.asExpr() instanceof ConstantSaltSource }
-
-  predicate isSink(DataFlow::Node node) {
-    // TODO: Cover any remaining RNCryptor salt APIs (e.g. RNCryptor.EncryptorV3) from ConstantSaltExtensions.qll.
-    Models::isSink(node, "encryption-salt")
+module HardcodedCryptographicValueConfig implements DataFlow::ConfigSig {
+  predicate isSource(DataFlow::Node node) {
+    node.asExpr() instanceof HardcodedCryptographicValueSource
   }
 
-  predicate isBarrier(DataFlow::Node node) { node instanceof AppendConstantSaltBarrier }
+  predicate isSink(DataFlow::Node node) { node instanceof HardcodedCryptographicValueSink }
+
+  predicate isBarrier(DataFlow::Node node) { node instanceof AppendBarrier }
 
   predicate isBarrierIn(DataFlow::Node node) {
     // make sources barriers so that we only report the closest instance
     isSource(node)
+  }
+
+  predicate isBarrierOut(DataFlow::Node node) {
+    // make sinks barriers so that we only report the closest instance
+    isSink(node)
   }
 
   // TODO: Once property summaries and generic constructor selectors are supported in shared MaD,
@@ -98,15 +133,17 @@ module ConstantSaltConfig implements DataFlow::ConfigSig {
   predicate observeDiffInformedIncrementalMode() { any() }
 }
 
-module ConstantSaltFlow = TaintTracking::Global<ConstantSaltConfig>;
+module HardcodedCryptographicValueFlow = TaintTracking::Global<HardcodedCryptographicValueConfig>;
 
-import ConstantSaltFlow::PathGraph
+import HardcodedCryptographicValueFlow::PathGraph
 
 from
-  ConstantSaltFlow::PathNode sourcePathNode, ConstantSaltFlow::PathNode sinkPathNode,
-  DataFlow::Node sourceNode
+  HardcodedCryptographicValueFlow::PathNode source, HardcodedCryptographicValueFlow::PathNode sink,
+  DataFlow::Node sourceNode, CryptographicValueKind kind
 where
-  ConstantSaltFlow::flowPath(sourcePathNode, sinkPathNode) and sourceNode = sourcePathNode.getNode()
-select sinkPathNode.getNode(), sourcePathNode, sinkPathNode,
-  "The value $@ is used as a constant, which is insecure for hashing passwords.", sourceNode,
+  HardcodedCryptographicValueFlow::flowPath(source, sink) and
+  sourceNode = source.getNode() and
+  kind = sink.getNode().(HardcodedCryptographicValueSink).getAKind()
+select sink.getNode(), source, sink,
+  "The hard-coded value $@ is used as " + kind.getDescription() + ".", sourceNode,
   sourceNode.toString()
