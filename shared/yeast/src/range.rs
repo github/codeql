@@ -9,7 +9,10 @@ use serde::{Deserialize, Serialize};
 
 /// A position in a source file: a 0-based `row` (line) and 0-based `column`
 /// (UTF-8 byte offset within the line), matching tree-sitter's convention.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// Points are ordered by row, then column.
+#[derive(
+    Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash,
+)]
 pub struct Point {
     pub row: usize,
     pub column: usize,
@@ -128,6 +131,16 @@ mod tests {
             start_point: Point::new(0, start_byte),
             end_point: Point::new(0, end_byte),
         }
+    }
+
+    #[test]
+    fn points_are_ordered_by_row_then_column() {
+        assert!(Point::new(0, 100) < Point::new(1, 0));
+        assert!(Point::new(1, 2) < Point::new(1, 3));
+        assert_eq!(
+            Point::new(1, 2).cmp(&Point::new(1, 2)),
+            std::cmp::Ordering::Equal
+        );
     }
 
     #[test]
