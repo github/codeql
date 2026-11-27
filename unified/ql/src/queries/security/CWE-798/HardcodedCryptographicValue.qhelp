@@ -3,19 +3,25 @@
   "qhelp.dtd">
 <qhelp>
   <overview>
-    <p>Constant salts should not be used for password hashing. Data hashed using constant salts are vulnerable to dictionary attacks, enabling attackers to recover the original input.</p>
+    <p>Hard-coded salts, initialization vectors, keys, and passwords should not be used in cryptographic operations:</p>
+    <ul>
+      <li>Attackers can easily recover hard-coded values if they have access to the source code or compiled binary.</li>
+      <li>Hard-coded salts and initialization vectors allow precomputation, dictionary attacks, rainbow tables, and ciphertext-pattern analysis.</li>
+      <li>Hard-coded keys and passwords compromise all data protected with them if extracted or guessed.</li>
+    </ul>
   </overview>
 
   <recommendation>
-    <p>Use randomly generated salts to securely hash input data.</p>
+    <p>Use cryptographically secure random number generation to produce fresh salts, initialization vectors, and key material, and never hard-code passwords or keys in source code.</p>
   </recommendation>
 
   <example>
-    <p>The following example shows a few cases of hashing input data. In the 'BAD' cases, the salt is constant, making the generated hashes vulnerable to dictionary attacks.  In the 'GOOD' cases, the salt is randomly generated, which protects the hashed data against recovery.</p>
+    <p>The following example shows several key-derivation calls using salts. In the 'BAD' cases, the salt is hard-coded, making the derived outputs vulnerable to precomputation and dictionary attacks. In the 'GOOD' cases, the salt is randomly generated, protecting against precomputation.</p>
     <sample src="HardcodedCryptographicValue.swift" />
   </example>
 
   <references>
-    <li><a href="https://www.okta.com/blog/2019/03/what-are-salted-passwords-and-password-hashing/">What are Salted Passwords and Password Hashing?</a></li>
+    <li>OWASP: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html">Key Management Cheat Sheet</a>.</li>
+    <li><a href="https://www.okta.com/blog/identity-security/what-are-salted-passwords-and-password-hashing/">What are Salted Passwords and Password Hashing?</a></li>
   </references>
 </qhelp>
