@@ -918,41 +918,47 @@ module Public {
     }
   }
 
-  /** A representation of a parameter initialization, defined in source via an SSA node. */
-  class UnusedParameterNode extends ParameterNode, InstructionNode {
+  /** A parameter initialization defined in source, via either an SSA node or an instruction. */
+  private class SourceParameterNode extends ParameterNode {
+    Parameter parm;
+
+    SourceParameterNode() {
+      exists(IR::InitParameterInstruction insn |
+        insn = this.(InstructionNode).asInstruction() and
+        insn = IR::initParamInstruction(parm) and
+        not exists(SsaExplicitWrite ssa | ssa.getDefinition() = insn)
+      )
+      or
+      this.(SsaNode).getDefinition().(SsaParameterInit).getParameter() = parm
+    }
+
+    /** Gets the parameter this node initializes. */
+    override Parameter asParameter() { result = parm }
+
+    override predicate isParameterOf(DataFlowCallable c, int i) {
+      parm.isParameterOf(c.asCallable().getFuncDef(), i)
+    }
+  }
+
+  /**
+   * A parameter initialization without a live SSA definition.
+   *
+   * This includes unused parameters and parameters whose only reads are inside closures.
+   */
+  class UnusedParameterNode extends SourceParameterNode, InstructionNode {
     override IR::InitParameterInstruction insn;
-    Parameter parm;
-
-    UnusedParameterNode() {
-      insn = IR::initParamInstruction(parm) and
-      not exists(SsaExplicitWrite ssa | ssa.getDefinition() = insn)
-    }
-
-    /** Gets the parameter this node initializes. */
-    override Parameter asParameter() { result = parm }
-
-    override predicate isParameterOf(DataFlowCallable c, int i) {
-      parm.isParameterOf(c.asCallable().getFuncDef(), i)
-    }
   }
 
   /** A representation of a parameter initialization, defined in source via an SSA node. */
-  class SsaParameterNode extends ParameterNode, SsaNode {
+  class SsaParameterNode extends SourceParameterNode, SsaNode {
     override SsaParameterInit ssa;
-    Parameter parm;
-
-    SsaParameterNode() { ssa.getParameter() = parm }
-
-    /** Gets the parameter this node initializes. */
-    override Parameter asParameter() { result = parm }
-
-    override predicate isParameterOf(DataFlowCallable c, int i) {
-      parm.isParameterOf(c.asCallable().getFuncDef(), i)
-    }
   }
 
-  /** A representation of a receiver initialization. */
-  class ReceiverNode extends SsaParameterNode {
+  /**
+   * A receiver initialization, represented by either an SSA node or a parameter
+   * initialization instruction.
+   */
+  class ReceiverNode extends SourceParameterNode {
     override ReceiverVariable parm;
 
     /** Gets the receiver variable this node initializes. */
