@@ -8,7 +8,7 @@ yeast::tree_schema! {
     "ast_types.yml",
 }
 
-use swift_tree::tree;
+use swift_tree::{tree, trees};
 
 yeast::query_match_schema! {
     swift_output_query,
@@ -134,9 +134,9 @@ fn implicit_parameterless_initializer(
 /// condition.
 fn and_chain(
     ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
-    conds: Vec<yeast::OutputId>,
+    conds: Vec<yeast::Id>,
 ) -> yeast::OutputId {
-    conds
+    ctx.translate(conds)
         .into_iter()
         .reduce(|acc, elem| {
             let operator_range = ctx.empty_source_range_between(acc, elem);
@@ -150,8 +150,9 @@ fn and_chain(
 /// wrap the list in an `or_pattern`.
 fn make_or_pattern(
     ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
-    items: Vec<yeast::OutputId>,
+    items: Vec<yeast::Id>,
 ) -> yeast::OutputId {
+    let items = ctx.translate(items);
     if items.len() == 1 {
         items[0]
     } else {
@@ -192,7 +193,7 @@ fn member_chain(
 /// The accessor-specific parts of a subscript getter or setter.
 struct SubscriptAccessor {
     /// Modifiers written on the accessor itself, such as `nonmutating`.
-    modifiers: Vec<yeast::OutputId>,
+    modifiers: Vec<yeast::Id>,
     /// For a setter, the explicit name of its new-value parameter (the `v` in
     /// `set(v) { ... }`), if any, and the token at which to locate an implicit
     /// `newValue`.
@@ -214,54 +215,56 @@ fn subscript_method(
 ) -> yeast::OutputId {
     let is_chained = ctx.is_chained;
     let sub_ctx = sub.clone();
-    let (mods, type_params, params, element_type, body) = ctx.scoped(|ctx| {
-        ctx.reset();
-        let mods = ctx.translate(sub.modifiers);
-        let type_params = ctx.translate(sub.type_params);
-        let element_type = ctx.translate(sub.return_type).into_iter().next();
-        let body = ctx.translate(accessor.body).into_iter().next();
-        ctx.subscript = Some(sub_ctx);
-        let params = ctx.translate(sub.params);
-        (mods, type_params, params, element_type, body)
-    });
-    let body = body.unwrap_or_else(|| tree!((block)));
-    let kw = sub.keyword;
-    if let Some((param_name, spec)) = accessor.new_value_param {
+    let SubscriptContext {
+        keyword: kw,
+        modifiers,
+        type_params,
+        params,
+        return_type,
+    } = sub;
+    let SubscriptAccessor {
+        modifiers: accessor_modifiers,
+        new_value_param,
+        body,
+    } = accessor;
+    if let Some((param_name, spec)) = new_value_param {
         let implicit_param_name = param_name.is_none().then_some("newValue");
         tree!((function_declaration
-            modifier: {mods}
-            modifier: {accessor.modifiers}
-            modifier: [(modifier "chained_declaration") if { is_chained }]
-            name_node: (identifier #{kw})
-            type_parameter: {type_params}
-            parameter: {params}
-            // The new value is passed as a named parameter with the reserved
-            // external name `#newValue`, so it can't clash with the index
-            // parameters (including omitted defaults).
-            parameter: [
-                (parameter
-                    external_name_node: (identifier "#newValue" location: {spec})
-                    pattern: (identifier #{param_name})
-                    type: {element_type}
-                    location: {param_name})
-                (parameter
-                    modifier: (modifier "generated")
-                    external_name_node: (identifier "#newValue" location: {spec})
-                    pattern: (identifier #{implicit_param_name} location: {spec})
-                    type: {element_type}
-                    location: {spec})
-            ]
-            body: {body}))
+        modifier: {ctx.reset(); modifiers}
+        modifier: {ctx.reset(); accessor_modifiers}
+        modifier: [(modifier "chained_declaration") if { is_chained }]
+        name_node: (identifier #{kw})
+        type_parameter: {ctx.reset(); type_params}
+        parameter: {ctx.reset(); ctx.subscript = Some(sub_ctx); params}
+        // The new value is passed as a named parameter with the reserved
+        // external name `#newValue`, so it can't clash with the index
+        // parameters (including omitted defaults).
+        parameter: [
+            (parameter
+                external_name_node: (identifier "#newValue" location: {spec})
+                pattern: (identifier #{param_name})
+                type: {ctx.reset(); return_type}
+                location: {param_name})
+            (parameter
+                modifier: (modifier "generated")
+                external_name_node: (identifier "#newValue" location: {spec})
+                pattern: (identifier #{implicit_param_name} location: {spec})
+                type: {ctx.reset(); return_type}
+                location: {spec})
+        ]
+        body: {ctx.reset(); body}
+        body: [(block) if { body.is_none() }]))
     } else {
         tree!((function_declaration
-            modifier: {mods}
-            modifier: {accessor.modifiers}
-            modifier: [(modifier "chained_declaration") if { is_chained }]
-            name_node: (identifier #{kw})
-            type_parameter: {type_params}
-            parameter: {params}
-            return_type: {element_type}
-            body: {body}))
+        modifier: {ctx.reset(); modifiers}
+        modifier: {ctx.reset(); accessor_modifiers}
+        modifier: [(modifier "chained_declaration") if { is_chained }]
+        name_node: (identifier #{kw})
+        type_parameter: {ctx.reset(); type_params}
+        parameter: {ctx.reset(); ctx.subscript = Some(sub_ctx); params}
+        return_type: {ctx.reset(); return_type}
+        body: {ctx.reset(); body}
+        body: [(block) if { body.is_none() }]))
     }
 }
 
@@ -476,7 +479,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (unresolvedTernaryExpr questionMark: @@q thenExpression: @then colon: @@c)
             =>
             expr_or_operator* {
-                vec![tree!((infix_operator #{q})), then, tree!((infix_operator #{c}))]
+                trees!((infix_operator #{q}) {then} (infix_operator #{c}))
             }
         ),
         // Escape hatch: an operator chain the front-end could not resolve
@@ -562,12 +565,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                     accessorBlock: (accessorBlock accessors: (accessorDecl)+ @@accessors)))
             =>
             member* {
+                let ty = ctx.translate_one(ty);
                 // The binding (`let`/`var`) leads, then attributes then modifiers,
                 // matching the plain `variableDecl` rule.
-                ctx.outer_modifiers = std::iter::once(tree!((modifier #{spec})))
-                    .chain(attrs)
-                    .chain(mods)
-                    .collect();
+                ctx.outer_modifiers = trees!((modifier #{spec}) {attrs} {mods});
                 ctx.property_name_node = Some(tree!((identifier #{name})));
                 ctx.property_type = Some(ty);
                 let mut result = Vec::new();
@@ -772,10 +773,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 bindings: _* @@bindings)
             =>
             stmt* {
-                let binding = tree!((modifier #{spec}));
                 // The binding (`let`/`var`) leads, then attributes then modifiers
                 // in source order (Swift writes attributes before modifiers).
-                ctx.outer_modifiers = std::iter::once(binding).chain(attrs).chain(mods).collect();
+                ctx.outer_modifiers = trees!((modifier #{spec}) {attrs} {mods});
                 let mut result = Vec::new();
                 for (i, b) in bindings.into_iter().enumerate() {
                     ctx.is_chained = i > 0;
@@ -850,7 +850,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (enumCaseDecl modifiers: _* @mods elements: _* @@cases)
             =>
             member* {
-                ctx.outer_modifiers = mods;
+                ctx.outer_modifiers = trees!({mods});
 
                 let mut result = Vec::new();
                 for (i, case) in cases.into_iter().enumerate() {
@@ -1163,7 +1163,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 value: {
                     // Expand [x] into [x = x]
                     match val {
-                        Some(val) => val,
+                        Some(val) => ctx.translate_one(val),
                         None => tree!((identifier #{name})),
                     }
                 })
@@ -1274,6 +1274,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (postfixIfConfigExpr base: _? @base config: @@config)
             =>
             expr {
+                let base = base.map(|base| ctx.translate_one(base));
                 ctx.in_postfix_conditional_compilation = true;
                 ctx.conditional_compilation_as_expr = true;
                 let if_expr = ctx.translate(config)[0];
@@ -1317,9 +1318,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         // A `switch` statement. Each `switchCase` becomes a `switch_case` with a
         // pattern (or an `or_pattern` for comma-separated `case a, b:`) and a
-        // body; a `default:` case has a body but no pattern. The case items and
-        // body are auto-translated; the Rust block only picks the pattern shape
-        // by arity (the query engine can't branch on list length).
+        // body; a `default:` case has a body but no pattern. The Rust block
+        // translates the case items to pick the pattern shape by arity (the
+        // query engine can't branch on list length); the body is translated
+        // when structurally consumed.
         rule!(
             (switchExpr subject: @val cases: _* @cases)
             =>
@@ -1533,7 +1535,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             =>
             pattern {pattern}
         ),
-        // Catch block with one or more patterns (which have been translated by the catchItem rules)
+        // Catch block with one or more patterns.
         rule!(
             (catchClause
                 catchItems: _+ @patterns
@@ -1775,6 +1777,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 memberBlock: (memberBlock members: _* @members))
             =>
             class_like_declaration {
+                let members = ctx.translate(members);
                 let implicit_initializer = implicit_parameterless_initializer(&mut ctx, &members);
                 tree!((class_like_declaration
                     modifier: (modifier #{kind})
@@ -1804,6 +1807,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 memberBlock: (memberBlock members: _* @members))
             =>
             class_like_declaration {
+                let members = ctx.translate(members);
                 let implicit_initializer = implicit_parameterless_initializer(&mut ctx, &members);
                 tree!((class_like_declaration
                     modifier: (modifier #{kind})
@@ -1855,6 +1859,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 memberBlock: (memberBlock members: _* @members))
             =>
             class_like_declaration {
+                let members = ctx.translate(members);
                 let implicit_initializer = implicit_parameterless_initializer(&mut ctx, &members);
                 tree!((class_like_declaration
                     modifier: (modifier #{kind})
