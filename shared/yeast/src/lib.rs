@@ -884,55 +884,11 @@ impl<Id: TreeId> Ast<Id> {
     }
 
     fn union_source_range_of_children(&self, fields: &BTreeMap<FieldId, Vec<Id>>) -> Option<Range> {
-        let mut start_byte: Option<usize> = None;
-        let mut end_byte: Option<usize> = None;
-        let mut start_point = Point { row: 0, column: 0 };
-        let mut end_point = Point { row: 0, column: 0 };
-
-        for child_ids in fields.values() {
-            for &child_id in child_ids {
-                let Some(child) = self.get_node(child_id) else {
-                    continue;
-                };
-                let Some(child_range) = child.source_range() else {
-                    continue;
-                };
-
-                match start_byte {
-                    None => {
-                        start_byte = Some(child_range.start_byte);
-                        start_point = child_range.start_point;
-                    }
-                    Some(current_start) if child_range.start_byte < current_start => {
-                        start_byte = Some(child_range.start_byte);
-                        start_point = child_range.start_point;
-                    }
-                    _ => {}
-                }
-
-                match end_byte {
-                    None => {
-                        end_byte = Some(child_range.end_byte);
-                        end_point = child_range.end_point;
-                    }
-                    Some(current_end) if child_range.end_byte > current_end => {
-                        end_byte = Some(child_range.end_byte);
-                        end_point = child_range.end_point;
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        match (start_byte, end_byte) {
-            (Some(start_byte), Some(end_byte)) => Some(Range {
-                start_byte,
-                end_byte,
-                start_point,
-                end_point,
-            }),
-            _ => None,
-        }
+        fields
+            .values()
+            .flatten()
+            .filter_map(|&id| self.get_node(id)?.source_range())
+            .reduce(Range::union)
     }
 
     pub fn create_named_token(&mut self, kind: &'static str, content: String) -> Id {
