@@ -248,11 +248,17 @@
 | epilogues.go:60:8:60:12 | selection of log | epilogues.go:60:8:60:12 | After selection of log |
 | epilogues.go:60:8:60:33 | After call to log | epilogues.go:60:2:60:33 | defer statement |
 | epilogues.go:60:8:60:33 | call to log | epilogues.go:60:8:60:12 | Before selection of log |
+| epilogues.go:60:8:60:33 | defer-arg-read:0 call to log | epilogues.go:60:8:60:33 | defer-arg-read:1 call to log |
+| epilogues.go:60:8:60:33 | defer-arg-read:1 call to log | epilogues.go:60:8:60:33 | defer-invoke call to log |
+| epilogues.go:60:8:60:33 | defer-arg-write:0 call to log | epilogues.go:60:8:60:33 | defer-arg-write:1 call to log |
+| epilogues.go:60:8:60:33 | defer-arg-write:1 call to log | epilogues.go:60:8:60:33 | After call to log |
 | epilogues.go:60:8:60:33 | defer-invoke call to log | epilogues.go:59:54:62:1 | After block statement |
 | epilogues.go:60:8:60:33 | defer-invoke call to log | epilogues.go:60:2:60:33 | catch-defer-panic defer statement |
+| epilogues.go:60:8:60:33 | defer-recv-read call to log | epilogues.go:60:8:60:33 | defer-arg-read:0 call to log |
+| epilogues.go:60:8:60:33 | defer-recv-write call to log | epilogues.go:60:8:60:33 | defer-arg-write:0 call to log |
 | epilogues.go:60:14:60:20 | "count" | epilogues.go:60:23:60:32 | Before call to len |
 | epilogues.go:60:23:60:25 | len | epilogues.go:60:27:60:31 | items |
-| epilogues.go:60:23:60:32 | After call to len | epilogues.go:60:8:60:33 | After call to log |
+| epilogues.go:60:23:60:32 | After call to len | epilogues.go:60:8:60:33 | defer-recv-write call to log |
 | epilogues.go:60:23:60:32 | Before call to len | epilogues.go:60:23:60:25 | len |
 | epilogues.go:60:23:60:32 | call to len | epilogues.go:60:23:60:32 | After call to len |
 | epilogues.go:60:27:60:31 | items | epilogues.go:60:23:60:32 | call to len |
@@ -260,11 +266,11 @@
 | epilogues.go:61:2:61:12 | Before selection of Println | epilogues.go:61:2:61:12 | selection of Println |
 | epilogues.go:61:2:61:12 | selection of Println | epilogues.go:61:2:61:12 | After selection of Println |
 | epilogues.go:61:2:61:38 | After call to Println | epilogues.go:61:2:61:38 | After expression statement |
-| epilogues.go:61:2:61:38 | After expression statement | epilogues.go:60:8:60:33 | defer-invoke call to log |
+| epilogues.go:61:2:61:38 | After expression statement | epilogues.go:60:8:60:33 | defer-recv-read call to log |
 | epilogues.go:61:2:61:38 | Before call to Println | epilogues.go:61:2:61:12 | Before selection of Println |
 | epilogues.go:61:2:61:38 | call to Println | epilogues.go:61:2:61:38 | After call to Println |
 | epilogues.go:61:2:61:38 | call to Println | epilogues.go:61:2:61:38 | catch-panic expression statement |
-| epilogues.go:61:2:61:38 | catch-panic expression statement | epilogues.go:60:8:60:33 | defer-invoke call to log |
+| epilogues.go:61:2:61:38 | catch-panic expression statement | epilogues.go:60:8:60:33 | defer-recv-read call to log |
 | epilogues.go:61:2:61:38 | expression statement | epilogues.go:61:2:61:38 | Before call to Println |
 | epilogues.go:61:14:61:25 | "processing" | epilogues.go:61:28:61:37 | Before call to len |
 | epilogues.go:61:28:61:30 | len | epilogues.go:61:32:61:36 | items |
@@ -300,35 +306,45 @@
 | epilogues.go:68:8:68:17 | selection of logValue | epilogues.go:68:8:68:17 | After selection of logValue |
 | epilogues.go:68:8:68:24 | After call to logValue | epilogues.go:68:2:68:24 | defer statement |
 | epilogues.go:68:8:68:24 | call to logValue | epilogues.go:68:8:68:17 | Before selection of logValue |
+| epilogues.go:68:8:68:24 | defer-arg-read:0 call to logValue | epilogues.go:68:8:68:24 | defer-invoke call to logValue |
+| epilogues.go:68:8:68:24 | defer-arg-write:0 call to logValue | epilogues.go:68:8:68:24 | After call to logValue |
 | epilogues.go:68:8:68:24 | defer-invoke call to logValue | epilogues.go:66:43:71:1 | After block statement |
 | epilogues.go:68:8:68:24 | defer-invoke call to logValue | epilogues.go:68:2:68:24 | catch-defer-panic defer statement |
-| epilogues.go:68:19:68:23 | "bye" | epilogues.go:68:8:68:24 | After call to logValue |
+| epilogues.go:68:8:68:24 | defer-recv-read call to logValue | epilogues.go:68:8:68:24 | defer-arg-read:0 call to logValue |
+| epilogues.go:68:8:68:24 | defer-recv-write call to logValue | epilogues.go:68:8:68:24 | defer-arg-write:0 call to logValue |
+| epilogues.go:68:19:68:23 | "bye" | epilogues.go:68:8:68:24 | defer-recv-write call to logValue |
 | epilogues.go:69:2:69:25 | After defer statement | epilogues.go:70:2:70:20 | expression statement |
 | epilogues.go:69:2:69:25 | Before defer statement | epilogues.go:69:8:69:25 | call to log |
-| epilogues.go:69:2:69:25 | catch-defer-panic defer statement | epilogues.go:68:8:68:24 | defer-invoke call to logValue |
+| epilogues.go:69:2:69:25 | catch-defer-panic defer statement | epilogues.go:68:8:68:24 | defer-recv-read call to logValue |
 | epilogues.go:69:2:69:25 | defer statement | epilogues.go:69:2:69:25 | After defer statement |
 | epilogues.go:69:8:69:15 | After selection of log | epilogues.go:69:17:69:21 | "ptr" |
 | epilogues.go:69:8:69:15 | Before selection of log | epilogues.go:69:9:69:10 | Before &... |
 | epilogues.go:69:8:69:15 | selection of log | epilogues.go:69:8:69:15 | After selection of log |
 | epilogues.go:69:8:69:25 | After call to log | epilogues.go:69:2:69:25 | defer statement |
 | epilogues.go:69:8:69:25 | call to log | epilogues.go:69:8:69:15 | Before selection of log |
-| epilogues.go:69:8:69:25 | defer-invoke call to log | epilogues.go:68:8:68:24 | defer-invoke call to logValue |
+| epilogues.go:69:8:69:25 | defer-arg-read:0 call to log | epilogues.go:69:8:69:25 | defer-arg-read:1 call to log |
+| epilogues.go:69:8:69:25 | defer-arg-read:1 call to log | epilogues.go:69:8:69:25 | defer-invoke call to log |
+| epilogues.go:69:8:69:25 | defer-arg-write:0 call to log | epilogues.go:69:8:69:25 | defer-arg-write:1 call to log |
+| epilogues.go:69:8:69:25 | defer-arg-write:1 call to log | epilogues.go:69:8:69:25 | After call to log |
+| epilogues.go:69:8:69:25 | defer-invoke call to log | epilogues.go:68:8:68:24 | defer-recv-read call to logValue |
 | epilogues.go:69:8:69:25 | defer-invoke call to log | epilogues.go:69:2:69:25 | catch-defer-panic defer statement |
+| epilogues.go:69:8:69:25 | defer-recv-read call to log | epilogues.go:69:8:69:25 | defer-arg-read:0 call to log |
+| epilogues.go:69:8:69:25 | defer-recv-write call to log | epilogues.go:69:8:69:25 | defer-arg-write:0 call to log |
 | epilogues.go:69:9:69:10 | &... | epilogues.go:69:9:69:10 | After &... |
 | epilogues.go:69:9:69:10 | After &... | epilogues.go:69:8:69:15 | selection of log |
 | epilogues.go:69:9:69:10 | Before &... | epilogues.go:69:10:69:10 | l |
 | epilogues.go:69:10:69:10 | l | epilogues.go:69:9:69:10 | &... |
 | epilogues.go:69:17:69:21 | "ptr" | epilogues.go:69:24:69:24 | 7 |
-| epilogues.go:69:24:69:24 | 7 | epilogues.go:69:8:69:25 | After call to log |
+| epilogues.go:69:24:69:24 | 7 | epilogues.go:69:8:69:25 | defer-recv-write call to log |
 | epilogues.go:70:2:70:12 | After selection of Println | epilogues.go:70:14:70:19 | "body" |
 | epilogues.go:70:2:70:12 | Before selection of Println | epilogues.go:70:2:70:12 | selection of Println |
 | epilogues.go:70:2:70:12 | selection of Println | epilogues.go:70:2:70:12 | After selection of Println |
 | epilogues.go:70:2:70:20 | After call to Println | epilogues.go:70:2:70:20 | After expression statement |
-| epilogues.go:70:2:70:20 | After expression statement | epilogues.go:69:8:69:25 | defer-invoke call to log |
+| epilogues.go:70:2:70:20 | After expression statement | epilogues.go:69:8:69:25 | defer-recv-read call to log |
 | epilogues.go:70:2:70:20 | Before call to Println | epilogues.go:70:2:70:12 | Before selection of Println |
 | epilogues.go:70:2:70:20 | call to Println | epilogues.go:70:2:70:20 | After call to Println |
 | epilogues.go:70:2:70:20 | call to Println | epilogues.go:70:2:70:20 | catch-panic expression statement |
-| epilogues.go:70:2:70:20 | catch-panic expression statement | epilogues.go:69:8:69:25 | defer-invoke call to log |
+| epilogues.go:70:2:70:20 | catch-panic expression statement | epilogues.go:69:8:69:25 | defer-recv-read call to log |
 | epilogues.go:70:2:70:20 | expression statement | epilogues.go:70:2:70:20 | Before call to Println |
 | epilogues.go:70:14:70:19 | "body" | epilogues.go:70:2:70:20 | call to Println |
 | epilogues.go:77:1:82:1 | Entry | epilogues.go:77:22:77:22 | x |
@@ -347,6 +363,12 @@
 | epilogues.go:78:8:80:2 | Normal Exit | epilogues.go:78:8:80:2 | Exit |
 | epilogues.go:78:8:80:2 | function literal | epilogues.go:80:4:80:9 | "done" |
 | epilogues.go:78:8:80:15 | After function call | epilogues.go:78:2:80:15 | defer statement |
+| epilogues.go:78:8:80:15 | defer-arg-read:0 function call | epilogues.go:78:8:80:15 | defer-arg-read:1 function call |
+| epilogues.go:78:8:80:15 | defer-arg-read:1 function call | epilogues.go:78:8:80:15 | defer-invoke function call |
+| epilogues.go:78:8:80:15 | defer-arg-write:0 function call | epilogues.go:78:8:80:15 | defer-arg-write:1 function call |
+| epilogues.go:78:8:80:15 | defer-arg-write:1 function call | epilogues.go:78:8:80:15 | After function call |
+| epilogues.go:78:8:80:15 | defer-callee-read function call | epilogues.go:78:8:80:15 | defer-arg-read:0 function call |
+| epilogues.go:78:8:80:15 | defer-callee-write function call | epilogues.go:78:8:80:15 | defer-arg-write:0 function call |
 | epilogues.go:78:8:80:15 | defer-invoke function call | epilogues.go:77:29:82:1 | After block statement |
 | epilogues.go:78:8:80:15 | defer-invoke function call | epilogues.go:78:2:80:15 | catch-defer-panic defer statement |
 | epilogues.go:78:8:80:15 | function call | epilogues.go:78:8:80:2 | function literal |
@@ -368,18 +390,18 @@
 | epilogues.go:80:4:80:9 | "done" | epilogues.go:80:12:80:14 | Before ...+... |
 | epilogues.go:80:12:80:12 | x | epilogues.go:80:14:80:14 | 1 |
 | epilogues.go:80:12:80:14 | ...+... | epilogues.go:80:12:80:14 | After ...+... |
-| epilogues.go:80:12:80:14 | After ...+... | epilogues.go:78:8:80:15 | After function call |
+| epilogues.go:80:12:80:14 | After ...+... | epilogues.go:78:8:80:15 | defer-callee-write function call |
 | epilogues.go:80:12:80:14 | Before ...+... | epilogues.go:80:12:80:12 | x |
 | epilogues.go:80:14:80:14 | 1 | epilogues.go:80:12:80:14 | ...+... |
 | epilogues.go:81:2:81:12 | After selection of Println | epilogues.go:81:14:81:19 | "body" |
 | epilogues.go:81:2:81:12 | Before selection of Println | epilogues.go:81:2:81:12 | selection of Println |
 | epilogues.go:81:2:81:12 | selection of Println | epilogues.go:81:2:81:12 | After selection of Println |
 | epilogues.go:81:2:81:23 | After call to Println | epilogues.go:81:2:81:23 | After expression statement |
-| epilogues.go:81:2:81:23 | After expression statement | epilogues.go:78:8:80:15 | defer-invoke function call |
+| epilogues.go:81:2:81:23 | After expression statement | epilogues.go:78:8:80:15 | defer-callee-read function call |
 | epilogues.go:81:2:81:23 | Before call to Println | epilogues.go:81:2:81:12 | Before selection of Println |
 | epilogues.go:81:2:81:23 | call to Println | epilogues.go:81:2:81:23 | After call to Println |
 | epilogues.go:81:2:81:23 | call to Println | epilogues.go:81:2:81:23 | catch-panic expression statement |
-| epilogues.go:81:2:81:23 | catch-panic expression statement | epilogues.go:78:8:80:15 | defer-invoke function call |
+| epilogues.go:81:2:81:23 | catch-panic expression statement | epilogues.go:78:8:80:15 | defer-callee-read function call |
 | epilogues.go:81:2:81:23 | expression statement | epilogues.go:81:2:81:23 | Before call to Println |
 | epilogues.go:81:14:81:19 | "body" | epilogues.go:81:22:81:22 | x |
 | epilogues.go:81:22:81:22 | x | epilogues.go:81:2:81:23 | call to Println |
@@ -398,8 +420,10 @@
 | epilogues.go:88:2:92:4 | defer statement | epilogues.go:88:2:92:4 | After defer statement |
 | epilogues.go:88:8:92:2 | Entry | epilogues.go:88:15:92:2 | block statement |
 | epilogues.go:88:8:92:2 | Normal Exit | epilogues.go:88:8:92:2 | Exit |
-| epilogues.go:88:8:92:2 | function literal | epilogues.go:88:8:92:4 | After function call |
+| epilogues.go:88:8:92:2 | function literal | epilogues.go:88:8:92:4 | defer-callee-write function call |
 | epilogues.go:88:8:92:4 | After function call | epilogues.go:88:2:92:4 | defer statement |
+| epilogues.go:88:8:92:4 | defer-callee-read function call | epilogues.go:88:8:92:4 | defer-invoke function call |
+| epilogues.go:88:8:92:4 | defer-callee-write function call | epilogues.go:88:8:92:4 | After function call |
 | epilogues.go:88:8:92:4 | defer-invoke function call | epilogues.go:87:42:98:1 | result-read:0 block statement |
 | epilogues.go:88:8:92:4 | defer-invoke function call | epilogues.go:88:2:92:4 | catch-defer-panic defer statement |
 | epilogues.go:88:8:92:4 | function call | epilogues.go:88:8:92:2 | function literal |
@@ -430,7 +454,7 @@
 | epilogues.go:90:13:90:14 | After -... | epilogues.go:90:4:90:14 | assign:0 ... = ... |
 | epilogues.go:90:13:90:14 | Before -... | epilogues.go:90:13:90:14 | -... |
 | epilogues.go:93:2:95:2 | After if statement | epilogues.go:96:2:96:15 | ... = ... |
-| epilogues.go:93:2:95:2 | catch-panic if statement | epilogues.go:88:8:92:4 | defer-invoke function call |
+| epilogues.go:93:2:95:2 | catch-panic if statement | epilogues.go:88:8:92:4 | defer-callee-read function call |
 | epilogues.go:93:2:95:2 | if statement | epilogues.go:93:5:93:9 | Before ...<... |
 | epilogues.go:93:5:93:5 | x | epilogues.go:93:9:93:9 | 0 |
 | epilogues.go:93:5:93:9 | ...<... | epilogues.go:93:5:93:9 | After ...<... [false] |
@@ -454,7 +478,7 @@
 | epilogues.go:96:11:96:15 | Before ...*... | epilogues.go:96:11:96:11 | x |
 | epilogues.go:96:15:96:15 | x | epilogues.go:96:11:96:15 | ...*... |
 | epilogues.go:97:2:97:14 | Before return statement | epilogues.go:97:9:97:14 | result |
-| epilogues.go:97:2:97:14 | catch-return return statement | epilogues.go:88:8:92:4 | defer-invoke function call |
+| epilogues.go:97:2:97:14 | catch-return return statement | epilogues.go:88:8:92:4 | defer-callee-read function call |
 | epilogues.go:97:2:97:14 | result-write:0 return statement | epilogues.go:97:2:97:14 | return statement |
 | epilogues.go:97:2:97:14 | return statement | epilogues.go:97:2:97:14 | catch-return return statement |
 | epilogues.go:97:9:97:14 | result | epilogues.go:97:2:97:14 | result-write:0 return statement |
@@ -2293,28 +2317,33 @@
 | stmts7.go:26:16:26:23 | callback | stmts7.go:26:40:31:1 | block statement |
 | stmts7.go:26:40:31:1 | After block statement | stmts7.go:26:1:31:1 | Normal Exit |
 | stmts7.go:26:40:31:1 | block statement | stmts7.go:27:2:27:20 | Before defer statement |
+| stmts7.go:26:40:31:1 | result-read:0 block statement | stmts7.go:26:40:31:1 | After block statement |
 | stmts7.go:27:2:27:20 | After defer statement | stmts7.go:28:2:28:23 | Before defer statement |
 | stmts7.go:27:2:27:20 | Before defer statement | stmts7.go:27:8:27:20 | call to fn |
 | stmts7.go:27:2:27:20 | catch-defer-panic defer statement | stmts7.go:26:1:31:1 | Exceptional Exit |
 | stmts7.go:27:2:27:20 | defer statement | stmts7.go:27:2:27:20 | After defer statement |
 | stmts7.go:27:8:27:15 | callback | stmts7.go:27:8:27:18 | selection of fn |
-| stmts7.go:27:8:27:18 | After selection of fn | stmts7.go:27:8:27:20 | After call to fn |
+| stmts7.go:27:8:27:18 | After selection of fn | stmts7.go:27:8:27:20 | defer-callee-write call to fn |
 | stmts7.go:27:8:27:18 | Before selection of fn | stmts7.go:27:8:27:15 | callback |
 | stmts7.go:27:8:27:18 | selection of fn | stmts7.go:27:8:27:18 | After selection of fn |
 | stmts7.go:27:8:27:20 | After call to fn | stmts7.go:27:2:27:20 | defer statement |
 | stmts7.go:27:8:27:20 | call to fn | stmts7.go:27:8:27:18 | Before selection of fn |
-| stmts7.go:27:8:27:20 | defer-invoke call to fn | stmts7.go:26:40:31:1 | After block statement |
+| stmts7.go:27:8:27:20 | defer-callee-read call to fn | stmts7.go:27:8:27:20 | defer-invoke call to fn |
+| stmts7.go:27:8:27:20 | defer-callee-write call to fn | stmts7.go:27:8:27:20 | After call to fn |
+| stmts7.go:27:8:27:20 | defer-invoke call to fn | stmts7.go:26:40:31:1 | result-read:0 block statement |
 | stmts7.go:27:8:27:20 | defer-invoke call to fn | stmts7.go:27:2:27:20 | catch-defer-panic defer statement |
 | stmts7.go:28:2:28:23 | After defer statement | stmts7.go:29:2:29:31 | expression statement |
 | stmts7.go:28:2:28:23 | Before defer statement | stmts7.go:28:8:28:23 | call to fn |
-| stmts7.go:28:2:28:23 | catch-defer-panic defer statement | stmts7.go:27:8:27:20 | defer-invoke call to fn |
+| stmts7.go:28:2:28:23 | catch-defer-panic defer statement | stmts7.go:27:8:27:20 | defer-callee-read call to fn |
 | stmts7.go:28:2:28:23 | defer statement | stmts7.go:28:2:28:23 | After defer statement |
-| stmts7.go:28:8:28:21 | After selection of fn | stmts7.go:28:8:28:23 | After call to fn |
+| stmts7.go:28:8:28:21 | After selection of fn | stmts7.go:28:8:28:23 | defer-callee-write call to fn |
 | stmts7.go:28:8:28:21 | Before selection of fn | stmts7.go:28:9:28:17 | Before &... |
 | stmts7.go:28:8:28:21 | selection of fn | stmts7.go:28:8:28:21 | After selection of fn |
 | stmts7.go:28:8:28:23 | After call to fn | stmts7.go:28:2:28:23 | defer statement |
 | stmts7.go:28:8:28:23 | call to fn | stmts7.go:28:8:28:21 | Before selection of fn |
-| stmts7.go:28:8:28:23 | defer-invoke call to fn | stmts7.go:27:8:27:20 | defer-invoke call to fn |
+| stmts7.go:28:8:28:23 | defer-callee-read call to fn | stmts7.go:28:8:28:23 | defer-invoke call to fn |
+| stmts7.go:28:8:28:23 | defer-callee-write call to fn | stmts7.go:28:8:28:23 | After call to fn |
+| stmts7.go:28:8:28:23 | defer-invoke call to fn | stmts7.go:27:8:27:20 | defer-callee-read call to fn |
 | stmts7.go:28:8:28:23 | defer-invoke call to fn | stmts7.go:28:2:28:23 | catch-defer-panic defer statement |
 | stmts7.go:28:9:28:17 | &... | stmts7.go:28:9:28:17 | After &... |
 | stmts7.go:28:9:28:17 | After &... | stmts7.go:28:9:28:17 | implicit-deref &... |
@@ -2329,13 +2358,14 @@
 | stmts7.go:29:2:29:31 | Before call to Println | stmts7.go:29:2:29:12 | Before selection of Println |
 | stmts7.go:29:2:29:31 | call to Println | stmts7.go:29:2:29:31 | After call to Println |
 | stmts7.go:29:2:29:31 | call to Println | stmts7.go:29:2:29:31 | catch-panic expression statement |
-| stmts7.go:29:2:29:31 | catch-panic expression statement | stmts7.go:28:8:28:23 | defer-invoke call to fn |
+| stmts7.go:29:2:29:31 | catch-panic expression statement | stmts7.go:28:8:28:23 | defer-callee-read call to fn |
 | stmts7.go:29:2:29:31 | expression statement | stmts7.go:29:2:29:31 | Before call to Println |
 | stmts7.go:29:14:29:30 | "print something" | stmts7.go:29:2:29:31 | call to Println |
 | stmts7.go:30:2:30:13 | Before return statement | stmts7.go:30:9:30:13 | false |
-| stmts7.go:30:2:30:13 | catch-return return statement | stmts7.go:28:8:28:23 | defer-invoke call to fn |
+| stmts7.go:30:2:30:13 | catch-return return statement | stmts7.go:28:8:28:23 | defer-callee-read call to fn |
+| stmts7.go:30:2:30:13 | result-write:0 return statement | stmts7.go:30:2:30:13 | return statement |
 | stmts7.go:30:2:30:13 | return statement | stmts7.go:30:2:30:13 | catch-return return statement |
-| stmts7.go:30:9:30:13 | false | stmts7.go:30:2:30:13 | return statement |
+| stmts7.go:30:9:30:13 | false | stmts7.go:30:2:30:13 | result-write:0 return statement |
 | stmts7.go:33:1:36:1 | Entry | stmts7.go:33:24:36:1 | block statement |
 | stmts7.go:33:1:36:1 | Exceptional Exit | stmts7.go:33:1:36:1 | Exit |
 | stmts7.go:33:1:36:1 | function declaration | stmts7.go:38:1:41:1 | function declaration |
@@ -2368,29 +2398,32 @@
 | stmts7.go:39:8:39:21 | call to recoverPanic | stmts7.go:39:8:39:19 | recoverPanic |
 | stmts7.go:39:8:39:21 | defer-invoke call to recoverPanic | stmts7.go:38:22:41:1 | After block statement |
 | stmts7.go:39:8:39:21 | defer-invoke call to recoverPanic | stmts7.go:39:2:39:21 | catch-defer-panic defer statement |
-| stmts7.go:40:2:40:30 | After defer statement | stmts7.go:40:8:40:30 | defer-invoke call to panic |
+| stmts7.go:40:2:40:30 | After defer statement | stmts7.go:40:8:40:30 | defer-arg-read:0 call to panic |
 | stmts7.go:40:2:40:30 | Before defer statement | stmts7.go:40:8:40:30 | call to panic |
 | stmts7.go:40:2:40:30 | catch-defer-panic defer statement | stmts7.go:39:8:39:21 | defer-invoke call to recoverPanic |
 | stmts7.go:40:2:40:30 | defer statement | stmts7.go:40:2:40:30 | After defer statement |
 | stmts7.go:40:8:40:12 | panic | stmts7.go:40:14:40:29 | "deferred panic" |
 | stmts7.go:40:8:40:30 | After call to panic | stmts7.go:40:2:40:30 | defer statement |
 | stmts7.go:40:8:40:30 | call to panic | stmts7.go:40:8:40:12 | panic |
-| stmts7.go:40:8:40:30 | defer-invoke call to panic | stmts7.go:39:8:39:21 | defer-invoke call to recoverPanic |
+| stmts7.go:40:8:40:30 | defer-arg-read:0 call to panic | stmts7.go:40:8:40:30 | defer-invoke call to panic |
+| stmts7.go:40:8:40:30 | defer-arg-write:0 call to panic | stmts7.go:40:8:40:30 | After call to panic |
 | stmts7.go:40:8:40:30 | defer-invoke call to panic | stmts7.go:40:2:40:30 | catch-defer-panic defer statement |
-| stmts7.go:40:14:40:29 | "deferred panic" | stmts7.go:40:8:40:30 | After call to panic |
+| stmts7.go:40:14:40:29 | "deferred panic" | stmts7.go:40:8:40:30 | defer-arg-write:0 call to panic |
 | stmts7.go:43:1:45:1 | Entry | stmts7.go:43:27:45:1 | block statement |
 | stmts7.go:43:1:45:1 | Exceptional Exit | stmts7.go:43:1:45:1 | Exit |
 | stmts7.go:43:1:45:1 | function declaration | stmts7.go:47:1:50:1 | function declaration |
 | stmts7.go:43:27:45:1 | block statement | stmts7.go:44:2:44:36 | Before defer statement |
-| stmts7.go:44:2:44:36 | After defer statement | stmts7.go:44:8:44:36 | defer-invoke call to panic |
+| stmts7.go:44:2:44:36 | After defer statement | stmts7.go:44:8:44:36 | defer-arg-read:0 call to panic |
 | stmts7.go:44:2:44:36 | Before defer statement | stmts7.go:44:8:44:36 | call to panic |
 | stmts7.go:44:2:44:36 | catch-defer-panic defer statement | stmts7.go:43:1:45:1 | Exceptional Exit |
 | stmts7.go:44:2:44:36 | defer statement | stmts7.go:44:2:44:36 | After defer statement |
 | stmts7.go:44:8:44:12 | panic | stmts7.go:44:14:44:35 | "final deferred panic" |
 | stmts7.go:44:8:44:36 | After call to panic | stmts7.go:44:2:44:36 | defer statement |
 | stmts7.go:44:8:44:36 | call to panic | stmts7.go:44:8:44:12 | panic |
+| stmts7.go:44:8:44:36 | defer-arg-read:0 call to panic | stmts7.go:44:8:44:36 | defer-invoke call to panic |
+| stmts7.go:44:8:44:36 | defer-arg-write:0 call to panic | stmts7.go:44:8:44:36 | After call to panic |
 | stmts7.go:44:8:44:36 | defer-invoke call to panic | stmts7.go:44:2:44:36 | catch-defer-panic defer statement |
-| stmts7.go:44:14:44:35 | "final deferred panic" | stmts7.go:44:8:44:36 | After call to panic |
+| stmts7.go:44:14:44:35 | "final deferred panic" | stmts7.go:44:8:44:36 | defer-arg-write:0 call to panic |
 | stmts7.go:47:1:50:1 | Entry | stmts7.go:47:35:50:1 | block statement |
 | stmts7.go:47:1:50:1 | Exceptional Exit | stmts7.go:47:1:50:1 | Exit |
 | stmts7.go:47:1:50:1 | function declaration | stmts7.go:52:1:55:1 | function declaration |
@@ -2401,17 +2434,18 @@
 | stmts7.go:48:8:48:19 | recoverPanic | stmts7.go:48:8:48:21 | After call to recoverPanic |
 | stmts7.go:48:8:48:21 | After call to recoverPanic | stmts7.go:48:2:48:21 | defer statement |
 | stmts7.go:48:8:48:21 | call to recoverPanic | stmts7.go:48:8:48:19 | recoverPanic |
-| stmts7.go:49:2:49:17 | After defer statement | stmts7.go:49:8:49:17 | defer-invoke call to Exit |
+| stmts7.go:49:2:49:17 | After defer statement | stmts7.go:49:8:49:17 | defer-arg-read:0 call to Exit |
 | stmts7.go:49:2:49:17 | Before defer statement | stmts7.go:49:8:49:17 | call to Exit |
-| stmts7.go:49:2:49:17 | catch-defer-panic defer statement | stmts7.go:47:1:50:1 | Exceptional Exit |
 | stmts7.go:49:2:49:17 | defer statement | stmts7.go:49:2:49:17 | After defer statement |
 | stmts7.go:49:8:49:14 | After selection of Exit | stmts7.go:49:16:49:16 | 1 |
 | stmts7.go:49:8:49:14 | Before selection of Exit | stmts7.go:49:8:49:14 | selection of Exit |
 | stmts7.go:49:8:49:14 | selection of Exit | stmts7.go:49:8:49:14 | After selection of Exit |
 | stmts7.go:49:8:49:17 | After call to Exit | stmts7.go:49:2:49:17 | defer statement |
 | stmts7.go:49:8:49:17 | call to Exit | stmts7.go:49:8:49:14 | Before selection of Exit |
-| stmts7.go:49:8:49:17 | defer-invoke call to Exit | stmts7.go:49:2:49:17 | catch-defer-panic defer statement |
-| stmts7.go:49:16:49:16 | 1 | stmts7.go:49:8:49:17 | After call to Exit |
+| stmts7.go:49:8:49:17 | defer-arg-read:0 call to Exit | stmts7.go:49:8:49:17 | defer-invoke call to Exit |
+| stmts7.go:49:8:49:17 | defer-arg-write:0 call to Exit | stmts7.go:49:8:49:17 | After call to Exit |
+| stmts7.go:49:8:49:17 | defer-invoke call to Exit | stmts7.go:47:1:50:1 | Exceptional Exit |
+| stmts7.go:49:16:49:16 | 1 | stmts7.go:49:8:49:17 | defer-arg-write:0 call to Exit |
 | stmts7.go:52:1:55:1 | Entry | stmts7.go:52:31:52:36 | values |
 | stmts7.go:52:1:55:1 | Exceptional Exit | stmts7.go:52:1:55:1 | Exit |
 | stmts7.go:52:1:55:1 | Normal Exit | stmts7.go:52:1:55:1 | Exit |
@@ -2557,7 +2591,7 @@
 | stmts7.go:79:1:85:1 | Entry | stmts7.go:79:23:79:32 | panicEarly |
 | stmts7.go:79:1:85:1 | Exceptional Exit | stmts7.go:79:1:85:1 | Exit |
 | stmts7.go:79:1:85:1 | Normal Exit | stmts7.go:79:1:85:1 | Exit |
-| stmts7.go:79:1:85:1 | function declaration | stmts7.go:0:0:0:0 | After stmts7.go |
+| stmts7.go:79:1:85:1 | function declaration | stmts7.go:87:1:89:1 | function declaration |
 | stmts7.go:79:23:79:32 | panicEarly | stmts7.go:79:40:85:1 | block statement |
 | stmts7.go:79:40:85:1 | After block statement | stmts7.go:79:1:85:1 | Normal Exit |
 | stmts7.go:79:40:85:1 | block statement | stmts7.go:80:2:82:2 | if statement |
@@ -2589,6 +2623,234 @@
 | stmts7.go:84:2:84:14 | catch-panic expression statement | stmts7.go:83:8:83:21 | defer-invoke call to recoverPanic |
 | stmts7.go:84:2:84:14 | expression statement | stmts7.go:84:2:84:14 | Before call to panic |
 | stmts7.go:84:8:84:13 | "late" | stmts7.go:84:2:84:14 | call to panic |
+| stmts7.go:87:1:89:1 | Entry | stmts7.go:87:19:87:19 | _ |
+| stmts7.go:87:1:89:1 | Exceptional Exit | stmts7.go:87:1:89:1 | Exit |
+| stmts7.go:87:1:89:1 | function declaration | stmts7.go:91:1:94:1 | function declaration |
+| stmts7.go:87:19:87:19 | _ | stmts7.go:87:26:89:1 | block statement |
+| stmts7.go:87:26:89:1 | block statement | stmts7.go:88:2:88:24 | expression statement |
+| stmts7.go:88:2:88:6 | panic | stmts7.go:88:8:88:23 | "deferred panic" |
+| stmts7.go:88:2:88:24 | Before call to panic | stmts7.go:88:2:88:6 | panic |
+| stmts7.go:88:2:88:24 | call to panic | stmts7.go:87:1:89:1 | Exceptional Exit |
+| stmts7.go:88:2:88:24 | expression statement | stmts7.go:88:2:88:24 | Before call to panic |
+| stmts7.go:88:8:88:23 | "deferred panic" | stmts7.go:88:2:88:24 | call to panic |
+| stmts7.go:91:1:94:1 | Entry | stmts7.go:91:36:91:37 | xs |
+| stmts7.go:91:1:94:1 | Exceptional Exit | stmts7.go:91:1:94:1 | Exit |
+| stmts7.go:91:1:94:1 | Normal Exit | stmts7.go:91:1:94:1 | Exit |
+| stmts7.go:91:1:94:1 | function declaration | stmts7.go:96:1:96:27 | function declaration |
+| stmts7.go:91:36:91:37 | xs | stmts7.go:91:46:94:1 | block statement |
+| stmts7.go:91:46:94:1 | After block statement | stmts7.go:91:1:94:1 | Normal Exit |
+| stmts7.go:91:46:94:1 | block statement | stmts7.go:92:2:92:21 | Before defer statement |
+| stmts7.go:92:2:92:21 | After defer statement | stmts7.go:93:2:93:26 | Before defer statement |
+| stmts7.go:92:2:92:21 | Before defer statement | stmts7.go:92:8:92:21 | call to recoverPanic |
+| stmts7.go:92:2:92:21 | catch-defer-panic defer statement | stmts7.go:91:1:94:1 | Exceptional Exit |
+| stmts7.go:92:2:92:21 | defer statement | stmts7.go:92:2:92:21 | After defer statement |
+| stmts7.go:92:8:92:19 | recoverPanic | stmts7.go:92:8:92:21 | After call to recoverPanic |
+| stmts7.go:92:8:92:21 | After call to recoverPanic | stmts7.go:92:2:92:21 | defer statement |
+| stmts7.go:92:8:92:21 | call to recoverPanic | stmts7.go:92:8:92:19 | recoverPanic |
+| stmts7.go:92:8:92:21 | defer-invoke call to recoverPanic | stmts7.go:91:46:94:1 | After block statement |
+| stmts7.go:92:8:92:21 | defer-invoke call to recoverPanic | stmts7.go:92:2:92:21 | catch-defer-panic defer statement |
+| stmts7.go:93:2:93:26 | After defer statement | stmts7.go:93:8:93:26 | defer-arg-read:0 call to panicWithArg |
+| stmts7.go:93:2:93:26 | Before defer statement | stmts7.go:93:8:93:26 | call to panicWithArg |
+| stmts7.go:93:2:93:26 | catch-defer-panic defer statement | stmts7.go:92:8:92:21 | defer-invoke call to recoverPanic |
+| stmts7.go:93:2:93:26 | defer statement | stmts7.go:93:2:93:26 | After defer statement |
+| stmts7.go:93:8:93:19 | panicWithArg | stmts7.go:93:21:93:25 | Before index expression |
+| stmts7.go:93:8:93:26 | After call to panicWithArg | stmts7.go:93:2:93:26 | defer statement |
+| stmts7.go:93:8:93:26 | call to panicWithArg | stmts7.go:93:8:93:19 | panicWithArg |
+| stmts7.go:93:8:93:26 | defer-arg-read:0 call to panicWithArg | stmts7.go:93:8:93:26 | defer-invoke call to panicWithArg |
+| stmts7.go:93:8:93:26 | defer-arg-write:0 call to panicWithArg | stmts7.go:93:8:93:26 | After call to panicWithArg |
+| stmts7.go:93:8:93:26 | defer-invoke call to panicWithArg | stmts7.go:92:8:92:21 | defer-invoke call to recoverPanic |
+| stmts7.go:93:8:93:26 | defer-invoke call to panicWithArg | stmts7.go:93:2:93:26 | catch-defer-panic defer statement |
+| stmts7.go:93:21:93:22 | xs | stmts7.go:93:24:93:24 | 0 |
+| stmts7.go:93:21:93:25 | After index expression | stmts7.go:93:8:93:26 | defer-arg-write:0 call to panicWithArg |
+| stmts7.go:93:21:93:25 | Before index expression | stmts7.go:93:21:93:22 | xs |
+| stmts7.go:93:21:93:25 | catch-panic index expression | stmts7.go:92:8:92:21 | defer-invoke call to recoverPanic |
+| stmts7.go:93:21:93:25 | index expression | stmts7.go:93:21:93:25 | After index expression |
+| stmts7.go:93:21:93:25 | index expression | stmts7.go:93:21:93:25 | catch-panic index expression |
+| stmts7.go:93:24:93:24 | 0 | stmts7.go:93:21:93:25 | index expression |
+| stmts7.go:96:1:96:27 | Entry | stmts7.go:96:26:96:27 | block statement |
+| stmts7.go:96:1:96:27 | Normal Exit | stmts7.go:96:1:96:27 | Exit |
+| stmts7.go:96:1:96:27 | function declaration | stmts7.go:98:1:102:1 | function declaration |
+| stmts7.go:96:26:96:27 | block statement | stmts7.go:96:1:96:27 | Normal Exit |
+| stmts7.go:98:1:102:1 | Entry | stmts7.go:98:32:98:32 | s |
+| stmts7.go:98:1:102:1 | Exceptional Exit | stmts7.go:98:1:102:1 | Exit |
+| stmts7.go:98:1:102:1 | function declaration | stmts7.go:104:1:112:1 | function declaration |
+| stmts7.go:98:32:98:32 | s | stmts7.go:98:46:102:1 | block statement |
+| stmts7.go:98:46:102:1 | block statement | stmts7.go:99:2:99:15 | Before defer statement |
+| stmts7.go:99:2:99:15 | After defer statement | stmts7.go:100:2:100:26 | Before defer statement |
+| stmts7.go:99:2:99:15 | Before defer statement | stmts7.go:99:8:99:15 | call to clear |
+| stmts7.go:99:2:99:15 | catch-defer-panic defer statement | stmts7.go:98:1:102:1 | Exceptional Exit |
+| stmts7.go:99:2:99:15 | defer statement | stmts7.go:99:2:99:15 | After defer statement |
+| stmts7.go:99:8:99:12 | clear | stmts7.go:99:14:99:14 | s |
+| stmts7.go:99:8:99:15 | After call to clear | stmts7.go:99:2:99:15 | defer statement |
+| stmts7.go:99:8:99:15 | call to clear | stmts7.go:99:8:99:12 | clear |
+| stmts7.go:99:8:99:15 | defer-arg-read:0 call to clear | stmts7.go:99:8:99:15 | defer-invoke call to clear |
+| stmts7.go:99:8:99:15 | defer-arg-write:0 call to clear | stmts7.go:99:8:99:15 | After call to clear |
+| stmts7.go:99:8:99:15 | defer-invoke call to clear | stmts7.go:99:2:99:15 | catch-defer-panic defer statement |
+| stmts7.go:99:14:99:14 | s | stmts7.go:99:8:99:15 | defer-arg-write:0 call to clear |
+| stmts7.go:100:2:100:26 | After defer statement | stmts7.go:101:2:101:21 | expression statement |
+| stmts7.go:100:2:100:26 | Before defer statement | stmts7.go:100:8:100:26 | call to nonRecoverCleanup |
+| stmts7.go:100:2:100:26 | catch-defer-panic defer statement | stmts7.go:99:8:99:15 | defer-arg-read:0 call to clear |
+| stmts7.go:100:2:100:26 | defer statement | stmts7.go:100:2:100:26 | After defer statement |
+| stmts7.go:100:8:100:24 | nonRecoverCleanup | stmts7.go:100:8:100:26 | After call to nonRecoverCleanup |
+| stmts7.go:100:8:100:26 | After call to nonRecoverCleanup | stmts7.go:100:2:100:26 | defer statement |
+| stmts7.go:100:8:100:26 | call to nonRecoverCleanup | stmts7.go:100:8:100:24 | nonRecoverCleanup |
+| stmts7.go:100:8:100:26 | defer-invoke call to nonRecoverCleanup | stmts7.go:99:8:99:15 | defer-arg-read:0 call to clear |
+| stmts7.go:100:8:100:26 | defer-invoke call to nonRecoverCleanup | stmts7.go:100:2:100:26 | catch-defer-panic defer statement |
+| stmts7.go:101:2:101:6 | panic | stmts7.go:101:8:101:20 | "unrecovered" |
+| stmts7.go:101:2:101:21 | Before call to panic | stmts7.go:101:2:101:6 | panic |
+| stmts7.go:101:2:101:21 | call to panic | stmts7.go:101:2:101:21 | catch-panic expression statement |
+| stmts7.go:101:2:101:21 | catch-panic expression statement | stmts7.go:100:8:100:26 | defer-invoke call to nonRecoverCleanup |
+| stmts7.go:101:2:101:21 | expression statement | stmts7.go:101:2:101:21 | Before call to panic |
+| stmts7.go:101:8:101:20 | "unrecovered" | stmts7.go:101:2:101:21 | call to panic |
+| stmts7.go:104:1:112:1 | Entry | stmts7.go:104:32:104:35 | cond |
+| stmts7.go:104:1:112:1 | Exceptional Exit | stmts7.go:104:1:112:1 | Exit |
+| stmts7.go:104:1:112:1 | function declaration | stmts7.go:114:1:118:1 | function declaration |
+| stmts7.go:104:32:104:35 | cond | stmts7.go:104:47:112:1 | block statement |
+| stmts7.go:104:47:112:1 | block statement | stmts7.go:105:2:108:2 | if statement |
+| stmts7.go:105:2:108:2 | After if statement | stmts7.go:109:2:109:21 | Before defer statement |
+| stmts7.go:105:2:108:2 | if statement | stmts7.go:105:5:105:8 | cond |
+| stmts7.go:105:5:105:8 | After cond [false] | stmts7.go:105:2:108:2 | After if statement |
+| stmts7.go:105:5:105:8 | After cond [true] | stmts7.go:105:10:108:2 | block statement |
+| stmts7.go:105:5:105:8 | cond | stmts7.go:105:5:105:8 | After cond [false] |
+| stmts7.go:105:5:105:8 | cond | stmts7.go:105:5:105:8 | After cond [true] |
+| stmts7.go:105:10:108:2 | block statement | stmts7.go:106:3:106:22 | Before defer statement |
+| stmts7.go:106:3:106:22 | After defer statement | stmts7.go:107:3:107:14 | expression statement |
+| stmts7.go:106:3:106:22 | Before defer statement | stmts7.go:106:9:106:22 | call to recoverPanic |
+| stmts7.go:106:3:106:22 | defer statement | stmts7.go:106:3:106:22 | After defer statement |
+| stmts7.go:106:9:106:20 | recoverPanic | stmts7.go:106:9:106:22 | After call to recoverPanic |
+| stmts7.go:106:9:106:22 | After call to recoverPanic | stmts7.go:106:3:106:22 | defer statement |
+| stmts7.go:106:9:106:22 | call to recoverPanic | stmts7.go:106:9:106:20 | recoverPanic |
+| stmts7.go:107:3:107:14 | Before call to Exit | stmts7.go:107:4:107:10 | Before selection of Exit |
+| stmts7.go:107:3:107:14 | call to Exit | stmts7.go:104:1:112:1 | Exceptional Exit |
+| stmts7.go:107:3:107:14 | expression statement | stmts7.go:107:3:107:14 | Before call to Exit |
+| stmts7.go:107:4:107:10 | After selection of Exit | stmts7.go:107:13:107:13 | 1 |
+| stmts7.go:107:4:107:10 | Before selection of Exit | stmts7.go:107:4:107:10 | selection of Exit |
+| stmts7.go:107:4:107:10 | selection of Exit | stmts7.go:107:4:107:10 | After selection of Exit |
+| stmts7.go:107:13:107:13 | 1 | stmts7.go:107:3:107:14 | call to Exit |
+| stmts7.go:109:2:109:21 | After defer statement | stmts7.go:110:2:110:19 | Before defer statement |
+| stmts7.go:109:2:109:21 | Before defer statement | stmts7.go:109:8:109:21 | call to recoverPanic |
+| stmts7.go:109:2:109:21 | defer statement | stmts7.go:109:2:109:21 | After defer statement |
+| stmts7.go:109:8:109:19 | recoverPanic | stmts7.go:109:8:109:21 | After call to recoverPanic |
+| stmts7.go:109:8:109:21 | After call to recoverPanic | stmts7.go:109:2:109:21 | defer statement |
+| stmts7.go:109:8:109:21 | call to recoverPanic | stmts7.go:109:8:109:19 | recoverPanic |
+| stmts7.go:110:2:110:19 | After defer statement | stmts7.go:111:2:111:9 | Before return statement |
+| stmts7.go:110:2:110:19 | Before defer statement | stmts7.go:110:8:110:19 | call to Exit |
+| stmts7.go:110:2:110:19 | defer statement | stmts7.go:110:2:110:19 | After defer statement |
+| stmts7.go:110:8:110:19 | After call to Exit | stmts7.go:110:2:110:19 | defer statement |
+| stmts7.go:110:8:110:19 | call to Exit | stmts7.go:110:9:110:15 | Before selection of Exit |
+| stmts7.go:110:8:110:19 | defer-arg-read:0 call to Exit | stmts7.go:110:8:110:19 | defer-invoke call to Exit |
+| stmts7.go:110:8:110:19 | defer-arg-write:0 call to Exit | stmts7.go:110:8:110:19 | After call to Exit |
+| stmts7.go:110:8:110:19 | defer-invoke call to Exit | stmts7.go:104:1:112:1 | Exceptional Exit |
+| stmts7.go:110:9:110:15 | After selection of Exit | stmts7.go:110:18:110:18 | 1 |
+| stmts7.go:110:9:110:15 | Before selection of Exit | stmts7.go:110:9:110:15 | selection of Exit |
+| stmts7.go:110:9:110:15 | selection of Exit | stmts7.go:110:9:110:15 | After selection of Exit |
+| stmts7.go:110:18:110:18 | 1 | stmts7.go:110:8:110:19 | defer-arg-write:0 call to Exit |
+| stmts7.go:111:2:111:9 | Before return statement | stmts7.go:111:9:111:9 | 0 |
+| stmts7.go:111:2:111:9 | catch-return return statement | stmts7.go:110:8:110:19 | defer-arg-read:0 call to Exit |
+| stmts7.go:111:2:111:9 | result-write:0 return statement | stmts7.go:111:2:111:9 | return statement |
+| stmts7.go:111:2:111:9 | return statement | stmts7.go:111:2:111:9 | catch-return return statement |
+| stmts7.go:111:9:111:9 | 0 | stmts7.go:111:2:111:9 | result-write:0 return statement |
+| stmts7.go:114:1:118:1 | Entry | stmts7.go:114:58:118:1 | block statement |
+| stmts7.go:114:1:118:1 | Exceptional Exit | stmts7.go:114:1:118:1 | Exit |
+| stmts7.go:114:1:118:1 | function declaration | stmts7.go:120:1:124:1 | function declaration |
+| stmts7.go:114:58:118:1 | block statement | stmts7.go:115:2:115:31 | Before defer statement |
+| stmts7.go:115:2:115:31 | After defer statement | stmts7.go:116:2:116:21 | Before defer statement |
+| stmts7.go:115:2:115:31 | Before defer statement | stmts7.go:115:8:115:31 | call to panic |
+| stmts7.go:115:2:115:31 | catch-defer-panic defer statement | stmts7.go:114:1:118:1 | Exceptional Exit |
+| stmts7.go:115:2:115:31 | defer statement | stmts7.go:115:2:115:31 | After defer statement |
+| stmts7.go:115:8:115:31 | After call to panic | stmts7.go:115:2:115:31 | defer statement |
+| stmts7.go:115:8:115:31 | call to panic | stmts7.go:115:9:115:13 | panic |
+| stmts7.go:115:8:115:31 | defer-arg-read:0 call to panic | stmts7.go:115:8:115:31 | defer-invoke call to panic |
+| stmts7.go:115:8:115:31 | defer-arg-write:0 call to panic | stmts7.go:115:8:115:31 | After call to panic |
+| stmts7.go:115:8:115:31 | defer-invoke call to panic | stmts7.go:115:2:115:31 | catch-defer-panic defer statement |
+| stmts7.go:115:9:115:13 | panic | stmts7.go:115:16:115:30 | "earlier panic" |
+| stmts7.go:115:16:115:30 | "earlier panic" | stmts7.go:115:8:115:31 | defer-arg-write:0 call to panic |
+| stmts7.go:116:2:116:21 | After defer statement | stmts7.go:117:2:117:20 | expression statement |
+| stmts7.go:116:2:116:21 | Before defer statement | stmts7.go:116:8:116:21 | call to recoverPanic |
+| stmts7.go:116:2:116:21 | catch-defer-panic defer statement | stmts7.go:115:8:115:31 | defer-arg-read:0 call to panic |
+| stmts7.go:116:2:116:21 | defer statement | stmts7.go:116:2:116:21 | After defer statement |
+| stmts7.go:116:8:116:19 | recoverPanic | stmts7.go:116:8:116:21 | After call to recoverPanic |
+| stmts7.go:116:8:116:21 | After call to recoverPanic | stmts7.go:116:2:116:21 | defer statement |
+| stmts7.go:116:8:116:21 | call to recoverPanic | stmts7.go:116:8:116:19 | recoverPanic |
+| stmts7.go:116:8:116:21 | defer-invoke call to recoverPanic | stmts7.go:115:8:115:31 | defer-arg-read:0 call to panic |
+| stmts7.go:116:8:116:21 | defer-invoke call to recoverPanic | stmts7.go:116:2:116:21 | catch-defer-panic defer statement |
+| stmts7.go:117:2:117:6 | panic | stmts7.go:117:8:117:19 | "body panic" |
+| stmts7.go:117:2:117:20 | Before call to panic | stmts7.go:117:2:117:6 | panic |
+| stmts7.go:117:2:117:20 | call to panic | stmts7.go:117:2:117:20 | catch-panic expression statement |
+| stmts7.go:117:2:117:20 | catch-panic expression statement | stmts7.go:116:8:116:21 | defer-invoke call to recoverPanic |
+| stmts7.go:117:2:117:20 | expression statement | stmts7.go:117:2:117:20 | Before call to panic |
+| stmts7.go:117:8:117:19 | "body panic" | stmts7.go:117:2:117:20 | call to panic |
+| stmts7.go:120:1:124:1 | Entry | stmts7.go:120:53:124:1 | block statement |
+| stmts7.go:120:1:124:1 | Exceptional Exit | stmts7.go:120:1:124:1 | Exit |
+| stmts7.go:120:1:124:1 | Normal Exit | stmts7.go:120:1:124:1 | Exit |
+| stmts7.go:120:1:124:1 | function declaration | stmts7.go:126:1:131:1 | function declaration |
+| stmts7.go:120:53:124:1 | After block statement | stmts7.go:120:1:124:1 | Normal Exit |
+| stmts7.go:120:53:124:1 | block statement | stmts7.go:121:2:121:21 | Before defer statement |
+| stmts7.go:120:53:124:1 | result-read:0 block statement | stmts7.go:120:53:124:1 | After block statement |
+| stmts7.go:121:2:121:21 | After defer statement | stmts7.go:122:2:122:32 | Before defer statement |
+| stmts7.go:121:2:121:21 | Before defer statement | stmts7.go:121:8:121:21 | call to recoverPanic |
+| stmts7.go:121:2:121:21 | catch-defer-panic defer statement | stmts7.go:120:1:124:1 | Exceptional Exit |
+| stmts7.go:121:2:121:21 | defer statement | stmts7.go:121:2:121:21 | After defer statement |
+| stmts7.go:121:8:121:19 | recoverPanic | stmts7.go:121:8:121:21 | After call to recoverPanic |
+| stmts7.go:121:8:121:21 | After call to recoverPanic | stmts7.go:121:2:121:21 | defer statement |
+| stmts7.go:121:8:121:21 | call to recoverPanic | stmts7.go:121:8:121:19 | recoverPanic |
+| stmts7.go:121:8:121:21 | defer-invoke call to recoverPanic | stmts7.go:120:53:124:1 | result-read:0 block statement |
+| stmts7.go:121:8:121:21 | defer-invoke call to recoverPanic | stmts7.go:121:2:121:21 | catch-defer-panic defer statement |
+| stmts7.go:122:2:122:32 | After defer statement | stmts7.go:123:2:123:9 | Before return statement |
+| stmts7.go:122:2:122:32 | Before defer statement | stmts7.go:122:8:122:32 | call to panic |
+| stmts7.go:122:2:122:32 | catch-defer-panic defer statement | stmts7.go:121:8:121:21 | defer-invoke call to recoverPanic |
+| stmts7.go:122:2:122:32 | defer statement | stmts7.go:122:2:122:32 | After defer statement |
+| stmts7.go:122:8:122:32 | After call to panic | stmts7.go:122:2:122:32 | defer statement |
+| stmts7.go:122:8:122:32 | call to panic | stmts7.go:122:9:122:13 | panic |
+| stmts7.go:122:8:122:32 | defer-arg-read:0 call to panic | stmts7.go:122:8:122:32 | defer-invoke call to panic |
+| stmts7.go:122:8:122:32 | defer-arg-write:0 call to panic | stmts7.go:122:8:122:32 | After call to panic |
+| stmts7.go:122:8:122:32 | defer-invoke call to panic | stmts7.go:122:2:122:32 | catch-defer-panic defer statement |
+| stmts7.go:122:9:122:13 | panic | stmts7.go:122:16:122:31 | "deferred panic" |
+| stmts7.go:122:16:122:31 | "deferred panic" | stmts7.go:122:8:122:32 | defer-arg-write:0 call to panic |
+| stmts7.go:123:2:123:9 | Before return statement | stmts7.go:123:9:123:9 | 1 |
+| stmts7.go:123:2:123:9 | catch-return return statement | stmts7.go:122:8:122:32 | defer-arg-read:0 call to panic |
+| stmts7.go:123:2:123:9 | result-write:0 return statement | stmts7.go:123:2:123:9 | return statement |
+| stmts7.go:123:2:123:9 | return statement | stmts7.go:123:2:123:9 | catch-return return statement |
+| stmts7.go:123:9:123:9 | 1 | stmts7.go:123:2:123:9 | result-write:0 return statement |
+| stmts7.go:126:1:131:1 | Entry | stmts7.go:126:41:126:42 | xs |
+| stmts7.go:126:1:131:1 | Exceptional Exit | stmts7.go:126:1:131:1 | Exit |
+| stmts7.go:126:1:131:1 | function declaration | stmts7.go:0:0:0:0 | After stmts7.go |
+| stmts7.go:126:41:126:42 | xs | stmts7.go:126:54:131:1 | block statement |
+| stmts7.go:126:54:131:1 | block statement | stmts7.go:127:2:129:2 | range statement |
+| stmts7.go:127:2:129:2 | After range element | stmts7.go:127:23:129:2 | block statement |
+| stmts7.go:127:2:129:2 | After range statement | stmts7.go:130:2:130:26 | expression statement |
+| stmts7.go:127:2:129:2 | [LoopHeader] range statement | stmts7.go:127:2:129:2 | After range statement |
+| stmts7.go:127:2:129:2 | [LoopHeader] range statement | stmts7.go:127:2:129:2 | range element |
+| stmts7.go:127:2:129:2 | extract:0 range element | stmts7.go:127:2:129:2 | extract:1 range element |
+| stmts7.go:127:2:129:2 | extract:1 range element | stmts7.go:127:2:129:2 | After range element |
+| stmts7.go:127:2:129:2 | next range element | stmts7.go:127:2:129:2 | extract:0 range element |
+| stmts7.go:127:2:129:2 | range element | stmts7.go:127:2:129:2 | next range element |
+| stmts7.go:127:2:129:2 | range statement | stmts7.go:127:20:127:21 | xs |
+| stmts7.go:127:20:127:21 | After xs [empty] | stmts7.go:127:2:129:2 | After range statement |
+| stmts7.go:127:20:127:21 | After xs [non-empty] | stmts7.go:127:2:129:2 | range element |
+| stmts7.go:127:20:127:21 | xs | stmts7.go:127:20:127:21 | After xs [empty] |
+| stmts7.go:127:20:127:21 | xs | stmts7.go:127:20:127:21 | After xs [non-empty] |
+| stmts7.go:127:23:129:2 | After block statement | stmts7.go:127:2:129:2 | [LoopHeader] range statement |
+| stmts7.go:127:23:129:2 | block statement | stmts7.go:128:3:128:16 | Before defer statement |
+| stmts7.go:128:3:128:16 | After defer statement | stmts7.go:127:23:129:2 | After block statement |
+| stmts7.go:128:3:128:16 | Before defer statement | stmts7.go:128:9:128:16 | call to clear |
+| stmts7.go:128:3:128:16 | catch-defer-panic defer statement | stmts7.go:126:1:131:1 | Exceptional Exit |
+| stmts7.go:128:3:128:16 | defer statement | stmts7.go:128:3:128:16 | After defer statement |
+| stmts7.go:128:9:128:13 | clear | stmts7.go:128:15:128:15 | s |
+| stmts7.go:128:9:128:16 | After call to clear | stmts7.go:128:3:128:16 | defer statement |
+| stmts7.go:128:9:128:16 | call to clear | stmts7.go:128:9:128:13 | clear |
+| stmts7.go:128:9:128:16 | defer-arg-read:0 call to clear | stmts7.go:128:9:128:16 | defer-invoke call to clear |
+| stmts7.go:128:9:128:16 | defer-arg-write:0 call to clear | stmts7.go:128:9:128:16 | After call to clear |
+| stmts7.go:128:9:128:16 | defer-invoke call to clear | stmts7.go:128:3:128:16 | catch-defer-panic defer statement |
+| stmts7.go:128:9:128:16 | defer-invoke call to clear | stmts7.go:128:9:128:16 | defer-arg-read:0 call to clear |
+| stmts7.go:128:15:128:15 | s | stmts7.go:128:9:128:16 | defer-arg-write:0 call to clear |
+| stmts7.go:130:2:130:6 | panic | stmts7.go:130:8:130:25 | "unrecovered loop" |
+| stmts7.go:130:2:130:26 | Before call to panic | stmts7.go:130:2:130:6 | panic |
+| stmts7.go:130:2:130:26 | call to panic | stmts7.go:130:2:130:26 | catch-panic expression statement |
+| stmts7.go:130:2:130:26 | catch-panic expression statement | stmts7.go:126:1:131:1 | Exceptional Exit |
+| stmts7.go:130:2:130:26 | catch-panic expression statement | stmts7.go:128:9:128:16 | defer-arg-read:0 call to clear |
+| stmts7.go:130:2:130:26 | expression statement | stmts7.go:130:2:130:26 | Before call to panic |
+| stmts7.go:130:8:130:25 | "unrecovered loop" | stmts7.go:130:2:130:26 | call to panic |
 | stmts8.go:0:0:0:0 | After stmts8.go | stmts8.go:0:0:0:0 | Normal Exit |
 | stmts8.go:0:0:0:0 | Entry | stmts8.go:0:0:0:0 | stmts8.go |
 | stmts8.go:0:0:0:0 | Normal Exit | stmts8.go:0:0:0:0 | Exit |
@@ -2865,6 +3127,7 @@
 | stmts.go:65:12:65:12 | x | stmts.go:65:23:72:1 | block statement |
 | stmts.go:65:23:72:1 | After block statement | stmts.go:65:1:72:1 | Normal Exit |
 | stmts.go:65:23:72:1 | block statement | stmts.go:66:2:70:2 | if statement |
+| stmts.go:65:23:72:1 | result-read:0 block statement | stmts.go:65:23:72:1 | After block statement |
 | stmts.go:66:2:70:2 | After if statement | stmts.go:71:2:71:10 | Before return statement |
 | stmts.go:66:2:70:2 | if statement | stmts.go:66:5:66:9 | Before ...>... |
 | stmts.go:66:5:66:5 | x | stmts.go:66:9:66:9 | 0 |
@@ -2883,9 +3146,11 @@
 | stmts.go:67:9:67:33 | Entry | stmts.go:67:16:67:33 | block statement |
 | stmts.go:67:9:67:33 | Exceptional Exit | stmts.go:67:9:67:33 | Exit |
 | stmts.go:67:9:67:33 | Normal Exit | stmts.go:67:9:67:33 | Exit |
-| stmts.go:67:9:67:33 | function literal | stmts.go:67:9:67:35 | After function call |
+| stmts.go:67:9:67:33 | function literal | stmts.go:67:9:67:35 | defer-callee-write function call |
 | stmts.go:67:9:67:35 | After function call | stmts.go:67:3:67:35 | defer statement |
-| stmts.go:67:9:67:35 | defer-invoke function call | stmts.go:65:23:72:1 | After block statement |
+| stmts.go:67:9:67:35 | defer-callee-read function call | stmts.go:67:9:67:35 | defer-invoke function call |
+| stmts.go:67:9:67:35 | defer-callee-write function call | stmts.go:67:9:67:35 | After function call |
+| stmts.go:67:9:67:35 | defer-invoke function call | stmts.go:65:23:72:1 | result-read:0 block statement |
 | stmts.go:67:9:67:35 | defer-invoke function call | stmts.go:67:3:67:35 | catch-defer-panic defer statement |
 | stmts.go:67:9:67:35 | function call | stmts.go:67:9:67:33 | function literal |
 | stmts.go:67:16:67:33 | After block statement | stmts.go:67:9:67:33 | Normal Exit |
@@ -2909,9 +3174,11 @@
 | stmts.go:69:9:69:34 | Entry | stmts.go:69:16:69:34 | block statement |
 | stmts.go:69:9:69:34 | Exceptional Exit | stmts.go:69:9:69:34 | Exit |
 | stmts.go:69:9:69:34 | Normal Exit | stmts.go:69:9:69:34 | Exit |
-| stmts.go:69:9:69:34 | function literal | stmts.go:69:9:69:36 | After function call |
+| stmts.go:69:9:69:34 | function literal | stmts.go:69:9:69:36 | defer-callee-write function call |
 | stmts.go:69:9:69:36 | After function call | stmts.go:69:3:69:36 | defer statement |
-| stmts.go:69:9:69:36 | defer-invoke function call | stmts.go:65:23:72:1 | After block statement |
+| stmts.go:69:9:69:36 | defer-callee-read function call | stmts.go:69:9:69:36 | defer-invoke function call |
+| stmts.go:69:9:69:36 | defer-callee-write function call | stmts.go:69:9:69:36 | After function call |
+| stmts.go:69:9:69:36 | defer-invoke function call | stmts.go:65:23:72:1 | result-read:0 block statement |
 | stmts.go:69:9:69:36 | defer-invoke function call | stmts.go:69:3:69:36 | catch-defer-panic defer statement |
 | stmts.go:69:9:69:36 | function call | stmts.go:69:9:69:34 | function literal |
 | stmts.go:69:16:69:34 | After block statement | stmts.go:69:9:69:34 | Normal Exit |
@@ -2930,10 +3197,11 @@
 | stmts.go:69:30:69:31 | Before -... | stmts.go:69:31:69:31 | x |
 | stmts.go:69:31:69:31 | x | stmts.go:69:30:69:31 | -... |
 | stmts.go:71:2:71:10 | Before return statement | stmts.go:71:9:71:10 | 42 |
-| stmts.go:71:2:71:10 | catch-return return statement | stmts.go:67:9:67:35 | defer-invoke function call |
-| stmts.go:71:2:71:10 | catch-return return statement | stmts.go:69:9:69:36 | defer-invoke function call |
+| stmts.go:71:2:71:10 | catch-return return statement | stmts.go:67:9:67:35 | defer-callee-read function call |
+| stmts.go:71:2:71:10 | catch-return return statement | stmts.go:69:9:69:36 | defer-callee-read function call |
+| stmts.go:71:2:71:10 | result-write:0 return statement | stmts.go:71:2:71:10 | return statement |
 | stmts.go:71:2:71:10 | return statement | stmts.go:71:2:71:10 | catch-return return statement |
-| stmts.go:71:9:71:10 | 42 | stmts.go:71:2:71:10 | return statement |
+| stmts.go:71:9:71:10 | 42 | stmts.go:71:2:71:10 | result-write:0 return statement |
 | stmts.go:75:1:109:1 | Entry | stmts.go:75:12:75:12 | x |
 | stmts.go:75:1:109:1 | Exceptional Exit | stmts.go:75:1:109:1 | Exit |
 | stmts.go:75:1:109:1 | Normal Exit | stmts.go:75:1:109:1 | Exit |
