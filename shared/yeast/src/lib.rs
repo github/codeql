@@ -955,13 +955,13 @@ impl<Id: TreeId> Ast<Id> {
     }
 
     pub fn id_for_node_kind(&self, kind: &str) -> Option<KindId> {
-        let id = self.schema.id_for_node_kind(kind).unwrap_or(0);
-        if id == 0 { None } else { Some(id) }
+        self.schema.id_for_node_kind(kind).filter(|&id| id != 0)
     }
 
     pub fn id_for_unnamed_node_kind(&self, kind: &str) -> Option<KindId> {
-        let id = self.schema.id_for_unnamed_node_kind(kind).unwrap_or(0);
-        if id == 0 { None } else { Some(id) }
+        self.schema
+            .id_for_unnamed_node_kind(kind)
+            .filter(|&id| id != 0)
     }
 }
 
