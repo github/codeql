@@ -1206,20 +1206,17 @@ impl<C> Rule<C> {
     /// transform.
     fn match_query(&self, ast: &Ast, node: Id) -> Option<Captures> {
         let mut captures = Captures::new();
-        if !self.query.do_match(ast, node, &mut captures) {
-            return None;
-        }
-        Some(captures)
+        self.query
+            .do_match(ast, node, &mut captures)
+            .then_some(captures)
     }
 
     /// Evaluate this rule's guard against a successful query match. An
     /// unguarded rule always succeeds.
     fn guard_matches(&self, ast: &Ast, captures: &Captures, user_ctx: &C) -> bool {
-        if let Some(guard) = &self.guard {
-            guard(ast, captures, user_ctx)
-        } else {
-            true
-        }
+        self.guard
+            .as_ref()
+            .is_none_or(|guard| guard(ast, captures, user_ctx))
     }
 
     /// Run this rule's transform with the given captures, making `node`'s
