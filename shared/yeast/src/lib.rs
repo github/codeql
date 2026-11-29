@@ -550,26 +550,17 @@ impl<Id: TreeId> Iterator for ChildrenIter<'_, Id> {
     type Item = Id;
 
     fn next(&mut self) -> Option<Self::Item> {
-        match self.field_children.as_mut() {
-            None => match self.field_order.next() {
-                Some(field) => {
-                    self.current_field = Some(field);
-                    self.field_children = Some(self.fields[&field].iter());
-                    self.next()
-                }
-                None => None,
-            },
-            Some(children) => match children.next() {
-                None => match self.field_order.next() {
-                    None => None,
-                    Some(field) => {
-                        self.current_field = Some(field);
-                        self.field_children = Some(self.fields[&field].iter());
-                        self.next()
-                    }
-                },
-                Some(child_id) => Some(*child_id),
-            },
+        loop {
+            if let Some(child_id) = self
+                .field_children
+                .as_mut()
+                .and_then(|children| children.next())
+            {
+                return Some(*child_id);
+            }
+            let field = self.field_order.next()?;
+            self.current_field = Some(field);
+            self.field_children = Some(self.fields[&field].iter());
         }
     }
 }
