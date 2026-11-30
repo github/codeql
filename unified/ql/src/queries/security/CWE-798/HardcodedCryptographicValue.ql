@@ -21,17 +21,21 @@ private import codeql.unified.internal.typeinference.TypeInference as TypeInfere
  */
 class CryptographicValueKind extends string {
   CryptographicValueKind() {
-    this = "salt"
-    // TODO: Enable "iv" (and potentially "key" and "password") as sinks are added.
+    this = ["salt", "iv"]
   }
 
-  /** Gets the models-as-data sink kind string for this cryptographic value kind. */
+  /**
+   * Gets the models-as-data sink kind string for this cryptographic value kind.
+   */
   string getSinkModelKind() { result = "encryption-" + this }
 
-  /** Gets a description of this value kind for alert messages. */
+  /**
+   * Gets a description of this value kind for alert messages.
+   */
   string getDescription() {
     this = "salt" and result = "a salt"
-    // e.g. "iv" -> "an initialization vector", "key" -> "a key", "password" -> "a password"
+    or
+    this = "iv" and result = "an initialization vector"
   }
 }
 
