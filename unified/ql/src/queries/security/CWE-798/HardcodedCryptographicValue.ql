@@ -27,7 +27,7 @@ class CryptographicValueKind extends string {
   /**
    * Gets the models-as-data sink kind string for this cryptographic value kind.
    */
-  string getSinkModelKind() { result = "encryption-" + this }
+  string getSinkModelKind() { result = "credentials-" + this }
 
   /**
    * Gets a description of this value kind for alert messages.
