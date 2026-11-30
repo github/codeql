@@ -43,6 +43,6 @@ def get_compatilibity_sources(version, dir):
         compat_version = d[len(prefix):].replace("_", ".")
         if version_less(version, compat_version):
             break
-        files = native.glob(["%s/*.kt" % d])
+        files = native.glob(["%s/*.kt" % d], allow_empty = True)
         srcs |= {_basename(f): f for f in files}
     return srcs.values()
