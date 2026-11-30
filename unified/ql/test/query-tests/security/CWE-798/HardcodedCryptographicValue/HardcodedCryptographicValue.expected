@@ -27,10 +27,37 @@
 | rncryptor.swift:82:162:82:174 | myRandomSalt2 | rncryptor.swift:51:16:51:33 | "................" | rncryptor.swift:82:162:82:174 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:51:16:51:33 | "................" | "................" |
 | rncryptor.swift:83:135:83:147 | myRandomSalt1 | rncryptor.swift:51:16:51:33 | "................" | rncryptor.swift:83:135:83:147 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:51:16:51:33 | "................" | "................" |
 | rncryptor.swift:83:160:83:174 | myConstantSalt2 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:83:160:83:174 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:64:29:64:29 | 0 | 0 |
+| rncryptor.swift:126:104:126:113 | myConstIV1 | rncryptor.swift:118:24:118:24 | 0 | rncryptor.swift:126:104:126:113 | myConstIV1 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:118:24:118:24 | 0 | 0 |
+| rncryptor.swift:128:104:128:113 | myConstIV2 | rncryptor.swift:119:24:119:26 | 123 | rncryptor.swift:128:104:128:113 | myConstIV2 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:119:24:119:26 | 123 | 123 |
+| rncryptor.swift:130:84:130:93 | myConstIV3 | rncryptor.swift:120:24:120:34 | ArrayLiteral | rncryptor.swift:130:84:130:93 | myConstIV3 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:120:24:120:34 | ArrayLiteral | ArrayLiteral |
+| rncryptor.swift:132:84:132:93 | myConstIV4 | rncryptor.swift:121:24:121:27 | "iv" | rncryptor.swift:132:84:132:93 | myConstIV4 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:121:24:121:27 | "iv" | "iv" |
+| rncryptor.swift:135:125:135:134 | myConstIV1 | rncryptor.swift:118:24:118:24 | 0 | rncryptor.swift:135:125:135:134 | myConstIV1 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:118:24:118:24 | 0 | 0 |
+| rncryptor.swift:137:133:137:142 | myConstIV2 | rncryptor.swift:119:24:119:26 | 123 | rncryptor.swift:137:133:137:142 | myConstIV2 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:119:24:119:26 | 123 | 123 |
+| rncryptor.swift:139:105:139:114 | myConstIV3 | rncryptor.swift:120:24:120:34 | ArrayLiteral | rncryptor.swift:139:105:139:114 | myConstIV3 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:120:24:120:34 | ArrayLiteral | ArrayLiteral |
+| rncryptor.swift:141:113:141:122 | myConstIV4 | rncryptor.swift:121:24:121:27 | "iv" | rncryptor.swift:141:113:141:122 | myConstIV4 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:121:24:121:27 | "iv" | "iv" |
 | test.swift:125:49:125:60 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:125:49:125:60 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:130:59:130:70 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:130:59:130:70 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:136:59:136:70 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:136:59:136:70 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:141:53:141:64 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:141:53:141:64 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
+| test.swift:160:36:160:48 | constIvString | test.swift:103:3:103:27 | "this string is constant" | test.swift:160:36:160:48 | constIvString | The hard-coded value $@ is used as an initialization vector. | test.swift:103:3:103:27 | "this string is constant" | "this string is constant" |
+| test.swift:161:36:161:48 | constIvString | test.swift:103:3:103:27 | "this string is constant" | test.swift:161:36:161:48 | constIvString | The hard-coded value $@ is used as an initialization vector. | test.swift:103:3:103:27 | "this string is constant" | "this string is constant" |
+| test.swift:166:41:166:53 | constIvString | test.swift:103:3:103:27 | "this string is constant" | test.swift:166:41:166:53 | constIvString | The hard-coded value $@ is used as an initialization vector. | test.swift:103:3:103:27 | "this string is constant" | "this string is constant" |
+| test.swift:170:41:170:53 | constIvString | test.swift:103:3:103:27 | "this string is constant" | test.swift:170:41:170:53 | constIvString | The hard-coded value $@ is used as an initialization vector. | test.swift:103:3:103:27 | "this string is constant" | "this string is constant" |
+| test.swift:171:41:171:53 | constIvString | test.swift:103:3:103:27 | "this string is constant" | test.swift:171:41:171:53 | constIvString | The hard-coded value $@ is used as an initialization vector. | test.swift:103:3:103:27 | "this string is constant" | "this string is constant" |
+| test.swift:176:33:176:39 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:176:33:176:39 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:178:39:178:51 | constIvString | test.swift:103:3:103:27 | "this string is constant" | test.swift:178:39:178:51 | constIvString | The hard-coded value $@ is used as an initialization vector. | test.swift:103:3:103:27 | "this string is constant" | "this string is constant" |
+| test.swift:183:22:183:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:183:22:183:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:187:22:187:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:187:22:187:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:188:22:188:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:188:22:188:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:193:22:193:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:193:22:193:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:194:22:194:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:194:22:194:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:195:22:195:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:195:22:195:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:201:22:201:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:201:22:201:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:205:24:205:30 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:205:24:205:30 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:209:22:209:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:209:22:209:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:210:22:210:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:210:22:210:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:215:22:215:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:215:22:215:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
+| test.swift:216:22:216:28 | constIv | test.swift:147:30:147:125 | ArrayLiteral | test.swift:216:22:216:28 | constIv | The hard-coded value $@ is used as an initialization vector. | test.swift:147:30:147:125 | ArrayLiteral | ArrayLiteral |
 | test.swift:233:45:233:51 | badSalt | test.swift:226:30:226:53 | ArrayLiteral | test.swift:233:45:233:51 | badSalt | The hard-coded value $@ is used as a salt. | test.swift:226:30:226:53 | ArrayLiteral | ArrayLiteral |
 | test.swift:235:53:235:59 | badSalt | test.swift:226:30:226:53 | ArrayLiteral | test.swift:235:53:235:59 | badSalt | The hard-coded value $@ is used as a salt. | test.swift:226:30:226:53 | ArrayLiteral | ArrayLiteral |
 | test.swift:237:47:237:53 | badSalt | test.swift:226:30:226:53 | ArrayLiteral | test.swift:237:47:237:53 | badSalt | The hard-coded value $@ is used as a salt. | test.swift:226:30:226:53 | ArrayLiteral | ArrayLiteral |
@@ -75,11 +102,49 @@ edges
 | rncryptor.swift:64:6:64:20 | myConstantSalt2 | rncryptor.swift:83:160:83:174 | myConstantSalt2 | provenance |  |
 | rncryptor.swift:64:24:64:30 | Data(...) | rncryptor.swift:64:6:64:20 | myConstantSalt2 | provenance |  |
 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:64:24:64:30 | Data(...) | provenance |  |
+| rncryptor.swift:118:6:118:15 | myConstIV1 | rncryptor.swift:126:104:126:113 | myConstIV1 | provenance |  |
+| rncryptor.swift:118:6:118:15 | myConstIV1 | rncryptor.swift:135:125:135:134 | myConstIV1 | provenance |  |
+| rncryptor.swift:118:19:118:25 | Data(...) | rncryptor.swift:118:6:118:15 | myConstIV1 | provenance |  |
+| rncryptor.swift:118:24:118:24 | 0 | rncryptor.swift:118:19:118:25 | Data(...) | provenance |  |
+| rncryptor.swift:119:6:119:15 | myConstIV2 | rncryptor.swift:128:104:128:113 | myConstIV2 | provenance |  |
+| rncryptor.swift:119:6:119:15 | myConstIV2 | rncryptor.swift:137:133:137:142 | myConstIV2 | provenance |  |
+| rncryptor.swift:119:19:119:27 | Data(...) | rncryptor.swift:119:6:119:15 | myConstIV2 | provenance |  |
+| rncryptor.swift:119:24:119:26 | 123 | rncryptor.swift:119:19:119:27 | Data(...) | provenance |  |
+| rncryptor.swift:120:6:120:15 | myConstIV3 | rncryptor.swift:130:84:130:93 | myConstIV3 | provenance |  |
+| rncryptor.swift:120:6:120:15 | myConstIV3 | rncryptor.swift:139:105:139:114 | myConstIV3 | provenance |  |
+| rncryptor.swift:120:19:120:35 | Data(...) | rncryptor.swift:120:6:120:15 | myConstIV3 | provenance |  |
+| rncryptor.swift:120:24:120:34 | ArrayLiteral | rncryptor.swift:120:19:120:35 | Data(...) | provenance |  |
+| rncryptor.swift:121:6:121:15 | myConstIV4 | rncryptor.swift:132:84:132:93 | myConstIV4 | provenance |  |
+| rncryptor.swift:121:6:121:15 | myConstIV4 | rncryptor.swift:141:113:141:122 | myConstIV4 | provenance |  |
+| rncryptor.swift:121:19:121:28 | Data(...) | rncryptor.swift:121:6:121:15 | myConstIV4 | provenance |  |
+| rncryptor.swift:121:24:121:27 | "iv" | rncryptor.swift:121:19:121:28 | Data(...) | provenance |  |
+| test.swift:103:3:103:27 | "this string is constant" | test.swift:149:22:149:40 | getConstantString(...) | provenance |  |
 | test.swift:117:6:117:17 | constantSalt | test.swift:125:49:125:60 | constantSalt | provenance |  |
 | test.swift:117:6:117:17 | constantSalt | test.swift:130:59:130:70 | constantSalt | provenance |  |
 | test.swift:117:6:117:17 | constantSalt | test.swift:136:59:136:70 | constantSalt | provenance |  |
 | test.swift:117:6:117:17 | constantSalt | test.swift:141:53:141:64 | constantSalt | provenance |  |
 | test.swift:117:35:117:130 | ArrayLiteral | test.swift:117:6:117:17 | constantSalt | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:176:33:176:39 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:183:22:183:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:187:22:187:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:188:22:188:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:193:22:193:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:194:22:194:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:195:22:195:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:201:22:201:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:205:24:205:30 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:209:22:209:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:210:22:210:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:215:22:215:28 | constIv | provenance |  |
+| test.swift:147:6:147:12 | constIv | test.swift:216:22:216:28 | constIv | provenance |  |
+| test.swift:147:30:147:125 | ArrayLiteral | test.swift:147:6:147:12 | constIv | provenance |  |
+| test.swift:149:6:149:18 | constIvString | test.swift:160:36:160:48 | constIvString | provenance |  |
+| test.swift:149:6:149:18 | constIvString | test.swift:161:36:161:48 | constIvString | provenance |  |
+| test.swift:149:6:149:18 | constIvString | test.swift:166:41:166:53 | constIvString | provenance |  |
+| test.swift:149:6:149:18 | constIvString | test.swift:170:41:170:53 | constIvString | provenance |  |
+| test.swift:149:6:149:18 | constIvString | test.swift:171:41:171:53 | constIvString | provenance |  |
+| test.swift:149:6:149:18 | constIvString | test.swift:178:39:178:51 | constIvString | provenance |  |
+| test.swift:149:22:149:40 | getConstantString(...) | test.swift:149:6:149:18 | constIvString | provenance |  |
 | test.swift:226:6:226:12 | badSalt | test.swift:233:45:233:51 | badSalt | provenance |  |
 | test.swift:226:6:226:12 | badSalt | test.swift:235:53:235:59 | badSalt | provenance |  |
 | test.swift:226:6:226:12 | badSalt | test.swift:237:47:237:53 | badSalt | provenance |  |
@@ -128,12 +193,56 @@ nodes
 | rncryptor.swift:82:162:82:174 | myRandomSalt2 | semmle.label | myRandomSalt2 |
 | rncryptor.swift:83:135:83:147 | myRandomSalt1 | semmle.label | myRandomSalt1 |
 | rncryptor.swift:83:160:83:174 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:118:6:118:15 | myConstIV1 | semmle.label | myConstIV1 |
+| rncryptor.swift:118:19:118:25 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:118:24:118:24 | 0 | semmle.label | 0 |
+| rncryptor.swift:119:6:119:15 | myConstIV2 | semmle.label | myConstIV2 |
+| rncryptor.swift:119:19:119:27 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:119:24:119:26 | 123 | semmle.label | 123 |
+| rncryptor.swift:120:6:120:15 | myConstIV3 | semmle.label | myConstIV3 |
+| rncryptor.swift:120:19:120:35 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:120:24:120:34 | ArrayLiteral | semmle.label | ArrayLiteral |
+| rncryptor.swift:121:6:121:15 | myConstIV4 | semmle.label | myConstIV4 |
+| rncryptor.swift:121:19:121:28 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:121:24:121:27 | "iv" | semmle.label | "iv" |
+| rncryptor.swift:126:104:126:113 | myConstIV1 | semmle.label | myConstIV1 |
+| rncryptor.swift:128:104:128:113 | myConstIV2 | semmle.label | myConstIV2 |
+| rncryptor.swift:130:84:130:93 | myConstIV3 | semmle.label | myConstIV3 |
+| rncryptor.swift:132:84:132:93 | myConstIV4 | semmle.label | myConstIV4 |
+| rncryptor.swift:135:125:135:134 | myConstIV1 | semmle.label | myConstIV1 |
+| rncryptor.swift:137:133:137:142 | myConstIV2 | semmle.label | myConstIV2 |
+| rncryptor.swift:139:105:139:114 | myConstIV3 | semmle.label | myConstIV3 |
+| rncryptor.swift:141:113:141:122 | myConstIV4 | semmle.label | myConstIV4 |
+| test.swift:103:3:103:27 | "this string is constant" | semmle.label | "this string is constant" |
 | test.swift:117:6:117:17 | constantSalt | semmle.label | constantSalt |
 | test.swift:117:35:117:130 | ArrayLiteral | semmle.label | ArrayLiteral |
 | test.swift:125:49:125:60 | constantSalt | semmle.label | constantSalt |
 | test.swift:130:59:130:70 | constantSalt | semmle.label | constantSalt |
 | test.swift:136:59:136:70 | constantSalt | semmle.label | constantSalt |
 | test.swift:141:53:141:64 | constantSalt | semmle.label | constantSalt |
+| test.swift:147:6:147:12 | constIv | semmle.label | constIv |
+| test.swift:147:30:147:125 | ArrayLiteral | semmle.label | ArrayLiteral |
+| test.swift:149:6:149:18 | constIvString | semmle.label | constIvString |
+| test.swift:149:22:149:40 | getConstantString(...) | semmle.label | getConstantString(...) |
+| test.swift:160:36:160:48 | constIvString | semmle.label | constIvString |
+| test.swift:161:36:161:48 | constIvString | semmle.label | constIvString |
+| test.swift:166:41:166:53 | constIvString | semmle.label | constIvString |
+| test.swift:170:41:170:53 | constIvString | semmle.label | constIvString |
+| test.swift:171:41:171:53 | constIvString | semmle.label | constIvString |
+| test.swift:176:33:176:39 | constIv | semmle.label | constIv |
+| test.swift:178:39:178:51 | constIvString | semmle.label | constIvString |
+| test.swift:183:22:183:28 | constIv | semmle.label | constIv |
+| test.swift:187:22:187:28 | constIv | semmle.label | constIv |
+| test.swift:188:22:188:28 | constIv | semmle.label | constIv |
+| test.swift:193:22:193:28 | constIv | semmle.label | constIv |
+| test.swift:194:22:194:28 | constIv | semmle.label | constIv |
+| test.swift:195:22:195:28 | constIv | semmle.label | constIv |
+| test.swift:201:22:201:28 | constIv | semmle.label | constIv |
+| test.swift:205:24:205:30 | constIv | semmle.label | constIv |
+| test.swift:209:22:209:28 | constIv | semmle.label | constIv |
+| test.swift:210:22:210:28 | constIv | semmle.label | constIv |
+| test.swift:215:22:215:28 | constIv | semmle.label | constIv |
+| test.swift:216:22:216:28 | constIv | semmle.label | constIv |
 | test.swift:226:6:226:12 | badSalt | semmle.label | badSalt |
 | test.swift:226:30:226:53 | ArrayLiteral | semmle.label | ArrayLiteral |
 | test.swift:233:45:233:51 | badSalt | semmle.label | badSalt |
