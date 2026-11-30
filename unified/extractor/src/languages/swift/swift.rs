@@ -63,7 +63,7 @@ struct SwiftContext {
     /// in the correct context.
     in_function_type: bool,
     /// True while translating a pattern. Optional chaining in this context is
-    /// represented as an `Optional.some` call rather than being unwrapped.
+    /// represented as an `Optional.some` call rather than a postfix operator.
     in_pattern: bool,
     /// True when a conditional compilation block should be translated into an
     /// if expression.
@@ -1537,8 +1537,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             }
         ),
         // ---- Optionals and errors ----
-        // Optional chaining — unwrap the marker
-        rule!((optionalChainingExpr expression: @inner) => expr {
+        // Optional patterns wrap a value; optional chaining unwraps it.
+        rule!((optionalChainingExpr expression: @inner questionMark: @mark) => expr {
             let inner = ctx
                 .translate(inner)
                 .into_iter()
@@ -1551,7 +1551,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                         member_name_node: (identifier "some"))
                     argument: (argument value: {inner})))
             } else {
-                inner
+                tree!((unary_expr
+                    operator: (postfix_operator "?" location: {mark})
+                    operand: {inner}))
             }
         }),
         // try/try?/try! expr → unary_expr with operator "try", "try?" or "try!"

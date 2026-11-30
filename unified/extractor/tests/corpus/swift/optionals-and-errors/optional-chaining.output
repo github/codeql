@@ -51,9 +51,15 @@ top_level source="⟨body⟩"
           modifier: modifier "let" source="let"
           pattern: identifier "n" source="n"
           value:
-            member_access_expr source="⟨base⟩?.⟨member_name_node⟩"
+            member_access_expr source="⟨base⟩.⟨member_name_node⟩"
               base:
-                member_access_expr source="⟨base⟩?.⟨member_name_node⟩"
-                  base: identifier "obj" source="obj"
-                  member_name_node: identifier "foo" source="foo"
+                unary_expr source="⟨operand⟩⟨operator⟩"
+                  operand:
+                    member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                      base:
+                        unary_expr source="⟨operand⟩⟨operator⟩"
+                          operand: identifier "obj" source="obj"
+                          operator: postfix_operator "?" source="?"
+                      member_name_node: identifier "foo" source="foo"
+                  operator: postfix_operator "?" source="?"
               member_name_node: identifier "bar" source="bar"

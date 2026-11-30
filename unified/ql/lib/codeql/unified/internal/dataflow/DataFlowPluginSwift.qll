@@ -31,7 +31,7 @@ private class SwiftDataFlowPlugin extends DataFlowPlugin {
     exists(UnaryExpr expr |
       expr.getOperator().(PrefixOperator).getValue() = "&"
       or
-      expr.getOperator().(PostfixOperator).getValue() = "!"
+      expr.getOperator().(PostfixOperator).getValue() = ["!", "?"]
     |
       expr1 = expr.getOperand() and
       expr2 = expr

@@ -1052,6 +1052,49 @@ inferCertainType
 | nested_types.swift:367:18:367:18 | y | (parent:C).(parent:B).Ta | nested_types.swift:331:9:331:10 | Ta |
 | nested_types.swift:367:18:367:18 | y | (parent:C).Tb | {EXTERNAL LOCATION} | Character |
 | nested_types.swift:367:18:367:18 | y | Tc | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:2:7:2:11 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:3:7:3:10 | next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:3:7:3:10 | next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:3:7:3:10 | next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:5:8:5:12 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:5:18:5:21 | next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:5:18:5:21 | next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:5:18:5:21 | next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:6:5:6:8 | self |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:6:5:6:8 | self | T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:6:18:6:22 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:7:5:7:8 | self |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:7:5:7:8 | self | T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:7:17:7:20 | next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:7:17:7:20 | next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:7:17:7:20 | next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:11:12:11:16 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:15:29:15:31 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:15:29:15:31 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:15:29:15:31 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:17:15:17:17 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:17:15:17:17 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:17:15:17:17 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:17:15:17:18 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:17:15:17:18 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:18:16:18:18 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:18:16:18:18 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:18:16:18:18 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:18:16:18:19 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:18:16:18:19 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:19 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:19:17:19:19 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:19:17:19:19 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:20 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:19:17:19:20 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:22:25:22:32 | callback |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:22:25:22:32 | callback | Wrapped | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:22:25:22:32 | callback | Wrapped.Return | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:23:16:23:23 | callback |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:23:16:23:23 | callback | Wrapped | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:23:16:23:23 | callback | Wrapped.Return | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:23:16:23:24 | ... ? |  | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:23:16:23:24 | ... ? | Return | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:4:17:4:17 | x |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:8:17:8:17 | x |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:12:17:12:17 | x |  | {EXTERNAL LOCATION} | String |
@@ -4754,6 +4797,74 @@ inferType
 | nested_types.swift:367:18:367:18 | y | (parent:C).Tb | {EXTERNAL LOCATION} | Character |
 | nested_types.swift:367:18:367:18 | y | Tc | {EXTERNAL LOCATION} | String |
 | nested_types.swift:367:18:367:25 | ... .getC(...) |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:2:7:2:11 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:3:7:3:10 | next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:3:7:3:10 | next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:3:7:3:10 | next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:5:8:5:12 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:5:18:5:21 | next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:5:18:5:21 | next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:5:18:5:21 | next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:5:52:8:3 | Block |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:5:52:8:3 | Block | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:5:52:8:3 | Block | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:6:5:6:8 | self |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:6:5:6:8 | self | T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:6:5:6:14 | ... .value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:6:5:6:22 | ... = ... |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:6:18:6:22 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:7:5:7:8 | self |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:7:5:7:8 | self | T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:7:5:7:13 | ... .next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:7:5:7:13 | ... .next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:7:5:7:13 | ... .next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:7:5:7:20 | ... = ... |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:7:5:7:20 | ... = ... | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:7:5:7:20 | ... = ... | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:7:17:7:20 | next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:7:17:7:20 | next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:7:17:7:20 | next | Wrapped.T | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:10:24:12:3 | Block |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:11:12:11:16 | value |  | optional-chaining.swift:1:24:1:24 | T |
+| optional-chaining.swift:15:29:15:31 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:15:29:15:31 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:15:29:15:31 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:17:7:17:11 | value |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:17:15:17:17 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:17:15:17:17 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:17:15:17:17 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:17:15:17:18 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:17:15:17:18 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:17:15:17:24 | ... .value |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:18:7:18:12 | result |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:18:16:18:18 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:18:16:18:18 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:18:16:18:18 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:18:16:18:19 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:18:16:18:19 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:18:16:18:30 | ... .getValue(...) |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:7:19:13 | chained |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:19 | box |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:19:17:19:19 | box | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:19:17:19:19 | box | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:20 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:19:17:19:20 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:25 | ... .next |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:19:17:19:25 | ... .next | Wrapped | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:19:17:19:25 | ... .next | Wrapped.T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:26 | ... ? |  | optional-chaining.swift:1:1:13:1 | OptionalChainBox |
+| optional-chaining.swift:19:17:19:26 | ... ? | T | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:19:17:19:32 | ... .value |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:22:25:22:32 | callback |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:22:25:22:32 | callback | Wrapped | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:22:25:22:32 | callback | Wrapped.Return | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:23:7:23:12 | result |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:23:16:23:23 | callback |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:23:16:23:23 | callback | Wrapped | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:23:16:23:23 | callback | Wrapped.Return | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:23:16:23:24 | ... ? |  | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:23:16:23:24 | ... ? | Return | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:23:16:23:26 | ...(...) |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:4:17:4:17 | x |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:4:35:6:3 | Block |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:5:12:5:16 | "int" |  | {EXTERNAL LOCATION} | String |
