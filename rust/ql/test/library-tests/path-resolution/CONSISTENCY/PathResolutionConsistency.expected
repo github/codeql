@@ -1,2 +1,10 @@
 multipleResolvedTargets
 | main.rs:126:9:126:11 | f(...) |
+multipleCanonicalPaths
+| include_cases/including/sibling.rs:1:1:1:21 | fn unrelated | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::renamed::unrelated |
+| include_cases/including/sibling.rs:1:1:1:21 | fn unrelated | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::renamed::unrelated |
+| include_cases/including/sibling.rs:1:1:1:21 | fn unrelated | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::renamed::unrelated |
+| include_macros/computed/computed_child.rs:1:1:1:23 | fn computed_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::computed::computed_child::computed_fn |
+| include_macros/computed/computed_child.rs:1:1:1:23 | fn computed_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::computed_fallback::computed_fn |
+| include_macros/escaped/escaped_child.rs:1:1:1:22 | fn escaped_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::escaped::escaped_child::escaped_fn |
+| include_macros/escaped/escaped_child.rs:1:1:1:22 | fn escaped_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::escaped_fallback::escaped_fn |
