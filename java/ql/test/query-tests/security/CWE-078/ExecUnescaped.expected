@@ -1,0 +1,2 @@
+| Test.java:8:44:8:69 | ... + ... | Command line is built with string concatenation. |
+| Test.java:30:44:30:64 | ... + ... | Command line is built with string concatenation. |
