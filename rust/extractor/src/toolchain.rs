@@ -62,7 +62,12 @@ pub fn select_toolchain() -> String {
             .unwrap_or_default()
     };
     let project_toolchain = stdout(project_toolchain());
-    let rustc_version = stdout(process::Command::new("rustc").arg("--version").output());
+    let toolchain_name = project_toolchain.split_whitespace().next().unwrap_or_default();
+    let rustc_version = stdout(
+        process::Command::new("rustup")
+            .args(["run", toolchain_name, "rustc", "--version"])
+            .output(),
+    );
     select_toolchain_from_project_toolchain(&project_toolchain, &rustc_version)
 }
 
