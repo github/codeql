@@ -18,12 +18,19 @@ private import semmle.code.cpp.rangeanalysis.PointlessComparison
 private import semmle.code.cpp.rangeanalysis.RangeAnalysisUtils
 import UnsignedGEZero
 
+/** Gets `expr` without any enclosing parentheses. */
+private Expr stripParentheses(Expr expr) {
+  if expr instanceof ParenthesisExpr
+  then result = stripParentheses(expr.(ParenthesisExpr).getExpr())
+  else result = expr
+}
+
 /** Explains a value-changing integral conversion of a constant operand. */
 bindingset[side]
 private string constantConversionReason(Expr operand, string side) {
   if
     operand.getUnconverted().getValue() !=
-      operand.getFullyConverted().(IntegralConversion).getValue()
+      stripParentheses(operand.getFullyConverted()).(IntegralConversion).getValue()
   then
     result =
       " and the " + side + " operand evaluates to " + operand.getFullyConverted().getValue() +
