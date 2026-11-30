@@ -23,7 +23,7 @@ acceptable to define multiple imports from a subprocess in a single statement.</
 <references>
 
   <li>Python Language  Reference: <a href="https://docs.python.org/3/reference/simple_stmts.html#the-import-statement">The import statement</a>.</li>
-  <li>Python PEP 8: <a href="http://www.python.org/dev/peps/pep-0008/#imports">Imports</a>.</li>
+  <li>Python PEP 8: <a href="https://www.python.org/dev/peps/pep-0008/#imports">Imports</a>.</li>
 
 </references>
 </qhelp>
