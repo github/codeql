@@ -216,12 +216,14 @@ class CandidateMemberToTaint extends Member {
 }
 
 /**
- * Holds if `m` is declared on `t0`, on a base type of `t0`, or on (a base type of)
+ * Holds if `m` is declared on `t0`, on a base type of `t0` defined in source, or on (a base type of)
  * the element type of `t0` when `t0` is a collection.
  */
 private predicate isMemberOfBoundType(Member m, Type t0) {
   exists(Type t | t = t0 or t = t0.(CollectionType).getElementType() |
-    m.getDeclaringType() = t.(ValueOrRefType).getABaseType*()
+    m.getDeclaringType() = t.(ValueOrRefType).getABaseType*() and
+    // avoid tainting members of commonly used library types
+    (m.getDeclaringType() = t or m.getDeclaringType().fromSource())
   )
 }
 
