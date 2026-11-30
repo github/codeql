@@ -95,9 +95,10 @@ private Expr getAViewNameValue(Expr value) {
   (
     not localViewDefinition(value, _)
     or
-    exists(SsaDefinition def |
+    exists(SsaDefinition def, SsaDefinition ultimate |
       localViewDefinition(value, def) and
-      not exists(def.getAnUltimateDefinition().(SsaExplicitWrite).getValue())
+      ultimate = def.getAnUltimateDefinition() and
+      not exists(ultimate.(SsaExplicitWrite).getValue())
     )
   )
   or
