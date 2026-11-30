@@ -1062,3 +1062,113 @@ fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn reused_output_node_gets_label_for_each_occurrence() {
+        const OUTPUT_SCHEMA: &str = r"
+    named:
+      root:
+        node*: container
+      container:
+        value: string_literal
+      string_literal:
+    ";
+
+        let output_schema = yeast::node_types_yaml::schema_from_yaml(OUTPUT_SCHEMA).unwrap();
+        let node_types_json = yeast::node_types_yaml::convert(OUTPUT_SCHEMA).unwrap();
+        let node_types = node_types::read_node_types_str("test", &node_types_json).unwrap();
+        let mut ast = yeast::OutputAst::with_schema(output_schema);
+        let node_field = ast.register_field("node");
+        let value_field = ast.register_field("value");
+        let container_kind = ast.register_kind("container");
+        let root_kind = ast.register_kind("root");
+
+        let literal = ast.create_named_token("string_literal", "value".to_owned());
+        let first_container = ast.create_node(
+            container_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(value_field, vec![literal])]),
+            true,
+        );
+        let second_container = ast.create_node(
+            container_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(value_field, vec![literal])]),
+            true,
+        );
+        let root = ast.create_node(
+            root_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(node_field, vec![first_container, second_container])]),
+            true,
+        );
+        ast.set_root(root);
+
+        let mut diagnostics_writer = diagnostics::DiagnosticLoggers::new("test").logger();
+        let mut trap_writer = trap::Writer::new();
+        let labels = extract_output_ast(
+            "test",
+            &node_types,
+            &mut diagnostics_writer,
+            &mut trap_writer,
+            None,
+            Path::new("test.swift"),
+            b"",
+            &ast,
+            &[],
+        )
+        .unwrap();
+
+        let literal_labels = &labels[&literal];
+        assert_eq!(literal_labels.len(), 2);
+        assert_ne!(literal_labels[0], literal_labels[1]);
+        let root_label = labels[&root][0];
+        let first_container_label = labels[&first_container][0];
+        let second_container_label = labels[&second_container][0];
+
+        for label in literal_labels {
+            trap_writer.add_tuple(
+                "test_string_literal_interpreted",
+                vec![(*label).into(), "value".into()],
+            );
+        }
+
+        let trap_path = std::env::temp_dir().join(format!(
+            "codeql-output-reuse-{}.trap",
+            rand::random::<u64>()
+        ));
+        trap_writer
+            .write_to_file(&trap_path, trap::Compression::None)
+            .unwrap();
+        let trap = std::fs::read_to_string(&trap_path).unwrap();
+        std::fs::remove_file(trap_path).unwrap();
+
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({first_container_label},{root_label},0)"
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({second_container_label},{root_label},1)"
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({},{first_container_label},0)",
+            literal_labels[0]
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({},{second_container_label},0)",
+            literal_labels[1]
+        )));
+        assert!(trap.contains(&format!(
+            "test_string_literal_interpreted({},\"value\")",
+            literal_labels[0]
+        )));
+        assert!(trap.contains(&format!(
+            "test_string_literal_interpreted({},\"value\")",
+            literal_labels[1]
+        )));
+    }
+}
