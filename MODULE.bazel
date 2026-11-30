@@ -324,6 +324,7 @@ use_repo(
     "kotlin-compiler-2.3.20",
     "kotlin-compiler-2.4.0",
     "kotlin-compiler-2.4.20",
+    "kotlin-compiler-2.5.0-RC2",
     "kotlin-compiler-embeddable-1.8.0",
     "kotlin-compiler-embeddable-1.9.0-Beta",
     "kotlin-compiler-embeddable-1.9.20-Beta",
@@ -337,6 +338,7 @@ use_repo(
     "kotlin-compiler-embeddable-2.3.20",
     "kotlin-compiler-embeddable-2.4.0",
     "kotlin-compiler-embeddable-2.4.20",
+    "kotlin-compiler-embeddable-2.5.0-RC2",
     "kotlin-stdlib-1.8.0",
     "kotlin-stdlib-1.9.0-Beta",
     "kotlin-stdlib-1.9.20-Beta",
@@ -350,6 +352,7 @@ use_repo(
     "kotlin-stdlib-2.3.20",
     "kotlin-stdlib-2.4.0",
     "kotlin-stdlib-2.4.20",
+    "kotlin-stdlib-2.5.0-RC2",
 )
 
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
