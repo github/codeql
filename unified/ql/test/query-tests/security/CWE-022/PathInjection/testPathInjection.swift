@@ -537,7 +537,7 @@ func testPathInjection2(
     Data("").write(to: u3.appendingPathComponent(remoteString)!, options: [])  // $ Alert
 
     let u4 = NSURL(string: remoteString)!
-    Data("").write(to: u4.filePathURL!, options: [])  // $ MISSING: Alert
+    Data("").write(to: u4.filePathURL!, options: [])  // $ Alert
     Data("").write(to: u4.appendingPathComponent("")!, options: [])  // $ Alert
 
     _ = NSData(contentsOfFile: remoteString)!  // $ Alert
