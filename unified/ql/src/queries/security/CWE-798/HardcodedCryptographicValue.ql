@@ -21,7 +21,7 @@ private import codeql.unified.internal.typeinference.TypeInference as TypeInfere
  */
 class CryptographicValueKind extends string {
   CryptographicValueKind() {
-    this = ["salt", "iv"]
+    this = ["salt", "iv", "nonce"]
   }
 
   /**
@@ -36,6 +36,8 @@ class CryptographicValueKind extends string {
     this = "salt" and result = "a salt"
     or
     this = "iv" and result = "an initialization vector"
+    or
+    this = "nonce" and result = "a nonce"
   }
 }
 

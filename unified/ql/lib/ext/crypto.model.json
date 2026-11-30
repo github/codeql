@@ -18,7 +18,7 @@
         ["", "GCM", true, "init(iv:additionalAuthenticatedData?:tagLength?:mode?:)", "", "", "Argument[iv:]", "encryption-iv", "manual"],
         ["", "GCM", true, "init(iv:authenticationTag:additionalAuthenticatedData?:mode?:)", "", "", "Argument[iv:]", "encryption-iv", "manual"],
         ["", "HKDF", true, "init(password:salt:info?:keyLength?:variant?:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
-        ["", "OCB", true, "init(nonce:tagLength?:mode?:)", "", "", "Argument[nonce:]", "encryption-iv", "manual"],
+        ["", "OCB", true, "init(nonce:tagLength?:mode?:)", "", "", "Argument[nonce:]", "encryption-nonce", "manual"],
         ["", "OFB", true, "init(iv:)", "", "", "Argument[iv:]", "encryption-iv", "manual"],
         ["", "PCBC", true, "init(iv:)", "", "", "Argument[iv:]", "encryption-iv", "manual"],
         ["", "PKCS5.PBKDF1", true, "init(password:salt:variant?:iterations?:keyLength?:)", "", "", "Argument[salt:]", "encryption-salt", "manual"],
