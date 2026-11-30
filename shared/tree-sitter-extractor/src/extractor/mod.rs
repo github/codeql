@@ -2,7 +2,7 @@ use crate::diagnostics;
 use crate::node_types::{self, EntryKind, Field, NodeTypeMap, Storage, TypeName};
 use crate::trap;
 use extractor_common::file_paths;
-use std::collections::BTreeMap as Map;
+use std::collections::BTreeMap;
 use std::collections::BTreeSet as Set;
 use std::env;
 use std::path::Path;
@@ -428,7 +428,7 @@ pub fn extract_output_ast(
     source: &[u8],
     ast: &yeast::OutputAst,
     extras: &[ExtraToken],
-) -> Result<std::collections::BTreeMap<yeast::OutputId, Vec<trap::Label>>, String> {
+) -> Result<BTreeMap<yeast::OutputId, Vec<trap::Label>>, String> {
     let path_str = file_paths::normalize_and_transform_path(path, transformer);
     let source_root = std::env::current_dir()
         .ok()
@@ -536,7 +536,7 @@ struct Visitor<'a> {
     /// matched against the dbscheme for the node. If the expectations are met
     /// the corresponding row definitions are added to the trap output.
     stack: Vec<(trap::Label, usize, Vec<ChildNode>)>,
-    output_labels: Map<yeast::OutputId, Vec<trap::Label>>,
+    output_labels: BTreeMap<yeast::OutputId, Vec<trap::Label>>,
 }
 
 impl<'a> Visitor<'a> {
@@ -561,7 +561,7 @@ impl<'a> Visitor<'a> {
             trivia_tokeninfo_table_name: format!("{language_prefix}_trivia_tokeninfo"),
             schema,
             stack: Vec::new(),
-            output_labels: Map::new(),
+            output_labels: BTreeMap::new(),
         }
     }
 
@@ -803,7 +803,7 @@ impl<'a> Visitor<'a> {
         child_nodes: &[ChildNode],
         parent_id: trap::Label,
     ) -> Option<Vec<trap::Arg>> {
-        let mut map: Map<&Option<String>, (&Field, Vec<trap::Arg>)> = Map::new();
+        let mut map: BTreeMap<&Option<String>, (&Field, Vec<trap::Arg>)> = BTreeMap::new();
         for field in fields {
             map.insert(&field.name, (field, Vec::new()));
         }
@@ -1066,7 +1066,6 @@ fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
 
     #[test]
     fn reused_output_node_gets_label_for_each_occurrence() {
