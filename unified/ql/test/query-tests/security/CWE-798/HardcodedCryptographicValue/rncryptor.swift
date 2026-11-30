@@ -51,8 +51,8 @@ func getARandomString() -> String {
 	return String("................".map{_ in charset.randomElement()!}) // $ SPURIOUS: Source (Data.map(_:) matches String.map(_:))
 }
 
-func test(myPassword: String) {
-	// RNCryptor
+func testSalts(myPassword: String) {
+	// RNCryptor salt tests
 	let myEncryptor = RNEncryptor()
 	let myData = Data(0)
 	let myKeyDerivationSettings = RNCryptorKeyDerivationSettings()
@@ -107,7 +107,7 @@ func test(myPassword: String) {
 	let _ = myEncryptor.key(forPassword: myPassword, salt: Data(myMutableString4), settings: myKeyDerivationSettings) // GOOD
 }
 
-func testIv(myPassword: String) {
+func testIvs(myPassword: String) {
 	// RNCryptor IV tests
 	let myEncryptor = RNEncryptor()
 	let myData = Data(0)
