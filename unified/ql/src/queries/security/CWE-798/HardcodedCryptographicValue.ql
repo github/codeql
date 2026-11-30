@@ -20,9 +20,7 @@ private import codeql.unified.internal.typeinference.TypeInference as TypeInfere
  * A kind of cryptographic value modeled as a sink for this query.
  */
 class CryptographicValueKind extends string {
-  CryptographicValueKind() {
-    this = ["salt", "iv", "nonce"]
-  }
+  CryptographicValueKind() { this = ["salt", "iv", "nonce"] }
 
   /**
    * Gets the models-as-data sink kind string for this cryptographic value kind.
