@@ -1,10 +1,26 @@
 multipleResolvedTargets
 | main.rs:126:9:126:11 | f(...) |
 multipleCanonicalPaths
-| include_cases/including/sibling.rs:1:1:1:21 | fn unrelated | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::renamed::unrelated |
-| include_cases/including/sibling.rs:1:1:1:21 | fn unrelated | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::renamed::unrelated |
-| include_cases/including/sibling.rs:1:1:1:21 | fn unrelated | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::renamed::unrelated |
+| include_cases/foo/directory/mod.rs:1:1:1:24 | fn directory_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::directory::directory_fn |
+| include_cases/foo/directory/mod.rs:1:1:1:24 | fn directory_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::directory::directory_fn |
+| include_cases/foo/directory/mod.rs:1:1:1:24 | fn directory_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::directory::directory_fn |
+| include_cases/foo/inline/child.rs:1:1:1:21 | fn inline_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::inline::child::inline_fn |
+| include_cases/foo/inline/child.rs:1:1:1:21 | fn inline_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::inline::child::inline_fn |
+| include_cases/foo/inline/child.rs:1:1:1:21 | fn inline_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::inline::child::inline_fn |
+| include_cases/foo/nested/nested_child.rs:1:1:1:21 | fn nested_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::direct_absolute::nested_child::nested_fn |
+| include_cases/foo/nested/nested_child.rs:1:1:1:21 | fn nested_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::nested_absolute::nested_child::nested_fn |
+| include_cases/foo/nested/nested_child.rs:1:1:1:21 | fn nested_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::nested_child::nested_fn |
+| include_cases/foo/nested/nested_child.rs:1:1:1:21 | fn nested_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::nested_child::nested_fn |
+| include_cases/foo/nested/nested_child.rs:1:1:1:21 | fn nested_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::nested_child::nested_fn |
+| include_cases/foo/sibling.rs:1:1:1:22 | fn sibling_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::renamed::sibling_fn |
+| include_cases/foo/sibling.rs:1:1:1:22 | fn sibling_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::direct::sibling::sibling_fn |
+| include_cases/foo/sibling.rs:1:1:1:22 | fn sibling_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::renamed::sibling_fn |
+| include_cases/foo/sibling.rs:1:1:1:22 | fn sibling_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::raw::sibling::sibling_fn |
+| include_cases/foo/sibling.rs:1:1:1:22 | fn sibling_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::renamed::sibling_fn |
+| include_cases/foo/sibling.rs:1:1:1:22 | fn sibling_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_cases::source::wrapped::sibling::sibling_fn |
 | include_macros/computed/computed_child.rs:1:1:1:23 | fn computed_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::computed::computed_child::computed_fn |
 | include_macros/computed/computed_child.rs:1:1:1:23 | fn computed_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::computed_fallback::computed_fn |
 | include_macros/escaped/escaped_child.rs:1:1:1:22 | fn escaped_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::escaped::escaped_child::escaped_fn |
 | include_macros/escaped/escaped_child.rs:1:1:1:22 | fn escaped_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::escaped_fallback::escaped_fn |
+| include_macros/includes/literal_child.rs:1:1:1:22 | fn literal_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::literal::literal_child::literal_fn |
+| include_macros/includes/literal_child.rs:1:1:1:22 | fn literal_fn | main.rs:0:0:0:0 | Crate(main@0.0.1) | main::include_macros::raw_literal::literal_child::literal_fn |

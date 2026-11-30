@@ -301,9 +301,22 @@ module Make<InputSig Input> {
         result = segment.regexpReplaceAll("[^a-zA-Z0-9*]", "\\\\$0").replaceAll("*", ".*")
       }
 
-      pragma[nomagic]
+      bindingset[path]
       private int getNumPathSegment(string path) {
-        result = strictcount(int n | exists(getPathSegment(path, n)))
+        // Same as
+        //
+        // ```
+        // result = strictcount(int n | exists(getPathSegment(path, n)))
+        // ```
+        //
+        // but avoids an aggregate and hence potential non-monotonic recursion.
+        result =
+          (path.replaceAll("\\", "/") + "/")
+              // remove trailing slashes, as per the semantics of `splitAt`, where
+              // trailing empty substrings are omitted
+              .regexpReplaceAll("//+$", "/")
+              .regexpReplaceAll("[^/]", "")
+              .length()
       }
 
       private Container getChild(Container base, string name) {
