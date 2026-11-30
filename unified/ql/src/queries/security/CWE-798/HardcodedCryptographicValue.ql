@@ -134,8 +134,6 @@ module HardcodedCryptographicValueConfig implements DataFlow::ConfigSig {
     isSink(node)
   }
 
-  // TODO: Once property summaries and generic constructor selectors are supported in shared MaD,
-  // model String.utf8 and Array.init(_:) so constant strings converted via [UInt8](str.utf8) flow.
   predicate observeDiffInformedIncrementalMode() { any() }
 }
 
