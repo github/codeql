@@ -3,7 +3,7 @@
   "qhelp.dtd">
 <qhelp>
   <overview>
-    <p>Hard-coded passwords, keys, initialization vectors, and salts should not be used for cryptographic operations.</p>
+    <p>Hard-coded salts and initialization vectors should not be used for cryptographic operations.</p>
     <ul>
       <li>Attackers can easily recover hard-coded values if they have access to the source code or compiled binary.</li>
       <li>Some hard-coded values are easily guessable.</li>
