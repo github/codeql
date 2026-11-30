@@ -16,21 +16,6 @@ class TypeApacheRandomStringUtils extends Class {
 }
 
 /**
- * DEPRECATED: Now modeled using data extensions instead.
- *
- * The method `deserialize` in either `org.apache.commons.lang.SerializationUtils`
- * or `org.apache.commons.lang3.SerializationUtils`.
- */
-deprecated class MethodApacheSerializationUtilsDeserialize extends Method {
-  MethodApacheSerializationUtilsDeserialize() {
-    this.getDeclaringType()
-        .hasQualifiedName(["org.apache.commons.lang", "org.apache.commons.lang3"],
-          "SerializationUtils") and
-    this.hasName("deserialize")
-  }
-}
-
-/**
  * An Apache Commons-Lang StrBuilder method that returns `this`.
  */
 private class ApacheStrBuilderFluentMethod extends FluentMethod {
