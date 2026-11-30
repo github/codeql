@@ -3,11 +3,11 @@
   "qhelp.dtd">
 <qhelp>
   <overview>
-    <p>Hard-coded salts, initialization vectors, keys, and passwords should not be used in cryptographic operations:</p>
+    <p>Hard-coded passwords, keys, initialization vectors, and salts should not be used for cryptographic operations.</p>
     <ul>
       <li>Attackers can easily recover hard-coded values if they have access to the source code or compiled binary.</li>
-      <li>Hard-coded salts and initialization vectors allow precomputation, dictionary attacks, rainbow tables, and ciphertext-pattern analysis.</li>
-      <li>Hard-coded keys and passwords compromise all data protected with them if extracted or guessed.</li>
+      <li>Some hard-coded values are easily guessable.</li>
+      <li>Use of hard-coded values may leave cryptographic operations vulnerable to dictionary attacks, rainbow tables, and other forms of cryptanalysis.</li>
     </ul>
   </overview>
 
@@ -23,5 +23,6 @@
   <references>
     <li>OWASP: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html">Key Management Cheat Sheet</a>.</li>
     <li><a href="https://www.okta.com/blog/identity-security/what-are-salted-passwords-and-password-hashing/">What are Salted Passwords and Password Hashing?</a></li>
+    <li>O'Reilly: <a href="https://www.oreilly.com/library/view/secure-programming-cookbook/0596003943/ch04s09.html">Using Salts, Nonces, and Initialization Vectors</a>.</li>
   </references>
 </qhelp>

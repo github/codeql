@@ -1,14 +1,18 @@
 /**
  * @name Hard-coded cryptographic value
- * @description Using hard-coded salts, initialization vectors, keys, or passwords
- *              in cryptographic operations is not secure.
+ * @description Using hard-coded keys, passwords, salts or initialization
+ *              vectors is not secure.
  * @kind path-problem
- * @problem.severity error
- * @security-severity 7.5
+ * @problem.severity warning
+ * @security-severity 9.8
  * @precision high
  * @id unified/swift/hard-coded-cryptographic-value
  * @tags security
  *       external/cwe/cwe-760
+ *       external/cwe/cwe-259
+ *       external/cwe/cwe-321
+ *       external/cwe/cwe-798
+ *       external/cwe/cwe-1204
  */
 
 import unified
