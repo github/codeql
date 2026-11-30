@@ -315,10 +315,11 @@ abstract class ItemNode extends Locatable {
   /** Gets the immediately enclosing item of this item, if any. */
   pragma[nomagic]
   ItemNode getImmediateParent() {
+    // If this item is a derived type expansion, its immediate parent is the immediate parent of the derived type item.
     result = this.getDerivedTypeItemParent().getImmediateParent()
     or
     not exists(this.getDerivedTypeItemParent()) and
-    this = result.getADescendant()
+    result.getADescendant() = this
   }
 
   /** Gets a child item of this item, if any. */
