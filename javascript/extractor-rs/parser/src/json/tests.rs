@@ -142,8 +142,10 @@ fn errors_match_java() {
 #[test]
 fn nesting_beyond_max_depth_crashes_like_java() {
     let nested = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
-    // Java's observed maximum.
-    assert!(parse(&nested(35_300)).is_ok());
+    // Java's observed maxima with a warm JIT.
+    assert!(parse(&nested(74_413)).is_ok());
+    let objects = |n: usize| format!("{}1{}", "{\"a\":".repeat(n), "}".repeat(n));
+    assert!(parse(&objects(84_375)).is_ok());
     assert!(parse(&nested(MAX_DEPTH)).is_ok());
     assert_eq!(crash(&nested(MAX_DEPTH + 1)), Some(Crash::StackOverflow));
 }

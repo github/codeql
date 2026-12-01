@@ -148,12 +148,17 @@ pathological input are panics carrying the exception's `toString()`.
   | TypeScript parser (tsrs, `ts::parse`; T1) | ≤ ~700 B measured; budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
   | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
-  | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |
+  | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 100,000 | small | `.json` files |
   | YAML parser and extractor | iterative | ~87k | 87,000 | small | `.yml`/`.yaml` files, top level |
   | jcorn and CFG extraction | TBD (J1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
   | AST extraction (`extract::ast`; scope collection is iterative) | ~130–150 B (debug 3–5 KiB) | ~104k member expressions | `MAX_DEPTH` = 110,000, counting the depth of an enclosing extraction (HTML template) | ~16 MiB (`AST_STACK_SIZE` 32 MiB) | JS/TS file or HTML `<script>`, after parsing |
   | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk | TBD (M1, M2) | TBD | TBD | TBD | HTML files; scripts are extracted from within the walk |
+
+  "Warm" depths were measured through `FileExtractor` in one JVM after warming up its JIT on corpus
+  files and on the same shape, as in a long AutoBuild run; "cold" ones in a fresh JVM. A warm JIT
+  usually goes much deeper, and its depth varies from run to run, so guards keep a margin above
+  the deepest warm run.
 
   The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
   other add up, so when the TBD rows are filled in, check that the deepest chain (HTML element
