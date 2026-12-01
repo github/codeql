@@ -10,12 +10,24 @@ pub mod java_fmt;
 pub mod layout;
 pub mod location;
 mod lru;
+pub mod output;
 pub mod paths;
 pub mod writer;
 
 pub use location::LocationManager;
+pub use output::{ExtractorOutputConfig, SourceArchive, TrapWriterFactory};
 pub use paths::PathTransformer;
 pub use writer::{Compression, Label, LocalKey, TrapWriter, Value};
+
+// Files are extracted in parallel: each worker thread owns its writers, and the output
+// configuration is shared.
+const _: () = {
+    const fn send<T: Send>() {}
+    const fn send_sync<T: Send + Sync>() {}
+    send::<TrapWriter>();
+    send::<LocationManager>();
+    send_sync::<ExtractorOutputConfig>();
+};
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
 use flate2 as _;
