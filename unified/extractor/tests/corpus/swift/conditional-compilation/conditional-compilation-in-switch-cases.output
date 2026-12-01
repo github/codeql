@@ -3,6 +3,10 @@ func f(_ x: Int) {
     #if DEBUG
         case 0: break
         case 1: break
+    #elseif RELEASE
+        case 2: break
+    #else
+        case 3: break
     #endif
     default: break
     }
@@ -72,6 +76,49 @@ sourceFile
                                     declReferenceExpr
                                       baseName: identifier "DEBUG"
                                   poundKeyword: #if
+                                ifConfigClause
+                                  elements:
+                                    switchCase
+                                      label:
+                                        switchCaseLabel
+                                          colon: :
+                                          caseKeyword: case
+                                          caseItems:
+                                            switchCaseItem
+                                              pattern:
+                                                expressionPattern
+                                                  expression:
+                                                    integerLiteralExpr
+                                                      literal: integerLiteral "2"
+                                      statements:
+                                        codeBlockItem
+                                          item:
+                                            breakStmt
+                                              breakKeyword: break
+                                  condition:
+                                    declReferenceExpr
+                                      baseName: identifier "RELEASE"
+                                  poundKeyword: #elseif
+                                ifConfigClause
+                                  elements:
+                                    switchCase
+                                      label:
+                                        switchCaseLabel
+                                          colon: :
+                                          caseKeyword: case
+                                          caseItems:
+                                            switchCaseItem
+                                              pattern:
+                                                expressionPattern
+                                                  expression:
+                                                    integerLiteralExpr
+                                                      literal: integerLiteral "3"
+                                      statements:
+                                        codeBlockItem
+                                          item:
+                                            breakStmt
+                                              breakKeyword: break
+                                  poundKeyword: #else
                               poundEndif: #endif
                             switchCase
                               label:
@@ -123,7 +170,7 @@ top_level source="⟨body⟩"
           body:
             block source="{\n    ⟨stmt⟩\n}"
               stmt:
-                switch_expr source="switch ⟨value⟩ {\n    #if DEBUG\n        ⟨case⟩\n        ⟨case⟩\n    #endif\n    ⟨case⟩\n    }"
+                switch_expr source="switch ⟨value⟩ {\n    #if DEBUG\n        ⟨case⟩\n        ⟨case⟩\n    #elseif RELEASE\n        case 2: break\n    #else\n        case 3: break\n    #endif\n    ⟨case⟩\n    }"
                   value: identifier "x" source="x"
                   case:
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
