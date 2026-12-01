@@ -11,13 +11,12 @@
 //!
 //! The ignored [`html_files_match_java`] compares the HTML files of a corpus with the TRAP of the
 //! Java extractor (`AutoBuild`'s configuration), except for `extraction_data` and
-//! `extraction_time`:
+//! `extraction_time`. Paths must be absolute (tests run in the package directory):
 //!
 //! ```text
 //! HTML_FULL_INPUTS=<dir>[:<dir>...]   inputs with the expected TRAP next to them (`<file>.trap`)
 //! HTML_FULL_LIST=<file>               or: a list of input files, one per line
 //! HTML_FULL_EXPECTED=<dir>            the expected TRAP is `<dir>/<absolute input path>.trap`
-//! HTML_FULL_VIRTUAL=<dir>             the virtual source root for TypeScript scripts
 //! cargo test -p codeql-js-extractor --release --test html_full -- --ignored --nocapture
 //! ```
 //!
@@ -128,15 +127,19 @@ fn html_files_match_java() {
             walk(Path::new(dir), &mut files);
         }
     }
+    assert!(
+        files.iter().all(|f| f.is_absolute()),
+        "input paths must be absolute"
+    );
     files.retain(|f| {
         let name = f.to_string_lossy();
         HTML_EXTENSIONS.iter().any(|e| name.ends_with(e)) && expected_trap(&name).exists()
     });
     assert!(!files.is_empty(), "no HTML inputs with expected TRAP");
-    let virtual_root = std::env::var("HTML_FULL_VIRTUAL").expect("HTML_FULL_VIRTUAL");
+    let virtual_root = tempfile::tempdir().unwrap();
     let typescript = TypeScriptSnippets::new(VirtualSourceRoot::new(
         Some(PathBuf::from("/")),
-        Some(PathBuf::from(virtual_root)),
+        Some(virtual_root.path().to_owned()),
     ));
     let mut bad = Vec::new();
     for f in &files {
