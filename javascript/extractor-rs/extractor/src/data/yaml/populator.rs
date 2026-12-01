@@ -1,9 +1,10 @@
 //! Port of `com.semmle.extractor.yaml.YamlPopulator`.
 
-use std::fmt::Write as _;
 use std::path::Path;
 
 use codeql_js_trap::{Label, TrapWriter, Value};
+
+use crate::extract::textual::sanitise_to_string_utf16;
 
 use super::snakeyaml::{
     EventId, EventKind, JavaException, Mark, NodeKind, Parser, USER_ERROR, YamlError,
@@ -385,7 +386,7 @@ impl Populator<'_> {
             units
         };
         if line.len() <= 20 {
-            return sanitise_to_string(&utf16(line));
+            return sanitise_to_string_utf16(&utf16(line));
         }
         // More than 20 code points, so more than 20 UTF-16 units: only the first and last seven
         // units are shown.
@@ -395,7 +396,7 @@ impl Populator<'_> {
             .chain(" ... ".encode_utf16())
             .chain(tail[tail.len() - 7..].iter().copied())
             .collect();
-        sanitise_to_string(&abbreviated)
+        sanitise_to_string_utf16(&abbreviated)
     }
 
     /// Port of `YamlPopulator#extractLocation`.
@@ -465,40 +466,6 @@ fn is_new_line(c: u32) -> bool {
     matches!(c, 0x0A | 0x0D | 0x85 | 0x2028 | 0x2029)
 }
 
-/// Port of `YamlPopulator#sanitiseToString`, on UTF-16 code units like Java.
-fn sanitise_to_string(units: &[u16]) -> String {
-    let abbreviated: Vec<u16>;
-    let units = if units.len() > 20 {
-        abbreviated = (units[..7].iter().copied())
-            .chain(" ... ".encode_utf16())
-            .chain(units[units.len() - 7..].iter().copied())
-            .collect();
-        &abbreviated
-    } else {
-        units
-    };
-    let mut result = String::new();
-    for i in 0..units.len() {
-        // `String#codePointAt`: a surrogate pair starting at `i`, or the unit itself.
-        let c = match (units[i], units.get(i + 1)) {
-            (high @ 0xD800..=0xDBFF, Some(&low @ 0xDC00..=0xDFFF)) => {
-                0x10000 + ((u32::from(high) - 0xD800) << 10) + (u32::from(low) - 0xDC00)
-            }
-            (unit, _) => u32::from(unit),
-        };
-        match c {
-            0x20..=0x7E => result.push(char::from(c as u8)),
-            0x0A => result.push_str("\\n"),
-            0x0D => result.push_str("\\r"),
-            0x09 => result.push_str("\\t"),
-            _ => {
-                let _ = write!(result, "\\u{c:04x}");
-            }
-        }
-    }
-    result
-}
-
 /// Port of `com.semmle.util.locations.LineTable`, which works on UTF-16 offsets and only breaks
 /// lines at `\n`, `\r\n` and `\r`.
 struct LineTable {
@@ -556,24 +523,6 @@ impl LineTable {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn to_string_abbreviates_and_escapes_like_java() {
-        let units = |s: &str| s.encode_utf16().collect::<Vec<_>>();
-        assert_eq!(sanitise_to_string(&units("a: \"x\"")), "a: \"x\"");
-        assert_eq!(
-            sanitise_to_string(&units("0123456789abcdefghijk")),
-            "0123456 ... efghijk"
-        );
-        assert_eq!(sanitise_to_string(&units("\t\u{e9}")), "\\t\\u00e9");
-        // An astral character prints its code point, then its low surrogate again.
-        assert_eq!(sanitise_to_string(&units("\u{1F600}")), "\\u1f600\\ude00");
-        // Abbreviation can split a surrogate pair.
-        assert_eq!(
-            sanitise_to_string(&units("abcdef\u{1F600}xxxxxxxxxxxxxxxxx")),
-            "abcdef\\ud83d ... xxxxxxx"
-        );
-    }
 
     #[test]
     fn line_table() {

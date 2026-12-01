@@ -1,9 +1,9 @@
 //! Extraction of a single file into its own TRAP file and source archive entry.
 //!
 //! Port of the parts of `com.semmle.js.extractor.FileExtractor` needed for file types that are
-//! extracted file by file without shared state (currently JSON), without TRAP caching.
+//! extracted file by file without shared state (JSON and YAML), without TRAP caching.
 
-use crate::data::json;
+use crate::data::{json, yaml};
 use codeql_js_parser::json::Crash;
 use codeql_js_trap::{ExtractorOutputConfig, LocationManager, TrapWriter};
 use std::fmt::{self, Write};
@@ -16,6 +16,7 @@ use std::time::Instant;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileType {
     Json,
+    Yaml,
 }
 
 impl FileType {
@@ -23,6 +24,7 @@ impl FileType {
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "json" => Some(Self::Json),
+            "yaml" => Some(Self::Yaml),
             _ => None,
         }
     }
@@ -31,6 +33,7 @@ impl FileType {
     pub fn name(self) -> &'static str {
         match self {
             Self::Json => "json",
+            Self::Yaml => "yaml",
         }
     }
 }
@@ -184,7 +187,7 @@ pub fn write_trap(
     file: &Path,
     source: &str,
     file_type: FileType,
-) -> Result<ParseResultInfo, Crash> {
+) -> Result<ParseResultInfo, Fatal> {
     let file_label = tw.populate_file(file);
     let mut lm = LocationManager::new(file.to_owned(), file_label);
     lm.emit_file_location(tw, file_label, 0, 0, 0, 0);
@@ -197,14 +200,18 @@ pub fn write_trap(
         "extraction_data",
         &[file_label.into(), "".into(), false.into(), src.len().into()],
     );
-    let info = match file_type {
-        FileType::Json => {
-            json::extract(&src, tw, &mut lm)?;
-            ParseResultInfo {
-                lines_of_code: 0,
-                lines_of_comments: 0,
-            }
+    match file_type {
+        FileType::Json => json::extract(&src, tw, &mut lm)?,
+        // Java's `FileExtractor` only hands YAML files to the Rust extractor when parse errors are
+        // tolerated, as they always are in `AutoBuild`.
+        FileType::Yaml => {
+            yaml::extract(source, tw, file, true).map_err(|e| Fatal(e.to_string()))?;
         }
+    }
+    // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
+    let info = ParseResultInfo {
+        lines_of_code: 0,
+        lines_of_comments: 0,
     };
     tw.add_tuple(
         "numlines",
