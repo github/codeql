@@ -499,18 +499,11 @@ fn golden_selection_matches_java() {
     assert!(count >= 16, "{count} goldens");
 }
 
-/// Golden inputs that need the jcorn extensions that are not ported yet (JSX, E4X, Flow, Mozilla,
+/// Golden inputs that need the jcorn extensions that are not ported yet (E4X, Flow, Mozilla,
 /// `JScript` and V8 syntax), and goldens that differ for other reasons.
 const JCORN_GOLDEN_EXCEPTIONS: &[&str] = &[
-    // JSX and E4X.
+    // E4X.
     "e4x/tst.js",
-    "jsx/err1.jsx",
-    "jsx/err2.jsx",
-    "jsx/err3.jsx",
-    "jsx/err4.jsx",
-    "jsx/repro1.jsx",
-    "jsx/tst.js",
-    "jsx/tst2.js",
     // Mozilla, JScript and V8 extensions.
     "esnext/catchGuardAndNoBinding.js",
     "jscript/tst.js",
