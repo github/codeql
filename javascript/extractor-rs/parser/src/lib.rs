@@ -5,7 +5,6 @@
 
 #![forbid(unsafe_code)]
 
-mod java_chars;
 pub mod jcorn;
 pub mod jsdoc;
 pub mod json;

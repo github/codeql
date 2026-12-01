@@ -447,7 +447,7 @@ impl Parser {
             TokVal::Units(u) => self.ast.alloc_utf16(u),
             TokVal::None => JsStr::Text(self.static_text("null")),
             TokVal::Num(d) => {
-                let s = codeql_js_ast::java_double_to_string(*d);
+                let s = codeql_js_java::fmt::double_to_string(*d);
                 JsStr::Text(self.ast.alloc_text(&s))
             }
         }
@@ -460,7 +460,7 @@ impl Parser {
             TokVal::Units(u) => std::borrow::Cow::Borrowed(u),
             TokVal::None => std::borrow::Cow::Owned("null".encode_utf16().collect()),
             TokVal::Num(d) => std::borrow::Cow::Owned(
-                codeql_js_ast::java_double_to_string(*d)
+                codeql_js_java::fmt::double_to_string(*d)
                     .encode_utf16()
                     .collect(),
             ),
@@ -473,7 +473,7 @@ impl Parser {
             TokVal::Src(s, e) => self.input.slice(*s, *e).into(),
             TokVal::Units(u) => Rc::clone(u),
             TokVal::None => "null".encode_utf16().collect(),
-            TokVal::Num(d) => codeql_js_ast::java_double_to_string(*d)
+            TokVal::Num(d) => codeql_js_java::fmt::double_to_string(*d)
                 .encode_utf16()
                 .collect(),
         }

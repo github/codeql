@@ -62,7 +62,7 @@ pub const MAX_DEPTH: usize = ast::MAX_DEPTH as usize + 1;
 ///
 /// An AST level takes at most about 730 bytes in release builds (nested arrow functions; 230 to 600
 /// bytes per AST node for the other shapes measured, e.g. 600 for functions, 540 for class
-/// methods, 280 for `!`), so 200,000 levels need about 145 MiB; unoptimised builds need several
+/// methods, 280 for `!`), so 300,000 levels need about 210 MiB; unoptimised builds need several
 /// times more. CFG extraction runs on the driver's worker thread right after AST extraction.
 pub const CFG_STACK_SIZE: usize = 256 << 20;
 

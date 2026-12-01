@@ -2,10 +2,10 @@
 //! between the braces of a block tag, e.g. the `{Array.<string>=}` in `@param {Array.<string>=} x`.
 //! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
 
-use codeql_js_ast::java_double_to_string;
 use codeql_js_ast::jsdoc::{
     FieldType, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
 };
+use codeql_js_java::fmt::double_to_string;
 
 use super::{
     MAX_QUALIFIED_NAME_TEXT, MAX_TYPE_NESTING, is_decimal_digit, is_hex_digit, is_identifier_start,
@@ -371,7 +371,7 @@ impl<'a> TypeExpressionParser<'a> {
         // Rust's parsers agree with them (including overflow to infinity and int overflow).
         self.value = if is_float {
             match number.parse::<f64>() {
-                Ok(d) => java_double_to_string(d),
+                Ok(d) => double_to_string(d),
                 Err(_) => return throw_error(),
             }
         } else {

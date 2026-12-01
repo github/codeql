@@ -570,7 +570,7 @@ impl V<'_, '_, '_> {
             let slash = match source.rfind('/') {
                 Some(slash) if slash >= 1 => slash,
                 other => panic!(
-                    "java.lang.StringIndexOutOfBoundsException: begin 1, end {}, length {}",
+                    "java.lang.StringIndexOutOfBoundsException: Range [1, {}) out of bounds for length {}",
                     other.map_or(-1, |i| i as i64),
                     source.encode_utf16().count()
                 ),
@@ -2257,7 +2257,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         let tostring = sanitise_to_string(source_of(ast, id));
         let Some(inner) = tostring.get(1..tostring.len().saturating_sub(1)) else {
             panic!(
-                "java.lang.StringIndexOutOfBoundsException: begin 1, end {}, length {}",
+                "java.lang.StringIndexOutOfBoundsException: Range [1, {}) out of bounds for length {}",
                 tostring.len() as i64 - 1,
                 tostring.len()
             );

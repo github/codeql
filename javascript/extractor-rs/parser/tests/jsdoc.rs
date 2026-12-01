@@ -2,7 +2,9 @@
 //!
 //! `jsdoc/fixtures.jsonl` holds comment texts with their start positions, `jsdoc/expected.jsonl`
 //! the corresponding output of the Java parser (frozen baseline extractor), dumped in the format
-//! of `jsdoc/dump.rs`.
+//! of `jsdoc/dump.rs`. The comments are synthetic: hand-written edge cases, random comments from a
+//! grammar of tags and types, realistic-looking comments made of generated prose, and mutations of
+//! these, chosen to cover the tags, type kinds, errors and character classes the parser handles.
 
 #[path = "jsdoc/dump.rs"]
 mod dump;
