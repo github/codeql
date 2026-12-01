@@ -125,8 +125,11 @@ reading and error states, because the populator's error recovery depends on them
 extracted sequentially: Woodstox's thread-local buffer recycler hands buffers (and their stale
 contents) from one file to the next. A Java `Error` (a `StackOverflowError` beyond the guards
 below) ends the XML phase like it ends the Java XML extractor; its exit status was ignored.
-Parse retries that a decoding error keeps moving until the `int` character offset overflows are
-fast-forwarded to the same end state (`populator::RetryShift`).
+`driver::xml` runs it when `CODEQL_DIST` is set (otherwise it still runs the legacy `odasa`), with
+zstd TRAP (D2), and prints the extractor's lines as `index-files` relays them (`[<time>]
+[build-stdout] [<time>] [WARN] ...`); the CLI's progress messages and logback's duplicate lines are
+not reproduced. Parse retries that a decoding error keeps moving until the `int` character offset
+overflows are fast-forwarded to the same end state (`populator::RetryShift`).
 
 ## Code
 
