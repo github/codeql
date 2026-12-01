@@ -100,4 +100,4 @@ struct S2 {
 #endif
 }
 
-S2(f: { x in x })  // $ target=S2.init type=x:Int
+S2(f: { x in x })  // $ target=S2.init type=x:Int $ SPURIOUS: type=x:String

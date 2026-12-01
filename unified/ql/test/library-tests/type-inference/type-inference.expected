@@ -325,6 +325,10 @@ inferCertainType
 | constructors.swift:97:9:97:9 | f | Args | {EXTERNAL LOCATION} | Tuple1 |
 | constructors.swift:97:9:97:9 | f | Args.T0 | {EXTERNAL LOCATION} | Int |
 | constructors.swift:97:9:97:9 | f | Return | {EXTERNAL LOCATION} | Int |
+| constructors.swift:99:9:99:9 | f |  | {EXTERNAL LOCATION} | Function |
+| constructors.swift:99:9:99:9 | f | Args | {EXTERNAL LOCATION} | Tuple1 |
+| constructors.swift:99:9:99:9 | f | Args.T0 | {EXTERNAL LOCATION} | String |
+| constructors.swift:99:9:99:9 | f | Return | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:4:103:16 | Argument |  | {EXTERNAL LOCATION} | Function |
 | constructors.swift:103:4:103:16 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | constructors.swift:103:7:103:16 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
@@ -2676,19 +2680,30 @@ inferType
 | constructors.swift:97:9:97:9 | f | Args | {EXTERNAL LOCATION} | Tuple1 |
 | constructors.swift:97:9:97:9 | f | Args.T0 | {EXTERNAL LOCATION} | Int |
 | constructors.swift:97:9:97:9 | f | Return | {EXTERNAL LOCATION} | Int |
+| constructors.swift:99:9:99:9 | f |  | {EXTERNAL LOCATION} | Function |
+| constructors.swift:99:9:99:9 | f | Args | {EXTERNAL LOCATION} | Tuple1 |
+| constructors.swift:99:9:99:9 | f | Args.T0 | {EXTERNAL LOCATION} | String |
+| constructors.swift:99:9:99:9 | f | Return | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:1:103:2 | S2 |  | constructors.swift:95:1:101:1 | S2 |
 | constructors.swift:103:1:103:17 | S2(...) |  | constructors.swift:95:1:101:1 | S2 |
 | constructors.swift:103:4:103:16 | Argument |  | {EXTERNAL LOCATION} | Function |
 | constructors.swift:103:4:103:16 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | constructors.swift:103:4:103:16 | Argument | Args.T0 | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:4:103:16 | Argument | Args.T0 | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:4:103:16 | Argument | Return | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:4:103:16 | Argument | Return | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:7:103:16 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | constructors.swift:103:7:103:16 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
 | constructors.swift:103:7:103:16 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:7:103:16 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:7:103:16 | FunctionExpr | Return | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:7:103:16 | FunctionExpr | Return | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:9:103:9 | x |  | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:9:103:9 | x |  | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:14:103:14 | Block |  | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:14:103:14 | Block |  | {EXTERNAL LOCATION} | String |
 | constructors.swift:103:14:103:14 | x |  | {EXTERNAL LOCATION} | Int |
+| constructors.swift:103:14:103:14 | x |  | {EXTERNAL LOCATION} | String |
 | fields.swift:2:7:2:20 | inheritedField |  | {EXTERNAL LOCATION} | Int |
 | fields.swift:2:29:2:29 | 0 |  | {EXTERNAL LOCATION} | Int |
 | fields.swift:6:7:6:17 | storedField |  | {EXTERNAL LOCATION} | String |

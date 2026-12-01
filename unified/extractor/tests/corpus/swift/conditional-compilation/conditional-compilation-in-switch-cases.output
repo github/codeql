@@ -170,7 +170,7 @@ top_level source="⟨body⟩"
           body:
             block source="{\n    ⟨stmt⟩\n}"
               stmt:
-                switch_expr source="switch ⟨value⟩ {\n    #if DEBUG\n        ⟨case⟩\n        ⟨case⟩\n    #elseif RELEASE\n        case 2: break\n    #else\n        case 3: break\n    #endif\n    ⟨case⟩\n    }"
+                switch_expr source="switch ⟨value⟩ {\n    #if DEBUG\n        ⟨case⟩\n        ⟨case⟩\n    #elseif RELEASE\n        ⟨case⟩\n    #else\n        ⟨case⟩\n    #endif\n    ⟨case⟩\n    }"
                   value: identifier "x" source="x"
                   case:
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
@@ -180,6 +180,16 @@ top_level source="⟨body⟩"
                           stmt: break_expr "break" source="break"
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
                       pattern: int_literal "1" source="1"
+                      body:
+                        block source="⟨stmt⟩"
+                          stmt: break_expr "break" source="break"
+                    switch_case source="case ⟨pattern⟩: ⟨body⟩"
+                      pattern: int_literal "2" source="2"
+                      body:
+                        block source="⟨stmt⟩"
+                          stmt: break_expr "break" source="break"
+                    switch_case source="case ⟨pattern⟩: ⟨body⟩"
+                      pattern: int_literal "3" source="3"
                       body:
                         block source="⟨stmt⟩"
                           stmt: break_expr "break" source="break"
