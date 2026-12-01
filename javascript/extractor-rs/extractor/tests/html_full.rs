@@ -669,7 +669,7 @@ fn fixtures_match_java() {
         Some(virtual_root.clone()),
     ));
     let mut failures = Vec::new();
-    for name in ["page.html", "component.vue", "view.ejs"] {
+    for name in ["page.html", "module.html", "component.vue", "view.ejs"] {
         let (got, missing) = extract_html_file(&dir.join(name), &cache, &typescript).unwrap();
         assert_eq!(
             missing,

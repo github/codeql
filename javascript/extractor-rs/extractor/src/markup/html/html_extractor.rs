@@ -369,7 +369,11 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         };
         let parse = self.html.next_parse;
         self.html.next_parse += 1;
-        let (toplevel, loc) = extract_parsed(
+        // Templates in the script are extracted with the script's configuration (Java passes
+        // `config.withSourceType(...)` on to `HTMLExtractor.forEmbeddedHtml`).
+        let file_source_type =
+            std::mem::replace(&mut self.html.config.source_type, snippet.source_type);
+        let extracted = extract_parsed(
             &mut tx,
             snippet.kind,
             scopes,
@@ -379,7 +383,9 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             &mut *self.html,
             parse,
             self.depth,
-        )?;
+        );
+        self.html.config.source_type = file_source_type;
+        let (toplevel, loc) = extracted?;
         Ok(SnippetOutcome {
             toplevel: Some(toplevel),
             lines_of_code: loc.lines_of_code,
