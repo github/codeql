@@ -42,10 +42,15 @@ pub fn extract(
 ) -> Result<(), JavaException> {
     let file = tw.populate_file(file);
     let code_points: Vec<char> = source.chars().collect();
+    let line_breaks = (code_points.iter().enumerate())
+        .filter(|&(_, &c)| is_new_line(u32::from(c)))
+        .map(|(i, _)| i)
+        .collect();
     let mut populator = Populator {
         tw,
         source,
         code_points: &code_points,
+        line_breaks,
         parser: Parser::new(&code_points),
         file,
         line_table: None,
@@ -114,6 +119,8 @@ struct Populator<'a> {
     tw: &'a mut TrapWriter,
     source: &'a str,
     code_points: &'a [char],
+    /// The indices of the code points that `mk_to_string` treats as line breaks, in order.
+    line_breaks: Vec<usize>,
     parser: Parser<'a>,
     file: Label,
     line_table: Option<LineTable>,
@@ -375,10 +382,12 @@ impl Populator<'_> {
             .code_points
             .get(start.index..end.index)
             .unwrap_or_default();
-        let line = text
-            .iter()
-            .position(|&c| is_new_line(u32::from(c)))
-            .map_or(text, |n| &text[..n]);
+        // The first line break at or after `start`, found without scanning the text, which would
+        // be quadratic in the nesting depth of single-line collections.
+        let i = self.line_breaks.partition_point(|&b| b < start.index);
+        let line = (self.line_breaks.get(i))
+            .and_then(|&b| text.get(..b - start.index))
+            .unwrap_or(text);
         let utf16 = |chars: &[char]| -> Vec<u16> {
             let mut units = Vec::new();
             for c in chars {
