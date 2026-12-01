@@ -20,8 +20,8 @@ use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
 use crate::data::json;
 use crate::driver::{gson, java};
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
-    TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
+    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, OUT_OF_MEMORY, Platform,
+    SourceType, TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
@@ -196,6 +196,9 @@ pub enum FileError {
     Fatal(String),
     /// A parse error that is not tolerated (`ParseError#asUserError`), with its message.
     User(String),
+    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6): `AutoBuild` ends the run
+    /// with status 137.
+    OutOfMemory,
 }
 
 impl From<ExtractError> for FileError {
@@ -203,6 +206,7 @@ impl From<ExtractError> for FileError {
         match e {
             // A syntax error in an embedded HTML template's script.
             ExtractError::User(message) => FileError::User(message),
+            ExtractError::OutOfMemory => FileError::OutOfMemory,
             e => FileError::Fatal(e.to_string()),
         }
     }
@@ -212,6 +216,7 @@ impl std::fmt::Display for FileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             FileError::Fatal(message) | FileError::User(message) => f.write_str(message),
+            FileError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
         }
     }
 }
@@ -309,8 +314,41 @@ pub fn write_file_trap(
     metrics.set_file_label(file_label);
     tw.bump_id_count(20_000);
     metrics.write_data_to_trap(tw);
+    let info = write_file_contents(
+        tw,
+        &mut lm,
+        &mut metrics,
+        file,
+        source,
+        file_type,
+        extract_lines,
+        extract,
+    )?;
+    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
+    metrics.write_timings_to_trap(tw);
+    Ok(info)
+}
 
-    let mut tx = TextualExtractor::new(tw, &mut lm, source, extract_lines, &mut metrics, file);
+/// Writes the location-independent part of the TRAP of `file`, which is what the TRAP cache holds.
+///
+/// That is the part from label `#20000` on, after the prelude and the `extraction_data` tuple:
+/// the facts of the file and, unless it is skipped, its `numlines` and `filetype`. `lm` locates
+/// the file (or snippet).
+///
+/// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
+#[allow(clippy::too_many_arguments)]
+pub fn write_file_contents(
+    tw: &mut TrapWriter,
+    lm: &mut LocationManager,
+    metrics: &mut ExtractionMetrics,
+    file: &Path,
+    source: &str,
+    file_type: &str,
+    extract_lines: bool,
+    extract: impl FnOnce(&mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError>,
+) -> Result<ParseResultInfo, FileError> {
+    let file_label = lm.file_label();
+    let mut tx = TextualExtractor::new(tw, lm, source, extract_lines, metrics, file);
     let info = extract(&mut tx)?;
     if info.skip_reason.is_none() {
         let num_lines = if tx.is_snippet() { 0 } else { tx.num_lines() };
@@ -325,8 +363,6 @@ pub fn write_file_trap(
         );
         tw.add_tuple("filetype", &[file_label.into(), file_type.into()]);
     }
-    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-    metrics.write_timings_to_trap(tw);
     Ok(info)
 }
 
@@ -572,7 +608,10 @@ pub fn extract_parsed(
         lex.extract_comments(toplevel);
         info = lex.extract_lines(ast.source(), toplevel);
         lex.extract_tokens(toplevel);
-        jsdoc::extract(&mut lex).map_err(|e| FileError::Fatal(e.to_string()))?;
+        jsdoc::extract(&mut lex).map_err(|e| match e {
+            codeql_js_parser::jsdoc::Error::OutOfMemory => FileError::OutOfMemory,
+            e => FileError::Fatal(e.to_string()),
+        })?;
         lex.purge();
         let mut out = AstOutput {
             tx: lex.textual(),

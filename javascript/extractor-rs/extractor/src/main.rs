@@ -1,27 +1,27 @@
-//! Entry point of the CodeQL JavaScript/TypeScript extractor. Extraction modes are not implemented
-//! yet; the Java extractor remains the active implementation and runs this binary as its
-//! TypeScript parser and file worker.
+//! Entry point of the CodeQL JavaScript/TypeScript extractor.
 
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
 
-use codeql_js_extractor::driver::autobuild::discover_only;
+use codeql_js_extractor::driver::autobuild::{autobuild, discover_only};
 use codeql_js_extractor::driver::config::Env;
 use codeql_js_extractor::driver::output::StdOutput;
 use codeql_js_extractor::ts_wrapper;
 
 const USAGE: &str = "\
 Usage: codeql-extractor-javascript [--help | --version]
+       codeql-extractor-javascript autobuild
        codeql-extractor-javascript file-worker
        codeql-extractor-javascript typescript-parser-wrapper [FILE]
+
+autobuild: extracts the source root (the working directory) into the database being created
+(the entry point of `codeql database create`, configured by the environment).
 
 file-worker: extracts the files the Java extractor requests on standard input.
 
 typescript-parser-wrapper: the TypeScript parser of the Java extractor. Parses FILE, or answers
 the extractor's requests on standard input, printing JSON syntax trees.
-
-Extraction modes are not implemented yet.
 ";
 
 fn main() -> ExitCode {
@@ -39,6 +39,10 @@ fn main() -> ExitCode {
         // Hidden: prints the files a database extraction would extract, in order (for testing).
         [Some("autobuild"), Some("--discover-only"), ..] => {
             let status = discover_only(&Env::system(), &StdOutput);
+            ExitCode::from(u8::try_from(status).unwrap_or(1))
+        }
+        [Some("autobuild")] => {
+            let status = autobuild(&Env::system(), &StdOutput);
             ExitCode::from(u8::try_from(status).unwrap_or(1))
         }
         [Some("file-worker"), ..] => report(codeql_js_extractor::file_worker::serve(

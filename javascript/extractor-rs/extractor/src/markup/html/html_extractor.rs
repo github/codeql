@@ -118,6 +118,11 @@ impl TypeScriptSnippets {
         }
     }
 
+    /// Where the virtual file `file` comes from, if it is one.
+    pub fn get(&self, file: &Path) -> Option<FileSnippet> {
+        self.lock().get(file).cloned()
+    }
+
     /// All virtual files and where they come from.
     pub fn snippets(&self) -> Vec<(PathBuf, FileSnippet)> {
         let mut all: Vec<_> = (self.lock().iter())
@@ -385,6 +390,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             match e {
                 FileError::User(message) => ExtractError::User(message),
                 FileError::Fatal(message) => ExtractError::Exception(message),
+                FileError::OutOfMemory => ExtractError::OutOfMemory,
             }
         })?;
         Ok(SnippetOutcome {

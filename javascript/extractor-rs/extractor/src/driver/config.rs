@@ -10,13 +10,18 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use codeql_js_trap::layout::ProjectLayout;
+use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
+use codeql_js_trap::{Compression, ExtractorOutputConfig, PathTransformer};
 
 use super::filetype::FileType;
 use super::java;
 use super::output::Output;
+use super::trapcache::TrapCache;
+use crate::text::Charset;
 
 pub use crate::extract::ast::SourceType;
 
@@ -82,10 +87,23 @@ impl fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
+/// What a [`Config`] is set up for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Setup {
+    /// Only planning: no output is set up and nothing is written.
+    Discover,
+    /// Extraction.
+    Extract,
+}
+
 /// The configuration of a database extraction (Java: the fields of `AutoBuild` set by its
 /// constructor, plus the environment settings that `AutoBuild#run` reads).
 #[derive(Debug)]
 pub struct Config {
+    /// The TRAP and source archive output ([`Setup::Extract`] only).
+    pub output: Option<ExtractorOutputConfig>,
+    /// The configured TRAP cache, if any ([`Setup::Extract`] only).
+    pub trap_cache: Option<TrapCache>,
     /// `LGTM_SRC`, as a real path.
     pub src: PathBuf,
     /// The extractor pack root: `CODEQL_EXTRACTOR_JAVASCRIPT_ROOT` or `SEMMLE_DIST`.
@@ -127,6 +145,8 @@ pub struct Config {
     pub overlay_base_metadata_out: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE`.
     pub wip_database: Option<String>,
+    /// `CODEQL_DIST`: the CLI that runs the XML extractor.
+    pub codeql_dist: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_DIAGNOSTIC_DIR` (possibly empty).
     pub diagnostic_dir: Option<String>,
     /// Whether this is the Actions extractor (`CODEQL_EXTRACTOR_ACTIONS_WIP_DATABASE` is set),
@@ -140,9 +160,14 @@ impl Config {
     /// Reads and validates the configuration in the order of the `AutoBuild` constructor,
     /// printing its warnings to `out`.
     ///
-    /// The constructor also sets up the TRAP and source archive output and the TRAP cache;
-    /// these are not needed for discovery and are set up by the extraction driver.
+    /// Sets up neither the output nor the TRAP cache, which discovery does not need.
     pub fn from_env(env: &Env, out: &dyn Output) -> Result<Config, ConfigError> {
+        Config::from_env_for(env, out, Setup::Discover)
+    }
+
+    /// Like [`Config::from_env`]; for [`Setup::Extract`], also sets up the TRAP and source
+    /// archive output and the TRAP cache, at the same points as Java.
+    pub fn from_env_for(env: &Env, out: &dyn Output, setup: Setup) -> Result<Config, ConfigError> {
         let get = |name: &str| env.get_non_empty(name);
 
         let src =
@@ -156,6 +181,10 @@ impl Config {
                     "SEMMLE_DIST or CODEQL_EXTRACTOR_JAVASCRIPT_ROOT must be set".to_owned(),
                 )
             })?;
+        let (output, trap_cache) = match setup {
+            Setup::Discover => (None, None),
+            Setup::Extract => (Some(output_config()?), TrapCache::from_options(env)?),
+        };
         let default_encoding_name = get("LGTM_INDEX_DEFAULT_ENCODING");
         // `LGTM_INDEX_TYPESCRIPT_INSTALL_DEPS` is accepted and ignored (deviation D4).
         // Port of `EnvironmentVariables#getScratchDir`.
@@ -193,6 +222,8 @@ impl Config {
         )?;
 
         Ok(Config {
+            output,
+            trap_cache,
             src,
             dist: PathBuf::from(java_file_path(&dist)),
             scratch_dir,
@@ -212,6 +243,7 @@ impl Config {
             overlay_changes: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES"),
             overlay_base_metadata_out: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_BASE_METADATA_OUT"),
             wip_database: get("CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE"),
+            codeql_dist: get("CODEQL_DIST"),
             diagnostic_dir: env.get("CODEQL_EXTRACTOR_JAVASCRIPT_DIAGNOSTIC_DIR"),
             actions_extractor: get("CODEQL_EXTRACTOR_ACTIONS_WIP_DATABASE").is_some(),
             github_actions: env
@@ -246,43 +278,55 @@ impl Config {
         }
     }
 
-    /// The canonical name of the default encoding (`UTF-8` unless `LGTM_INDEX_DEFAULT_ENCODING`
-    /// is set). Port of `ExtractorConfig#withDefaultEncoding`; the error is the message of the
-    /// `UserError` it throws while extraction runs.
-    pub fn default_encoding(&self) -> Result<String, String> {
+    /// The default encoding (UTF-8 unless `LGTM_INDEX_DEFAULT_ENCODING` is set). Port of
+    /// `ExtractorConfig#withDefaultEncoding`; the error is the message of the `UserError` it
+    /// throws while extraction runs.
+    pub fn default_encoding(&self) -> Result<Charset, String> {
         match &self.default_encoding_name {
-            None => Ok("UTF-8".to_owned()),
-            Some(name) => canonical_charset_name(name),
+            None => Ok(Charset::UTF_8),
+            Some(name) => charset(name),
         }
     }
 }
 
-/// The JVM's canonical name for the charset `name` (Java `Charset.forName(name).name()`), or the
-/// message of the `UserError` that `ExtractorConfig#withDefaultEncoding` throws.
-///
-/// The JVM charset tables are ported separately (`text::charset`); until they are available
-/// this recognises the UTF-8 aliases, which decide whether binary files are skipped, and passes
-/// other legal names through.
-fn canonical_charset_name(name: &str) -> Result<String, String> {
-    // Port of `java.nio.charset.Charset#checkName`.
+/// The JVM charset `name` (Java `Charset.forName(name)`), or the message of the `UserError` that
+/// `ExtractorConfig#withDefaultEncoding` throws.
+fn charset(name: &str) -> Result<Charset, String> {
+    // Port of `java.nio.charset.Charset#checkName`, which decides the class of the cause.
     let legal = name.starts_with(|c: char| c.is_ascii_alphanumeric())
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | ':' | '_' | '.'));
-    if !legal {
-        return Err(java::nested_message(
-            &format!("Unsupported encoding {name}."),
-            "java.nio.charset.IllegalCharsetNameException",
-            Some(name),
-        ));
-    }
-    if ["UTF-8", "UTF8", "unicode-1-1-utf-8"]
-        .iter()
-        .any(|alias| alias.eq_ignore_ascii_case(name))
-    {
-        return Ok("UTF-8".to_owned());
-    }
-    Ok(name.to_owned())
+    let cause = if legal {
+        match Charset::for_name(name) {
+            Ok(charset) => return Ok(charset),
+            Err(_) => "java.nio.charset.UnsupportedCharsetException",
+        }
+    } else {
+        "java.nio.charset.IllegalCharsetNameException"
+    };
+    Err(java::nested_message(
+        &format!("Unsupported encoding {name}."),
+        cause,
+        Some(name),
+    ))
+}
+
+/// The TRAP and source archive output configured by the environment. Port of
+/// `new ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)` (the TRAP is zstd-compressed, deviation
+/// D2), with the path transformer, which Java loads on first use.
+fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
+    let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
+    ExtractorOutputConfig::from_env("javascript", Compression::Zstd, Arc::new(paths)).map_err(|e| {
+        match e {
+            OutputError::User(message) => ConfigError::User(message),
+            OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
+                &message,
+                "java.io.IOException",
+                Some(&java::os_error_text(&source)),
+            )),
+        }
+    })
 }
 
 /// Port of `AutoBuild#toRealPath`, failing with its `ResourceError`.
@@ -734,14 +778,15 @@ mod tests {
 
     #[test]
     fn charset_names() {
-        assert_eq!(canonical_charset_name("utf8").as_deref(), Ok("UTF-8"));
+        assert_eq!(charset("utf8"), Ok(Charset::UTF_8));
+        assert_eq!(charset("latin1").map(Charset::name), Ok("ISO-8859-1"));
         assert_eq!(
-            canonical_charset_name("ISO-8859-1").as_deref(),
-            Ok("ISO-8859-1")
+            charset("bad name").unwrap_err(),
+            "Unsupported encoding bad name.\n(eventual cause: IllegalCharsetNameException \"bad name\")"
         );
         assert_eq!(
-            canonical_charset_name("bad name").unwrap_err(),
-            "Unsupported encoding bad name.\n(eventual cause: IllegalCharsetNameException \"bad name\")"
+            charset("no-such").unwrap_err(),
+            "Unsupported encoding no-such.\n(eventual cause: UnsupportedCharsetException \"no-such\")"
         );
     }
 

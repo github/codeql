@@ -248,12 +248,19 @@ pub enum ExtractError {
     Exception(String),
     /// A `UserError`, with its message: a syntax error when parse errors are not tolerated.
     User(String),
+    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6), e.g. in the scripts of an
+    /// inline HTML template.
+    OutOfMemory,
 }
+
+/// Java's `OutOfMemoryError#toString` for an exhausted heap.
+pub const OUT_OF_MEMORY: &str = "java.lang.OutOfMemoryError: Java heap space";
 
 impl fmt::Display for ExtractError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ExtractError::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            ExtractError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
             ExtractError::Exception(s) | ExtractError::User(s) => f.write_str(s),
         }
     }

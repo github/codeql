@@ -11,13 +11,16 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use super::config::{Config, ConfigError, Env};
+use super::config::{Config, ConfigError, Env, Setup};
 use super::filetype::FileType;
 use super::gson;
 use super::java;
 use super::output::Output;
 use super::overlay;
+use super::pipeline::Pipeline;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
+use super::xml;
+use crate::text::Charset;
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
 /// `IOException` caught by `AutoBuild#run`).
@@ -45,10 +48,16 @@ pub struct AutoBuild<'a> {
 }
 
 impl<'a> AutoBuild<'a> {
-    /// Reads the configuration. Port of the `AutoBuild` constructor.
+    /// Reads the configuration for planning only. Port of the `AutoBuild` constructor.
     pub fn new(env: &Env, out: &'a dyn Output) -> Result<Self, ConfigError> {
+        Self::new_for(env, out, Setup::Discover)
+    }
+
+    /// Reads the configuration and, for [`Setup::Extract`], sets up the output. Port of the
+    /// `AutoBuild` constructor.
+    pub fn new_for(env: &Env, out: &'a dyn Output, setup: Setup) -> Result<Self, ConfigError> {
         Ok(AutoBuild {
-            config: Config::from_env(env, out)?,
+            config: Config::from_env_for(env, out, setup)?,
             out,
         })
     }
@@ -61,7 +70,7 @@ impl<'a> AutoBuild<'a> {
         let config = &self.config;
         // Port of `AutoBuild#mkExtractorConfig`, which validates these settings.
         config.source_type().map_err(RunError)?;
-        let utf8 = config.default_encoding().map_err(RunError)? == "UTF-8";
+        let utf8 = config.default_encoding().map_err(RunError)? == Charset::UTF_8;
 
         let (mut files, tsconfigs) = self.find_files(utf8)?;
         if let Some(changes) = &config.overlay_changes
@@ -144,35 +153,65 @@ impl<'a> AutoBuild<'a> {
         Ok(externs)
     }
 
-    /// Extracts the project with `extractor` and returns the exit status.
+    /// Extracts the project and returns the exit status. The configuration must have been set up
+    /// for [`Setup::Extract`].
     ///
-    /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see
-    /// [`Runner`]).
-    pub fn run(&self, extractor: &dyn FileExtractor) -> i32 {
-        runner::on_large_stack(|| self.run_on_this_thread(extractor))
+    /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see [`Runner`]).
+    pub fn run(&self) -> i32 {
+        self.run_on_large_stack(None)
     }
 
-    fn run_on_this_thread(&self, extractor: &dyn FileExtractor) -> i32 {
+    /// Like [`AutoBuild::run`], with another per-file extractor.
+    pub fn run_with(&self, extractor: &dyn FileExtractor) -> i32 {
+        self.run_on_large_stack(Some(extractor))
+    }
+
+    fn run_on_large_stack(&self, extractor: Option<&dyn FileExtractor>) -> i32 {
+        runner::on_large_stack(|| self.run_on_this_thread(extractor)).unwrap_or_else(|e| {
+            self.out.err(&e.to_string());
+            1
+        })
+    }
+
+    fn run_on_this_thread(&self, extractor: Option<&dyn FileExtractor>) -> i32 {
         let config = &self.config;
         let diagnostics = Diagnostics::new(config.diagnostic_dir.clone());
-        let runner = Runner::new(
+        let runner = match Runner::new(
             config.threads(),
             self.out,
             &diagnostics,
             &config.src,
             config.github_actions,
-        );
+        ) {
+            Ok(runner) => runner,
+            Err(e) => {
+                self.out.err(&e.to_string());
+                return 1;
+            }
+        };
         let result = (|| {
             let plan = self.plan()?;
+            let pipeline;
+            let extractor = if let Some(extractor) = extractor {
+                extractor
+            } else {
+                pipeline = Pipeline::new(config, self.out).map_err(RunError)?;
+                &pipeline as &dyn FileExtractor
+            };
             runner.extract_concurrently(&plan.html, false, extractor);
-            // TypeScript files are extracted on this thread. Java also extracts the TypeScript
-            // snippets of HTML files here; snippets are added with the HTML extractor.
-            runner.extract_serially(&plan.typescript, false, extractor);
+            // Java extracts TypeScript on its main thread, one file at a time, because it had a
+            // single TypeScript parser process; files are independent, so they run on the pool.
+            runner.extract_concurrently(
+                &self.typescript_phase(plan.typescript, extractor),
+                false,
+                extractor,
+            );
             runner.extract_concurrently(&plan.rest, false, extractor);
             if runner.seen_code() && !config.is_overlay_change_mode() {
+                extractor.prepare_externs().map_err(RunError)?;
                 runner.extract_concurrently(&self.externs()?, true, extractor);
             }
-            // XML extraction (`LGTM_INDEX_XML_MODE`, XML file types) is added separately.
+            xml::extract_xml(config)?;
             if let Some(file) = &config.overlay_base_metadata_out {
                 overlay::write_metadata(file).map_err(RunError)?;
             }
@@ -210,15 +249,36 @@ impl<'a> AutoBuild<'a> {
         0
     }
 
+    /// The TypeScript files to extract after the HTML files: `files`, then the TypeScript
+    /// scripts that HTML extraction set aside as virtual files.
+    ///
+    /// Port of the file selection in `AutoBuild#extractTypeScript`.
+    fn typescript_phase(
+        &self,
+        mut files: Vec<PlannedFile>,
+        extractor: &dyn FileExtractor,
+    ) -> Vec<PlannedFile> {
+        let utf8 = self.config.default_encoding() == Ok(Charset::UTF_8);
+        for path in extractor.typescript_snippets() {
+            if FileType::for_file_extension(&path) == Some(FileType::TypeScript) {
+                let (file_type, forced_type) = self.file_type(&path, utf8);
+                files.push(PlannedFile {
+                    path,
+                    file_type,
+                    forced_type,
+                });
+            }
+        }
+        files
+    }
+
     /// Reports an exception that ends the run and returns the exit status. Port of the
     /// `catch (RuntimeException | IOException e)` in `AutoBuild#run`.
     fn fail(&self, diagnostics: &Diagnostics, RunError(exception): &RunError) -> i32 {
-        let _ = diagnostics.write(
-            self.out,
-            &format!("Internal error: {exception}"),
-            DiagnosticKind::InternalError,
-            None,
-        );
+        let message: Vec<u16> = format!("Internal error: {exception}")
+            .encode_utf16()
+            .collect();
+        let _ = diagnostics.write(self.out, &message, DiagnosticKind::InternalError, None);
         self.out.err(exception);
         1
     }
@@ -330,6 +390,18 @@ impl<'a> AutoBuild<'a> {
         let dir = normalize(&tsconfig.parent()?.join(java_path(&out_dir)));
         let src = &self.config.src;
         (dir.starts_with(src) && dir != *src).then_some(dir)
+    }
+}
+
+/// Extracts the source root into the database named by the environment and returns the exit
+/// status. Port of `AutoBuild#main`.
+pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
+    match AutoBuild::new_for(env, out, Setup::Extract) {
+        Ok(autobuild) => autobuild.run(),
+        Err(e) => {
+            e.report(out);
+            1
+        }
     }
 }
 
@@ -547,6 +619,71 @@ fn remove_tree(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extracts_typescript_snippets_after_html_files() {
+        use std::sync::Mutex;
+
+        use super::super::runner::{FileError, FileJob, FileOutcome};
+
+        /// Records the files it extracts; extracting an HTML file sets aside a snippet.
+        struct Recorder {
+            snippet: PathBuf,
+            extracted: Mutex<Vec<(PathBuf, Option<FileType>)>>,
+        }
+
+        impl FileExtractor for Recorder {
+            fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+                if job.file_type == Some(FileType::Html) {
+                    fs::write(&self.snippet, "let x;").unwrap();
+                }
+                let mut extracted = self.extracted.lock().unwrap();
+                extracted.push((job.file.to_owned(), job.file_type));
+                Ok(FileOutcome::default())
+            }
+
+            fn typescript_snippets(&self) -> Vec<PathBuf> {
+                vec![self.snippet.clone()]
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let (src, scratch) = (root.join("src"), root.join("scratch"));
+        fs::create_dir_all(&src).unwrap();
+        fs::create_dir_all(&scratch).unwrap();
+        fs::create_dir_all(root.join("dist/tools/data/externs")).unwrap();
+        fs::write(src.join("a.ts"), "let a;").unwrap();
+        fs::write(src.join("b.html"), "<p></p>").unwrap();
+        fs::write(src.join("c.js"), "let c;").unwrap();
+        let env = Env::from_map(
+            [
+                ("LGTM_SRC", &src),
+                ("SEMMLE_DIST", &root.join("dist")),
+                ("CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR", &scratch),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v.to_string_lossy().into_owned()))
+            .collect(),
+        );
+        let out = super::super::output::CapturedOutput::default();
+        let autobuild = AutoBuild::new(&env, &out).unwrap();
+        let recorder = Recorder {
+            snippet: scratch.join("b.html.snippet.1.1.ts"),
+            extracted: Mutex::default(),
+        };
+        assert_eq!(autobuild.run_with(&recorder), 0);
+        let ts = Some(FileType::TypeScript);
+        assert_eq!(
+            recorder.extracted.into_inner().unwrap(),
+            [
+                (src.join("b.html"), Some(FileType::Html)),
+                (src.join("a.ts"), ts),
+                (recorder.snippet, ts),
+                (src.join("c.js"), Some(FileType::Js)),
+            ]
+        );
+    }
 
     #[test]
     fn orders_deepest_first_then_by_path() {

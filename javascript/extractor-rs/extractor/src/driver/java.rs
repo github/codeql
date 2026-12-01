@@ -23,6 +23,14 @@ pub fn trim(s: &str) -> &str {
     s.trim_matches(|c| c <= ' ')
 }
 
+/// `String#trim` on UTF-16 code units.
+pub fn trim_units(s: &[u16]) -> &[u16] {
+    let keep = |c: &u16| *c > u16::from(b' ');
+    let start = s.iter().position(keep).unwrap_or(s.len());
+    let end = s.iter().rposition(keep).map_or(start, |i| i + 1);
+    &s[start..end]
+}
+
 /// `Boolean#parseBoolean`.
 pub fn parse_boolean(s: &str) -> bool {
     s.eq_ignore_ascii_case("true")
@@ -86,16 +94,17 @@ pub fn format_megabytes(bytes: u64) -> String {
 
 /// Port of `StringUtil#quoteWithBackticks`: wraps `s` in one more backtick than its longest run
 /// of backticks, with padding spaces if it contains any.
-pub fn quote_with_backticks(s: &str) -> String {
+pub fn quote_with_backticks(s: &[u16]) -> Vec<u16> {
+    const BACKTICK: u16 = 0x60;
     let mut longest = 0;
     let mut run = 0;
-    for c in s.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
+    for &c in s {
+        run = if c == BACKTICK { run + 1 } else { 0 };
         longest = longest.max(run);
     }
-    let fence = "`".repeat(longest + 1);
-    let pad = if longest != 0 { " " } else { "" };
-    format!("{fence}{pad}{s}{pad}{fence}")
+    let fence = vec![BACKTICK; longest + 1];
+    let pad: &[u16] = if longest != 0 { &[0x20] } else { &[] };
+    [&fence, pad, s, pad, &fence].concat()
 }
 
 /// The `toString` of the `java.nio.file` exception that the JDK throws for `error` on `path`
@@ -248,8 +257,13 @@ mod tests {
 
     #[test]
     fn quotes_with_backticks() {
-        assert_eq!(quote_with_backticks("abc"), "`abc`");
-        assert_eq!(quote_with_backticks("a`b``c"), "``` a`b``c ```");
+        let quote = |s: &str| {
+            let units: Vec<u16> = s.encode_utf16().collect();
+            String::from_utf16(&quote_with_backticks(trim_units(&units))).unwrap()
+        };
+        assert_eq!(quote("abc"), "`abc`");
+        assert_eq!(quote(" a`b``c\n"), "``` a`b``c ```");
+        assert_eq!(quote(" \t"), "``");
     }
 
     #[test]
