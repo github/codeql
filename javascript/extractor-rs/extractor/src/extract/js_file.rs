@@ -127,7 +127,7 @@ impl<F: Fn(&Path, &str) -> Result<ParseResult, FileError>> TsParser for F {
 /// Where a TypeScript file extracted from an HTML or Vue file comes from.
 ///
 /// Port of `com.semmle.js.extractor.FileSnippet`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileSnippet {
     pub original_file: PathBuf,
     /// The 1-based position of the snippet in the original file.
@@ -198,6 +198,16 @@ pub enum FileError {
     User(String),
 }
 
+impl From<ExtractError> for FileError {
+    fn from(e: ExtractError) -> Self {
+        match e {
+            // A syntax error in an embedded HTML template's script.
+            ExtractError::User(message) => FileError::User(message),
+            e => FileError::Fatal(e.to_string()),
+        }
+    }
+}
+
 impl std::fmt::Display for FileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -214,6 +224,9 @@ pub struct JsContext<'c> {
     pub ts_parser: &'c dyn TsParser,
     /// Extracts inline HTML templates (Angular components).
     pub hooks: &'c mut dyn AstHooks,
+    /// The AST depth at which the extracted text is embedded (see [`AstOutput::depth`]): 0, except
+    /// for the scripts of HTML in a JavaScript string.
+    pub depth: u32,
 }
 
 /// The two file types extracted here. Port of `FileExtractor.FileType.JS` and `TYPESCRIPT`.
@@ -251,6 +264,37 @@ pub fn write_trap(
     snippet: Option<&FileSnippet>,
     cx: &mut JsContext<'_>,
 ) -> Result<ParseResultInfo, FileError> {
+    let extract_lines = cx.config.extract_lines;
+    write_file_trap(
+        tw,
+        file,
+        source,
+        snippet,
+        file_type.name(),
+        extract_lines,
+        |tx| match file_type {
+            JsFileType::JavaScript => extract_script(tx, cx),
+            JsFileType::TypeScript => extract_typescript(tx, snippet, cx),
+        },
+    )
+}
+
+/// Writes the TRAP of the file `file` with contents `source`, as [`write_trap`] does.
+///
+/// `file_type` is the value of the `filetype` relation, and `extract` (Java: the `IExtractor` of
+/// the file type) extracts the facts of the file, emitting `lines` if `extract_lines`.
+///
+/// Port of `FileExtractor#extract`/`#extractSnippet` (after archiving) and
+/// `FileExtractor#extractContents` without a TRAP cache.
+pub fn write_file_trap(
+    tw: &mut TrapWriter,
+    file: &Path,
+    source: &str,
+    snippet: Option<&FileSnippet>,
+    file_type: &str,
+    extract_lines: bool,
+    extract: impl FnOnce(&mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError>,
+) -> Result<ParseResultInfo, FileError> {
     let location_file = snippet.map_or(file, |s| &s.original_file);
     let file_label = tw.populate_file(location_file);
     let mut lm = LocationManager::new(location_file.to_owned(), file_label);
@@ -266,12 +310,8 @@ pub fn write_trap(
     tw.bump_id_count(20_000);
     metrics.write_data_to_trap(tw);
 
-    let extract_lines = cx.config.extract_lines;
     let mut tx = TextualExtractor::new(tw, &mut lm, source, extract_lines, &mut metrics, file);
-    let info = match file_type {
-        JsFileType::JavaScript => extract_script(&mut tx, cx)?,
-        JsFileType::TypeScript => extract_typescript(&mut tx, snippet, cx)?,
-    };
+    let info = extract(&mut tx)?;
     if info.skip_reason.is_none() {
         let num_lines = if tx.is_snippet() { 0 } else { tx.num_lines() };
         tw.add_tuple(
@@ -283,7 +323,7 @@ pub fn write_trap(
                 info.lines_of_comments.into(),
             ],
         );
-        tw.add_tuple("filetype", &[file_label.into(), file_type.name().into()]);
+        tw.add_tuple("filetype", &[file_label.into(), file_type.into()]);
     }
     metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
     metrics.write_timings_to_trap(tw);
@@ -347,6 +387,7 @@ pub fn extract_script(
         js_parser: cx.js_parser,
         ts_parser: cx.ts_parser,
         hooks: &mut *cx.hooks,
+        depth: cx.depth,
     };
     let (toplevel, info) = match extract_js(tx, source, TopLevelKind::Script, &mut scopes, cx, 0) {
         Err(Thrown::Parse(e)) => return Err(user_error(tx.lm, &e)),
@@ -418,7 +459,7 @@ impl From<FileError> for Thrown {
 }
 
 /// Port of `ParseError#asUserError` after `e.setPosition(locationManager.translatePosition(...))`.
-fn user_error(lm: &LocationManager, e: &ParseError) -> FileError {
+pub(crate) fn user_error(lm: &LocationManager, e: &ParseError) -> FileError {
     let (line, column) = lm.translate_position(e.position.line, e.position.column);
     let mut e = e.clone();
     e.position.line = line;
@@ -537,15 +578,11 @@ pub fn extract_parsed(
             tx: lex.textual(),
             scopes,
             hooks: &mut *cx.hooks,
-            depth: 0,
+            depth: cx.depth,
         };
         let additional = ast_extractor
             .extract(&mut out, ast, root, platform, source_type, toplevel_kind)
-            .map_err(|e| match e {
-                // A syntax error in an embedded HTML template's script.
-                ExtractError::User(message) => FileError::User(message),
-                e => FileError::Fatal(e.to_string()),
-            })?;
+            .map_err(FileError::from)?;
         errors.extend(additional);
         CfgExtractor::new(lex.textual(), toplevel, parse).extract(ast, root);
     } else {

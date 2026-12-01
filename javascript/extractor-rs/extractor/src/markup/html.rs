@@ -7,7 +7,6 @@ mod entities;
 pub mod extract;
 mod html_extractor;
 pub mod parser;
-mod script;
 pub mod template;
 
 pub use extract::{
@@ -15,7 +14,6 @@ pub use extract::{
     SnippetScope, extract,
 };
 pub use html_extractor::{
-    FileSnippet, HtmlConfig, HtmlExtractor, TypeScriptSnippets, VirtualSourceRoot,
+    HtmlConfig, HtmlExtractor, TypeScriptSnippets, VirtualSourceRoot, write_trap,
 };
 pub use parser::{Attribute, AttributeValue, Document, Element, Quote, TagKind, parse};
-pub use script::{ScriptConfig, ScriptParser};

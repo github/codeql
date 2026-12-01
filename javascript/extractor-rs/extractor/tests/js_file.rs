@@ -174,6 +174,7 @@ fn extract_line(
         js_parser,
         ts_parser: &ts_parser,
         hooks: &mut hooks,
+        depth: 0,
     };
     let mut tw = TrapWriter::in_memory(Arc::clone(paths));
     let trap_file = trap_path.unwrap_or(&file);
@@ -578,6 +579,7 @@ fn javascript_goldens_match_java() {
                         js_parser: &Jcorn(parser),
                         ts_parser: &no_ts,
                         hooks: &mut StubHooks,
+                        depth: 0,
                     };
                     let mut tw = TrapWriter::in_memory(paths);
                     write_trap(
