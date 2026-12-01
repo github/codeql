@@ -101,16 +101,18 @@ fn stderr(out: &Output) -> String {
 }
 
 #[test]
-fn extracts_javascript_json_and_yaml_with_the_externs() {
+fn extracts_javascript_typescript_json_and_yaml_with_the_externs() {
     let f = Fixture::new(&[
         ("a.js", "let x = 1;"),
         ("package.json", "{\"a\": 1}"),
         ("c.yml", "a: 1"),
         ("d.js", "let = ;"),
+        ("e.ts", "let y: number = 1;"),
+        ("f.ts", "let = ;"),
     ]);
     let out = f.run("out", &[]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    for file in ["a.js", "package.json", "c.yml", "d.js"] {
+    for file in ["a.js", "package.json", "c.yml", "d.js", "e.ts", "f.ts"] {
         assert!(f.trap("out", file).is_file(), "{file}");
         let archived = under(&f.root.join("out/archive"), &f.src().join(file), "");
         assert_eq!(
@@ -132,11 +134,13 @@ fn extracts_javascript_json_and_yaml_with_the_externs() {
         "{diagnostics}"
     );
     assert!(diagnostics.contains("\"file\":\"d.js\""), "{diagnostics}");
+    assert!(diagnostics.contains("\"file\":\"f.ts\""), "{diagnostics}");
 }
 
 #[test]
 fn reuses_the_trap_cache() {
-    let f = Fixture::new(&[("a.js", "let x = 1;")]);
+    // TypeScript is never cached.
+    let f = Fixture::new(&[("a.js", "let x = 1;"), ("b.ts", "let y = 1;")]);
     let cache = f.root.join("cache");
     let vars = [(
         "CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_TRAP_CACHE_DIR",
@@ -237,6 +241,37 @@ fn an_exception_ends_the_run() {
     assert!(
         f.diagnostics()
             .contains("Internal error: java.lang.StringIndexOutOfBoundsException")
+    );
+}
+
+#[test]
+fn typescript_is_parsed_as_the_extractor_decoded_it() {
+    // A CESU-8 style surrogate (`ED A0 80`) decodes to a different number of characters in Java
+    // and in TypeScript's UTF-8 reader, which made Java fail the run; the Rust extractor decodes
+    // the file once (deviation D7).
+    let f = Fixture::new(&[]);
+    fs::write(f.src().join("a.ts"), b"let s: string = '\xED\xA0\x80';\n").unwrap();
+    for encoding in ["UTF-8", "ISO-8859-1"] {
+        let out = f.run(encoding, &[("LGTM_INDEX_DEFAULT_ENCODING", encoding)]);
+        assert_eq!(out.status.code(), Some(0), "{encoding}: {}", stderr(&out));
+        assert!(f.trap(encoding, "a.ts").is_file(), "{encoding}");
+    }
+}
+
+#[test]
+fn typescript_nested_beyond_the_guards_fails_like_a_stack_overflow() {
+    let depth = 200_000;
+    let source = format!("let x = {}1{};", "(".repeat(depth), ")".repeat(depth));
+    let f = Fixture::new(&[("a.ts", &source)]);
+    let out = f.run("out", &[]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        stderr(&out).contains(&format!(
+            "Exception while extracting {}.\njava.lang.StackOverflowError\n",
+            f.src().join("a.ts").display()
+        )),
+        "{}",
+        stderr(&out)
     );
 }
 

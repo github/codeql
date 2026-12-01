@@ -258,7 +258,7 @@ impl<'a> Pipeline<'a> {
                     config: &settings.js,
                     package_types: &self.package_types,
                     js_parser: &settings.jcorn,
-                    ts_parser: &no_typescript_parser,
+                    ts_parser: &parse_typescript,
                     hooks: &mut hooks,
                 };
                 js_file::write_contents(tw, lm, metrics, file, source, js_type, None, &mut cx)
@@ -309,9 +309,10 @@ impl Kind {
     fn of(file_type: FileType) -> Option<Kind> {
         Some(match file_type {
             FileType::Js => Kind::Js(JsFileType::JavaScript),
+            FileType::TypeScript => Kind::Js(JsFileType::TypeScript),
             FileType::Json => Kind::Data(file_extractor::FileType::Json),
             FileType::Yaml => Kind::Data(file_extractor::FileType::Yaml),
-            FileType::TypeScript | FileType::Html => return None,
+            FileType::Html => return None,
         })
     }
 
@@ -329,12 +330,23 @@ impl Kind {
     }
 }
 
-/// The TypeScript parser until the TypeScript converter is available.
-fn no_typescript_parser(file: &Path, _: &str) -> Result<ParseResult, js_file::FileError> {
-    Err(js_file::FileError::Fatal(format!(
-        "TypeScript extraction is not available in the Rust extractor yet: {}",
-        file.display()
-    )))
+/// Parses a TypeScript file with tsrs and converts the tree into an AST of `source`. Runs on the
+/// worker's stack, which fits the parser's [`codeql_js_ts::parse::PARSER_STACK_SIZE`].
+///
+/// The Node.js parser wrapper read the file again as UTF-8 (`ts.sys.readFile`), and Java failed
+/// the whole run if that text and its own decoding had different lengths; the parser gets the
+/// source as the extractor decoded it instead (deviation D7).
+///
+/// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
+fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, js_file::FileError> {
+    codeql_js_ts::convert::parse(
+        &file.to_string_lossy(),
+        source.to_owned(),
+        Arc::from(source),
+    )
+    // Nesting beyond the parser's guards made Java's parser or converter overflow its stack
+    // (deviation D5).
+    .map_err(|_| js_file::FileError::Fatal("java.lang.StackOverflowError".to_owned()))
 }
 
 /// Inline HTML templates are not extracted until the HTML extractor is available.
