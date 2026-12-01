@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod java_chars;
+pub mod json;
 pub mod regexp;
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
