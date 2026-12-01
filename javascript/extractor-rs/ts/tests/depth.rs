@@ -51,6 +51,16 @@ fn long_chains() -> Vec<(&'static str, String)> {
             ),
         ),
         ("methods", format!("x = a{};\n", ".method()".repeat(n))),
+        (
+            "generic-union",
+            format!(
+                "type T =\n{};\n",
+                (0..n)
+                    .map(|i| format!("|A<-{i}>"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ),
+        ),
     ]
 }
 
@@ -58,14 +68,15 @@ fn long_chains() -> Vec<(&'static str, String)> {
 fn long_chains_pass_the_nesting_guard() {
     for (name, text) in long_chains() {
         assert!((2 << 20..=4 << 20).contains(&text.len()), "{name}");
+        // Binary operators count a level per 16.
         let estimate = nesting_estimate(text.as_bytes());
-        assert!(estimate < 10, "{name}: {estimate}");
+        assert!(estimate <= 300_000 / 16 + 10, "{name}: {estimate}");
         // Flat unions convert; the other chains are trees deeper than Java converted (its
         // `StackOverflowError`), which fail at the depth guard rather than overflowing the stack.
         let file = format!("/{name}.ts");
         let converted = convert_text(&file, text.clone());
         let wrapped = wrapper_text(&file, text);
-        if name == "union" {
+        if name.ends_with("union") {
             let result = converted.unwrap();
             assert!(result.root.is_some() && result.errors.is_empty(), "{name}");
             assert!(wrapped.is_ok(), "{name}");
@@ -90,6 +101,17 @@ fn converts_trees_as_deep_as_java_could() {
         assert!(result.root.is_some(), "{name}");
         assert!(wrapper_text(&file, text).is_ok(), "{name}");
     }
+}
+
+/// tsrs's search for `import.meta` recurses through left-deep binary trees after parsing.
+#[test]
+fn parses_long_chains_before_import_meta() {
+    let text = format!("x = {} + import.meta;\n", vec!["a"; 1_000_000].join(" + "));
+    assert!(nesting_estimate(text.as_bytes()) < MAX_NESTING);
+    let parsed = on_parser_stack(move || with_source_file("/meta.ts", text, |_| ()));
+    assert!(parsed.is_ok());
+    let text = format!("x = {} + import.meta;\n", vec!["a"; 3_000_000].join(" + "));
+    assert!(nesting_estimate(text.as_bytes()) > MAX_NESTING);
 }
 
 #[test]

@@ -128,15 +128,17 @@ pub fn with_source_file<R>(
 /// A cheap upper bound on how deeply the parser recurses on `text`, for any input not crafted to
 /// defeat it.
 ///
-/// Brackets open a level each. Within a bracket level, every construct that the parser handles by
-/// recursion counts as a level until the chain ends: prefix operators (`!`, `~`, and `+`, `-`,
-/// `++`, `--` before an operand), assignments and arrows (`=`, `op=`, `=>`), conditionals (`?`,
-/// `:`), `**`, `<` (type arguments, type assertions and JSX elements), and keywords that take a
-/// nested expression, type or statement (see [`RECURSIVE_KEYWORDS`]). Operands, member accesses,
-/// calls and binary operators, which the parser handles in loops, do not count, so that long
-/// chains like `"a" + "b" + ...`, `a || b || ...`, `a.m().m()...` and `"a" | "b" | ...` are
-/// accepted however long they are (walks of the resulting deep trees have their own guard,
-/// [`MAX_DEPTH`]).
+/// Brackets open a level each. Within a bracket level, the constructs that the parser handles by
+/// recursion count as levels: until the chain ends, assignments and arrows (`=`, `op=`, `=>`),
+/// conditionals (`?`, `:`), `**`, `<` before an operand (JSX elements, type assertions), and
+/// keywords followed by a nested statement or conditional type ([`CHAIN_KEYWORDS`]); until the
+/// operand ends (at a binary operator outside nested type arguments), prefix operators (`!`, `~`,
+/// and `+`, `-`, `++`, `--` before an operand), type arguments (`<` after an operand, until its
+/// `>`) and prefix keywords ([`PREFIX_KEYWORDS`]). Operands, member accesses, calls and
+/// binary operators, which the parser handles in loops, do not count (binary operators count one
+/// level per [`BINARY_PER_LEVEL`]), so that long chains like `"a" + "b" + ...`,
+/// `!a || !b || ...`, `a.m().m()...` and `A<"a"> | A<"b"> | ...` are accepted unless they have
+/// millions of terms (walks of the resulting deep trees have their own guard, [`MAX_DEPTH`]).
 ///
 /// Chains end at `,`, `;`, a closed `}` (other than before `else`), a JSX closing tag (`/>` or
 /// `</a>`), and a statement-ending line break: one between a word other than a keyword taking an
@@ -211,6 +213,12 @@ pub fn nesting_estimate(text: &[u8]) -> usize {
                     n.reset();
                 }
             }
+            // A comma within type arguments only separates them.
+            b',' if n.in_angles() => {
+                n.end_operand();
+                i += 1;
+                operand = false;
+            }
             b',' | b';' => {
                 n.reset();
                 i += 1;
@@ -228,8 +236,10 @@ pub fn nesting_estimate(text: &[u8]) -> usize {
                 }
                 let word = &text[start..i];
                 operand = !OPERAND_KEYWORDS.contains(&word);
-                if RECURSIVE_KEYWORDS.contains(&word) {
+                if CHAIN_KEYWORDS.contains(&word) {
                     n.add();
+                } else if PREFIX_KEYWORDS.contains(&word) {
+                    n.add_operand();
                 }
             }
             // The end of a JSX closing tag returns to the loop over the enclosing element's children.
@@ -251,28 +261,63 @@ pub fn nesting_estimate(text: &[u8]) -> usize {
                 i += len;
                 closing_tag |= op == b"<" && at(i) == b'/';
                 let postfix = operand && matches!(op, b"!" | b"++" | b"--");
-                if !postfix && is_recursive_operator(op, operand) {
-                    n.add();
+                // Closed type arguments end an operand (and may end a statement).
+                let mut closed = false;
+                if !postfix {
+                    match operator_recursion(op, operand) {
+                        Recursion::Chain => n.add(),
+                        Recursion::Operand => n.add_operand(),
+                        Recursion::OpenAngle => n.open_angle(),
+                        Recursion::CloseAngles => {
+                            let n_closed = n.close_angles(op.len());
+                            closed = n_closed > 0;
+                            // What looks like closed type arguments but is followed by text is a
+                            // JSX element after JSX text, which lasts to the end of the chain.
+                            if closed && looks_like_jsx_text(&text[i..]) {
+                                n.angles_to_chain(n_closed);
+                            }
+                        }
+                        Recursion::EndsOperand => n.binary(),
+                        Recursion::None => {}
+                    }
                 }
-                operand = postfix;
+                operand = postfix || closed;
             }
         }
     }
     n.max
 }
 
-/// Whether the parser handles the operator `op` by recursion; `operand` tells whether an operand
-/// precedes it.
-fn is_recursive_operator(op: &[u8], operand: bool) -> bool {
+/// How the parser handles an operator.
+enum Recursion {
+    /// By recursion that lasts to the end of the chain: assignments, arrows, conditionals,
+    /// exponentiation, and `<` before an operand (JSX elements, type assertions and type
+    /// parameters of arrow functions).
+    Chain,
+    /// By recursion that lasts to the end of the operand: prefix operators.
+    Operand,
+    /// `<` after an operand: type arguments, whose `>` closes them (or a comparison, which is not
+    /// closed, so that comparisons in a chain each count as a level).
+    OpenAngle,
+    /// `>`, `>>` or `>>>`, which may close type arguments.
+    CloseAngles,
+    /// A binary operator, which ends the operand before it and is handled in a loop.
+    EndsOperand,
+    None,
+}
+
+/// How the parser handles the operator `op`; `operand` tells whether an operand precedes it.
+fn operator_recursion(op: &[u8], operand: bool) -> Recursion {
     match op {
-        b"!" | b"~" | b"+" | b"-" | b"++" | b"--" => !operand,
-        // Conditionals, labels, type annotations, exponentiation, type arguments, type assertions
-        // and JSX elements.
-        b"?" | b":" | b"**" | b"<" => true,
-        // Comparisons; all other operators ending in `=`, and arrows, are assignments.
-        b"==" | b"===" | b"!=" | b"!==" | b"<=" | b">=" => false,
-        [.., b'='] | b"=>" => true,
-        _ => false,
+        b"!" | b"~" | b"+" | b"-" | b"++" | b"--" if !operand => Recursion::Operand,
+        b"<" if operand => Recursion::OpenAngle,
+        b"<" | b"?" | b":" | b"**" => Recursion::Chain,
+        b">" | b">>" | b">>>" => Recursion::CloseAngles,
+        b"+" | b"-" | b"*" | b"/" | b"%" | b"|" | b"&" | b"^" | b"||" | b"&&" | b"??" | b"=="
+        | b"===" | b"!=" | b"!==" | b"<=" | b">=" | b"<<" => Recursion::EndsOperand,
+        // All other operators ending in `=`, and arrows, are assignments.
+        [.., b'='] | b"=>" => Recursion::Chain,
+        _ => Recursion::None,
     }
 }
 
@@ -315,11 +360,44 @@ fn skip_string(text: &[u8], mut i: usize) -> usize {
     i + 1
 }
 
-/// Bracket levels of [`nesting_estimate`], outermost first: whether each is a template
-/// substitution, and its run.
+/// A bracket level of [`nesting_estimate`].
+struct Level {
+    /// Whether it is a template substitution.
+    in_template: bool,
+    /// The levels of the current chain.
+    run: usize,
+    /// The levels of the current operand, outside type arguments and then within each open type
+    /// argument list (opened by a `<` after an operand); never empty.
+    operands: Vec<usize>,
+    /// The binary operators of the current chain.
+    binary: usize,
+}
+
+/// The number of binary operators in a chain that count as one level. The parser handles them in
+/// a loop, but tsrs's search for `import.meta` after parsing (`find_child_node`) recurses through
+/// the resulting left-deep trees, at up to ~250 bytes per operator.
+const BINARY_PER_LEVEL: usize = 16;
+
+impl Level {
+    fn new(in_template: bool) -> Self {
+        Level {
+            in_template,
+            run: 0,
+            operands: vec![0],
+            binary: 0,
+        }
+    }
+
+    /// The levels within this bracket level.
+    fn levels(&self) -> usize {
+        self.run + self.operands.iter().sum::<usize>() + self.binary / BINARY_PER_LEVEL
+    }
+}
+
+/// Bracket levels of [`nesting_estimate`], outermost first.
 struct Nesting {
-    levels: Vec<(bool, usize)>,
-    /// The number of open levels plus their runs.
+    levels: Vec<Level>,
+    /// The number of open levels plus the levels within them.
     depth: usize,
     max: usize,
 }
@@ -327,7 +405,7 @@ struct Nesting {
 impl Default for Nesting {
     fn default() -> Self {
         Nesting {
-            levels: vec![(false, 0)],
+            levels: vec![Level::new(false)],
             depth: 1,
             max: 1,
         }
@@ -336,7 +414,7 @@ impl Default for Nesting {
 
 impl Nesting {
     fn push(&mut self, in_template: bool) {
-        self.levels.push((in_template, 0));
+        self.levels.push(Level::new(in_template));
         self.add_depth();
     }
 
@@ -346,22 +424,83 @@ impl Nesting {
         if self.levels.len() == 1 {
             return None;
         }
-        let (in_template, run) = self.levels.pop()?;
-        self.depth -= 1 + run;
-        Some(in_template)
+        let level = self.levels.pop()?;
+        self.depth -= 1 + level.levels();
+        Some(level.in_template)
+    }
+
+    fn level(&mut self) -> &mut Level {
+        let last = self.levels.len() - 1;
+        &mut self.levels[last]
     }
 
     fn add(&mut self) {
-        if let Some((_, run)) = self.levels.last_mut() {
-            *run += 1;
+        self.level().run += 1;
+        self.add_depth();
+    }
+
+    fn add_operand(&mut self) {
+        if let Some(operand) = self.level().operands.last_mut() {
+            *operand += 1;
         }
         self.add_depth();
     }
 
-    fn reset(&mut self) {
-        if let Some((_, run)) = self.levels.last_mut() {
-            self.depth -= std::mem::take(run);
+    fn open_angle(&mut self) {
+        self.add_operand();
+        self.level().operands.push(0);
+    }
+
+    /// Whether type argument lists are open in the innermost level.
+    fn in_angles(&self) -> bool {
+        self.levels.last().is_some_and(|l| l.operands.len() > 1)
+    }
+
+    /// Closes up to `n` type argument lists and returns how many it closed.
+    fn close_angles(&mut self, n: usize) -> usize {
+        for closed in 0..n {
+            let operands = &mut self.level().operands;
+            if operands.len() == 1 {
+                return closed;
+            }
+            let levels = operands.pop().unwrap_or(0);
+            self.depth -= levels;
         }
+        n
+    }
+
+    /// Turns the levels of the last `n` closed type argument lists' `<`s into chain levels.
+    fn angles_to_chain(&mut self, n: usize) {
+        let level = self.level();
+        if let Some(operand) = level.operands.last_mut() {
+            let n = n.min(*operand);
+            *operand -= n;
+            level.run += n;
+        }
+    }
+
+    /// A binary operator: ends the operand before it.
+    fn binary(&mut self) {
+        self.end_operand();
+        let level = self.level();
+        level.binary += 1;
+        if level.binary.is_multiple_of(BINARY_PER_LEVEL) {
+            self.add_depth();
+        }
+    }
+
+    fn end_operand(&mut self) {
+        let operand = self.level().operands.last_mut().map(std::mem::take);
+        self.depth -= operand.unwrap_or(0);
+    }
+
+    fn reset(&mut self) {
+        let level = self.level();
+        let levels = level.levels();
+        level.run = 0;
+        level.operands = vec![0];
+        level.binary = 0;
+        self.depth -= levels;
     }
 
     fn add_depth(&mut self) {
@@ -375,29 +514,53 @@ const OPERAND_KEYWORDS: [&[u8]; 8] = [
     b"await", b"delete", b"do", b"else", b"new", b"typeof", b"void", b"yield",
 ];
 
-/// Keywords that the parser follows by recursion into a nested expression, type or statement.
-const RECURSIVE_KEYWORDS: [&[u8]; 20] = [
+/// Keywords that the parser follows by recursion into a nested statement or type that lasts to
+/// the end of the chain.
+const CHAIN_KEYWORDS: [&[u8]; 10] = [
+    b"case", b"do", b"else", b"extends", b"for", b"if", b"return", b"throw", b"while", b"with",
+];
+
+/// Prefix keywords that the parser follows by recursion into their operand.
+const PREFIX_KEYWORDS: [&[u8]; 10] = [
     b"await",
-    b"case",
     b"delete",
-    b"do",
-    b"else",
-    b"extends",
-    b"for",
-    b"if",
     b"infer",
     b"keyof",
     b"new",
     b"readonly",
-    b"return",
-    b"throw",
     b"typeof",
     b"unique",
     b"void",
-    b"while",
-    b"with",
     b"yield",
 ];
+
+/// Whether `rest`, which follows a `>`, starts on the same line with what cannot follow type
+/// arguments but can be JSX text: a word, literal or `<`, or an operator other than those that
+/// follow type arguments.
+fn looks_like_jsx_text(rest: &[u8]) -> bool {
+    match rest.iter().find(|&&c| c != b' ' && c != b'\t') {
+        None | Some(b'\n' | b'\r') => false,
+        Some(c) => !matches!(
+            c,
+            b'(' | b')'
+                | b'.'
+                | b','
+                | b';'
+                | b'['
+                | b']'
+                | b'{'
+                | b'}'
+                | b'>'
+                | b'='
+                | b'|'
+                | b'&'
+                | b'?'
+                | b':'
+                | b'!'
+                | b'/'
+        ),
+    }
+}
 
 fn is_word_byte(c: u8) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, b'_' | b'$' | b'\\') || c >= 0x80
@@ -438,6 +601,36 @@ mod tests {
         // Operands, binary operators, member accesses and calls are parsed in loops.
         assert_eq!(est("x = a + b || c.d.e(f)(g)!.h ?? i == j !== k;"), 3);
         assert_eq!(est("type T = 'a' | 'b' | 'c' & D[];"), 3);
+        // Prefix operators, type arguments and prefix keywords last until the operand ends.
+        assert_eq!(est("x = !a || !b || -c - +d;"), 3);
+        assert_eq!(
+            est("type T = Box<'a'> | Box<'b'> | -1 | ReturnType<typeof a>;"),
+            4
+        );
+        assert_eq!(est("type T = A<B<C<typeof d>>>;"), 6);
+        // Binary operators within type arguments or JSX children do not end the enclosing levels.
+        assert_eq!(est("type T = A<0 | A<0 | A<0 | 0>>>;"), 5);
+        let n = 1000;
+        let generics = format!("type T = {}0{};", "A<0|".repeat(n), ">".repeat(n));
+        assert!(est(&generics) > n);
+        let jsx = format!("x = {}x{};", "<a>x|".repeat(n), "</a>".repeat(n));
+        assert!(est(&jsx) > n);
+        let jsx = format!("x = <p>{}x{};", "a - b<p>".repeat(n), "</p>".repeat(n));
+        assert!(est(&jsx) > n);
+        let records = format!(
+            "type T = {}0{};",
+            "Record<string, ".repeat(n),
+            ">".repeat(n)
+        );
+        assert!(est(&records) > n);
+        // Type arguments at the end of a line may end a statement.
+        assert!(est(&"type A = Promise<X>\n".repeat(n)) < 5);
+        assert!(
+            est(&format!(
+                "interface I {{\n{}}}",
+                "  a: Promise<X>\n".repeat(n)
+            )) < 5
+        );
         // Strings, comments and template text are skipped, template substitutions are levels.
         assert_eq!(
             est("x = '(((\\'' + \"[[\" // {{{\n/* ((( */ + `(${ a }(`;"),

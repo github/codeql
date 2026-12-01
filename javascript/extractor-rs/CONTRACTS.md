@@ -94,7 +94,7 @@ touching another task's module needs the orchestrator's agreement.
 
   | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
   |---|---|---|---|---|---|
-  | TypeScript parser (tsrs, `ts::parse`; T1, T2) | ≤ ~750 B per estimate unit measured (`ts::parse::nesting_estimate` counts only constructs tsrs parses recursively); budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
+  | TypeScript parser (tsrs, `ts::parse`; T1, T2) | ≤ ~1.8 KiB per estimate unit measured (`ts::parse::nesting_estimate` counts constructs tsrs parses recursively, and binary operators at 1/16 for its post-parse `import.meta` search); budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
   | TypeScript converter (`ts::convert`) and tree walks (token rescan walk, the temporary wrapper JSON emitter; T2) | ≤ ~1.1 KiB per tree level measured (debug ~3.3 KiB) | Java (D1 reference) ~51.2k levels (comma sequences; `!` 45.6k, `+` 23k) | `ts::parse::MAX_DEPTH` = 60,000 | ~66 MiB (debug ~200 MiB) | after parsing, at the top of the file's extraction |
   | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
