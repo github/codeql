@@ -1,7 +1,9 @@
 # JavaScript extractor in Rust: contracts
 
-Binding conventions for all work on the Rust port of the JavaScript/TypeScript extractor
-(`javascript/extractor`, Java + Node). Change this file only together with the code it describes.
+Binding conventions for all work on the JavaScript/TypeScript extractor, a Rust port of the Java +
+Node extractor it replaced (formerly `javascript/extractor/src` and `javascript/extractor/lib`; see
+the git history for the original symbols that ported code names). Change this file only together
+with the code it describes.
 
 ## Crates and dependency direction
 
@@ -12,7 +14,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
 | `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,args,path_matcher,pipeline,runner,trapcache,overlay,config,xml}` (`main` is the standalone extractor `codeql test run` uses), `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,args,path_matcher,pipeline,runner,trapcache,overlay,config,xml}` (`main` is the standalone extractor `codeql test run` uses); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 
@@ -34,7 +36,8 @@ touching another task's module needs the orchestrator's agreement.
 ## Behaviour
 
 - Observable behaviour (TRAP/DB contents, diagnostics, source archive, exit codes, env/option
-  handling, stdout lines tests rely on) equals the Java/Node extractor unless a deviation is approved.
+  handling, stdout lines tests rely on) equals the Java/Node extractor unless a deviation is approved
+  (the user-visible ones are listed in `javascript/extractor/README.md`).
 - Don't add guarantees or validation the original does not have.
 
 ## AST model
@@ -165,7 +168,8 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
   fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
   depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137), except for
   inputs whose cost in Java grows quadratically (deviation D6): code that would do the same quadratic
-  work has a fixed guard just above what Java handles with its default heap, beyond which it fails
+  work has a fixed guard with a generous margin above what Java handles with its default heap (27 GiB
+  on the 108 GiB calibration host), beyond which it fails
   the file with an error rendered as `java.lang.OutOfMemoryError: Java heap space`, which the driver
   maps to Java's out-of-memory exit.
 - Stack budget: files are extracted on threads with `driver::runner::WORKER_STACK_SIZE` (1 GiB, 2 GiB
@@ -177,7 +181,7 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
   | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
   |---|---|---|---|---|---|
   | TypeScript parser (tsrs, `ts::parse`; T1, T2) | ≤ ~1.8 KiB per estimate unit measured (`ts::parse::nesting_estimate` counts constructs tsrs parses recursively, and binary operators at 1/16 for its post-parse `import.meta` search); budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
-  | TypeScript converter (`ts::convert`) and tree walks (token rescan walk, the temporary wrapper JSON emitter; T2) | ≤ ~1.1 KiB per tree level measured (debug ~3.3 KiB) | Java (D1 reference) warm: 74.3k parentheses, 69.5k `!`, 69.3k member accesses, 65.1k comma sequences, 47.2k arrays; cold: ~51.2k comma sequences | `ts::parse::MAX_DEPTH` = 200,000 | ~220 MiB (debug ~660 MiB; member/comma chains need under 48 MiB) | after parsing, at the top of the file's extraction |
+  | TypeScript converter (`ts::convert`) and tree walks (token rescan walk; T2) | ≤ ~1.1 KiB per tree level measured (debug ~3.3 KiB) | Java (D1 reference) warm: 74.3k parentheses, 69.5k `!`, 69.3k member accesses, 65.1k comma sequences, 47.2k arrays; cold: ~51.2k comma sequences | `ts::parse::MAX_DEPTH` = 200,000 | ~220 MiB (debug ~660 MiB; member/comma chains need under 48 MiB) | after parsing, at the top of the file's extraction |
   | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
   | Regexp parser and extractor | iterative | ~77.8k groups, ~88k lookarounds, ~174k v-flag classes | 180,000 groups / 350,000 v-flag classes | small | regexp literals during the JS AST walk |
   | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 200,000 | small | `.json` files |
@@ -209,8 +213,8 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
 ## Tests
 
 - Unit tests live next to the code (`#[cfg(test)] mod tests`). Golden/fixture tests live in
-  `<crate>/tests/*.rs` with data under `<crate>/tests/<suite>/`; reuse the Java extractor's
-  goldens in `javascript/extractor/tests/` in place instead of copying them.
+  `<crate>/tests/*.rs` with data under `<crate>/tests/<suite>/`; the TRAP goldens inherited from the
+  Java extractor stay in `javascript/extractor/tests/` (run by `extractor/tests/trap_goldens.rs`).
 - Tests are hermetic: no network, no Java/Node, temporary files only under the test's own temp dir.
 - Run from `ql/`:
 

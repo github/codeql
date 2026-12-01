@@ -3,7 +3,8 @@
 //! Port of the configuration half of `com.semmle.js.extractor.AutoBuild` (its constructor and the
 //! settings read by `run`), the parts of `EnvironmentVariables` it uses, and the mapping that
 //! `tools/autobuild.sh` applies before starting the extractor (`CODEQL_THREADS` →
-//! `LGTM_THREADS`, `CODEQL_RAM`).
+//! `LGTM_THREADS`). `CODEQL_RAM`, which `autobuild.sh` split between the JVM heap and the Node.js
+//! TypeScript parser, is not read: the Rust extractor does not bound its memory (deviation D8).
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -12,6 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use codeql_js_java::number::parse_int;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
@@ -134,10 +136,6 @@ pub struct Config {
     pub allow_minified: bool,
     /// `LGTM_THREADS` (overridden by `CODEQL_THREADS`, as `autobuild.sh` does), unparsed.
     pub threads: Option<String>,
-    /// `CODEQL_RAM` in megabytes. Java gives half of it to the JVM heap and half to the Node.js
-    /// TypeScript parser (`LGTM_TYPESCRIPT_RAM`); the Rust extractor parses TypeScript
-    /// in-process, so the whole budget applies to this process.
-    pub ram_mb: Option<u64>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES`: the overlay change list (overlay change
     /// run).
     pub overlay_changes: Option<String>,
@@ -238,8 +236,6 @@ impl Config {
             allow_minified,
             // `autobuild.sh` exports a non-empty `CODEQL_THREADS` as `LGTM_THREADS`.
             threads: get("CODEQL_THREADS").or_else(|| env.get("LGTM_THREADS")),
-            // `autobuild.sh` only uses a non-empty `CODEQL_RAM`, in shell arithmetic.
-            ram_mb: get("CODEQL_RAM").and_then(|v| v.trim().parse().ok()),
             overlay_changes: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES"),
             overlay_base_metadata_out: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_BASE_METADATA_OUT"),
             wip_database: get("CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE"),
@@ -259,7 +255,7 @@ impl Config {
     pub fn threads(&self) -> i32 {
         self.threads
             .as_deref()
-            .and_then(java::parse_int)
+            .and_then(|s| parse_int(&s.encode_utf16().collect::<Vec<_>>(), 10))
             .unwrap_or(1)
     }
 

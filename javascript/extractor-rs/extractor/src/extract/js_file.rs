@@ -27,9 +27,9 @@ use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
 use crate::extract::lexical::{LexicalExtractor, ParseResultInfo};
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
-use crate::extract::non_spacing_marks::is_non_spacing_mark;
 use crate::extract::scope::{FileKind, ScopeManager};
 use crate::extract::textual::{TextualExtractor, utf16_len};
+use codeql_js_java::chars::is_non_spacing_mark;
 
 /// The settings of `com.semmle.js.extractor.ExtractorConfig` that JavaScript and TypeScript
 /// extraction reads (the parser settings belong to the [`JsParser`]).
@@ -771,7 +771,9 @@ fn module_indicator(source: &str) -> Option<(bool, bool)> {
                         .get(end..)
                         .and_then(|r| r.chars().next())
                         .is_some_and(|c| {
-                            c.is_ascii_alphanumeric() || c == '_' || is_non_spacing_mark(c)
+                            c.is_ascii_alphanumeric()
+                                || c == '_'
+                                || is_non_spacing_mark(u32::from(c))
                         })
                 {
                     return Some((p > start, keyword == "goog.module"));

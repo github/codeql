@@ -7,7 +7,7 @@
 use std::env;
 use std::fmt;
 use std::fs;
-use std::io;
+use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -178,6 +178,23 @@ pub fn append_file(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// The contents of a TRAP file, decompressed according to its extension (`.gz`, `.zst`, or
+/// none). Concatenated gzip members and zstd frames (as the TRAP cache appends them) are read
+/// as one text.
+pub fn read_trap(file: &Path) -> io::Result<Vec<u8>> {
+    let bytes = fs::read(file)?;
+    let name = file.as_os_str().to_string_lossy();
+    if name.ends_with(".gz") {
+        let mut text = Vec::new();
+        flate2::read::MultiGzDecoder::new(&*bytes).read_to_end(&mut text)?;
+        Ok(text)
+    } else if name.ends_with(".zst") {
+        zstd::decode_all(&*bytes)
+    } else {
+        Ok(bytes)
+    }
+}
+
 /// Copies extracted source files into the source archive, under their database paths.
 #[derive(Debug, Clone)]
 pub struct SourceArchive {
@@ -215,7 +232,6 @@ impl SourceArchive {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Read;
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = env::temp_dir().join(format!("codeql-js-trap-{name}-{}", std::process::id()));
@@ -224,20 +240,8 @@ mod tests {
         fs::canonicalize(dir).unwrap()
     }
 
-    fn decompress(file: &Path, compression: Compression) -> String {
-        let bytes = fs::read(file).unwrap();
-        let bytes = match compression {
-            Compression::None => bytes,
-            Compression::Gzip => {
-                let mut text = Vec::new();
-                flate2::read::MultiGzDecoder::new(&*bytes)
-                    .read_to_end(&mut text)
-                    .unwrap();
-                text
-            }
-            Compression::Zstd => zstd::decode_all(&*bytes).unwrap(),
-        };
-        String::from_utf8(bytes).unwrap()
+    fn decompress(file: &Path, _: Compression) -> String {
+        String::from_utf8(read_trap(file).unwrap()).unwrap()
     }
 
     #[cfg(unix)]

@@ -1,6 +1,13 @@
 //! Differential tests of the jcorn port: the AST dumps of the inputs in `tests/jcorn/` must equal
 //! the Java extractor's (`expected*.jsonl`, produced by the JDUMP harness with the default
 //! configuration of `AutoBuild`, from the directory `tests/jcorn`).
+//!
+//! Two of them replace the Java extractor's parser unit tests:
+//! - `expected-parser-tests.jsonl`: the inputs of `javascript/extractor/parser-tests` (Babylon and
+//!   acorn-jsx test suites, MIT, see `NOTICE`), which the Java tests matched against Acorn-style
+//!   AST templates (`ASTMatchingTests` and its subclasses, `JSXTests`, `RobustnessTests`);
+//! - `expected-java-unit.jsonl`, from `java-unit-snippets.ndjson` (JDUMP `--snippets`): the inline
+//!   sources of `RobustnessTests`, `NumericSeparatorTests` and `ObjectRestSpreadTests`.
 
 use std::path::Path;
 

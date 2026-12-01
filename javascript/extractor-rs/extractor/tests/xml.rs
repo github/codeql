@@ -114,8 +114,8 @@ fn matches_java_xml_extractor() {
 #[test]
 fn resolves_files_like_index_files() {
     use std::os::unix::fs::symlink;
-    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("xml-resolve");
-    let _ = std::fs::remove_dir_all(&root);
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
     let tree = root.join("tree");
     for dir in ["sub/.hid", "realdir", "dir.xml"] {
         std::fs::create_dir_all(tree.join(dir)).unwrap();

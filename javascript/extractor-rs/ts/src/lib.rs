@@ -10,4 +10,3 @@ pub mod convert;
 pub mod parse;
 mod source;
 mod tree;
-pub mod wrapper;

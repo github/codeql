@@ -5,9 +5,9 @@ are included in the analysis. This is particularly useful for excluding build ar
 files from CodeQL analysis.
 
 **Note**: The behaviour of this implementation follows that of the JavaScript extractor in
-`ql/javascript/extractor/src/com/semmle/js/extractor/AutoBuild.java` for what concerns the
-`LGTM_INDEX_INCLUDE`, `LGTM_INDEX_EXCLUDE` and `LGTM_INDEX_FILTERS` environment variables and their
-interpretation.
+`ql/javascript/extractor-rs/extractor/src/driver/config.rs` (formerly `AutoBuild.java`) for what
+concerns the `LGTM_INDEX_INCLUDE`, `LGTM_INDEX_EXCLUDE` and `LGTM_INDEX_FILTERS` environment
+variables and their interpretation.
 For the pattern matching the logic is based on the Java implementation in the `Rewrite` class in
 `util-java7/src/com/semmle/util/projectstructure/ProjectLayout.java`.
 

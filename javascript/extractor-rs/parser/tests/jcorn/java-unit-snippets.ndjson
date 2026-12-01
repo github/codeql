@@ -1,0 +1,14 @@
+{"id": "robustness_permissive_destructuring.js", "source": "({ shorthand = 1 });\n([...rest,] = values);\nfunction f(...args,) {}\nfunction g(...[first, { nested }],) {}\nconst arrow = (...args,) => args;\nconst destructuringArrow = (...{ value },) => value;\nasync (...[first, { nested }],) => first;\n({ method(...{ value },) {} });\n", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "robustness_parenthesized_rest.js", "source": "async(...(x)) => x", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_00.js", "source": "0b_", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_01.js", "source": "0b0_1", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_02.js", "source": "0B0_1", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_03.js", "source": "0b0_10", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_04.js", "source": "0B0_10", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_05.js", "source": "0b01_0", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_06.js", "source": "0B01_0", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_07.js", "source": "0b01_00", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_08.js", "source": "0B01_00", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_09.js", "source": "0b0__0", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "numeric_separator_10.js", "source": "0b0_", "sourceType": "SCRIPT", "extension": ".js"}
+{"id": "object_rest_spread_fail.js", "source": "({...'hi'} = {})", "sourceType": "SCRIPT", "extension": ".js"}
