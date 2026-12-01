@@ -11,7 +11,7 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         try Data(contentsOf: remoteURL).write(to: source)
 
         let fileManager = FileManager()
-        // Malicious zip is unpacked
+        // Malicious zip is unpacked; older versions of ZIPFoundation allow symlink path traversal
         try fileManager.unzipItem(at:source, to: destination)
         } catch {
         }

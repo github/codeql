@@ -16,25 +16,24 @@ attacker overwrites an application's shared object file.
 
 <recommendation>
 <p>Use an up-to-date archive library that validates entry paths and symlink targets,
-such as <code>ZipArchive</code>. Ensure that all extracted files remain within the
-destination directory.</p>
+such as <code>ZipArchive</code>. Keep these validation checks enabled.</p>
 </recommendation>
 
 <example>
 <p>
 The following example unpacks a remote zip using <code>Zip.unzipFile()</code>.
-Versions of this library that do not validate archive entry paths are vulnerable to path traversal.
+Zip 2.1.2 does not validate archive entry paths and is vulnerable to path traversal.
 </p>
 <sample src="ZipBad.swift" />
 
 <p>
-The following example unpacks a remote zip using <code>fileManager.unzipItem()</code>.
-Versions of this library that do not validate symlink targets are vulnerable to symlink path traversal.
+The following example uses <code>fileManager.unzipItem()</code>.
+Older ZIPFoundation versions allowed symlink path traversal.
 </p>
 <sample src="ZipFoundationBad.swift" />
 
-
-<p>The following example uses <code>ZipArchive</code> instead.</p>
+<p>The following example uses <code>ZipArchive</code>. Up-to-date versions of
+<code>ZipArchive</code> validate entry paths and symlink targets.</p>
 <sample src="ZipArchiveGood.swift" />
 </example>
 

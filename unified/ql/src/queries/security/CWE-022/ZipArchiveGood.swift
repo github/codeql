@@ -9,7 +9,7 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         // Malicious zip is downloaded
         try Data(contentsOf: remoteURL).write(to: source)
 
-        // ZipArchive is safe
+        // ZipArchive validates paths and symlinks
         try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
         } catch {
         }
