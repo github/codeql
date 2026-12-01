@@ -20,8 +20,8 @@ use super::extract::{
 use crate::driver::java;
 use crate::extract::ast::{AstHooks, ExtractError, Platform, SourceType};
 use crate::extract::js_file::{
-    FileError, FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, TsParser,
-    extract_js, user_error, write_file_trap,
+    FileError, FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, extract_js,
+    user_error, write_file_trap,
 };
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
@@ -118,11 +118,6 @@ impl TypeScriptSnippets {
         }
     }
 
-    /// Where the virtual file `file` comes from, if it is a snippet.
-    pub fn get(&self, file: &Path) -> Option<FileSnippet> {
-        self.lock().get(file).cloned()
-    }
-
     /// All virtual files and where they come from.
     pub fn snippets(&self) -> Vec<(PathBuf, FileSnippet)> {
         let mut all: Vec<_> = (self.lock().iter())
@@ -216,7 +211,8 @@ pub fn write_trap(
 /// string.
 ///
 /// Scripts are parsed with the given [`JsParser`] and extracted into the same TRAP file; their
-/// ASTs are numbered consecutively from the number given to [`HtmlExtractor::new`].
+/// ASTs are numbered ([`crate::extract::ast::NodeLabels`]) consecutively from 1, as 0 is the
+/// number of the AST of a JavaScript file.
 ///
 /// Port of `com.semmle.js.extractor.HTMLExtractor`.
 pub struct HtmlExtractor<'a> {
@@ -227,20 +223,18 @@ pub struct HtmlExtractor<'a> {
 }
 
 impl<'a> HtmlExtractor<'a> {
-    /// `typescript` receives the TypeScript scripts of HTML files (Java: the extractor state);
-    /// `first_parse` is the [`crate::extract::ast::NodeLabels`] number of the first script.
+    /// `typescript` receives the TypeScript scripts of HTML files (Java: the extractor state).
     pub fn new(
         mut config: HtmlConfig,
         js_parser: &'a dyn JsParser,
         typescript: Option<&'a TypeScriptSnippets>,
-        first_parse: u32,
     ) -> Self {
         config.js.platform = Platform::Web;
         HtmlExtractor {
             config,
             js_parser,
             typescript,
-            next_parse: first_parse,
+            next_parse: 1,
         }
     }
 
@@ -367,13 +361,16 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             self.metrics,
             self.extracted_file,
         );
-        // Only files read `package.json` files, and scripts in HTML are never TypeScript.
+        // `JSExtractor` reads no `package.json` files (`ScriptExtractor` does), and scripts in
+        // HTML are never TypeScript.
         let package_types = PackageTypes::default();
         let mut cx = JsContext {
             config: &config,
             package_types: &package_types,
             js_parser: self.html.js_parser,
-            ts_parser: &NoTypeScript,
+            ts_parser: &|_: &Path, _: &str| -> Result<ParseResult, FileError> {
+                unreachable!("scripts in HTML are not TypeScript")
+            },
             hooks: &mut *self.html,
             depth: self.depth,
         };
@@ -405,18 +402,6 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             ));
         };
         typescript.record(self.extracted_file, snippet)
-    }
-}
-
-/// The TypeScript parser of [`JsContext`] for scripts in HTML, which never uses it.
-struct NoTypeScript;
-
-impl TsParser for NoTypeScript {
-    fn parse(&self, file: &Path, _: &str) -> Result<ParseResult, FileError> {
-        Err(FileError::Fatal(format!(
-            "no TypeScript parser for {}",
-            file.display()
-        )))
     }
 }
 

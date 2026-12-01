@@ -75,14 +75,9 @@ pub struct Snippet {
     /// The source text (decoded attribute value, script content with CDATA markers blanked out,
     /// or template tag body). UTF-16, like Java strings: it may contain lone surrogates.
     pub source: Vec<u16>,
-    /// The offset of the snippet in the HTML text. Entity references in attribute values make
-    /// the raw text longer than [`Snippet::source`].
-    pub offset: usize,
-    /// The 1-based line and column of `offset` in the file.
+    /// The 1-based line and column of the snippet in the file.
     pub line: i32,
     pub column: i32,
-    /// The HTML element, attribute or template tag the snippet belongs to.
-    pub parent: Label,
 }
 
 impl Snippet {
@@ -447,10 +442,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             source_type,
             scope,
             source,
-            offset,
             line,
             column,
-            parent,
         };
         if typescript {
             if self.options.embedded {

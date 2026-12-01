@@ -79,7 +79,7 @@ fn extract_html_file(path: &Path, typescript: &TypeScriptSnippets) -> Result<Vec
     let source = decode_source(&std::fs::read(path).unwrap(), Charset::UTF_8);
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let jcorn = Jcorn(jcorn::Config::new(true));
-    let mut html = HtmlExtractor::new(html_config(), &jcorn, Some(typescript), 0);
+    let mut html = HtmlExtractor::new(html_config(), &jcorn, Some(typescript));
     html::write_trap(&mut tw, path, &source, &mut html)?;
     Ok(tw.finish().unwrap())
 }
@@ -206,7 +206,7 @@ fn extract_js_file(file: &Path, dump: &str) -> Result<Vec<u8>, FileError> {
         package_types: &package_types,
         js_parser: &jcorn,
         ts_parser: &ts_parser,
-        hooks: &mut HtmlExtractor::new(config.clone(), &jcorn, None, 1),
+        hooks: &mut HtmlExtractor::new(config.clone(), &jcorn, None),
         depth: 0,
     };
     let file_type = if typescript {

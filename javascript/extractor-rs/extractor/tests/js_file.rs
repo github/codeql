@@ -74,13 +74,13 @@ impl GoldenOptions {
         parser
     }
 
-    /// The HTML extractor for inline templates (the file's AST is parse 0).
+    /// The HTML extractor, for HTML files and inline templates.
     fn html_extractor<'a>(&self, js_parser: &'a dyn JsParser) -> HtmlExtractor<'a> {
         let config = HtmlConfig {
             js: self.config.clone(),
             handling: self.html,
         };
-        HtmlExtractor::new(config, js_parser, None, 1)
+        HtmlExtractor::new(config, js_parser, None)
     }
 }
 
