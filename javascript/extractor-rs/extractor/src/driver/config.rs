@@ -10,13 +10,17 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use codeql_js_trap::layout::ProjectLayout;
+use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
+use codeql_js_trap::{Compression, ExtractorOutputConfig, PathTransformer};
 
 use super::filetype::FileType;
 use super::java;
 use super::output::Output;
+use super::trapcache::TrapCache;
 use crate::text::Charset;
 
 pub use crate::extract::ast::SourceType;
@@ -83,10 +87,23 @@ impl fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
+/// What a [`Config`] is set up for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Setup {
+    /// Only planning: no output is set up and nothing is written.
+    Discover,
+    /// Extraction.
+    Extract,
+}
+
 /// The configuration of a database extraction (Java: the fields of `AutoBuild` set by its
 /// constructor, plus the environment settings that `AutoBuild#run` reads).
 #[derive(Debug)]
 pub struct Config {
+    /// The TRAP and source archive output ([`Setup::Extract`] only).
+    pub output: Option<ExtractorOutputConfig>,
+    /// The configured TRAP cache, if any ([`Setup::Extract`] only).
+    pub trap_cache: Option<TrapCache>,
     /// `LGTM_SRC`, as a real path.
     pub src: PathBuf,
     /// The extractor pack root: `CODEQL_EXTRACTOR_JAVASCRIPT_ROOT` or `SEMMLE_DIST`.
@@ -141,9 +158,14 @@ impl Config {
     /// Reads and validates the configuration in the order of the `AutoBuild` constructor,
     /// printing its warnings to `out`.
     ///
-    /// The constructor also sets up the TRAP and source archive output and the TRAP cache;
-    /// these are not needed for discovery and are set up by the extraction driver.
+    /// Sets up neither the output nor the TRAP cache, which discovery does not need.
     pub fn from_env(env: &Env, out: &dyn Output) -> Result<Config, ConfigError> {
+        Config::from_env_for(env, out, Setup::Discover)
+    }
+
+    /// Like [`Config::from_env`]; for [`Setup::Extract`], also sets up the TRAP and source
+    /// archive output and the TRAP cache, at the same points as Java.
+    pub fn from_env_for(env: &Env, out: &dyn Output, setup: Setup) -> Result<Config, ConfigError> {
         let get = |name: &str| env.get_non_empty(name);
 
         let src =
@@ -157,6 +179,10 @@ impl Config {
                     "SEMMLE_DIST or CODEQL_EXTRACTOR_JAVASCRIPT_ROOT must be set".to_owned(),
                 )
             })?;
+        let (output, trap_cache) = match setup {
+            Setup::Discover => (None, None),
+            Setup::Extract => (Some(output_config()?), TrapCache::from_options(env)?),
+        };
         let default_encoding_name = get("LGTM_INDEX_DEFAULT_ENCODING");
         // `LGTM_INDEX_TYPESCRIPT_INSTALL_DEPS` is accepted and ignored (deviation D4).
         // Port of `EnvironmentVariables#getScratchDir`.
@@ -194,6 +220,8 @@ impl Config {
         )?;
 
         Ok(Config {
+            output,
+            trap_cache,
             src,
             dist: PathBuf::from(java_file_path(&dist)),
             scratch_dir,
@@ -279,6 +307,23 @@ fn charset(name: &str) -> Result<Charset, String> {
         cause,
         Some(name),
     ))
+}
+
+/// The TRAP and source archive output configured by the environment. Port of
+/// `new ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)` (the TRAP is zstd-compressed, deviation
+/// D2), with the path transformer, which Java loads on first use.
+fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
+    let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
+    ExtractorOutputConfig::from_env("javascript", Compression::Zstd, Arc::new(paths)).map_err(|e| {
+        match e {
+            OutputError::User(message) => ConfigError::User(message),
+            OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
+                &message,
+                "java.io.IOException",
+                Some(&java::os_error_text(&source)),
+            )),
+        }
+    })
 }
 
 /// Port of `AutoBuild#toRealPath`, failing with its `ResourceError`.

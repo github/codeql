@@ -11,12 +11,13 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use super::config::{Config, ConfigError, Env};
+use super::config::{Config, ConfigError, Env, Setup};
 use super::filetype::FileType;
 use super::gson;
 use super::java;
 use super::output::Output;
 use super::overlay;
+use super::pipeline::Pipeline;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
 use crate::text::Charset;
 
@@ -46,10 +47,16 @@ pub struct AutoBuild<'a> {
 }
 
 impl<'a> AutoBuild<'a> {
-    /// Reads the configuration. Port of the `AutoBuild` constructor.
+    /// Reads the configuration for planning only. Port of the `AutoBuild` constructor.
     pub fn new(env: &Env, out: &'a dyn Output) -> Result<Self, ConfigError> {
+        Self::new_for(env, out, Setup::Discover)
+    }
+
+    /// Reads the configuration and, for [`Setup::Extract`], sets up the output. Port of the
+    /// `AutoBuild` constructor.
+    pub fn new_for(env: &Env, out: &'a dyn Output, setup: Setup) -> Result<Self, ConfigError> {
         Ok(AutoBuild {
-            config: Config::from_env(env, out)?,
+            config: Config::from_env_for(env, out, setup)?,
             out,
         })
     }
@@ -145,18 +152,27 @@ impl<'a> AutoBuild<'a> {
         Ok(externs)
     }
 
-    /// Extracts the project with `extractor` and returns the exit status.
+    /// Extracts the project and returns the exit status. The configuration must have been set up
+    /// for [`Setup::Extract`].
     ///
-    /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see
-    /// [`Runner`]).
-    pub fn run(&self, extractor: &dyn FileExtractor) -> i32 {
+    /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see [`Runner`]).
+    pub fn run(&self) -> i32 {
+        self.run_on_large_stack(None)
+    }
+
+    /// Like [`AutoBuild::run`], with another per-file extractor.
+    pub fn run_with(&self, extractor: &dyn FileExtractor) -> i32 {
+        self.run_on_large_stack(Some(extractor))
+    }
+
+    fn run_on_large_stack(&self, extractor: Option<&dyn FileExtractor>) -> i32 {
         runner::on_large_stack(|| self.run_on_this_thread(extractor)).unwrap_or_else(|e| {
             self.out.err(&e.to_string());
             1
         })
     }
 
-    fn run_on_this_thread(&self, extractor: &dyn FileExtractor) -> i32 {
+    fn run_on_this_thread(&self, extractor: Option<&dyn FileExtractor>) -> i32 {
         let config = &self.config;
         let diagnostics = Diagnostics::new(config.diagnostic_dir.clone());
         let runner = match Runner::new(
@@ -174,12 +190,20 @@ impl<'a> AutoBuild<'a> {
         };
         let result = (|| {
             let plan = self.plan()?;
+            let pipeline;
+            let extractor = if let Some(extractor) = extractor {
+                extractor
+            } else {
+                pipeline = Pipeline::new(config, self.out).map_err(RunError)?;
+                &pipeline as &dyn FileExtractor
+            };
             runner.extract_concurrently(&plan.html, false, extractor);
             // TypeScript files are extracted on this thread. Java also extracts the TypeScript
             // snippets of HTML files here; snippets are added with the HTML extractor.
             runner.extract_serially(&plan.typescript, false, extractor);
             runner.extract_concurrently(&plan.rest, false, extractor);
             if runner.seen_code() && !config.is_overlay_change_mode() {
+                extractor.prepare_externs().map_err(RunError)?;
                 runner.extract_concurrently(&self.externs()?, true, extractor);
             }
             // XML extraction (`LGTM_INDEX_XML_MODE`, XML file types) is added separately.
@@ -340,6 +364,18 @@ impl<'a> AutoBuild<'a> {
         let dir = normalize(&tsconfig.parent()?.join(java_path(&out_dir)));
         let src = &self.config.src;
         (dir.starts_with(src) && dir != *src).then_some(dir)
+    }
+}
+
+/// Extracts the source root into the database named by the environment and returns the exit
+/// status. Port of `AutoBuild#main`.
+pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
+    match AutoBuild::new_for(env, out, Setup::Extract) {
+        Ok(autobuild) => autobuild.run(),
+        Err(e) => {
+            e.report(out);
+            1
+        }
     }
 }
 

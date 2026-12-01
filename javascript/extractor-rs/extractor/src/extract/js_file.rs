@@ -265,9 +265,42 @@ pub fn write_trap(
     metrics.set_file_label(file_label);
     tw.bump_id_count(20_000);
     metrics.write_data_to_trap(tw);
+    let info = write_contents(
+        tw,
+        &mut lm,
+        &mut metrics,
+        file,
+        source,
+        file_type,
+        snippet,
+        cx,
+    )?;
+    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
+    metrics.write_timings_to_trap(tw);
+    Ok(info)
+}
 
+/// Writes the location-independent part of the TRAP of a JavaScript or TypeScript file.
+///
+/// That is the part from label `#20000` on, after the prelude and the `extraction_data` tuple:
+/// the facts of the file and, unless it is skipped, its `numlines` and `filetype`. `lm` locates
+/// the file (or snippet).
+///
+/// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
+#[allow(clippy::too_many_arguments)]
+pub fn write_contents(
+    tw: &mut TrapWriter,
+    lm: &mut LocationManager,
+    metrics: &mut ExtractionMetrics,
+    file: &Path,
+    source: &str,
+    file_type: JsFileType,
+    snippet: Option<&FileSnippet>,
+    cx: &mut JsContext<'_>,
+) -> Result<ParseResultInfo, FileError> {
+    let file_label = lm.file_label();
     let extract_lines = cx.config.extract_lines;
-    let mut tx = TextualExtractor::new(tw, &mut lm, source, extract_lines, &mut metrics, file);
+    let mut tx = TextualExtractor::new(tw, lm, source, extract_lines, metrics, file);
     let info = match file_type {
         JsFileType::JavaScript => extract_script(&mut tx, cx)?,
         JsFileType::TypeScript => extract_typescript(&mut tx, snippet, cx)?,
@@ -285,8 +318,6 @@ pub fn write_trap(
         );
         tw.add_tuple("filetype", &[file_label.into(), file_type.name().into()]);
     }
-    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-    metrics.write_timings_to_trap(tw);
     Ok(info)
 }
 

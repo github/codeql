@@ -8,5 +8,6 @@ pub(crate) mod java;
 pub mod main;
 pub mod output;
 pub mod overlay;
+pub mod pipeline;
 pub mod runner;
 pub mod trapcache;
