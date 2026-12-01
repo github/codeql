@@ -72,6 +72,20 @@ pub fn parse_megabytes(s: &str) -> Option<i32> {
     (rounded <= f64::from(i32::MAX)).then_some(rounded as i32)
 }
 
+/// Port of `StringUtil#quoteWithBackticks`: wraps `s` in one more backtick than its longest run
+/// of backticks, with padding spaces if it contains any.
+pub fn quote_with_backticks(s: &str) -> String {
+    let mut longest = 0;
+    let mut run = 0;
+    for c in s.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let fence = "`".repeat(longest + 1);
+    let pad = if longest != 0 { " " } else { "" };
+    format!("{fence}{pad}{s}{pad}{fence}")
+}
+
 /// The fully qualified class and message of the `java.nio.file` exception that the JDK throws
 /// for `error` on `path` (Java `UnixException#translateToIOException`).
 pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, String) {
@@ -197,6 +211,12 @@ mod tests {
         assert_eq!(parse_megabytes("5 xb"), None);
         assert_eq!(parse_megabytes("3000000g"), None);
         assert_eq!(parse_megabytes(""), None);
+    }
+
+    #[test]
+    fn quotes_with_backticks() {
+        assert_eq!(quote_with_backticks("abc"), "`abc`");
+        assert_eq!(quote_with_backticks("a`b``c"), "``` a`b``c ```");
     }
 
     #[test]

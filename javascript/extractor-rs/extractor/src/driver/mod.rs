@@ -7,4 +7,5 @@ mod java;
 pub mod main;
 pub mod output;
 pub mod overlay;
+pub mod runner;
 pub mod trapcache;
