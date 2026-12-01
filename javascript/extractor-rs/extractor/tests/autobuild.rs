@@ -1,0 +1,279 @@
+//! The `autobuild` mode of the `codeql-extractor-javascript` binary: extraction of synthetic source
+//! trees into TRAP, source archive and diagnostics, configured by the environment as
+//! `codeql database create` does.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+struct Fixture {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+}
+
+impl Fixture {
+    fn new(files: &[(&str, &str)]) -> Fixture {
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        for (path, contents) in files {
+            let path = root.join("src").join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, contents).unwrap();
+        }
+        fs::create_dir_all(root.join("src")).unwrap();
+        let externs = root.join("dist/tools/data/externs/web");
+        fs::create_dir_all(&externs).unwrap();
+        fs::write(externs.join("dom.js"), "/** @externs */ var window;").unwrap();
+        for dir in ["scratch", "diagnostics", "db/src"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        Fixture { _dir: dir, root }
+    }
+
+    fn src(&self) -> PathBuf {
+        self.root.join("src")
+    }
+
+    /// Runs `autobuild` with the outputs under `<root>/<out>` and the given extra variables.
+    fn run(&self, out: &str, vars: &[(&str, &str)]) -> Output {
+        let root = &self.root;
+        let mut command = Command::new(env!("CARGO_BIN_EXE_codeql-extractor-javascript"));
+        command
+            .arg("autobuild")
+            .env_clear()
+            .env("LGTM_SRC", self.src())
+            .env("SEMMLE_DIST", root.join("dist"))
+            .env(
+                "CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR",
+                root.join("scratch"),
+            )
+            .env(
+                "CODEQL_EXTRACTOR_JAVASCRIPT_TRAP_DIR",
+                root.join(out).join("trap"),
+            )
+            .env(
+                "CODEQL_EXTRACTOR_JAVASCRIPT_SOURCE_ARCHIVE_DIR",
+                root.join(out).join("archive"),
+            )
+            .env(
+                "CODEQL_EXTRACTOR_JAVASCRIPT_DIAGNOSTIC_DIR",
+                root.join("diagnostics"),
+            )
+            .env("CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE", root.join("db"));
+        for (k, v) in vars {
+            command.env(k, v);
+        }
+        command.output().unwrap()
+    }
+
+    /// The TRAP file of `file` (relative to the source root) in the outputs `out`.
+    fn trap(&self, out: &str, file: &str) -> PathBuf {
+        under(
+            &self.root.join(out).join("trap"),
+            &self.src().join(file),
+            ".trap.zst",
+        )
+    }
+
+    fn diagnostics(&self) -> String {
+        let mut all = String::new();
+        for entry in fs::read_dir(self.root.join("diagnostics")).unwrap() {
+            all.push_str(&fs::read_to_string(entry.unwrap().path()).unwrap());
+        }
+        all
+    }
+}
+
+/// Where `file` goes in an output directory that mirrors absolute paths.
+fn under(root: &Path, file: &Path, extension: &str) -> PathBuf {
+    root.join(format!(
+        "{}{extension}",
+        file.strip_prefix("/").unwrap().display()
+    ))
+}
+
+fn stdout(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn stderr(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+#[test]
+fn extracts_javascript_json_and_yaml_with_the_externs() {
+    let f = Fixture::new(&[
+        ("a.js", "let x = 1;"),
+        ("package.json", "{\"a\": 1}"),
+        ("c.yml", "a: 1"),
+        ("d.js", "let = ;"),
+    ]);
+    let out = f.run("out", &[]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    for file in ["a.js", "package.json", "c.yml", "d.js"] {
+        assert!(f.trap("out", file).is_file(), "{file}");
+        let archived = under(&f.root.join("out/archive"), &f.src().join(file), "");
+        assert_eq!(
+            fs::read(archived).unwrap(),
+            fs::read(f.src().join(file)).unwrap()
+        );
+        assert!(stdout(&out).contains(&format!("Extracting {}\n", f.src().join(file).display())));
+    }
+    let dom = f.root.join("dist/tools/data/externs/web/dom.js");
+    assert!(under(&f.root.join("out/trap"), &dom, ".trap.zst").is_file());
+    assert!(
+        stderr(&out).contains("No externs trap cache found"),
+        "{}",
+        stderr(&out)
+    );
+    let diagnostics = f.diagnostics();
+    assert!(
+        diagnostics.contains("\"id\":\"js/parse-error\""),
+        "{diagnostics}"
+    );
+    assert!(diagnostics.contains("\"file\":\"d.js\""), "{diagnostics}");
+}
+
+#[test]
+fn reuses_the_trap_cache() {
+    let f = Fixture::new(&[("a.js", "let x = 1;")]);
+    let cache = f.root.join("cache");
+    let vars = [(
+        "CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_TRAP_CACHE_DIR",
+        cache.to_str().unwrap(),
+    )];
+    let cold = f.run("cold", &vars);
+    assert_eq!(cold.status.code(), Some(0), "{}", stderr(&cold));
+    // The externs use the configured cache as well.
+    let entries: Vec<PathBuf> = fs::read_dir(&cache)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    assert!(
+        entries
+            .iter()
+            .all(|e| e.to_string_lossy().ends_with(".trap.zst"))
+    );
+    let warm = f.run("warm", &vars);
+    assert_eq!(warm.status.code(), Some(0), "{}", stderr(&warm));
+    // Each TRAP file is its prelude followed by the cache entry (zstd frames concatenate).
+    let cold_trap = fs::read(f.trap("cold", "a.js")).unwrap();
+    let warm_trap = fs::read(f.trap("warm", "a.js")).unwrap();
+    let entry = entries
+        .iter()
+        .map(|e| fs::read(e).unwrap())
+        .find(|e| cold_trap.ends_with(e))
+        .expect("the TRAP file ends with a cache entry");
+    assert!(warm_trap.ends_with(&entry));
+    assert!(warm_trap.len() > entry.len());
+}
+
+#[test]
+fn writes_the_overlay_base_metadata() {
+    let f = Fixture::new(&[("a.js", "let x = 1;")]);
+    let metadata = f.root.join("overlay-metadata");
+    let out = f.run(
+        "out",
+        &[(
+            "CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_BASE_METADATA_OUT",
+            metadata.to_str().unwrap(),
+        )],
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(fs::read(metadata).unwrap(), b"");
+}
+
+#[test]
+fn extracts_only_the_changed_files_of_an_overlay() {
+    let f = Fixture::new(&[("a.js", "let a;"), ("b.js", "let b;")]);
+    let changes = f.root.join("changes.json");
+    let changed = f.src().join("b.js");
+    fs::write(
+        &changes,
+        format!("{{\"changes\": [\"{}\"]}}", changed.display()),
+    )
+    .unwrap();
+    let out = f.run(
+        "out",
+        &[(
+            "CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES",
+            changes.to_str().unwrap(),
+        )],
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(!f.trap("out", "a.js").exists());
+    assert!(f.trap("out", "b.js").is_file());
+    // No externs in an overlay change run.
+    assert!(!stdout(&out).contains("dom.js"));
+}
+
+#[test]
+fn deletes_the_source_archive_if_there_is_no_code() {
+    let f = Fixture::new(&[("a.js", "")]);
+    fs::write(f.root.join("db/src/x"), "").unwrap();
+    let out = f.run("out", &[]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(stderr(&out).contains(
+        "Only found JavaScript or TypeScript files that were empty or contained syntax errors."
+    ));
+    assert!(!f.root.join("db/src").exists());
+}
+
+#[test]
+fn an_exception_ends_the_run() {
+    let f = Fixture::new(&[("package.json", "\"\\\t\"")]);
+    let out = f.run("out", &[]);
+    assert_eq!(out.status.code(), Some(1));
+    let file = f.src().join("package.json");
+    assert!(
+        stderr(&out).contains(&format!(
+            "Exception while extracting {}.\njava.lang.StringIndexOutOfBoundsException",
+            file.display()
+        )),
+        "{}",
+        stderr(&out)
+    );
+    assert!(
+        f.diagnostics()
+            .contains("Internal error: java.lang.StringIndexOutOfBoundsException")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn runs_the_xml_extractor_of_the_cli() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let f = Fixture::new(&[("a.js", "let a;")]);
+    let cli = f.root.join("cli");
+    fs::create_dir_all(&cli).unwrap();
+    let codeql = cli.join("codeql");
+    let args = f.root.join("xml-args");
+    fs::write(
+        &codeql,
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nexit 3\n",
+            args.display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&codeql, fs::Permissions::from_mode(0o755)).unwrap();
+    let out = f.run(
+        "out",
+        &[
+            ("CODEQL_DIST", cli.to_str().unwrap()),
+            ("LGTM_INDEX_XML_MODE", "all"),
+            ("LGTM_INDEX_FILETYPES", ".foo:xml"),
+        ],
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(
+        fs::read_to_string(args).unwrap(),
+        format!(
+            "database\nindex-files\n--language\nxml\n--size-limit\n10m\n\
+             --include-extension\nfoo\n--include-extension\nxml\n--\n{}\n",
+            f.root.join("db").display()
+        )
+    );
+}
