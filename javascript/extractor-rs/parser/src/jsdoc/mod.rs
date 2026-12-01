@@ -31,6 +31,9 @@ pub enum Error {
     StringIndexOutOfBounds(String),
     /// `java.lang.StackOverflowError`: a type expression is nested too deeply.
     StackOverflow,
+    /// `java.lang.OutOfMemoryError: Java heap space`: a qualified name is too long. Java's
+    /// extractor reports this differently from the other exceptions (exit status 137).
+    OutOfMemory,
 }
 
 impl fmt::Display for Error {
@@ -40,6 +43,7 @@ impl fmt::Display for Error {
                 write!(f, "java.lang.StringIndexOutOfBoundsException: {message}")
             }
             Error::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            Error::OutOfMemory => f.write_str("java.lang.OutOfMemoryError: Java heap space"),
         }
     }
 }
@@ -51,8 +55,8 @@ type Result<T> = std::result::Result<T, Error>;
 /// How deeply type expressions may nest before parsing fails like Java's `StackOverflowError`.
 ///
 /// Each nested type expression counts as a level; qualified names `a.b.c` are parsed in a loop and
-/// do not count. Java's parser recurses on its 16 MiB stack (`-Xss16m`); with the bundled JDK 25 and a warm JIT it
-/// handles at most about 148,800 levels, reached with nested parenthesised types, its cheapest
+/// do not count (see [`MAX_QUALIFIED_NAME_TEXT`]). Java's parser recurses on its 16 MiB stack
+/// (`-Xss16m`); with the bundled JDK 25 and a warm JIT it handles at most about 148,800 levels, reached with nested parenthesised types, its cheapest
 /// construct. Other constructs fail earlier, or exhaust the heap first because every node copies
 /// its source text. This limit sits just above that (deviation D5).
 ///
@@ -60,6 +64,17 @@ type Result<T> = std::result::Result<T, Error>;
 /// depending on the construct (debug builds 4 to 6 KiB), so a type expression at this limit needs
 /// up to about 240 MiB of stack. See [`parse`].
 pub const MAX_TYPE_NESTING: u32 = 150_000;
+
+/// How much text the nodes of a qualified name `a.b.c` may cover in total before parsing fails like
+/// Java's `OutOfMemoryError`, in UTF-16 code units.
+///
+/// Every node of Java's tree keeps a copy of its source text, and each link of a qualified name is
+/// a node covering the name up to that link, so a long name holds a quadratic amount of text; the
+/// extractor's pretty-printed names are just as long. With its default heap (a quarter of the RAM
+/// when `CODEQL_RAM` is not set: 27 GiB on the 108 GiB machine measured), Java's parser handles up
+/// to about 169,600 links of `a.a.a…` and then runs out of memory. This limit is the total for
+/// 170,000 such links, just above that (deviation D6).
+pub const MAX_QUALIFIED_NAME_TEXT: u64 = 170_000 * 170_000 + 2 * 170_000;
 
 /// Parses a documentation comment.
 ///
@@ -464,6 +479,7 @@ impl JSDocTagParser<'_> {
             Ok(t) => Ok(Some(t)),
             Err(Failure::Syntax) => Ok(None),
             Err(Failure::TooDeep) => Err(TypeError::Fatal(Error::StackOverflow)),
+            Err(Failure::TooLong) => Err(TypeError::Fatal(Error::OutOfMemory)),
         }
     }
 

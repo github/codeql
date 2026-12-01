@@ -40,8 +40,15 @@ fn matches_java_parser() {
 /// parenthesis plus one for `x`), measured with the bundled JDK 25 at `-Xss16m`.
 const JAVA_MAX_PARENS: u32 = 148_800;
 
+/// The most links of `a.a.a` the Java parser handled with its default heap, as measured (see
+/// `MAX_QUALIFIED_NAME_TEXT`).
+const JAVA_MAX_LINKS: usize = 169_579;
+
+/// The links of `a.a.a` that `MAX_QUALIFIED_NAME_TEXT` allows.
+const MAX_LINKS: usize = 170_000;
+
 #[test]
-fn deep_nesting_is_a_stack_overflow() {
+fn deep_nesting_and_long_names_fail_like_java() {
     let parse_parens = |parens: u32| {
         let text = format!(
             "* @type {{{}x{}}}",
@@ -66,11 +73,26 @@ fn deep_nesting_is_a_stack_overflow() {
     assert_eq!(parse_parens(MAX_TYPE_NESTING - 1), Ok(()));
     assert_eq!(parse_parens(MAX_TYPE_NESTING), Err(Error::StackOverflow));
 
-    // Qualified names are parsed and dropped without recursion, and are not limited.
-    let links = MAX_TYPE_NESTING as usize;
-    let text = format!("* @type {{a{}}}", ".a".repeat(links));
-    let parse_links = move || parse(&text, Position::new(1, 0)).map(|_| ());
-    let small_stack = std::thread::Builder::new().stack_size(256 << 10);
-    let result = small_stack.spawn(parse_links).expect("spawn").join();
-    assert_eq!(result.expect("join"), Ok(()));
+    // Qualified names are parsed and dropped without recursion; very long ones fail like Java's
+    // out-of-memory error.
+    let parse_name = |segment: &str, links: usize| {
+        let text = format!(
+            "* @type {{{segment}{}}}",
+            format!(".{segment}").repeat(links)
+        );
+        let small_stack = std::thread::Builder::new().stack_size(256 << 10);
+        let parse = move || parse(&text, Position::new(1, 0)).map(|_| ());
+        small_stack
+            .spawn(parse)
+            .expect("spawn")
+            .join()
+            .expect("join")
+    };
+    assert_eq!(parse_name("a", JAVA_MAX_LINKS), Ok(()));
+    assert_eq!(parse_name("a", MAX_LINKS), Ok(()));
+    assert_eq!(parse_name("a", MAX_LINKS + 1), Err(Error::OutOfMemory));
+    // The limit is on the copied text: with 63-character segments, about 32 * links².
+    let segment = "a".repeat(63);
+    assert_eq!(parse_name(&segment, 29_000), Ok(()));
+    assert_eq!(parse_name(&segment, 31_000), Err(Error::OutOfMemory));
 }
