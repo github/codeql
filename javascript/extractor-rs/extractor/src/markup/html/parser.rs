@@ -216,6 +216,11 @@ const P_TERM_END: &[&str] = &[
     "ul",
 ];
 
+/// Whether `name` is in `names` (sorted).
+fn is_one_of(names: &[&str], name: &str) -> bool {
+    names.binary_search(&name).is_ok()
+}
+
 /// Start tags that implicitly end an element with an optional end tag.
 fn term_start(name: &str) -> &'static [&'static str] {
     match name {
@@ -421,12 +426,23 @@ struct Occurrences(Vec<usize>);
 
 impl Occurrences {
     fn new(t: &[u16], needle: &[u8], case_insensitive: bool) -> Self {
+        let first = u(needle[0]);
+        let other_case = if case_insensitive {
+            u(needle[0].to_ascii_uppercase())
+        } else {
+            first
+        };
         let matches = if case_insensitive {
             starts_with_ci
         } else {
             starts_with
         };
-        Occurrences((0..t.len()).filter(|&i| matches(t, i, needle)).collect())
+        Occurrences(
+            (t.iter().enumerate())
+                .filter(|&(i, &c)| (c == first || c == other_case) && matches(t, i, needle))
+                .map(|(i, _)| i)
+                .collect(),
+        )
     }
 
     /// The first occurrence at or after `from`.
@@ -449,8 +465,9 @@ struct Scanner<'a> {
     script_end: Occurrences,
     double_quotes: Occurrences,
     single_quotes: Occurrences,
-    /// Memoised [`Scanner::declaration_end`] results, without and with `[...]` sections.
-    declaration_ends: [RefCell<Vec<u32>>; 2],
+    /// Memoised [`Scanner::declaration_end`] results by position, whether `[...]` sections are
+    /// recognised, and whether one is open.
+    declaration_ends: RefCell<HashMap<(usize, bool, bool), Option<usize>>>,
 }
 
 impl<'a> Scanner<'a> {
@@ -466,7 +483,7 @@ impl<'a> Scanner<'a> {
             script_end: Occurrences::new(t, b"</script", true),
             double_quotes: Occurrences::new(t, b"\"", false),
             single_quotes: Occurrences::new(t, b"'", false),
-            declaration_ends: Default::default(),
+            declaration_ends: RefCell::default(),
         };
         scanner.server = scanner.server_tags();
         scanner.server_comments = (scanner.server.iter())
@@ -626,14 +643,19 @@ impl<'a> Scanner<'a> {
             let close = self.declaration_end(begin + 9, true)?;
             return special(TagKind::Doctype, close + 1, "!doctype", (begin + 9, close));
         }
-        for kw in ["element", "attlist", "entity", "notation"] {
-            if keyword(format!("<!{kw}").as_bytes()) {
-                let content = begin + kw.len() + 2;
+        for (kw, name) in [
+            (&b"<!element"[..], "!element"),
+            (b"<!attlist", "!attlist"),
+            (b"<!entity", "!entity"),
+            (b"<!notation", "!notation"),
+        ] {
+            if keyword(kw) {
+                let content = begin + kw.len();
                 let close = self.declaration_end(content, false)?;
                 return special(
                     TagKind::MarkupDeclaration,
                     close + 1,
-                    &format!("!{kw}"),
+                    name,
                     (content, close),
                 );
             }
@@ -674,13 +696,8 @@ impl<'a> Scanner<'a> {
     /// remembered for every such state passed: many unterminated declarations then cost linear
     /// time overall.
     fn declaration_end(&self, start: usize, brackets: bool) -> Option<usize> {
-        const UNKNOWN: u32 = u32::MAX;
-        const NONE: u32 = u32::MAX - 1;
         let t = self.t;
-        let mut memo = self.declaration_ends[usize::from(brackets)].borrow_mut();
-        if memo.is_empty() {
-            *memo = vec![UNKNOWN; 2 * self.n];
-        }
+        let mut memo = self.declaration_ends.borrow_mut();
         let mut visited = Vec::new();
         let mut pos = start;
         let mut in_brackets = false;
@@ -688,12 +705,11 @@ impl<'a> Scanner<'a> {
             if pos >= self.n {
                 break None;
             }
-            let state = 2 * pos + usize::from(in_brackets);
-            match memo[state] {
-                UNKNOWN => visited.push(state),
-                NONE => break None,
-                end => break Some(end as usize),
+            let state = (pos, brackets, in_brackets);
+            if let Some(&end) = memo.get(&state) {
+                break end;
             }
+            visited.push(state);
             let c = t[pos];
             if c == u(b'"') {
                 match self.double_quotes.find(pos + 1) {
@@ -711,10 +727,7 @@ impl<'a> Scanner<'a> {
             }
             pos += 1;
         };
-        let encoded = result.map_or(NONE, |end| end as u32);
-        for state in visited {
-            memo[state] = encoded;
-        }
+        memo.extend(visited.into_iter().map(|state| (state, result)));
         result
     }
 
@@ -761,8 +774,8 @@ impl<'a> Scanner<'a> {
             return None;
         }
         let name = String::from_utf16_lossy(&t[begin + 1..name_end]).to_lowercase();
-        let slash_ends = END_FORBIDDEN.contains(&name.as_str())
-            || !(REQUIRED.contains(&name.as_str()) || OPTIONAL.contains(&name.as_str()));
+        let slash_ends = is_one_of(END_FORBIDDEN, &name)
+            || !(is_one_of(REQUIRED, &name) || is_one_of(OPTIONAL, &name));
         let (attributes, ok, end) = self.attributes(name_end, None, slash_ends);
         if !ok {
             return None;
@@ -978,10 +991,9 @@ struct NameTags {
     items: Vec<usize>,
     /// For each position `p` in `items`, the first position `>= p` holding an end tag.
     next_end: Vec<Option<usize>>,
-    /// Nesting depth before each position (`items.len() + 1` entries).
-    depth: Vec<i64>,
-    /// Positions `p` (in `1..=items.len()`) by `depth[p]`, ascending.
-    by_depth: HashMap<i64, Vec<usize>>,
+    /// For each position `p` in `items`, the first later position whose nesting depth (before
+    /// it) is lower than at `p`.
+    next_lower: Vec<Option<usize>>,
 }
 
 /// Parses `text` into elements and their hierarchy.
@@ -1031,11 +1043,11 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
         let k0 = seq_begin.partition_point(|&b| b < st.end).max(s + 1);
         let single = (st.end, None);
         let name = st.name.as_str();
-        extent[s] = if END_FORBIDDEN.contains(&name) {
+        extent[s] = if is_one_of(END_FORBIDDEN, name) {
             single
-        } else if OPTIONAL.contains(&name) {
+        } else if is_one_of(OPTIONAL, name) {
             optional_end(tags, &seq, &seq_begin, &extent, k0, name).unwrap_or((n, None))
-        } else if !REQUIRED.contains(&name) && st.empty_syntax {
+        } else if !is_one_of(REQUIRED, name) && st.empty_syntax {
             single
         } else {
             by_name[name]
@@ -1078,6 +1090,10 @@ fn optional_end(
             if term_start(name).contains(&tg.name.as_str()) {
                 return Some((tg.begin, None));
             }
+            if tg.name == name {
+                // The rest of the search is that of this later element (`body`, `head`).
+                return Some(extent[k]);
+            }
         } else {
             if tg.name == name {
                 return Some((tg.end, Some((tg.begin, tg.end))));
@@ -1097,7 +1113,7 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
         by_name.entry(&tags[k].name).or_default().items.push(s);
     }
     for (name, nt) in &mut by_name {
-        let html = REQUIRED.contains(name) || OPTIONAL.contains(name);
+        let html = is_one_of(REQUIRED, name) || is_one_of(OPTIONAL, name);
         let mut next = None;
         nt.next_end = vec![None; nt.items.len()];
         for p in (0..nt.items.len()).rev() {
@@ -1106,17 +1122,28 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
             }
             nt.next_end[p] = next;
         }
-        let mut depth = 0;
-        nt.depth.push(0);
-        for (p, &s) in nt.items.iter().enumerate() {
+        // The nesting depth before each position (and after the last).
+        let mut depths = vec![0i64];
+        for &s in &nt.items {
             let tag = &tags[seq[s]];
-            if tag.kind == TagKind::End {
-                depth -= 1;
-            } else if html || !tag.empty_syntax {
-                depth += 1;
+            let step = if tag.kind == TagKind::End {
+                -1
+            } else {
+                i64::from(html || !tag.empty_syntax)
+            };
+            depths.push(depths[depths.len() - 1] + step);
+        }
+        // "Next smaller element", with a stack of positions of increasing depth.
+        nt.next_lower = vec![None; nt.items.len()];
+        let mut stack: Vec<usize> = Vec::new();
+        for p in (0..depths.len()).rev() {
+            while stack.last().is_some_and(|&q| depths[q] >= depths[p]) {
+                stack.pop();
             }
-            nt.depth.push(depth);
-            nt.by_depth.entry(depth).or_default().push(p + 1);
+            if p < nt.items.len() {
+                nt.next_lower[p] = stack.last().copied();
+            }
+            stack.push(p);
         }
     }
     by_name
@@ -1130,7 +1157,7 @@ impl NameTags {
         let p0 = self.items.partition_point(|&x| x < k0);
         let tag = |p: usize| &tags[seq[self.items[p]]];
         let end_tag = |p: usize| (tag(p).end, Some((tag(p).begin, tag(p).end)));
-        if NESTING_FORBIDDEN.contains(&name) {
+        if is_one_of(NESTING_FORBIDDEN, name) {
             // The first later end tag, unless another start tag comes first: then the element
             // ends there.
             let e = self.next_end.get(p0).copied().flatten()?;
@@ -1140,11 +1167,9 @@ impl NameTags {
                 end_tag(e)
             });
         }
-        // Nesting-aware match: the first later end tag that brings the depth back to the depth
-        // before this element.
-        let target = self.depth[p0] - 1;
-        let positions = self.by_depth.get(&target)?;
-        let p = positions[positions.partition_point(|&p| p <= p0)..].first()?;
+        // Nesting-aware match: the first later end tag that brings the depth below the depth
+        // before this element (depths change by at most one per tag).
+        let p = (*self.next_lower.get(p0)?)?;
         Some(end_tag(p - 1))
     }
 }
@@ -1246,7 +1271,7 @@ fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
 mod tests {
     use std::fmt::Write;
 
-    use super::{Document, parse};
+    use super::{Document, END_FORBIDDEN, NESTING_FORBIDDEN, OPTIONAL, REQUIRED, parse};
 
     fn parse_str(html: &str) -> (Vec<u16>, Document) {
         let text: Vec<u16> = html.encode_utf16().collect();
@@ -1275,6 +1300,13 @@ mod tests {
     }
 
     // Expected trees from the black-box characterisation of the Java extractor's parser.
+
+    #[test]
+    fn element_classes_are_sorted() {
+        for names in [END_FORBIDDEN, OPTIONAL, REQUIRED, NESTING_FORBIDDEN] {
+            assert!(names.is_sorted());
+        }
+    }
 
     #[test]
     fn implied_end_tags() {
