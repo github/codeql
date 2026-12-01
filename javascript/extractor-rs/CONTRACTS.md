@@ -76,10 +76,10 @@ pathological input are panics carrying the exception's `toString()`.
   function where Java calls `super` (`custom_parse_expr_atom` calls `esnext_parse_expr_atom`, which calls
   `jsx_parse_expr_atom`, which calls `base_parse_expr_atom`). Every Java override already has its
   function, initially a pure `super` call, so porting a layer only replaces bodies in its own module.
-  Methods only a subclass declares and only it uses stay private to that module. A new entry point
-  (e.g. `jsx_readChunk`, declared by `JSXParser` and overridden by `CustomParser`) goes into
-  `dispatch.rs` with the same pattern. Angular is chosen at runtime (`Parser::angular`), so its two
-  entry points branch on it.
+  Methods only a subclass declares and only it uses stay private to that module. A method a subclass
+  declares and a further subclass overrides gets an entry point in `dispatch.rs` with the same
+  pattern, like `jsx_read_chunk` (declared by `JSXParser`, overridden by `CustomParser`). Angular is
+  chosen at runtime (`Parser::angular`), so its two entry points branch on it.
 - Layer state lives in a per-layer struct field of `Parser` (`flow: FlowState`); extension token types
   (`TokenType::{JsxName, JsxText, JsxTagStart, JsxTagEnd, At, DoubleColon, BraceBarL, BraceBarR,
   DoubleDot}`) and token contexts (`TokContext::{JOTag, JCTag, JExpr}`) are core enum variants. The
