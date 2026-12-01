@@ -1,0 +1,8 @@
+//! Fact extraction for JavaScript and TypeScript syntax trees.
+
+pub mod ast;
+pub mod cfg;
+pub mod jsdoc;
+pub mod lexical;
+pub mod regexp;
+pub mod scope;

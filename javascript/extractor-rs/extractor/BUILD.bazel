@@ -1,0 +1,37 @@
+load("@rules_rust//rust:defs.bzl", "rust_library")
+load("//misc/bazel:rust.bzl", "codeql_rust_binary")
+load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
+
+exports_files(["Cargo.toml"])
+
+rust_library(
+    name = "codeql_js_extractor",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = ["src/main.rs"],
+    ),
+    aliases = aliases(),
+    crate_root = "src/lib.rs",
+    proc_macro_deps = all_crate_deps(
+        proc_macro = True,
+    ),
+    deps = all_crate_deps(
+        normal = True,
+    ) + [
+        "//javascript/extractor-rs/ast",
+        "//javascript/extractor-rs/parser",
+        "//javascript/extractor-rs/trap",
+        "//javascript/extractor-rs/ts",
+    ],
+)
+
+# Shipped as `tools/{CODEQL_PLATFORM}/extractor` in the JavaScript pack (see //javascript:extractor-arch).
+codeql_rust_binary(
+    name = "extractor",
+    srcs = ["src/main.rs"],
+    crate_name = "codeql_extractor_javascript",
+    # Printed by `--version`; keep in sync with Cargo.toml.
+    version = "0.1.0",
+    visibility = ["//javascript:__pkg__"],
+    deps = [":codeql_js_extractor"],
+)

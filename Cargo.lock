@@ -519,6 +519,47 @@ name = "codeql-extractor-unified-unsupported-os"
 version = "0.1.0"
 
 [[package]]
+name = "codeql-js-ast"
+version = "0.1.0"
+
+[[package]]
+name = "codeql-js-extractor"
+version = "0.1.0"
+dependencies = [
+ "codeql-js-ast",
+ "codeql-js-parser",
+ "codeql-js-trap",
+ "codeql-js-ts",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha1",
+]
+
+[[package]]
+name = "codeql-js-parser"
+version = "0.1.0"
+dependencies = [
+ "codeql-js-ast",
+]
+
+[[package]]
+name = "codeql-js-trap"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "zstd",
+]
+
+[[package]]
+name = "codeql-js-ts"
+version = "0.1.0"
+dependencies = [
+ "codeql-js-ast",
+]
+
+[[package]]
 name = "codeql-rust"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,20 @@
+load("@rules_rust//rust:defs.bzl", "rust_library")
+load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
+
+exports_files(["Cargo.toml"])
+
+rust_library(
+    name = "ts",
+    srcs = glob(["src/**/*.rs"]),
+    aliases = aliases(),
+    crate_name = "codeql_js_ts",
+    proc_macro_deps = all_crate_deps(
+        proc_macro = True,
+    ),
+    visibility = ["//javascript:__subpackages__"],
+    deps = all_crate_deps(
+        normal = True,
+    ) + [
+        "//javascript/extractor-rs/ast",
+    ],
+)

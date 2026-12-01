@@ -1,0 +1,12 @@
+[package]
+name = "codeql-js-ast"
+description = "Syntax tree model of the CodeQL JavaScript extractor"
+version = "0.1.0"
+authors = ["GitHub"]
+edition.workspace = true
+license = "MIT"
+publish = false
+
+[lints]
+workspace = true
+
