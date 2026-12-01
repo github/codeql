@@ -13,7 +13,7 @@ use codeql_js_ast::{JavaString, NodeId};
 /// jump, as Java's `findTarget` walks the context. So no heap guard (deviation D6) is needed: with
 /// its default heap (27 GiB on a 108 GiB host), Java extracts 30,375 nested labels and fails from
 /// 30,750 with a `StackOverflowError` in the CFG extractor (and an `OutOfMemoryError` from 33,000);
-/// here nesting is bounded only by [`super::MAX_DEPTH`] (about 35,000 labels), beyond which
+/// here nesting is bounded only by [`super::MAX_DEPTH`] (about 200,000 labels), beyond which
 /// extraction fails like that `StackOverflowError`.
 #[derive(Default)]
 pub(super) struct LabelSets<'a> {

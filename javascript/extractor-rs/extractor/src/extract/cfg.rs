@@ -45,13 +45,30 @@ pub const NULL_KEY: LocalKey = ast::NULL_OBJECT_KEY;
 /// The nesting depth (of `accept` calls) beyond which extraction fails like Java's
 /// `StackOverflowError`.
 ///
-/// The visitor recurses once per nesting level, as Java does. With `-Xss16m`, Java extracts at most
-/// 33,842 nested `!` operators in an `if` condition (34,134 fail, outside the CFG extractor), the
-/// deepest of 21 nesting shapes measured; its CFG extractor itself overflows first for chains of
-/// `&&` (27.4k), member accesses (23.6k), string concatenations (23.3k) and calls (19.2k). The
-/// guard is just above all of them. A level costs at most about 650 bytes of stack in release
-/// builds (nested arrow functions; most shapes 250 to 550 bytes), so about 23 MiB at the guard.
-const MAX_DEPTH: usize = 35_000;
+/// The visitor recurses once per nesting level, as Java does, and only into descendants, so its
+/// depth is at most the AST's depth plus one (the `Program`). With `-Xss16m` and a warm JIT (the
+/// shape extracted 300 times at depth 2,000 in the same JVM, then bisected through jcorn and
+/// `JSExtractor`), Java's CFG extractor handled at most 129,750 nested array patterns
+/// (`let [[…x]] = y`), 114,420 nested blocks and 96,000 `new` operators of 33 JS and JSX shapes;
+/// most stop earlier, in jcorn or CFG (member chains 38.0k), and a cold JVM stops much earlier
+/// (blocks 19.1k). Flow types add no AST nodes. The depth varies from run to run.
+///
+/// The guard is one above the AST extractor's ([`ast::MAX_DEPTH`]), so the CFG extractor never
+/// fails on an AST that AST extraction accepted; that is well above every depth Java's CFG
+/// extractor was seen to handle, as D5 asks.
+pub const MAX_DEPTH: usize = ast::MAX_DEPTH as usize + 1;
+
+/// A stack on which [`CfgExtractor::extract`] handles ASTs [`MAX_DEPTH`] deep, with room to spare.
+///
+/// An AST level takes at most about 730 bytes in release builds (nested arrow functions; 230 to 600
+/// bytes per AST node for the other shapes measured, e.g. 600 for functions, 540 for class
+/// methods, 280 for `!`), so 200,000 levels need about 145 MiB; unoptimised builds need several
+/// times more. CFG extraction runs on the driver's worker thread right after AST extraction.
+pub const CFG_STACK_SIZE: usize = 256 << 20;
+
+// The driver's workers run AST and then CFG extraction; budget both.
+const _: () =
+    assert!(crate::driver::runner::WORKER_STACK_SIZE >= ast::AST_STACK_SIZE + CFG_STACK_SIZE);
 
 /// Writes the `successor`, `guard_node`, `entry_cfg_node` and `exit_cfg_node` tuples of one
 /// parsed toplevel.
@@ -2065,12 +2082,13 @@ mod tests {
     use std::sync::Arc;
 
     use codeql_js_ast::{
-        Ast, BlockStatement, Identifier, JumpStatement, LabeledStatement, NodeId, NodeKind,
-        Position, Program, SourceLocation, Text, WhileStatement,
+        AFunctionExpression, Ast, BlockStatement, ExpressionStatement, Identifier, JumpStatement,
+        LabeledStatement, NodeId, NodeKind, Position, Program, SourceLocation, Text,
+        WhileStatement,
     };
     use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
-    use super::{CfgExtractor, MAX_DEPTH};
+    use super::{CFG_STACK_SIZE, CfgExtractor, MAX_DEPTH};
     use crate::extract::metrics::ExtractionMetrics;
     use crate::extract::textual::TextualExtractor;
 
@@ -2142,21 +2160,58 @@ mod tests {
             .join()
     }
 
-    #[test]
-    fn nesting_up_to_the_guard_is_extracted() {
-        // the program and MAX_DEPTH - 1 blocks: deeper than anything Java extracts
-        let n = MAX_DEPTH - 1;
-        // entry -> program's block -> ... -> innermost block -> exit
-        assert_eq!(on_big_stack(move || nested_blocks(n)).unwrap(), n + 1);
+    /// The number of `successor` tuples for `x = a => a => ... => x` with `n` arrow functions, the
+    /// shape taking the most stack per level, extracted on a [`CFG_STACK_SIZE`] stack. The deepest
+    /// `accept` is at depth `n + 3` (program, statement, arrows, innermost identifier).
+    fn nested_arrows(n: usize) -> std::thread::Result<usize> {
+        std::thread::Builder::new()
+            .stack_size(CFG_STACK_SIZE)
+            .spawn(move || {
+                let mut ast = Ast::new("{}".into());
+                let name = ast.alloc_text("x").into();
+                let mut body = ast.alloc_at(loc(), NodeKind::Identifier(Identifier { name }));
+                for _ in 0..n {
+                    let mut function = ast.make_function(Vec::new());
+                    function.body = Some(body);
+                    body = ast.alloc_at(
+                        loc(),
+                        NodeKind::ArrowFunctionExpression(Box::new(AFunctionExpression {
+                            function,
+                        })),
+                    );
+                }
+                let stmt = ast.alloc_at(
+                    loc(),
+                    NodeKind::ExpressionStatement(ExpressionStatement {
+                        expression: Some(body),
+                    }),
+                );
+                successors(ast, stmt, &[]).0.len()
+            })
+            .unwrap()
+            .join()
     }
 
     #[test]
+    #[cfg_attr(debug_assertions, ignore = "needs a release build for CFG_STACK_SIZE")]
+    fn nesting_up_to_the_guard_is_extracted() {
+        assert!(nested_arrows(MAX_DEPTH - 3).unwrap() > MAX_DEPTH);
+    }
+
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "needs a release build for CFG_STACK_SIZE")]
     fn nesting_beyond_the_guard_fails_like_java() {
-        let err = on_big_stack(|| nested_blocks(MAX_DEPTH)).unwrap_err();
+        let err = nested_arrows(MAX_DEPTH - 2).unwrap_err();
         assert_eq!(
             err.downcast_ref::<&str>(),
             Some(&"java.lang.StackOverflowError")
         );
+    }
+
+    #[test]
+    fn nested_blocks_are_extracted() {
+        // entry -> program's block -> ... -> innermost block -> exit
+        assert_eq!(on_big_stack(|| nested_blocks(10_000)).unwrap(), 10_001);
     }
 
     #[test]
