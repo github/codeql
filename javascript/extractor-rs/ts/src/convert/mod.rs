@@ -26,10 +26,9 @@ use tsrs_core::P;
 
 use crate::parse::{MAX_DEPTH, NestingTooDeep, with_source_file};
 use crate::source::{
-    Rescan, Utf16Map, kind_name, line_starts, offset, parse_diagnostics, scan_tokens,
-    source_offset, token_start,
+    Rescan, Utf16Map, collect_rescans, kind_name, line_starts, offset, parse_diagnostics,
+    scan_tokens, source_offset, token_start,
 };
-use crate::tree::collect_rescans;
 
 /// Parses `source`, the text of the TypeScript file `file_name`, and converts it into an AST.
 ///

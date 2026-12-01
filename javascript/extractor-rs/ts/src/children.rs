@@ -4,922 +4,922 @@
 use tsrs_ast::{Kind, Node};
 use tsrs_core::P;
 
-use crate::tree::{Child, c};
+use crate::source::Children;
 
-/// Calls `f` with the present children of `node` in `ts.forEachChild` order, with their TS 5.9
-/// property names, or `None` for children that the Node.js wrapper did not serialize.
+/// Calls `f` with the children of `node` in `ts.forEachChild` order, the elements of child lists
+/// one by one.
 #[allow(clippy::too_many_lines)]
-pub(crate) fn for_each_child(node: P<Node>, f: &mut dyn FnMut(Option<&'static str>, Child)) {
+pub(crate) fn for_each_child(node: P<Node>, f: &mut dyn FnMut(P<Node>)) {
     match node.kind() {
         Kind::QualifiedName => {
             let n = node.as_qualified_name();
-            c(f, Some("left"), n.left());
-            c(f, Some("right"), n.right());
+            n.left().each(f);
+            n.right().each(f);
         }
         Kind::ComputedPropertyName => {
             let n = node.as_computed_property_name();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::Decorator => {
             let n = node.as_decorator();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::IfStatement => {
             let n = node.as_if_statement();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("thenStatement"), n.then_statement());
-            c(f, Some("elseStatement"), n.else_statement());
+            n.expression().each(f);
+            n.then_statement().each(f);
+            n.else_statement().each(f);
         }
         Kind::DoStatement => {
             let n = node.as_do_statement();
-            c(f, Some("statement"), n.statement());
-            c(f, Some("expression"), n.expression());
+            n.statement().each(f);
+            n.expression().each(f);
         }
         Kind::WhileStatement => {
             let n = node.as_while_statement();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("statement"), n.statement());
+            n.expression().each(f);
+            n.statement().each(f);
         }
         Kind::ForStatement => {
             let n = node.as_for_statement();
-            c(f, Some("initializer"), n.initializer());
-            c(f, Some("condition"), n.condition());
-            c(f, Some("incrementor"), n.incrementor());
-            c(f, Some("statement"), n.statement());
+            n.initializer().each(f);
+            n.condition().each(f);
+            n.incrementor().each(f);
+            n.statement().each(f);
         }
         Kind::ForInStatement | Kind::ForOfStatement => {
             let n = node.as_for_in_or_of_statement();
-            c(f, None, n.await_modifier());
-            c(f, Some("initializer"), n.initializer());
-            c(f, Some("expression"), n.expression());
-            c(f, Some("statement"), n.statement());
+            n.await_modifier().each(f);
+            n.initializer().each(f);
+            n.expression().each(f);
+            n.statement().each(f);
         }
         Kind::BreakStatement => {
             let n = node.as_break_statement();
-            c(f, Some("label"), n.label());
+            n.label().each(f);
         }
         Kind::ContinueStatement => {
             let n = node.as_continue_statement();
-            c(f, Some("label"), n.label());
+            n.label().each(f);
         }
         Kind::ReturnStatement => {
             let n = node.as_return_statement();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::WithStatement => {
             let n = node.as_with_statement();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("statement"), n.statement());
+            n.expression().each(f);
+            n.statement().each(f);
         }
         Kind::SwitchStatement => {
             let n = node.as_switch_statement();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("caseBlock"), n.case_block());
+            n.expression().each(f);
+            n.case_block().each(f);
         }
         Kind::CaseBlock => {
             let n = node.as_case_block();
-            c(f, Some("clauses"), n.clauses());
+            n.clauses().each(f);
         }
         Kind::CaseClause | Kind::DefaultClause => {
             let n = node.as_case_or_default_clause();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("statements"), n.statements());
+            n.expression().each(f);
+            n.statements().each(f);
         }
         Kind::ThrowStatement => {
             let n = node.as_throw_statement();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::TryStatement => {
             let n = node.as_try_statement();
-            c(f, Some("tryBlock"), n.try_block());
-            c(f, Some("catchClause"), n.catch_clause());
-            c(f, Some("finallyBlock"), n.finally_block());
+            n.try_block().each(f);
+            n.catch_clause().each(f);
+            n.finally_block().each(f);
         }
         Kind::CatchClause => {
             let n = node.as_catch_clause();
-            c(f, Some("variableDeclaration"), n.variable_declaration());
-            c(f, Some("block"), n.block());
+            n.variable_declaration().each(f);
+            n.block().each(f);
         }
         Kind::LabeledStatement => {
             let n = node.as_labeled_statement();
-            c(f, Some("label"), n.label());
-            c(f, Some("statement"), n.statement());
+            n.label().each(f);
+            n.statement().each(f);
         }
         Kind::ExpressionStatement => {
             let n = node.as_expression_statement();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::Block => {
             let n = node.as_block();
-            c(f, Some("statements"), n.statements());
+            n.statements().each(f);
         }
         Kind::VariableStatement => {
             let n = node.as_variable_statement();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("declarationList"), n.declaration_list());
+            n.modifiers().each(f);
+            n.declaration_list().each(f);
         }
         Kind::VariableDeclaration => {
             let n = node.as_variable_declaration();
-            c(f, Some("name"), n.name());
-            c(f, Some("exclamationToken"), n.exclamation_token());
-            c(f, Some("type"), n.type_());
-            c(f, Some("initializer"), n.initializer());
+            n.name().each(f);
+            n.exclamation_token().each(f);
+            n.type_().each(f);
+            n.initializer().each(f);
         }
         Kind::VariableDeclarationList => {
             let n = node.as_variable_declaration_list();
-            c(f, Some("declarations"), n.declarations());
+            n.declarations().each(f);
         }
         Kind::ObjectBindingPattern | Kind::ArrayBindingPattern => {
             let n = node.as_binding_pattern();
-            c(f, Some("elements"), n.elements());
+            n.elements().each(f);
         }
         Kind::Parameter => {
             let n = node.as_parameter_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("dotDotDotToken"), n.dot_dot_dot_token());
-            c(f, Some("name"), n.name());
-            c(f, Some("questionToken"), n.question_token());
-            c(f, Some("type"), n.type_());
-            c(f, Some("initializer"), n.initializer());
+            n.modifiers().each(f);
+            n.dot_dot_dot_token().each(f);
+            n.name().each(f);
+            n.question_token().each(f);
+            n.type_().each(f);
+            n.initializer().each(f);
         }
         Kind::BindingElement => {
             let n = node.as_binding_element();
-            c(f, Some("dotDotDotToken"), n.dot_dot_dot_token());
-            c(f, Some("propertyName"), n.property_name());
-            c(f, Some("name"), n.name());
-            c(f, Some("initializer"), n.initializer());
+            n.dot_dot_dot_token().each(f);
+            n.property_name().each(f);
+            n.name().each(f);
+            n.initializer().each(f);
         }
         Kind::MissingDeclaration => {
             let n = node.as_missing_declaration();
-            c(f, Some("modifiers"), n.modifiers());
+            n.modifiers().each(f);
         }
         Kind::FunctionDeclaration => {
             let n = node.as_function_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("asteriskToken"), n.asterisk_token());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.asterisk_token().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.body().each(f);
         }
         Kind::ClassDeclaration => {
             let n = node.as_class_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("heritageClauses"), n.heritage_clauses());
-            c(f, Some("members"), n.members());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.heritage_clauses().each(f);
+            n.members().each(f);
         }
         Kind::ClassExpression => {
             let n = node.as_class_expression();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("heritageClauses"), n.heritage_clauses());
-            c(f, Some("members"), n.members());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.heritage_clauses().each(f);
+            n.members().each(f);
         }
         Kind::HeritageClause => {
             let n = node.as_heritage_clause();
-            c(f, Some("types"), n.types());
+            n.types().each(f);
         }
         Kind::InterfaceDeclaration => {
             let n = node.as_interface_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("heritageClauses"), n.heritage_clauses());
-            c(f, Some("members"), n.members());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.heritage_clauses().each(f);
+            n.members().each(f);
         }
         Kind::TypeAliasDeclaration | Kind::JSTypeAliasDeclaration => {
             let n = node.as_type_alias_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("type"), n.type_());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.type_().each(f);
         }
         Kind::EnumMember => {
             let n = node.as_enum_member();
-            c(f, Some("name"), n.name());
-            c(f, Some("initializer"), n.initializer());
+            n.name().each(f);
+            n.initializer().each(f);
         }
         Kind::EnumDeclaration => {
             let n = node.as_enum_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("members"), n.members());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.members().each(f);
         }
         Kind::ModuleBlock => {
             let n = node.as_module_block();
-            c(f, Some("statements"), n.statements());
+            n.statements().each(f);
         }
         Kind::ImportDeclaration | Kind::JSImportDeclaration => {
             let n = node.as_import_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("importClause"), n.import_clause());
-            c(f, Some("moduleSpecifier"), n.module_specifier());
-            c(f, Some("attributes"), n.attributes());
+            n.modifiers().each(f);
+            n.import_clause().each(f);
+            n.module_specifier().each(f);
+            n.attributes().each(f);
         }
         Kind::ExternalModuleReference => {
             let n = node.as_external_module_reference();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::NamespaceImport => {
             let n = node.as_namespace_import();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::NamedImports => {
             let n = node.as_named_imports();
-            c(f, Some("elements"), n.elements());
+            n.elements().each(f);
         }
         Kind::ExportAssignment => {
             let n = node.as_export_assignment();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("type"), n.type_());
-            c(f, Some("expression"), n.expression());
+            n.modifiers().each(f);
+            n.type_().each(f);
+            n.expression().each(f);
         }
         Kind::NamespaceExportDeclaration => {
             let n = node.as_namespace_export_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
+            n.modifiers().each(f);
+            n.name().each(f);
         }
         Kind::NamespaceExport => {
             let n = node.as_namespace_export();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::NamedExports => {
             let n = node.as_named_exports();
-            c(f, Some("elements"), n.elements());
+            n.elements().each(f);
         }
         Kind::ExportSpecifier => {
             let n = node.as_export_specifier();
-            c(f, Some("propertyName"), n.property_name());
-            c(f, Some("name"), n.name());
+            n.property_name().each(f);
+            n.name().each(f);
         }
         Kind::CallSignature => {
             let n = node.as_call_signature_declaration();
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::ConstructSignature => {
             let n = node.as_construct_signature_declaration();
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::Constructor => {
             let n = node.as_constructor_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.body().each(f);
         }
         Kind::GetAccessor => {
             let n = node.as_get_accessor_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.body().each(f);
         }
         Kind::SetAccessor => {
             let n = node.as_set_accessor_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.body().each(f);
         }
         Kind::IndexSignature => {
             let n = node.as_index_signature_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.modifiers().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::MethodSignature => {
             let n = node.as_method_signature_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("postfixToken"), n.postfix_token());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.postfix_token().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::MethodDeclaration => {
             let n = node.as_method_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("asteriskToken"), n.asterisk_token());
-            c(f, Some("name"), n.name());
-            c(f, Some("postfixToken"), n.postfix_token());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.asterisk_token().each(f);
+            n.name().each(f);
+            n.postfix_token().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.body().each(f);
         }
         Kind::PropertySignature => {
             let n = node.as_property_signature_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("postfixToken"), n.postfix_token());
-            c(f, Some("type"), n.type_());
-            c(f, Some("initializer"), n.initializer());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.postfix_token().each(f);
+            n.type_().each(f);
+            n.initializer().each(f);
         }
         Kind::PropertyDeclaration => {
             let n = node.as_property_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("postfixToken"), n.postfix_token());
-            c(f, Some("type"), n.type_());
-            c(f, Some("initializer"), n.initializer());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.postfix_token().each(f);
+            n.type_().each(f);
+            n.initializer().each(f);
         }
         Kind::ClassStaticBlockDeclaration => {
             let n = node.as_class_static_block_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.body().each(f);
         }
         Kind::BinaryExpression => {
             let n = node.as_binary_expression();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("left"), n.left());
-            c(f, Some("type"), n.type_());
-            c(f, Some("operatorToken"), n.operator_token());
-            c(f, Some("right"), n.right());
+            n.modifiers().each(f);
+            n.left().each(f);
+            n.type_().each(f);
+            n.operator_token().each(f);
+            n.right().each(f);
         }
         Kind::PrefixUnaryExpression => {
             let n = node.as_prefix_unary_expression();
-            c(f, Some("operand"), n.operand());
+            n.operand().each(f);
         }
         Kind::PostfixUnaryExpression => {
             let n = node.as_postfix_unary_expression();
-            c(f, Some("operand"), n.operand());
+            n.operand().each(f);
         }
         Kind::YieldExpression => {
             let n = node.as_yield_expression();
-            c(f, Some("asteriskToken"), n.asterisk_token());
-            c(f, Some("expression"), n.expression());
+            n.asterisk_token().each(f);
+            n.expression().each(f);
         }
         Kind::ArrowFunction => {
             let n = node.as_arrow_function();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, None, n.equals_greater_than_token());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.equals_greater_than_token().each(f);
+            n.body().each(f);
         }
         Kind::FunctionExpression => {
             let n = node.as_function_expression();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("asteriskToken"), n.asterisk_token());
-            c(f, Some("name"), n.name());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.asterisk_token().each(f);
+            n.name().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
+            n.body().each(f);
         }
         Kind::AsExpression => {
             let n = node.as_as_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("type"), n.type_());
+            n.expression().each(f);
+            n.type_().each(f);
         }
         Kind::SatisfiesExpression => {
             let n = node.as_satisfies_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("type"), n.type_());
+            n.expression().each(f);
+            n.type_().each(f);
         }
         Kind::ConditionalExpression => {
             let n = node.as_conditional_expression();
-            c(f, Some("condition"), n.condition());
-            c(f, Some("questionToken"), n.question_token());
-            c(f, Some("whenTrue"), n.when_true());
-            c(f, None, n.colon_token());
-            c(f, Some("whenFalse"), n.when_false());
+            n.condition().each(f);
+            n.question_token().each(f);
+            n.when_true().each(f);
+            n.colon_token().each(f);
+            n.when_false().each(f);
         }
         Kind::PropertyAccessExpression => {
             let n = node.as_property_access_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("questionDotToken"), n.question_dot_token());
-            c(f, Some("name"), n.name());
+            n.expression().each(f);
+            n.question_dot_token().each(f);
+            n.name().each(f);
         }
         Kind::ElementAccessExpression => {
             let n = node.as_element_access_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("questionDotToken"), n.question_dot_token());
-            c(f, Some("argumentExpression"), n.argument_expression());
+            n.expression().each(f);
+            n.question_dot_token().each(f);
+            n.argument_expression().each(f);
         }
         Kind::CallExpression => {
             let n = node.as_call_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("questionDotToken"), n.question_dot_token());
-            c(f, Some("typeArguments"), n.type_arguments());
-            c(f, Some("arguments"), n.arguments());
+            n.expression().each(f);
+            n.question_dot_token().each(f);
+            n.type_arguments().each(f);
+            n.arguments().each(f);
         }
         Kind::NewExpression => {
             let n = node.as_new_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("typeArguments"), n.type_arguments());
-            c(f, Some("arguments"), n.arguments());
+            n.expression().each(f);
+            n.type_arguments().each(f);
+            n.arguments().each(f);
         }
         Kind::MetaProperty => {
             let n = node.as_meta_property();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::NonNullExpression => {
             let n = node.as_non_null_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::SpreadElement => {
             let n = node.as_spread_element();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::TemplateExpression => {
             let n = node.as_template_expression();
-            c(f, Some("head"), n.head());
-            c(f, Some("templateSpans"), n.template_spans());
+            n.head().each(f);
+            n.template_spans().each(f);
         }
         Kind::TemplateSpan => {
             let n = node.as_template_span();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("literal"), n.literal());
+            n.expression().each(f);
+            n.literal().each(f);
         }
         Kind::TaggedTemplateExpression => {
             let n = node.as_tagged_template_expression();
-            c(f, Some("tag"), n.tag());
-            c(f, Some("questionDotToken"), n.question_dot_token());
-            c(f, Some("typeArguments"), n.type_arguments());
-            c(f, Some("template"), n.template());
+            n.tag().each(f);
+            n.question_dot_token().each(f);
+            n.type_arguments().each(f);
+            n.template().each(f);
         }
         Kind::ParenthesizedExpression => {
             let n = node.as_parenthesized_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::ArrayLiteralExpression => {
             let n = node.as_array_literal_expression();
-            c(f, Some("elements"), n.elements());
+            n.elements().each(f);
         }
         Kind::ObjectLiteralExpression => {
             let n = node.as_object_literal_expression();
-            c(f, Some("properties"), n.properties());
+            n.properties().each(f);
         }
         Kind::SpreadAssignment => {
             let n = node.as_spread_assignment();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::PropertyAssignment => {
             let n = node.as_property_assignment();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("postfixToken"), n.postfix_token());
-            c(f, Some("type"), n.type_());
-            c(f, Some("initializer"), n.initializer());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.postfix_token().each(f);
+            n.type_().each(f);
+            n.initializer().each(f);
         }
         Kind::ShorthandPropertyAssignment => {
             let n = node.as_shorthand_property_assignment();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("postfixToken"), n.postfix_token());
-            c(f, Some("type"), n.type_());
-            c(f, None, n.equals_token());
-            c(f, None, n.object_assignment_initializer());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.postfix_token().each(f);
+            n.type_().each(f);
+            n.equals_token().each(f);
+            n.object_assignment_initializer().each(f);
         }
         Kind::DeleteExpression => {
             let n = node.as_delete_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::TypeOfExpression => {
             let n = node.as_type_of_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::VoidExpression => {
             let n = node.as_void_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::AwaitExpression => {
             let n = node.as_await_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::TypeAssertionExpression => {
             let n = node.as_type_assertion();
-            c(f, Some("type"), n.type_());
-            c(f, Some("expression"), n.expression());
+            n.type_().each(f);
+            n.expression().each(f);
         }
         Kind::UnionType => {
             let n = node.as_union_type_node();
-            c(f, Some("types"), n.types());
+            n.types().each(f);
         }
         Kind::IntersectionType => {
             let n = node.as_intersection_type_node();
-            c(f, Some("types"), n.types());
+            n.types().each(f);
         }
         Kind::ConditionalType => {
             let n = node.as_conditional_type_node();
-            c(f, Some("checkType"), n.check_type());
-            c(f, Some("extendsType"), n.extends_type());
-            c(f, Some("trueType"), n.true_type());
-            c(f, Some("falseType"), n.false_type());
+            n.check_type().each(f);
+            n.extends_type().each(f);
+            n.true_type().each(f);
+            n.false_type().each(f);
         }
         Kind::TypeOperator => {
             let n = node.as_type_operator_node();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::InferType => {
             let n = node.as_infer_type_node();
-            c(f, Some("typeParameter"), n.type_parameter());
+            n.type_parameter().each(f);
         }
         Kind::ArrayType => {
             let n = node.as_array_type_node();
-            c(f, Some("elementType"), n.element_type());
+            n.element_type().each(f);
         }
         Kind::IndexedAccessType => {
             let n = node.as_indexed_access_type_node();
-            c(f, Some("objectType"), n.object_type());
-            c(f, Some("indexType"), n.index_type());
+            n.object_type().each(f);
+            n.index_type().each(f);
         }
         Kind::TypeReference => {
             let n = node.as_type_reference_node();
-            c(f, Some("typeName"), n.type_name());
-            c(f, Some("typeArguments"), n.type_arguments());
+            n.type_name().each(f);
+            n.type_arguments().each(f);
         }
         Kind::ExpressionWithTypeArguments => {
             let n = node.as_expression_with_type_arguments();
-            c(f, Some("expression"), n.expression());
-            c(f, Some("typeArguments"), n.type_arguments());
+            n.expression().each(f);
+            n.type_arguments().each(f);
         }
         Kind::LiteralType => {
             let n = node.as_literal_type_node();
-            c(f, Some("literal"), n.literal());
+            n.literal().each(f);
         }
         Kind::TypePredicate => {
             let n = node.as_type_predicate_node();
-            c(f, Some("assertsModifier"), n.asserts_modifier());
-            c(f, Some("parameterName"), n.parameter_name());
-            c(f, Some("type"), n.type_());
+            n.asserts_modifier().each(f);
+            n.parameter_name().each(f);
+            n.type_().each(f);
         }
         Kind::ImportAttribute => {
             let n = node.as_import_attribute();
-            c(f, Some("name"), n.name());
-            c(f, None, n.value());
+            n.name().each(f);
+            n.value().each(f);
         }
         Kind::ImportAttributes => {
             let n = node.as_import_attributes();
-            c(f, Some("elements"), n.attributes());
+            n.attributes().each(f);
         }
         Kind::TypeQuery => {
             let n = node.as_type_query_node();
-            c(f, Some("exprName"), n.expr_name());
-            c(f, Some("typeArguments"), n.type_arguments());
+            n.expr_name().each(f);
+            n.type_arguments().each(f);
         }
         Kind::MappedType => {
             let n = node.as_mapped_type_node();
-            c(f, None, n.readonly_token());
-            c(f, Some("typeParameter"), n.type_parameter());
-            c(f, None, n.name_type());
-            c(f, Some("questionToken"), n.question_token());
-            c(f, Some("type"), n.type_());
-            c(f, Some("members"), n.members());
+            n.readonly_token().each(f);
+            n.type_parameter().each(f);
+            n.name_type().each(f);
+            n.question_token().each(f);
+            n.type_().each(f);
+            n.members().each(f);
         }
         Kind::TypeLiteral => {
             let n = node.as_type_literal_node();
-            c(f, Some("members"), n.members());
+            n.members().each(f);
         }
         Kind::TupleType => {
             let n = node.as_tuple_type_node();
-            c(f, Some("elements"), n.elements());
+            n.elements().each(f);
         }
         Kind::NamedTupleMember => {
             let n = node.as_named_tuple_member();
-            c(f, Some("dotDotDotToken"), n.dot_dot_dot_token());
-            c(f, Some("name"), n.name());
-            c(f, Some("questionToken"), n.question_token());
-            c(f, Some("type"), n.type_());
+            n.dot_dot_dot_token().each(f);
+            n.name().each(f);
+            n.question_token().each(f);
+            n.type_().each(f);
         }
         Kind::OptionalType => {
             let n = node.as_optional_type_node();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::RestType => {
             let n = node.as_rest_type_node();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::ParenthesizedType => {
             let n = node.as_parenthesized_type_node();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::FunctionType => {
             let n = node.as_function_type_node();
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::ConstructorType => {
             let n = node.as_constructor_type_node();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.modifiers().each(f);
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::TemplateLiteralType => {
             let n = node.as_template_literal_type_node();
-            c(f, Some("head"), n.head());
-            c(f, Some("templateSpans"), n.template_spans());
+            n.head().each(f);
+            n.template_spans().each(f);
         }
         Kind::TemplateLiteralTypeSpan => {
             let n = node.as_template_literal_type_span();
-            c(f, Some("type"), n.type_());
-            c(f, Some("literal"), n.literal());
+            n.type_().each(f);
+            n.literal().each(f);
         }
         Kind::SyntheticExpression => {
             let n = node.as_synthetic_expression();
-            c(f, None, n.tuple_name_source());
+            n.tuple_name_source().each(f);
         }
         Kind::PartiallyEmittedExpression => {
             let n = node.as_partially_emitted_expression();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::JsxElement => {
             let n = node.as_jsx_element();
-            c(f, Some("openingElement"), n.opening_element());
-            c(f, Some("children"), n.children());
-            c(f, Some("closingElement"), n.closing_element());
+            n.opening_element().each(f);
+            n.children().each(f);
+            n.closing_element().each(f);
         }
         Kind::JsxAttributes => {
             let n = node.as_jsx_attributes();
-            c(f, Some("properties"), n.properties());
+            n.properties().each(f);
         }
         Kind::JsxNamespacedName => {
             let n = node.as_jsx_namespaced_name();
-            c(f, None, n.namespace());
-            c(f, Some("name"), n.name());
+            n.namespace().each(f);
+            n.name().each(f);
         }
         Kind::JsxOpeningElement => {
             let n = node.as_jsx_opening_element();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, Some("typeArguments"), n.type_arguments());
-            c(f, Some("attributes"), n.attributes());
+            n.tag_name().each(f);
+            n.type_arguments().each(f);
+            n.attributes().each(f);
         }
         Kind::JsxSelfClosingElement => {
             let n = node.as_jsx_self_closing_element();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, Some("typeArguments"), n.type_arguments());
-            c(f, Some("attributes"), n.attributes());
+            n.tag_name().each(f);
+            n.type_arguments().each(f);
+            n.attributes().each(f);
         }
         Kind::JsxFragment => {
             let n = node.as_jsx_fragment();
-            c(f, Some("openingFragment"), n.opening_fragment());
-            c(f, Some("children"), n.children());
-            c(f, Some("closingFragment"), n.closing_fragment());
+            n.opening_fragment().each(f);
+            n.children().each(f);
+            n.closing_fragment().each(f);
         }
         Kind::JsxAttribute => {
             let n = node.as_jsx_attribute();
-            c(f, Some("name"), n.name());
-            c(f, Some("initializer"), n.initializer());
+            n.name().each(f);
+            n.initializer().each(f);
         }
         Kind::JsxSpreadAttribute => {
             let n = node.as_jsx_spread_attribute();
-            c(f, Some("expression"), n.expression());
+            n.expression().each(f);
         }
         Kind::JsxClosingElement => {
             let n = node.as_jsx_closing_element();
-            c(f, Some("tagName"), n.tag_name());
+            n.tag_name().each(f);
         }
         Kind::JsxExpression => {
             let n = node.as_jsx_expression();
-            c(f, Some("dotDotDotToken"), n.dot_dot_dot_token());
-            c(f, Some("expression"), n.expression());
+            n.dot_dot_dot_token().each(f);
+            n.expression().each(f);
         }
         Kind::SyntaxList => {
             let n = node.as_syntax_list();
-            c(f, Some("children"), n.children());
+            n.children().each(f);
         }
         Kind::JSDoc => {
             let n = node.as_jsdoc();
-            c(f, None, n.comment());
-            c(f, None, n.tags());
+            n.comment().each(f);
+            n.tags().each(f);
         }
         Kind::JSDocTypeExpression => {
             let n = node.as_jsdoc_type_expression();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::JSDocNonNullableType => {
             let n = node.as_jsdoc_non_nullable_type();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::JSDocNullableType => {
             let n = node.as_jsdoc_nullable_type();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::JSDocVariadicType => {
             let n = node.as_jsdoc_variadic_type();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::JSDocOptionalType => {
             let n = node.as_jsdoc_optional_type();
-            c(f, Some("type"), n.type_());
+            n.type_().each(f);
         }
         Kind::JSDocTypeTag => {
             let n = node.as_jsdoc_type_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocUnknownTag => {
             let n = node.as_jsdoc_unknown_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocTemplateTag => {
             let n = node.as_jsdoc_template_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, Some("constraint"), n.constraint());
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.constraint().each(f);
+            n.type_parameters().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocReturnTag => {
             let n = node.as_jsdoc_return_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocPublicTag => {
             let n = node.as_jsdoc_public_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocPrivateTag => {
             let n = node.as_jsdoc_private_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocProtectedTag => {
             let n = node.as_jsdoc_protected_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocReadonlyTag => {
             let n = node.as_jsdoc_readonly_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocOverrideTag => {
             let n = node.as_jsdoc_override_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocDeprecatedTag => {
             let n = node.as_jsdoc_deprecated_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocSeeTag => {
             let n = node.as_jsdoc_see_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.name_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.name_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocImplementsTag => {
             let n = node.as_jsdoc_implements_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.class_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.class_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocAugmentsTag => {
             let n = node.as_jsdoc_augments_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.class_name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.class_name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocSatisfiesTag => {
             let n = node.as_jsdoc_satisfies_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocThrowsTag => {
             let n = node.as_jsdoc_throws_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocThisTag => {
             let n = node.as_jsdoc_this_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocImportTag => {
             let n = node.as_jsdoc_import_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, Some("importClause"), n.import_clause());
-            c(f, Some("moduleSpecifier"), n.module_specifier());
-            c(f, Some("attributes"), n.attributes());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.import_clause().each(f);
+            n.module_specifier().each(f);
+            n.attributes().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocCallbackTag => {
             let n = node.as_jsdoc_callback_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, Some("name"), n.name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocOverloadTag => {
             let n = node.as_jsdoc_overload_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocTypedefTag => {
             let n = node.as_jsdoc_typedef_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, None, n.type_expression());
-            c(f, Some("name"), n.name());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.type_expression().each(f);
+            n.name().each(f);
+            n.comment().each(f);
         }
         Kind::JSDocSignature => {
             let n = node.as_jsdoc_signature();
-            c(f, Some("typeParameters"), n.type_parameters());
-            c(f, Some("parameters"), n.parameters());
-            c(f, Some("type"), n.type_());
+            n.type_parameters().each(f);
+            n.parameters().each(f);
+            n.type_().each(f);
         }
         Kind::JSDocNameReference => {
             let n = node.as_jsdoc_name_reference();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::ModuleDeclaration => {
             let n = node.as_module_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("attributes"), n.attributes());
-            c(f, Some("body"), n.body());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.attributes().each(f);
+            n.body().each(f);
         }
         Kind::ImportEqualsDeclaration => {
             let n = node.as_import_equals_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("moduleReference"), n.module_reference());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.module_reference().each(f);
         }
         Kind::ExportDeclaration => {
             let n = node.as_export_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("exportClause"), n.export_clause());
-            c(f, Some("moduleSpecifier"), n.module_specifier());
-            c(f, Some("attributes"), n.attributes());
+            n.modifiers().each(f);
+            n.export_clause().each(f);
+            n.module_specifier().each(f);
+            n.attributes().each(f);
         }
         Kind::ImportType => {
             let n = node.as_import_type_node();
-            c(f, Some("argument"), n.argument());
-            c(f, Some("attributes"), n.attributes());
-            c(f, Some("qualifier"), n.qualifier());
-            c(f, Some("typeArguments"), n.type_arguments());
+            n.argument().each(f);
+            n.attributes().each(f);
+            n.qualifier().each(f);
+            n.type_arguments().each(f);
         }
         Kind::ImportClause => {
             let n = node.as_import_clause();
-            c(f, Some("name"), n.name());
-            c(f, Some("namedBindings"), n.named_bindings());
+            n.name().each(f);
+            n.named_bindings().each(f);
         }
         Kind::ImportSpecifier => {
             let n = node.as_import_specifier();
-            c(f, Some("propertyName"), n.property_name());
-            c(f, Some("name"), n.name());
+            n.property_name().each(f);
+            n.name().each(f);
         }
         Kind::JSDocLink => {
             let n = node.as_jsdoc_link();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::JSDocLinkPlain => {
             let n = node.as_jsdoc_link_plain();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::JSDocLinkCode => {
             let n = node.as_jsdoc_link_code();
-            c(f, Some("name"), n.name());
+            n.name().each(f);
         }
         Kind::TypeParameter => {
             let n = node.as_type_parameter_declaration();
-            c(f, Some("modifiers"), n.modifiers());
-            c(f, Some("name"), n.name());
-            c(f, Some("constraint"), n.constraint());
-            c(f, Some("expression"), n.expression());
-            c(f, Some("default"), n.default_type());
+            n.modifiers().each(f);
+            n.name().each(f);
+            n.constraint().each(f);
+            n.expression().each(f);
+            n.default_type().each(f);
         }
         Kind::SyntheticReferenceExpression => {
             let n = node.as_synthetic_reference_expression();
-            c(f, Some("expression"), n.expression());
-            c(f, None, n.this_arg());
+            n.expression().each(f);
+            n.this_arg().each(f);
         }
         Kind::JSDocTypeLiteral => {
             let n = node.as_jsdoc_type_literal();
-            c(f, None, n.jsdoc_property_tags());
+            n.jsdoc_property_tags().each(f);
         }
         Kind::JSDocParameterTag | Kind::JSDocPropertyTag => {
             let n = node.as_jsdoc_parameter_or_property_tag();
-            c(f, Some("tagName"), n.tag_name());
-            c(f, Some("name"), n.name());
-            c(f, None, n.type_expression());
-            c(f, None, n.comment());
+            n.tag_name().each(f);
+            n.name().each(f);
+            n.type_expression().each(f);
+            n.comment().each(f);
         }
         _ => {}
     }

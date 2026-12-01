@@ -2,9 +2,12 @@
 //! (`javascript/extractor/lib/typescript`) reported them: UTF-16 offsets, line starts, node start
 //! positions after leading trivia, and the token list rescanned like `ast_extractor.ts`.
 
-use tsrs_ast::{Diagnostic, Kind, SourceFile};
+use tsrs_ast::{Diagnostic, Kind, ModifierList, Node, NodeList, SourceFile};
 use tsrs_core::{LanguageVariant, P, ScriptTarget, TextPos};
 use tsrs_scanner::Scanner;
+
+use crate::children::for_each_child;
+use crate::parse::{MAX_DEPTH, NestingTooDeep};
 
 /// Conversions between the UTF-8 offsets of a text, by which tsrs addresses it, and its UTF-16
 /// offsets, which Java used.
@@ -152,6 +155,124 @@ pub(crate) enum Rescan {
     Slash,
     Template,
     GreaterThan,
+}
+
+/// The values of child properties (a node, a list or a modifier list, each possibly absent), as
+/// [`for_each_child`] visits them.
+pub(crate) trait Children {
+    /// Calls `f` with each present node, in order.
+    fn each(self, f: &mut dyn FnMut(P<Node>));
+}
+
+impl Children for P<Node> {
+    fn each(self, f: &mut dyn FnMut(P<Node>)) {
+        f(self);
+    }
+}
+
+impl Children for Option<P<Node>> {
+    fn each(self, f: &mut dyn FnMut(P<Node>)) {
+        if let Some(n) = self {
+            f(n);
+        }
+    }
+}
+
+impl Children for &'static [P<Node>] {
+    fn each(self, f: &mut dyn FnMut(P<Node>)) {
+        self.iter().copied().for_each(f);
+    }
+}
+
+impl Children for P<NodeList> {
+    fn each(self, f: &mut dyn FnMut(P<Node>)) {
+        self.nodes().each(f);
+    }
+}
+
+impl Children for Option<P<NodeList>> {
+    fn each(self, f: &mut dyn FnMut(P<Node>)) {
+        if let Some(l) = self {
+            l.each(f);
+        }
+    }
+}
+
+impl Children for Option<P<ModifierList>> {
+    fn each(self, f: &mut dyn FnMut(P<Node>)) {
+        if let Some(m) = self {
+            m.nodes().each(f);
+        }
+    }
+}
+
+/// The tokens that `ast_extractor.ts` rescans: their UTF-8 starts in the order its post-order walk
+/// over the statements and all their descendants met them.
+///
+/// Fails if the tree is deeper than [`MAX_DEPTH`].
+// Port of the `forEachNode` callback in
+// javascript/extractor/lib/typescript/src/ast_extractor.ts#augmentAst
+pub(crate) fn collect_rescans(
+    text: &str,
+    statements: &[P<Node>],
+) -> Result<Vec<(u32, Rescan)>, NestingTooDeep> {
+    let mut walk = RescanWalk {
+        text,
+        rescans: Vec::new(),
+        depth: 0,
+        too_deep: false,
+    };
+    for &s in statements {
+        walk.node(s);
+    }
+    if walk.too_deep {
+        return Err(NestingTooDeep::tree());
+    }
+    Ok(walk.rescans)
+}
+
+struct RescanWalk<'t> {
+    text: &'t str,
+    rescans: Vec<(u32, Rescan)>,
+    depth: usize,
+    too_deep: bool,
+}
+
+impl RescanWalk<'_> {
+    fn node(&mut self, node: P<Node>) {
+        if self.depth >= MAX_DEPTH {
+            self.too_deep = true;
+            return;
+        }
+        self.depth += 1;
+        for_each_child(node, &mut |n| self.node(n));
+        self.depth -= 1;
+        self.record(node);
+    }
+
+    fn record(&mut self, node: P<Node>) {
+        let (token, rescan) = match node.kind() {
+            Kind::RegularExpressionLiteral => (node, Rescan::Slash),
+            Kind::TemplateMiddle | Kind::TemplateTail => (node, Rescan::Template),
+            Kind::BinaryExpression => {
+                let op = node.as_binary_expression().operator_token();
+                if !matches!(
+                    op.kind(),
+                    Kind::GreaterThanEqualsToken
+                        | Kind::GreaterThanGreaterThanEqualsToken
+                        | Kind::GreaterThanGreaterThanGreaterThanEqualsToken
+                        | Kind::GreaterThanGreaterThanGreaterThanToken
+                        | Kind::GreaterThanGreaterThanToken
+                ) {
+                    return;
+                }
+                (op, Rescan::GreaterThan)
+            }
+            _ => return,
+        };
+        let pos = token_start(self.text, source_offset(token.pos()));
+        self.rescans.push((offset(pos), rescan));
+    }
 }
 
 /// Scans all tokens and trivia of `text` and passes each one's kind, UTF-8 start offset and text

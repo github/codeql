@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Generates children.rs: per node kind, the children that TypeScript's `ts.forEachChild` visits,
-in its order, using tsrs_api_codec's `children_property_mask` (which mirrors the TS JS API), with
-the names the TypeScript 5.9 Node.js parser wrapper serialized them under.
+in its order, using tsrs_api_codec's `children_property_mask` (which mirrors the TS JS API).
 
 Usage: gen_children.py <tsrs_api_codec-VERSION/src/generated.rs>
 (tsrs_api_codec is the crate of the tsrs version pinned in ../../Cargo.toml; it is only needed here.)
@@ -10,25 +9,6 @@ Run `cargo fmt -p codeql-js-ts` afterwards.
 import os
 import re
 import sys
-
-# The `astProperties` whitelist of the former Node.js wrapper (javascript/extractor/lib/typescript/src/main.ts):
-# only these children are serialized; the others (named `None`) are still visited for their rescan events.
-SERIALIZED = set("""
-argument argumentExpression arguments assertsModifier asteriskToken attributes block body caseBlock
-catchClause checkType children clauses closingElement closingFragment condition constraint declarationList
-declarations default dotDotDotToken elements elementType elementTypes elseStatement exclamationToken
-exportClause expression exprName extendsType falseType finallyBlock head heritageClauses importClause
-incrementor indexType initializer label left literal members modifiers moduleReference moduleSpecifier name
-namedBindings objectType openingElement openingFragment operand operatorToken parameterName parameters
-properties propertyName qualifier questionDotToken questionToken right statement statements tag tagName
-template templateSpans thenStatement trueType tryBlock type typeArguments typeName typeParameter
-typeParameters types variableDeclaration whenFalse whenTrue
-""".split())
-
-
-def camel(s):
-    parts = s.rstrip('_').split('_')
-    return parts[0] + ''.join(p[:1].upper() + p[1:] for p in parts[1:])
 
 
 def main(path):
@@ -43,12 +23,12 @@ def main(path):
         'use tsrs_ast::{Kind, Node};',
         'use tsrs_core::P;',
         '',
-        'use crate::tree::{Child, c};',
+        'use crate::source::Children;',
         '',
-        '/// Calls `f` with the present children of `node` in `ts.forEachChild` order, with their TS 5.9',
-        '/// property names, or `None` for children that the Node.js wrapper did not serialize.',
+        '/// Calls `f` with the children of `node` in `ts.forEachChild` order, the elements of child lists',
+        '/// one by one.',
         '#[allow(clippy::too_many_lines)]',
-        "pub(crate) fn for_each_child(node: P<Node>, f: &mut dyn FnMut(Option<&'static str>, Child)) {",
+        'pub(crate) fn for_each_child(node: P<Node>, f: &mut dyn FnMut(P<Node>)) {',
         '    match node.kind() {',
     ]
     for kinds, text in arms:
@@ -56,17 +36,7 @@ def main(path):
         accessor = re.search(r'let n = (node\.as_\w+\(\));', text).group(1)
         lines = []
         for a, b in re.findall(r'(?:present|has_modifiers)\(n\.(\w+)\(\)\)|!n\.(\w+)\(\)\.is_empty\(\)', text):
-            acc = a or b
-            name = camel(acc)
-            # TS 7 names; TS 5.9 called these `elements` and `default`.
-            if kinds == ['ImportAttributes'] and name == 'attributes':
-                name = 'elements'
-            if name == 'defaultType':
-                name = 'default'
-            if name in SERIALIZED or name == 'postfixToken':
-                lines.append(f'c(f, Some("{name}"), n.{acc}());')
-            else:
-                lines.append(f'c(f, None, n.{acc}());')
+            lines.append(f'n.{a or b}().each(f);')
         if lines:
             out.append(f'        {" | ".join("Kind::" + k for k in kinds)} => {{')
             out.append(f'            let n = {accessor};')
