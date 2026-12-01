@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!DOCTYPE doc [
+  <!ENTITY ent "entity &#38; text">
+  <!ENTITY nested "[&ent;]">
+  <!ENTITY % param "<!ENTITY fromparam 'P'>">
+  %param;
+  <!ELEMENT doc (item*)>
+  <!ELEMENT item (#PCDATA)>
+  <!ELEMENT empty EMPTY>
+  <!ATTLIST doc version CDATA "1.0" xmlns:d CDATA #FIXED "urn:d">
+  <!ATTLIST item kind (a|b|c) "b" tokens NMTOKENS "  x   y  " label CDATA "  keep  spaces " d:extra CDATA "ns default">
+  <!NOTATION gif SYSTEM "image/gif">
+]>
+<doc>
+  <item>&ent; and &nested; and &fromparam;</item>
+  <item kind="a" tokens=" p  q ">x&undeclared;y</item>
+  <empty/>
+</doc>

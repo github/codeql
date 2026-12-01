@@ -1,0 +1,2 @@
+<!DOCTYPE r [<!ENTITY a "A&#x1F600;"><!ENTITY ext SYSTEM "ext.xml"><!ENTITY rec "&rec;">]>
+<r x="&a;&a;" y="&missing;"/>
