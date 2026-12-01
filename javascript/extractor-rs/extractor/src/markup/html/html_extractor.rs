@@ -6,10 +6,10 @@
 //! `JavaScriptHTMLElementHandler#extractSnippet`), `VirtualSourceRoot` and `FileSnippet`.
 
 use std::collections::HashMap;
-use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
+use codeql_js_trap::paths::simplify_path;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::extract::{
@@ -17,6 +17,7 @@ use super::extract::{
     SnippetScope, extract,
 };
 use super::script::{Prepared, ScriptConfig, ScriptParser, extract_parsed, prepare};
+use crate::driver::java;
 use crate::extract::ast::{AstHooks, ExtractError, SourceType, TopLevelKind};
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
@@ -52,16 +53,14 @@ impl VirtualSourceRoot {
         }
     }
 
-    pub fn source_root(&self) -> Option<&Path> {
-        self.source_root.as_deref()
-    }
-
-    pub fn virtual_source_root(&self) -> Option<&Path> {
-        self.virtual_source_root.as_deref()
-    }
-
+    /// Port of `VirtualSourceRoot#translate`: `file` relative to `old_root`, resolved against
+    /// `new_root`, unless it is not inside `old_root`.
     fn translate(old_root: Option<&Path>, new_root: Option<&Path>, file: &Path) -> Option<PathBuf> {
         let relative = file.strip_prefix(old_root?).ok()?;
+        // `Path#relativize` keeps the `..` components of `file`, and such a path is outside.
+        if relative.components().next() == Some(Component::ParentDir) {
+            return None;
+        }
         Some(new_root?.join(relative))
     }
 
@@ -86,15 +85,6 @@ impl VirtualSourceRoot {
             Some(virtual_root),
             file,
         ))
-    }
-
-    /// The source file of a virtual file. Port of `VirtualSourceRoot#fromVirtualFile`.
-    pub fn from_virtual_file(&self, file: &Path) -> Option<PathBuf> {
-        Self::translate(
-            self.virtual_source_root.as_deref(),
-            self.source_root.as_deref(),
-            file,
-        )
     }
 }
 
@@ -127,10 +117,6 @@ impl TypeScriptSnippets {
         }
     }
 
-    pub fn virtual_source_root(&self) -> &VirtualSourceRoot {
-        &self.root
-    }
-
     /// Where the virtual file `file` comes from, if it is a snippet.
     pub fn get(&self, file: &Path) -> Option<FileSnippet> {
         self.lock().get(file).cloned()
@@ -157,9 +143,7 @@ impl TypeScriptSnippets {
     ///
     /// Port of the TypeScript part of `HTMLExtractor#extractSnippet`.
     fn record(&self, file: &Path, snippet: &Snippet) -> Result<(), ExtractError> {
-        let name = file
-            .file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let name = java::file_name(file);
         // Java compares the file name case-sensitively.
         #[allow(clippy::case_sensitive_file_extension_comparisons)]
         let vue = name.ends_with(".vue");
@@ -171,7 +155,7 @@ impl TypeScriptSnippets {
         let Some(virtual_file) = self.root.to_virtual_file(&file.with_file_name(sibling))? else {
             return Ok(());
         };
-        let virtual_file = normalize(&std::path::absolute(&virtual_file).unwrap_or(virtual_file));
+        let virtual_file = simplify_path(&virtual_file);
         // Java's lock on the virtual source root serialises the writes.
         let mut snippets = self.lock();
         write_file(&virtual_file, &snippet.source_string()).map_err(|e| {
@@ -191,29 +175,26 @@ impl TypeScriptSnippets {
     }
 }
 
-/// Java's `Path#normalize`: drops `.` components and `..` after a name.
-fn normalize(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for c in path.components() {
-        match c {
-            Component::CurDir => {}
-            Component::ParentDir
-                if matches!(out.components().next_back(), Some(Component::Normal(_))) =>
-            {
-                out.pop();
-            }
-            c => out.push(c),
-        }
+/// Writes `contents` to `file` in UTF-8, creating its directory.
+///
+/// Port of `WholeIO#strictwrite(Path, String)`.
+fn write_file(file: &Path, contents: &str) -> Result<(), ExtractError> {
+    let written = match file.parent() {
+        Some(parent) => std::fs::create_dir_all(parent).map_err(|e| (parent, e)),
+        None => Ok(()),
     }
-    out
-}
-
-/// Port of `WholeIO#strictwrite` (UTF-8, creating the parent directories).
-fn write_file(file: &Path, contents: &str) -> io::Result<()> {
-    if let Some(parent) = file.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    std::fs::write(file, contents)
+    .and_then(|()| std::fs::write(file, contents).map_err(|e| (file, e)));
+    written.map_err(|(path, e)| {
+        let (class, message) = java::io_exception_parts(path, &e);
+        ExtractError::Exception(format!(
+            "com.semmle.util.exception.ResourceError: {}",
+            java::nested_message(
+                &format!("Failed to write path {}", file.display()),
+                class,
+                Some(&message)
+            )
+        ))
+    })
 }
 
 /// Extracts HTML: an HTML file, or (as the AST extractor's [`AstHooks`]) HTML in a JavaScript
@@ -394,9 +375,12 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
     }
 
     fn record_typescript(&mut self, snippet: &Snippet) -> Result<(), ExtractError> {
-        match self.html.typescript {
-            Some(typescript) => typescript.record(self.extracted_file, snippet),
-            None => Ok(()),
-        }
+        // Java's extractor state is only missing for HTML in strings, which has no TypeScript.
+        let Some(typescript) = self.html.typescript else {
+            return Err(ExtractError::Exception(
+                "java.lang.NullPointerException".to_owned(),
+            ));
+        };
+        typescript.record(self.extracted_file, snippet)
     }
 }
