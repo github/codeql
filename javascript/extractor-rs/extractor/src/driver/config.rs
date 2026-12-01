@@ -12,6 +12,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use codeql_js_java::number::parse_int;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
@@ -259,7 +260,7 @@ impl Config {
     pub fn threads(&self) -> i32 {
         self.threads
             .as_deref()
-            .and_then(java::parse_int)
+            .and_then(|s| parse_int(&s.encode_utf16().collect::<Vec<_>>(), 10))
             .unwrap_or(1)
     }
 

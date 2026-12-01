@@ -36,15 +36,6 @@ pub fn parse_boolean(s: &str) -> bool {
     s.eq_ignore_ascii_case("true")
 }
 
-/// `Integer#parseInt`, for ASCII digits only (Java also accepts other Unicode decimal digits).
-pub fn parse_int(s: &str) -> Option<i32> {
-    let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    s.parse().ok()
-}
-
 /// Port of `com.semmle.util.data.UnitParser#parseOpt(s, UnitParser.MEGABYTES)`: a number with an
 /// optional unit (`b`, `kb`, `mb`, `gb`, `tb`, optionally without the `b`), in megabytes rounded
 /// to an `int`.
@@ -221,16 +212,6 @@ mod tests {
         assert_eq!(split(":a", ':'), ["", "a"]);
         assert_eq!(split("::", ':'), Vec::<&str>::new());
         assert_eq!(split("a::b", ':'), ["a", "", "b"]);
-    }
-
-    #[test]
-    fn parses_ints_like_java() {
-        assert_eq!(parse_int("+5"), Some(5));
-        assert_eq!(parse_int("-12"), Some(-12));
-        assert_eq!(parse_int(""), None);
-        assert_eq!(parse_int(" 1"), None);
-        assert_eq!(parse_int("2147483648"), None);
-        assert_eq!(parse_int("+"), None);
     }
 
     #[test]
