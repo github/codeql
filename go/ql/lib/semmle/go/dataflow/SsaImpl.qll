@@ -393,3 +393,26 @@ predicate tempDefUseStep(IR::Instruction rhs, IR::Instruction read) {
     tempDefAt(bbDef, iDef, v, rhs)
   )
 }
+
+/**
+ * Holds if unnamed result read `rr` can be reached along a `panic` path without
+ * an explicit `return` assignment and a deferred call in `rr.getFunction()` may
+ * recover that panic, leaving the result at its zero value.
+ */
+predicate unnamedResultMayBeZeroedByRecover(IR::ReadUnnamedResultInstruction rr) {
+  exists(DeferStmt d |
+    d.getEnclosingFunction() = rr.getFunction() and
+    CfgImpl::deferRecoversPanic(d)
+  ) and
+  exists(
+    IR::TempVariable v, TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbDef,
+    int iDef, BasicBlock bbRead, int iRead
+  |
+    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    rr = bbRead.getNode(iRead) and
+    rr.readsTemp(v) and
+    w = getATempOriginWrite(def) and
+    w.definesAt(v, bbDef, iDef) and
+    not tempDefAt(bbDef, iDef, v, _)
+  )
+}
