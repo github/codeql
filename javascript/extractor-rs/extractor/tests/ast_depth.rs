@@ -15,6 +15,7 @@ use codeql_js_extractor::extract::ast::{
 use codeql_js_extractor::extract::metrics::ExtractionMetrics;
 use codeql_js_extractor::extract::scope::{FileKind, ScopeManager};
 use codeql_js_extractor::extract::textual::TextualExtractor;
+use codeql_js_parser::jcorn;
 use codeql_js_trap::{Label, LocationManager, PathTransformer, TrapWriter};
 
 struct NoHtml;
@@ -82,7 +83,11 @@ fn extract(depth: usize) -> Result<(), ExtractError> {
 
 /// Extracts a member chain embedded at AST depth `base` (as in an HTML snippet).
 fn extract_at(depth: usize, base: u32) -> Result<(), ExtractError> {
-    let (mut ast, root) = member_chain(depth);
+    let (ast, root) = member_chain(depth);
+    extract_ast(ast, root, base)
+}
+
+fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), ExtractError> {
     let file = Path::new("/deep.js");
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let file_label = tw.populate_file(file);
@@ -111,6 +116,15 @@ fn extract_at(depth: usize, base: u32) -> Result<(), ExtractError> {
         .map(|_| ())
 }
 
+fn on_jcorn_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(jcorn::STACK_SIZE)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
 /// Runs `f` on a thread with the stack AST extraction is documented to need.
 fn on_extraction_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
     std::thread::Builder::new()
@@ -121,11 +135,41 @@ fn on_extraction_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static
         .unwrap()
 }
 
-/// Java's AST extractor handles member chains about 100,000 deep (and then overflows its stack).
+/// With a warm JIT, Java's AST extractor handled up to 129,843 nested member expressions (and then
+/// overflowed its stack) and 173,437 unary operators (as deep as jcorn parsed them).
 #[test]
 #[cfg_attr(debug_assertions, ignore = "the stack size is for release builds")]
 fn extracts_at_java_depth() {
-    assert_eq!(on_extraction_stack(|| extract(100_000)), Ok(()));
+    assert_eq!(on_extraction_stack(|| extract(129_843)), Ok(()));
+    let (ast, root) = parse(format!("{}x;", "!".repeat(173_437)));
+    assert_eq!(
+        on_extraction_stack(move || extract_ast(ast, root, 0)),
+        Ok(())
+    );
+}
+
+/// Parses `source` with jcorn, as a script.
+fn parse(source: String) -> (Ast, NodeId) {
+    on_jcorn_stack(move || {
+        // AutoBuild's configuration (`new ExtractorConfig(true)`).
+        let config = jcorn::Config::new(true);
+        let res = jcorn::parse(&config, jcorn::SourceType::Script, ".js", source.into()).unwrap();
+        (res.ast, res.root.unwrap())
+    })
+}
+
+/// Binary expressions, which jcorn parses without recursion, take about four times as much stack
+/// per level as member expressions; [`AST_STACK_SIZE`] covers them up to the guard.
+#[test]
+#[cfg_attr(debug_assertions, ignore = "the stack size is for release builds")]
+fn extracts_binary_chains_up_to_the_guard() {
+    let depth = MAX_DEPTH as usize;
+    // Below the program, the statement and the literal `1` add two levels to the chain.
+    let (ast, root) = parse(format!("1{};", "+1".repeat(depth - 2)));
+    assert_eq!(
+        on_extraction_stack(move || extract_ast(ast, root, 0)),
+        Ok(())
+    );
 }
 
 #[test]
@@ -150,17 +194,21 @@ fn embedded_extraction_shares_the_guard() {
 }
 
 /// Measures stack use: `PROBE_DEPTH=n PROBE_STACK=bytes cargo test --release --test ast_depth --
-/// --ignored probe` aborts with a stack overflow if the stack is too small.
+/// --ignored probe` aborts with a stack overflow if the stack is too small. With `PROBE_FILE`, it
+/// extracts the jcorn AST of that JavaScript file (parsed as a script) instead of a member chain.
 #[test]
 #[ignore = "manual stack measurement"]
 fn probe() {
-    let depth: usize = std::env::var("PROBE_DEPTH").unwrap().parse().unwrap();
     let stack: usize = std::env::var("PROBE_STACK").unwrap().parse().unwrap();
+    let (ast, root) = match std::env::var("PROBE_FILE") {
+        Ok(file) => parse(std::fs::read_to_string(file).unwrap()),
+        Err(_) => member_chain(std::env::var("PROBE_DEPTH").unwrap().parse().unwrap()),
+    };
     let res = std::thread::Builder::new()
         .stack_size(stack)
-        .spawn(move || extract(depth))
+        .spawn(move || extract_ast(ast, root, 0))
         .unwrap()
         .join()
         .unwrap();
-    eprintln!("probe {depth} {stack}: {res:?}");
+    eprintln!("probe {stack}: {res:?}");
 }
