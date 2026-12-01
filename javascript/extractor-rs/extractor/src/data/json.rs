@@ -1,7 +1,8 @@
 //! JSON facts. Port of `com.semmle.js.extractor.JSONExtractor`.
 
 use crate::extract::textual::{num_lines, sanitise_to_string_utf16};
-use codeql_js_ast::json::{JsonValue, LiteralValue, ParseError, SourceLocation};
+use codeql_js_ast::json::{JsonValue, LiteralValue, SourceLocation};
+use codeql_js_ast::{ParseError, Position};
 use codeql_js_java::fmt::double_to_string;
 use codeql_js_parser::json::{Crash, JsonError, parse_value};
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
@@ -161,7 +162,8 @@ impl Visitor<'_> {
     }
 
     fn source_of(&self, loc: &SourceLocation) -> &[u16] {
-        &self.src[loc.start.offset..loc.end.offset]
+        let offset = |p: Position| usize::try_from(p.offset).unwrap_or_default();
+        &self.src[offset(loc.start)..offset(loc.end)]
     }
 }
 

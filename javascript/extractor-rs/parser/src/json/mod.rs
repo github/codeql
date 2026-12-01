@@ -16,9 +16,9 @@
 //! positions, error messages and node source texts match Java exactly.
 
 use codeql_js_ast::json::{
-    JsonArray, JsonLiteral, JsonObject, JsonValue, LiteralValue, ParseError, Position,
-    SourceLocation,
+    JsonArray, JsonLiteral, JsonObject, JsonValue, LiteralValue, SourceLocation,
 };
+use codeql_js_ast::{ParseError, Position};
 use codeql_js_java::number::parse_int;
 use std::fmt;
 
@@ -161,11 +161,7 @@ impl Parser<'_> {
     fn raise<T>(&self, msg: &str) -> Result<T> {
         Err(JsonError::Syntax(ParseError::new(
             msg,
-            Position {
-                line: self.line,
-                column: self.column - 1,
-                offset: self.offset,
-            },
+            Position::new(self.line, self.column - 1, self.offset_i32()),
         )))
     }
 
@@ -198,11 +194,12 @@ impl Parser<'_> {
 
     // Port of com.semmle.js.parser.JSONParser#getCurPos
     fn cur_pos(&self) -> Position {
-        Position {
-            line: self.line,
-            column: self.column,
-            offset: self.offset,
-        }
+        Position::new(self.line, self.column, self.offset_i32())
+    }
+
+    /// The offset as a Java `int`; Java strings are shorter than `i32::MAX` code units.
+    fn offset_i32(&self) -> i32 {
+        i32::try_from(self.offset).unwrap_or(i32::MAX)
     }
 
     fn loc_from(&self, start: Position) -> SourceLocation {
