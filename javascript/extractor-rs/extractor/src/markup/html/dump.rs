@@ -57,10 +57,13 @@ pub fn dump(path: &str, text: &[u16], doc: &Document) -> String {
                 }
                 Some(attributes) => {
                     for (k, a) in attributes.iter().enumerate() {
-                        let value = a.value.as_deref().map_or_else(|| "null".to_owned(), json);
-                        let seg = a
-                            .value_segment
-                            .map_or_else(|| "-".to_owned(), |(b, e)| format!("[{b},{e})"));
+                        let (value, seg) = a.value.as_ref().map_or_else(
+                            || ("null".to_owned(), "-".to_owned()),
+                            |v| {
+                                let (b, e) = v.segment;
+                                (json(&v.decoded), format!("[{b},{e})"))
+                            },
+                        );
                         let quote = match a.quote {
                             Quote::None => "-",
                             Quote::Single => "'",

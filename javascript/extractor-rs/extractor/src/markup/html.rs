@@ -12,4 +12,4 @@ pub use extract::{
     HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetKind, SnippetOutcome,
     SnippetScope, SnippetSourceType, extract,
 };
-pub use parser::{Attribute, Document, Element, Quote, TagKind, parse};
+pub use parser::{Attribute, AttributeValue, Document, Element, Quote, TagKind, parse};

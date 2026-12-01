@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
-use super::parser::{Document, Element, TagKind, parse};
+use super::parser::{AttributeValue, Document, Element, TagKind, parse};
 use super::template::{find_template_tags, is_expression_tag, make_location};
 use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::markup::xml_trap;
@@ -183,8 +183,9 @@ pub fn extract<X: SnippetExtractor>(
     let doc = parse(text);
     // Port of `TextualExtractor#getSourceMap` and `#hasNonTrivialSourceMap`: HTML node locations
     // use the parser's rows and columns unless positions need translating.
+    let fallback;
     let (source_map, line_table) = if let Some(map) = source_map {
-        (map.clone(), None)
+        (map, None)
     } else {
         let lines = Arc::new(LineTable::new(text));
         let start = Position::new(
@@ -193,10 +194,8 @@ pub fn extract<X: SnippetExtractor>(
             0,
         );
         let trivial = (start.line, start.column) == (1, 1);
-        (
-            SourceMap::Text(Arc::clone(&lines)).with_start_pos(start),
-            trivial.then_some(lines),
-        )
+        fallback = SourceMap::Text(Arc::clone(&lines)).with_start_pos(start);
+        (&fallback, trivial.then_some(lines))
     };
     let mut extractor = HtmlExtractor {
         tw,
@@ -204,7 +203,7 @@ pub fn extract<X: SnippetExtractor>(
         text,
         doc: &doc,
         line_table: line_table.as_deref(),
-        source_map: &source_map,
+        source_map,
         options,
         snippets,
         labels: HashMap::new(),
@@ -306,9 +305,14 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         };
         let attributes_extracted = self.should_extract_attributes(element);
         for (k, attr) in attributes.iter().enumerate() {
-            let Some(value) = attr.value.as_ref().filter(|v| !v.is_empty()) else {
+            let Some(AttributeValue {
+                decoded: value,
+                segment: (value_start, _),
+            }) = attr.value.as_ref().filter(|v| !v.decoded.is_empty())
+            else {
                 continue;
             };
+            let value_start = *value_start;
             // Without `xmlAttrs`, the element is the parent.
             let parent_node = if attributes_extracted {
                 Node::Attribute(index, k)
@@ -316,7 +320,6 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 Node::Element(index)
             };
             self.extract_template_tags(attr.begin, attr.end, Parent::Lazy(parent_node))?;
-            let value_start = attr.value_segment.map_or(attr.begin, |(b, _)| b);
             let name = self.attribute_name(element, k);
             if is_event_handler_name(name) {
                 let parent = self.node_label(parent_node);
@@ -388,7 +391,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         })?;
         attr.value
             .as_ref()
-            .map(|v| String::from_utf16_lossy(v).to_lowercase())
+            .map(|v| String::from_utf16_lossy(&v.decoded).to_lowercase())
     }
 
     /// Port of `HTMLExtractor#getScriptLanguage`.
@@ -680,8 +683,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             let name = String::from_utf16_lossy(self.attribute_name(element, k));
             let value = attr
                 .value
-                .as_deref()
-                .map_or_else(String::new, String::from_utf16_lossy);
+                .as_ref()
+                .map_or_else(String::new, |v| String::from_utf16_lossy(&v.decoded));
             let label = self.label(Node::Attribute(index, k));
             xml_trap::insert_attribute(
                 self.tw,
@@ -786,16 +789,15 @@ fn is_event_handler_name(s: &[u16]) -> bool {
         "submit",
         "unload",
     ];
-    let Some(lower) = s
-        .iter()
-        .map(|&c| (c < 0x80).then(|| (c as u8).to_ascii_lowercase()))
-        .collect::<Option<Vec<u8>>>()
-    else {
-        return false;
+    let eq_ignore_case = |s: &[u16], ascii: &[u8]| {
+        s.len() == ascii.len()
+            && s.iter()
+                .zip(ascii)
+                .all(|(&c, b)| c < 0x80 && (c as u8).eq_ignore_ascii_case(b))
     };
-    lower
-        .strip_prefix(b"on")
-        .is_some_and(|event| EVENTS.iter().any(|e| e.as_bytes() == event))
+    s.len() > 2
+        && eq_ignore_case(&s[..2], b"on")
+        && EVENTS.iter().any(|e| eq_ignore_case(&s[2..], e.as_bytes()))
 }
 
 /// Port of `HTMLExtractor#isAngularTemplateAttributeName`.

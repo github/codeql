@@ -84,6 +84,7 @@ fn parse_dumps_match_java() {
     walk(&root.join("fixtures"), &mut files);
     walk(&root.join("probes"), &mut files);
     let mut total = 0;
+    let mut known = 0;
     let mut bad = Vec::new();
     for f in &files {
         let expected_path = PathBuf::from(format!("{}.parse.txt", f.display()));
@@ -97,7 +98,9 @@ fn parse_dumps_match_java() {
         let expected = strip_header(&String::from_utf8_lossy(
             &std::fs::read(&expected_path).unwrap(),
         ));
-        if got != expected && !is_known_miss(f) {
+        if got != expected && is_known_miss(f) {
+            known += 1;
+        } else if got != expected {
             let line = got
                 .lines()
                 .zip(expected.lines())
@@ -126,7 +129,11 @@ fn parse_dumps_match_java() {
     for b in bad.iter().take(20) {
         eprintln!("{b}");
     }
-    eprintln!("{}/{total} parse dumps differ", bad.len());
+    eprintln!(
+        "{}/{total} parse dumps differ ({known} known misses, {} unexpected)",
+        known + bad.len(),
+        bad.len()
+    );
     assert!(total > 0);
     assert_eq!(bad.len(), 0, "unexpected parse differences");
 }

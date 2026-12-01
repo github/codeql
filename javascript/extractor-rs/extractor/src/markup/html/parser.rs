@@ -331,11 +331,18 @@ pub struct Attribute {
     pub end: usize,
     /// Range of the name (case preserved).
     pub name: (usize, usize),
-    /// The value with character references decoded; `None` without `=`.
-    pub value: Option<Vec<u16>>,
-    /// Range of the raw value (inside the quotes).
-    pub value_segment: Option<(usize, usize)>,
+    /// The value; `None` without `=`.
+    pub value: Option<AttributeValue>,
     pub quote: Quote,
+}
+
+/// The value of an [`Attribute`].
+#[derive(Debug, Clone)]
+pub struct AttributeValue {
+    /// The value with character references decoded.
+    pub decoded: Vec<u16>,
+    /// Range of the raw value (inside the quotes).
+    pub segment: (usize, usize),
 }
 
 /// An element: a normal element (start tag, content, optional end tag) or a single special tag.
@@ -693,14 +700,16 @@ impl<'a> Scanner<'a> {
     /// (not nested).
     ///
     /// The answer only depends on the position and whether a `[...]` section is open, so it is
-    /// remembered for every such state passed: many unterminated declarations then cost linear
-    /// time overall.
+    /// remembered for checkpoints among the states passed: many unterminated declarations then
+    /// cost linear time overall.
     fn declaration_end(&self, start: usize, brackets: bool) -> Option<usize> {
         let t = self.t;
         let mut memo = self.declaration_ends.borrow_mut();
         let mut visited = Vec::new();
         let mut pos = start;
         let mut in_brackets = false;
+        let mut steps: usize = 0;
+        let mut after_quote = false;
         let result = loop {
             if pos >= self.n {
                 break None;
@@ -709,13 +718,20 @@ impl<'a> Scanner<'a> {
             if let Some(&end) = memo.get(&state) {
                 break end;
             }
-            visited.push(state);
+            // Checkpoints: every 64 steps and after each string, which a later scan reaches
+            // within a few steps if it passes this way.
+            if steps.is_multiple_of(64) || after_quote {
+                visited.push(state);
+            }
+            steps += 1;
+            after_quote = false;
             let c = t[pos];
             if c == u(b'"') {
                 match self.double_quotes.find(pos + 1) {
                     Some(close) => pos = close + 1,
                     None => break None,
                 }
+                after_quote = true;
                 continue;
             }
             if brackets && c == u(b'[') {
@@ -868,10 +884,12 @@ impl<'a> Scanner<'a> {
                             begin: name_begin,
                             end,
                             name: (name_begin, name_end),
-                            value: Some(decode_attribute_value(
-                                &t[value_segment.0..value_segment.1],
-                            )),
-                            value_segment: Some(value_segment),
+                            value: Some(AttributeValue {
+                                decoded: decode_attribute_value(
+                                    &t[value_segment.0..value_segment.1],
+                                ),
+                                segment: value_segment,
+                            }),
                             quote,
                         });
                         pos = end;
@@ -884,7 +902,6 @@ impl<'a> Scanner<'a> {
                     end: name_end,
                     name: (name_begin, name_end),
                     value: None,
-                    value_segment: None,
                     quote: Quote::None,
                 });
                 pos = name_end;
@@ -1361,7 +1378,7 @@ mod tests {
         // `/>` ends void and non-HTML elements, but belongs to the value for other elements.
         let value = |i: usize| {
             let a = &doc.elements[i].attributes.as_ref().unwrap()[0];
-            String::from_utf16_lossy(a.value.as_ref().unwrap())
+            String::from_utf16_lossy(&a.value.as_ref().unwrap().decoded)
         };
         assert_eq!(doc.elements[2].name, "img");
         assert_eq!((value(2), value(3)), ("1".to_owned(), "1/".to_owned()));
