@@ -910,7 +910,11 @@ impl V<'_, '_, '_> {
             &vfile,
         )
         .with_source_map(source_map);
-        let roots = match self.out.hooks.extract_embedded_html(&mut inner, self.depth) {
+        let roots = match self.out.hooks.extract_embedded_html(
+            &mut inner,
+            self.out.config_source_type,
+            self.depth,
+        ) {
             Ok(roots) => roots,
             Err(e) => {
                 self.fail(e);

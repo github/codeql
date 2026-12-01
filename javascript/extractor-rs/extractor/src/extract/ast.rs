@@ -266,6 +266,7 @@ pub trait AstHooks {
     /// Extracts the HTML snippet `tx` (the string value of a property `template`, an Angular
     /// component's inline template), returning the labels of its root nodes.
     ///
+    /// `source_type` is the [`AstOutput::config_source_type`] of the enclosing extraction.
     /// `depth` is the AST depth of the snippet's expression; scripts in the snippet are extracted
     /// with it as their [`AstOutput::depth`], since Java extracts them on the same stack.
     ///
@@ -275,6 +276,7 @@ pub trait AstHooks {
     fn extract_embedded_html(
         &mut self,
         tx: &mut TextualExtractor<'_>,
+        source_type: SourceType,
         depth: u32,
     ) -> Result<Vec<Label>, ExtractError>;
 }
@@ -285,6 +287,9 @@ pub struct AstOutput<'o, 'a> {
     pub tx: &'o mut TextualExtractor<'a>,
     pub scopes: &'o mut ScopeManager,
     pub hooks: &'o mut dyn AstHooks,
+    /// The source type of the extractor configuration (Java: `ASTExtractor`'s
+    /// `config.getSourceType()`, which may be `Auto`), for HTML in strings.
+    pub config_source_type: SourceType,
     /// The AST depth at which the extracted text is embedded (0 for a file); it counts towards
     /// [`MAX_DEPTH`].
     pub depth: u32,

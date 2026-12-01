@@ -23,6 +23,7 @@ impl AstHooks for NoHtml {
     fn extract_embedded_html(
         &mut self,
         _tx: &mut TextualExtractor<'_>,
+        _source_type: SourceType,
         _depth: u32,
     ) -> Result<Vec<Label>, ExtractError> {
         Ok(Vec::new())
@@ -101,6 +102,7 @@ fn extract_at(depth: usize, base: u32) -> Result<(), ExtractError> {
         tx: &mut tx,
         scopes: &mut scopes,
         hooks: &mut NoHtml,
+        config_source_type: SourceType::Auto,
         depth: base,
     };
     extractor

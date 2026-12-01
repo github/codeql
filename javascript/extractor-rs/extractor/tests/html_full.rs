@@ -2,8 +2,9 @@
 //! port, against the Java extractor's TRAP.
 //!
 //! The hermetic [`fixtures_match_java`] extracts the synthetic inputs in `tests/html/` (an HTML
-//! page, a module script, a Vue component with a TypeScript script, an EJS template, and a
-//! JavaScript and a TypeScript file with Angular inline templates) and compares the TRAP after the
+//! page, a module script, a Vue component with a TypeScript script, an EJS template, and
+//! JavaScript files (a script, an ES2015 module and a `CommonJS` module by `package.json`) and a
+//! TypeScript file with Angular inline templates) and compares the TRAP after the
 //! path-dependent prelude with the TRAP the Java extractor wrote for them. The TypeScript file's
 //! AST is JDUMP's (`component.ts.jdump.jsonl`). `tests/js_file.rs` checks the Java extractor's
 //! HTML goldens.
@@ -235,6 +236,8 @@ fn fixtures_match_java() {
         "component.vue",
         "view.ejs",
         "widget.js",
+        "widget.mjs",
+        "pkg/widget.js",
         "component.ts",
     ] {
         let file = dir.join(name);

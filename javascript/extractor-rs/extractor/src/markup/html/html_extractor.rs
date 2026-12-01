@@ -18,7 +18,7 @@ use super::extract::{
     SnippetScope, extract,
 };
 use crate::driver::java;
-use crate::extract::ast::{AstHooks, ExtractError, Platform};
+use crate::extract::ast::{AstHooks, ExtractError, Platform, SourceType};
 use crate::extract::js_file::{
     FileError, FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, TsParser,
     extract_js, user_error, write_file_trap,
@@ -251,7 +251,7 @@ impl<'a> HtmlExtractor<'a> {
         &mut self,
         tx: &mut TextualExtractor<'_>,
     ) -> Result<ParseResultInfo, ExtractError> {
-        let outcome = self.extract_ex(tx, false, 0)?;
+        let outcome = self.extract_ex(tx, self.config.js.source_type, false, 0)?;
         Ok(ParseResultInfo::new(
             outcome.lines_of_code,
             outcome.lines_of_comments,
@@ -259,10 +259,11 @@ impl<'a> HtmlExtractor<'a> {
         ))
     }
 
-    /// Port of `HTMLExtractor#extractEx`.
+    /// Port of `HTMLExtractor#extractEx`, with `source_type` as the configured source type.
     fn extract_ex(
         &mut self,
         tx: &mut TextualExtractor<'_>,
+        source_type: SourceType,
         embedded: bool,
         depth: u32,
     ) -> Result<HtmlOutcome, ExtractError> {
@@ -278,7 +279,7 @@ impl<'a> HtmlExtractor<'a> {
             vue_file: extracted_file
                 .file_name()
                 .is_some_and(|n| n.as_encoded_bytes().ends_with(b".vue")),
-            source_type: self.config.js.source_type,
+            source_type,
         };
         let mut snippets = Snippets {
             html: self,
@@ -299,13 +300,15 @@ impl<'a> HtmlExtractor<'a> {
 }
 
 impl AstHooks for HtmlExtractor<'_> {
-    /// Port of `HTMLExtractor.forEmbeddedHtml(config).extractEx(textualExtractor).fst()`.
+    /// Port of `HTMLExtractor.forEmbeddedHtml(config).extractEx(textualExtractor).fst()`, where
+    /// `config` is this extractor's with the given source type.
     fn extract_embedded_html(
         &mut self,
         tx: &mut TextualExtractor<'_>,
+        source_type: SourceType,
         depth: u32,
     ) -> Result<Vec<Label>, ExtractError> {
-        Ok(self.extract_ex(tx, true, depth)?.root_elements)
+        Ok(self.extract_ex(tx, source_type, true, depth)?.root_elements)
     }
 }
 
@@ -364,10 +367,6 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             self.metrics,
             self.extracted_file,
         );
-        // Templates in the script are extracted with the script's configuration (Java passes
-        // `config.withSourceType(...)` on to `HTMLExtractor.forEmbeddedHtml`).
-        let file_source_type =
-            std::mem::replace(&mut self.html.config.js.source_type, snippet.source_type);
         // Only files read `package.json` files, and scripts in HTML are never TypeScript.
         let package_types = PackageTypes::default();
         let mut cx = JsContext {
@@ -379,7 +378,6 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             depth: self.depth,
         };
         let extracted = extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse);
-        self.html.config.js.source_type = file_source_type;
         let (toplevel, info) = extracted.map_err(|e| {
             // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, as a
             // user error.

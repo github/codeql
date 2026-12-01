@@ -578,6 +578,7 @@ pub fn extract_parsed(
             tx: lex.textual(),
             scopes,
             hooks: &mut *cx.hooks,
+            config_source_type: cx.config.source_type,
             depth: cx.depth,
         };
         let additional = ast_extractor
