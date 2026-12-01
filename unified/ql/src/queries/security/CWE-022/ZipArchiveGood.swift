@@ -14,11 +14,3 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         } catch {
     }
 }
-
-func main() {
-    let sourcePath = "/sourcePath"
-    let destinationPath = "/destinationPath"
-    unzipFile(at: sourcePath, to: destinationPath)
-}
-
-main()
