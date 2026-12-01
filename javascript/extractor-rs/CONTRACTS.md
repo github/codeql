@@ -9,7 +9,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 |---|---|---|
 | `trap/` | `codeql-js-trap` | TRAP writing: labels, keys, escaping, tuples, file/folder preludes, locations, source archive, diagnostics, gzip/zstd output |
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
-| `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions, and the JSON, JSDoc, regexp and Angular-expression parsers in `parser/src/{json,jsdoc,regexp,angular}` |
+| `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
 | `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
@@ -54,6 +54,60 @@ touching another task's module needs the orchestrator's agreement.
   collector, ignores methods.
 - Parser and converter changes are tested by comparing `ast::dump::to_json` with the Java dump
   (`ast/DUMP_SCHEMA.md`).
+
+## jcorn parser
+
+`parser/src/jcorn` ports `com.semmle.jcorn` and `JcornWrapper`. Entry point:
+`jcorn::parse(&Config, SourceType, extension, Arc<str>) -> Result<ParseResult, Crash>` (Java
+`JcornWrapper.parse`: a first attempt with `esnext` only (plus JSX for `.jsx` files), then a retry with every configured extension
+and recoverable errors collected; a failed retry keeps its partial tokens and comments, like Java).
+`Config` holds the `ExtractorConfig` fields the parser reads (`Config::new(experimental)` gives its
+defaults); `SourceType` and `EcmaVersion` are the `ExtractorConfig` enums, shared with the extractor.
+`Crash::StackOverflow` is Java's `StackOverflowError` (fail the file); Java runtime exceptions on
+pathological input are panics carrying the exception's `toString()`.
+
+- One `Parser` struct holds the state of the whole Java class chain
+  `AngularExpressionParser -> CustomParser -> FlowParser -> ESNextParser -> JSXParser -> Parser`.
+  The core is split like Acorn (`tokenize`, `context`, `expression`, `lval`, `statement`); each
+  subclass is a module (`angular`, `custom`, `flow`, `esnext`, `jsx`) owned by its port task.
+- Virtual methods: every Java method a subclass overrides has an entry point in `dispatch.rs` that
+  calls the most-derived override. Overrides are named `<layer>_<method>` and live in their layer's
+  module; the core's implementation is `base_<method>`. An override calls the next lower layer's
+  function where Java calls `super` (`custom_parse_expr_atom` calls `esnext_parse_expr_atom`, which calls
+  `jsx_parse_expr_atom`, which calls `base_parse_expr_atom`). Every Java override already has its
+  function, initially a pure `super` call, so porting a layer only replaces bodies in its own module.
+  Methods only a subclass declares and only it uses stay private to that module. A new entry point
+  (e.g. `jsx_readChunk`, declared by `JSXParser` and overridden by `CustomParser`) goes into
+  `dispatch.rs` with the same pattern. Angular is chosen at runtime (`Parser::angular`), so its two
+  entry points branch on it.
+- Layer state lives in a per-layer struct field of `Parser` (`flow: FlowState`); extension token types
+  (`TokenType::{JsxName, JsxText, JsxTagStart, JsxTagEnd, At, DoubleColon, BraceBarL, BraceBarR,
+  DoubleDot}`) and token contexts (`TokContext::{JOTag, JCTag, JExpr}`) are core enum variants. The
+  core's `token_type_update_context` delegates the JSX token types to `jsx_token_update_context`.
+- The input is UTF-16 code units (`Input`), so offsets, columns and messages are Java's; `Input::text`
+  maps a code unit range to a `Text` slice of the UTF-8 source. Token values are `TokVal` (`Src` ranges
+  of the input, `Units` for decoded strings that may hold lone surrogates, `Num` for Java `Double`s).
+- Nodes: allocate with `Parser::new_node`/`finish`/`finish_with_loc`; `finish_node(_at)` is Java's
+  `finishNode(At)`. Use a fresh `loc_at(start)` for `new SourceLocation(start)` and the existing
+  `LocId` where Java passes an existing `SourceLocation` (`node.getLoc()`), and the `Ast::make_*`
+  factories for constructors with logic.
+- Errors: `PResult<T> = Result<T, Error>`; `raise*` return `Err(Error::Syntax)`, `raise_recoverable*`
+  record the error and continue when `Options::collect_recoverable_errors` is set (Java's
+  `onRecoverableError`), otherwise fail. Speculative parsing (Flow's `State`) snapshots `tokens` and
+  `recoverable_errors` and turns `collect_recoverable_errors` on while speculating (Java always
+  installs a buffering handler); on reset it truncates both and restores the flag, on commit it
+  keeps the buffered errors only if collection was on before. `comments` are not snapshotted (Java
+  does not buffer comments either).
+- Nesting: the entry points of recursive constructs (`parse_statement`, `parse_maybe_assign`,
+  `parse_maybe_unary`, `parse_expr_atom`, `parse_binding_atom`, `to_assignable`, `check_lval`, and
+  the tokenizer's recursion over consecutive HTML comments) run under `Parser::guarded`, which fails
+  with `Crash::StackOverflow` once parsing has used `jcorn::MAX_STACK` bytes of stack (sized so that
+  every construct nests at least as deep as in Java with a warm JIT). Run the parser on a thread with
+  at least `jcorn::STACK_SIZE` bytes of stack. New recursion that does not pass through one of these
+  entry points needs its own `guarded` call. `parseExprOp`'s tail recursion is a loop.
+- Tests: `parser/tests/jcorn.rs` compares dumps with JDUMP output checked in under `parser/tests/jcorn/`
+  (synthetic inputs); `parser/examples/jcorn_diff.rs` runs the same comparison over JDUMP output of
+  whole corpora.
 
 ## Code
 
