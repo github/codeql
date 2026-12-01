@@ -9,7 +9,7 @@ pub mod parser;
 pub mod template;
 
 pub use extract::{
-    HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetKind, SnippetOutcome,
-    SnippetScope, SnippetSourceType, extract,
+    HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetOutcome,
+    SnippetScope, extract,
 };
 pub use parser::{Attribute, AttributeValue, Document, Element, Quote, TagKind, parse};
