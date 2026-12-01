@@ -499,7 +499,7 @@ fn golden_selection_matches_java() {
     assert!(count >= 16, "{count} goldens");
 }
 
-/// Golden inputs that need the jcorn extensions that are not ported yet (E4X, Flow, Mozilla,
+/// Golden inputs that need the jcorn extensions that are not ported yet (E4X, Mozilla,
 /// `JScript` and V8 syntax), and goldens that differ for other reasons.
 const JCORN_GOLDEN_EXCEPTIONS: &[&str] = &[
     // E4X.
@@ -517,35 +517,6 @@ const JCORN_GOLDEN_EXCEPTIONS: &[&str] = &[
     "mozilla/letStmt2.js",
     "mozilla/new-with-trailing-arg.js",
     "v8/tst.js",
-    // Flow.
-    "flow/ambig.js",
-    "flow/anonFunctionOptionalParm.js",
-    "flow/anonFunctionReturnType.js",
-    "flow/anonFunctionWithoutParens.js",
-    "flow/anonIndexer.js",
-    "flow/array-types.js",
-    "flow/async.js",
-    "flow/atAtIteratorProp.js",
-    "flow/complexParamTypes.js",
-    "flow/complexParamTypes2.js",
-    "flow/declareExport.js",
-    "flow/declareModuleExports.js",
-    "flow/declared-module-imports.js",
-    "flow/explicitTypeParameters.js",
-    "flow/explicitTypeParametersForArgumentlessConstructorCall.js",
-    "flow/export.js",
-    "flow/exportOpaqueType.js",
-    "flow/get-set-methods.js",
-    "flow/importNonTypeInDeclaredModule.js",
-    "flow/importTypeInDeclaredModule.js",
-    "flow/methodTypeParams.js",
-    "flow/objectTypeSpread.js",
-    "flow/optParms.js",
-    "flow/parmAnonFunctionType.js",
-    "flow/predicate-function-annotation.js",
-    "flow/qualifiedInterface.js",
-    "flow/tst.js",
-    "flow/variance.js",
     // Java's golden test writes lone surrogates as `?`, its TrapWriter as U+FFFD.
     "encoding/surrogates.js",
     // An inline Angular template, extracted by the HTML extractor.
