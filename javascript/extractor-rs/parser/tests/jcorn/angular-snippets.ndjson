@@ -1,0 +1,39 @@
+{"id": "angular_00.html", "source": "name | uppercase", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_01.html", "source": "value | date:'short'", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_02.html", "source": "value | slice:1:3", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_03.html", "source": "items | filter:query:strict | orderBy:'name'", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_04.html", "source": "a | f:b + c * d:e", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_05.html", "source": "a | f:b ? c : d", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_06.html", "source": "a || b | f", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_07.html", "source": "x | (y)", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_08.html", "source": "x | y.z", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_09.html", "source": "x | y()", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_10.html", "source": "user!.name", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_11.html", "source": "user!", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_12.html", "source": "a!.b!.c", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_13.html", "source": "foo()!", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_14.html", "source": "a! + b", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_15.html", "source": "!a", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_16.html", "source": "a ! b", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_17.html", "source": "items[0]!.x | json", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_18.html", "source": "x ?? y | f", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_19.html", "source": "count + 1", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_20.html", "source": "onClick($event); other = 2", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_21.html", "source": "{a: 1} | keyvalue", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_22.html", "source": "a |", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_23.html", "source": "a | :b", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_24.html", "source": "a | f:", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_25.html", "source": "(a | f)!", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_26.html", "source": "[1, 2] | f", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_27.html", "source": "x ? y : z | f", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_28.html", "source": "a = b | f", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_29.html", "source": "a | f:x | g:y:z", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_30.html", "source": "let x = 1", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_31.html", "source": "item of items; let i = index", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_32.html", "source": "{ \"a\": 1 }", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_33.html", "source": "   name   |   lowercase   ", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_34.html", "source": "a\n| f\n: b", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_35.html", "source": "%x(1)", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_36.html", "source": "a..b", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_38.html", "source": "a | f : b | g", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}
+{"id": "angular_39.html", "source": "obj?.a | f", "sourceType": "ANGULAR_STYLE_TEMPLATE", "extension": ".html"}

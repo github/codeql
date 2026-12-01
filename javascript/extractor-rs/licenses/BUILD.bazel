@@ -1,0 +1,22 @@
+load("//misc/bazel:pkg.bzl", "codeql_pkg_files")
+
+# Third-party licences and notices for the Rust extractor, shipped as `tools/third-party/` in the
+# JavaScript pack.
+codeql_pkg_files(
+    name = "licenses",
+    srcs = [
+        "Apache-2.0.txt",
+        "MPL-2.0.txt",
+        "tsrs-NOTICE.txt",
+        "//javascript/extractor-rs/extractor:NOTICE",
+        "//javascript/extractor-rs/parser:NOTICE",
+        "//javascript/extractor-rs/ts:NOTICE",
+    ],
+    prefix = "tools/third-party",
+    renames = {
+        "//javascript/extractor-rs/extractor:NOTICE": "codeql-js-extractor-NOTICE.txt",
+        "//javascript/extractor-rs/parser:NOTICE": "codeql-js-parser-NOTICE.txt",
+        "//javascript/extractor-rs/ts:NOTICE": "codeql-js-ts-NOTICE.txt",
+    },
+    visibility = ["//javascript:__pkg__"],
+)

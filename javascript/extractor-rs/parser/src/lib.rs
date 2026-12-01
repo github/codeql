@@ -6,9 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod java_chars;
+pub mod jcorn;
 pub mod jsdoc;
 pub mod json;
 pub mod regexp;
-
-// Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
-use codeql_js_ast as _;
