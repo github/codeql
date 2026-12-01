@@ -9,7 +9,6 @@
  * @precision high
  * @id unified/swift/unsafe-unpacking
  * @tags security
- *       experimental
  *       external/cwe/cwe-022
  */
 
@@ -31,9 +30,6 @@ module UnsafeUnpackConfig implements DataFlow::ConfigSig {
   predicate observeDiffInformedIncrementalMode() { any() }
 }
 
-/**
- * Detect taint flow of tainted data that reaches an unsafe unpack sink.
- */
 module UnsafeUnpackFlow = TaintTracking::Global<UnsafeUnpackConfig>;
 
 import UnsafeUnpackFlow::PathGraph
