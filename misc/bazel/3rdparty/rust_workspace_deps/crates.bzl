@@ -380,6 +380,7 @@ _NORMAL_DEPENDENCIES = {
         _COMMON_CONDITION: {
             "chrono": Label("@vendor_rs//chrono-0.4.45"),
             "flate2": Label("@vendor_rs//flate2-1.1.9"),
+            "regex": Label("@vendor_rs//regex-1.13.1"),
             "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },
     },

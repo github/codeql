@@ -562,6 +562,7 @@ dependencies = [
  "chrono",
  "codeql-js-java",
  "flate2",
+ "regex",
  "tempfile",
  "zstd",
 ]
