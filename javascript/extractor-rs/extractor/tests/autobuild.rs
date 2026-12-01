@@ -313,40 +313,46 @@ fn typescript_nested_beyond_the_guards_fails_like_a_stack_overflow() {
     );
 }
 
-#[cfg(unix)]
 #[test]
-fn runs_the_xml_extractor_of_the_cli() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let f = Fixture::new(&[("a.js", "let a;")]);
-    let cli = f.root.join("cli");
-    fs::create_dir_all(&cli).unwrap();
-    let codeql = cli.join("codeql");
-    let args = f.root.join("xml-args");
+fn extracts_xml_in_process_like_the_cli() {
+    let f = Fixture::new(&[
+        ("a.js", "let a;"),
+        ("b.xml", "<r><s/></r>"),
+        ("c.foo", "<r></s>"),
+        ("d.txt", "<r/>"),
+    ]);
     fs::write(
-        &codeql,
-        format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nexit 3\n",
-            args.display()
-        ),
+        f.root.join("db/codeql-database.yml"),
+        format!("sourceLocationPrefix: {}\n", f.src().display()),
     )
     .unwrap();
-    fs::set_permissions(&codeql, fs::Permissions::from_mode(0o755)).unwrap();
     let out = f.run(
         "out",
         &[
-            ("CODEQL_DIST", cli.to_str().unwrap()),
+            ("CODEQL_DIST", "/no/cli"),
             ("LGTM_INDEX_XML_MODE", "all"),
             ("LGTM_INDEX_FILETYPES", ".foo:xml"),
         ],
     );
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert_eq!(
-        fs::read_to_string(args).unwrap(),
-        format!(
-            "database\nindex-files\n--language\nxml\n--size-limit\n10m\n\
-             --include-extension\nfoo\n--include-extension\nxml\n--\n{}\n",
-            f.root.join("db").display()
-        )
+    for file in ["b.xml", "c.foo"] {
+        assert!(f.trap("out", file).exists(), "{file}");
+    }
+    assert!(!f.trap("out", "d.txt").exists());
+    assert!(f.root.join("db/diagnostic/extractors/xml").is_dir());
+    // `[<time>] [build-stdout] [<time>] [WARN] ...`, as `index-files` prints its child's lines.
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let warning = format!(
+        "] [WARN] Parsing error in file {}: Unexpected close tag </s>; expected </r>.",
+        f.src().join("c.foo").display()
+    );
+    let line = stdout.lines().find(|l| l.contains(&warning));
+    assert!(
+        line.is_some_and(|l| l.starts_with('[') && l.contains("] [build-stdout] [")),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("[XMLExtractor] Processed 2 files in "),
+        "{stdout}"
     );
 }

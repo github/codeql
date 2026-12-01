@@ -1,0 +1,50 @@
+[WARN] Parsing error in file <input>/attr-lt.xml: Unexpected '<'  in attribute value
+                              at [row,col {unknown-source}]: [1,8]
+[XMLExtractor] [ERROR] Failed to process file <input>/bad-charref-lazy.xml: class com.ctc.wstx.exc.WstxLazyException: [com.ctc.wstx.exc.WstxLazyException] Unexpected character 'Z' (code 90); expected a hex digit (0-9a-fA-F).
+                                              at [row,col {unknown-source}]: [1,13]
+[WARN] Parsing error in file <input>/bad-charref.xml: Unexpected character 'Z' (code 90); expected a hex digit (0-9a-fA-F).
+                              at [row,col {unknown-source}]: [1,37]
+[XMLExtractor] [ERROR] Failed to process file <input>/bad-comment.xml: class com.ctc.wstx.exc.WstxLazyException: [com.ctc.wstx.exc.WstxLazyException] String '--' not allowed in comment (missing '>'?)
+                                              at [row,col {unknown-source}]: [1,7]
+[XMLExtractor] [ERROR] Failed to process file <input>/bad-decl.xml: class com.semmle.util.exception.ResourceError: Error reading file <input>/bad-decl.xml
+                                             (eventual cause: WstxParsingException "Invalid XML pseudo-attribute 'version' value '2.0'; expected "1.0" or "1.1"...")
+[WARN] Parsing error in file <input>/bad-text.xml: String ']]>' not allowed in textual content, except as the end marker of CDATA section
+                              at [row,col {unknown-source}]: [1,13]
+[WARN] Parsing error in file <input>/control-char.xml: Illegal character ((CTRL-CHAR, code 1))
+                              at [row,col {unknown-source}]: [1,10]
+[WARN] Parsing error in file <input>/default-ns-attrs.xml: Unbound namespace prefix 'q' for default attribute q:a
+                              at [row,col {unknown-source}]: [3,6]
+[WARN] Parsing error in file <input>/dtd-keyword-surrogate.xml: Unrecognized DTD directive '<!E?NTITY >'; expected ATTLIST, ELEMENT, ENTITY or NOTATION (or, for DTD++, TARGETNS)
+                              at [row,col {unknown-source}]: [1,24]
+[WARN] Parsing error in file <input>/dtd-system-urn.xml: [resolving systemId 'urn:example:dtd']: java.net.MalformedURLException: unknown protocol: urn
+[WARN] Parsing error in file <input>/duplicate-attr.xml: Duplicate attribute 'a'.
+                              at [row,col {unknown-source}]: [1,21]
+[WARN] Parsing error in file <input>/entity-ext-attr.xml: Encountered a reference to external parsed entity 'ext' when expanding attribute value: not legal as per XML 1.0/1.1 #3.1.
+                              at [row,col {unknown-source}]: [2,11]
+[WARN] Parsing error in file <input>/entity-recursive.xml: Illegal entity expansion: entity 'rec' expands itself recursively.
+                              at [row,col {unknown-source}]: [1,33]
+                              from [row,col {unknown-source}]: [2,12]
+[WARN] Parsing error in file <input>/invalid-utf8-later-chunk.xml: Invalid UTF-8 middle byte 0x32 (at char #9003, byte #7999)
+[WARN] Parsing error in file <input>/invalid-utf8-text.xml: Invalid UTF-8 middle byte 0x28 (at char #4, byte #-1)
+[WARN] Parsing error in file <input>/invalid-utf8.xml: Invalid UTF-8 start byte 0xff (at char #16, byte #-1)
+[WARN] Parsing error in file <input>/mismatched.xml: Unexpected close tag </a>; expected </b>.
+                              at [row,col {unknown-source}]: [2,11]
+[WARN] Parsing error in file <input>/mismatched.xml: Unexpected close tag </d>; expected </c>.
+                              at [row,col {unknown-source}]: [3,8]
+[WARN] Parsing error in file <input>/mismatched.xml: Unexpected close tag </r>; expected </c>.
+                              at [row,col {unknown-source}]: [5,3]
+[WARN] Parsing error in file <input>/multiple-roots.xml: Illegal to have multiple roots (start tag in epilog?).
+                              at [row,col {unknown-source}]: [1,6]
+[WARN] Parsing error in file <input>/pi-xml.xml: Illegal processing instruction target ("xml"); xml (case insensitive) is reserved by the specs.
+                              at [row,col {unknown-source}]: [1,8]
+[WARN] Parsing error in file <input>/unbalanced.xml: Unexpected character combination '</' in epilog (extra close tag?).
+                              at [row,col {unknown-source}]: [1,9]
+[WARN] Parsing error in file <input>/undeclared-prefix.xml: Undeclared namespace prefix "p"
+                              at [row,col {unknown-source}]: [1,9]
+[WARN] Parsing error in file <input>/undeclared-prefix.xml: Undeclared namespace prefix "q" (for attribute "x")
+                              at [row,col {unknown-source}]: [1,21]
+[XMLExtractor] [ERROR] Failed to process file <input>/unsupported-encoding.xml: class com.semmle.util.exception.ResourceError: Error reading file <input>/unsupported-encoding.xml
+                                             (eventual cause: WstxIOException "Unsupported encoding: no-such-charset")
+[WARN] Parsing error in file <input>/utf8-pairs-at-chunk-boundary.xml: String ']]>' not allowed in textual content, except as the end marker of CDATA section
+                              at [row,col {unknown-source}]: [1,8104]
+[XMLExtractor] Processed 44 files in T ms; produced B bytes of compressed TRAP

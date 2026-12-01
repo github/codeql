@@ -1,0 +1,5 @@
+<p:root xmlns:p="urn:p" xmlns="urn:default" xmlns:q="urn:q" q:attr="1" plain="2">
+  <inner xmlns="" q:x="y"/>
+  <p:inner xmlns:p="urn:p2" p:z="3"/>
+  <q:dup xmlns:q="urn:q" xml:lang="en" xml:id="  some   id "/>
+</p:root>

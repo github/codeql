@@ -29,3 +29,14 @@ Derived file: src/driver/gson.rs is a Rust translation of com.google.gson.stream
 the parts of com.google.gson.Gson and its type adapters that read a JSON document into an object,
 modified: it reads from a string in memory, keeps only what the extractor's tsconfig.json and
 overlay change list reading needs, and omits the location in error messages.
+
+Woodstox 3.2.4 (wstx-asl, https://github.com/FasterXML/woodstox)
+Copyright (c) 2004- Tatu Saloranta, tatu.saloranta@iki.fi
+Licensed under the Apache License, Version 2.0 (see above).
+
+Derived files: src/markup/xml/wstx/{mod,chars,error,io,input,scanner,text,elem_stack,reader,url}.rs
+and src/markup/xml/wstx/dtd/{mod,reader}.rs are a Rust translation of the com.ctc.wstx classes
+named at the top of each file, modified: only the parts that the CodeQL XML extractor's parser
+configuration uses are kept, and the code is restructured for Rust. The name character tables in
+src/markup/xml/wstx/chars.rs were generated from com.ctc.wstx.util.XmlChars with
+tools/GenXmlNameCharTables.java.

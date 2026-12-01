@@ -1,0 +1,2 @@
+<!DOCTYPE r [<!ENTITY rec "x&rec;">]>
+<r y="&rec;"/>

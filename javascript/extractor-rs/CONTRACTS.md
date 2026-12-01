@@ -116,6 +116,24 @@ pathological input are panics carrying the exception's `toString()`.
   (synthetic inputs); `parser/examples/jcorn_diff.rs` runs the same comparison over JDUMP output of
   whole corpora.
 
+## XML extraction
+
+`markup::xml` replaces `AutoBuild#extractXml`'s `codeql database index-files --language xml` child
+(deviation D3). `index_files(working_dir, extensions, &XmlOutput, log)` selects the files like
+`codeql resolve files --include-extension <ext> --size-limit 10m` under the database's source root
+(`database_source_root`) and extracts them in order into the JavaScript TRAP directory and source
+archive, like the XML extractor's `SimpleExtractor` and `StAXXmlPopulator`. The parser is a port of
+Woodstox 3.2.4 (`markup::xml::wstx`, Apache-2.0) that keeps Woodstox's buffer sizes, lazy text
+reading and error states, because the populator's error recovery depends on them. Files are
+extracted sequentially: Woodstox's thread-local buffer recycler hands buffers (and their stale
+contents) from one file to the next. A Java `Error` (a `StackOverflowError` beyond the guards
+below) ends the XML phase like it ends the Java XML extractor; its exit status was ignored.
+`driver::xml` runs it when `CODEQL_DIST` is set (otherwise it still runs the legacy `odasa`), with
+zstd TRAP (D2), and prints the extractor's lines as `index-files` relays them (`[<time>]
+[build-stdout] [<time>] [WARN] ...`); the CLI's progress messages and logback's duplicate lines are
+not reproduced. Parse retries that a decoding error keeps moving until the `int` character offset
+overflows are fast-forwarded to the same end state (`populator::RetryShift`).
+
 ## Code
 
 - tsrs trees (`P<…>` handles, `&'static str` texts) live in a per-file arena: use them only inside
@@ -165,10 +183,12 @@ pathological input are panics carrying the exception's `toString()`.
   | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 200,000 | small | `.json` files |
   | YAML parser and extractor | iterative | warm: 69.3k–94.5k collections (varies by run), 415.6k comments after `key:`; cold: 85.5k flow sequences, 311k comments | 200,000 collections / 850,000 comments | small | `.yml`/`.yaml` files, top level |
   | jcorn (`parser::jcorn`) | ≤ ~1.8 kB (debug ~5×) | ~5.8k–150k depending on construct and JIT warmth | stack used > `MAX_STACK` (256 MiB; debug 1 GiB) | `STACK_SIZE` = 272 MiB (debug 1 GiB + 16 MiB) | JS file or HTML `<script>`, at the top of the file's extraction |
-  | CFG extraction (`extract::cfg`) | ≤ ~650 B | ~33.8k (`!` chains) | `MAX_DEPTH` = 35,000 | ~23 MiB | JS/TS file or HTML `<script>`, after the AST walk |
+  | CFG extraction (`extract::cfg`) | ≤ ~730 B per AST level (arrow functions; 230–600 B per node otherwise; debug several times more) | warm: 129.8k array patterns, 114.4k blocks, 96k `new` (for most shapes the CFG extractor stops Java first, e.g. 38.0k member expressions; varies by run); cold: 19.1k blocks, 23.6k member expressions | `MAX_DEPTH` = AST's + 1 (300,001): never below the AST's | ~210 MiB (`CFG_STACK_SIZE` 256 MiB; runs after AST extraction on the same worker, both budgeted) | JS/TS file or HTML `<script>`, after its AST extraction; for HTML in a JS template string, on top of the outer AST walk, whose depth counts towards the inner AST's guard |
   | AST extraction (`extract::ast`; scope collection is iterative) | 100–700 B per node (member ~145 B, binary ~600 B, arrow ~670 B; debug several times more) | warm: 173.4k unary operators (as deep as jcorn parses), 129.8k member expressions (74.5k–129.8k by run), JSX ≤ 60.6k elements, Flow types add no nodes; cold: ~104k member expressions | `MAX_DEPTH` = 300,000, counting the depth of an enclosing extraction (HTML template) | ~195 MiB (`AST_STACK_SIZE` 256 MiB) | JS/TS file or HTML `<script>`, after parsing |
   | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk (`markup::html`) | iterative | no limit seen (3,000-deep fixtures) | none needed | small | HTML files; scripts are extracted from within the walk at depth 0. HTML in a JS `template:` string is extracted at the AST depth of the string, and its scripts are parsed and extracted on top of that: AST (`ast::MAX_DEPTH`) plus jcorn's `STACK_SIZE` |
+  | XML DTD content models (`markup::xml::wstx::dtd::reader`) | iterative | ~5,250 nested groups (cold JIT; less when warm) | `MAX_CONTENT_SPEC_DEPTH` = 5,300 | small | XML files (XML phase) |
+  | XML entity locations (`markup::xml::wstx::input`) | iterative | ~4,050 nested entity expansions | `MAX_LOCATION_DEPTH` = 4,060 | small | XML files (XML phase) |
 
   "Warm" depths were measured through `FileExtractor` in one JVM after warming up its JIT on corpus
   files and on the same shape, as in a long AutoBuild run; "cold" ones in a fresh JVM. A warm JIT

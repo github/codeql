@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- top comment
+   over lines -->
+<root a="1" b='two'>
+  text &amp; &lt;more&gt; &#65;&#x42;
+  <child/>
+  <child x="&quot;&apos;">mixed <b>bold</b> tail</child>
+  <![CDATA[ <cdata> & ]]><![CDATA[second]]>after
+  <?target some data?>
+  <!---->
+</root>
+<!-- trailing -->

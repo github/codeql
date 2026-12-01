@@ -211,7 +211,7 @@ impl<'a> AutoBuild<'a> {
                 extractor.prepare_externs().map_err(RunError)?;
                 runner.extract_concurrently(&self.externs()?, true, extractor);
             }
-            xml::extract_xml(config)?;
+            xml::extract_xml(config, self.out)?;
             if let Some(file) = &config.overlay_base_metadata_out {
                 overlay::write_metadata(file).map_err(RunError)?;
             }
