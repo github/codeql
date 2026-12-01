@@ -99,12 +99,13 @@ pathological input are panics carrying the exception's `toString()`.
   keeps the buffered errors only if collection was on before. `comments` are not snapshotted (Java
   does not buffer comments either).
 - Nesting: the entry points of recursive constructs (`parse_statement`, `parse_maybe_assign`,
-  `parse_maybe_unary`, `parse_expr_atom`, `parse_binding_atom`, `to_assignable`, `check_lval`, and
-  the tokenizer's recursion over consecutive HTML comments) run under `Parser::guarded`, which fails
-  with `Crash::StackOverflow` once parsing has used `jcorn::MAX_STACK` bytes of stack (sized so that
-  every construct nests at least as deep as in Java with a warm JIT). Run the parser on a thread with
-  at least `jcorn::STACK_SIZE` bytes of stack. New recursion that does not pass through one of these
-  entry points needs its own `guarded` call. `parseExprOp`'s tail recursion is a loop.
+  `parse_maybe_unary`, `parse_expr_atom`, `parse_binding_atom`, `to_assignable`, `check_lval`, Flow's
+  type parser (`flow_parse_type`, `flow_parse_prefix_type`, `flow_parse_primary_type`) and
+  `flow_parse_declare`, and the tokenizer's recursion over consecutive HTML comments) run under
+  `Parser::guarded`, which fails with `Crash::StackOverflow` once parsing has used `jcorn::MAX_STACK`
+  bytes of stack (sized so that every construct nests at least as deep as in Java with a warm JIT).
+  Run the parser on a thread with at least `jcorn::STACK_SIZE` bytes of stack. New recursion that
+  does not pass through one of these entry points needs its own `guarded` call. `parseExprOp`'s tail recursion is a loop.
 - Tests: `parser/tests/jcorn.rs` compares dumps with JDUMP output checked in under `parser/tests/jcorn/`
   (synthetic inputs); `parser/examples/jcorn_diff.rs` runs the same comparison over JDUMP output of
   whole corpora.
