@@ -1,5 +1,6 @@
 
 // --- stubs ---
+
 struct URL
 {
 	init?(string: String) {}
@@ -9,7 +10,6 @@ struct URL
 class Zip {
     class func unzipFile(_ zipFilePath: URL, destination: URL, overwrite: Bool, password: String?, progress: ((_ progress: Double) -> ())? = nil, fileOutputHandler: ((_ unzippedFile: URL) -> Void)? = nil) throws {}
 }
-
 
 class NSObject {
 }
