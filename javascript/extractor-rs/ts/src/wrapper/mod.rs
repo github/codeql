@@ -4,7 +4,6 @@
 //! This is a migration step: once the Java `TypeScriptASTConverter` is ported, the extractor
 //! converts tsrs trees directly and this module goes away.
 
-mod children;
 mod emit;
 
 pub use emit::{ast_response, metadata_response};

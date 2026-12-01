@@ -5,7 +5,10 @@
 
 #![forbid(unsafe_code)]
 
+mod children;
 pub mod parse;
+mod source;
+mod tree;
 pub mod wrapper;
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.

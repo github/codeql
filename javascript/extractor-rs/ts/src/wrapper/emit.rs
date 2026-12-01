@@ -6,11 +6,13 @@
 
 use std::fmt::Write;
 
-use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList, SourceFile};
-use tsrs_core::{LanguageVariant, P, ScriptTarget, TextPos};
-use tsrs_scanner::Scanner;
+use tsrs_ast::{Kind, Node, NodeFlags, SourceFile};
+use tsrs_core::P;
 
-use super::children::emit_children;
+use crate::source::{
+    Rescan, Utf16Map, kind_name, line_starts, offset, scan_tokens, source_offset, token_start,
+};
+use crate::tree::{Child, collect_rescans, for_each_child};
 
 /// The response to `get-metadata`: the names of `kind` values and of the `flags` bits.
 // Port of javascript/extractor/lib/typescript/src/main.ts#handleGetMetadataCommand
@@ -31,14 +33,6 @@ pub fn metadata_response() -> String {
     }
     out.push_str("}}");
     out
-}
-
-/// TS 5.9 names; tsrs's are the same except `EndOfFile`.
-fn kind_name(kind: Kind) -> String {
-    match kind {
-        Kind::EndOfFile => "EndOfFileToken".to_string(),
-        _ => format!("{kind:?}"),
-    }
 }
 
 /// The TS 5.9 `NodeFlags` that [`Emitter::flags`] emits.
@@ -82,7 +76,7 @@ pub fn ast_response(file: &SourceFile) -> String {
         e.sep();
         e.open('{');
         e.kv_str("messageText", &d.localize());
-        e.kv_num("$pos", e.utf16(d.pos().unwrap_or(0)));
+        e.kv_num("$pos", e.utf16.get(d.pos().unwrap_or(0)));
         e.close('}');
     }
     e.close(']');
@@ -90,12 +84,12 @@ pub fn ast_response(file: &SourceFile) -> String {
     e.open('[');
     for start in line_starts(text) {
         e.sep();
-        e.num(e.utf16(start));
+        e.num(e.utf16.get(start));
     }
     e.close(']');
     // ast_extractor.ts only rescans tokens of files without parse errors.
     let rescans = if diagnostics.is_empty() {
-        std::mem::take(&mut e.rescans)
+        collect_rescans(text, file.statements().nodes())
     } else {
         Vec::new()
     };
@@ -106,43 +100,8 @@ pub fn ast_response(file: &SourceFile) -> String {
     e.out
 }
 
-/// `ts.computeLineStarts`, as UTF-8 offsets.
-fn line_starts(text: &str) -> Vec<u32> {
-    let bytes = text.as_bytes();
-    let mut starts = vec![0];
-    let mut chars = text.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        let next = match c {
-            '\r' if bytes.get(i + 1) == Some(&b'\n') => {
-                chars.next();
-                i + 2
-            }
-            '\r' | '\n' | '\u{2028}' | '\u{2029}' => i + c.len_utf8(),
-            _ => continue,
-        };
-        starts.push(offset(next));
-    }
-    starts
-}
-
-fn offset(i: usize) -> u32 {
-    u32::try_from(i).unwrap_or(u32::MAX)
-}
-
 fn kind_id(kind: Kind) -> u32 {
     u32::try_from(kind as i16).unwrap_or_default()
-}
-
-fn source_offset(pos: TextPos) -> u32 {
-    pos.source_offset().unwrap_or(0)
-}
-
-/// A token at which `ast_extractor.ts` rescans, because the plain scanner cannot know its meaning.
-#[derive(Clone, Copy)]
-enum Rescan {
-    Slash,
-    Template,
-    GreaterThan,
 }
 
 pub(super) struct Emitter {
@@ -151,148 +110,68 @@ pub(super) struct Emitter {
     first: bool,
     /// The source text; valid while the tree is.
     text: &'static str,
-    /// UTF-16 offset of every UTF-8 offset (and the end); `None` for ASCII text, where they agree.
-    utf16: Option<Vec<u32>>,
-    /// UTF-16 start positions of the tokens to rescan, in visit order.
-    rescans: Vec<(u32, Rescan)>,
+    utf16: Utf16Map,
     /// The next node is the `body` of a `ModuleDeclaration`.
     nested_namespace: bool,
     /// Drop the modifiers of the current node (see `node`).
     skip_modifiers: bool,
 }
 
-/// A child property of a node: a node, a list, or a modifier list, each possibly absent.
-pub(super) trait Child {
-    fn emit(self, e: &mut Emitter, name: &str);
-}
-
-impl Child for P<Node> {
-    fn emit(self, e: &mut Emitter, name: &str) {
-        // TS 7 merged `questionToken` and `exclamationToken` into `postfixToken`.
-        let name = match (name, self.kind()) {
-            ("postfixToken", Kind::QuestionToken) => "questionToken",
-            ("postfixToken", _) => "exclamationToken",
-            _ => name,
-        };
-        e.skip_modifiers = false;
-        e.nested_namespace = name == "body" && self.kind() == Kind::ModuleDeclaration;
-        e.key(name);
-        e.node(self);
-    }
-}
-
-impl Child for Option<P<Node>> {
-    fn emit(self, e: &mut Emitter, name: &str) {
-        if let Some(n) = self {
-            n.emit(e, name);
-        }
-    }
-}
-
-impl Child for P<NodeList> {
-    fn emit(self, e: &mut Emitter, name: &str) {
-        e.key(name);
-        e.list(self.nodes());
-    }
-}
-
-impl Child for Option<P<NodeList>> {
-    fn emit(self, e: &mut Emitter, name: &str) {
-        if let Some(n) = self {
-            n.emit(e, name);
-        }
-    }
-}
-
-impl Child for Option<P<ModifierList>> {
-    fn emit(self, e: &mut Emitter, name: &str) {
-        if std::mem::take(&mut e.skip_modifiers) {
-            return;
-        }
-        if let Some(m) = self
-            && !m.nodes().is_empty()
-        {
-            e.key(name);
-            e.list(m.nodes());
-        }
-    }
-}
-
 impl Emitter {
     fn new(text: &'static str) -> Self {
-        let utf16 = (!text.is_ascii()).then(|| {
-            let mut map = Vec::with_capacity(text.len() + 1);
-            let mut unit = 0u32;
-            for c in text.chars() {
-                map.extend(std::iter::repeat_n(unit, c.len_utf8()));
-                unit += u32::from(c.len_utf16() == 2) + 1;
-            }
-            map.push(unit);
-            map
-        });
         Emitter {
             out: String::with_capacity(text.len() * 12),
             first: true,
             text,
-            utf16,
-            rescans: Vec::new(),
+            utf16: Utf16Map::new(text),
             nested_namespace: false,
             skip_modifiers: false,
         }
     }
 
-    fn utf16(&self, pos: u32) -> u32 {
-        match &self.utf16 {
-            None => pos,
-            Some(map) => map
-                .get(pos as usize)
-                .or_else(|| map.last())
-                .copied()
-                .unwrap_or(pos),
-        }
-    }
-
-    /// The UTF-16 position of the first token at or after `pos`.
-    // Port of javascript/extractor/lib/typescript/src/ast_extractor.ts#augmentPos (with
-    // `shouldSkipWhitespace`), which skips `(?:\s|\/\/.*|\/\*[^]*?\*\/)*`.
-    fn token_start(&self, pos: u32) -> u32 {
-        let text = self.text;
-        let mut i = (pos as usize).min(text.len());
-        loop {
-            let rest = &text[i..];
-            match rest.chars().next() {
-                Some(c) if is_js_whitespace(c) => i += c.len_utf8(),
-                Some('/') if rest.starts_with("//") => {
-                    i += rest.find(is_line_terminator).unwrap_or(rest.len());
+    /// Emits child `child` of a node of kind `parent` as property `name`, or only walks it if the
+    /// wrapper did not serialize it (`None`).
+    fn child(&mut self, parent: Kind, name: Option<&'static str>, child: Child) {
+        let Some(name) = name else {
+            let (len, first) = (self.out.len(), self.first);
+            self.child(parent, Some(""), child);
+            self.out.truncate(len);
+            self.first = first;
+            return;
+        };
+        match child {
+            Child::Node(n) => {
+                // TS 7 merged `questionToken` and `exclamationToken` into `postfixToken`.
+                let name = match (name, n.kind()) {
+                    ("postfixToken", Kind::QuestionToken) => "questionToken",
+                    ("postfixToken", _) => "exclamationToken",
+                    _ => name,
+                };
+                self.skip_modifiers = false;
+                self.nested_namespace = name == "body" && n.kind() == Kind::ModuleDeclaration;
+                self.key(name);
+                self.node(n);
+            }
+            Child::List(l) if parent == Kind::HeritageClause => self.heritage_types(l),
+            Child::List(l) => {
+                self.key(name);
+                self.list(l);
+            }
+            Child::Modifiers(l) => {
+                if !std::mem::take(&mut self.skip_modifiers) {
+                    self.key(name);
+                    self.list(l);
                 }
-                Some('/') if rest.starts_with("/*") => match rest[2..].find("*/") {
-                    Some(j) => i += j + 4,
-                    None => break,
-                },
-                _ => break,
             }
         }
-        self.utf16(offset(i))
-    }
-
-    pub(super) fn child<C: Child>(&mut self, name: &str, c: C) {
-        c.emit(self, name);
-    }
-
-    /// Visits a child that the wrapper did not serialize, only for its rescan events.
-    pub(super) fn hidden<C: Child>(&mut self, c: C) {
-        let (len, first) = (self.out.len(), self.first);
-        c.emit(self, "");
-        self.out.truncate(len);
-        self.first = first;
     }
 
     /// TS 7 parses class `implements` and interface `extends` elements as `TypeReference`s; TS 5.9
     /// (and the converter) expect `ExpressionWithTypeArguments`.
-    pub(super) fn heritage_types(&mut self, types: P<NodeList>) {
+    fn heritage_types(&mut self, types: &[P<Node>]) {
         self.key("types");
         self.open('[');
-        for &t in types.nodes() {
+        for &t in types {
             self.sep();
             if t.kind() == Kind::TypeReference {
                 let r = t.as_type_reference_node();
@@ -301,7 +180,10 @@ impl Emitter {
                 self.kv_num("flags", Self::flags(t, false));
                 self.key("expression");
                 self.entity_name_as_expression(r.type_name());
-                self.child("typeArguments", r.type_arguments());
+                if let Some(args) = r.type_arguments() {
+                    self.key("typeArguments");
+                    self.list(args.nodes());
+                }
                 self.pos_end(t);
                 self.close('}');
             } else {
@@ -331,8 +213,9 @@ impl Emitter {
 
     /// `$pos` (after leading trivia) and `$end`.
     fn pos_end(&mut self, node: P<Node>) {
-        self.kv_num("$pos", self.token_start(source_offset(node.pos())));
-        self.kv_num("$end", self.utf16(source_offset(node.end())));
+        let start = token_start(self.text, source_offset(node.pos()));
+        self.kv_num("$pos", self.utf16.get(offset(start)));
+        self.kv_num("$end", self.utf16.get(source_offset(node.end())));
     }
 
     /// The TS 5.9 `NodeFlags` of `node` that have a TS 7 counterpart (see [`NODE_FLAGS`]).
@@ -382,10 +265,9 @@ impl Emitter {
         self.kv_num("kind", kind_id(kind));
         self.kv_num("flags", Self::flags(node, nested));
         self.skip_modifiers = nested;
-        emit_children(self, node);
+        for_each_child(node, &mut |name, child| self.child(kind, name, child));
         self.skip_modifiers = false;
         self.properties(node);
-        self.record_rescan(node);
         self.pos_end(node);
         self.close('}');
     }
@@ -481,70 +363,18 @@ impl Emitter {
         }
     }
 
-    // Port of the `forEachNode` callback in
-    // javascript/extractor/lib/typescript/src/ast_extractor.ts#augmentAst
-    fn record_rescan(&mut self, node: P<Node>) {
-        let (token, rescan) = match node.kind() {
-            Kind::RegularExpressionLiteral => (node, Rescan::Slash),
-            Kind::TemplateMiddle | Kind::TemplateTail => (node, Rescan::Template),
-            Kind::BinaryExpression => {
-                let op = node.as_binary_expression().operator_token();
-                if !matches!(
-                    op.kind(),
-                    Kind::GreaterThanEqualsToken
-                        | Kind::GreaterThanGreaterThanEqualsToken
-                        | Kind::GreaterThanGreaterThanGreaterThanEqualsToken
-                        | Kind::GreaterThanGreaterThanGreaterThanToken
-                        | Kind::GreaterThanGreaterThanToken
-                ) {
-                    return;
-                }
-                (op, Rescan::GreaterThan)
-            }
-            _ => return,
-        };
-        let pos = self.token_start(source_offset(token.pos()));
-        self.rescans.push((pos, rescan));
-    }
-
-    /// `$tokens`: all tokens and trivia, rescanned at `rescans` like `ast_extractor.ts` does.
-    // Port of the token loop in javascript/extractor/lib/typescript/src/ast_extractor.ts#augmentAst
+    /// `$tokens`: all tokens and trivia, rescanned at `rescans`.
     fn tokens(&mut self, rescans: &[(u32, Rescan)]) {
         self.key("$tokens");
         self.open('[');
-        let mut scanner = Scanner::new();
-        scanner.set_text(self.text);
-        scanner.set_skip_trivia(false);
-        scanner.set_language_variant(LanguageVariant::JSX);
-        scanner.set_script_target(ScriptTarget::ES2015);
-        let mut rescans = rescans.iter().peekable();
-        loop {
-            let kind = scanner.scan();
-            let start = self.utf16(scanner.token_start());
-            // Only the next event is checked: ast_extractor.ts processes them in visit order.
-            if let Some(&(_, rescan)) = rescans.next_if(|(pos, _)| *pos == start) {
-                // The token keeps its original kind but gets the rescanned text.
-                match rescan {
-                    Rescan::Slash => scanner.re_scan_slash_token(false),
-                    Rescan::Template => scanner.re_scan_template_token(false),
-                    Rescan::GreaterThan => scanner.re_scan_greater_than_token(),
-                };
-            }
-            // `source` and `immediate` are keywords in TS 7 only.
-            let reported = match kind {
-                Kind::SourceKeyword | Kind::ImmediateKeyword => Kind::Identifier,
-                _ => kind,
-            };
+        scan_tokens(self.text, rescans, |kind, start, text| {
             self.sep();
             self.open('{');
-            self.kv_num("kind", kind_id(reported));
-            self.kv_num("tokenPos", start);
-            self.kv_str("text", scanner.token_text());
+            self.kv_num("kind", kind_id(kind));
+            self.kv_num("tokenPos", self.utf16.get(start));
+            self.kv_str("text", text);
             self.close('}');
-            if kind == Kind::EndOfFile {
-                break;
-            }
-        }
+        });
         self.close(']');
     }
 
@@ -646,31 +476,5 @@ impl Emitter {
             self.node(n);
         }
         self.close(']');
-    }
-}
-
-/// `\s` in a JavaScript regular expression.
-fn is_js_whitespace(c: char) -> bool {
-    matches!(
-        c,
-        '\t' | '\n' | '\x0B' | '\x0C' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
-            ..='\u{200a}'
-                | '\u{2028}'
-                | '\u{2029}'
-                | '\u{202f}'
-                | '\u{205f}'
-                | '\u{3000}'
-                | '\u{feff}'
-    )
-}
-
-fn is_line_terminator(c: char) -> bool {
-    matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
-}
-
-impl Child for &[P<Node>] {
-    fn emit(self, e: &mut Emitter, name: &str) {
-        e.key(name);
-        e.list(self);
     }
 }
