@@ -1,14 +1,18 @@
 #select
-| UnsafeUnpack.swift:64:27:64:32 | source | UnsafeUnpack.swift:62:9:62:48 | Data(...) | UnsafeUnpack.swift:64:27:64:32 | source | Unsafe unpacking from a malicious zip retrieved from a remote location. |
-| UnsafeUnpack.swift:67:39:67:44 | source | UnsafeUnpack.swift:62:9:62:48 | Data(...) | UnsafeUnpack.swift:67:39:67:44 | source | Unsafe unpacking from a malicious zip retrieved from a remote location. |
+| UnsafeUnpack.swift:65:27:65:32 | source | UnsafeUnpack.swift:61:13:61:39 | Data(...) | UnsafeUnpack.swift:65:27:65:32 | source | Unsafe unpacking from a malicious zip retrieved from a remote location. |
+| UnsafeUnpack.swift:82:38:82:43 | source | UnsafeUnpack.swift:78:13:78:39 | Data(...) | UnsafeUnpack.swift:82:38:82:43 | source | Unsafe unpacking from a malicious zip retrieved from a remote location. |
 edges
-| UnsafeUnpack.swift:62:9:62:48 | Data(...) | UnsafeUnpack.swift:62:60:62:65 | [post] source | provenance |  |
-| UnsafeUnpack.swift:62:9:62:48 | Data(...) | UnsafeUnpack.swift:62:60:62:65 | [post] source | provenance | Config |
-| UnsafeUnpack.swift:62:60:62:65 | [post] source | UnsafeUnpack.swift:64:27:64:32 | source | provenance |  |
-| UnsafeUnpack.swift:62:60:62:65 | [post] source | UnsafeUnpack.swift:67:39:67:44 | source | provenance |  |
+| UnsafeUnpack.swift:61:13:61:39 | Data(...) | UnsafeUnpack.swift:61:51:61:56 | [post] source | provenance |  |
+| UnsafeUnpack.swift:61:13:61:39 | Data(...) | UnsafeUnpack.swift:61:51:61:56 | [post] source | provenance | Config |
+| UnsafeUnpack.swift:61:51:61:56 | [post] source | UnsafeUnpack.swift:65:27:65:32 | source | provenance |  |
+| UnsafeUnpack.swift:78:13:78:39 | Data(...) | UnsafeUnpack.swift:78:51:78:56 | [post] source | provenance |  |
+| UnsafeUnpack.swift:78:13:78:39 | Data(...) | UnsafeUnpack.swift:78:51:78:56 | [post] source | provenance | Config |
+| UnsafeUnpack.swift:78:51:78:56 | [post] source | UnsafeUnpack.swift:82:38:82:43 | source | provenance |  |
 nodes
-| UnsafeUnpack.swift:62:9:62:48 | Data(...) | semmle.label | Data(...) |
-| UnsafeUnpack.swift:62:60:62:65 | [post] source | semmle.label | [post] source |
-| UnsafeUnpack.swift:64:27:64:32 | source | semmle.label | source |
-| UnsafeUnpack.swift:67:39:67:44 | source | semmle.label | source |
+| UnsafeUnpack.swift:61:13:61:39 | Data(...) | semmle.label | Data(...) |
+| UnsafeUnpack.swift:61:51:61:56 | [post] source | semmle.label | [post] source |
+| UnsafeUnpack.swift:65:27:65:32 | source | semmle.label | source |
+| UnsafeUnpack.swift:78:13:78:39 | Data(...) | semmle.label | Data(...) |
+| UnsafeUnpack.swift:78:51:78:56 | [post] source | semmle.label | [post] source |
+| UnsafeUnpack.swift:82:38:82:43 | source | semmle.label | source |
 subpaths

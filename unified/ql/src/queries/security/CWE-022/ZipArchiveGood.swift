@@ -12,5 +12,6 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         // ZipArchive is safe
         try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
         } catch {
+        }
     }
 }

@@ -51,22 +51,52 @@ extension String {
 
 // --- tests ---
 
-func testUnsafeUnpackQhelpExamples() {
-    guard let remoteURL = URL(string: "https://example.com/") else {
-        return
-    }
-
-    let source  = URL(fileURLWithPath: "/sourcePath")
-    let destination = URL(fileURLWithPath: "/destination")
-
-    try Data(contentsOf: remoteURL, options: []).write(to: source)  // $ Source
+func testUnsafeUnpackQhelpExample1ZipBad(at sourcePath: String, to destinationPath: String) {
     do {
-        try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil) // $ Alert
+        let remoteURL = URL(string: "https://example.com/")!
+        let source  = URL(fileURLWithPath: sourcePath)
+        let destination = URL(fileURLWithPath: destinationPath)
+
+        // Malicious zip is downloaded
+        try Data(contentsOf: remoteURL).write(to: source) // $ Source
 
         let fileManager = FileManager()
-        try fileManager.unzipItem(at: source, to: destination) // $ Alert
-    } catch {
-        print("Error: \(error)")
+        // Malicious zip is unpacked
+        try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil) // $ Alert
+        } catch {
+        }
+    }
+}
+
+func testUnsafeUnpackQhelpExample2ZipFoundationBad(at sourcePath: String, to destinationPath: String) {
+    do {
+        let remoteURL = URL(string: "https://example.com/")!
+        let source  = URL(fileURLWithPath: sourcePath)
+        let destination = URL(fileURLWithPath: destinationPath)
+
+        // Malicious zip is downloaded
+        try Data(contentsOf: remoteURL).write(to: source) // $ Source
+
+        let fileManager = FileManager()
+        // Malicious zip is unpacked
+        try fileManager.unzipItem(at:source, to: destination) // $ Alert
+        } catch {
+        }
+    }
+}
+
+func testUnsafeUnpackQhelpExample3ZipArchiveGood(at sourcePath: String, to destinationPath: String) {
+    do {
+        let remoteURL = URL(string: "https://example.com/")!
+        let source  = URL(fileURLWithPath: sourcePath)
+
+        // Malicious zip is downloaded
+        try Data(contentsOf: remoteURL).write(to: source)
+
+        // ZipArchive is safe
+        try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
+        } catch {
+        }
     }
 }
 

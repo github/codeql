@@ -14,5 +14,6 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         // Malicious zip is unpacked
         try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil)
         } catch {
+        }
     }
 }
