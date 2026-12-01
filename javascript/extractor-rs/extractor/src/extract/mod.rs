@@ -6,3 +6,4 @@ pub mod jsdoc;
 pub mod lexical;
 pub mod regexp;
 pub mod scope;
+pub mod source_map;
