@@ -20,11 +20,11 @@ This extractor replaced a Java extractor (with a Node.js TypeScript parser), who
 behaviour it reproduces, with these differences:
 
 - TypeScript is parsed as TypeScript 7 parses it, not TypeScript 5.9: newer syntax is accepted, and
-  a few constructs that TypeScript 5.9 accepted are syntax errors (for example
-  `import ... assert { ... }`).
+  a few constructs that TypeScript 5.9 accepted are syntax errors (for example `1 + 1 as number * 2`).
+  Import assertions (`import ... assert { ... }`), which TypeScript 7 rejects, are still accepted.
 - TRAP files are compressed with zstd (`.trap.zst`). The TRAP cache (`trap.cache.*` options) holds
   zstd entries under keys of its own, so it does not reuse entries written by the Java extractor.
-- The memory of the extractor is not bounded: `CODEQL_RAM` is read but not enforced. (The Java
+- The memory of the extractor is not bounded: `CODEQL_RAM` is ignored. (The Java
   extractor capped its heap at half of it.) Pathological inputs that exhausted Java's heap fail
   the same way, with exit status 137, through fixed limits.
 - The options of the Node.js TypeScript parser (`LGTM_TYPESCRIPT_RAM`, `SEMMLE_TYPESCRIPT_*`) and

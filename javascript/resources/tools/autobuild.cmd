@@ -1,7 +1,7 @@
 @echo off
 SETLOCAL EnableDelayedExpansion
 
-rem The extractor reads CODEQL_THREADS and CODEQL_RAM itself.
+rem The extractor reads CODEQL_THREADS itself; it does not bound its memory by CODEQL_RAM.
 set "SEMMLE_DIST=%CODEQL_EXTRACTOR_JAVASCRIPT_ROOT%"
 set "LGTM_SRC=%CD%"
 

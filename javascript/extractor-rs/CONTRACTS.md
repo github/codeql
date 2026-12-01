@@ -1,7 +1,9 @@
 # JavaScript extractor in Rust: contracts
 
-Binding conventions for all work on the Rust port of the JavaScript/TypeScript extractor
-(`javascript/extractor`, Java + Node). Change this file only together with the code it describes.
+Binding conventions for all work on the JavaScript/TypeScript extractor, a Rust port of the Java +
+Node extractor it replaced (formerly `javascript/extractor/src` and `javascript/extractor/lib`; see
+the git history for the original symbols that ported code names). Change this file only together
+with the code it describes.
 
 ## Crates and dependency direction
 
@@ -34,7 +36,8 @@ touching another task's module needs the orchestrator's agreement.
 ## Behaviour
 
 - Observable behaviour (TRAP/DB contents, diagnostics, source archive, exit codes, env/option
-  handling, stdout lines tests rely on) equals the Java/Node extractor unless a deviation is approved.
+  handling, stdout lines tests rely on) equals the Java/Node extractor unless a deviation is approved
+  (the user-visible ones are listed in `javascript/extractor/README.md`).
 - Don't add guarantees or validation the original does not have.
 
 ## AST model
@@ -165,7 +168,8 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
   fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
   depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137), except for
   inputs whose cost in Java grows quadratically (deviation D6): code that would do the same quadratic
-  work has a fixed guard just above what Java handles with its default heap, beyond which it fails
+  work has a fixed guard with a generous margin above what Java handles with its default heap (27 GiB
+  on the 108 GiB calibration host), beyond which it fails
   the file with an error rendered as `java.lang.OutOfMemoryError: Java heap space`, which the driver
   maps to Java's out-of-memory exit.
 - Stack budget: files are extracted on threads with `driver::runner::WORKER_STACK_SIZE` (1 GiB, 2 GiB
@@ -209,8 +213,8 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
 ## Tests
 
 - Unit tests live next to the code (`#[cfg(test)] mod tests`). Golden/fixture tests live in
-  `<crate>/tests/*.rs` with data under `<crate>/tests/<suite>/`; reuse the Java extractor's
-  goldens in `javascript/extractor/tests/` in place instead of copying them.
+  `<crate>/tests/*.rs` with data under `<crate>/tests/<suite>/`; the TRAP goldens inherited from the
+  Java extractor stay in `javascript/extractor/tests/` (run by `extractor/tests/trap_goldens.rs`).
 - Tests are hermetic: no network, no Java/Node, temporary files only under the test's own temp dir.
 - Run from `ql/`:
 
