@@ -1,6 +1,6 @@
 use crate::util::cmp_option_by;
 use itertools::Itertools;
-use ra_ap_base_db::{SourceDatabase, SourceRootId, all_crates};
+use ra_ap_base_db::{Crate, SourceDatabase, SourceRootId, all_crates};
 use ra_ap_cfg::{CfgAtom, CfgOptions};
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
@@ -8,6 +8,7 @@ use ra_ap_project_model::ProjectManifest;
 use ra_ap_vfs::{FileId, Vfs};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet, btree_map::Entry};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 /// Returns the enclosing directory of the manifest file.
@@ -72,6 +73,86 @@ pub fn dependency_files<'a>(
                 .is_library)
             .then_some((file_id, file))
     })
+}
+
+/// Fingerprints everything a loaded workspace feeds into extraction: the crate graph (by file
+/// paths rather than load-specific IDs) and which files are loaded as library or local code.
+/// Manifests whose workspaces have equal fingerprints can share a single loaded database.
+pub fn workspace_fingerprint(db: &RootDatabase, vfs: &Vfs) -> u64 {
+    fn crate_key(
+        db: &RootDatabase,
+        vfs: &Vfs,
+        krate: Crate,
+        memo: &mut HashMap<Crate, u64>,
+    ) -> u64 {
+        if let Some(&key) = memo.get(&krate) {
+            return key;
+        }
+        let data = krate.data(db);
+        let extra = krate.extra_data(db);
+        let mut hasher = DefaultHasher::new();
+        vfs.file_path(data.root_file_id)
+            .to_string()
+            .hash(&mut hasher);
+        let sorted_cfg = |cfg: &CfgOptions| {
+            cfg.into_iter()
+                .map(|atom| format!("{atom:?}"))
+                .sorted()
+                .collect_vec()
+        };
+        format!(
+            "{:?} {:?} {:?} {} {:?} {:?} {:?} {:?} {:?}",
+            data.edition,
+            data.origin,
+            data.crate_attrs,
+            data.is_proc_macro,
+            data.proc_macro_cwd,
+            krate.env(db),
+            krate.workspace_data(db),
+            extra.version,
+            extra.display_name,
+        )
+        .hash(&mut hasher);
+        sorted_cfg(krate.cfg_options(db)).hash(&mut hasher);
+        extra
+            .potential_cfg_options
+            .as_ref()
+            .map(sorted_cfg)
+            .hash(&mut hasher);
+        for dep in &data.dependencies {
+            let dep_key = crate_key(db, vfs, dep.crate_id, memo);
+            (
+                dep.name.as_str(),
+                dep.is_prelude(),
+                dep.is_sysroot(),
+                dep_key,
+            )
+                .hash(&mut hasher);
+        }
+        let key = hasher.finish();
+        memo.insert(krate, key);
+        key
+    }
+    let mut memo = HashMap::new();
+    let mut hasher = DefaultHasher::new();
+    all_crates(db)
+        .iter()
+        .map(|&krate| crate_key(db, vfs, krate, &mut memo))
+        .sorted()
+        .collect_vec()
+        .hash(&mut hasher);
+    vfs.iter()
+        .map(|(file_id, path)| {
+            let is_library = db
+                .source_root(source_root_id(db, file_id))
+                .source_root(db)
+                .is_library;
+            (path.to_string(), is_library)
+        })
+        .sorted()
+        .collect_vec()
+        .hash(&mut hasher);
+    hasher.finish()
 }
 
 /// Compare two `CfgOptions`. Feature count wins, sorted cfg options break ties.

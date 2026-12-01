@@ -203,7 +203,11 @@ impl Config {
         }
     }
 
-    pub fn to_cargo_config(&self, dir: &AbsPath) -> (CargoConfig, LoadCargoConfig) {
+    pub fn to_cargo_config(
+        &self,
+        dir: &AbsPath,
+        proc_macro_processes: usize,
+    ) -> (CargoConfig, LoadCargoConfig) {
         let sysroot = self.sysroot(dir);
         let mut extra_args = self.cargo_extra_args.clone();
         // The fixed toolchain may be older than the project's declared minimum.
@@ -257,7 +261,7 @@ impl Config {
                 with_proc_macro_server: self.proc_macro_server_choice(dir),
                 prefill_caches: false,
                 num_worker_threads: 1,
-                proc_macro_processes: 1,
+                proc_macro_processes,
             },
         )
     }
