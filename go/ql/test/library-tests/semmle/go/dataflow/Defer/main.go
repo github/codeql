@@ -527,6 +527,81 @@ func testDeferredImplicitAddrReceiver() {
 	sink(b2.String())
 }
 
+// 18. Built-in clear() in defer statements.
+func taintedBytes() []byte {
+	b := make([]byte, 8)
+	_, _ = bytes.NewBufferString(source()).Read(b)
+	return b
+}
+
+func deferClearUnnamed() []byte {
+	b := taintedBytes()
+	defer clear(b)
+	sink(string(b)) // $ hasTaintFlow="type conversion"
+	return b
+}
+
+func deferClearNamed() (b []byte) {
+	b = taintedBytes()
+	defer clear(b)
+	return
+}
+
+func deferClearConditional(cond bool) []byte {
+	b := taintedBytes()
+	if cond {
+		defer clear(b)
+	}
+	return b
+}
+
+func deferClearAfterEarlyReturn(cond bool) []byte {
+	b := taintedBytes()
+	if cond {
+		return b
+	}
+	defer clear(b)
+	return b
+}
+
+func deferClearReturnStringBeforeClear() string {
+	b := taintedBytes()
+	defer clear(b)
+	return string(b) // evaluated before defer clear(b) runs: still tainted
+}
+
+func deferClearReassignedNamed() (b []byte) {
+	b = taintedBytes()
+	defer clear(b)
+	b = taintedBytes() // new slice assigned after defer registration: not cleared
+	return
+}
+
+func sinkBytesCleared(b []byte) {
+	sink(string(b))
+}
+
+func sinkBytesNotCleared(b []byte) {
+	sink(string(b)) // $ hasTaintFlow="type conversion"
+}
+
+func testDeferClear() {
+	sink(string(deferClearUnnamed()))
+	sink(string(deferClearNamed()))
+	sink(string(deferClearConditional(false)))      // $ hasTaintFlow="type conversion"
+	sink(string(deferClearAfterEarlyReturn(false))) // $ hasTaintFlow="type conversion"
+	sink(deferClearReturnStringBeforeClear())       // $ hasTaintFlow="call to deferClearReturnStringBeforeClear"
+	sink(string(deferClearReassignedNamed()))       // $ hasTaintFlow="type conversion"
+
+	b1 := taintedBytes()
+	defer sinkBytesCleared(b1) // runs after clear(b1): sanitized
+	defer clear(b1)
+
+	b2 := taintedBytes()
+	defer clear(b2)
+	defer sinkBytesNotCleared(b2) // runs before clear(b2): not sanitized
+}
+
 // 19. Constant boolean argument branch pruning on deferred calls.
 func deferBoolFalseHelper(doSink bool, v string) {
 	if doSink {
@@ -756,8 +831,105 @@ func testDeferPanicWithPanickingArg(xs []int) {
 	x = source()
 }
 
+func deferClearNamedExplicit() (b []byte) {
+	b = make([]byte, 8)
+	copy(b, []byte(source()))
+	defer clear(b)
+	return b
+}
+
+func deferClearMultiBranchNil(cond bool) []byte {
+	if cond {
+		return nil
+	}
+	b := make([]byte, 8)
+	copy(b, []byte(source()))
+	defer clear(b)
+	return b
+}
+
+func deferClearNamedMultiBranchNil(cond bool) (b []byte) {
+	if cond {
+		return nil
+	}
+	b = make([]byte, 8)
+	copy(b, []byte(source()))
+	defer clear(b)
+	return b
+}
+
+func deferClearEarlyReturnNotSanitized(cond bool) []byte {
+	b := make([]byte, 8)
+	copy(b, []byte(source()))
+	if cond {
+		return b
+	}
+	defer clear(b)
+	return b
+}
+
+func sinkBytesAsString(b []byte) {
+	sink(string(b)) // $ hasTaintFlow="type conversion"
+}
+
 type byteSliceBox struct {
 	buf []byte
+}
+
+func copyFromString(dst []byte, s string) {
+	copy(dst, []byte(s))
+}
+
+func deferClearFieldReassigned() []byte {
+	var box byteSliceBox
+	box.buf = make([]byte, 8)
+	defer clear(box.buf)
+	box.buf = make([]byte, 8)
+	copy(box.buf, []byte(source()))
+	return box.buf
+}
+
+func deferClearIndirectReassigned() []byte {
+	bInd := make([]byte, 8)
+	defer clear(bInd)
+	json.Unmarshal([]byte(source()), &bInd)
+	return bInd
+}
+
+func deferClearOverwrittenByEarlierDefer() []byte {
+	b := make([]byte, 8)
+	defer copyFromString(b, source())
+	defer clear(b)
+	return b
+}
+
+func syncClearOverwrittenByDefer() []byte {
+	b := make([]byte, 8)
+	defer copyFromString(b, source())
+	clear(b)
+	return b
+}
+
+func testDeferClearEdgeCases(cond bool, n int) {
+	sink(string(deferClearNamedExplicit()))
+	sink(string(deferClearMultiBranchNil(cond)))
+	sink(string(deferClearNamedMultiBranchNil(cond)))
+	sink(string(deferClearEarlyReturnNotSanitized(cond))) // $ hasTaintFlow="type conversion"
+
+	for i := 0; i < n; i++ {
+		b := make([]byte, 8)
+		copy(b, []byte(source()))
+		defer sinkBytesAsString(b)
+		if i == 1 {
+			clear(b)
+			return
+		}
+	}
+
+	sink(string(deferClearFieldReassigned()))           // $ hasTaintFlow="type conversion"
+	sink(string(deferClearIndirectReassigned()))        // $ hasTaintFlow="type conversion"
+	sink(string(deferClearOverwrittenByEarlierDefer())) // $ MISSING: hasTaintFlow="type conversion"
+	sink(string(syncClearOverwrittenByDefer()))         // $ MISSING: hasTaintFlow="type conversion"
 }
 
 func testDeferBarrierGuardAfterRegistration() {
@@ -887,6 +1059,154 @@ func testDeferSavedByValuePostRegMutations() {
 	box := byteSliceBox{buf: make([]byte, 8)}
 	defer sinkByteBoxTaintPostReg(box)
 	copy(box.buf, []byte(source()))
+}
+
+func inspectBytesReadOnly(b []byte) int {
+	return len(b)
+}
+
+func deferClearStructFieldSameHeader() []byte {
+	box := byteSliceBox{buf: make([]byte, 8)}
+	defer clear(box.buf)
+	copy(box.buf, []byte(source()))
+	return box.buf
+}
+
+func syncClearMutatedAfterward() []byte {
+	b := make([]byte, 8)
+	copy(b, []byte(source()))
+	clear(b)
+	copy(b, []byte(source()))
+	return b
+}
+
+func syncClearReadOnlyCallAfterward() []byte {
+	b := make([]byte, 8)
+	copy(b, []byte(source()))
+	clear(b)
+	_ = inspectBytesReadOnly(b)
+	return b
+}
+
+func syncClearLoopReTainted(n int) {
+	b := make([]byte, 8)
+	for i := 0; i < n; i++ {
+		clear(b)
+		copy(b, []byte(source()))
+		if i == 1 {
+			sink(string(b)) // $ MISSING: hasTaintFlow="type conversion"
+		}
+	}
+}
+
+func inspectByteBoxPtrReadOnly(p *byteSliceBox) int {
+	return len(p.buf)
+}
+
+func mutateBytesDedicatedDefer(b []byte) {
+	copy(b, []byte(source()))
+}
+
+func deferClearWithReadOnlyLaterDefer() []byte {
+	b := taintedBytes()
+	defer inspectBytesReadOnly(b)
+	defer clear(b)
+	return b
+}
+
+func deferClearStructWithReadOnlyPtrLaterDefer() []byte {
+	box := byteSliceBox{buf: taintedBytes()}
+	defer inspectByteBoxPtrReadOnly(&box)
+	defer clear(box.buf)
+	return box.buf
+}
+
+func deferClearOverwrittenByDedicatedHelper() []byte {
+	b := make([]byte, 8)
+	defer mutateBytesDedicatedDefer(b)
+	defer clear(b)
+	return b
+}
+
+func deferClearWithReadOnlyClosureLaterDefer() []byte {
+	b := taintedBytes()
+	defer func() {
+		_ = len(b)
+	}()
+	defer clear(b)
+	return b
+}
+
+func deferClearWithMutatingClosureLaterDefer() []byte {
+	b := taintedBytes()
+	defer func() {
+		copy(b, []byte(source()))
+	}()
+	defer clear(b)
+	return b
+}
+
+func syncClearMutatedViaStructPtr() []byte {
+	box := byteSliceBox{buf: taintedBytes()}
+	clear(box.buf)
+	p := &box
+	copy(p.buf, []byte(source()))
+	return box.buf
+}
+
+func syncClearNamedPhi(cond bool) (b []byte) {
+	if cond {
+		b = taintedBytes()
+	} else {
+		b = taintedBytes()
+	}
+	clear(b)
+	return
+}
+
+func deferClearNamedPhi(cond bool) (b []byte) {
+	if cond {
+		b = taintedBytes()
+	} else {
+		b = taintedBytes()
+	}
+	defer clear(b)
+	return
+}
+
+func deferClearNamedMultiBranchNilNaked(cond bool) (b []byte) {
+	if cond {
+		return nil
+	}
+	b = taintedBytes()
+	defer clear(b)
+	return
+}
+
+func deferClearNamedCondReassign(cond bool) (b []byte) {
+	b = taintedBytes()
+	defer clear(b)
+	if cond {
+		b = taintedBytes()
+	}
+	return
+}
+
+func testAdditionalClearSanitizerCases(cond bool, n int) {
+	sink(string(deferClearStructFieldSameHeader()))
+	sink(string(syncClearMutatedAfterward())) // $ MISSING: hasTaintFlow="type conversion"
+	sink(string(syncClearReadOnlyCallAfterward()))
+	syncClearLoopReTainted(n)
+	sink(string(deferClearWithReadOnlyLaterDefer()))
+	sink(string(deferClearStructWithReadOnlyPtrLaterDefer()))
+	sink(string(deferClearOverwrittenByDedicatedHelper())) // $ MISSING: hasTaintFlow="type conversion"
+	sink(string(deferClearWithReadOnlyClosureLaterDefer()))
+	sink(string(deferClearWithMutatingClosureLaterDefer())) // $ MISSING: hasTaintFlow="type conversion"
+	sink(string(syncClearMutatedViaStructPtr()))            // $ MISSING: hasTaintFlow="type conversion"
+	sink(string(syncClearNamedPhi(cond)))
+	sink(string(deferClearNamedPhi(cond)))
+	sink(string(deferClearNamedMultiBranchNilNaked(cond)))
+	sink(string(deferClearNamedCondReassign(cond))) // $ hasTaintFlow="type conversion"
 }
 
 func main() {}

@@ -416,3 +416,82 @@ predicate unnamedResultMayBeZeroedByRecover(IR::ReadUnnamedResultInstruction rr)
     not tempDefAt(bbDef, iDef, v, _)
   )
 }
+
+private predicate isClearInstruction(IR::Instruction clearInstr) {
+  exists(CallExpr ce |
+    ce.getTarget() = Builtin::clear() and
+    clearInstr = IR::evalExprInstruction(ce)
+  )
+}
+
+private predicate tempWriteReachesDefWithoutClear(
+  TempImpl::Definition def, IR::Instruction rhs, IR::Instruction clearInstr
+) {
+  isClearInstruction(clearInstr) and
+  def.getBasicBlock().getScope() = clearInstr.getRoot() and
+  (
+    exists(IR::TempVariable v, BasicBlock bbDef, int iDef |
+      def.(TempImpl::WriteDefinition).definesAt(v, bbDef, iDef) and
+      tempDefAt(bbDef, iDef, v, rhs) and
+      not clearInstr.dominatesNode(bbDef.getNode(iDef))
+    )
+    or
+    exists(TempImpl::Definition inp, BasicBlock predBb |
+      TempImpl::phiHasInputFromBlock(def, inp, predBb) and
+      tempWriteReachesDefWithoutClear(inp, rhs, clearInstr) and
+      not clearInstr.getBasicBlock().dominates(predBb)
+    )
+  )
+}
+
+/**
+ * Holds if `rhs` is saved into an unnamed result temporary and can reach `rr`
+ * along a control-flow path that does not execute `clearInstr`.
+ */
+predicate tempWriteReachesReadWithoutClear(
+  IR::Instruction rhs, IR::ReadUnnamedResultInstruction rr, IR::Instruction clearInstr
+) {
+  exists(IR::TempVariable v, TempImpl::Definition def, BasicBlock bbRead, int iRead |
+    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    rr = bbRead.getNode(iRead) and
+    rr.readsTemp(v) and
+    tempWriteReachesDefWithoutClear(def, rhs, clearInstr) and
+    not clearInstr.dominatesNode(rr)
+  )
+}
+
+private predicate ssaWriteReachesDefWithoutClear(
+  Impl::Definition def, Impl::Definition writeDef, IR::Instruction clearInstr
+) {
+  isClearInstruction(clearInstr) and
+  def.getBasicBlock().getScope() = clearInstr.getRoot() and
+  (
+    exists(BasicBlock bbDef, int iDef |
+      def = writeDef and
+      writeDef.(Impl::WriteDefinition).definesAt(_, bbDef, iDef) and
+      not clearInstr.dominatesNode(bbDef.getNode(iDef))
+    )
+    or
+    exists(Impl::Definition inp, BasicBlock predBb |
+      Impl::phiHasInputFromBlock(def, inp, predBb) and
+      ssaWriteReachesDefWithoutClear(inp, writeDef, clearInstr) and
+      not clearInstr.getBasicBlock().dominates(predBb)
+    )
+  )
+}
+
+/**
+ * Holds if `writeDef` can reach result read `rr` along a control-flow path that
+ * does not execute `clearInstr`.
+ */
+predicate ssaWriteReachesReadWithoutClear(
+  Ssa::SsaDefinition writeDef, IR::ReadResultInstruction rr, IR::Instruction clearInstr
+) {
+  exists(SsaSourceVariable v, Impl::Definition def, BasicBlock bbRead, int iRead |
+    Impl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    rr = bbRead.getNode(iRead) and
+    rr.reads(v) and
+    ssaWriteReachesDefWithoutClear(def, writeDef, clearInstr) and
+    not clearInstr.dominatesNode(rr)
+  )
+}
