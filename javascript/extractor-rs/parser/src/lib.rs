@@ -1,0 +1,9 @@
+//! JavaScript parser of the JavaScript extractor, including its JSX, Flow and other dialect
+//! extensions.
+//!
+//! Port of `com.semmle.jcorn` and `com.semmle.js.parser`; see `../CONTRACTS.md`.
+
+#![forbid(unsafe_code)]
+
+// Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
+use codeql_js_ast as _;

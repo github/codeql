@@ -1,0 +1,15 @@
+[package]
+name = "codeql-js-trap"
+description = "TRAP, source-archive and diagnostics output for the CodeQL JavaScript extractor"
+version = "0.1.0"
+authors = ["GitHub"]
+edition.workspace = true
+license = "MIT"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+flate2 = "1.1.9"
+zstd = "0.14.2"

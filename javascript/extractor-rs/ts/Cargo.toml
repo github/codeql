@@ -1,0 +1,14 @@
+[package]
+name = "codeql-js-ts"
+description = "TypeScript front end of the CodeQL JavaScript extractor"
+version = "0.1.0"
+authors = ["GitHub"]
+edition.workspace = true
+license = "MIT"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+codeql-js-ast = { path = "../ast" }

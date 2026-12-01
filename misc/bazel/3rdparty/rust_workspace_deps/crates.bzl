@@ -315,6 +315,11 @@ def aliases(
 
 _CRATE_EDITIONS = {
     "cpp/extractor/bmn": "2024",
+    "javascript/extractor-rs/ast": "2024",
+    "javascript/extractor-rs/extractor": "2024",
+    "javascript/extractor-rs/parser": "2024",
+    "javascript/extractor-rs/trap": "2024",
+    "javascript/extractor-rs/ts": "2024",
     "python/extractor/yeast-python": "2024",
     "ql/buramu": "2024",
     "ql/buramu/tree-sitter-blame": "2024",
@@ -353,6 +358,27 @@ _NORMAL_DEPENDENCIES = {
             "which": Label("@vendor_rs//which-8.0.6"),
             "zip": Label("@vendor_rs//zip-9.0.5"),
         },
+    },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+        _COMMON_CONDITION: {
+            "rayon": Label("@vendor_rs//rayon-1.12.0"),
+            "regex": Label("@vendor_rs//regex-1.13.1"),
+            "serde": Label("@vendor_rs//serde-1.0.229"),
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
+            "sha1": Label("@vendor_rs//sha1-0.11.0"),
+        },
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+        _COMMON_CONDITION: {
+            "flate2": Label("@vendor_rs//flate2-1.1.9"),
+            "zstd": Label("@vendor_rs//zstd-0.14.2"),
+        },
+    },
+    "javascript/extractor-rs/ts": {
     },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
@@ -520,6 +546,20 @@ _NORMAL_ALIASES = {
         _COMMON_CONDITION: {
         },
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
         },
@@ -582,6 +622,16 @@ _NORMAL_ALIASES = {
 _NORMAL_DEV_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -624,6 +674,16 @@ _NORMAL_DEV_DEPENDENCIES = {
 _NORMAL_DEV_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -663,6 +723,16 @@ _NORMAL_DEV_ALIASES = {
 _PROC_MACRO_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -699,6 +769,16 @@ _PROC_MACRO_DEPENDENCIES = {
 
 _PROC_MACRO_ALIASES = {
     "cpp/extractor/bmn": {
+    },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
     },
     "python/extractor/yeast-python": {
     },
@@ -737,6 +817,16 @@ _PROC_MACRO_ALIASES = {
 _PROC_MACRO_DEV_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -773,6 +863,16 @@ _PROC_MACRO_DEV_DEPENDENCIES = {
 
 _PROC_MACRO_DEV_ALIASES = {
     "cpp/extractor/bmn": {
+    },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
     },
     "python/extractor/yeast-python": {
     },
@@ -812,6 +912,16 @@ _PROC_MACRO_DEV_ALIASES = {
 
 _BUILD_DEPENDENCIES = {
     "cpp/extractor/bmn": {
+    },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
     },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
@@ -856,6 +966,16 @@ _BUILD_DEPENDENCIES = {
 _BUILD_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
         },
@@ -897,6 +1017,16 @@ _BUILD_ALIASES = {
 _BUILD_PROC_MACRO_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -933,6 +1063,16 @@ _BUILD_PROC_MACRO_DEPENDENCIES = {
 
 _BUILD_PROC_MACRO_ALIASES = {
     "cpp/extractor/bmn": {
+    },
+    "javascript/extractor-rs/ast": {
+    },
+    "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/parser": {
+    },
+    "javascript/extractor-rs/trap": {
+    },
+    "javascript/extractor-rs/ts": {
     },
     "python/extractor/yeast-python": {
     },
@@ -4589,6 +4729,7 @@ def crate_repositories():
         struct(repo = "vendor_rs__serde_json-1.0.154", is_dev_dep = False),
         struct(repo = "vendor_rs__serde_with-1.14.0", is_dev_dep = False),
         struct(repo = "vendor_rs__serde_yaml-0.9.34-deprecated", is_dev_dep = False),
+        struct(repo = "vendor_rs__sha1-0.11.0", is_dev_dep = False),
         struct(repo = "vendor_rs__syn-3.0.9", is_dev_dep = False),
         struct(repo = "vendor_rs__tempfile-3.27.0", is_dev_dep = False),
         struct(repo = "vendor_rs__toml-1.1.8-spec-1.1.0", is_dev_dep = False),
