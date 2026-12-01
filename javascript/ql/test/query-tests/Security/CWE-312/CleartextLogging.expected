@@ -1,4 +1,29 @@
 #select
+| opentelemetry.ts:21:23:21:30 | password | opentelemetry.ts:21:23:21:30 | password | opentelemetry.ts:21:23:21:30 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:21:23:21:30 | password | an access to password |
+| opentelemetry.ts:22:23:22:47 | `Passwo ... sword}` | opentelemetry.ts:22:38:22:45 | password | opentelemetry.ts:22:23:22:47 | `Passwo ... sword}` | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:22:38:22:45 | password | an access to password |
+| opentelemetry.ts:23:23:23:42 | { secret: password } | opentelemetry.ts:23:33:23:40 | password | opentelemetry.ts:23:23:23:42 | { secret: password } | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:23:33:23:40 | password | an access to password |
+| opentelemetry.ts:26:17:26:42 | { "user ... value } | opentelemetry.ts:26:36:26:40 | value | opentelemetry.ts:26:17:26:42 | { "user ... value } | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:26:36:26:40 | value | an access to user.password |
+| opentelemetry.ts:30:17:30:27 | process.env | opentelemetry.ts:30:17:30:27 | process.env | opentelemetry.ts:30:17:30:27 | process.env | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:30:17:30:27 | process.env | process environment |
+| opentelemetry.ts:34:16:34:23 | password | opentelemetry.ts:34:16:34:23 | password | opentelemetry.ts:34:16:34:23 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:34:16:34:23 | password | an access to password |
+| opentelemetry.ts:37:26:37:33 | password | opentelemetry.ts:37:26:37:33 | password | opentelemetry.ts:37:26:37:33 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:37:26:37:33 | password | an access to password |
+| opentelemetry.ts:42:43:42:47 | attrs | opentelemetry.ts:41:17:41:24 | password | opentelemetry.ts:42:43:42:47 | attrs | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:41:17:41:24 | password | an access to password |
+| opentelemetry.ts:45:31:45:38 | password | opentelemetry.ts:45:31:45:38 | password | opentelemetry.ts:45:31:45:38 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:45:31:45:38 | password | an access to password |
+| opentelemetry.ts:61:23:61:30 | password | opentelemetry.ts:61:23:61:30 | password | opentelemetry.ts:61:23:61:30 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:61:23:61:30 | password | an access to password |
+| opentelemetry.ts:64:30:64:37 | password | opentelemetry.ts:64:30:64:37 | password | opentelemetry.ts:64:30:64:37 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:64:30:64:37 | password | an access to password |
+| opentelemetry.ts:70:17:70:36 | { secret: password } | opentelemetry.ts:70:27:70:34 | password | opentelemetry.ts:70:17:70:36 | { secret: password } | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:70:27:70:34 | password | an access to password |
+| opentelemetry.ts:81:30:81:37 | password | opentelemetry.ts:81:30:81:37 | password | opentelemetry.ts:81:30:81:37 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:81:30:81:37 | password | an access to password |
+| opentelemetry.ts:82:60:82:67 | password | opentelemetry.ts:82:60:82:67 | password | opentelemetry.ts:82:60:82:67 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:82:60:82:67 | password | an access to password |
+| opentelemetry.ts:83:26:83:33 | password | opentelemetry.ts:83:26:83:33 | password | opentelemetry.ts:83:26:83:33 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:83:26:83:33 | password | an access to password |
+| opentelemetry.ts:84:35:84:42 | password | opentelemetry.ts:84:35:84:42 | password | opentelemetry.ts:84:35:84:42 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:84:35:84:42 | password | an access to password |
+| opentelemetry.ts:88:13:88:20 | password | opentelemetry.ts:88:13:88:20 | password | opentelemetry.ts:88:13:88:20 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:88:13:88:20 | password | an access to password |
+| opentelemetry.ts:89:30:89:37 | password | opentelemetry.ts:89:30:89:37 | password | opentelemetry.ts:89:30:89:37 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:89:30:89:37 | password | an access to password |
+| opentelemetry.ts:90:13:90:23 | process.env | opentelemetry.ts:90:13:90:23 | process.env | opentelemetry.ts:90:13:90:23 | process.env | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:90:13:90:23 | process.env | process environment |
+| opentelemetry.ts:93:25:93:32 | password | opentelemetry.ts:93:25:93:32 | password | opentelemetry.ts:93:25:93:32 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:93:25:93:32 | password | an access to password |
+| opentelemetry.ts:94:38:94:45 | password | opentelemetry.ts:94:38:94:45 | password | opentelemetry.ts:94:38:94:45 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:94:38:94:45 | password | an access to password |
+| opentelemetry.ts:97:22:97:29 | password | opentelemetry.ts:97:22:97:29 | password | opentelemetry.ts:97:22:97:29 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:97:22:97:29 | password | an access to password |
+| opentelemetry.ts:109:22:109:29 | password | opentelemetry.ts:109:22:109:29 | password | opentelemetry.ts:109:22:109:29 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:109:22:109:29 | password | an access to password |
+| opentelemetry.ts:110:42:110:61 | { secret: password } | opentelemetry.ts:110:52:110:59 | password | opentelemetry.ts:110:42:110:61 | { secret: password } | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:110:52:110:59 | password | an access to password |
+| opentelemetry.ts:115:38:115:45 | password | opentelemetry.ts:115:38:115:45 | password | opentelemetry.ts:115:38:115:45 | password | This logs sensitive data returned by $@ as clear text. | opentelemetry.ts:115:38:115:45 | password | an access to password |
 | passwords.js:2:17:2:24 | password | passwords.js:2:17:2:24 | password | passwords.js:2:17:2:24 | password | This logs sensitive data returned by $@ as clear text. | passwords.js:2:17:2:24 | password | an access to password |
 | passwords.js:3:17:3:26 | o.password | passwords.js:3:17:3:26 | o.password | passwords.js:3:17:3:26 | o.password | This logs sensitive data returned by $@ as clear text. | passwords.js:3:17:3:26 | o.password | an access to password |
 | passwords.js:4:17:4:29 | getPassword() | passwords.js:4:17:4:29 | getPassword() | passwords.js:4:17:4:29 | getPassword() | This logs sensitive data returned by $@ as clear text. | passwords.js:4:17:4:29 | getPassword() | a call to getPassword |
@@ -42,6 +67,13 @@
 | passwords_in_server_4.js:2:13:2:20 | password | passwords_in_server_4.js:2:13:2:20 | password | passwords_in_server_4.js:2:13:2:20 | password | This logs sensitive data returned by $@ as clear text. | passwords_in_server_4.js:2:13:2:20 | password | an access to password |
 | passwords_in_server_5.js:8:17:8:17 | x | passwords_in_server_5.js:4:7:4:24 | req.query.password | passwords_in_server_5.js:8:17:8:17 | x | This logs sensitive data returned by $@ as clear text. | passwords_in_server_5.js:4:7:4:24 | req.query.password | an access to password |
 edges
+| opentelemetry.ts:22:38:22:45 | password | opentelemetry.ts:22:23:22:47 | `Passwo ... sword}` | provenance |  |
+| opentelemetry.ts:23:33:23:40 | password | opentelemetry.ts:23:23:23:42 | { secret: password } | provenance |  |
+| opentelemetry.ts:26:36:26:40 | value | opentelemetry.ts:26:17:26:42 | { "user ... value } | provenance |  |
+| opentelemetry.ts:41:3:41:7 | [post update] attrs [token] | opentelemetry.ts:42:43:42:47 | attrs | provenance |  |
+| opentelemetry.ts:41:17:41:24 | password | opentelemetry.ts:41:3:41:7 | [post update] attrs [token] | provenance |  |
+| opentelemetry.ts:70:27:70:34 | password | opentelemetry.ts:70:17:70:36 | { secret: password } | provenance |  |
+| opentelemetry.ts:110:52:110:59 | password | opentelemetry.ts:110:42:110:61 | { secret: password } | provenance |  |
 | passwords.js:7:20:7:20 | x | passwords.js:8:21:8:21 | x | provenance |  |
 | passwords.js:10:11:10:18 | password | passwords.js:7:20:7:20 | x | provenance |  |
 | passwords.js:14:31:14:38 | password | passwords.js:14:17:14:38 | name +  ... assword | provenance |  |
@@ -119,6 +151,38 @@ edges
 | passwords_in_server_5.js:4:7:4:24 | req.query.password | passwords_in_server_5.js:7:12:7:12 | x | provenance |  |
 | passwords_in_server_5.js:7:12:7:12 | x | passwords_in_server_5.js:8:17:8:17 | x | provenance |  |
 nodes
+| opentelemetry.ts:21:23:21:30 | password | semmle.label | password |
+| opentelemetry.ts:22:23:22:47 | `Passwo ... sword}` | semmle.label | `Passwo ... sword}` |
+| opentelemetry.ts:22:38:22:45 | password | semmle.label | password |
+| opentelemetry.ts:23:23:23:42 | { secret: password } | semmle.label | { secret: password } |
+| opentelemetry.ts:23:33:23:40 | password | semmle.label | password |
+| opentelemetry.ts:26:17:26:42 | { "user ... value } | semmle.label | { "user ... value } |
+| opentelemetry.ts:26:36:26:40 | value | semmle.label | value |
+| opentelemetry.ts:30:17:30:27 | process.env | semmle.label | process.env |
+| opentelemetry.ts:34:16:34:23 | password | semmle.label | password |
+| opentelemetry.ts:37:26:37:33 | password | semmle.label | password |
+| opentelemetry.ts:41:3:41:7 | [post update] attrs [token] | semmle.label | [post update] attrs [token] |
+| opentelemetry.ts:41:17:41:24 | password | semmle.label | password |
+| opentelemetry.ts:42:43:42:47 | attrs | semmle.label | attrs |
+| opentelemetry.ts:45:31:45:38 | password | semmle.label | password |
+| opentelemetry.ts:61:23:61:30 | password | semmle.label | password |
+| opentelemetry.ts:64:30:64:37 | password | semmle.label | password |
+| opentelemetry.ts:70:17:70:36 | { secret: password } | semmle.label | { secret: password } |
+| opentelemetry.ts:70:27:70:34 | password | semmle.label | password |
+| opentelemetry.ts:81:30:81:37 | password | semmle.label | password |
+| opentelemetry.ts:82:60:82:67 | password | semmle.label | password |
+| opentelemetry.ts:83:26:83:33 | password | semmle.label | password |
+| opentelemetry.ts:84:35:84:42 | password | semmle.label | password |
+| opentelemetry.ts:88:13:88:20 | password | semmle.label | password |
+| opentelemetry.ts:89:30:89:37 | password | semmle.label | password |
+| opentelemetry.ts:90:13:90:23 | process.env | semmle.label | process.env |
+| opentelemetry.ts:93:25:93:32 | password | semmle.label | password |
+| opentelemetry.ts:94:38:94:45 | password | semmle.label | password |
+| opentelemetry.ts:97:22:97:29 | password | semmle.label | password |
+| opentelemetry.ts:109:22:109:29 | password | semmle.label | password |
+| opentelemetry.ts:110:42:110:61 | { secret: password } | semmle.label | { secret: password } |
+| opentelemetry.ts:110:52:110:59 | password | semmle.label | password |
+| opentelemetry.ts:115:38:115:45 | password | semmle.label | password |
 | passwords.js:2:17:2:24 | password | semmle.label | password |
 | passwords.js:3:17:3:26 | o.password | semmle.label | o.password |
 | passwords.js:4:17:4:29 | getPassword() | semmle.label | getPassword() |

@@ -1,0 +1,36 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/javascript-all",
+        "extensible": "typeModel"
+      },
+      "data": [
+        ["@opentelemetry/api-logs.LoggerProvider", "@opentelemetry/api-logs", "Member[logs].Member[getLoggerProvider].ReturnValue"],
+        ["@opentelemetry/api-logs.LoggerProvider", "@opentelemetry/api", "Member[logs].Member[getLoggerProvider].ReturnValue"],
+        ["@opentelemetry/api-logs.LoggerProvider", "@opentelemetry/sdk-logs", "Member[LoggerProvider].Instance"],
+        ["@opentelemetry/api-logs.LoggerProvider", "@opentelemetry/api.LoggerProvider", ""],
+        ["@opentelemetry/api-logs.LoggerProvider", "@opentelemetry/sdk-logs.LoggerProvider", ""],
+        ["@opentelemetry/api-logs.Logger", "@opentelemetry/api-logs", "Member[logs].Member[getLogger].ReturnValue"],
+        ["@opentelemetry/api-logs.Logger", "@opentelemetry/api", "Member[logs].Member[getLogger].ReturnValue"],
+        ["@opentelemetry/api-logs.Logger", "@opentelemetry/api-logs.LoggerProvider", "Member[getLogger].ReturnValue"],
+        ["@opentelemetry/api-logs.Logger", "@opentelemetry/api.Logger", ""],
+        ["@opentelemetry/api.DiagLogger", "@opentelemetry/api", "Member[diag]"],
+        ["@opentelemetry/api.DiagLogger", "@opentelemetry/api", "Member[diag].Member[createComponentLogger].ReturnValue"],
+        ["@opentelemetry/api.DiagLogger", "@opentelemetry/api", "Member[DiagConsoleLogger].Instance"],
+        ["@opentelemetry/api.DiagLogger", "@opentelemetry/api.DiagAPI", ""],
+        ["@opentelemetry/api.DiagLogger", "@opentelemetry/api.DiagConsoleLogger", ""]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/javascript-all",
+        "extensible": "sinkModel"
+      },
+      "data": [
+        ["@opentelemetry/api-logs.Logger", "Member[emit].Argument[0].Member[body,attributes,exception]", "log-injection"],
+        ["@opentelemetry/api.DiagLogger", "Member[error,warn,info,debug,verbose].Argument[0..]", "log-injection"]
+      ]
+    }
+  ]
+}
