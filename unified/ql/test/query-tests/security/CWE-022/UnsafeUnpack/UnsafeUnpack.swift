@@ -124,3 +124,17 @@ func testUnrelatedArchive() throws {
     try Zip.unzipFile(trustedArchive, destination: downloadedArchive, overwrite: true, password: nil)
     try FileManager().unzipItem(at: trustedArchive, to: downloadedArchive)
 }
+
+func testStoredDownloadWithExplicitWritingOptions() throws {
+    let remoteURL = URL(string: "https://example.com/archive.zip")!
+    let archive = URL(fileURLWithPath: "/downloaded.zip")
+    let destination = URL(fileURLWithPath: "/destination")
+    let data = Data(contentsOf: remoteURL, options: []) // $ MISSING: Source
+
+    try Zip.unzipFile(archive, destination: destination, overwrite: true, password: nil)
+
+    data.write(to: archive, options: [])
+
+    try Zip.unzipFile(archive, destination: destination, overwrite: true, password: nil) // $ MISSING: Alert
+    try FileManager().unzipItem(at: archive, to: destination) // $ MISSING: Alert
+}

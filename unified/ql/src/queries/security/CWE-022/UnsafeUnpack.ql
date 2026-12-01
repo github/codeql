@@ -30,9 +30,17 @@ module UnsafeUnpackConfig implements DataFlow::ConfigSig {
 
   predicate isAdditionalFlowStep(DataFlow::Node nodeFrom, DataFlow::Node nodeTo) {
     exists(CallExpr initCall, CallExpr call, MemberAccessExpr member, Argument arg |
-      // Downloading data to a file taints the path used for subsequent extraction.
+      // Downloading data to a file taints the path used for subsequent extraction. That is, we
+      // want flow from:
+      // ```
+      // try Data(contentsOf: remoteURL).write(to: source)
+      // ```
+      // to:
+      // ```
+      // try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
+      // ```
       call.getCallee() = member and
-      member.getMemberName() = "write" and
+      member.getMemberName() = "write" and // `Data::write(to:options?:)` I think.
       member.getBase() = initCall and
       initCall.getCallee().(Identifier).getValue() = "Data" and
       arg = call.getAnArgument() and
