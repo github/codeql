@@ -22,7 +22,8 @@ pkg_files(
     strip_prefix = None,
 )
 
-# The Rust extractor is shipped alongside the Java one, which runs it as its TypeScript parser.
+# The extractor (`tools/{CODEQL_PLATFORM}/extractor`), which `tools/autobuild.sh` and `codeql test
+# run` start.
 codeql_pkg_files(
     name = "extractor-arch",
     exes = [
@@ -38,7 +39,6 @@ codeql_pack(
         ":extractor-arch",
         "//javascript/downgrades",
         "//javascript/externs",
-        "//javascript/extractor:tools-extractor",
         "//javascript/extractor-rs/licenses",
         "//javascript/resources",
     ],

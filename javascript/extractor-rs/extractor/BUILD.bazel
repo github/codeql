@@ -36,10 +36,6 @@ codeql_rust_binary(
     crate_name = "codeql_extractor_javascript",
     # Printed by `--version`; keep in sync with Cargo.toml.
     version = "0.1.0",
-    # Also the TypeScript parser of the Java extractor's tests.
-    visibility = [
-        "//javascript:__pkg__",
-        "//javascript/extractor/test/com/semmle/js/extractor/test:__pkg__",
-    ],
+    visibility = ["//javascript:__pkg__"],
     deps = [":codeql_js_extractor"],
 )
