@@ -1,0 +1,13 @@
+single: 'it''s a \ "test"'
+double: "tab\tnewline\nquote\"backslash\\"
+escapes: "\0\a\b\v\f\r\e\ \N\_\L\P"
+hex: "\x41\u00e9\U0001F600"
+pair: "\ud83d\ude00"
+lone: "\ud83d x \ude00"
+folded: "first
+  second
+
+  third\
+  joined"
+single-folded: 'a
+  b'

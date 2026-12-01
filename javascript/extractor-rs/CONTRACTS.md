@@ -8,8 +8,8 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | Crate (directory) | Package | Owns |
 |---|---|---|
 | `trap/` | `codeql-js-trap` | TRAP writing: labels, keys, escaping, tuples, file/folder preludes, locations, source archive, diagnostics, gzip/zstd output |
-| `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS, JSDoc, regexp and JSON |
-| `parser/` | `codeql-js-parser` | JavaScript parser (jcorn port) and its dialect extensions |
+| `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
+| `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions, and the JSON, JSDoc, regexp and Angular-expression parsers in `parser/src/{json,jsdoc,regexp,angular}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
 | `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`; thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
@@ -23,15 +23,37 @@ ts     <- ast
 extractor <- trap, ast, parser, ts
 ```
 
-`trap` and `ast` do not depend on each other; extraction code in `extractor` maps AST to TRAP. `main.rs`
-only parses arguments and calls into the library. Each module in the table above belongs to the
-task that ports it; touching another task's module needs the orchestrator's agreement.
+`trap` and `ast` do not depend on each other; extraction code in `extractor` maps AST to TRAP. `ts` only
+needs `ast` (its converter produces an `ast::ParseResult`), never `parser`. `main.rs` only parses
+arguments and calls into the library. Each module in the table above belongs to the task that ports it;
+touching another task's module needs the orchestrator's agreement.
 
 ## Behaviour
 
 - Observable behaviour (TRAP/DB contents, diagnostics, source archive, exit codes, env/option
   handling, stdout lines tests rely on) equals the Java/Node extractor unless a deviation is approved.
 - Don't add guarantees or validation the original does not have.
+
+## AST model
+
+- One `ast::Ast` arena per parsed text (a file or a script snippet); `NodeId`s are only meaningful within
+  it, so maps from nodes to TRAP labels are per parse (or keyed by parse and node). A node referenced from
+  two places is Java's shared node object; locations are shared through `LocId` like Java's mutable
+  `SourceLocation` objects. Port each Java constructor call to the matching `Ast::make_*` factory where
+  one exists, and reuse a `LocId` exactly where Java reuses a `SourceLocation` object.
+- `Position` (Java's UTF-16 columns and offsets), `ParseError` and `JavaString` (Java string values,
+  which may hold unpaired surrogates) are shared by all models. `SourceLocation` refers to an `Ast`'s
+  text; models without an `Ast` (JSON, JSDoc, regexp) keep their own source representation, such as
+  UTF-16 ranges of their input (a regexp term's source can be half a surrogate pair).
+- Consumers port Java visitors to `ast::visitor::Visitor` (Java `super.visit(nd, c)` becomes the matching
+  `super_*` function) or match on `NodeKind`.
+- Visitors borrow the `Ast` immutably. The one change Java makes while visiting, `ASTExtractor`'s
+  `addDefaultConstructor`, becomes a pass with `&mut Ast` before extraction that adds the synthetic
+  constructor to every class whose `ClassBody::constructor()` is `None`. The result is the same: the
+  only code that can read a class body before Java's visit of the class, `ScopeManager`'s declaration
+  collector, ignores methods.
+- Parser and converter changes are tested by comparing `ast::dump::to_json` with the Java dump
+  (`ast/DUMP_SCHEMA.md`).
 
 ## Code
 
@@ -40,8 +62,22 @@ task that ports it; touching another task's module needs the orchestrator's agre
 - Lints are the workspace lints in `ql/Cargo.toml` (`[lints] workspace = true`), checked with
   `-D warnings`; code is `rustfmt`-formatted.
 - Errors: library code returns `Result` with a crate-local error type (an `enum`, or a struct with
-  context); no `panic!`/`unwrap()` on input-dependent paths. Only the driver decides whether an error
-  is a per-file diagnostic, a user error or fatal, matching the Java exception handling it ports.
+  context); no `panic!`/`unwrap()` on input-dependent paths, except to port a Java
+  `CatastrophicError`/`RuntimeException` that Java only catches per file; the panic message is the
+  exception's `toString()`, e.g. `com.semmle.util.exception.CatastrophicError: <message>`. Only the
+  driver decides whether an error is a per-file diagnostic, a user error or fatal, matching the Java
+  exception handling it ports.
+- Per-file failures: Java catches any `Throwable` while extracting a file, prints `Exception while
+  extracting <file>.` with the stack trace, writes an internal-error diagnostic (`Internal error:
+  <throwable>`) and exits immediately with status 1, abandoning the other files; `OutOfMemoryError`
+  exits with 137 (`AutoBuild#extract`). The driver reproduces this: it runs each file under
+  `catch_unwind` and maps a panic to the same output (`Internal error: <panic message>`) and exit. Rust
+  cannot catch a native stack overflow, so recursive code (parsers, AST/scope/CFG extraction) must
+  tolerate at least the deepest nesting Java handles with `-Xss16m` (deviation D5): it either iterates,
+  or documents its per-level stack cost, which times Java's depth must fit in the driver's large,
+  lazily committed worker stack. Recursion that is unbounded in the input has a fixed depth guard just
+  above Java's depth that fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
+  depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137).
 - Logging: no direct `println!`/`eprintln!` in library code except output the original prints (e.g.
   `Extracting …` lines); return that through the driver.
 - Ported code carries a comment naming the original symbol, e.g.

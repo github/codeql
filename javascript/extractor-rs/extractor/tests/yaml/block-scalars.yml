@@ -1,0 +1,21 @@
+literal: |
+  line 1
+   line 2
+
+keep: |+
+  kept
+
+strip: >-
+  folded
+  text
+
+  more
+indented: |2
+    two extra
+  base
+folded-more: >
+  a
+    b
+  c
+last: |
+  no trailing newline
