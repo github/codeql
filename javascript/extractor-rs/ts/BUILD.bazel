@@ -19,5 +19,6 @@ rust_library(
         normal = True,
     ) + [
         "//javascript/extractor-rs/ast",
+        "//javascript/extractor-rs/java",
     ],
 )

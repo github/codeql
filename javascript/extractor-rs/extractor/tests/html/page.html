@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script>
+  // A comment.
+  var x = 1; /** @type {number} */ var y = x + 1;
+  function f(a) { return a ? g() : 2; }
+</script>
+<script type="module">import { a } from './a.js'; export const b = a;</script>
+<script>import z from 'z'</script>
+<script>{"json": [1, 2]}</script>
+<script><![CDATA[ if (x) { y(); } ]]></script>
+<script> let = ; </script>
+<script type="text/template"><b>not script</b></script>
+</head>
+<body onload="init()">
+<a href="javascript:go(1)" onclick="return f(&quot;x&quot;)">link {{ name }}</a>
+<div [title]="t" (click)="c($event)" *ngFor="let i of items">{{ i.x }} {{ broken( }}</div>
+<script>
+var c = { template: '<p onclick="h()">{{ v }}</p>' };
+</script>
+</body>
+</html>

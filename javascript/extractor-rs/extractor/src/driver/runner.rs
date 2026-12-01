@@ -23,12 +23,42 @@ use super::output::Output;
 ///
 /// Java runs with `-Xss16m`; Rust frames are larger, so the threads get a much larger stack, of
 /// which only the used part is committed. It is sized from the stack budget in `CONTRACTS.md`:
-/// the parsers' nesting guards fail like Java's `StackOverflowError` within it (deviation D5); the
-/// largest budget is the TypeScript parser's.
-pub const WORKER_STACK_SIZE: usize = 1 << 30;
+/// the parsers' nesting guards fail like Java's `StackOverflowError` within it (deviation D5). The
+/// largest budget in release builds is the TypeScript parser's; unoptimised builds need about four
+/// times as much stack for jcorn and the AST extractor.
+pub const WORKER_STACK_SIZE: usize = if cfg!(debug_assertions) {
+    2 << 30
+} else {
+    1 << 30
+};
 
-// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly.
+// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly, and
+// parse JavaScript with jcorn before extracting its AST.
 const _: () = assert!(WORKER_STACK_SIZE >= codeql_js_ts::parse::PARSER_STACK_SIZE);
+const _: () = assert!(
+    WORKER_STACK_SIZE >= codeql_js_parser::jcorn::STACK_SIZE + crate::extract::ast::AST_STACK_SIZE
+);
+
+/// A failure to start a thread with a [`WORKER_STACK_SIZE`] stack, typically because a limit on
+/// virtual memory (`ulimit -v`) or strict overcommit accounting does not allow reserving it.
+#[derive(Debug)]
+pub struct StackError(std::io::Error);
+
+impl std::fmt::Display for StackError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Could not start an extraction thread with a stack of {} MiB: {}. The JavaScript \
+             extractor reserves this much virtual memory for each extraction thread and only \
+             commits what it uses; raise the virtual memory limit (ulimit -v) or allow the \
+             system to overcommit memory.",
+            WORKER_STACK_SIZE >> 20,
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for StackError {}
 
 /// A file scheduled for extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,7 +87,8 @@ pub struct FileJob<'a> {
 /// `com.semmle.js.parser.ParseError` the driver uses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError {
-    pub message: String,
+    /// The message as a Java string (UTF-16 code units, possibly with unpaired surrogates).
+    pub message: Vec<u16>,
     /// 1-based line.
     pub line: i32,
     /// 0-based column.
@@ -84,6 +115,18 @@ pub enum FileError {
 /// Extracts single files; implemented by the extraction pipeline.
 pub trait FileExtractor: Sync {
     fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError>;
+
+    /// The virtual files of the TypeScript scripts that HTML extraction has set aside so far
+    /// (Java: `ExtractorState#getSnippets`), in a stable order.
+    fn typescript_snippets(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+
+    /// Prepares the extraction of the bundled externs, which follow the source files; the error
+    /// is the text of the exception that ends the run.
+    fn prepare_externs(&self) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// Port of `AutoBuild.JSDiagnosticKind`.
@@ -134,11 +177,11 @@ impl Diagnostics {
         }
     }
 
-    /// Port of `AutoBuild#writeDiagnostics`.
+    /// Port of `AutoBuild#writeDiagnostics`. The message is a Java string (UTF-16 code units).
     pub fn write(
         &self,
         out: &dyn Output,
-        message: &str,
+        message: &[u16],
         kind: DiagnosticKind,
         location: Option<&DiagnosticLocation>,
     ) -> std::io::Result<()> {
@@ -148,6 +191,10 @@ impl Diagnostics {
             .or_insert_with(|| self.open(self.count.fetch_add(1, Ordering::Relaxed) + 1, out));
         match writer {
             None => {
+                // Java's `System.err` encodes an unpaired surrogate as `?`.
+                let message: String = char::decode_utf16(message.iter().copied())
+                    .map(|c| c.unwrap_or('?'))
+                    .collect();
                 out.err(&format!(
                     "No diagnostics directory, so not writing diagnostic: {message}"
                 ));
@@ -207,22 +254,21 @@ impl<'a> Runner<'a> {
         diagnostics: &'a Diagnostics,
         src: &'a Path,
         github_actions: bool,
-    ) -> Self {
+    ) -> Result<Self, StackError> {
         let pool = if threads > 1 {
             out.out(&format!("Parallel extraction with {threads} threads."));
-            Some(
-                rayon::ThreadPoolBuilder::new()
-                    .num_threads(threads as usize)
-                    .stack_size(WORKER_STACK_SIZE)
-                    .thread_name(|i| format!("extractor-{i}"))
-                    .build()
-                    .expect("cannot start the extraction threads"),
-            )
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads as usize)
+                .stack_size(WORKER_STACK_SIZE)
+                .thread_name(|i| format!("extractor-{i}"))
+                .build()
+                .map_err(|e| StackError(std::io::Error::other(e.to_string())))?;
+            Some(pool)
         } else {
             out.out("Single-threaded extraction.");
             None
         };
-        Runner {
+        Ok(Runner {
             out,
             diagnostics,
             src,
@@ -230,7 +276,7 @@ impl<'a> Runner<'a> {
             pool,
             seen_code: AtomicBool::new(false),
             seen_files: AtomicBool::new(false),
-        }
+        })
     }
 
     /// Whether a non-externs file with code (or from the TRAP cache) was extracted.
@@ -336,11 +382,10 @@ impl<'a> Runner<'a> {
         &self,
         path: &Path,
         error: &ParseError,
-    ) -> (String, Option<DiagnosticLocation>) {
-        let mut message = format!(
-            "A parse error occurred: {}.",
-            java::quote_with_backticks(java::trim(&error.message))
-        );
+    ) -> (Vec<u16>, Option<DiagnosticLocation>) {
+        let mut message: Vec<u16> = "A parse error occurred: ".encode_utf16().collect();
+        message.extend(java::quote_with_backticks(java::trim_units(&error.message)));
+        message.push(u16::from(b'.'));
         let location = path.strip_prefix(self.src).ok().and_then(|relative| {
             DiagnosticLocation {
                 file: relative.to_string_lossy().into_owned(),
@@ -352,17 +397,18 @@ impl<'a> Runner<'a> {
             .validate()
             .ok()
         });
+        let mut push = |s: &str| message.extend(s.encode_utf16());
         if location.is_some() {
-            message.push_str(
+            push(
                 " Check the syntax of the file. If the file is invalid, correct the error or \
                  [exclude](https://docs.github.com/en/code-security/code-scanning/\
                  automatically-scanning-your-code-for-vulnerabilities-and-errors/\
                  customizing-code-scanning) the file from analysis.",
             );
         } else {
-            message.push_str(" The affected file is not located within the code being analyzed.");
+            push(" The affected file is not located within the code being analyzed.");
             if self.github_actions {
-                message.push_str(" Please see the workflow run logs for more information.");
+                push(" Please see the workflow run logs for more information.");
             }
         }
         (message, location)
@@ -380,12 +426,12 @@ impl<'a> Runner<'a> {
                 self.out
                     .err(&format!("Exception while extracting {}.", path.display()));
                 self.out.err(exception);
-                let _ = self.diagnostics.write(
-                    self.out,
-                    &format!("Internal error: {exception}"),
-                    DiagnosticKind::InternalError,
-                    None,
-                );
+                let message: Vec<u16> = format!("Internal error: {exception}")
+                    .encode_utf16()
+                    .collect();
+                let _ =
+                    self.diagnostics
+                        .write(self.out, &message, DiagnosticKind::InternalError, None);
                 1
             }
         }
@@ -403,14 +449,14 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// Runs `f` on a new thread with a [`WORKER_STACK_SIZE`] stack (Java runs the main thread with
 /// `-Xss16m` as well) and returns its result; a panic in `f` is resumed on this thread.
-pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, StackError> {
     thread::scope(|scope| {
         let handle = thread::Builder::new()
             .name("main".to_owned())
             .stack_size(WORKER_STACK_SIZE)
             .spawn_scoped(scope, f)
-            .expect("cannot start the extraction thread");
-        handle.join().unwrap_or_else(|p| panic::resume_unwind(p))
+            .map_err(StackError)?;
+        Ok(handle.join().unwrap_or_else(|p| panic::resume_unwind(p)))
     })
 }
 
@@ -441,7 +487,7 @@ mod tests {
                 lines_of_code: Some(u32::from(!name.contains("empty"))),
                 parse_errors: if name.contains("bad") {
                     vec![ParseError {
-                        message: " Unexpected `token` ".to_owned(),
+                        message: " Unexpected `token` ".encode_utf16().collect(),
                         line: 3,
                         column: 4,
                     }]
@@ -472,7 +518,7 @@ mod tests {
         }
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some(diag.to_string_lossy().into_owned()));
-        let runner = Runner::new(1, &out, &diagnostics, &src, false);
+        let runner = Runner::new(1, &out, &diagnostics, &src, false).unwrap();
         let s = src.to_string_lossy();
         let files = planned(&[&format!("{s}/empty.js"), &format!("{s}/missing.js")]);
         runner.extract_concurrently(&files, false, &Fake);
@@ -506,7 +552,7 @@ mod tests {
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(None);
         let src = Path::new("/nonexistent-src");
-        let runner = Runner::new(4, &out, &diagnostics, src, true);
+        let runner = Runner::new(4, &out, &diagnostics, src, true).unwrap();
         let file = std::env::current_exe().unwrap();
         let file = file.to_string_lossy();
         runner.extract_concurrently(&planned(&[&file, &file, &file]), true, &Fake);
@@ -528,7 +574,7 @@ mod tests {
         let dir = temp_dir("fail");
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some(dir.to_string_lossy().into_owned()));
-        let runner = Runner::new(1, &out, &diagnostics, &dir, false);
+        let runner = Runner::new(1, &out, &diagnostics, &dir, false).unwrap();
         let status = runner.fail(
             Path::new("/x/a.js"),
             &FileError::Exception("boom".to_owned()),
@@ -579,7 +625,8 @@ mod tests {
                 &diagnostics,
                 Path::new(dir),
                 false,
-            );
+            )
+            .unwrap();
             let file = format!("{dir}/a.js");
             runner.extract_concurrently(&planned(&[&file, &file]), false, &Panicking);
             std::process::exit(99);
@@ -651,11 +698,14 @@ mod tests {
         let diagnostics = Diagnostics::new(None);
         let src = Path::new("/nonexistent-src");
         Runner::new(2, &out, &diagnostics, src, false)
+            .unwrap()
             .extract_concurrently(&files, false, &DeepJsdoc);
         on_large_stack(|| {
             Runner::new(1, &out, &diagnostics, src, false)
+                .unwrap()
                 .extract_serially(&files, false, &DeepJsdoc);
-        });
+        })
+        .unwrap();
         assert_eq!(
             out.lines()
                 .iter()
@@ -676,10 +726,10 @@ mod tests {
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some("/nonexistent-dir".to_owned()));
         diagnostics
-            .write(&out, "m1", DiagnosticKind::ParseError, None)
+            .write(&out, &[0x6D, 0x31], DiagnosticKind::ParseError, None)
             .unwrap();
         diagnostics
-            .write(&out, "m2", DiagnosticKind::ParseError, None)
+            .write(&out, &[0x6D, 0x32], DiagnosticKind::ParseError, None)
             .unwrap();
         assert_eq!(
             out.lines(),

@@ -98,7 +98,8 @@ impl DiagnosticWriter {
         })
     }
 
-    /// Writes a Markdown diagnostic with the current time as its timestamp.
+    /// Writes a Markdown diagnostic with the current time as its timestamp. The message is a Java
+    /// string (UTF-16 code units), whose unpaired surrogates are written as `\uXXXX` escapes.
     ///
     /// Port of `DiagnosticWriter#writeMarkdown` / `DiagnosticMessage#makeMarkdown`.
     pub fn write_markdown(
@@ -107,7 +108,7 @@ impl DiagnosticWriter {
         extractor_name: &str,
         source_id: &str,
         source_name: &str,
-        markdown: &str,
+        markdown: &[u16],
         location: Option<&DiagnosticLocation>,
     ) -> io::Result<()> {
         let line = markdown_message(
@@ -131,7 +132,7 @@ fn markdown_message(
     extractor_name: &str,
     source_id: &str,
     source_name: &str,
-    markdown: &str,
+    markdown: &[u16],
     location: Option<&DiagnosticLocation>,
 ) -> String {
     let (status_page, severity) = match level {
@@ -152,7 +153,7 @@ fn markdown_message(
     json.push('}');
     if !markdown.is_empty() {
         json.push_str(",\"markdownMessage\":");
-        push_json_string(&mut json, markdown);
+        push_json_units(&mut json, markdown);
     }
     let _ = write!(
         json,
@@ -201,21 +202,40 @@ fn push_field(json: &mut String, first: &mut bool, name: &str, value: &str) {
 fn push_json_string(json: &mut String, s: &str) {
     json.push('"');
     for c in s.chars() {
+        push_json_char(json, c);
+    }
+    json.push('"');
+}
+
+/// Like [`push_json_string`], for a Java string, whose unpaired surrogates Jackson escapes as
+/// `\uXXXX`.
+fn push_json_units(json: &mut String, units: &[u16]) {
+    json.push('"');
+    for c in char::decode_utf16(units.iter().copied()) {
         match c {
-            '"' => json.push_str("\\\""),
-            '\\' => json.push_str("\\\\"),
-            '\u{8}' => json.push_str("\\b"),
-            '\t' => json.push_str("\\t"),
-            '\n' => json.push_str("\\n"),
-            '\u{c}' => json.push_str("\\f"),
-            '\r' => json.push_str("\\r"),
-            c if c < ' ' => {
-                let _ = write!(json, "\\u{:04X}", c as u32);
+            Ok(c) => push_json_char(json, c),
+            Err(e) => {
+                let _ = write!(json, "\\u{:04X}", e.unpaired_surrogate());
             }
-            c => json.push(c),
         }
     }
     json.push('"');
+}
+
+fn push_json_char(json: &mut String, c: char) {
+    match c {
+        '"' => json.push_str("\\\""),
+        '\\' => json.push_str("\\\\"),
+        '\u{8}' => json.push_str("\\b"),
+        '\t' => json.push_str("\\t"),
+        '\n' => json.push_str("\\n"),
+        '\u{c}' => json.push_str("\\f"),
+        '\r' => json.push_str("\\r"),
+        c if c < ' ' => {
+            let _ = write!(json, "\\u{:04X}", c as u32);
+        }
+        c => json.push(c),
+    }
 }
 
 /// `OffsetDateTime` as Jackson writes it (`DateTimeFormatter.ISO_OFFSET_DATE_TIME`), e.g.
@@ -250,6 +270,10 @@ mod tests {
     use super::*;
     use chrono::{TimeZone, Utc};
 
+    fn utf16(s: &str) -> Vec<u16> {
+        s.encode_utf16().collect()
+    }
+
     #[test]
     fn formats_like_jackson() {
         // A line written by the Java extractor.
@@ -268,7 +292,7 @@ mod tests {
             "javascript",
             "js/parse-error",
             "Could not process some files due to syntax errors",
-            "A parse error occurred: `Unexpected token`.",
+            &utf16("A parse error occurred: `Unexpected token`."),
             Some(&location),
         );
         assert_eq!(
@@ -286,7 +310,7 @@ mod tests {
             "javascript",
             "js/internal-error",
             "Internal error",
-            "Internal error: \"x\"\\\n\u{1}é",
+            &utf16("Internal error: \"x\"\\\n\u{1}é"),
             None,
         );
         assert_eq!(
@@ -295,6 +319,24 @@ mod tests {
              \"name\":\"Internal error\",\"extractorName\":\"javascript\"},\"markdownMessage\":\
              \"Internal error: \\\"x\\\"\\\\\\n\\u0001é\",\"severity\":\"unknown\",\"visibility\":\
              {\"cliSummaryTable\":true,\"statusPage\":false,\"telemetry\":true}}"
+        );
+        // Jackson escapes unpaired surrogates (here from a parse error about a non-BMP
+        // character); other characters outside the BMP are written verbatim.
+        let mut markdown = utf16("'");
+        markdown.extend([0xDF80, 0xDC0A]);
+        markdown.extend(utf16("' 😀"));
+        let line = markdown_message(
+            "2000-02-29T00:00:00.5Z",
+            DiagnosticLevel::Debug,
+            "javascript",
+            "js/internal-error",
+            "Internal error",
+            &markdown,
+            None,
+        );
+        assert!(
+            line.contains("\"markdownMessage\":\"'\\uDF80\\uDC0A' 😀\""),
+            "{line}"
         );
     }
 

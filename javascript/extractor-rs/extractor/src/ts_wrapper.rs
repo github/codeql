@@ -186,6 +186,7 @@ fn parse_file(file: String) -> Result<String, Error> {
         Err(cause) => return Err(Error::Read { file, cause }),
     };
     parse::with_source_file(&file, text, wrapper::ast_response)
+        .and_then(|response| response)
         .map_err(|cause| Error::TooDeep { file, cause })
 }
 

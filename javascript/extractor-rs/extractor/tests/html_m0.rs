@@ -392,7 +392,7 @@ impl SnippetExtractor for Replay {
                 _ => None,
             });
             let (lines_of_code, lines_of_comments) = loc.unwrap_or_default();
-            let kind = i64::from(snippet.kind.toplevel_kind());
+            let kind = snippet.kind as i64;
             if !self.stmts[start..end].iter().any(|s| {
                 matches!(s, Stmt::Tuple(t, a) if t == "toplevels" && a == &[Arg::Label(toplevel), Arg::Int(kind)])
             }) {

@@ -1,0 +1,1 @@
+{"source":"// Synthetic test input: a syntax error drops the AST.\u000alet x = ;\u000a","ast":null,"tokens":[],"comments":[],"errors":[{"message":"Expression expected.","position":[2,8,63]}]}

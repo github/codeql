@@ -12,6 +12,7 @@ use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::parser::{AttributeValue, Document, Element, TagKind, parse};
 use super::template::{find_template_tags, is_expression_tag, make_location};
+use crate::extract::ast::{SourceType, TopLevelKind, make_toplevel_label};
 use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::markup::xml_trap;
 
@@ -28,7 +29,7 @@ pub enum HtmlHandling {
 }
 
 /// Options of one HTML extraction.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub struct HtmlOptions {
     pub handling: HtmlHandling,
     /// HTML embedded in a JavaScript string (`template: '...'`): no template tags and no
@@ -36,42 +37,20 @@ pub struct HtmlOptions {
     pub embedded: bool,
     /// The extracted file's name ends in `.vue`: scripts default to modules.
     pub vue_file: bool,
+    /// The configured source type (`ExtractorConfig#getSourceType`), the default for scripts,
+    /// event handlers and `javascript:` URLs.
+    pub source_type: SourceType,
 }
 
-/// The kind of toplevel a snippet becomes. Port of the HTML members of
-/// `com.semmle.js.extractor.TopLevelKind`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SnippetKind {
-    /// The content of a `<script>` element.
-    InlineScript,
-    /// An event handler attribute such as `onclick`.
-    EventHandler,
-    /// A `javascript:` URL in an attribute value.
-    JavascriptUrl,
-    /// An Angular-style template expression: an attribute such as `[x]`, `(x)` or `*ngIf`, or the
-    /// body of a template tag such as `{{ x }}`.
-    AngularStyleTemplate,
-}
-
-impl SnippetKind {
-    /// The `toplevels` kind. Port of `TopLevelKind#getValue`.
-    pub fn toplevel_kind(self) -> i32 {
-        match self {
-            SnippetKind::InlineScript => 1,
-            SnippetKind::EventHandler => 2,
-            SnippetKind::JavascriptUrl => 3,
-            SnippetKind::AngularStyleTemplate => 4,
+impl Default for HtmlOptions {
+    fn default() -> Self {
+        HtmlOptions {
+            handling: HtmlHandling::default(),
+            embedded: false,
+            vue_file: false,
+            source_type: SourceType::Auto,
         }
     }
-}
-
-/// The source type to parse a snippet with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SnippetSourceType {
-    /// The extractor configuration's source type.
-    Configured,
-    Module,
-    AngularStyleTemplate,
 }
 
 /// The scope manager a snippet is extracted with.
@@ -87,20 +66,18 @@ pub enum SnippetScope {
 /// A JavaScript or TypeScript snippet embedded in HTML.
 #[derive(Debug, Clone)]
 pub struct Snippet {
-    pub kind: SnippetKind,
-    pub source_type: SnippetSourceType,
+    /// One of the HTML toplevel kinds: an inline script, an event handler, a `javascript:` URL or
+    /// an Angular-style template expression (an attribute such as `[x]`, `(x)` or `*ngIf`, or the
+    /// body of a template tag such as `{{ x }}`).
+    pub kind: TopLevelKind,
+    pub source_type: SourceType,
     pub scope: SnippetScope,
     /// The source text (decoded attribute value, script content with CDATA markers blanked out,
     /// or template tag body). UTF-16, like Java strings: it may contain lone surrogates.
     pub source: Vec<u16>,
-    /// The offset of the snippet in the HTML text. Entity references in attribute values make
-    /// the raw text longer than [`Snippet::source`].
-    pub offset: usize,
-    /// The 1-based line and column of `offset` in the file.
+    /// The 1-based line and column of the snippet in the file.
     pub line: i32,
     pub column: i32,
-    /// The HTML element, attribute or template tag the snippet belongs to.
-    pub parent: Label,
 }
 
 impl Snippet {
@@ -289,7 +266,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 let parent = self.node_label(Node::Element(index));
                 let typescript = self.is_typescript_tag(element);
                 self.extract_snippet(
-                    SnippetKind::InlineScript,
+                    TopLevelKind::InlineScript,
                     source_type,
                     SnippetScope::Shared,
                     source,
@@ -324,8 +301,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             if is_event_handler_name(name) {
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
-                    SnippetKind::EventHandler,
-                    SnippetSourceType::Configured,
+                    TopLevelKind::EventHandler,
+                    self.options.source_type,
                     SnippetScope::Shared,
                     value.clone(),
                     value_start,
@@ -344,8 +321,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 };
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
-                    SnippetKind::AngularStyleTemplate,
-                    SnippetSourceType::AngularStyleTemplate,
+                    TopLevelKind::AngularStyleTemplate,
+                    SourceType::AngularStyleTemplate,
                     SnippetScope::Shared,
                     source,
                     value_start + offset,
@@ -355,8 +332,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             } else if starts_with_ascii(value, b"javascript:") {
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
-                    SnippetKind::JavascriptUrl,
-                    SnippetSourceType::Configured,
+                    TopLevelKind::JavascriptUrl,
+                    self.options.source_type,
                     SnippetScope::Shared,
                     value[11..].to_vec(),
                     value_start + 11,
@@ -412,13 +389,13 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
 
     /// The source type of a `<script>`, or `None` if it is not extracted. Port of
     /// `HTMLExtractor#getScriptSourceType`.
-    fn script_source_type(&self, script: &Element) -> Option<SnippetSourceType> {
+    fn script_source_type(&self, script: &Element) -> Option<SourceType> {
         let script_type = self.attribute_value_lc(script, "type");
         let language = self.script_language(script);
         let fallback = if self.options.vue_file {
-            SnippetSourceType::Module
+            SourceType::Module
         } else {
-            SnippetSourceType::Configured
+            self.options.source_type
         };
         if self.is_typescript_tag(script) {
             return Some(fallback);
@@ -435,13 +412,13 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 let plugins = self.attribute_value_lc(script, "data-plugins");
                 Some(
                     if plugins.is_some_and(|p| p.contains("transform-es2015-modules-umd")) {
-                        SnippetSourceType::Module
+                        SourceType::Module
                     } else {
                         fallback
                     },
                 )
             }
-            Some("module") => Some(SnippetSourceType::Module),
+            Some("module") => Some(SourceType::Module),
             _ => None,
         }
     }
@@ -450,8 +427,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
     #[allow(clippy::too_many_arguments)]
     fn extract_snippet(
         &mut self,
-        kind: SnippetKind,
-        source_type: SnippetSourceType,
+        kind: TopLevelKind,
+        source_type: SourceType,
         scope: SnippetScope,
         source: Vec<u16>,
         offset: usize,
@@ -465,23 +442,20 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             source_type,
             scope,
             source,
-            offset,
             line,
             column,
-            parent,
         };
         if typescript {
             if self.options.embedded {
                 return Ok(());
             }
             self.snippets.record_typescript(&snippet)?;
-            // Port of `ASTExtractor#makeTopLevelLabel`.
-            let toplevel = self.tw.global_id_fmt(format_args!(
-                "script;{{{}}},{},{}",
+            let toplevel = make_toplevel_label(
+                self.tw,
                 script_location_manager.file_label(),
                 script_location_manager.start_line(),
-                script_location_manager.start_column()
-            ));
+                script_location_manager.start_column(),
+            );
             self.tw.add_tuple(
                 "toplevel_parent_xml_node",
                 &[toplevel.into(), parent.into()],
@@ -542,8 +516,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             if is_expression_tag(self.text, &tag) {
                 let (b, e) = tag.body;
                 self.extract_snippet(
-                    SnippetKind::AngularStyleTemplate,
-                    SnippetSourceType::AngularStyleTemplate,
+                    TopLevelKind::AngularStyleTemplate,
+                    SourceType::AngularStyleTemplate,
                     SnippetScope::FreshEcma2020,
                     self.text[b..e].to_vec(),
                     b,
@@ -875,20 +849,20 @@ mod tests {
     use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
     use super::{
-        HtmlOptions, Snippet, SnippetExtractor, SnippetKind, SnippetOutcome, SnippetScope,
-        SnippetSourceType, angular_for_loop_expression, extract, is_event_handler_name,
+        HtmlOptions, Snippet, SnippetExtractor, SnippetOutcome, SnippetScope, SourceType,
+        TopLevelKind, angular_for_loop_expression, extract, is_event_handler_name,
         is_valid_attribute_name, utf16,
     };
 
     /// A recorded snippet: kind, source, line, column, scope, source type, and whether it was
     /// recorded as TypeScript.
     type Recorded = (
-        SnippetKind,
+        TopLevelKind,
         String,
         i32,
         i32,
         SnippetScope,
-        SnippetSourceType,
+        SourceType,
         bool,
     );
 
@@ -1007,9 +981,9 @@ xmllocations(#20016,#20017)
 
     #[test]
     fn snippets() {
-        use SnippetKind::{AngularStyleTemplate, EventHandler, InlineScript, JavascriptUrl};
         use SnippetScope::{FreshEcma2020, Shared};
-        use SnippetSourceType::{AngularStyleTemplate as Angular, Configured};
+        use SourceType::{AngularStyleTemplate as Angular, Auto as Configured};
+        use TopLevelKind::{AngularStyleTemplate, EventHandler, InlineScript, JavascriptUrl};
         // Positions as in the Java extractor's TRAP (`script;{file},line,column` toplevels).
         let mut recorder = Recorder::default();
         run(
@@ -1083,7 +1057,7 @@ xmllocations(#20016,#20017)
 
     #[test]
     fn script_source_types() {
-        use SnippetSourceType::{Configured, Module};
+        use SourceType::{Auto as Configured, Module};
         let source_types = |html: &str, vue_file: bool| {
             let mut recorder = Recorder::default();
             let options = HtmlOptions {
