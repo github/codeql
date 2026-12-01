@@ -1,9 +1,9 @@
 @echo off
 SETLOCAL EnableDelayedExpansion
 
-rem Opt-in while the Rust driver is being completed: run the extractor binary instead of the JVM.
-rem It reads CODEQL_THREADS and CODEQL_RAM itself.
-if "%CODEQL_EXTRACTOR_JAVASCRIPT_RUST_DRIVER%" == "1" (
+rem The extractor binary reads CODEQL_THREADS and CODEQL_RAM itself.
+rem CODEQL_EXTRACTOR_JAVASCRIPT_RUST_DRIVER=0 runs the Java extractor instead, until it is removed.
+if not "%CODEQL_EXTRACTOR_JAVASCRIPT_RUST_DRIVER%" == "0" (
     rem Quoted, so that a `)` in the paths does not end the block.
     set "SEMMLE_DIST=%CODEQL_EXTRACTOR_JAVASCRIPT_ROOT%"
     set "LGTM_SRC=%CD%"
