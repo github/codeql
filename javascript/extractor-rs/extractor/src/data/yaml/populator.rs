@@ -60,6 +60,13 @@ impl fmt::Display for YamlExtractError {
 
 impl std::error::Error for YamlExtractError {}
 
+/// Nesting depth of collections beyond which extraction fails like Java's `StackOverflowError`
+/// in the recursive `YamlPopulator#extractNode` (deviation D5). With `-Xss16m` and a cold JIT,
+/// Java extracted 85,500 nested sequences but failed at 86,000 and 87,000 (and with fewer
+/// mappings), so the guard is the largest depth seen to fail. This port walks the nodes
+/// iteratively and needs no stack per level.
+const MAX_DEPTH: usize = 87_000;
+
 /// `@yaml_node.kind`: the ordinals of `YamlPopulator.NodeKind`.
 #[derive(Clone, Copy)]
 enum YamlNodeKind {
@@ -375,7 +382,12 @@ impl<S: TrapSink> Populator<'_, S> {
             value_pending: false,
         };
         match kind {
-            YamlNodeKind::Sequence | YamlNodeKind::Mapping => stack.push(frame),
+            YamlNodeKind::Sequence | YamlNodeKind::Mapping => {
+                if stack.len() >= MAX_DEPTH {
+                    return Err(YamlError::stack_overflow());
+                }
+                stack.push(frame);
+            }
             YamlNodeKind::Scalar | YamlNodeKind::Alias => self.emit_node(&frame, start.end_mark),
         }
         Ok(())

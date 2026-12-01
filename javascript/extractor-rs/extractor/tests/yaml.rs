@@ -196,6 +196,30 @@ fn java_extractor_goldens() {
     }
 }
 
+/// Extraction succeeds at the depths Java handles and fails like its `StackOverflowError` just
+/// beyond (deviation D5).
+#[test]
+fn deep_nesting_fails_like_java_beyond_its_depth() {
+    let stack_overflow = |source: &str| {
+        let result = extract(source, &mut TrapText::new(), true);
+        match result {
+            Ok(()) => false,
+            Err(YamlExtractError::Exception(e)) => {
+                assert_eq!(e.to_string(), "java.lang.StackOverflowError");
+                true
+            }
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let nested = |depth: usize| "[\n".repeat(depth) + &"]\n".repeat(depth);
+    assert!(!stack_overflow(&nested(87_000)));
+    assert!(stack_overflow(&nested(87_001)));
+    // `a:` followed by `n` line breaks gives `n - 1` blank-line comments.
+    let comments = |n: usize| format!("a:{}b: c\n", "\n".repeat(n + 1));
+    assert!(!stack_overflow(&comments(325_000)));
+    assert!(stack_overflow(&comments(325_001)));
+}
+
 #[test]
 fn parse_errors_are_user_errors_when_not_tolerated() {
     let mut sink = TrapText::new();

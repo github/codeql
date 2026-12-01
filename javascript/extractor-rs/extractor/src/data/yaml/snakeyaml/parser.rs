@@ -13,6 +13,12 @@ use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
 
 type Result<T> = std::result::Result<T, YamlError>;
 
+/// Number of consecutive comments after a block mapping's `:` beyond which parsing fails like
+/// Java's `StackOverflowError` (deviation D5): `ParseBlockMappingValueComment#produce` recurses
+/// once per comment. With `-Xss16m`, Java handled up to 311,000 and failed at 325,000, which is
+/// the guard. This port uses a loop.
+const MAX_VALUE_COMMENTS: usize = 325_000;
+
 /// `org.yaml.snakeyaml.nodes.Tag.PREFIX`.
 const TAG_PREFIX: &str = "tag:yaml.org,2002:";
 
@@ -696,7 +702,12 @@ impl<'a> Parser<'a> {
     /// Port of `ParseBlockMappingValueComment#produce`, which remains the current state while it
     /// returns the comments it collected.
     fn parse_block_mapping_value_comment(&mut self, mut tokens: VecDeque<Token>) -> Result<Event> {
+        let mut comments = 0;
         while self.check(&[TokenId::Comment])? {
+            comments += 1;
+            if comments > MAX_VALUE_COMMENTS {
+                return Err(YamlError::stack_overflow());
+            }
             tokens.push_back(self.scanner.get_token()?);
         }
         if !self.check(&[TokenId::Key, TokenId::Value, TokenId::BlockEnd])? {

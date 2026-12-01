@@ -75,6 +75,14 @@ impl YamlError {
         })
     }
 
+    /// The `StackOverflowError` Java throws where its recursion exceeds the thread's stack.
+    pub fn stack_overflow() -> Self {
+        YamlError::Other(JavaException {
+            class: "java.lang.StackOverflowError",
+            message: None,
+        })
+    }
+
     /// `org.yaml.snakeyaml.error.YAMLException`.
     pub(super) fn yaml_exception(message: impl Into<String>) -> Self {
         Self::other("org.yaml.snakeyaml.error.YAMLException", message)
