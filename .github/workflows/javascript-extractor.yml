@@ -1,0 +1,40 @@
+name: "JavaScript extractor"
+
+on:
+  push:
+    paths: &javascript_extractor_paths
+      - "javascript/extractor-rs/**"
+      - "javascript/extractor/tests/**"
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - .github/workflows/javascript-extractor.yml
+    branches:
+      - main
+      - "rc/*"
+  pull_request:
+    paths: *javascript_extractor_paths
+    branches:
+      - main
+      - "rc/*"
+
+env:
+  CARGO_TERM_COLOR: always
+  CRATES: >-
+    -p codeql-js-java -p codeql-js-trap -p codeql-js-ast -p codeql-js-parser -p codeql-js-ts
+    -p codeql-js-extractor
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest-xl
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check formatting
+        run: cargo fmt $CRATES --check
+      - name: Run clippy
+        run: cargo clippy $CRATES --all-targets -- -D warnings
+      - name: Run tests
+        run: cargo test $CRATES
