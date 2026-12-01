@@ -18,6 +18,7 @@ use super::java;
 use super::output::Output;
 use super::overlay;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
+use crate::text::Charset;
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
 /// `IOException` caught by `AutoBuild#run`).
@@ -61,7 +62,7 @@ impl<'a> AutoBuild<'a> {
         let config = &self.config;
         // Port of `AutoBuild#mkExtractorConfig`, which validates these settings.
         config.source_type().map_err(RunError)?;
-        let utf8 = config.default_encoding().map_err(RunError)? == "UTF-8";
+        let utf8 = config.default_encoding().map_err(RunError)? == Charset::UTF_8;
 
         let (mut files, tsconfigs) = self.find_files(utf8)?;
         if let Some(changes) = &config.overlay_changes

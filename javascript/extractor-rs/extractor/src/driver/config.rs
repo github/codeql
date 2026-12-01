@@ -17,6 +17,7 @@ use codeql_js_trap::paths::java_file_path;
 use super::filetype::FileType;
 use super::java;
 use super::output::Output;
+use crate::text::Charset;
 
 pub use crate::extract::ast::SourceType;
 
@@ -246,43 +247,38 @@ impl Config {
         }
     }
 
-    /// The canonical name of the default encoding (`UTF-8` unless `LGTM_INDEX_DEFAULT_ENCODING`
-    /// is set). Port of `ExtractorConfig#withDefaultEncoding`; the error is the message of the
-    /// `UserError` it throws while extraction runs.
-    pub fn default_encoding(&self) -> Result<String, String> {
+    /// The default encoding (UTF-8 unless `LGTM_INDEX_DEFAULT_ENCODING` is set). Port of
+    /// `ExtractorConfig#withDefaultEncoding`; the error is the message of the `UserError` it
+    /// throws while extraction runs.
+    pub fn default_encoding(&self) -> Result<Charset, String> {
         match &self.default_encoding_name {
-            None => Ok("UTF-8".to_owned()),
-            Some(name) => canonical_charset_name(name),
+            None => Ok(Charset::UTF_8),
+            Some(name) => charset(name),
         }
     }
 }
 
-/// The JVM's canonical name for the charset `name` (Java `Charset.forName(name).name()`), or the
-/// message of the `UserError` that `ExtractorConfig#withDefaultEncoding` throws.
-///
-/// The JVM charset tables are ported separately (`text::charset`); until they are available
-/// this recognises the UTF-8 aliases, which decide whether binary files are skipped, and passes
-/// other legal names through.
-fn canonical_charset_name(name: &str) -> Result<String, String> {
-    // Port of `java.nio.charset.Charset#checkName`.
+/// The JVM charset `name` (Java `Charset.forName(name)`), or the message of the `UserError` that
+/// `ExtractorConfig#withDefaultEncoding` throws.
+fn charset(name: &str) -> Result<Charset, String> {
+    // Port of `java.nio.charset.Charset#checkName`, which decides the class of the cause.
     let legal = name.starts_with(|c: char| c.is_ascii_alphanumeric())
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | ':' | '_' | '.'));
-    if !legal {
-        return Err(java::nested_message(
-            &format!("Unsupported encoding {name}."),
-            "java.nio.charset.IllegalCharsetNameException",
-            Some(name),
-        ));
-    }
-    if ["UTF-8", "UTF8", "unicode-1-1-utf-8"]
-        .iter()
-        .any(|alias| alias.eq_ignore_ascii_case(name))
-    {
-        return Ok("UTF-8".to_owned());
-    }
-    Ok(name.to_owned())
+    let cause = if legal {
+        match Charset::for_name(name) {
+            Ok(charset) => return Ok(charset),
+            Err(_) => "java.nio.charset.UnsupportedCharsetException",
+        }
+    } else {
+        "java.nio.charset.IllegalCharsetNameException"
+    };
+    Err(java::nested_message(
+        &format!("Unsupported encoding {name}."),
+        cause,
+        Some(name),
+    ))
 }
 
 /// Port of `AutoBuild#toRealPath`, failing with its `ResourceError`.
@@ -734,14 +730,15 @@ mod tests {
 
     #[test]
     fn charset_names() {
-        assert_eq!(canonical_charset_name("utf8").as_deref(), Ok("UTF-8"));
+        assert_eq!(charset("utf8"), Ok(Charset::UTF_8));
+        assert_eq!(charset("latin1").map(Charset::name), Ok("ISO-8859-1"));
         assert_eq!(
-            canonical_charset_name("ISO-8859-1").as_deref(),
-            Ok("ISO-8859-1")
+            charset("bad name").unwrap_err(),
+            "Unsupported encoding bad name.\n(eventual cause: IllegalCharsetNameException \"bad name\")"
         );
         assert_eq!(
-            canonical_charset_name("bad name").unwrap_err(),
-            "Unsupported encoding bad name.\n(eventual cause: IllegalCharsetNameException \"bad name\")"
+            charset("no-such").unwrap_err(),
+            "Unsupported encoding no-such.\n(eventual cause: UnsupportedCharsetException \"no-such\")"
         );
     }
 
