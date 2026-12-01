@@ -130,9 +130,8 @@ public class Main {
     }
 
     TypeScriptParser tsParser = extractorState.getTypeScriptParser();
-    tsParser.setTypescriptRam(extractorConfig.getTypeScriptRam());
     if (containsTypeScriptFiles()) {
-      tsParser.verifyInstallation(!ap.has(P_QUIET));
+      tsParser.verifyInstallation();
     }
 
     List<File> typeScriptFiles = new ArrayList<>();
@@ -376,7 +375,7 @@ public class Main {
     argsParser.addFlag(
         P_TYPESCRIPT_RAM,
         1,
-        "Amount of memory assigned to the Node.js process's V8 old-space limit. The default is 1G.");
+        "Ignored; formerly the memory limit of the Node.js process running the TypeScript parser.");
     argsParser.addToleratedFlag(P_DEBUG_EXCLUSIONS, 0);
     argsParser.addTrailingParam("files", "Files and directories to extract.");
     return argsParser;
