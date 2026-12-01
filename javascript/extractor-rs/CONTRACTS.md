@@ -11,7 +11,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
 | `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,pipeline,runner,trapcache,overlay,config,xml}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 
@@ -146,8 +146,10 @@ pathological input are panics carrying the exception's `toString()`.
   work has a fixed guard just above what Java handles with its default heap, beyond which it fails
   the file with an error rendered as `java.lang.OutOfMemoryError: Java heap space`, which the driver
   maps to Java's out-of-memory exit.
-- Stack budget: files are extracted on threads with `driver::runner::WORKER_STACK_SIZE` (1 GiB,
-  reserved virtually and committed only as used; Java uses `-Xss16m`). Recursive components must fit
+- Stack budget: files are extracted on threads with `driver::runner::WORKER_STACK_SIZE` (1 GiB, 2 GiB
+  in unoptimised builds; reserved virtually and committed only as used; Java uses `-Xss16m`). If the
+  reservation is refused (`ulimit -v`, strict overcommit), the driver exits with status 1 and a message
+  naming the size, rather than running on smaller stacks. Recursive components must fit
   their worst case at Java's depth into it, together with what they nest inside, and record it here:
 
   | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
@@ -158,7 +160,8 @@ pathological input are panics carrying the exception's `toString()`.
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
   | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 100,000 | small | `.json` files |
   | YAML parser and extractor | iterative | warm: 69.3k–94.5k collections (varies by run), 415.6k comments after `key:`; cold: 85.5k flow sequences, 311k comments | 110,000 collections / 480,000 comments | small | `.yml`/`.yaml` files, top level |
-  | jcorn and CFG extraction | TBD (J1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | jcorn (`parser::jcorn`) | ≤ ~1.8 kB (debug ~5×) | ~5.8k–150k depending on construct and JIT warmth | stack used > `MAX_STACK` (256 MiB; debug 1 GiB) | `STACK_SIZE` = 272 MiB (debug 1 GiB + 16 MiB) | JS file or HTML `<script>`, at the top of the file's extraction |
+  | CFG extraction (`extract::cfg`) | ≤ ~650 B | ~33.8k (`!` chains) | `MAX_DEPTH` = 35,000 | ~23 MiB | JS/TS file or HTML `<script>`, after the AST walk |
   | AST extraction (`extract::ast`; scope collection is iterative) | 100–700 B per node (member ~145 B, binary ~600 B, arrow ~680 B; debug several times more) | warm: 173.4k unary operators (as deep as jcorn parses), 129.8k member expressions (74.5k–129.8k by run), JSX ≤ 60.6k elements, Flow types add no nodes; cold: ~104k member expressions | `MAX_DEPTH` = 200,000, counting the depth of an enclosing extraction (HTML template) | ~140 MiB (`AST_STACK_SIZE` 256 MiB) | JS/TS file or HTML `<script>`, after parsing |
   | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk | TBD (M1, M2) | TBD | TBD | TBD | HTML files; scripts are extracted from within the walk |
@@ -168,9 +171,10 @@ pathological input are panics carrying the exception's `toString()`.
   usually goes much deeper, and its depth varies from run to run, so guards keep a margin above
   the deepest warm run.
 
-  The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
-  other add up, so when the TBD rows are filled in, check that the deepest chain (HTML element
-  nesting → `<script>` → JS AST → regexp/JSDoc) still fits.
+  The largest single budget (the TypeScript parser's) sets the size, and compile-time assertions in
+  `driver::runner` check it against `PARSER_STACK_SIZE` and `jcorn::STACK_SIZE + AST_STACK_SIZE`;
+  components that nest inside each other add up, so when the TBD rows are filled in, check that the
+  deepest chain (HTML element nesting → `<script>` → JS AST → regexp/JSDoc) still fits.
 - Logging: no direct `println!`/`eprintln!` in library code except output the original prints (e.g.
   `Extracting …` lines); return that through the driver.
 - Ported code carries a comment naming the original symbol, e.g.
