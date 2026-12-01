@@ -27,6 +27,9 @@ use super::output::Output;
 /// largest budget is the TypeScript parser's.
 pub const WORKER_STACK_SIZE: usize = 1 << 30;
 
+// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly.
+const _: () = assert!(WORKER_STACK_SIZE >= codeql_js_ts::parse::PARSER_STACK_SIZE);
+
 /// A file scheduled for extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlannedFile {

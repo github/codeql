@@ -28,10 +28,6 @@ For extraction of compiled languages on Windows:
 
 - The ``PowerShell.exe`` executable must be available on the ``PATH``.
 
-For TypeScript extraction on all platforms:
-
-- Node.js 14 or higher must be installed and available on the ``PATH`` as ``node``.
-
 For Python extraction:
 
 - On Linux and macOS, Python 3 must be installed and available on the ``PATH`` as ``python3`` or ``python``.

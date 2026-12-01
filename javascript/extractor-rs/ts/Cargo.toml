@@ -11,4 +11,10 @@ publish = false
 workspace = true
 
 [dependencies]
+# tsrs is a pre-release port of typescript-go; keep these pinned exactly and bump them together.
+tsrs_ast = "=7.1.0-beta.tsrs7"
+tsrs_core = "=7.1.0-beta.tsrs7"
+tsrs_parser = "=7.1.0-beta.tsrs7"
+tsrs_scanner = "=7.1.0-beta.tsrs7"
+
 codeql-js-ast = { path = "../ast" }

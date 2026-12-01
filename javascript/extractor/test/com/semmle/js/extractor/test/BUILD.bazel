@@ -4,14 +4,12 @@ java_test(
     name = "test",
     srcs = glob(["**/*.java"]),
     data = [
-        "//javascript/extractor/lib/typescript",
+        "//javascript/extractor-rs/extractor",
         "//javascript/extractor/parser-tests",
         "//javascript/extractor/tests",
-        "@nodejs//:node_bin",
     ],
     env = {
-        "NODE_BIN": "$(rlocationpath @nodejs//:node_bin)",
-        "TS_WRAPPER_ZIP": "$(rlocationpath //javascript/extractor/lib/typescript)",
+        "TS_PARSER": "$(rlocationpath //javascript/extractor-rs/extractor)",
     },
     test_class = "com.semmle.js.extractor.test.AllTests",
     # To use `replaceExpectedOutput` you need to uncomment the following line

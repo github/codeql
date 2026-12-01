@@ -17,8 +17,8 @@ import com.semmle.ts.extractor.TypeScriptParser;
  * <p>The {@link #reset()} method resets the semantic state while retaining shared resources when
  * possible.
  *
- * <p>Concretely, the shared resource is the Node.js process running the TypeScript compiler, which
- * is expensive to restart. The semantic state is the set of projects currently open in that
+ * <p>Concretely, the shared resource is the process running the TypeScript parser, which is
+ * expensive to restart. The semantic state is the set of projects currently open in that
  * process, which affects the type information obtained during extraction of a file.
  */
 public class ExtractorState {
