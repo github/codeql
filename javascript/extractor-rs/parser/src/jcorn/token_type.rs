@@ -94,14 +94,10 @@ pub(crate) enum TokenType {
     Void,
     Delete,
 
-    // com.semmle.jcorn.jsx.JSXParser (produced once the JSX layer is ported)
-    #[allow(dead_code)]
+    // com.semmle.jcorn.jsx.JSXParser
     JsxName,
-    #[allow(dead_code)]
     JsxText,
-    #[allow(dead_code)]
     JsxTagStart,
-    #[allow(dead_code)]
     JsxTagEnd,
     // com.semmle.jcorn.ESNextParser
     At,

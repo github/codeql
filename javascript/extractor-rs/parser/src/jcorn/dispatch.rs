@@ -40,6 +40,17 @@ impl Parser {
         self.jsx_update_context(prev_type);
     }
 
+    /// `JSXParser#jsx_readChunk`: `Some(next_chunk_start)` for Java's `Either.left`, `None` once
+    /// the token is finished (`Either.right`).
+    pub(crate) fn jsx_read_chunk(
+        &mut self,
+        out: &mut Vec<u16>,
+        chunk_start: usize,
+        ch: i32,
+    ) -> PResult<Option<usize>> {
+        self.jsx_jsx_read_chunk(out, chunk_start, ch)
+    }
+
     // Expressions
 
     pub(crate) fn parse_maybe_assign(
