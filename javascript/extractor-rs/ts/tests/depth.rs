@@ -75,9 +75,9 @@ fn long_chains_pass_the_nesting_guard() {
     }
 }
 
-/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper, after warming
-/// up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member
-/// accesses and 65,067 comma operators.
+/// The deepest trees Java converted (with `-Xss16m`, fed by the former Rust parser wrapper, after
+/// warming up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member accesses
+/// and 65,067 comma operators.
 #[test]
 fn converts_trees_as_deep_as_java_could() {
     for (name, text) in [

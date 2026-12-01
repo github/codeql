@@ -28,10 +28,11 @@ pub const MAX_NESTING: usize = PARSER_STACK_SIZE / STACK_BYTES_PER_LEVEL;
 /// The depth of syntax trees beyond which walking them fails like Java's `StackOverflowError`
 /// instead of recursing further (deviation D5).
 ///
-/// Java's `TypeScriptASTConverter` (fed by the Rust parser wrapper, with `-Xss16m`) converted up to
-/// about 51,200 levels with a cold JIT and up to 74,335 (nested parentheses) once its JIT was warm;
-/// the guard leaves a generous margin (more than twice that). The walks take at most about 1.1 KiB per level
-/// in release builds (about 3.3 KiB unoptimised), so 200,000 levels fit in [`PARSER_STACK_SIZE`].
+/// Java's `TypeScriptASTConverter` (fed by the former Rust parser wrapper, with `-Xss16m`)
+/// converted up to about 51,200 levels with a cold JIT and up to 74,335 (nested parentheses) once
+/// its JIT was warm; the guard leaves a generous margin (more than twice that). The walks take at
+/// most about 1.1 KiB per level in release builds (about 3.3 KiB unoptimised), so 200,000 levels
+/// fit in [`PARSER_STACK_SIZE`].
 pub const MAX_DEPTH: usize = 200_000;
 
 /// A file is nested too deeply to parse or walk without risking a stack overflow.

@@ -1,6 +1,6 @@
 //! Differential test of the TypeScript converter against the Java one: compares the AST dumps of
 //! TypeScript files with JDUMP output (see `ast/DUMP_SCHEMA.md`) taken with an extractor whose Java
-//! `TypeScriptASTConverter` reads the Rust parser wrapper's JSON.
+//! `TypeScriptASTConverter` reads the former Rust parser wrapper's JSON.
 //!
 //! `JDUMP_JSONL=<jsonl file or dir>[:...] cargo test -p codeql-js-ts --release --test jdump --
 //! --ignored --nocapture`; `JDUMP_DIFF_OUT=<dir>` writes one report per differing file there.

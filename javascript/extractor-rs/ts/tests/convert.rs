@@ -1,6 +1,6 @@
 //! The converter's AST dumps of the inputs in `convert/` equal the Java converter's (fed by the
-//! Rust parser wrapper), recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`); for
-//! `import-assertions.ts`, Java fed by the TypeScript 5.9 Node.js wrapper.
+//! former Rust parser wrapper), recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`);
+//! for `import-assertions.ts`, Java fed by the TypeScript 5.9 Node.js wrapper.
 
 mod support;
 
