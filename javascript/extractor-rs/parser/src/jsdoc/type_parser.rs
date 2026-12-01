@@ -2,14 +2,15 @@
 //! between the braces of a block tag, e.g. the `{Array.<string>=}` in `@param {Array.<string>=} x`.
 //! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
 
+use codeql_js_ast::java_double_to_string;
 use codeql_js_ast::jsdoc::{
     FieldType, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
 };
 
 use super::{
     MAX_TYPE_NESTING, is_decimal_digit, is_hex_digit, is_identifier_start, is_line_terminator,
-    is_octal_digit, is_type_name, is_white_space_or_line_terminator, java_double_to_string,
-    skip_stars, unit, utf16_to_string,
+    is_octal_digit, is_type_name, is_white_space_or_line_terminator, skip_stars, unit,
+    utf16_to_string,
 };
 
 /// Why a type expression could not be parsed.
@@ -590,13 +591,7 @@ impl<'a> TypeExpressionParser<'a> {
 
     fn parse_name_expression(&mut self) -> Result<JSDocTypeExpression> {
         let mut node = self.parse_identifier()?;
-        // Qualified names nest to the left, so each `.member` counts against the nesting limit.
-        let mut depth = self.depth;
         while self.token == Token::Dot {
-            if depth >= MAX_TYPE_NESTING {
-                return Err(Failure::TooDeep);
-            }
-            depth += 1;
             self.consume(Token::Dot)?;
             let member_name = self.parse_identifier()?;
             let start = node.loc.start;

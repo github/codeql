@@ -48,10 +48,15 @@ fn deep_nesting_is_a_stack_overflow() {
             "(".repeat(parens as usize),
             ")".repeat(parens as usize)
         );
-        // See `parse`: deep nesting needs a large stack, more so in unoptimised builds. The result
-        // is also dropped on this thread.
+        // See `parse`: deep nesting needs a large stack, about 4 times as much in unoptimised
+        // builds. The result is also dropped on this thread.
+        let stack = if cfg!(debug_assertions) {
+            1 << 30
+        } else {
+            256 << 20
+        };
         std::thread::Builder::new()
-            .stack_size(1 << 30)
+            .stack_size(stack)
             .spawn(move || parse(&text, Position::new(1, 0)).map(|_| ()))
             .expect("spawn")
             .join()
@@ -61,12 +66,11 @@ fn deep_nesting_is_a_stack_overflow() {
     assert_eq!(parse_parens(MAX_TYPE_NESTING - 1), Ok(()));
     assert_eq!(parse_parens(MAX_TYPE_NESTING), Err(Error::StackOverflow));
 
-    // Qualified names are parsed and dropped without recursion: `a.a.a` nests the type
-    // expression and each `.a` link.
-    let parse_links = |links: u32| {
-        let text = format!("* @type {{a{}}}", ".a".repeat(links as usize));
-        parse(&text, Position::new(1, 0)).map(|_| ())
-    };
-    assert_eq!(parse_links(MAX_TYPE_NESTING - 1), Ok(()));
-    assert_eq!(parse_links(MAX_TYPE_NESTING), Err(Error::StackOverflow));
+    // Qualified names are parsed and dropped without recursion, and are not limited.
+    let links = MAX_TYPE_NESTING as usize;
+    let text = format!("* @type {{a{}}}", ".a".repeat(links));
+    let parse_links = move || parse(&text, Position::new(1, 0)).map(|_| ());
+    let small_stack = std::thread::Builder::new().stack_size(256 << 10);
+    let result = small_stack.spawn(parse_links).expect("spawn").join();
+    assert_eq!(result.expect("join"), Ok(()));
 }

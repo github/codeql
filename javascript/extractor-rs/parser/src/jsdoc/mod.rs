@@ -50,8 +50,8 @@ type Result<T> = std::result::Result<T, Error>;
 
 /// How deeply type expressions may nest before parsing fails like Java's `StackOverflowError`.
 ///
-/// Each nested type expression and each `.member` of a qualified name counts as a level. Java's
-/// parser recurses on its 16 MiB stack (`-Xss16m`); with the bundled JDK 25 and a warm JIT it
+/// Each nested type expression counts as a level; qualified names `a.b.c` are parsed in a loop and
+/// do not count. Java's parser recurses on its 16 MiB stack (`-Xss16m`); with the bundled JDK 25 and a warm JIT it
 /// handles at most about 148,800 levels, reached with nested parenthesised types, its cheapest
 /// construct. Other constructs fail earlier, or exhaust the heap first because every node copies
 /// its source text. This limit sits just above that (deviation D5).
@@ -329,58 +329,6 @@ fn is_java_double(text: &[u16]) -> bool {
         return false;
     }
     i == b.len() || (i == b.len() - 1 && b"fFdD".contains(&b[i]))
-}
-
-/// Java's `Double.toString(d)` (JDK 19+): the shortest decimal that rounds to `d`, but with at
-/// least two significant digits, rendered as plain decimal for 1e-3 <= |d| < 1e7 and in
-/// computerised scientific notation otherwise.
-#[allow(clippy::many_single_char_names)]
-fn java_double_to_string(d: f64) -> String {
-    if d.is_nan() {
-        return "NaN".to_owned();
-    }
-    if d.is_infinite() {
-        return if d > 0.0 { "Infinity" } else { "-Infinity" }.to_owned();
-    }
-    if d == 0.0 {
-        return if d.is_sign_negative() { "-0.0" } else { "0.0" }.to_owned();
-    }
-    let a = d.abs();
-    let shortest = format!("{a:e}");
-    let mantissa = shortest.split_once('e').map_or("", |(m, _)| m);
-    let n = mantissa.bytes().filter(u8::is_ascii_digit).count();
-    // At powers of two the closer candidate can fall outside the rounding interval; then Java
-    // keeps the shortest one.
-    let candidate = format!("{:.*e}", n.max(2) - 1, a);
-    let s = if candidate.parse() == Ok(a) {
-        candidate
-    } else {
-        shortest
-    };
-    let (m, e) = s.split_once('e').unwrap_or((&s, "0"));
-    let e: i32 = e.parse().unwrap_or(0);
-    let digits: String = m.chars().filter(|c| *c != '.').collect();
-    let digits = digits.trim_end_matches('0');
-    let digits = if digits.is_empty() { "0" } else { digits };
-    let sign = if d < 0.0 { "-" } else { "" };
-    if (1e-3..1e7).contains(&a) {
-        let point = e + 1; // digits before the decimal point
-        if point <= 0 {
-            format!("{sign}0.{}{digits}", "0".repeat((-point) as usize))
-        } else if point as usize >= digits.len() {
-            format!(
-                "{sign}{digits}{}.0",
-                "0".repeat(point as usize - digits.len())
-            )
-        } else {
-            let (int, frac) = digits.split_at(point as usize);
-            format!("{sign}{int}.{frac}")
-        }
-    } else {
-        let (first, rest) = digits.split_at(1);
-        let rest = if rest.is_empty() { "0" } else { rest };
-        format!("{sign}{first}.{rest}E{e}")
-    }
 }
 
 /// Why [`JSDocTagParser::parse_type`] failed.
@@ -979,25 +927,6 @@ mod tests {
             "", ".", "NaN", "1e", "inf", "0x1", "1dd", "1.2.3", "abc", "1 2",
         ] {
             assert!(!is_java_double(&units(bad)), "{bad}");
-        }
-    }
-
-    #[test]
-    fn java_double_formatting() {
-        let cases = [
-            (1.0, "1.0"),
-            (100.0, "100.0"),
-            (1.5, "1.5"),
-            (0.001, "0.001"),
-            (1e7, "1.0E7"),
-            (1.25e-5, "1.25E-5"),
-            (1e21, "1.0E21"),
-            (f64::from_bits(1), "4.9E-324"),
-            (2e23, "2.0E23"),
-            (6.189_700_196_426_902e26, "6.189700196426902E26"),
-        ];
-        for (d, expected) in cases {
-            assert_eq!(java_double_to_string(d), expected);
         }
     }
 }
