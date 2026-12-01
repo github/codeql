@@ -20,7 +20,6 @@ import com.semmle.js.extractor.trapcache.ITrapCache;
 import com.semmle.js.parser.ParsedProject;
 import com.semmle.ts.extractor.TypeScriptParser;
 import com.semmle.util.data.StringUtil;
-import com.semmle.util.data.UnitParser;
 import com.semmle.util.exception.ResourceError;
 import com.semmle.util.exception.UserError;
 import com.semmle.util.extraction.ExtractorOutputConfig;
@@ -414,11 +413,7 @@ public class Main {
                     ap.has(P_EXPERIMENTAL) ? HtmlPopulator.Config.ALL : HtmlPopulator.Config.ELEMENTS))
             .withFileType(getFileType(ap))
             .withSourceType(ap.getEnum(P_SOURCE_TYPE, SourceType.class, SourceType.AUTO))
-            .withExtractLines(ap.has(P_EXTRACT_PROGRAM_TEXT))
-            .withTypeScriptRam(
-                ap.has(P_TYPESCRIPT_RAM)
-                    ? UnitParser.parseOpt(ap.getString(P_TYPESCRIPT_RAM), UnitParser.MEGABYTES)
-                    : 0);
+            .withExtractLines(ap.has(P_EXTRACT_PROGRAM_TEXT));
     if (ap.has(P_DEFAULT_ENCODING)) cfg = cfg.withDefaultEncoding(ap.getString(P_DEFAULT_ENCODING));
 
     // Make a usable virtual source root mapping.

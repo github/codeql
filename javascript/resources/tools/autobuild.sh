@@ -4,11 +4,9 @@ set -eu
 
 jvm_args=-Xss16m
 
-# If CODEQL_RAM is set, use half for Java and half for Node.js.
+# If CODEQL_RAM is set, use half for Java and leave the rest to the TypeScript parser process.
 if [ -n "${CODEQL_RAM:-}" ] ; then
     half_ram="$(( CODEQL_RAM / 2 ))"
-    LGTM_TYPESCRIPT_RAM="$half_ram"
-    export LGTM_TYPESCRIPT_RAM
     jvm_args="$jvm_args -Xmx${half_ram}m"
 fi
 
@@ -18,7 +16,7 @@ if [ -n "${CODEQL_THREADS:-}" ] ; then
     export LGTM_THREADS
 fi
 
-# The JS autobuilder expects to find typescript modules under SEMMLE_DIST/tools.
+# The JS autobuilder expects to find the TypeScript parser under SEMMLE_DIST/tools.
 # They are included in the pack, but we need to set SEMMLE_DIST appropriately.
 # We want to word-split $jvm_args, so disable the shellcheck warning.
 # shellcheck disable=SC2086
