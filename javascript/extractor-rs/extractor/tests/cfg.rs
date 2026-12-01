@@ -598,6 +598,22 @@ fn fixtures() {
 }
 
 #[test]
+fn missing_if_body_fails_like_java() {
+    // jcorn drops the `export` of `if (true) export type {};`, leaving the consequent `null`, on
+    // which Java's First.of throws.
+    let dump = fs::read_to_string(fixture_dir().join("null-if-body.js.jdump.npe")).unwrap();
+    let parsed = parse_dump(dump.trim_end()).expect("an AST");
+    let err = std::panic::catch_unwind(|| rust_cfg(parsed)).unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<&str>(),
+        Some(
+            &"java.lang.NullPointerException: Cannot invoke \"com.semmle.js.ast.Node.accept(\
+              com.semmle.js.ast.Visitor, Object)\" because \"nd\" is null"
+        )
+    );
+}
+
+#[test]
 #[ignore = "needs jcfg output: JCFG_JDUMP=<jdump.jsonl> JCFG_CFG=<cfg.jsonl>"]
 fn oracle() {
     let jdump = fs::read_to_string(std::env::var("JCFG_JDUMP").unwrap()).unwrap();

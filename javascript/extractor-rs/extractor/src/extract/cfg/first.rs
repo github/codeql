@@ -133,9 +133,16 @@ pub(super) fn first(ast: &Ast, mut id: NodeId) -> Option<NodeId> {
     }
 }
 
-/// Java `First.of(nd)` for an optional node: `null.accept(..)` throws.
+/// Java `First.of(nd)` for an optional node: `null.accept(..)` throws, for example for the
+/// missing consequent jcorn produces for `if (true) export type {};`.
 pub(super) fn first_of(ast: &Ast, id: Option<NodeId>) -> Option<NodeId> {
-    first(ast, req(id))
+    let Some(id) = id else {
+        panic!(
+            "java.lang.NullPointerException: Cannot invoke \"com.semmle.js.ast.Node.accept(\
+             com.semmle.js.ast.Visitor, Object)\" because \"nd\" is null"
+        )
+    };
+    first(ast, id)
 }
 
 /// The declaring identifiers (`None` for anonymous ones) of the function declarations among
