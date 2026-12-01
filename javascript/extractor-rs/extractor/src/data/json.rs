@@ -1,6 +1,6 @@
 //! JSON facts. Port of `com.semmle.js.extractor.JSONExtractor`.
 
-use crate::file_extractor::{num_lines, sanitise_to_string};
+use crate::extract::textual::{num_lines, sanitise_to_string_utf16};
 use codeql_js_ast::json::{JsonValue, LiteralValue, ParseError, SourceLocation};
 use codeql_js_parser::json::{Crash, JsonError, parse_value};
 use codeql_js_trap::java_fmt::double_to_string;
@@ -140,7 +140,7 @@ impl Visitor<'_> {
 
     fn emit(&mut self, loc: &SourceLocation, kind: i32, parent: Label, idx: usize) -> Label {
         let label = self.tw.fresh_label();
-        let to_string = sanitise_to_string(self.source_of(loc));
+        let to_string = sanitise_to_string_utf16(self.source_of(loc));
         self.tw.add_tuple(
             "json",
             &[
@@ -173,7 +173,9 @@ fn populate_error(src: &[u16], tw: &mut TrapWriter, lm: &mut LocationManager, e:
         &[label.into(), format!("Error: {e}").as_str().into()],
     );
     let (line, column) = (e.position.line, e.position.column);
-    lm.emit_error_location(tw, label, line, column, num_lines(src));
+    // `src` comes from a string, so it has no unpaired surrogates.
+    let lines = num_lines(&String::from_utf16_lossy(src));
+    lm.emit_error_location(tw, label, line, column, lines);
 }
 
 /// Java's `String.valueOf(value)` of a literal value (`JSONLiteral#getStringValue`).

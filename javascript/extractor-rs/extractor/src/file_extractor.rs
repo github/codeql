@@ -1,22 +1,24 @@
 //! Extraction of a single file into its own TRAP file and source archive entry.
 //!
 //! Port of the parts of `com.semmle.js.extractor.FileExtractor` needed for file types that are
-//! extracted file by file without shared state (currently JSON), without TRAP caching.
+//! extracted file by file without shared state (JSON and YAML), without TRAP caching.
 
-use crate::data::json;
+use crate::data::{json, yaml};
+use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
+use crate::extract::textual::{num_lines, utf16_len};
 use crate::text::{self, Charset};
 use codeql_js_parser::json::Crash;
 use codeql_js_trap::{ExtractorOutputConfig, LocationManager, TrapWriter};
-use std::fmt::{self, Write};
+use std::fmt;
 use std::io::Read;
 use std::path::Path;
-use std::time::Instant;
 
 /// A file type extracted here. Port of the corresponding constants of
 /// `com.semmle.js.extractor.FileExtractor.FileType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileType {
     Json,
+    Yaml,
 }
 
 impl FileType {
@@ -24,6 +26,7 @@ impl FileType {
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "json" => Some(Self::Json),
+            "yaml" => Some(Self::Yaml),
             _ => None,
         }
     }
@@ -32,6 +35,7 @@ impl FileType {
     pub fn name(self) -> &'static str {
         match self {
             Self::Json => "json",
+            Self::Yaml => "yaml",
         }
     }
 }
@@ -62,6 +66,12 @@ pub struct Fatal(pub String);
 impl fmt::Display for Fatal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
+    }
+}
+
+impl From<yaml::JavaException> for Fatal {
+    fn from(e: yaml::JavaException) -> Self {
+        Fatal(e.to_string())
     }
 }
 
@@ -163,11 +173,6 @@ fn decode(bytes: &[u8], default_encoding: &str) -> Option<String> {
     Some(text::decode_source(bytes, charset))
 }
 
-/// The number of `ExtractionMetrics.ExtractionPhase`s.
-const PHASES: i32 = 9;
-/// `ExtractionPhase.FileExtractor_extractContents`.
-const FILE_EXTRACTOR_EXTRACT_CONTENTS: i32 = 2;
-
 /// Writes the TRAP of `file` with contents `source`: the path-dependent prelude, the facts of the
 /// file and the per-file metrics.
 ///
@@ -178,127 +183,51 @@ pub fn write_trap(
     file: &Path,
     source: &str,
     file_type: FileType,
-) -> Result<ParseResultInfo, Crash> {
+) -> Result<ParseResultInfo, Fatal> {
     let file_label = tw.populate_file(file);
     let mut lm = LocationManager::new(file.to_owned(), file_label);
     lm.emit_file_location(tw, file_label, 0, 0, 0, 0);
 
-    let start = Instant::now();
-    let src: Vec<u16> = source.encode_utf16().collect();
+    let mut metrics = ExtractionMetrics::new();
+    metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
+    metrics.set_length(utf16_len(source));
+    metrics.set_file_label(file_label);
     tw.bump_id_count(20_000);
-    // Port of com.semmle.js.extractor.ExtractionMetrics#writeDataToTrap: no cache file.
-    tw.add_tuple(
-        "extraction_data",
-        &[file_label.into(), "".into(), false.into(), src.len().into()],
-    );
-    let info = match file_type {
+    metrics.write_data_to_trap(tw);
+    match file_type {
         FileType::Json => {
+            let src: Vec<u16> = source.encode_utf16().collect();
             json::extract(&src, tw, &mut lm)?;
-            ParseResultInfo {
-                lines_of_code: 0,
-                lines_of_comments: 0,
-            }
         }
+        // Java's `FileExtractor` only hands YAML files to the Rust extractor when parse errors are
+        // tolerated, as they always are in `AutoBuild`.
+        FileType::Yaml => {
+            yaml::extract(source, tw, file, true)?;
+        }
+    }
+    // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
+    let info = ParseResultInfo {
+        lines_of_code: 0,
+        lines_of_comments: 0,
     };
     tw.add_tuple(
         "numlines",
         &[
             file_label.into(),
-            num_lines(&src).into(),
+            num_lines(source).into(),
             info.lines_of_code.into(),
             info.lines_of_comments.into(),
         ],
     );
     tw.add_tuple("filetype", &[file_label.into(), file_type.name().into()]);
-    // Port of com.semmle.js.extractor.ExtractionMetrics#writeTimingsToTrap. All time is spent in
-    // the `FileExtractor_extractContents` phase; the wall-clock time also stands in for the CPU
-    // time, which the standard library cannot measure per thread.
-    // Java converts the `long` nanoseconds to `float`.
-    #[allow(clippy::cast_precision_loss)]
-    let nanos = start.elapsed().as_nanos() as f32;
-    for phase in 0..PHASES {
-        let time = if phase == FILE_EXTRACTOR_EXTRACT_CONTENTS {
-            nanos
-        } else {
-            0.0
-        };
-        for kind in 0..2 {
-            tw.add_tuple(
-                "extraction_time",
-                &[file_label.into(), phase.into(), kind.into(), time.into()],
-            );
-        }
-    }
+    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
+    metrics.write_timings_to_trap(tw);
     Ok(info)
-}
-
-// TODO(X3): move to the port of TextualExtractor.
-/// Port of `com.semmle.js.extractor.TextualExtractor#sanitiseToString` on UTF-16 code units:
-/// abbreviates text longer than 20 units and escapes characters outside printable ASCII.
-pub(crate) fn sanitise_to_string(text: &[u16]) -> String {
-    let abbreviated: Vec<u16>;
-    let text = if text.len() > 20 {
-        let ellipsis: Vec<u16> = " ... ".encode_utf16().collect();
-        abbreviated = [&text[..7], &ellipsis, &text[text.len() - 7..]].concat();
-        &abbreviated
-    } else {
-        text
-    };
-    let mut res = String::new();
-    for i in 0..text.len() {
-        // Java's `codePointAt(i)`; the loop still advances by one unit after a surrogate pair.
-        let c = match char::decode_utf16(text[i..].iter().copied()).next() {
-            Some(Ok(c)) => u32::from(c),
-            _ => u32::from(text[i]),
-        };
-        match c {
-            0x0A => res.push_str("\\n"),
-            0x0D => res.push_str("\\r"),
-            0x09 => res.push_str("\\t"),
-            0x20..=0x7E => res.push(char::from(c as u8)),
-            _ => {
-                let _ = write!(res, "\\u{c:04x}");
-            }
-        }
-    }
-    res
-}
-
-// TODO(X3): move to the port of TextualExtractor.
-/// Port of `com.semmle.js.extractor.TextualExtractor#getNumLines`: the number of lines, where
-/// `\n`, `\r\n`, `\r`, U+2028 and U+2029 end a line.
-pub(crate) fn num_lines(src: &[u16]) -> i32 {
-    let mut n = 0;
-    let mut end = 0;
-    let mut i = 0;
-    while i < src.len() {
-        match src[i] {
-            0x0D if src.get(i + 1) == Some(&0x0A) => {
-                i += 2;
-                n += 1;
-                end = i;
-            }
-            0x0A | 0x0D | 0x2028 | 0x2029 => {
-                i += 1;
-                n += 1;
-                end = i;
-            }
-            _ => i += 1,
-        }
-    }
-    if end < src.len() {
-        n += 1;
-    }
-    n
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn utf16(s: &str) -> Vec<u16> {
-        s.encode_utf16().collect()
-    }
 
     #[test]
     fn decodes_like_java() {
@@ -330,28 +259,5 @@ mod tests {
             nested_error_message("m", ("IOException", long)),
             format!("m\n(eventual cause: IOException \"{}...\")", "x".repeat(80))
         );
-    }
-
-    #[test]
-    fn sanitise_to_string_matches_java() {
-        assert_eq!(
-            sanitise_to_string(&utf16("\"a\"\n\t\u{1}é")),
-            "\"a\"\\n\\t\\u0001\\u00e9"
-        );
-        // A surrogate pair prints as its code point and then its low surrogate.
-        assert_eq!(sanitise_to_string(&utf16("😀")), "\\u1f600\\ude00");
-        // Abbreviation can split a surrogate pair.
-        assert_eq!(
-            sanitise_to_string(&utf16("\"abcde😀xxxxxxxxxxxxxxxxx\"")),
-            "\"abcde\\ud83d ... xxxxxx\""
-        );
-    }
-
-    #[test]
-    fn num_lines_matches_java() {
-        assert_eq!(num_lines(&utf16("")), 0);
-        assert_eq!(num_lines(&utf16("a")), 1);
-        assert_eq!(num_lines(&utf16("a\r\nb\rc\n")), 3);
-        assert_eq!(num_lines(&utf16("a\u{2028}b\u{2029}")), 2);
     }
 }

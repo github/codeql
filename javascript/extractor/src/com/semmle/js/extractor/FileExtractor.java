@@ -470,10 +470,12 @@ public class FileExtractor {
   /**
    * Whether files of the given type are extracted by the Rust extractor (see {@link
    * RustFileWorker}). It writes the output where the environment says, as the default output
-   * configuration does, and does not support TRAP caching.
+   * configuration does, and does not support TRAP caching. It tolerates YAML parse errors, as
+   * {@link AutoBuild} always does.
    */
   private boolean useRustWorker(FileType fileType) {
-    return fileType == FileType.JSON
+    return (fileType == FileType.JSON
+            || fileType == FileType.YAML && config.isTolerateParseErrors())
         && outputConfig.getTrapWriterFactory() instanceof DefaultTrapWriterFactory
         && outputConfig.getSourceArchive() instanceof DefaultSourceArchive
         && trapCache instanceof DummyTrapCache;
