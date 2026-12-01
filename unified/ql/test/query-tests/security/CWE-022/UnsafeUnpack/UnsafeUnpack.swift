@@ -51,7 +51,7 @@ extension String {
 
 // --- tests ---
 
-func testCommandInjectionQhelpExamples() {
+func testUnsafeUnpackQhelpExamples() {
     guard let remoteURL = URL(string: "https://example.com/") else {
         return
     }
@@ -68,4 +68,29 @@ func testCommandInjectionQhelpExamples() {
     } catch {
         print("Error: \(error)")
     }
+}
+
+func testTrustedArchive() throws {
+    let source = URL(fileURLWithPath: "/trusted.zip")
+    let destination = URL(fileURLWithPath: "/destination")
+
+    Data([0x50, 0x4b]).write(to: source)
+
+    try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil)
+    try FileManager().unzipItem(at: source, to: destination)
+}
+
+func testUnrelatedArchive() throws {
+    guard let remoteURL = URL(string: "https://example.com/") else {
+        return
+    }
+
+    let downloadedArchive = URL(fileURLWithPath: "/downloaded.zip")
+    let trustedArchive = URL(fileURLWithPath: "/trusted.zip")
+
+    Data(contentsOf: remoteURL, options: []).write(to: downloadedArchive)
+
+    // Downloading to a path does not taint an unrelated archive extracted into that path.
+    try Zip.unzipFile(trustedArchive, destination: downloadedArchive, overwrite: true, password: nil)
+    try FileManager().unzipItem(at: trustedArchive, to: downloadedArchive)
 }
