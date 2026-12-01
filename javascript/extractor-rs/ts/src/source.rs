@@ -2,8 +2,8 @@
 //! (`javascript/extractor/lib/typescript`) reported them: UTF-16 offsets, line starts, node start
 //! positions after leading trivia, and the token list rescanned like `ast_extractor.ts`.
 
-use tsrs_ast::Kind;
-use tsrs_core::{LanguageVariant, ScriptTarget, TextPos};
+use tsrs_ast::{Diagnostic, Kind, SourceFile};
+use tsrs_core::{LanguageVariant, P, ScriptTarget, TextPos};
 use tsrs_scanner::Scanner;
 
 /// Conversions between the UTF-8 offsets of a text, by which tsrs addresses it, and its UTF-16
@@ -199,4 +199,19 @@ pub(crate) fn kind_name(kind: Kind) -> String {
         Kind::EndOfFile => "EndOfFileToken".to_string(),
         _ => format!("{kind:?}"),
     }
+}
+
+/// The code of TypeScript 7's error "Import assertions have been replaced by import attributes. Use
+/// 'with' instead of 'assert'." for `import ... assert { ... }`, which TypeScript 5.9 accepted.
+const IMPORT_ASSERTIONS_REPLACED: i32 = 2880;
+
+/// The parse diagnostics of `file` that TypeScript 5.9 reported too: all but the error for import
+/// assertions, which TypeScript 7 parses into the same tree as 5.9 did (an `ImportAttributes` node
+/// whose token is `assert`).
+pub(crate) fn parse_diagnostics(file: &SourceFile) -> Vec<P<Diagnostic>> {
+    file.diagnostics()
+        .iter()
+        .copied()
+        .filter(|d| d.code() != IMPORT_ASSERTIONS_REPLACED)
+        .collect()
 }

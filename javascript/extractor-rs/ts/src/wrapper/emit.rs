@@ -11,7 +11,8 @@ use tsrs_core::P;
 
 use crate::parse::{MAX_DEPTH, NestingTooDeep};
 use crate::source::{
-    Rescan, Utf16Map, kind_name, line_starts, offset, scan_tokens, source_offset, token_start,
+    Rescan, Utf16Map, kind_name, line_starts, offset, parse_diagnostics, scan_tokens,
+    source_offset, token_start,
 };
 use crate::tree::{Child, collect_rescans, for_each_child};
 
@@ -75,10 +76,10 @@ pub fn ast_response(file: &SourceFile) -> Result<String, NestingTooDeep> {
     if e.too_deep {
         return Err(NestingTooDeep::tree());
     }
-    let diagnostics = file.diagnostics();
+    let diagnostics = parse_diagnostics(file);
     e.key("parseDiagnostics");
     e.open('[');
-    for d in diagnostics {
+    for d in &diagnostics {
         e.sep();
         e.open('{');
         e.kv_str("messageText", &d.localize());
