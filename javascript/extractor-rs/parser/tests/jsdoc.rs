@@ -1,0 +1,98 @@
+//! Differential tests of the `JSDoc` parser against the Java extractor's `JSDocParser`.
+//!
+//! `jsdoc/fixtures.jsonl` holds comment texts with their start positions, `jsdoc/expected.jsonl`
+//! the corresponding output of the Java parser (frozen baseline extractor), dumped in the format
+//! of `jsdoc/dump.rs`.
+
+#[path = "jsdoc/dump.rs"]
+mod dump;
+
+use codeql_js_ast::jsdoc::Position;
+use codeql_js_parser::jsdoc::{Error, MAX_TYPE_NESTING, parse};
+
+#[test]
+fn matches_java_parser() {
+    let fixtures = include_str!("jsdoc/fixtures.jsonl");
+    let expected = include_str!("jsdoc/expected.jsonl");
+    assert_eq!(fixtures.lines().count(), expected.lines().count());
+    let mut mismatches = Vec::new();
+    for (i, (input, expected)) in fixtures.lines().zip(expected.lines()).enumerate() {
+        let input = dump::read_input(input);
+        let actual = dump::dump(&parse(&input.text, input.start));
+        if actual != expected {
+            mismatches.push(format!(
+                "fixture line {}: {:?}\n  expected: {expected}\n  actual:   {actual}",
+                i + 1,
+                input.text
+            ));
+        }
+    }
+    assert!(
+        mismatches.is_empty(),
+        "{} of {} fixtures differ:\n{}",
+        mismatches.len(),
+        fixtures.lines().count(),
+        mismatches.join("\n")
+    );
+}
+
+/// The deepest nesting the Java parser handles: `(((x)))` nested this many times (one level per
+/// parenthesis plus one for `x`), measured with the bundled JDK 25 at `-Xss16m`.
+const JAVA_MAX_PARENS: u32 = 148_800;
+
+/// The most links of `a.a.a` the Java parser handled with its default heap, as measured (see
+/// `MAX_QUALIFIED_NAME_TEXT`).
+const JAVA_MAX_LINKS: usize = 169_579;
+
+/// The links of `a.a.a` that `MAX_QUALIFIED_NAME_TEXT` allows.
+const MAX_LINKS: usize = 170_000;
+
+#[test]
+fn deep_nesting_and_long_names_fail_like_java() {
+    let parse_parens = |parens: u32| {
+        let text = format!(
+            "* @type {{{}x{}}}",
+            "(".repeat(parens as usize),
+            ")".repeat(parens as usize)
+        );
+        // See `parse`: deep nesting needs a large stack, about 4 times as much in unoptimised
+        // builds. The result is also dropped on this thread.
+        let stack = if cfg!(debug_assertions) {
+            1 << 30
+        } else {
+            256 << 20
+        };
+        std::thread::Builder::new()
+            .stack_size(stack)
+            .spawn(move || parse(&text, Position::new(1, 0)).map(|_| ()))
+            .expect("spawn")
+            .join()
+            .expect("join")
+    };
+    assert_eq!(parse_parens(JAVA_MAX_PARENS), Ok(()));
+    assert_eq!(parse_parens(MAX_TYPE_NESTING - 1), Ok(()));
+    assert_eq!(parse_parens(MAX_TYPE_NESTING), Err(Error::StackOverflow));
+
+    // Qualified names are parsed and dropped without recursion; very long ones fail like Java's
+    // out-of-memory error.
+    let parse_name = |segment: &str, links: usize| {
+        let text = format!(
+            "* @type {{{segment}{}}}",
+            format!(".{segment}").repeat(links)
+        );
+        let small_stack = std::thread::Builder::new().stack_size(256 << 10);
+        let parse = move || parse(&text, Position::new(1, 0)).map(|_| ());
+        small_stack
+            .spawn(parse)
+            .expect("spawn")
+            .join()
+            .expect("join")
+    };
+    assert_eq!(parse_name("a", JAVA_MAX_LINKS), Ok(()));
+    assert_eq!(parse_name("a", MAX_LINKS), Ok(()));
+    assert_eq!(parse_name("a", MAX_LINKS + 1), Err(Error::OutOfMemory));
+    // The limit is on the copied text: with 63-character segments, about 32 * links².
+    let segment = "a".repeat(63);
+    assert_eq!(parse_name(&segment, 29_000), Ok(()));
+    assert_eq!(parse_name(&segment, 31_000), Err(Error::OutOfMemory));
+}

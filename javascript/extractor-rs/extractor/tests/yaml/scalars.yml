@@ -1,0 +1,13 @@
+bools: [yes, No, TRUE, off, On, y, n]
+nulls: [~, null, Null, ! ' ']
+ints: [0, -12, +7, 0b1010, 017, 0x1F, 1_000, 190:20:30]
+floats: [1.5, -.5, 1e3, 6.8523015e+5, 190:20:30.15, .inf, -.Inf, .NaN]
+timestamps: [2001-12-14, 2001-12-14t21:59:43.10-05:00, 2001-12-14 21:59:43.10 Z]
+merge: <<
+strs: [abc, 0o17, '12', "true", !!str 12, ! 12, ! "12"]
+explicit: [!!int "3", !custom x, !<tag:verbatim> y, !!binary R0lG]
+key: plain
+  continued
+   over lines
+
+  with blank line

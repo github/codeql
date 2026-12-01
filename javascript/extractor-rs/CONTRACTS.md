@@ -8,8 +8,8 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | Crate (directory) | Package | Owns |
 |---|---|---|
 | `trap/` | `codeql-js-trap` | TRAP writing: labels, keys, escaping, tuples, file/folder preludes, locations, source archive, diagnostics, gzip/zstd output |
-| `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS, JSDoc, regexp and JSON |
-| `parser/` | `codeql-js-parser` | JavaScript parser (jcorn port) and its dialect extensions |
+| `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
+| `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions, and the JSON, JSDoc, regexp and Angular-expression parsers in `parser/src/{json,jsdoc,regexp,angular}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
 | `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
@@ -23,15 +23,37 @@ ts     <- ast
 extractor <- trap, ast, parser, ts
 ```
 
-`trap` and `ast` do not depend on each other; extraction code in `extractor` maps AST to TRAP. `main.rs`
-only parses arguments and calls into the library. Each module in the table above belongs to the
-task that ports it; touching another task's module needs the orchestrator's agreement.
+`trap` and `ast` do not depend on each other; extraction code in `extractor` maps AST to TRAP. `ts` only
+needs `ast` (its converter produces an `ast::ParseResult`), never `parser`. `main.rs` only parses
+arguments and calls into the library. Each module in the table above belongs to the task that ports it;
+touching another task's module needs the orchestrator's agreement.
 
 ## Behaviour
 
 - Observable behaviour (TRAP/DB contents, diagnostics, source archive, exit codes, env/option
   handling, stdout lines tests rely on) equals the Java/Node extractor unless a deviation is approved.
 - Don't add guarantees or validation the original does not have.
+
+## AST model
+
+- One `ast::Ast` arena per parsed text (a file or a script snippet); `NodeId`s are only meaningful within
+  it, so maps from nodes to TRAP labels are per parse (or keyed by parse and node). A node referenced from
+  two places is Java's shared node object; locations are shared through `LocId` like Java's mutable
+  `SourceLocation` objects. Port each Java constructor call to the matching `Ast::make_*` factory where
+  one exists, and reuse a `LocId` exactly where Java reuses a `SourceLocation` object.
+- `Position` (Java's UTF-16 columns and offsets), `ParseError` and `JavaString` (Java string values,
+  which may hold unpaired surrogates) are shared by all models. `SourceLocation` refers to an `Ast`'s
+  text; models without an `Ast` (JSON, JSDoc, regexp) keep their own source representation, such as
+  UTF-16 ranges of their input (a regexp term's source can be half a surrogate pair).
+- Consumers port Java visitors to `ast::visitor::Visitor` (Java `super.visit(nd, c)` becomes the matching
+  `super_*` function) or match on `NodeKind`.
+- Visitors borrow the `Ast` immutably. The one change Java makes while visiting, `ASTExtractor`'s
+  `addDefaultConstructor`, becomes a pass with `&mut Ast` before extraction that adds the synthetic
+  constructor to every class whose `ClassBody::constructor()` is `None`. The result is the same: the
+  only code that can read a class body before Java's visit of the class, `ScopeManager`'s declaration
+  collector, ignores methods.
+- Parser and converter changes are tested by comparing `ast::dump::to_json` with the Java dump
+  (`ast/DUMP_SCHEMA.md`).
 
 ## Code
 
@@ -42,8 +64,43 @@ task that ports it; touching another task's module needs the orchestrator's agre
 - Lints are the workspace lints in `ql/Cargo.toml` (`[lints] workspace = true`), checked with
   `-D warnings`; code is `rustfmt`-formatted.
 - Errors: library code returns `Result` with a crate-local error type (an `enum`, or a struct with
-  context); no `panic!`/`unwrap()` on input-dependent paths. Only the driver decides whether an error
-  is a per-file diagnostic, a user error or fatal, matching the Java exception handling it ports.
+  context); no `panic!`/`unwrap()` on input-dependent paths, except to port a Java
+  `CatastrophicError`/`RuntimeException` that Java only catches per file; the panic message is the
+  exception's `toString()`, e.g. `com.semmle.util.exception.CatastrophicError: <message>`. Only the
+  driver decides whether an error is a per-file diagnostic, a user error or fatal, matching the Java
+  exception handling it ports.
+- Per-file failures: Java catches any `Throwable` while extracting a file, prints `Exception while
+  extracting <file>.` with the stack trace, writes an internal-error diagnostic (`Internal error:
+  <throwable>`) and exits immediately with status 1, abandoning the other files; `OutOfMemoryError`
+  exits with 137 (`AutoBuild#extract`). The driver reproduces this: it runs each file under
+  `catch_unwind` and maps a panic to the same output (`Internal error: <panic message>`) and exit. Rust
+  cannot catch a native stack overflow, so recursive code (parsers, AST/scope/CFG extraction) must
+  tolerate at least the deepest nesting Java handles with `-Xss16m` (deviation D5): it either iterates,
+  or documents its per-level stack cost, which times Java's depth must fit in the driver's large,
+  lazily committed worker stack. Recursion that is unbounded in the input has a fixed depth guard just
+  above Java's depth that fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
+  depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137), except for
+  inputs whose cost in Java grows quadratically (deviation D6): code that would do the same quadratic
+  work has a fixed guard just above what Java handles with its default heap, beyond which it fails
+  the file with an error rendered as `java.lang.OutOfMemoryError: Java heap space`, which the driver
+  maps to Java's out-of-memory exit.
+- Stack budget: files are extracted on threads with `driver::runner::WORKER_STACK_SIZE` (1 GiB,
+  reserved virtually and committed only as used; Java uses `-Xss16m`). Recursive components must fit
+  their worst case at Java's depth into it, together with what they nest inside, and record it here:
+
+  | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
+  |---|---|---|---|---|---|
+  | TypeScript parser (tsrs, `ts::parse`; T1) | ≤ ~700 B measured; budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
+  | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
+  | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
+  | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |
+  | YAML parser and extractor | iterative | ~87k | 87,000 | small | `.yml`/`.yaml` files, top level |
+  | jcorn, AST, scope and CFG extraction | TBD (J1, X1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | HTML/Vue parser and DOM walk | TBD (M1, M2) | TBD | TBD | TBD | HTML files; scripts are extracted from within the walk |
+
+  The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
+  other add up, so when the TBD rows are filled in, check that the deepest chain (HTML element
+  nesting → `<script>` → JS AST → regexp/JSDoc) still fits.
 - Logging: no direct `println!`/`eprintln!` in library code except output the original prints (e.g.
   `Extracting …` lines); return that through the driver.
 - Ported code carries a comment naming the original symbol, e.g.
