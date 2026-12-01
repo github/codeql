@@ -577,8 +577,36 @@ impl Emitter {
     }
 
     /// A string, escaped like `JSON.stringify`.
+    ///
+    /// tsrs keeps lone surrogates of string values (from escapes like `"\uD800"`) as their 3-byte
+    /// WTF-8 sequences `ED A0..BF 80..BF`; like `JSON.stringify`, emit them as `\udxxx` escapes.
     fn str(&mut self, s: &str) {
         self.out.push('"');
+        let mut rest = s.as_bytes();
+        while !rest.is_empty() {
+            let surrogate = rest
+                .windows(3)
+                .position(|w| w[0] == 0xed && w[1] >= 0xa0)
+                .map(|i| {
+                    (
+                        i,
+                        0xd000
+                            | (u32::from(rest[i + 1] & 0x3f) << 6)
+                            | u32::from(rest[i + 2] & 0x3f),
+                    )
+                });
+            let text = &rest[..surrogate.map_or(rest.len(), |(i, _)| i)];
+            self.escape(&String::from_utf8_lossy(text));
+            rest = &rest[text.len()..];
+            if let Some((_, unit)) = surrogate {
+                let _ = write!(self.out, "\\u{unit:04x}");
+                rest = &rest[3..];
+            }
+        }
+        self.out.push('"');
+    }
+
+    fn escape(&mut self, s: &str) {
         for c in s.chars() {
             match c {
                 '"' => self.out.push_str("\\\""),
@@ -594,7 +622,6 @@ impl Emitter {
                 c => self.out.push(c),
             }
         }
-        self.out.push('"');
     }
 
     fn kv_str(&mut self, k: &str, v: &str) {

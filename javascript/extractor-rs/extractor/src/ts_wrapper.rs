@@ -321,6 +321,20 @@ mod tests {
         ));
     }
 
+    /// Lone surrogates in string values are escaped like `JSON.stringify`, so that the output stays
+    /// UTF-8 and Java reads the same UTF-16 strings as from Node.js.
+    #[test]
+    fn escapes_lone_surrogates() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.ts");
+        std::fs::write(&file, r#"x = ["\uD83D\uDE00", "\uD800", `a\uDC00\n`];"#).unwrap();
+        let response = parse_one(file.to_str().unwrap()).unwrap();
+        assert!(std::str::from_utf8(response.as_bytes()).is_ok());
+        assert!(response.contains("\"text\":\"\u{1f600}\""), "{response}");
+        assert!(response.contains(r#""text":"\ud800""#), "{response}");
+        assert!(response.contains(r#""text":"a\udc00\n""#), "{response}");
+    }
+
     /// Files nested as deeply as the Node.js wrapper could parse (a nesting estimate of at most
     /// about 22.7k on every construct measured) parse, using the constructs that need the most
     /// stack per level.
@@ -331,8 +345,14 @@ mod tests {
         let r = |s: &str| s.repeat(depth);
         for (name, source) in [
             ("array.ts", format!("x = {}1{};", r("["), r("]"))),
-            ("parentype.ts", format!("let x: {}number{};", r("("), r(")"))),
-            ("templtype.ts", format!("type T = {}X{};", r("`${"), r("}`"))),
+            (
+                "parentype.ts",
+                format!("let x: {}number{};", r("("), r(")")),
+            ),
+            (
+                "templtype.ts",
+                format!("type T = {}X{};", r("`${"), r("}`")),
+            ),
         ] {
             let file = dir.path().join(name);
             std::fs::write(&file, source).unwrap();
