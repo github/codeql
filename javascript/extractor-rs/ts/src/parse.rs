@@ -108,11 +108,12 @@ pub fn with_source_file<R>(
 
 /// A cheap upper bound on how deeply the parser recurses on `text`, for any input not crafted to
 /// defeat it. Brackets open a level each; within a bracket level, every word and operator
-/// character since the last `,`, `;`, closed `}` (other than before `else`) or statement-ending
-/// line break (between a word other than a prefix keyword, a literal or a closing bracket, and a
-/// word or literal) counts as a level, which covers recursion without brackets (`!!!x`, `a ? b : c ? ...`, `a = b =
-/// ...`, `if (a) if (b) ...`, `x => y => ...`, `<A><B>...`). Strings, templates and comments are
-/// skipped; regular expressions are not recognised.
+/// character since the last chain end counts as a level, which covers recursion without brackets
+/// (`!!!x`, `a ? b : c ? ...`, `a = b = ...`, `if (a) if (b) ...`, `x => y => ...`, `<A><B>...`).
+/// Chains end at `,`, `;`, a closed `}` (other than before `else`), a JSX closing tag (`/>` or
+/// `</a>`), and a statement-ending line break: one between a word other than a prefix keyword, a
+/// literal or a closing bracket, and a word, literal, decorator or private name. Strings,
+/// templates and comments are skipped; regular expressions are not recognised.
 fn nesting_estimate(text: &[u8]) -> usize {
     let at = |i: usize| text.get(i).copied().unwrap_or(0);
     // Skips template text from `i` to just after the closing backquote (`true`) or a `${`.
@@ -132,36 +133,24 @@ fn nesting_estimate(text: &[u8]) -> usize {
     let mut may_end = false;
     // Whether a line break followed a token that may end a statement.
     let mut line_break = false;
+    // Whether a JSX closing tag `</a>` is open.
+    let mut closing_tag = false;
     let mut i = 0;
     while i < text.len() {
         let c = text[i];
         let comment = c == b'/' && matches!(at(i + 1), b'/' | b'*');
         if line_break && !c.is_ascii_whitespace() && !comment {
-            // A word or literal cannot continue the previous line's expression.
+            // A word, literal, decorator or private name cannot continue the previous line's
+            // expression.
             line_break = false;
-            if is_word_byte(c) || matches!(c, b'\'' | b'"' | b'`') {
+            if is_word_byte(c) || matches!(c, b'\'' | b'"' | b'`' | b'@' | b'#') {
                 n.reset();
             }
         }
         match c {
-            b'/' if at(i + 1) == b'/' => {
-                while i < text.len() && !matches!(text[i], b'\n' | b'\r') {
-                    i += 1;
-                }
-            }
-            b'/' if at(i + 1) == b'*' => {
-                i += 2;
-                while i < text.len() && !(text[i] == b'*' && at(i + 1) == b'/') {
-                    i += 1;
-                }
-                i += 2;
-            }
+            _ if comment => i = skip_comment(text, i),
             b'\'' | b'"' => {
-                i += 1;
-                while i < text.len() && !matches!(text[i], b'\n' | b'\r') && text[i] != c {
-                    i += if text[i] == b'\\' { 2 } else { 1 };
-                }
-                i += 1;
+                i = skip_string(text, i);
                 may_end = true;
             }
             b'`' => {
@@ -208,7 +197,21 @@ fn nesting_estimate(text: &[u8]) -> usize {
                 n.add();
                 may_end = !PREFIX_KEYWORDS.contains(&&text[start..i]);
             }
+            // The end of a JSX closing tag returns to the loop over the enclosing element's children.
+            b'/' if at(i + 1) == b'>' => {
+                closing_tag = false;
+                n.reset();
+                i += 2;
+                may_end = false;
+            }
+            b'>' if closing_tag => {
+                closing_tag = false;
+                n.reset();
+                i += 1;
+                may_end = false;
+            }
             _ => {
+                closing_tag |= c == b'<' && at(i + 1) == b'/';
                 n.add();
                 i += 1;
                 may_end = false;
@@ -216,6 +219,31 @@ fn nesting_estimate(text: &[u8]) -> usize {
         }
     }
     n.max
+}
+
+/// Skips the `//` or `/*` comment at `i`, up to its line break or after its `*/`.
+fn skip_comment(text: &[u8], mut i: usize) -> usize {
+    if text.get(i + 1) == Some(&b'/') {
+        while i < text.len() && !matches!(text[i], b'\n' | b'\r') {
+            i += 1;
+        }
+        return i;
+    }
+    i += 2;
+    while i < text.len() && !text[i..].starts_with(b"*/") {
+        i += 1;
+    }
+    i + 2
+}
+
+/// Skips the string literal at `i`, up to after its closing quote or before its line break.
+fn skip_string(text: &[u8], mut i: usize) -> usize {
+    let quote = text[i];
+    i += 1;
+    while i < text.len() && !matches!(text[i], b'\n' | b'\r') && text[i] != quote {
+        i += if text[i] == b'\\' { 2 } else { 1 };
+    }
+    i + 1
 }
 
 /// Bracket levels of [`nesting_estimate`], outermost first: whether each is a template
@@ -322,6 +350,10 @@ mod tests {
         assert_eq!(est("a = 1\nb = 'c'\nd()\n"), 4);
         assert_eq!(est("x =\n!\n!\nnew\nX"), 7);
         assert_eq!(est("a\n+ b\n+ c"), 6);
+        assert_eq!(est("class C {\n@d() a = 1\n@d() #b\n}"), 9);
+        // JSX closing tags end a chain, nested elements still count.
+        assert_eq!(est("x = <a><b x='1' /><b>t</b><b /></a>"), 10);
+        assert_eq!(est("x = <a><b><c><d /></c></b></a>"), 14);
     }
 
     #[test]
@@ -329,9 +361,14 @@ mod tests {
         let text = format!("x = {}1;", "!".repeat(MAX_NESTING));
         let err = with_source_file("/a.ts", text, |_| ()).unwrap_err();
         assert!(err.estimate > MAX_NESTING);
-        // Large files without semicolons are not nested.
+        // Large files without semicolons or with many JSX siblings are not nested.
         let flat = "const a = f('x')\n".repeat(MAX_NESTING / 8);
         assert!(with_source_file("/a.ts", flat, |_| ()).is_ok());
+        let svg = format!(
+            "x = <svg>{}</svg>",
+            "<path d='x' fill='y' />\n".repeat(MAX_NESTING / 8)
+        );
+        assert!(with_source_file("/a.tsx", svg, |_| ()).is_ok());
         assert_eq!(
             with_source_file("/a.ts", "x = !!1;".to_string(), |f| f
                 .statements()
