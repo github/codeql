@@ -72,6 +72,18 @@ pub fn parse_megabytes(s: &str) -> Option<i32> {
     (rounded <= f64::from(i32::MAX)).then_some(rounded as i32)
 }
 
+/// `StringUtil#printFloat(bytes / 1_000_000.0)`: `DecimalFormat("#.######")`, which prints at
+/// most six decimals and no trailing zeros. A whole number of bytes has at most six decimals in
+/// megabytes, so this is exact.
+pub fn format_megabytes(bytes: u64) -> String {
+    let (whole, fraction) = (bytes / 1_000_000, bytes % 1_000_000);
+    if fraction == 0 {
+        return whole.to_string();
+    }
+    let fraction = format!("{fraction:06}");
+    format!("{whole}.{}", fraction.trim_end_matches('0'))
+}
+
 /// Port of `StringUtil#quoteWithBackticks`: wraps `s` in one more backtick than its longest run
 /// of backticks, with padding spaces if it contains any.
 pub fn quote_with_backticks(s: &str) -> String {
@@ -86,8 +98,14 @@ pub fn quote_with_backticks(s: &str) -> String {
     format!("{fence}{pad}{s}{pad}{fence}")
 }
 
-/// The fully qualified class and message of the `java.nio.file` exception that the JDK throws
-/// for `error` on `path` (Java `UnixException#translateToIOException`).
+/// The `toString` of the `java.nio.file` exception that the JDK throws for `error` on `path`
+/// (Java `UnixException#translateToIOException`).
+pub fn io_exception(path: &Path, error: &io::Error) -> String {
+    let (class, message) = io_exception_parts(path, error);
+    format!("{class}: {message}")
+}
+
+/// The fully qualified class and message of the exception described by [`io_exception`].
 pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, String) {
     let file = path.display();
     match error.kind() {
@@ -107,7 +125,7 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
 }
 
 /// The C library's text for an OS error, without Rust's ` (os error N)` suffix.
-fn os_error_text(error: &io::Error) -> String {
+pub fn os_error_text(error: &io::Error) -> String {
     let text = error.to_string();
     match text.rfind(" (os error ") {
         Some(i) => text[..i].to_owned(),
@@ -150,6 +168,13 @@ fn utf16_prefix(s: &str, n: usize) -> String {
             units <= n
         })
         .collect()
+}
+
+/// `Path#getNameCount` for an absolute, normalised path.
+pub fn name_count(path: &Path) -> usize {
+    path.components()
+        .filter(|c| matches!(c, std::path::Component::Normal(_)))
+        .count()
 }
 
 /// Port of `com.semmle.util.files.FileUtil#extension`: the text from the last `.` of the file
@@ -211,6 +236,14 @@ mod tests {
         assert_eq!(parse_megabytes("5 xb"), None);
         assert_eq!(parse_megabytes("3000000g"), None);
         assert_eq!(parse_megabytes(""), None);
+    }
+
+    #[test]
+    fn formats_megabytes_like_decimal_format() {
+        assert_eq!(format_megabytes(0), "0");
+        assert_eq!(format_megabytes(500), "0.0005");
+        assert_eq!(format_megabytes(10_000_001), "10.000001");
+        assert_eq!(format_megabytes(1_500_000), "1.5");
     }
 
     #[test]
