@@ -15,19 +15,19 @@ mod nodes;
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use codeql_js_ast::{
     Ast, Comment, ExportDefaultDeclaration, ExportNamedDeclaration, JavaString, JsStr, LocId,
     NodeId, NodeKind, ParseError, ParseResult, Position, SourceLocation, Text, Token, TokenKind,
 };
-use tsrs_ast::{Kind, Node, SourceFile};
+use tsrs_ast::{Kind, Node, SourceFile, is_keyword_kind, is_punctuation_kind};
 use tsrs_core::P;
 
 use crate::parse::{MAX_DEPTH, NestingTooDeep, with_source_file};
 use crate::source::{
-    Rescan, Utf16Map, collect_rescans, kind_name, line_starts, offset, parse_diagnostics,
-    scan_tokens, source_offset, token_start,
+    Rescan, Utf16Map, collect_rescans, line_starts, offset, parse_diagnostics, scan_tokens,
+    source_offset, token_start,
 };
 
 /// Parses `source`, the text of the TypeScript file `file_name`, and converts it into an AST.
@@ -104,35 +104,25 @@ enum TokenClass {
 
 /// The class of a token kind; `None` for kinds that Java skipped.
 // Port of the classification in
-// com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, by TS 5.9 kind name.
+// com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, which went by the TS 5.9
+// kind name: `EndOfFileToken`, the punctuation and `JSDocCommentTextToken` end with `Token`.
 fn token_class(kind: Kind) -> Option<TokenClass> {
-    static TABLE: OnceLock<Vec<Option<TokenClass>>> = OnceLock::new();
-    let table = TABLE.get_or_init(|| {
-        (0..Kind::Count as i16)
-            .map(|id| {
-                let name = kind_name(Kind::from_i16(id));
-                Some(match name.as_str() {
-                    "EndOfFileToken" => TokenClass::Token(TokenKind::Eof),
-                    "SingleLineCommentTrivia" | "MultiLineCommentTrivia" => TokenClass::Comment,
-                    "TemplateHead"
-                    | "TemplateMiddle"
-                    | "TemplateTail"
-                    | "NoSubstitutionTemplateLiteral"
-                    | "StringLiteral" => TokenClass::Token(TokenKind::String),
-                    "Identifier" => TokenClass::Token(TokenKind::Name),
-                    "NumericLiteral" => TokenClass::Token(TokenKind::Num),
-                    "RegularExpressionLiteral" => TokenClass::Token(TokenKind::Regexp),
-                    n if n.ends_with("Token") => TokenClass::Token(TokenKind::Punctuator),
-                    n if n.ends_with("Keyword") => TokenClass::Keyword,
-                    _ => return None,
-                })
-            })
-            .collect()
-    });
-    table
-        .get(usize::try_from(kind as i16).unwrap_or(usize::MAX))
-        .copied()
-        .flatten()
+    Some(match kind {
+        Kind::EndOfFile => TokenClass::Token(TokenKind::Eof),
+        Kind::SingleLineCommentTrivia | Kind::MultiLineCommentTrivia => TokenClass::Comment,
+        Kind::TemplateHead
+        | Kind::TemplateMiddle
+        | Kind::TemplateTail
+        | Kind::NoSubstitutionTemplateLiteral
+        | Kind::StringLiteral => TokenClass::Token(TokenKind::String),
+        Kind::Identifier => TokenClass::Token(TokenKind::Name),
+        Kind::NumericLiteral => TokenClass::Token(TokenKind::Num),
+        Kind::RegularExpressionLiteral => TokenClass::Token(TokenKind::Regexp),
+        Kind::JSDocCommentTextToken => TokenClass::Token(TokenKind::Punctuator),
+        _ if is_punctuation_kind(kind) => TokenClass::Token(TokenKind::Punctuator),
+        _ if is_keyword_kind(kind) => TokenClass::Keyword,
+        _ => return None,
+    })
 }
 
 /// Decodes a tsrs string value, which keeps unpaired surrogates (from escapes like `"\uD800"`) as
