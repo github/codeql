@@ -6,31 +6,35 @@
 <overview>
 <p>
 
-Unpacking files from a malicious zip without properly validating that the destination file path 
-is within the destination directory, or allowing symlinks to point to files outside the extraction directory, 
-allows an attacker to extract files to arbitrary locations outside the extraction directory. This helps 
-overwrite sensitive user data and, in some cases, can lead to code execution if an 
+Unpacking files from a malicious zip without properly validating that the destination file path
+is within the destination directory, or allowing symlinks to point to files outside the extraction directory,
+allows an attacker to extract files to arbitrary locations outside the extraction directory. This can
+overwrite sensitive user data and, in some cases, can lead to code execution if an
 attacker overwrites an application's shared object file.
 </p>
 </overview>
 
 <recommendation>
-<p>Consider using a safer module, such as: <code>ZIPArchive</code></p>
+<p>Use an up-to-date archive library that validates entry paths and symlink targets,
+such as <code>ZipArchive</code>. Ensure that all extracted files remain within the
+destination directory.</p>
 </recommendation>
 
 <example>
 <p>
-The following examples unpacks a remote zip using `Zip.unzipFile()` which is vulnerable to path traversal.
+The following example unpacks a remote zip using <code>Zip.unzipFile()</code>.
+Versions of this library that do not validate archive entry paths are vulnerable to path traversal.
 </p>
 <sample src="ZipBad.swift" />
 
 <p>
-The following examples unpacks a remote zip using `fileManager.unzipItem()` which is vulnerable to symlink path traversal.
+The following example unpacks a remote zip using <code>fileManager.unzipItem()</code>.
+Versions of this library that do not validate symlink targets are vulnerable to symlink path traversal.
 </p>
 <sample src="ZipFoundationBad.swift" />
 
 
-<p>Consider using a safer module, such as: <code>ZIPArchive</code></p>
+<p>The following example uses <code>ZipArchive</code> instead.</p>
 <sample src="ZipArchiveGood.swift" />
 </example>
 

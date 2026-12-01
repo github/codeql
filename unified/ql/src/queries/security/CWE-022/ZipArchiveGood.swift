@@ -11,7 +11,7 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         try Data(contentsOf: remoteURL).write(to: source)
 
         // ZipArchive is safe
-        try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: self)
+        try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
         } catch {
     }
 }
