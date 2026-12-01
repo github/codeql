@@ -1,0 +1,306 @@
+//! Adapter for the tsrs TypeScript parser (oxc-project/tsrs, a Rust port of typescript-go).
+//!
+//! tsrs allocates a file's syntax tree in an arena [`Region`]. Its handles (`P<Node>`, `&'static str`)
+//! look `'static` but are only valid until that region is dropped, so a tree is only reachable inside
+//! the callback of [`with_source_file`]; nothing derived from it may escape the callback.
+//!
+//! tsrs parses recursively and aborts the whole process (stack overflow) on pathologically nested
+//! input. Callers therefore run [`with_source_file`] on a thread with [`PARSER_STACK_SIZE`] bytes of
+//! stack, and files whose estimated nesting exceeds [`MAX_NESTING`] are rejected before parsing.
+
+use std::path::Path;
+
+use tsrs_core::arena::Region;
+use tsrs_core::tspath;
+
+pub use tsrs_ast::SourceFile;
+
+/// Stack size for threads that call [`with_source_file`]. Only the touched part is committed.
+pub const PARSER_STACK_SIZE: usize = 1 << 30;
+
+/// Stack used per unit of [`nesting_estimate`] by parsing and walking the tree, with a safety
+/// margin: the worst constructs measured (nested array, parenthesized and template literal types)
+/// need about 700 bytes per unit in release builds.
+const STACK_BYTES_PER_LEVEL: usize = 8 << 10;
+
+/// Largest nesting estimate that [`with_source_file`] accepts. Node.js, which ran the TypeScript
+/// parser before, ran out of stack below a fifth of this on every construct measured.
+pub const MAX_NESTING: usize = PARSER_STACK_SIZE / STACK_BYTES_PER_LEVEL;
+
+/// A file is nested too deeply to parse without risking a stack overflow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NestingTooDeep {
+    /// The nesting estimate of the file; larger than [`MAX_NESTING`].
+    pub estimate: usize,
+}
+
+impl std::fmt::Display for NestingTooDeep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Maximum call stack size exceeded: nesting depth estimate {} exceeds {MAX_NESTING}",
+            self.estimate
+        )
+    }
+}
+
+impl std::error::Error for NestingTooDeep {}
+
+/// Reads a source file like TypeScript's `ts.sys.readFile`.
+///
+/// A UTF-16 (LE or BE) or UTF-8 byte order mark selects and is stripped from the decoding,
+/// otherwise the file is UTF-8. Invalid sequences become U+FFFD.
+// Port of `ts.sys.readFile` (TypeScript 5.9 `sys.ts#readFileWorker`), as used by
+// javascript/extractor/lib/typescript/src/main.ts#parseSingleFile.
+pub fn read_source(path: &Path) -> std::io::Result<String> {
+    let bytes = std::fs::read(path)?;
+    Ok(decode_source(&bytes))
+}
+
+fn decode_source(bytes: &[u8]) -> String {
+    let utf16 = |rest: &[u8], from: fn([u8; 2]) -> u16| {
+        let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|&c| from(c)).collect();
+        String::from_utf16_lossy(&units)
+    };
+    match bytes {
+        [0xfe, 0xff, rest @ ..] => utf16(rest, u16::from_be_bytes),
+        [0xff, 0xfe, rest @ ..] => utf16(rest, u16::from_le_bytes),
+        [0xef, 0xbb, 0xbf, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
+    }
+}
+
+/// Parses `text` as the file `file_name` (whose extension selects TS, TSX, JS or JSX like
+/// `ts.createSourceFile`) and passes the tree to `f`. The tree is freed when `f` returns.
+///
+/// Must run on a thread with at least [`PARSER_STACK_SIZE`] bytes of stack.
+pub fn with_source_file<R>(
+    file_name: &str,
+    text: String,
+    f: impl FnOnce(&SourceFile) -> R,
+) -> Result<R, NestingTooDeep> {
+    // A file cannot nest deeper than it has bytes.
+    if text.len() > MAX_NESTING {
+        let estimate = nesting_estimate(text.as_bytes());
+        if estimate > MAX_NESTING {
+            return Err(NestingTooDeep { estimate });
+        }
+    }
+    // tsrs requires an absolute, normalised file name.
+    let cwd = std::env::current_dir()
+        .map_or_else(|_| String::new(), |d| d.to_string_lossy().into_owned());
+    let file_name = tspath::get_normalized_absolute_path(file_name, &cwd);
+    let script_kind = tsrs_core::ensure_script_kind_from_file_name(&file_name);
+    let opts = tsrs_ast::SourceFileParseOptions {
+        path: tspath::Path::from(file_name.as_str()),
+        file_name,
+        ..Default::default()
+    };
+    let region = Region::new(1 << 20);
+    let result = {
+        let _scope = region.enter();
+        let file = tsrs_parser::parse_source_file_owned(opts, text, script_kind);
+        f(file.get())
+    };
+    drop(region);
+    Ok(result)
+}
+
+/// A cheap upper bound on how deeply the parser recurses on `text`, for any input not crafted to
+/// defeat it. Brackets open a level each; within a bracket level, every word and operator
+/// character since the last `,`, `;` or closed `}` (other than before `else`) counts as a level,
+/// which covers recursion without brackets (`!!!x`, `a ? b : c ? ...`, `a = b = ...`, `if (a) if
+/// (b) ...`, `x => y => ...`, `<A><B>...`). Strings, templates and comments are skipped; regular
+/// expressions are not recognised.
+fn nesting_estimate(text: &[u8]) -> usize {
+    let at = |i: usize| text.get(i).copied().unwrap_or(0);
+    // Skips template text from `i` to just after the closing backquote (`true`) or a `${`.
+    let skip_template = |mut i: usize| -> (usize, bool) {
+        while i < text.len() {
+            match text[i] {
+                b'\\' => i += 2,
+                b'`' => return (i + 1, true),
+                b'$' if at(i + 1) == b'{' => return (i + 2, false),
+                _ => i += 1,
+            }
+        }
+        (i, true)
+    };
+    let mut n = Nesting::default();
+    let mut i = 0;
+    while i < text.len() {
+        let c = text[i];
+        match c {
+            b'/' if at(i + 1) == b'/' => {
+                while i < text.len() && !matches!(text[i], b'\n' | b'\r') {
+                    i += 1;
+                }
+            }
+            b'/' if at(i + 1) == b'*' => {
+                i += 2;
+                while i < text.len() && !(text[i] == b'*' && at(i + 1) == b'/') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            b'\'' | b'"' => {
+                i += 1;
+                while i < text.len() && !matches!(text[i], b'\n' | b'\r') && text[i] != c {
+                    i += if text[i] == b'\\' { 2 } else { 1 };
+                }
+                i += 1;
+            }
+            b'`' => {
+                let (next, closed) = skip_template(i + 1);
+                i = next;
+                if !closed {
+                    n.push(true);
+                }
+            }
+            b'(' | b'[' | b'{' => {
+                n.push(false);
+                i += 1;
+            }
+            b')' | b']' | b'}' => {
+                i += 1;
+                if n.pop().is_some_and(|in_template| in_template) {
+                    let (next, closed) = skip_template(i);
+                    i = next;
+                    if !closed {
+                        n.push(true);
+                    }
+                } else if c == b'}' && !next_word_is_else(&text[i..]) {
+                    n.reset();
+                }
+            }
+            b',' | b';' => {
+                n.reset();
+                i += 1;
+            }
+            c if c.is_ascii_whitespace() => i += 1,
+            c if is_word_byte(c) => {
+                while i < text.len() && is_word_byte(text[i]) {
+                    i += 1;
+                }
+                n.add();
+            }
+            _ => {
+                n.add();
+                i += 1;
+            }
+        }
+    }
+    n.max
+}
+
+/// Bracket levels of [`nesting_estimate`], outermost first: whether each is a template
+/// substitution, and its run.
+struct Nesting {
+    levels: Vec<(bool, usize)>,
+    /// The number of open levels plus their runs.
+    depth: usize,
+    max: usize,
+}
+
+impl Default for Nesting {
+    fn default() -> Self {
+        Nesting {
+            levels: vec![(false, 0)],
+            depth: 1,
+            max: 1,
+        }
+    }
+}
+
+impl Nesting {
+    fn push(&mut self, in_template: bool) {
+        self.levels.push((in_template, 0));
+        self.add_depth();
+    }
+
+    /// Closes the innermost level, if it is not the outermost one, and returns whether it was a
+    /// template substitution.
+    fn pop(&mut self) -> Option<bool> {
+        if self.levels.len() == 1 {
+            return None;
+        }
+        let (in_template, run) = self.levels.pop()?;
+        self.depth -= 1 + run;
+        Some(in_template)
+    }
+
+    fn add(&mut self) {
+        if let Some((_, run)) = self.levels.last_mut() {
+            *run += 1;
+        }
+        self.add_depth();
+    }
+
+    fn reset(&mut self) {
+        if let Some((_, run)) = self.levels.last_mut() {
+            self.depth -= std::mem::take(run);
+        }
+    }
+
+    fn add_depth(&mut self) {
+        self.depth += 1;
+        self.max = self.max.max(self.depth);
+    }
+}
+
+fn is_word_byte(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, b'_' | b'$' | b'\\') || c >= 0x80
+}
+
+fn next_word_is_else(rest: &[u8]) -> bool {
+    let rest = rest.trim_ascii_start();
+    rest.starts_with(b"else") && !rest.get(4).copied().is_some_and(is_word_byte)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_like_typescript() {
+        assert_eq!(decode_source(b"\xef\xbb\xbfa\xff"), "a\u{fffd}");
+        assert_eq!(
+            decode_source(b"\xff\xfea\0\x3d\xd8\x00\xde\0"),
+            "a\u{1f600}"
+        );
+        assert_eq!(decode_source(b"\xfe\xff\0a\0"), "a");
+        assert_eq!(decode_source(b"\xfeb"), "\u{fffd}b");
+    }
+
+    #[test]
+    fn nesting_estimate_counts_brackets_and_unbracketed_chains() {
+        let est = |s: &str| nesting_estimate(s.as_bytes());
+        assert_eq!(est(""), 1);
+        assert_eq!(est("((((1))))"), 6);
+        assert_eq!(est("x = !!!!1;"), 8);
+        // Separators and closed blocks end a chain, except before `else`.
+        assert_eq!(est("a = b; c = d; e(f, g, h);"), 4);
+        assert_eq!(est("function f() {} function g() {} class C {}"), 4);
+        assert_eq!(est("if (a) {} else if (b) {} else if (c) {}"), 8);
+        // Strings, comments and template text are skipped, template substitutions are levels.
+        assert_eq!(
+            est("x = '(((\\'' + \"[[\" // {{{\n/* ((( */ + `(${ a }(`;"),
+            7
+        );
+        assert_eq!(est("`${`${`${a}`}`}`"), 5);
+    }
+
+    #[test]
+    fn rejects_too_deeply_nested_files_before_parsing() {
+        let text = format!("x = {}1;", "!".repeat(MAX_NESTING));
+        let err = with_source_file("/a.ts", text, |_| ()).unwrap_err();
+        assert!(err.estimate > MAX_NESTING);
+        assert_eq!(
+            with_source_file("/a.ts", "x = !!1;".to_string(), |f| f
+                .statements()
+                .nodes()
+                .len()),
+            Ok(1)
+        );
+    }
+}

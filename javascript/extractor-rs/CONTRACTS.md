@@ -35,6 +35,8 @@ task that ports it; touching another task's module needs the orchestrator's agre
 
 ## Code
 
+- tsrs trees (`P<…>` handles, `&'static str` texts) live in a per-file arena: use them only inside
+  `codeql_js_ts::parse::with_source_file`, on a thread with `parse::PARSER_STACK_SIZE` of stack.
 - No `unsafe`: every crate root (`lib.rs`, `main.rs`) has `#![forbid(unsafe_code)]`. Exceptions need
   explicit approval and are confined to a dedicated crate or module.
 - Lints are the workspace lints in `ql/Cargo.toml` (`[lints] workspace = true`), checked with
