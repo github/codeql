@@ -11,7 +11,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
 | `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 
