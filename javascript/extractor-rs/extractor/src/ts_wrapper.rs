@@ -321,6 +321,26 @@ mod tests {
         ));
     }
 
+    /// Files nested as deeply as the Node.js wrapper could parse (a nesting estimate of at most
+    /// about 22.7k on every construct measured) parse, using the constructs that need the most
+    /// stack per level.
+    #[test]
+    fn parses_files_nested_as_deeply_as_node_could() {
+        let dir = tempfile::tempdir().unwrap();
+        let depth = 23_000;
+        let r = |s: &str| s.repeat(depth);
+        for (name, source) in [
+            ("array.ts", format!("x = {}1{};", r("["), r("]"))),
+            ("parentype.ts", format!("let x: {}number{};", r("("), r(")"))),
+            ("templtype.ts", format!("type T = {}X{};", r("`${"), r("}`"))),
+        ] {
+            let file = dir.path().join(name);
+            std::fs::write(&file, source).unwrap();
+            let response = parse_one(file.to_str().unwrap()).unwrap();
+            assert!(response.starts_with(r#"{"type":"ast""#), "{name}");
+        }
+    }
+
     #[test]
     fn too_deeply_nested_file_fails_without_crashing() {
         let dir = tempfile::tempdir().unwrap();
