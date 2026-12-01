@@ -7,7 +7,8 @@ fn parse(src: &str) -> Result<JsonValue> {
 fn literal(src: &str) -> LiteralValue {
     match parse(src) {
         Ok(JsonValue::Literal(l)) => l.value,
-        other => panic!("expected a literal for {src:?}, got {other:?}"),
+        Ok(_) => panic!("expected a literal for {src:?}"),
+        Err(e) => panic!("expected a literal for {src:?}, got {e:?}"),
     }
 }
 
@@ -15,7 +16,16 @@ fn literal(src: &str) -> LiteralValue {
 fn error(src: &str) -> (String, String) {
     match parse(src) {
         Err(JsonError::Syntax(e)) => (e.message().to_owned(), e.position.to_string()),
-        other => panic!("expected a syntax error for {src:?}, got {other:?}"),
+        Err(e) => panic!("expected a syntax error for {src:?}, got {e:?}"),
+        Ok(_) => panic!("expected a syntax error for {src:?}"),
+    }
+}
+
+/// The crash of a parse, if any.
+fn crash(src: &str) -> Option<Crash> {
+    match parse(src) {
+        Err(JsonError::Crash(c)) => Some(c),
+        _ => None,
     }
 }
 
@@ -89,10 +99,7 @@ fn string_escapes_follow_java() {
     assert_eq!(s("\"\\\u{c}\""), "r");
     // Unpaired surrogates become U+FFFD; escaped pairs combine.
     assert_eq!(s(r#""\ud83d\ude00\ud800""#), "😀\u{FFFD}");
-    assert_eq!(
-        parse("\"\\\t\""),
-        Err(JsonError::Crash(Crash::EscapeTableOverrun))
-    );
+    assert_eq!(crash("\"\\\t\""), Some(Crash::EscapeTableOverrun));
     assert_eq!(error(r#""\u-001""#), err("Invalid character escape", "1:2"));
     assert_eq!(error(r#""\u12"#), err("Invalid character escape", "1:2"));
     assert_eq!(
@@ -135,9 +142,8 @@ fn errors_match_java() {
 #[test]
 fn nesting_beyond_max_depth_crashes_like_java() {
     let nested = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
+    // Java's observed maximum.
+    assert!(parse(&nested(35_300)).is_ok());
     assert!(parse(&nested(MAX_DEPTH)).is_ok());
-    assert_eq!(
-        parse(&nested(MAX_DEPTH + 1)),
-        Err(JsonError::Crash(Crash::StackOverflow))
-    );
+    assert_eq!(crash(&nested(MAX_DEPTH + 1)), Some(Crash::StackOverflow));
 }
