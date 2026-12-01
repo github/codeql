@@ -87,14 +87,19 @@ fn long_chains_pass_the_nesting_guard() {
     }
 }
 
-/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper) convert and
-/// are emitted, the deepest shape being a sequence of 51,200 comma operators.
+/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper, after warming
+/// up its JIT) convert and are emitted: 74,335 parentheses, 69,452 `!` operators, 69,285 member
+/// accesses and 65,067 comma operators.
 #[test]
 fn converts_trees_as_deep_as_java_could() {
     for (name, text) in [
-        ("seq", format!("x = ({});\n", vec!["a"; 51_200].join(", "))),
-        ("bang", format!("x = {}1;\n", "!".repeat(45_568))),
-        ("member", format!("x = a{};\n", ".b".repeat(32_256))),
+        ("seq", format!("x = ({});\n", vec!["a"; 65_067].join(", "))),
+        ("bang", format!("x = {}1;\n", "!".repeat(69_452))),
+        (
+            "paren",
+            format!("x = {}1{};\n", "(".repeat(74_335), ")".repeat(74_335)),
+        ),
+        ("member", format!("x = a{};\n", ".b".repeat(69_285))),
     ] {
         let file = format!("/{name}.ts");
         let result = convert_text(&file, text.clone()).unwrap();
@@ -122,4 +127,20 @@ fn rejects_files_nested_too_deeply_for_the_parser() {
         wrapper_text("/deep.ts", text).unwrap_err().limit,
         MAX_NESTING
     );
+}
+
+/// Trees convert up to the depth guard and fail cleanly beyond it.
+#[test]
+fn converts_trees_up_to_the_guard() {
+    // The source file, the statement and the assignment add three levels to the chain, and the
+    // innermost `a` one more.
+    let member = |n: usize| format!("x = a{};\n", ".b".repeat(n));
+    let result = convert_text("/guard.ts", member(MAX_DEPTH - 4)).unwrap();
+    assert!(result.root.is_some());
+    assert!(wrapper_text("/guard.ts", member(MAX_DEPTH - 4)).is_ok());
+    let converted = convert_text("/deep.ts", member(MAX_DEPTH - 3));
+    assert_eq!(converted.unwrap_err().limit, MAX_DEPTH);
+    // The wrapper's JSON emitter counts one level less.
+    let wrapped = wrapper_text("/deep.ts", member(MAX_DEPTH - 2));
+    assert_eq!(wrapped.unwrap_err().limit, MAX_DEPTH);
 }

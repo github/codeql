@@ -17,7 +17,7 @@ use codeql_js_ast::jsdoc::{
     JSDocComment, JSDocTag, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
 };
 
-use crate::java_chars::{is_java_identifier_part, is_java_identifier_start, is_java_whitespace};
+use codeql_js_java::chars::{is_java_identifier_part, is_java_identifier_start, is_whitespace};
 use type_parser::{Failure, TypeExpressionParser};
 
 /// An unchecked Java exception that escapes `JSDocParser#parse` for some comments.
@@ -118,11 +118,11 @@ fn is_line_terminator(ch: u16) -> bool {
 }
 
 fn is_white_space(ch: u16) -> bool {
-    is_java_whitespace(ch) && !is_line_terminator(ch) || ch == 0x00A0
+    is_whitespace(ch) && !is_line_terminator(ch) || ch == 0x00A0
 }
 
 fn is_white_space_or_line_terminator(ch: u16) -> bool {
-    is_java_whitespace(ch) || ch == 0x00A0
+    is_whitespace(ch) || ch == 0x00A0
 }
 
 fn is_decimal_digit(ch: u16) -> bool {

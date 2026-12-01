@@ -15,7 +15,7 @@ fn literal(src: &str) -> LiteralValue {
 /// The message and `line:column` of a syntax error.
 fn error(src: &str) -> (String, String) {
     match parse(src) {
-        Err(JsonError::Syntax(e)) => (e.message().to_owned(), e.position.to_string()),
+        Err(JsonError::Syntax(e)) => (e.message.to_string(), e.position.to_string()),
         Err(e) => panic!("expected a syntax error for {src:?}, got {e:?}"),
         Ok(_) => panic!("expected a syntax error for {src:?}"),
     }

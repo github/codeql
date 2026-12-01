@@ -1,7 +1,9 @@
 //! Differential fixtures for the regular expression parser: each line of `regexp/*.jsonl` holds a
 //! pattern, its flags and the syntax tree and errors that the Java `RegExpParser` produces for it,
 //! as dumped by a test-only Java harness. The test dumps the Rust parse result in the same format
-//! and compares the lines.
+//! and compares the lines. `curated.jsonl` holds hand-written cases; `generated.jsonl` holds random
+//! patterns from a small grammar, mutations of them and random strings of metacharacters, chosen
+//! to cover every term kind, parent/child pair and error code per flag set.
 
 use codeql_js_ast::regexp::{Error, Location, RegExpTerm, TermKind};
 use codeql_js_parser::regexp;
@@ -256,7 +258,7 @@ mod tests {
     }
 
     #[test]
-    fn corpus() {
-        check_fixture("corpus.jsonl");
+    fn generated() {
+        check_fixture("generated.jsonl");
     }
 }

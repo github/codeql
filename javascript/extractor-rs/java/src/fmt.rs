@@ -1,11 +1,12 @@
-//! Java's `Float.toString` and `Double.toString` (JDK 19+), as used when `TrapWriter` serialises
-//! floating-point tuple values via `Number.toString()`.
+//! Java's `Float.toString` and `Double.toString` (JDK 19+), as used for TRAP values (`TrapWriter`
+//! serialises floating-point tuple values via `Number.toString()`) and literal string values.
 
 use std::fmt::Write;
 
 /// Port of `java.lang.Double#toString(double)`.
-pub fn double_to_string(d: f64, out: &mut String) {
-    if !special(d, out) {
+pub fn double_to_string(d: f64) -> String {
+    let mut out = String::new();
+    if !special(d, &mut out) {
         let shortest = format!("{:e}", d.abs());
         let closest = format!("{:.*e}", precision(&shortest), d.abs());
         let decimal = if closest.parse() == Ok(d.abs()) {
@@ -13,13 +14,15 @@ pub fn double_to_string(d: f64, out: &mut String) {
         } else {
             next_decimal(&closest)
         };
-        render(&decimal, d < 0.0, out);
+        render(&decimal, d < 0.0, &mut out);
     }
+    out
 }
 
 /// Port of `java.lang.Float#toString(float)`.
-pub fn float_to_string(f: f32, out: &mut String) {
-    if !special(f64::from(f), out) {
+pub fn float_to_string(f: f32) -> String {
+    let mut out = String::new();
+    if !special(f64::from(f), &mut out) {
         let shortest = format!("{:e}", f.abs());
         let closest = format!("{:.*e}", precision(&shortest), f.abs());
         let decimal = if closest.parse() == Ok(f.abs()) {
@@ -27,8 +30,9 @@ pub fn float_to_string(f: f32, out: &mut String) {
         } else {
             next_decimal(&closest)
         };
-        render(&decimal, f < 0.0, out);
+        render(&decimal, f < 0.0, &mut out);
     }
+    out
 }
 
 /// Writes NaN, infinities and zeros, returning whether `d` was one of them.
@@ -131,15 +135,11 @@ mod tests {
     use super::*;
 
     fn d(x: f64) -> String {
-        let mut s = String::new();
-        double_to_string(x, &mut s);
-        s
+        double_to_string(x)
     }
 
     fn f(x: f32) -> String {
-        let mut s = String::new();
-        float_to_string(x, &mut s);
-        s
+        float_to_string(x)
     }
 
     // Expected values produced by the JDK 25 bundled with the CodeQL CLI.
@@ -164,6 +164,10 @@ mod tests {
             (123_456_789_012_345_680.0, "1.2345678901234568E17"),
             (100.0, "100.0"),
             (-2.5e-7, "-2.5E-7"),
+            (1.5, "1.5"),
+            (0.0001, "1.0E-4"),
+            (123_456.789, "123456.789"),
+            (2e23, "2.0E23"),
             // Powers of two, where the closest decimal does not round-trip.
             (2f64.powi(-44), "5.684341886080802E-14"),
             (2f64.powi(-24), "5.960464477539063E-8"),

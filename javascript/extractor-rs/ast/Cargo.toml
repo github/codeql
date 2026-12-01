@@ -10,3 +10,6 @@ publish = false
 [lints]
 workspace = true
 
+[dependencies]
+codeql-js-java = { path = "../java" }
+

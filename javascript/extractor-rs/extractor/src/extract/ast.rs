@@ -39,14 +39,15 @@ pub use template::make_template_location;
 /// at about 104,000 levels of member expressions (`a.b.b...`, which jcorn parses without
 /// recursion). Warmed up by a long extraction run, it extracted up to 129,843 levels of member
 /// expressions, and 173,437 unary operators (`!!...x`), the deepest nesting jcorn parsed; the
-/// depths vary from run to run with the JIT's compilation decisions, so the guard leaves a margin.
-pub const MAX_DEPTH: u32 = 200_000;
+/// depths vary from run to run with the JIT's compilation decisions, so the guard leaves a generous
+/// margin, as far as [`AST_STACK_SIZE`] allows for the most expensive nodes.
+pub const MAX_DEPTH: u32 = 300_000;
 
 /// A stack on which [`AstExtractor::extract`] handles ASTs [`MAX_DEPTH`] deep, with room to spare.
 ///
 /// Extraction recurses once per AST level. In release builds, a level takes 100-700 bytes of
 /// stack depending on the node (about 150 for member expressions, 600 for binary expressions and
-/// 680 for arrow functions, so 200,000 levels need at most about 140 MiB); unoptimised builds
+/// 670 for arrow functions, so 300,000 levels need at most about 195 MiB); unoptimised builds
 /// need several times more.
 pub const AST_STACK_SIZE: usize = 256 << 20;
 

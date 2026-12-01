@@ -29,8 +29,9 @@ use codeql_js_ast::{
     TemplateElement, ThisExpression, ThrowStatement, TupleTypeExpr, TypeAliasDeclaration,
     TypeAssertion, TypeParameter, TypeofTypeExpr, UnaryExpression, UnaryTypeExpr, UnaryTypeKind,
     UnionTypeExpr, UpdateExpression, VariableDeclaration, VariableDeclarator, WhileStatement,
-    WithStatement, YieldExpression, java_double_to_string,
+    WithStatement, YieldExpression,
 };
+use codeql_js_java::fmt::double_to_string;
 use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList};
 use tsrs_core::P;
 
@@ -2296,7 +2297,7 @@ impl Converter {
                 LiteralValue::Null => "null".to_string(),
                 LiteralValue::Boolean(b) => b.to_string(),
                 LiteralValue::Long(l) => l.to_string(),
-                LiteralValue::Double(d) => java_double_to_string(d),
+                LiteralValue::Double(d) => double_to_string(d),
                 LiteralValue::String(s) => self.ast.js_str(s).to_string_lossy().into_owned(),
             };
             let value = self.js_str(&format!("-{value}"), None);

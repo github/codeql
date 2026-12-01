@@ -5,6 +5,9 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::LazyLock;
+
+use regex::{Regex, RegexBuilder};
 
 /// A parsed project-layout file.
 ///
@@ -166,7 +169,7 @@ impl Section {
             .complex_rewrites
             .iter()
             .rev()
-            .find(|r| r.pattern.matches(prefixes[0]).is_some())
+            .find(|r| r.pattern.matches(prefixes[0]))
             && best.is_none_or(|b| b.index < rewrite.index)
         {
             best = Some(rewrite);
@@ -218,7 +221,7 @@ impl Rewrite {
         }
         Ok(Rewrite {
             index: 0,
-            pattern: Pattern::compile(&exclude),
+            pattern: Pattern::compile(&exclude, source, line)?,
             virtual_path: None,
             simple: simple_prefix(&exclude),
         })
@@ -243,7 +246,7 @@ impl Rewrite {
         }
         Ok(Rewrite {
             index: 0,
-            pattern: Pattern::compile(&include),
+            pattern: Pattern::compile(&include, source, line)?,
             virtual_path: Some(virtual_path),
             simple: simple_prefix(&include),
         })
@@ -251,8 +254,11 @@ impl Rewrite {
 
     fn rewrite(&self, path: &str) -> Option<String> {
         let virtual_path = self.virtual_path.as_ref()?;
-        let captured = self.pattern.matches(path)?;
-        Some(format!("{virtual_path}{}", &path[captured..]))
+        let captures = self.pattern.0.captures(path)?;
+        // Java appends `matcher.group(1)`, which is `null` if an alternative outside the group
+        // matched.
+        let captured = captures.get(1).map_or("null", |m| m.as_str());
+        Some(format!("{virtual_path}{captured}"))
     }
 }
 
@@ -272,153 +278,67 @@ fn simple_prefix(pattern: &str) -> Option<String> {
     (!simple.contains('*')).then_some(simple)
 }
 
-/// Port of `Rewrite.verifyStars`: `.*(?:\*\*[^/].*|\*\*$|[^/]\*\*.*)`.
+/// Java's `.` (without `DOTALL`): any character but a line terminator.
+const DOT: &str = r"[^\n\r\x{85}\x{2028}\x{2029}]";
+
+/// Port of `Rewrite.verifyStars`: `.*(?:\*\*[^/].*|\*\*$|[^/]\*\*.*)`, used with `matches`.
 fn illegal_stars(pattern: &str) -> bool {
-    let bytes = pattern.as_bytes();
-    // `.` does not match line terminators, so (as in Java) each alternative must lie within the
-    // pattern without crossing one; patterns come from single lines, so there are none.
-    bytes.windows(2).enumerate().any(|(i, w)| {
-        w == b"**"
-            && (bytes.get(i + 2).is_none_or(|c| *c != b'/') || (i > 0 && bytes[i - 1] != b'/'))
-    })
+    static VERIFY_STARS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"\A{DOT}*(?:\*\*[^/]{DOT}*|\*\*\z|[^/]\*\*{DOT}*)\z"
+        ))
+        .expect("valid regex")
+    });
+    VERIFY_STARS.is_match(pattern)
 }
 
-/// A compiled include/exclude pattern. Port of `Rewrite#compilePrefix`, which translates the
-/// pattern to a regular expression with one capture group; we interpret the same constructs
-/// directly.
+/// A compiled include/exclude pattern: the regular expression Java's `Rewrite#compilePrefix`
+/// builds, with one capture group, anchored for `Matcher#matches`.
 #[derive(Debug, Clone)]
-struct Pattern {
-    tokens: Vec<Token>,
-    /// The characters after the last wildcard. A match ends with them, followed by the end of
-    /// the path or a `/`, which lets most paths be rejected without backtracking.
-    tail: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Token {
-    Char(char),
-    /// `*`, regex `[^/]*`.
-    Star,
-    /// `/**`, regex `(?:|/.*)`.
-    SlashStars,
-    /// Start of the capture group (after `//`, or at the start).
-    Capture,
-}
+struct Pattern(Regex);
 
 impl Pattern {
-    fn compile(pattern: &str) -> Self {
-        let mut pattern = pattern.to_owned();
-        if let Some(i) = pattern.find("//") {
-            // Java: `replace("//", "(/")`; there is at most one `//`.
-            pattern.replace_range(i..=i, "\u{0}");
+    // Port of com.semmle.util.projectstructure.ProjectLayout.Rewrite#compilePrefix
+    fn compile(pattern: &str, source: Option<&str>, line: usize) -> Result<Self, LayoutError> {
+        // Characters other than these keep their regex meaning, so `|` is an alternation as in
+        // Java (which can leave the capture group unmatched, see `Rewrite::rewrite`).
+        let mut pattern = escape_string_literal_for_regexp(pattern, "*");
+        if pattern.contains("//") {
+            pattern = pattern.replace("//", "(/");
         } else {
-            pattern.insert(0, '\u{0}');
+            pattern.insert(0, '(');
         }
         if pattern.ends_with('/') {
             pattern.pop();
         }
-        let mut tokens = Vec::new();
-        let mut chars = pattern.chars().peekable();
-        while let Some(c) = chars.next() {
-            match c {
-                '\u{0}' => tokens.push(Token::Capture),
-                '/' if chars.peek() == Some(&'*') => {
-                    let mut lookahead = chars.clone();
-                    lookahead.next();
-                    if lookahead.peek() == Some(&'*') {
-                        chars = lookahead;
-                        chars.next();
-                        tokens.push(Token::SlashStars);
-                    } else {
-                        tokens.push(Token::Char('/'));
-                    }
-                }
-                '*' => tokens.push(Token::Star),
-                c => tokens.push(Token::Char(c)),
-            }
-        }
-        let tail = tokens
-            .iter()
-            .rev()
-            .map_while(|t| match t {
-                Token::Char(c) => Some(Some(*c)),
-                Token::Capture => Some(None),
-                Token::Star | Token::SlashStars => None,
-            })
-            .flatten()
-            .collect::<Vec<char>>()
-            .into_iter()
-            .rev()
-            .collect();
-        Pattern { tokens, tail }
+        let pattern = pattern
+            .replace("/**", "-///-")
+            .replace('*', "[^/]*")
+            .replace("-///-", &format!("(?:|/{DOT}*)"));
+        // Java's `$` matches before a final line terminator too, but `matches` then fails, as
+        // the terminator is left over; so here it is `\z`.
+        RegexBuilder::new(&format!(r"\A(?:{pattern}(?:/{DOT}*|\z)))\z"))
+            .size_limit(usize::MAX)
+            .build()
+            .map(Pattern)
+            .map_err(|e| error(&e.to_string(), source, line))
     }
 
-    /// Matches the whole of `path` (`Matcher#matches`) and returns the byte offset where the
-    /// capture group starts. Alternatives and quantifiers are tried in the same order as Java's
-    /// backtracking regex engine, so the capture position agrees with it.
-    fn matches(&self, path: &str) -> Option<usize> {
-        let tail = self.tail.as_str();
-        if !path.ends_with(tail)
-            && !path
-                .match_indices(tail)
-                .any(|(i, _)| path[i + tail.len()..].starts_with('/'))
-        {
-            return None;
-        }
-        match_from(&self.tokens, path, 0, None)
+    fn matches(&self, path: &str) -> bool {
+        self.0.is_match(path)
     }
 }
 
-fn match_from(tokens: &[Token], path: &str, pos: usize, capture: Option<usize>) -> Option<usize> {
-    let rest = &path[pos..];
-    let Some((token, tokens)) = tokens.split_first() else {
-        // Terminator `(?:/.*|$)`: `.` excludes line terminators.
-        return if rest.is_empty() || (rest.starts_with('/') && !has_line_terminator(&rest[1..])) {
-            capture
-        } else {
-            None
-        };
-    };
-    match token {
-        Token::Char(c) => rest
-            .starts_with(*c)
-            .then(|| match_from(tokens, path, pos + c.len_utf8(), capture))
-            .flatten(),
-        Token::Capture => match_from(tokens, path, pos, Some(pos)),
-        Token::Star => {
-            // Greedy `[^/]*`: longest first.
-            let len = rest.find('/').unwrap_or(rest.len());
-            let mut ends: Vec<usize> = rest[..len].char_indices().map(|(i, _)| i).collect();
-            ends.push(len);
-            ends.into_iter()
-                .rev()
-                .find_map(|end| match_from(tokens, path, pos + end, capture))
+/// Port of `StringUtil.escapeStringLiteralForRegexp`.
+fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) -> String {
+    let mut buf = String::with_capacity(literal.len());
+    for c in literal.chars() {
+        if "(){}[].^$+\\*?".contains(c) && !chars_to_preserve.contains(c) {
+            buf.push('\\');
         }
-        Token::SlashStars => {
-            // `(?:|/.*)`: the empty alternative first, then `/` followed by a greedy `.*`.
-            match_from(tokens, path, pos, capture).or_else(|| {
-                if !rest.starts_with('/') {
-                    return None;
-                }
-                let after = &rest[1..];
-                let len = after.find(is_line_terminator).unwrap_or(after.len());
-                let mut ends: Vec<usize> = after[..len].char_indices().map(|(i, _)| i).collect();
-                ends.push(len);
-                ends.into_iter()
-                    .rev()
-                    .find_map(|end| match_from(tokens, path, pos + 1 + end, capture))
-            })
-        }
+        buf.push(c);
     }
-}
-
-/// Characters not matched by `.` in a Java regex without `DOTALL`.
-fn is_line_terminator(c: char) -> bool {
-    matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
-}
-
-fn has_line_terminator(s: &str) -> bool {
-    s.contains(is_line_terminator)
+    buf
 }
 
 /// Port of `StringUtil.lines(s)`: splits at CRLF, CR and LF.
@@ -527,42 +447,66 @@ mod tests {
         assert_eq!(l.artificial_path("/a/b").as_deref(), Some("/v/b"));
     }
 
+    // Expected values from Java's `ProjectLayout` (`files/FX1-tools/LayoutOracle.java`).
     #[test]
-    fn tail_check_does_not_change_matches() {
-        let patterns = [
-            "/",
-            "/**/*.js",
-            "/a/*/c",
-            "/*//*",
-            "/**/node_modules",
-            "/a//b",
-            "/**/a*b/**/c",
-            "/x/**/*tsconfig*.json",
-            "/*",
-            "/é/*.ts",
-            "/**/.eslintrc*",
-            "/a//b/c",
+    fn alternation_and_line_terminators() {
+        type Paths<'a> = &'a [(&'a str, Option<&'a str>)];
+        let cases: &[(&str, Paths)] = &[
+            // A simple pattern (no `*`) only matches its literal prefix, which its regex rejects.
+            ("#/v\n/a|/b", &[("/a", None), ("/a|/b/x", None)]),
+            // The alternative outside the capture group leaves `group(1)` null.
+            (
+                "#/v\n/*.js|/lib//*",
+                &[
+                    ("/x.js", Some("/vnull")),
+                    ("/lib/a/b", Some("/v/a/b")),
+                    ("/x.js/y", None),
+                    ("/lib", None),
+                ],
+            ),
+            (
+                "#/v\n/x/*|/y",
+                &[
+                    ("/x/1", Some("/v/x/1")),
+                    ("/y/z", Some("/v/y/z")),
+                    ("/x/1/2", None),
+                ],
+            ),
+            // `.` does not match line terminators, but `[^/]` does.
+            (
+                "#/v\n/a\u{2028}b/**/c",
+                &[
+                    ("/a\u{2028}b/x/c", Some("/v/a\u{2028}b/x/c")),
+                    ("/a\u{2028}b/x\u{2028}y/c", None),
+                    ("/a\u{2028}b/c/d", Some("/v/a\u{2028}b/c/d")),
+                    ("/a\u{2028}b/c/d\u{85}e", None),
+                ],
+            ),
+            (
+                "#/v\n/p/*",
+                &[
+                    ("/p/a\nb", Some("/v/p/a\nb")),
+                    ("/p/a/b\nc", None),
+                    ("/p/a\u{2029}", Some("/v/p/a\u{2029}")),
+                ],
+            ),
+            // `verifyStars` cannot look across a line terminator, so this `**` is allowed.
+            (
+                "#/v\n/x\u{2028}y/**z",
+                &[("/x\u{2028}y/**z", Some("/v/x\u{2028}y/**z"))],
+            ),
         ];
-        let alphabet = ["/", "a", "b", "c", ".js", "é", "\n", "x", "node_modules"];
-        let mut paths = vec![String::new()];
-        for _ in 0..4 {
-            let longer: Vec<String> = paths
-                .iter()
-                .flat_map(|p| alphabet.iter().map(move |a| format!("{p}{a}")))
-                .collect();
-            paths.extend(longer);
-        }
-        for pattern in patterns {
-            let pattern = Pattern::compile(pattern);
-            for path in &paths {
-                let path = format!("/{path}");
+        for (text, paths) in cases {
+            let l = layout(text);
+            for (path, expected) in *paths {
                 assert_eq!(
-                    pattern.matches(&path),
-                    match_from(&pattern.tokens, &path, 0, None),
-                    "{pattern:?} on {path:?}"
+                    l.artificial_path(path).as_deref(),
+                    *expected,
+                    "{text:?} on {path:?}"
                 );
             }
         }
+        assert!(ProjectLayout::parse("/a\u{85}**/b\n", None).is_err());
     }
 
     #[test]

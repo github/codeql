@@ -7,7 +7,6 @@
 #![forbid(unsafe_code)]
 
 pub mod diagnostics;
-pub mod java_fmt;
 pub mod layout;
 pub mod location;
 mod lru;

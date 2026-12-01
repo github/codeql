@@ -521,12 +521,16 @@ version = "0.1.0"
 [[package]]
 name = "codeql-js-ast"
 version = "0.1.0"
+dependencies = [
+ "codeql-js-java",
+]
 
 [[package]]
 name = "codeql-js-extractor"
 version = "0.1.0"
 dependencies = [
  "codeql-js-ast",
+ "codeql-js-java",
  "codeql-js-parser",
  "codeql-js-trap",
  "codeql-js-ts",
@@ -540,10 +544,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "codeql-js-java"
+version = "0.1.0"
+
+[[package]]
 name = "codeql-js-parser"
 version = "0.1.0"
 dependencies = [
  "codeql-js-ast",
+ "codeql-js-java",
 ]
 
 [[package]]
@@ -551,7 +560,9 @@ name = "codeql-js-trap"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "codeql-js-java",
  "flate2",
+ "regex",
  "tempfile",
  "zstd",
 ]
@@ -561,6 +572,7 @@ name = "codeql-js-ts"
 version = "0.1.0"
 dependencies = [
  "codeql-js-ast",
+ "codeql-js-java",
  "tsrs_ast",
  "tsrs_core",
  "tsrs_parser",
