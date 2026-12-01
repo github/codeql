@@ -18,6 +18,8 @@ use super::filetype::FileType;
 use super::java;
 use super::output::Output;
 
+pub use crate::extract::ast::SourceType;
+
 type Lookup = dyn Fn(&str) -> Option<String> + Send + Sync;
 
 /// Reads environment variables; [`Env::system`] in production, a map in tests.
@@ -79,33 +81,6 @@ impl fmt::Display for ConfigError {
 }
 
 impl std::error::Error for ConfigError {}
-
-/// The JavaScript source type selected by `LGTM_INDEX_SOURCE_TYPE`. Port of
-/// `ExtractorConfig.SourceType`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SourceType {
-    Script,
-    Module,
-    ClosureModule,
-    CommonJsModule,
-    AngularStyleTemplate,
-    Auto,
-}
-
-impl SourceType {
-    /// Java `SourceType.valueOf(StringUtil.uc(name))`.
-    fn from_name(name: &str) -> Option<SourceType> {
-        Some(match name.to_uppercase().as_str() {
-            "SCRIPT" => SourceType::Script,
-            "MODULE" => SourceType::Module,
-            "CLOSURE_MODULE" => SourceType::ClosureModule,
-            "COMMONJS_MODULE" => SourceType::CommonJsModule,
-            "ANGULAR_STYLE_TEMPLATE" => SourceType::AngularStyleTemplate,
-            "AUTO" => SourceType::Auto,
-            _ => return None,
-        })
-    }
-}
 
 /// The configuration of a database extraction (Java: the fields of `AutoBuild` set by its
 /// constructor, plus the environment settings that `AutoBuild#run` reads).

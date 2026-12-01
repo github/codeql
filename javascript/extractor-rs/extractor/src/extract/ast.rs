@@ -145,6 +145,20 @@ const COMMONJS_LOCALS: &[&str] = &[
 ];
 
 impl SourceType {
+    /// The source type with the given name in any case, as in `LGTM_INDEX_SOURCE_TYPE` (Java
+    /// `SourceType.valueOf(StringUtil.uc(name))`).
+    pub fn from_name(name: &str) -> Option<SourceType> {
+        Some(match name.to_uppercase().as_str() {
+            "SCRIPT" => SourceType::Script,
+            "MODULE" => SourceType::Module,
+            "CLOSURE_MODULE" => SourceType::ClosureModule,
+            "COMMONJS_MODULE" => SourceType::CommonJsModule,
+            "ANGULAR_STYLE_TEMPLATE" => SourceType::AngularStyleTemplate,
+            "AUTO" => SourceType::Auto,
+            _ => return None,
+        })
+    }
+
     /// Whether the source has its own local scope. Port of `SourceType#hasLocalScope`.
     pub fn has_local_scope(self) -> bool {
         self != SourceType::Script
