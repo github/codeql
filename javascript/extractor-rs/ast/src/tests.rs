@@ -1,4 +1,7 @@
+use std::cell::RefCell;
+
 use crate::dump::to_json;
+use crate::visitor::{Visitor, accept, super_literal};
 use crate::*;
 
 /// `x = {a}` as jcorn builds it: the shorthand property gets the same node as key and raw value.
@@ -367,6 +370,144 @@ fn jsx_classes_report_superclass_type() {
     assert!(!NodeType::Identifier.is(NodeClass::IJSXName));
     assert!(NodeType::ForOfStatement.is(NodeClass::Loop));
     assert!(!NodeType::Property.is(NodeClass::Expression));
+}
+
+/// Records the `visit_*` methods called, in order.
+struct Recorder {
+    calls: RefCell<Vec<&'static str>>,
+    override_literal: bool,
+}
+
+impl Recorder {
+    fn run(ast: &Ast, id: NodeId, override_literal: bool) -> Vec<&'static str> {
+        let mut r = Recorder {
+            calls: RefCell::new(Vec::new()),
+            override_literal,
+        };
+        accept(&mut r, ast, id, ());
+        r.calls.into_inner()
+    }
+
+    fn record(&self, call: &'static str) {
+        self.calls.borrow_mut().push(call);
+    }
+}
+
+impl<'a> Visitor<'a, (), ()> for Recorder {
+    fn visit_node(&mut self, _: &'a Ast, _: NodeId, (): ()) {
+        self.record("node");
+    }
+
+    fn visit_expression(&mut self, ast: &'a Ast, id: NodeId, (): ()) {
+        self.record("expression");
+        visitor::super_expression(self, ast, id, ());
+    }
+
+    fn visit_statement(&mut self, ast: &'a Ast, id: NodeId, (): ()) {
+        self.record("statement");
+        visitor::super_statement(self, ast, id, ());
+    }
+
+    fn visit_loop(&mut self, ast: &'a Ast, id: NodeId, (): ()) {
+        self.record("loop");
+        visitor::super_loop(self, ast, id, ());
+    }
+
+    fn visit_function(&mut self, ast: &'a Ast, id: NodeId, (): ()) {
+        self.record("function");
+        visitor::super_function(self, ast, id, ());
+    }
+
+    fn visit_ijsx_name(&mut self, ast: &'a Ast, id: NodeId, (): ()) {
+        self.record("ijsx_name");
+        visitor::super_ijsx_name(self, ast, id, ());
+    }
+
+    fn visit_literal(&mut self, ast: &'a Ast, id: NodeId, nd: &'a Literal, (): ()) {
+        self.record("literal");
+        if !self.override_literal {
+            super_literal(self, ast, id, nd, ());
+        }
+    }
+}
+
+#[test]
+fn visitor_dispatch_follows_default_visitor() {
+    let mut ast = Ast::new("".into());
+    let at = |ast: &mut Ast, kind| ast.alloc_at(SourceLocation::default(), kind);
+    let name = ast.alloc_text("x");
+    let x = at(
+        &mut ast,
+        NodeKind::Identifier(Identifier { name: name.into() }),
+    );
+    let jsx = at(
+        &mut ast,
+        NodeKind::JSXIdentifier(Identifier { name: name.into() }),
+    );
+    let lit = ast.make_literal(ast.node(x).loc, LiteralKind::Null, LiteralValue::Null);
+    let lit = at(&mut ast, NodeKind::Literal(lit));
+    let eq = ast.alloc_text("=");
+    let pattern = at(
+        &mut ast,
+        NodeKind::AssignmentPattern(ABinaryExpression {
+            operator: eq,
+            left: lit,
+            right: x,
+        }),
+    );
+    let for_of = ast.make_enhanced_for(None, None, None);
+    let for_of = at(
+        &mut ast,
+        NodeKind::ForOfStatement(ForOfStatement {
+            base: for_of,
+            is_await: false,
+        }),
+    );
+    let f = ast.make_function(Vec::new());
+    let decl = FunctionDeclaration {
+        function: f.clone(),
+        has_declare_keyword: false,
+    };
+    let decl = at(&mut ast, NodeKind::FunctionDeclaration(Box::new(decl)));
+    let arrow = AFunctionExpression { function: f };
+    let arrow = at(&mut ast, NodeKind::ArrowFunctionExpression(Box::new(arrow)));
+
+    assert_eq!(Recorder::run(&ast, x, false), ["expression", "node"]);
+    // JSXIdentifier goes through IJSXName, not Identifier.
+    assert_eq!(
+        Recorder::run(&ast, jsx, false),
+        ["ijsx_name", "expression", "node"]
+    );
+    assert_eq!(
+        Recorder::run(&ast, lit, false),
+        ["literal", "expression", "node"]
+    );
+    assert_eq!(Recorder::run(&ast, lit, true), ["literal"]);
+    // AssignmentPattern visits its left operand with the expression overload, without dispatch.
+    assert_eq!(Recorder::run(&ast, pattern, true), ["expression", "node"]);
+    assert_eq!(
+        Recorder::run(&ast, for_of, false),
+        ["loop", "statement", "node"]
+    );
+    assert_eq!(
+        Recorder::run(&ast, decl, false),
+        ["function", "statement", "node"]
+    );
+    assert_eq!(
+        Recorder::run(&ast, arrow, false),
+        ["function", "expression", "node"]
+    );
+}
+
+#[test]
+#[should_panic(expected = "Rest elements should not appear in the AST.")]
+fn visitor_rejects_rest_elements_like_java() {
+    let mut ast = Ast::new("".into());
+    let rest = ast.alloc_at(
+        SourceLocation::default(),
+        NodeKind::RestElement(RestElement { argument: None }),
+    );
+    Recorder::run(&ast, rest, false);
 }
 
 #[test]

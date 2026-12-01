@@ -16,6 +16,7 @@ mod nodes;
 mod parse;
 mod string;
 mod token;
+pub mod visitor;
 
 pub use arena::{Ast, JsStr, LocId, Node, NodeId, Text};
 pub use flags::DeclarationFlags;
