@@ -6,10 +6,10 @@
 //! `JavaScriptHTMLElementHandler#extractSnippet`), `VirtualSourceRoot` and `FileSnippet`.
 
 use std::collections::HashMap;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use codeql_js_trap::paths::simplify_path;
+use codeql_js_trap::paths::{lexically_normalise, simplify_path};
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::extract::{
@@ -54,13 +54,11 @@ impl VirtualSourceRoot {
     }
 
     /// Port of `VirtualSourceRoot#translate`: `file` relative to `old_root`, resolved against
-    /// `new_root`, unless it is not inside `old_root`.
+    /// `new_root`, unless it is not inside `old_root`. Like `Path#relativize`, this compares the
+    /// normalised paths.
     fn translate(old_root: Option<&Path>, new_root: Option<&Path>, file: &Path) -> Option<PathBuf> {
-        let relative = file.strip_prefix(old_root?).ok()?;
-        // `Path#relativize` keeps the `..` components of `file`, and such a path is outside.
-        if relative.components().next() == Some(Component::ParentDir) {
-            return None;
-        }
+        let file = lexically_normalise(file);
+        let relative = file.strip_prefix(lexically_normalise(old_root?)).ok()?;
         Some(new_root?.join(relative))
     }
 
@@ -158,9 +156,7 @@ impl TypeScriptSnippets {
         let virtual_file = simplify_path(&virtual_file);
         // Java's lock on the virtual source root serialises the writes.
         let mut snippets = self.lock();
-        write_file(&virtual_file, &snippet.source_string()).map_err(|e| {
-            ExtractError::Exception(format!("com.semmle.util.exception.ResourceError: {e}"))
-        })?;
+        write_file(&virtual_file, &snippet.source_string())?;
         snippets.insert(
             virtual_file,
             FileSnippet {
@@ -382,5 +378,36 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             ));
         };
         typescript.record(self.extracted_file, snippet)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use super::VirtualSourceRoot;
+
+    #[test]
+    fn virtual_files() {
+        let root = VirtualSourceRoot::new(Some(PathBuf::from("/src")), Some(PathBuf::from("/v")));
+        let virtual_file = |f: &str| root.to_virtual_file(Path::new(f)).unwrap();
+        assert_eq!(
+            virtual_file("/src/a/b.ts"),
+            Some(PathBuf::from("/v/a/b.ts"))
+        );
+        // Like `Path#relativize`, on normalised paths.
+        assert_eq!(virtual_file("/src/a/../../x.ts"), None);
+        assert_eq!(
+            virtual_file("/src/../src/x.ts"),
+            Some(PathBuf::from("/v/x.ts"))
+        );
+        assert_eq!(virtual_file("/other/x.ts"), None);
+        // Files in the virtual source root are not mapped.
+        assert_eq!(virtual_file("/v/x.ts"), None);
+        assert!(
+            VirtualSourceRoot::default()
+                .to_virtual_file(Path::new("/src/x"))
+                .is_err()
+        );
     }
 }

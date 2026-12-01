@@ -181,7 +181,7 @@ fn absolute(file: &Path) -> PathBuf {
 
 /// Removes `.` components and resolves `..` against the preceding component, as `Path#normalize`
 /// does for absolute paths (`..` at the root is dropped).
-fn lexically_normalise(path: &Path) -> PathBuf {
+pub fn lexically_normalise(path: &Path) -> PathBuf {
     use std::path::Component;
     let mut result = PathBuf::new();
     for component in path.components() {

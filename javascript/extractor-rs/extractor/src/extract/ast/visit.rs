@@ -599,9 +599,7 @@ impl V<'_, '_, '_> {
             // Template tags, if they are relevant here.
             if self.out.scopes.is_in_template_file() {
                 let offset = start.offset;
-                let mut tags = Vec::new();
-                find_template_tags(&raw16, 0, raw16.len(), |tag| tags.push(tag));
-                for tag in tags {
+                find_template_tags(&raw16, 0, raw16.len(), |tag| {
                     let loc = make_template_location(
                         self.out.tx,
                         offset + tag.begin as i32,
@@ -611,7 +609,7 @@ impl V<'_, '_, '_> {
                         "expr_contains_template_tag_location",
                         &[key.into(), loc.into()],
                     );
-                }
+                });
             }
         }
         Some(key)
