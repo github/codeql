@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use codeql_js_java::string::trim_units;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::parser::{AttributeValue, Document, Element, TagKind, parse};
@@ -252,7 +253,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             // The parser treats `<script .../>` as a start tag; skip these to avoid spurious
             // syntax errors.
             let tag_content = &self.text[element.tag_content.0..element.tag_content.1];
-            if java_trim(tag_content).last() == Some(&u16::from(b'/')) {
+            if trim_units(tag_content).last() == Some(&u16::from(b'/')) {
                 return Ok(());
             }
             let (begin, end) = element.content();
@@ -262,7 +263,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 "]]>",
                 "   ",
             );
-            if !java_trim(&source).is_empty() {
+            if !trim_units(&source).is_empty() {
                 let parent = self.node_label(Node::Element(index));
                 let typescript = self.is_typescript_tag(element);
                 self.extract_snippet(
@@ -708,13 +709,6 @@ fn starts_with_ascii(s: &[u16], prefix: &[u8]) -> bool {
 
 fn eq_ascii(s: &[u16], ascii: &[u8]) -> bool {
     s.len() == ascii.len() && s.iter().zip(ascii).all(|(&c, &b)| c == u16::from(b))
-}
-
-/// Java's `String#trim`: strips characters up to U+0020 at both ends.
-fn java_trim(s: &[u16]) -> &[u16] {
-    let start = s.iter().position(|&c| c > 0x20).unwrap_or(s.len());
-    let end = s.iter().rposition(|&c| c > 0x20).map_or(start, |e| e + 1);
-    &s[start..end]
 }
 
 /// Java's `String#replace(CharSequence, CharSequence)` for an ASCII target and replacement of the

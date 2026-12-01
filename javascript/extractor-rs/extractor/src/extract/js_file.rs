@@ -15,6 +15,7 @@ use std::sync::Mutex;
 
 use codeql_js_ast::{ParseError, ParseResult};
 use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
+use codeql_js_java::string::is_regex_space;
 use codeql_js_parser::jcorn;
 use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
 
@@ -806,8 +807,7 @@ pub const JSON_OBJECT_START_MAX_LENGTH: usize = 125_000;
 /// Fails with Java's `StackOverflowError` if the regex would look at more than
 /// [`JSON_OBJECT_START_MAX_LENGTH`] UTF-16 code units of the string.
 pub fn looks_like_json_object(source: &str) -> Result<bool, FileError> {
-    // Java's `\s`.
-    let ws = |b: &u8| matches!(b, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r');
+    let ws = |b: &u8| is_regex_space(*b);
     let bytes = source.as_bytes();
     let mut i = bytes.iter().take_while(|b| ws(b)).count();
     if bytes.get(i) != Some(&b'{') {

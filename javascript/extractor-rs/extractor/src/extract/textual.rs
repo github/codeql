@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use codeql_js_ast::{Ast, SourceLocation};
+use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use crate::extract::metrics::ExtractionMetrics;
@@ -250,22 +251,17 @@ pub fn num_lines(src: &str) -> i32 {
     n
 }
 
-/// Java's `\s` (without `UNICODE_CHARACTER_CLASS`).
-fn is_java_space(c: char) -> bool {
-    matches!(c, ' ' | '\t' | '\n' | '\u{B}' | '\u{C}' | '\r')
-}
-
 /// The indentation character and depth of `line` if it fully matches Java's
 /// `((\s)\2*)\S.*`: a run of one repeated whitespace character, then a non-whitespace character,
 /// then no line terminator (as `.` matches none of `\n`, `\r`, U+0085, U+2028, U+2029).
 fn indentation(line: &str) -> Option<(char, usize)> {
     let mut chars = line.chars();
-    let indent_char = chars.next().filter(|&c| is_java_space(c))?;
+    let indent_char = chars.next().filter(|&c| is_regex_space(c))?;
     let mut depth = 1;
     loop {
         match chars.next() {
             Some(c) if c == indent_char => depth += 1,
-            Some(c) if !is_java_space(c) => break,
+            Some(c) if !is_regex_space(c) => break,
             _ => return None,
         }
     }

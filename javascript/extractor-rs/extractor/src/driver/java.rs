@@ -5,6 +5,8 @@
 use std::io;
 use std::path::Path;
 
+use codeql_js_java::string::is_regex_space;
+
 /// `String#split(sep)` for a single literal separator: like `str::split`, but trailing empty
 /// strings are removed (so `""` gives `[""]` and `":"` gives `[]`).
 pub fn split(s: &str, sep: char) -> Vec<&str> {
@@ -18,19 +20,6 @@ pub fn split(s: &str, sep: char) -> Vec<&str> {
     fields
 }
 
-/// `String#trim`: strips characters up to and including U+0020 from both ends.
-pub fn trim(s: &str) -> &str {
-    s.trim_matches(|c| c <= ' ')
-}
-
-/// `String#trim` on UTF-16 code units.
-pub fn trim_units(s: &[u16]) -> &[u16] {
-    let keep = |c: &u16| *c > u16::from(b' ');
-    let start = s.iter().position(keep).unwrap_or(s.len());
-    let end = s.iter().rposition(keep).map_or(start, |i| i + 1);
-    &s[start..end]
-}
-
 /// `Boolean#parseBoolean`.
 pub fn parse_boolean(s: &str) -> bool {
     s.eq_ignore_ascii_case("true")
@@ -40,20 +29,19 @@ pub fn parse_boolean(s: &str) -> bool {
 /// optional unit (`b`, `kb`, `mb`, `gb`, `tb`, optionally without the `b`), in megabytes rounded
 /// to an `int`.
 pub fn parse_megabytes(s: &str) -> Option<i32> {
-    // Java: `\s*\+?([0-9\.]+)\s*([a-zA-Z]*)\s*` with `\s` = [ \t\n\x0B\f\r].
-    let is_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r');
-    let s = s.trim_start_matches(is_space);
+    // Java: `\s*\+?([0-9\.]+)\s*([a-zA-Z]*)\s*`.
+    let s = s.trim_start_matches(is_regex_space);
     let s = s.strip_prefix('+').unwrap_or(s);
     let number_len = s
         .find(|c: char| !(c.is_ascii_digit() || c == '.'))
         .unwrap_or(s.len());
     let (number, rest) = s.split_at(number_len);
-    let rest = rest.trim_start_matches(is_space);
+    let rest = rest.trim_start_matches(is_regex_space);
     let unit_len = rest
         .find(|c: char| !c.is_ascii_alphabetic())
         .unwrap_or(rest.len());
     let (unit, rest) = rest.split_at(unit_len);
-    if number.is_empty() || !rest.trim_start_matches(is_space).is_empty() {
+    if number.is_empty() || !rest.trim_start_matches(is_regex_space).is_empty() {
         return None;
     }
     // `Double#parseDouble` on `[0-9.]+` accepts the same strings as Rust (e.g. `1.`, `.5`).
@@ -202,6 +190,8 @@ pub fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
 
 #[cfg(test)]
 mod tests {
+    use codeql_js_java::string::trim_units;
+
     use super::*;
 
     #[test]

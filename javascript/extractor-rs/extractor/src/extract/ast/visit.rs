@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use codeql_js_ast::visitor::{self, Visitor};
 #[allow(clippy::wildcard_imports)]
 use codeql_js_ast::*;
+use codeql_js_java::string::trim;
 use codeql_js_trap::{Label, Value};
 
 use super::context::SyntacticContextManager;
@@ -2262,8 +2263,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
                 tostring.len()
             );
         };
-        // Java's `String#trim`. The toString is ASCII.
-        let inner = inner.trim_matches(|ch: char| ch <= ' ');
+        let inner = trim(inner);
         let valkey = self.emit_expr(
             ast,
             id,

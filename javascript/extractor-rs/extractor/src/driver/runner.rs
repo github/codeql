@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::{self, ThreadId};
 use std::time::Instant;
 
+use codeql_js_java::string::trim_units;
 use codeql_js_trap::diagnostics::{DiagnosticLevel, DiagnosticLocation, DiagnosticWriter};
 use codeql_js_trap::paths::java_file_path;
 
@@ -387,7 +388,7 @@ impl<'a> Runner<'a> {
         error: &ParseError,
     ) -> (Vec<u16>, Option<DiagnosticLocation>) {
         let mut message: Vec<u16> = "A parse error occurred: ".encode_utf16().collect();
-        message.extend(java::quote_with_backticks(java::trim_units(&error.message)));
+        message.extend(java::quote_with_backticks(trim_units(&error.message)));
         message.push(u16::from(b'.'));
         let location = path.strip_prefix(self.src).ok().and_then(|relative| {
             DiagnosticLocation {

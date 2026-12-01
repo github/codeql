@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::LazyLock;
 
+use codeql_js_java::string::trim;
 use regex::{Regex, RegexBuilder};
 
 /// A parsed project-layout file.
@@ -55,7 +56,7 @@ impl ProjectLayout {
         let mut virtual_path = String::new();
         for (num, line) in lines.into_iter().enumerate() {
             let num = num + 1;
-            let line = java_trim(line);
+            let line = trim(line);
             let Some(first) = line.chars().next() else {
                 continue;
             };
@@ -357,13 +358,8 @@ fn lines(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// Java's `String#trim`: strips characters up to and including U+0020.
-pub(crate) fn java_trim(s: &str) -> &str {
-    s.trim_matches(|c| c <= ' ')
-}
-
 fn tail(line: &str) -> &str {
-    java_trim(&line[1..])
+    trim(&line[1..])
 }
 
 /// Port of `ProjectLayout#error`.
