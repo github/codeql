@@ -1,0 +1,8 @@
+This crate contains code derived from third-party sources.
+
+src/json/mod.rs
+  Derived from org.mozilla.javascript.json.JsonParser of Mozilla Rhino
+  (https://github.com/mozilla/rhino), by way of com.semmle.js.parser.JSONParser of the Java
+  JavaScript extractor (javascript/extractor/src/com/semmle/js/parser/JSONParser.java).
+  Copyright: Mozilla contributors.
+  Licence: Mozilla Public License, v. 2.0 (https://mozilla.org/MPL/2.0/).
