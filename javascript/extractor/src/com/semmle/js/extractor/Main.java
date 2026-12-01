@@ -20,7 +20,6 @@ import com.semmle.js.extractor.trapcache.ITrapCache;
 import com.semmle.js.parser.ParsedProject;
 import com.semmle.ts.extractor.TypeScriptParser;
 import com.semmle.util.data.StringUtil;
-import com.semmle.util.data.UnitParser;
 import com.semmle.util.exception.ResourceError;
 import com.semmle.util.exception.UserError;
 import com.semmle.util.extraction.ExtractorOutputConfig;
@@ -130,9 +129,8 @@ public class Main {
     }
 
     TypeScriptParser tsParser = extractorState.getTypeScriptParser();
-    tsParser.setTypescriptRam(extractorConfig.getTypeScriptRam());
     if (containsTypeScriptFiles()) {
-      tsParser.verifyInstallation(!ap.has(P_QUIET));
+      tsParser.verifyInstallation();
     }
 
     List<File> typeScriptFiles = new ArrayList<>();
@@ -376,7 +374,7 @@ public class Main {
     argsParser.addFlag(
         P_TYPESCRIPT_RAM,
         1,
-        "Amount of memory assigned to the Node.js process's V8 old-space limit. The default is 1G.");
+        "Ignored; formerly the memory limit of the Node.js process running the TypeScript parser.");
     argsParser.addToleratedFlag(P_DEBUG_EXCLUSIONS, 0);
     argsParser.addTrailingParam("files", "Files and directories to extract.");
     return argsParser;
@@ -415,11 +413,7 @@ public class Main {
                     ap.has(P_EXPERIMENTAL) ? HtmlPopulator.Config.ALL : HtmlPopulator.Config.ELEMENTS))
             .withFileType(getFileType(ap))
             .withSourceType(ap.getEnum(P_SOURCE_TYPE, SourceType.class, SourceType.AUTO))
-            .withExtractLines(ap.has(P_EXTRACT_PROGRAM_TEXT))
-            .withTypeScriptRam(
-                ap.has(P_TYPESCRIPT_RAM)
-                    ? UnitParser.parseOpt(ap.getString(P_TYPESCRIPT_RAM), UnitParser.MEGABYTES)
-                    : 0);
+            .withExtractLines(ap.has(P_EXTRACT_PROGRAM_TEXT));
     if (ap.has(P_DEFAULT_ENCODING)) cfg = cfg.withDefaultEncoding(ap.getString(P_DEFAULT_ENCODING));
 
     // Make a usable virtual source root mapping.

@@ -1205,9 +1205,9 @@ protected DependencyInstallationResult preparePackagesAndDependencies(Set<Path> 
     }
   }
 
-  /** Verifies that Node.js and the TypeScript compiler are installed and can be found. */
+  /** Verifies that the TypeScript parser can be found. */
   public void verifyTypeScriptInstallation(ExtractorState extractorState) {
-    extractorState.getTypeScriptParser().verifyInstallation(true);
+    extractorState.getTypeScriptParser().verifyInstallation();
   }
 
   public void extractTypeScriptFiles(

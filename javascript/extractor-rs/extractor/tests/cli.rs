@@ -31,6 +31,20 @@ fn unimplemented_mode_fails() {
 }
 
 #[test]
+fn typescript_parser_wrapper_parses_a_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("a.ts");
+    std::fs::write(&file, "let x: number = 1;").unwrap();
+    let file = file.to_str().unwrap();
+    let out = run(&["typescript-parser-wrapper", file]);
+    assert!(out.status.success());
+    assert!(out.stdout.starts_with(br#"{"type":"ast","ast":{"#));
+    // A failure ends the process with status 1, like an uncaught exception in Node.js did.
+    let out = run(&["typescript-parser-wrapper", &format!("{file}.missing")]);
+    assert_eq!(out.status.code(), Some(1));
+}
+
+#[test]
 fn file_worker_extracts_requested_files() {
     let dir = std::env::temp_dir().join(format!("codeql-js-file-worker-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

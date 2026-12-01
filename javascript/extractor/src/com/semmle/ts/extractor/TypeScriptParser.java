@@ -2,7 +2,6 @@ package com.semmle.ts.extractor;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
-import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
@@ -13,10 +12,9 @@ import java.io.OutputStreamWriter;
 import java.lang.ProcessBuilder.Redirect;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -36,270 +34,64 @@ import com.semmle.js.parser.JSParser;
 import com.semmle.js.parser.ParsedProject;
 import com.semmle.js.parser.JSParser.Result;
 import com.semmle.util.data.StringUtil;
-import com.semmle.util.data.UnitParser;
 import com.semmle.util.exception.CatastrophicError;
 import com.semmle.util.exception.Exceptions;
-import com.semmle.util.exception.InterruptedError;
 import com.semmle.util.exception.ResourceError;
-import com.semmle.util.exception.UserError;
-import com.semmle.util.logging.LogbackUtils;
-import com.semmle.util.process.AbstractProcessBuilder;
-import com.semmle.util.process.Builder;
 import com.semmle.util.process.Env;
-
-import ch.qos.logback.classic.Level;
 
 /**
  * The Java half of our wrapper for invoking the TypeScript parser.
  *
- * <p>The Node.js half of the wrapper is expected to live at {@code
- * $SEMMLE_DIST/tools/typescript-parser-wrapper/main.js}; non-standard locations can be configured
- * using the property {@value #PARSER_WRAPPER_PATH_ENV_VAR}.
+ * <p>The parser is the {@code typescript-parser-wrapper} mode of the Rust extractor binary, expected
+ * at {@code $SEMMLE_DIST/tools/$CODEQL_PLATFORM/extractor}; non-standard locations can be
+ * configured using the property {@value #PARSER_WRAPPER_PATH_ENV_VAR}.
  *
- * <p>The script launches the Node.js wrapper in the Node.js runtime, looking for {@code node} on
- * the {@code PATH} by default. Non-standard locations can be configured using the property {@value
- * #TYPESCRIPT_NODE_RUNTIME_VAR}, and additional arguments can be configured using the property
- * {@value #TYPESCRIPT_NODE_RUNTIME_EXTRA_ARGS_VAR}.
- *
- * <p>The script is started upon parsing the first TypeScript file and then is kept running in the
+ * <p>The parser is started upon parsing the first TypeScript file and then is kept running in the
  * background, passing it requests for parsing files and getting JSON-encoded ASTs as responses.
  */
 public class TypeScriptParser {
   /**
    * An environment variable that can be set to indicate the location of the TypeScript parser
-   * wrapper when running without SEMMLE_DIST.
+   * (the Rust extractor binary) when running without SEMMLE_DIST.
    */
   public static final String PARSER_WRAPPER_PATH_ENV_VAR = "SEMMLE_TYPESCRIPT_PARSER_WRAPPER";
 
   /**
-   * An environment variable that can be set to indicate the location of the Node.js runtime, as an
-   * alternative to adding Node to the PATH.
+   * Exit code of a process killed by <code>SIGABRT</code>, which is how the parser exits when it
+   * runs out of memory.
    */
-  public static final String TYPESCRIPT_NODE_RUNTIME_VAR = "SEMMLE_TYPESCRIPT_NODE_RUNTIME";
+  private static final int EXIT_CODE_SIG_ABORT = 128 + 6;
 
   /**
-   * An environment variable that can be set to provide additional arguments to the Node.js runtime
-   * each time it is invoked. Arguments should be separated by spaces.
+   * Exit code of an aborted process on Windows (<code>STATUS_STACK_BUFFER_OVERRUN</code>, from
+   * the <code>__fastfail</code> that Rust aborts with), the equivalent of {@link
+   * #EXIT_CODE_SIG_ABORT}.
    */
-  public static final String TYPESCRIPT_NODE_RUNTIME_EXTRA_ARGS_VAR =
-      "SEMMLE_TYPESCRIPT_NODE_RUNTIME_EXTRA_ARGS";
+  private static final int EXIT_CODE_WINDOWS_ABORT = 0xC0000409;
 
-  /**
-   * An environment variable that can be set to specify a timeout to use when verifying the
-   * TypeScript installation, in milliseconds. Default is 10000.
-   */
-  public static final String TYPESCRIPT_TIMEOUT_VAR = "SEMMLE_TYPESCRIPT_TIMEOUT";
-
-  /**
-   * An environment variable that can be set to specify a number of retries when verifying
-   * the TypeScript installation. Default is 3.
-   */
-  public static final String TYPESCRIPT_RETRIES_VAR = "SEMMLE_TYPESCRIPT_RETRIES";
-
-  /**
-   * An environment variable (without the <code>SEMMLE_</code> or <code>LGTM_</code> prefix), that can be
-   * set to indicate the maximum heap space usable by the Node.js process, in addition to its
-   * "reserve memory".
-   *
-   * <p>Defaults to 2000 MB (for a total heap space of 2400 MB by default).
-   */
-  public static final String TYPESCRIPT_RAM_SUFFIX = "TYPESCRIPT_RAM";
-
-  /**
-   * An environment variable (without the <code>SEMMLE_</code> or <code>LGTM_</code> prefix), that can be
-   * set to indicate the additional heap space added to <code>TYPESCRIPT_RAM</code> when setting the
-   * Node.js heap limit.
-   *
-   * <p>Defaults to 400 MB (for a total heap space of 2400 MB by default).
-   */
-  public static final String TYPESCRIPT_RAM_RESERVE_SUFFIX = "TYPESCRIPT_RAM_RESERVE";
-
-  /**
-   * An environment variable with additional VM arguments to pass to the Node process.
-   *
-   * <p>Only <code>--inspect</code> or <code>--inspect-brk</code> may be used at the moment.
-   */
-  public static final String TYPESCRIPT_NODE_FLAGS = "SEMMLE_TYPESCRIPT_NODE_FLAGS";
-
-  /**
-   * Exit code for Node.js in case of a fatal error from V8. This exit code sometimes occurs
-   * when the process runs out of memory.
-   */
-  private static final int NODEJS_EXIT_CODE_FATAL_ERROR = 5;
-
-  /**
-   * Exit code for Node.js in case it exits due to <code>SIGABRT</code>. This exit code sometimes occurs
-   * when the process runs out of memory.
-   */
-  private static final int NODEJS_EXIT_CODE_SIG_ABORT = 128 + 6;
-
-  /** The Node.js parser wrapper process, if it has been started already. */
+  /** The parser wrapper process, if it has been started already. */
   private Process parserWrapperProcess;
 
   private String parserWrapperCommand;
 
-  /** Streams for communicating with the Node.js parser wrapper process. */
+  /** Streams for communicating with the parser wrapper process. */
   private BufferedWriter toParserWrapper;
 
   private BufferedReader fromParserWrapper;
 
-  private String nodeJsVersionString;
-
-  /** Command to launch the Node.js runtime. Initialised by {@link #verifyNodeInstallation}. */
-  private String nodeJsRuntime;
-
-  /**
-   * Arguments to pass to the Node.js runtime each time it is invoked. Initialised by {@link
-   * #verifyNodeInstallation}.
-   */
-  private List<String> nodeJsRuntimeExtraArgs = Collections.emptyList();
-
-  /** If non-zero, we use this instead of relying on the corresponding environment variable. */
-  private int typescriptRam = 0;
-
   /** Metadata requested immediately after starting the TypeScript parser. */
   private TypeScriptParserMetadata metadata;
 
-  /** Sets the amount of RAM for the Node.js process's V8 old-space limit.  */
-  public void setTypescriptRam(int megabytes) {
-    this.typescriptRam = megabytes;
+  /** Verifies that the TypeScript parser can be found and throws an exception otherwise. */
+  public void verifyInstallation() {
+    getParserWrapper();
   }
 
-  /**
-   * Verifies that Node.js and TypeScript are installed and throws an exception otherwise.
-   *
-   * @param verbose if true, log the Node.js executable path, version strings, and any additional
-   *     arguments.
-   */
-  public void verifyInstallation(boolean verbose) {
-    verifyNodeInstallation();
-    if (verbose) {
-      System.out.println("Found Node.js at: " + nodeJsRuntime);
-      System.out.println("Found Node.js version: " + nodeJsVersionString);
-      if (!nodeJsRuntimeExtraArgs.isEmpty()) {
-        System.out.println("Additional arguments for Node.js: " + nodeJsRuntimeExtraArgs);
-      }
-    }
-  }
-
-  /** Checks that Node.js is installed and can be run and returns its version string. */
-  public String verifyNodeInstallation() {
-    if (nodeJsVersionString != null) return nodeJsVersionString;
-
-    // Determine where to find the Node.js runtime.
-    String explicitNodeJsRuntime = Env.systemEnv().get(TYPESCRIPT_NODE_RUNTIME_VAR);
-    if (explicitNodeJsRuntime != null) {
-      // Use the specified Node.js executable.
-      nodeJsRuntime = explicitNodeJsRuntime;
-    } else {
-      // Look for `node` on the PATH.
-      nodeJsRuntime = "node";
-    }
-
-    // Determine any additional arguments to be passed to Node.js each time it's called.
-    String extraArgs = Env.systemEnv().get(TYPESCRIPT_NODE_RUNTIME_EXTRA_ARGS_VAR);
-    if (extraArgs != null) {
-      nodeJsRuntimeExtraArgs = Arrays.asList(extraArgs.split("\\s+"));
-    }
-
-    // Run 'node --version' with a timeout, and retry a few times if it times out.
-    // If the Java process is suspended we may get a spurious timeout, and we want to
-    // support long suspensions in cloud environments. Instead of setting a huge timeout,
-    // retrying guarantees we can survive arbitrary suspensions as long as they don't happen
-    // too many times in rapid succession.
-    int timeout = Env.systemEnv().getInt(TYPESCRIPT_TIMEOUT_VAR, 10000);
-    int numRetries = Env.systemEnv().getInt(TYPESCRIPT_RETRIES_VAR, 3);
-    for (int i = 0; i < numRetries - 1; ++i) {
-      try {
-        return startNodeAndGetVersion(timeout);
-      } catch (InterruptedError e) {
-        Exceptions.ignore(e, "We will retry the call that caused this exception.");
-        System.err.println("Starting Node.js seems to take a long time. Retrying.");
-      }
-    }
-    try {
-      return startNodeAndGetVersion(timeout);
-    } catch (InterruptedError e) {
-      Exceptions.ignore(e, "Exception details are not important.");
-      throw new CatastrophicError(
-          "Could not start Node.js (timed out after " + (timeout / 1000) + "s and " + numRetries + " attempts");
-    }
-  }
-
-  /**
-   * Checks that Node.js is installed and can be run and returns its version string.
-   */
-  private String startNodeAndGetVersion(int timeout) throws InterruptedError {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    ByteArrayOutputStream err = new ByteArrayOutputStream();
-    Builder b =
-        new Builder(
-            getNodeJsRuntimeInvocation("--version"), out, err, getParserWrapper().getParentFile());
-    b.expectFailure(); // We want to do our own logging in case of an error.
-
-    try {
-      int r = b.execute(timeout);
-      String stdout = new String(out.toByteArray());
-      String stderr = new String(err.toByteArray());
-      if (r != 0 || stdout.length() == 0) {
-        throw new CatastrophicError(
-            "Could not start Node.js. It is required for TypeScript extraction.\n" + stderr);
-      }
-      return nodeJsVersionString = stdout;
-    } catch (ResourceError e) {
-      // In case 'node' is not found, the process builder converts the IOException
-      // into a ResourceError.
-      Exceptions.ignore(e, "We rewrite this into a UserError");
-      throw new UserError(
-          "Could not start Node.js. It is required for TypeScript extraction."
-              + "\nPlease install Node.js and ensure 'node' is on the PATH.");
-    }
-  }
-
-  /**
-   * Gets a command line to invoke the Node.js runtime. Any arguments in {@link
-   * TypeScriptParser#nodeJsRuntimeExtraArgs} are passed first, followed by those in {@code args}.
-   */
-  private List<String> getNodeJsRuntimeInvocation(String... args) {
-    List<String> result = new ArrayList<>();
-    result.add(nodeJsRuntime);
-    result.addAll(nodeJsRuntimeExtraArgs);
-    for (String arg : args) {
-      result.add(arg);
-    }
-    return result;
-  }
-
-  /** Start the Node.js parser wrapper process. */
+  /** Start the parser wrapper process. */
   private void setupParserWrapper() {
-    verifyNodeInstallation();
-
-    int mainMemoryMb =
-        typescriptRam != 0
-            ? typescriptRam
-            : EnvironmentVariables.getMegabyteCountFromPrefixedEnv(TYPESCRIPT_RAM_SUFFIX, 2000);
-    int reserveMemoryMb = EnvironmentVariables.getMegabyteCountFromPrefixedEnv(TYPESCRIPT_RAM_RESERVE_SUFFIX, 400);
-
-    System.out.println("Memory for TypeScript process: " + mainMemoryMb + " MB, and " + reserveMemoryMb + " MB reserve");
-
-    File parserWrapper = getParserWrapper();
-
-    String debugFlagString = Env.systemEnv().getNonEmpty(TYPESCRIPT_NODE_FLAGS);
-    List<String> debugFlags = new ArrayList<>();
-    if (debugFlagString != null) {
-      for (String flag : debugFlagString.split(" ")) {
-        if (!flag.startsWith("--inspect") || flag.contains(":")) {
-          System.err.println("Ignoring unrecognized Node flag: '" + flag + "'");
-        } else {
-          debugFlags.add(flag);
-        }
-      }
-    }
-
-    List<String> cmd = getNodeJsRuntimeInvocation();
-    cmd.add("--max_old_space_size=" + (mainMemoryMb + reserveMemoryMb));
-    cmd.addAll(debugFlags);
-    cmd.add(parserWrapper.getAbsolutePath());
+    List<String> cmd = new ArrayList<>();
+    cmd.add(getParserWrapper().getAbsolutePath());
+    cmd.add("typescript-parser-wrapper");
 
     ProcessBuilder pb = new ProcessBuilder(cmd);
     parserWrapperCommand = StringUtil.glue(" ", cmd);
@@ -321,17 +113,17 @@ public class TypeScriptParser {
     }
   }
 
-  /** Get the location of the Node.js parser wrapper script. */
+  /** Get the location of the parser wrapper executable. */
   private File getParserWrapper() {
     File parserWrapper;
-    LogbackUtils.getLogger(AbstractProcessBuilder.class).setLevel(Level.INFO);
     String explicitPath = Env.systemEnv().get(PARSER_WRAPPER_PATH_ENV_VAR);
     if (explicitPath != null) {
       parserWrapper = new File(explicitPath);
     } else {
       parserWrapper =
           new File(
-              EnvironmentVariables.getExtractorRoot(), "tools/typescript-parser-wrapper/main.js");
+              EnvironmentVariables.getExtractorRoot(),
+              "tools/" + getPlatform() + "/extractor" + (isWindows() ? ".exe" : ""));
     }
     if (!parserWrapper.isFile())
       throw new ResourceError(
@@ -339,8 +131,24 @@ public class TypeScriptParser {
     return parserWrapper;
   }
 
+  private static boolean isWindows() {
+    return System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
+  }
+
   /**
-   * Send a {@code request} to the Node.js parser wrapper process, and return the response it
+   * Gets the CodeQL platform name, as set by the CodeQL CLI in <code>CODEQL_PLATFORM</code> or
+   * derived from the operating system.
+   */
+  private static String getPlatform() {
+    String platform = Env.systemEnv().getNonEmpty("CODEQL_PLATFORM");
+    if (platform != null) return platform;
+    if (isWindows()) return "win64";
+    if (System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("mac")) return "osx64";
+    return "linux64";
+  }
+
+  /**
+   * Send a {@code request} to the parser wrapper process, and return the response it
    * replies with.
    */
   private JsonObject talkToParserWrapper(JsonObject request) {
@@ -387,7 +195,7 @@ public class TypeScriptParser {
       if (parserWrapperProcess.waitFor(1L, TimeUnit.SECONDS)) {
         exitCode = parserWrapperProcess.waitFor();
       }
-      if (exitCode != null && (exitCode == NODEJS_EXIT_CODE_FATAL_ERROR || exitCode == NODEJS_EXIT_CODE_SIG_ABORT)) {
+      if (exitCode != null && (exitCode == EXIT_CODE_SIG_ABORT || exitCode == EXIT_CODE_WINDOWS_ABORT)) {
         // this is caught in the auto-builder, and handled as an OOM. Check there if the message is changed.
         return new TypeScriptWrapperOOMError("The TypeScript parser wrapper crashed, possibly from running out of memory.", e);
       }
@@ -463,7 +271,7 @@ public class TypeScriptParser {
    * Closes any open project, and in general, brings the TypeScript wrapper to a fresh state as if
    * it had just been restarted.
    *
-   * <p>This is to ensure tests are isolated but without the cost of restarting the Node.js process.
+   * <p>This is to ensure tests are isolated but without the cost of restarting the parser process.
    */
   public void reset() {
     try {
@@ -508,7 +316,7 @@ public class TypeScriptParser {
   }
 
   /**
-   * Forcibly closes the Node.js process.
+   * Forcibly closes the parser process.
    *
    * <p>A new process will be started the next time a request is made.
    */
