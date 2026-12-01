@@ -1,0 +1,276 @@
+//! Java library behaviour that the driver's observable output depends on: string splitting,
+//! number parsing and formatting, and the `toString` of the exceptions whose text ends up in
+//! messages and diagnostics.
+
+use std::io;
+use std::path::Path;
+
+/// `String#split(sep)` for a single literal separator: like `str::split`, but trailing empty
+/// strings are removed (so `""` gives `[""]` and `":"` gives `[]`).
+pub fn split(s: &str, sep: char) -> Vec<&str> {
+    if !s.contains(sep) {
+        return vec![s];
+    }
+    let mut fields: Vec<&str> = s.split(sep).collect();
+    while fields.last().is_some_and(|f| f.is_empty()) {
+        fields.pop();
+    }
+    fields
+}
+
+/// `String#trim`: strips characters up to and including U+0020 from both ends.
+pub fn trim(s: &str) -> &str {
+    s.trim_matches(|c| c <= ' ')
+}
+
+/// `Boolean#parseBoolean`.
+pub fn parse_boolean(s: &str) -> bool {
+    s.eq_ignore_ascii_case("true")
+}
+
+/// `Integer#parseInt`, for ASCII digits only (Java also accepts other Unicode decimal digits).
+pub fn parse_int(s: &str) -> Option<i32> {
+    let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    s.parse().ok()
+}
+
+/// Port of `com.semmle.util.data.UnitParser#parseOpt(s, UnitParser.MEGABYTES)`: a number with an
+/// optional unit (`b`, `kb`, `mb`, `gb`, `tb`, optionally without the `b`), in megabytes rounded
+/// to an `int`.
+pub fn parse_megabytes(s: &str) -> Option<i32> {
+    // Java: `\s*\+?([0-9\.]+)\s*([a-zA-Z]*)\s*` with `\s` = [ \t\n\x0B\f\r].
+    let is_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r');
+    let s = s.trim_start_matches(is_space);
+    let s = s.strip_prefix('+').unwrap_or(s);
+    let number_len = s
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(s.len());
+    let (number, rest) = s.split_at(number_len);
+    let rest = rest.trim_start_matches(is_space);
+    let unit_len = rest
+        .find(|c: char| !c.is_ascii_alphabetic())
+        .unwrap_or(rest.len());
+    let (unit, rest) = rest.split_at(unit_len);
+    if number.is_empty() || !rest.trim_start_matches(is_space).is_empty() {
+        return None;
+    }
+    // `Double#parseDouble` on `[0-9.]+` accepts the same strings as Rust (e.g. `1.`, `.5`).
+    let value: f64 = number.parse().ok()?;
+    let multiplier = match unit.to_ascii_lowercase().as_str() {
+        "" | "mb" | "m" => 1.0,
+        "tb" | "t" => 1024.0 * 1024.0,
+        "gb" | "g" => 1024.0,
+        "kb" | "k" => 1.0 / 1024.0,
+        "b" => 1.0 / 1024.0 / 1024.0,
+        _ => return None,
+    };
+    // `Math#round` (half up), then the check that the `long` fits in an `int`.
+    let rounded = (value * multiplier + 0.5).floor();
+    (rounded <= f64::from(i32::MAX)).then_some(rounded as i32)
+}
+
+/// `StringUtil#printFloat(bytes / 1_000_000.0)`: `DecimalFormat("#.######")`, which prints at
+/// most six decimals and no trailing zeros. A whole number of bytes has at most six decimals in
+/// megabytes, so this is exact.
+pub fn format_megabytes(bytes: u64) -> String {
+    let (whole, fraction) = (bytes / 1_000_000, bytes % 1_000_000);
+    if fraction == 0 {
+        return whole.to_string();
+    }
+    let fraction = format!("{fraction:06}");
+    format!("{whole}.{}", fraction.trim_end_matches('0'))
+}
+
+/// Port of `StringUtil#quoteWithBackticks`: wraps `s` in one more backtick than its longest run
+/// of backticks, with padding spaces if it contains any.
+pub fn quote_with_backticks(s: &str) -> String {
+    let mut longest = 0;
+    let mut run = 0;
+    for c in s.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let fence = "`".repeat(longest + 1);
+    let pad = if longest != 0 { " " } else { "" };
+    format!("{fence}{pad}{s}{pad}{fence}")
+}
+
+/// The `toString` of the `java.nio.file` exception that the JDK throws for `error` on `path`
+/// (Java `UnixException#translateToIOException`).
+pub fn io_exception(path: &Path, error: &io::Error) -> String {
+    let (class, message) = io_exception_parts(path, error);
+    format!("{class}: {message}")
+}
+
+/// The fully qualified class and message of the exception described by [`io_exception`].
+pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, String) {
+    let file = path.display();
+    match error.kind() {
+        io::ErrorKind::NotFound => ("java.nio.file.NoSuchFileException", file.to_string()),
+        io::ErrorKind::PermissionDenied => {
+            ("java.nio.file.AccessDeniedException", file.to_string())
+        }
+        io::ErrorKind::NotADirectory => (
+            "java.nio.file.FileSystemException",
+            format!("{file}: Not a directory"),
+        ),
+        _ => (
+            "java.nio.file.FileSystemException",
+            format!("{file}: {}", os_error_text(error)),
+        ),
+    }
+}
+
+/// The C library's text for an OS error, without Rust's ` (os error N)` suffix.
+pub fn os_error_text(error: &io::Error) -> String {
+    let text = error.to_string();
+    match text.rfind(" (os error ") {
+        Some(i) => text[..i].to_owned(),
+        None => text,
+    }
+}
+
+/// The message of a `com.semmle.util.exception.NestedError` (e.g. `UserError`, `ResourceError`)
+/// constructed with a cause: the message, then a banner naming the root cause's class (simple
+/// name) and the first line of its message.
+///
+/// Port of `NestedError#buildMessage`.
+pub fn nested_message(message: &str, cause_class: &str, cause_message: Option<&str>) -> String {
+    let simple_name = cause_class.rsplit('.').next().unwrap_or(cause_class);
+    let mut banner = format!("eventual cause: {simple_name}");
+    if let Some(root) = cause_message {
+        let mut root = match root.find('\n') {
+            Some(p) => format!("{}...", &root[..p]),
+            None => root.to_owned(),
+        };
+        if root.encode_utf16().count() > 100 {
+            let cut = utf16_prefix(&root, 80);
+            root = format!("{cut}...");
+        }
+        banner = format!("{banner} \"{root}\"");
+    }
+    if message.contains(&banner) {
+        message.to_owned()
+    } else {
+        format!("{message}\n({banner})")
+    }
+}
+
+/// The first `n` UTF-16 code units of `s` (rounded down to a whole character).
+fn utf16_prefix(s: &str, n: usize) -> String {
+    let mut units = 0;
+    s.chars()
+        .take_while(|c| {
+            units += c.len_utf16();
+            units <= n
+        })
+        .collect()
+}
+
+/// `Path#getNameCount` for an absolute, normalised path.
+pub fn name_count(path: &Path) -> usize {
+    path.components()
+        .filter(|c| matches!(c, std::path::Component::Normal(_)))
+        .count()
+}
+
+/// Port of `com.semmle.util.files.FileUtil#extension`: the text from the last `.` of the file
+/// name (`""` if there is none), with `.gz`, `.br` and `.zst` combined with the extension before
+/// them and `.xml.zip` kept whole.
+pub fn extension(name: &str) -> &str {
+    let Some(i) = name.rfind('.') else {
+        return "";
+    };
+    let ext = &name[i..];
+    if matches!(ext, ".gz" | ".br" | ".zst") {
+        return name[..i].rfind('.').map_or(ext, |before| &name[before..]);
+    }
+    if ext == ".zip" && name.ends_with(".xml.zip") {
+        return ".xml.zip";
+    }
+    ext
+}
+
+/// The file name of `path` as a string, or `""`.
+pub fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
+    path.file_name()
+        .map_or(std::borrow::Cow::Borrowed(""), |n| n.to_string_lossy())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_drops_trailing_empty_strings() {
+        assert_eq!(split("", ':'), [""]);
+        assert_eq!(split("a", ':'), ["a"]);
+        assert_eq!(split("a:b:", ':'), ["a", "b"]);
+        assert_eq!(split(":a", ':'), ["", "a"]);
+        assert_eq!(split("::", ':'), Vec::<&str>::new());
+        assert_eq!(split("a::b", ':'), ["a", "", "b"]);
+    }
+
+    #[test]
+    fn parses_ints_like_java() {
+        assert_eq!(parse_int("+5"), Some(5));
+        assert_eq!(parse_int("-12"), Some(-12));
+        assert_eq!(parse_int(""), None);
+        assert_eq!(parse_int(" 1"), None);
+        assert_eq!(parse_int("2147483648"), None);
+        assert_eq!(parse_int("+"), None);
+    }
+
+    #[test]
+    fn parses_megabytes_like_unit_parser() {
+        assert_eq!(parse_megabytes("10"), Some(10));
+        assert_eq!(parse_megabytes(" +2 GB "), Some(2048));
+        assert_eq!(parse_megabytes("1.5m"), Some(2));
+        assert_eq!(parse_megabytes("512kb"), Some(1));
+        assert_eq!(parse_megabytes("1t"), Some(1024 * 1024));
+        assert_eq!(parse_megabytes("1.2.3"), None);
+        assert_eq!(parse_megabytes("-1"), None);
+        assert_eq!(parse_megabytes("5 xb"), None);
+        assert_eq!(parse_megabytes("3000000g"), None);
+        assert_eq!(parse_megabytes(""), None);
+    }
+
+    #[test]
+    fn formats_megabytes_like_decimal_format() {
+        assert_eq!(format_megabytes(0), "0");
+        assert_eq!(format_megabytes(500), "0.0005");
+        assert_eq!(format_megabytes(10_000_001), "10.000001");
+        assert_eq!(format_megabytes(1_500_000), "1.5");
+    }
+
+    #[test]
+    fn quotes_with_backticks() {
+        assert_eq!(quote_with_backticks("abc"), "`abc`");
+        assert_eq!(quote_with_backticks("a`b``c"), "``` a`b``c ```");
+    }
+
+    #[test]
+    fn nested_messages() {
+        assert_eq!(
+            nested_message("Bad.", "java.io.FooException", Some("x\ny")),
+            "Bad.\n(eventual cause: FooException \"x...\")"
+        );
+        assert_eq!(
+            nested_message("Bad.", "E", None),
+            "Bad.\n(eventual cause: E)"
+        );
+    }
+
+    #[test]
+    fn extensions() {
+        assert_eq!(extension("a.js"), ".js");
+        assert_eq!(extension("Makefile"), "");
+        assert_eq!(extension(".eslintrc"), ".eslintrc");
+        assert_eq!(extension("a.trap.gz"), ".trap.gz");
+        assert_eq!(extension("a.gz"), ".gz");
+        assert_eq!(extension("a.xml.zip"), ".xml.zip");
+    }
+}
