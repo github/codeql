@@ -5,7 +5,7 @@
         "github:bazelbuild/rules_swift"
     ],
     "versions": [
-        "4.2.2-codeql.1"
+        "4.3.0-codeql.1"
     ],
     "yanked_versions": {}
 }

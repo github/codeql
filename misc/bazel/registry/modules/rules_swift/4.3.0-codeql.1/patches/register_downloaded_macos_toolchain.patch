@@ -1,5 +1,5 @@
 diff --git a/swift/internal/extensions/standalone_toolchain.bzl b/swift/internal/extensions/standalone_toolchain.bzl
-index 3fd890a..dfa6c39 100644
+index dc09845..7dba57c 100644
 --- a/swift/internal/extensions/standalone_toolchain.bzl
 +++ b/swift/internal/extensions/standalone_toolchain.bzl
 @@ -100,6 +100,11 @@ def _standalone_toolchain_impl(repository_ctx):
@@ -14,7 +14,7 @@ index 3fd890a..dfa6c39 100644
      repository_ctx.file(".swift-version", repository_ctx.attr.swift_version)
  
      linux_sysroot_version = "22.04"
-@@ -114,6 +119,7 @@ def _standalone_toolchain_impl(repository_ctx):
+@@ -114,11 +119,13 @@ def _standalone_toolchain_impl(repository_ctx):
                  '    external_static_runtime = "{}",'.format(repository_ctx.attr.static_runtime) if repository_ctx.attr.static_runtime else ""
              ),
              "{linux_sysroot_version}": linux_sysroot_version,
@@ -22,6 +22,13 @@ index 3fd890a..dfa6c39 100644
              "{swift_version}": repository_ctx.attr.swift_version,
          },
      )
+     if hasattr(repository_ctx, "repo_metadata"):
+-        return repository_ctx.repo_metadata(reproducible = True)
++        # The Xcode SDK path depends on the local host.
++        return repository_ctx.repo_metadata(reproducible = repository_ctx.attr.platform != "xcode")
+     return None
+ 
+ standalone_toolchain = repository_rule(
 diff --git a/swift/internal/extensions/toolchain.BUILD b/swift/internal/extensions/toolchain.BUILD
 index 6981a02..7ea996c 100644
 --- a/swift/internal/extensions/toolchain.BUILD
@@ -56,7 +63,7 @@ index 6981a02..7ea996c 100644
          "@platforms//os:linux": glob(
              [
 diff --git a/swift/internal/extensions/toolchains.bzl b/swift/internal/extensions/toolchains.bzl
-index c969e31..faf4547 100644
+index ea867cc..2116672 100644
 --- a/swift/internal/extensions/toolchains.bzl
 +++ b/swift/internal/extensions/toolchains.bzl
 @@ -125,12 +125,11 @@ def toolchains_for_platform(platform, toolchain_repository):
@@ -78,10 +85,10 @@ index c969e31..faf4547 100644
      if platform in (
          "ubuntu22.04",
 diff --git a/swift/toolchains/swift_toolchain.bzl b/swift/toolchains/swift_toolchain.bzl
-index 3579131..afb9ac1 100644
+index 5dfc4da..a582dfb 100644
 --- a/swift/toolchains/swift_toolchain.bzl
 +++ b/swift/toolchains/swift_toolchain.bzl
-@@ -669,10 +669,14 @@ def _parse_target_system_name(*, arch, os, target_system_name):
+@@ -671,10 +671,14 @@ def _parse_target_system_name(*, arch, os, target_system_name):
      """Returns the target system name set by the CC toolchain or attempts to create one based on the OS and arch."""
  
      if target_system_name and target_system_name != "local":
@@ -96,7 +103,7 @@ index 3579131..afb9ac1 100644
      elif os == "windows":
          # The MSVC cc toolchain reports a `target_gnu_system_name` of "local",
          # so synthesize the triple.
-@@ -785,6 +789,17 @@ def _swift_toolchain_impl(ctx):
+@@ -796,6 +800,17 @@ def _swift_toolchain_impl(ctx):
          )
      elif ctx.attr.os == "none":
          swift_linkopts_cc_info = CcInfo()

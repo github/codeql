@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    translation_failure, Ast, ContextNodeId, FieldId, Id, IntoFieldIds, KindId, LocationSource,
-    NodeContent, OutputAst, OutputId, Range, TranslatorHandle,
+    Ast, ContextNodeId, FieldId, Id, IntoFieldIds, KindId, LocationSource, NodeContent, OutputAst,
+    OutputId, Range, TranslatorHandle, captures::single_id, translation_failure,
 };
 
 /// Context for building new AST nodes during a transformation.
@@ -118,11 +118,10 @@ impl<'a, C> BuildCtx<'a, C> {
             .output
             .get_node(id)
             .is_some_and(|node| node.source_range().is_none())
+            && let Some(source_range) = self.source_range
         {
-            if let Some(source_range) = self.source_range {
-                self.output
-                    .extend_source_range(id, source_range.empty_at_start());
-            }
+            self.output
+                .extend_source_range(id, source_range.empty_at_start());
         }
         if !has_explicit_source_range {
             self.created_nodes_without_source_range.insert(id);
@@ -320,13 +319,12 @@ impl<C: Clone> BuildCtx<'_, C> {
     /// Recursively translate `id`, requiring exactly one resulting node.
     pub fn translate_one(&mut self, id: Id) -> OutputId {
         let translated = self.translate(id);
-        match translated.as_slice() {
-            [id] => *id,
-            ids => translation_failure(format!(
+        single_id(&translated).unwrap_or_else(|| {
+            translation_failure(format!(
                 "expected translation to produce one node, got {}",
-                ids.len()
-            )),
-        }
+                translated.len()
+            ))
+        })
     }
 
     /// Run `f` with a temporary child [`BuildCtx`] whose `user_ctx` is
