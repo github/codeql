@@ -51,11 +51,15 @@ type Result<T> = std::result::Result<T, Error>;
 /// How deeply type expressions may nest before parsing fails like Java's `StackOverflowError`.
 ///
 /// Each nested type expression and each `.member` of a qualified name counts as a level. Java's
-/// limit depends on its stack size (16 MiB in the extractor) and JIT state and is not
-/// deterministic: around 15,000 to 75,000 levels. Rust cannot recover from a stack overflow, so
-/// this fixed limit keeps the worst case (about 1.6 KiB of stack per level in release builds)
-/// well within a 16 MiB stack.
-pub const MAX_TYPE_NESTING: u32 = 5000;
+/// parser recurses on its 16 MiB stack (`-Xss16m`); with the bundled JDK 25 and a warm JIT it
+/// handles at most about 148,800 levels, reached with nested parenthesised types, its cheapest
+/// construct. Other constructs fail earlier, or exhaust the heap first because every node copies
+/// its source text. This limit sits just above that (deviation D5).
+///
+/// This parser recurses too. Release builds use about 0.75 to 1.6 KiB of stack per level,
+/// depending on the construct (debug builds 4 to 6 KiB), so a type expression at this limit needs
+/// up to about 240 MiB of stack. See [`parse`].
+pub const MAX_TYPE_NESTING: u32 = 150_000;
 
 /// Parses a documentation comment.
 ///
@@ -63,9 +67,9 @@ pub const MAX_TYPE_NESTING: u32 = 5000;
 /// `*` of `/**`), and `start` is the position of the comment's opening `/` (1-based line,
 /// 0-based UTF-16 column).
 ///
-/// Run this on a thread with a 16 MiB stack, like the Java extractor's `-Xss16m`: type expressions
-/// up to [`MAX_TYPE_NESTING`] levels deep need several MiB of stack, more than Rust's default
-/// for spawned threads (and much more in unoptimised builds).
+/// Run this on a thread with at least 256 MiB of (lazily committed) stack, so that type expressions
+/// nested up to [`MAX_TYPE_NESTING`] levels parse without overflowing it; unoptimised builds need
+/// about 1 GiB.
 ///
 /// Port of `com.semmle.js.parser.JSDocParser#parse`.
 pub fn parse(text: &str, start: Position) -> Result<JSDocComment> {

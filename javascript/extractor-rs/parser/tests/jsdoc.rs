@@ -36,27 +36,33 @@ fn matches_java_parser() {
     );
 }
 
+/// The deepest nesting the Java parser handles: `(((x)))` nested this many times (one level per
+/// parenthesis plus one for `x`), measured with the bundled JDK 25 at `-Xss16m`.
+const JAVA_MAX_PARENS: u32 = 148_800;
+
 #[test]
 fn deep_nesting_is_a_stack_overflow() {
-    // `{a:{a:x}}` nests three type expressions: each record type and the innermost name.
-    let parse_records = |records: u32| {
+    let parse_parens = |parens: u32| {
         let text = format!(
             "* @type {{{}x{}}}",
-            "{a:".repeat(records as usize),
-            "}".repeat(records as usize)
+            "(".repeat(parens as usize),
+            ")".repeat(parens as usize)
         );
-        // Unoptimised builds use far more stack per level than release builds.
+        // See `parse`: deep nesting needs a large stack, more so in unoptimised builds. The result
+        // is also dropped on this thread.
         std::thread::Builder::new()
-            .stack_size(256 << 20)
+            .stack_size(1 << 30)
             .spawn(move || parse(&text, Position::new(1, 0)).map(|_| ()))
             .expect("spawn")
             .join()
             .expect("join")
     };
-    assert_eq!(parse_records(MAX_TYPE_NESTING - 1), Ok(()));
-    assert_eq!(parse_records(MAX_TYPE_NESTING), Err(Error::StackOverflow));
+    assert_eq!(parse_parens(JAVA_MAX_PARENS), Ok(()));
+    assert_eq!(parse_parens(MAX_TYPE_NESTING - 1), Ok(()));
+    assert_eq!(parse_parens(MAX_TYPE_NESTING), Err(Error::StackOverflow));
 
-    // `a.a.a` nests the type expression and each `.a` link.
+    // Qualified names are parsed and dropped without recursion: `a.a.a` nests the type
+    // expression and each `.a` link.
     let parse_links = |links: u32| {
         let text = format!("* @type {{a{}}}", ".a".repeat(links as usize));
         parse(&text, Position::new(1, 0)).map(|_| ())
