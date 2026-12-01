@@ -2,7 +2,10 @@ load("@rules_rust//rust:defs.bzl", "rust_library")
 load("//misc/bazel:rust.bzl", "codeql_rust_binary")
 load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
 
-exports_files(["Cargo.toml"])
+exports_files([
+    "Cargo.toml",
+    "NOTICE",
+])
 
 rust_library(
     name = "codeql_js_extractor",
@@ -32,6 +35,10 @@ codeql_rust_binary(
     crate_name = "codeql_extractor_javascript",
     # Printed by `--version`; keep in sync with Cargo.toml.
     version = "0.1.0",
-    visibility = ["//javascript:__pkg__"],
+    # Also the TypeScript parser of the Java extractor's tests.
+    visibility = [
+        "//javascript:__pkg__",
+        "//javascript/extractor/test/com/semmle/js/extractor/test:__pkg__",
+    ],
     deps = [":codeql_js_extractor"],
 )

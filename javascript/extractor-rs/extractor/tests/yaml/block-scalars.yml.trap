@@ -1,0 +1,87 @@
+#20000=*
+#20001=*
+yaml_scalars(#20001,0,"literal")
+yaml(#20001,0,#20000,1,"tag:yaml.org,2002:str","literal")
+#20002=@"loc,{#10000},1,1,1,7"
+locations_default(#20002,#10000,1,1,1,7)
+yaml_locations(#20001,#20002)
+#20003=*
+yaml_scalars(#20003,124,"line 1
+ line 2
+")
+yaml(#20003,0,#20000,-1,"tag:yaml.org,2002:str","|")
+#20004=@"loc,{#10000},1,10,3,10"
+locations_default(#20004,#10000,1,10,3,10)
+yaml_locations(#20003,#20004)
+#20005=*
+yaml_scalars(#20005,0,"keep")
+yaml(#20005,0,#20000,2,"tag:yaml.org,2002:str","keep")
+#20006=@"loc,{#10000},5,1,5,4"
+locations_default(#20006,#10000,5,1,5,4)
+yaml_locations(#20005,#20006)
+#20007=*
+yaml_scalars(#20007,124,"kept
+
+")
+yaml(#20007,0,#20000,-2,"tag:yaml.org,2002:str","|+")
+#20008=@"loc,{#10000},5,7,6,7"
+locations_default(#20008,#10000,5,7,6,7)
+yaml_locations(#20007,#20008)
+#20009=*
+yaml_scalars(#20009,0,"strip")
+yaml(#20009,0,#20000,3,"tag:yaml.org,2002:str","strip")
+#20010=@"loc,{#10000},8,1,8,5"
+locations_default(#20010,#10000,8,1,8,5)
+yaml_locations(#20009,#20010)
+#20011=*
+yaml_scalars(#20011,62,"folded text
+more")
+yaml(#20011,0,#20000,-3,"tag:yaml.org,2002:str",">-")
+#20012=@"loc,{#10000},8,8,12,7"
+locations_default(#20012,#10000,8,8,12,7)
+yaml_locations(#20011,#20012)
+#20013=*
+yaml_scalars(#20013,0,"indented")
+yaml(#20013,0,#20000,4,"tag:yaml.org,2002:str","indented")
+#20014=@"loc,{#10000},13,1,13,8"
+locations_default(#20014,#10000,13,1,13,8)
+yaml_locations(#20013,#20014)
+#20015=*
+yaml_scalars(#20015,124,"  two extra
+base
+")
+yaml(#20015,0,#20000,-4,"tag:yaml.org,2002:str","|2")
+#20016=@"loc,{#10000},13,11,15,7"
+locations_default(#20016,#10000,13,11,15,7)
+yaml_locations(#20015,#20016)
+#20017=*
+yaml_scalars(#20017,0,"folded-more")
+yaml(#20017,0,#20000,5,"tag:yaml.org,2002:str","folded-more")
+#20018=@"loc,{#10000},16,1,16,11"
+locations_default(#20018,#10000,16,1,16,11)
+yaml_locations(#20017,#20018)
+#20019=*
+yaml_scalars(#20019,62,"a
+  b
+c
+")
+yaml(#20019,0,#20000,-5,"tag:yaml.org,2002:str",">")
+#20020=@"loc,{#10000},16,14,19,4"
+locations_default(#20020,#10000,16,14,19,4)
+yaml_locations(#20019,#20020)
+#20021=*
+yaml_scalars(#20021,0,"last")
+yaml(#20021,0,#20000,6,"tag:yaml.org,2002:str","last")
+#20022=@"loc,{#10000},20,1,20,4"
+locations_default(#20022,#10000,20,1,20,4)
+yaml_locations(#20021,#20022)
+#20023=*
+yaml_scalars(#20023,124,"no trailing newline")
+yaml(#20023,0,#20000,-6,"tag:yaml.org,2002:str","|")
+#20024=@"loc,{#10000},20,7,21,21"
+locations_default(#20024,#10000,20,7,21,21)
+yaml_locations(#20023,#20024)
+yaml(#20000,1,#10000,0,"tag:yaml.org,2002:map","literal: |")
+#20025=@"loc,{#10000},1,1,21,21"
+locations_default(#20025,#10000,1,1,21,21)
+yaml_locations(#20000,#20025)

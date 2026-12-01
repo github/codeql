@@ -8,7 +8,8 @@ use std::fmt::Write as _;
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+
+use chrono::{DateTime, FixedOffset, Local};
 
 /// Port of `DiagnosticLevel`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,7 +111,7 @@ impl DiagnosticWriter {
         location: Option<&DiagnosticLocation>,
     ) -> io::Result<()> {
         let line = markdown_message(
-            SystemTime::now(),
+            &iso_timestamp(&Local::now().fixed_offset()),
             level,
             extractor_name,
             source_id,
@@ -125,7 +126,7 @@ impl DiagnosticWriter {
 
 /// The JSON line (including the line separator) for a Markdown diagnostic.
 fn markdown_message(
-    timestamp: SystemTime,
+    timestamp: &str,
     level: DiagnosticLevel,
     extractor_name: &str,
     source_id: &str,
@@ -141,7 +142,7 @@ fn markdown_message(
     };
     let mut json = String::with_capacity(512);
     json.push_str("{\"timestamp\":");
-    push_json_string(&mut json, &iso_timestamp(timestamp));
+    push_json_string(&mut json, timestamp);
     json.push_str(",\"source\":{");
     // Jackson's NON_EMPTY inclusion omits empty strings, absent values and empty collections.
     let mut first = true;
@@ -217,54 +218,41 @@ fn push_json_string(json: &mut String, s: &str) {
     json.push('"');
 }
 
-/// `OffsetDateTime` as Jackson writes it (`DateTimeFormatter.ISO_OFFSET_DATE_TIME`), in UTC:
-/// `2026-12-01T12:50:44.63139Z`, with trailing zeros of the fraction (and a zero fraction)
-/// omitted. Java uses the local time zone's offset; this always uses `Z` (same instant).
-fn iso_timestamp(time: SystemTime) -> String {
-    let since_epoch = time.duration_since(UNIX_EPOCH).unwrap_or_default();
-    let secs = since_epoch.as_secs();
-    let nanos = since_epoch.subsec_nanos();
-    let (year, month, day) = civil_from_days((secs / 86_400) as i64);
-    let rem = secs % 86_400;
-    let mut s = format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}",
-        rem / 3600,
-        rem / 60 % 60,
-        rem % 60
-    );
+/// `OffsetDateTime` as Jackson writes it (`DateTimeFormatter.ISO_OFFSET_DATE_TIME`), e.g.
+/// `2026-12-01T13:50:44.63139+01:00`: trailing zeros of the fraction (and a zero fraction) are
+/// omitted, and a zero offset is written as `Z`. Java's `OffsetDateTime.now()` uses the local
+/// time zone's offset, as `Local::now()` does.
+fn iso_timestamp(time: &DateTime<FixedOffset>) -> String {
+    let mut s = time.format("%Y-%m-%dT%H:%M:%S").to_string();
+    let nanos = time.timestamp_subsec_nanos();
     if nanos != 0 {
         let fraction = format!("{nanos:09}");
         s.push('.');
         s.push_str(fraction.trim_end_matches('0'));
     }
-    s.push('Z');
+    // `DateTimeFormatter.appendOffsetId()`: `+HH:MM:ss`, with `Z` for zero.
+    let offset = time.offset().local_minus_utc();
+    if offset == 0 {
+        s.push('Z');
+    } else {
+        let abs = offset.unsigned_abs();
+        let sign = if offset < 0 { '-' } else { '+' };
+        let _ = write!(s, "{sign}{:02}:{:02}", abs / 3600, abs / 60 % 60);
+        if !abs.is_multiple_of(60) {
+            let _ = write!(s, ":{:02}", abs % 60);
+        }
+    }
     s
-}
-
-/// Days since 1970-01-01 to a proleptic Gregorian (year, month, day) (Howard Hinnant's
-/// `civil_from_days`).
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    (year, month, day)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
+    use chrono::{TimeZone, Utc};
 
     #[test]
     fn formats_like_jackson() {
-        // A line written by the Java extractor, with this timestamp.
-        let time = UNIX_EPOCH + Duration::new(1_796_129_444, 631_390_193);
+        // A line written by the Java extractor.
         let location = DiagnosticLocation {
             file: "packages/a.js".to_owned(),
             start_line: Some(33),
@@ -275,7 +263,7 @@ mod tests {
         .validate()
         .unwrap();
         let line = markdown_message(
-            time,
+            "2026-12-01T12:50:44.631390193Z",
             DiagnosticLevel::Warning,
             "javascript",
             "js/parse-error",
@@ -293,7 +281,7 @@ mod tests {
              \"startColumn\":16,\"endLine\":33,\"endColumn\":16}}"
         );
         let line = markdown_message(
-            UNIX_EPOCH + Duration::new(951_782_400, 500_000_000),
+            "2000-02-29T00:00:00.5Z",
             DiagnosticLevel::Debug,
             "javascript",
             "js/internal-error",
@@ -308,6 +296,64 @@ mod tests {
              \"Internal error: \\\"x\\\"\\\\\\n\\u0001é\",\"severity\":\"unknown\",\"visibility\":\
              {\"cliSummaryTable\":true,\"statusPage\":false,\"telemetry\":true}}"
         );
+    }
+
+    #[test]
+    fn formats_timestamps_like_jackson() {
+        // Timestamps the Java extractor wrote with these offsets.
+        let time = Utc.timestamp_opt(1_796_129_444, 631_390_193).unwrap();
+        let at =
+            |offset| iso_timestamp(&time.with_timezone(&FixedOffset::east_opt(offset).unwrap()));
+        assert_eq!(at(0), "2026-12-01T12:50:44.631390193Z");
+        assert_eq!(at(3600), "2026-12-01T13:50:44.631390193+01:00");
+        assert_eq!(at(-12_600), "2026-12-01T09:20:44.631390193-03:30");
+        assert_eq!(at(-3_000 - 20), "2026-12-01T12:00:24.631390193-00:50:20");
+        let time = Utc.timestamp_opt(951_782_400, 500_000_000).unwrap();
+        assert_eq!(
+            iso_timestamp(&time.fixed_offset()),
+            "2000-02-29T00:00:00.5Z"
+        );
+        assert_eq!(
+            iso_timestamp(&Utc.timestamp_opt(951_782_400, 0).unwrap().fixed_offset()),
+            "2000-02-29T00:00:00Z"
+        );
+    }
+
+    /// On Unix the local time zone comes from `TZ` (or `/etc/localtime`), like the JVM's. Setting
+    /// `TZ` in-process is unsafe, so this re-runs itself with `TZ` set. (On Windows, chrono and the
+    /// JVM both ignore `TZ`.)
+    #[cfg(unix)]
+    #[test]
+    fn timestamps_use_the_local_offset() {
+        let time = Utc.timestamp_opt(1_796_129_444, 631_390_193).unwrap();
+        if std::env::var_os("CODEQL_JS_TRAP_TZ_CHILD").is_some() {
+            println!(
+                "timestamp={}",
+                iso_timestamp(&time.with_timezone(&Local).fixed_offset())
+            );
+            return;
+        }
+        for (tz, expected) in [
+            ("UTC", "2026-12-01T12:50:44.631390193Z"),
+            ("Europe/Copenhagen", "2026-12-01T13:50:44.631390193+01:00"),
+            ("America/St_Johns", "2026-12-01T09:20:44.631390193-03:30"),
+        ] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "diagnostics::tests::timestamps_use_the_local_offset",
+                    "--nocapture",
+                ])
+                .env("TZ", tz)
+                .env("CODEQL_JS_TRAP_TZ_CHILD", "1")
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                stdout.contains(&format!("timestamp={expected}\n")),
+                "{tz}: {stdout}"
+            );
+        }
     }
 
     #[test]

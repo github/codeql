@@ -1,91 +1,42 @@
-//! Checks the JSON extractor against the JSON parts of the Java extractor's TRAP goldens in
-//! `javascript/extractor/tests`.
+//! Checks the JSON extractor against the Java extractor's TRAP goldens in
+//! `javascript/extractor/tests`: whole files for JSON files, and the JSON part for the JSON
+//! fallback of JavaScript files.
 
-use codeql_js_extractor::data::json::{JsonSink, extract};
-use std::collections::{HashMap, HashSet};
-use std::fmt::Write;
+use codeql_js_extractor::data::json;
+use codeql_js_extractor::file_extractor::{FileType, write_trap};
+use codeql_js_trap::paths::load_layout;
+use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 use std::path::Path;
+use std::sync::Arc;
 
-/// Writes tuples as TRAP text the way the Java `TrapWriter` and `LocationManager` do, for a file
-/// with label `#10000` and fresh labels counting up from `next`.
-struct TrapText {
-    out: String,
-    next: u32,
-    has_location: &'static str,
-    keys: HashMap<String, u32>,
-    locations_emitted: HashSet<u32>,
+/// TRAP text without the non-deterministic tuples the Java tests ignore.
+fn deterministic(trap: &[u8]) -> String {
+    String::from_utf8_lossy(trap)
+        .lines()
+        .filter(|l| !l.starts_with("extraction_data(") && !l.starts_with("extraction_time("))
+        .flat_map(|l| [l, "\n"])
+        .collect()
 }
 
-fn quote(s: &str) -> String {
-    format!("\"{}\"", s.replace('"', "\"\""))
-}
-
-impl JsonSink for TrapText {
-    type Label = u32;
-
-    fn file_label(&self) -> u32 {
-        10000
-    }
-
-    fn fresh_label(&mut self) -> u32 {
-        let id = self.next;
-        self.next += 1;
-        writeln!(self.out, "#{id}=*").unwrap();
-        id
-    }
-
-    fn json(&mut self, id: u32, kind: i32, parent: u32, idx: usize, to_string: &str) {
-        let s = quote(to_string);
-        writeln!(self.out, "json(#{id},{kind},#{parent},{idx},{s})").unwrap();
-    }
-
-    fn json_literals(&mut self, value: &str, raw: &str, expr: u32) {
-        let (v, r) = (quote(value), quote(raw));
-        writeln!(self.out, "json_literals({v},{r},#{expr})").unwrap();
-    }
-
-    fn json_properties(&mut self, obj: u32, property: &str, value: u32) {
-        let p = quote(property);
-        writeln!(self.out, "json_properties(#{obj},{p},#{value})").unwrap();
-    }
-
-    fn json_errors(&mut self, id: u32, message: &str) {
-        writeln!(self.out, "json_errors(#{id},{})", quote(message)).unwrap();
-    }
-
-    fn set_has_location_table(&mut self, table: &'static str) {
-        self.has_location = table;
-    }
-
-    fn emit_snippet_location(&mut self, label: u32, sl: i64, sc: i64, el: i64, ec: i64) {
-        let key = format!("loc,{{#10000}},{sl},{sc},{el},{ec}");
-        let next = &mut self.next;
-        let out = &mut self.out;
-        let loc = *self.keys.entry(key).or_insert_with_key(|key| {
-            let loc = *next;
-            *next += 1;
-            writeln!(out, "#{loc}=@{}", quote(key)).unwrap();
-            loc
-        });
-        if self.locations_emitted.insert(loc) {
-            let t = "locations_default";
-            writeln!(self.out, "{t}(#{loc},#10000,{sl},{sc},{el},{ec})").unwrap();
-        }
-        writeln!(self.out, "{}(#{label},#{loc})", self.has_location).unwrap();
-    }
-}
-
-/// The TRAP the JSON extractor writes for `source` after the file prelude.
-fn extract_to_trap(source: &str, first_label: u32) -> String {
-    let mut trap = TrapText {
-        out: String::new(),
-        next: first_label,
-        has_location: "hasLocation",
-        keys: HashMap::new(),
-        locations_emitted: HashSet::new(),
-    };
-    extract(source, &mut trap).expect("unexpected crash");
-    trap.out
+/// The TRAP of the JSON fallback of the JavaScript extractor for `input` after the file prelude,
+/// with fresh labels counting up from `first_label`.
+fn fallback_trap(
+    paths: &Arc<PathTransformer>,
+    input: &Path,
+    source: &str,
+    first_label: u32,
+) -> String {
+    let mut tw = TrapWriter::in_memory(Arc::clone(paths));
+    let file = tw.populate_file(input);
+    let mut lm = LocationManager::new(input.to_owned(), file);
+    lm.emit_file_location(&mut tw, file, 0, 0, 0, 0);
+    tw.bump_id_count(first_label);
+    let src: Vec<u16> = source.encode_utf16().collect();
+    json::extract(&src, &mut tw, &mut lm).expect("unexpected crash");
+    let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
+    let prelude_end = trap.find("\nhasLocation(#10000,").unwrap() + 1;
+    let body = &trap[prelude_end..];
+    body[body.find('\n').unwrap() + 1..].to_owned()
 }
 
 /// The JSON part of a golden TRAP file: the tuples between the file prelude and `numlines`,
@@ -116,6 +67,8 @@ fn json_part(golden: &str) -> (String, u32) {
 #[test]
 fn matches_java_goldens() {
     let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests");
+    let layout = load_layout(&tests.join("project-layout")).unwrap();
+    let paths = Arc::new(PathTransformer::new(Some(layout), false));
     let mut checked = Vec::new();
     for suite in std::fs::read_dir(&tests).unwrap() {
         let suite = suite.unwrap().path();
@@ -125,27 +78,36 @@ fn matches_java_goldens() {
         for golden in goldens {
             let golden = golden.unwrap().path();
             let trap = std::fs::read_to_string(&golden).unwrap();
-            let is_json = trap.contains("filetype(#10000,\"json\")")
-                || trap.contains("filetype(#10000,\"javascript\")")
-                    && (trap.contains("\njson(") || trap.contains("\njson_errors("));
-            if !is_json {
+            let is_json = trap.contains("filetype(#10000,\"json\")");
+            let is_fallback = trap.contains("filetype(#10000,\"javascript\")")
+                && (trap.contains("\njson(") || trap.contains("\njson_errors("));
+            if !is_json && !is_fallback {
                 continue;
             }
             // The first line is `#10000=@"/<path>;sourcefile"`.
-            let input = trap
+            let name = trap
                 .lines()
                 .next()
                 .and_then(|l| l.strip_prefix("#10000=@\"/"))
                 .and_then(|l| l.strip_suffix(";sourcefile\""))
                 .unwrap();
-            let source = std::fs::read_to_string(suite.join("input").join(input)).unwrap();
-            let (expected, first_label) = json_part(&trap);
-            assert_eq!(
-                extract_to_trap(&source, first_label),
-                expected,
-                "{}",
-                golden.display()
-            );
+            let input = suite.join("input").join(name);
+            let source = std::fs::read_to_string(&input).unwrap();
+            if is_json {
+                // The whole file, as written by `FileExtractor`.
+                let mut tw = TrapWriter::in_memory(Arc::clone(&paths));
+                write_trap(&mut tw, &input, &source, FileType::Json).expect("unexpected crash");
+                let actual = deterministic(&tw.finish().unwrap());
+                assert_eq!(actual, trap, "{}", golden.display());
+            } else {
+                let (expected, first_label) = json_part(&trap);
+                assert_eq!(
+                    fallback_trap(&paths, &input, &source, first_label),
+                    expected,
+                    "{}",
+                    golden.display()
+                );
+            }
             checked.push(golden);
         }
     }

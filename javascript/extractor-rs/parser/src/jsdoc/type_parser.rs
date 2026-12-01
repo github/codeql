@@ -1,13 +1,15 @@
 //! Port of `com.semmle.js.parser.JSDocParser.TypeExpressionParser`: parses the type expression
 //! between the braces of a block tag, e.g. the `{Array.<string>=}` in `@param {Array.<string>=} x`.
+//! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
 
+use codeql_js_ast::java_double_to_string;
 use codeql_js_ast::jsdoc::{
     FieldType, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
 };
 
 use super::{
-    MAX_TYPE_NESTING, is_decimal_digit, is_hex_digit, is_identifier_start, is_line_terminator,
-    is_octal_digit, is_type_name, is_white_space_or_line_terminator, java_double_to_string,
+    MAX_QUALIFIED_NAME_TEXT, MAX_TYPE_NESTING, is_decimal_digit, is_hex_digit, is_identifier_start,
+    is_line_terminator, is_octal_digit, is_type_name, is_white_space_or_line_terminator,
     skip_stars, unit, utf16_to_string,
 };
 
@@ -19,6 +21,8 @@ pub(super) enum Failure {
     Syntax,
     /// The type expression is nested more deeply than [`MAX_TYPE_NESTING`].
     TooDeep,
+    /// A qualified name is longer than [`MAX_QUALIFIED_NAME_TEXT`] allows.
+    TooLong,
 }
 
 type Result<T> = std::result::Result<T, Failure>;
@@ -588,16 +592,17 @@ impl<'a> TypeExpressionParser<'a> {
     }
 
     fn parse_name_expression(&mut self) -> Result<JSDocTypeExpression> {
+        let name_start = self.start_of_cur_token;
         let mut node = self.parse_identifier()?;
-        // Qualified names nest to the left, so each `.member` counts against the nesting limit.
-        let mut depth = self.depth;
+        // The total length of the source text that Java copies into the nodes built so far.
+        let mut copied: u64 = 0;
         while self.token == Token::Dot {
-            if depth >= MAX_TYPE_NESTING {
-                return Err(Failure::TooDeep);
-            }
-            depth += 1;
             self.consume(Token::Dot)?;
             let member_name = self.parse_identifier()?;
+            copied += (self.end_of_prev_token - name_start) as u64;
+            if copied > MAX_QUALIFIED_NAME_TEXT {
+                return Err(Failure::TooLong);
+            }
             let start = node.loc.start;
             node = self.finish_node(
                 start,

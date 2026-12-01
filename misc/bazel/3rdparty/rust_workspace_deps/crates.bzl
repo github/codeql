@@ -363,6 +363,7 @@ _NORMAL_DEPENDENCIES = {
     },
     "javascript/extractor-rs/extractor": {
         _COMMON_CONDITION: {
+            "cpu-time": Label("@vendor_rs//cpu-time-1.0.0"),
             "rayon": Label("@vendor_rs//rayon-1.12.0"),
             "regex": Label("@vendor_rs//regex-1.13.1"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
@@ -374,11 +375,18 @@ _NORMAL_DEPENDENCIES = {
     },
     "javascript/extractor-rs/trap": {
         _COMMON_CONDITION: {
+            "chrono": Label("@vendor_rs//chrono-0.4.45"),
             "flate2": Label("@vendor_rs//flate2-1.1.9"),
             "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },
     },
     "javascript/extractor-rs/ts": {
+        _COMMON_CONDITION: {
+            "tsrs_ast": Label("@vendor_rs//tsrs_ast-7.1.0-beta.tsrs7"),
+            "tsrs_core": Label("@vendor_rs//tsrs_core-7.1.0-beta.tsrs7"),
+            "tsrs_parser": Label("@vendor_rs//tsrs_parser-7.1.0-beta.tsrs7"),
+            "tsrs_scanner": Label("@vendor_rs//tsrs_scanner-7.1.0-beta.tsrs7"),
+        },
     },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
@@ -559,6 +567,8 @@ _NORMAL_ALIASES = {
         },
     },
     "javascript/extractor-rs/ts": {
+        _COMMON_CONDITION: {
+        },
     },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
@@ -625,10 +635,16 @@ _NORMAL_DEV_DEPENDENCIES = {
     "javascript/extractor-rs/ast": {
     },
     "javascript/extractor-rs/extractor": {
+        _COMMON_CONDITION: {
+            "tempfile": Label("@vendor_rs//tempfile-3.27.0"),
+        },
     },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
+        _COMMON_CONDITION: {
+            "tempfile": Label("@vendor_rs//tempfile-3.27.0"),
+        },
     },
     "javascript/extractor-rs/ts": {
     },
@@ -677,10 +693,14 @@ _NORMAL_DEV_ALIASES = {
     "javascript/extractor-rs/ast": {
     },
     "javascript/extractor-rs/extractor": {
+        _COMMON_CONDITION: {
+        },
     },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
+        _COMMON_CONDITION: {
+        },
     },
     "javascript/extractor-rs/ts": {
     },
@@ -867,10 +887,14 @@ _PROC_MACRO_DEV_ALIASES = {
     "javascript/extractor-rs/ast": {
     },
     "javascript/extractor-rs/extractor": {
+        _COMMON_CONDITION: {
+        },
     },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
+        _COMMON_CONDITION: {
+        },
     },
     "javascript/extractor-rs/ts": {
     },
@@ -1178,6 +1202,7 @@ _CONDITIONS = {
     "cfg(windows_raw_dylib)": [],
     "i686-apple-darwin": ["@rules_rust//rust/platform:i686-apple-darwin"],
     "i686-linux-android": ["@rules_rust//rust/platform:i686-linux-android"],
+    "i686-pc-windows-gnu": [],
     "i686-pc-windows-gnullvm": [],
     "i686-pc-windows-msvc": ["@rules_rust//rust/platform:i686-pc-windows-msvc"],
     "i686-unknown-freebsd": ["@rules_rust//rust/platform:i686-unknown-freebsd"],
@@ -1209,6 +1234,7 @@ _CONDITIONS = {
     "x86_64-apple-ios": ["@rules_rust//rust/platform:x86_64-apple-ios"],
     "x86_64-apple-ios-macabi": ["@rules_rust//rust/platform:x86_64-apple-ios-macabi"],
     "x86_64-linux-android": ["@rules_rust//rust/platform:x86_64-linux-android"],
+    "x86_64-pc-windows-gnu": [],
     "x86_64-pc-windows-gnullvm": [],
     "x86_64-pc-windows-msvc": ["@rules_rust//rust/platform:x86_64-pc-windows-msvc"],
     "x86_64-unknown-freebsd": ["@rules_rust//rust/platform:x86_64-unknown-freebsd"],
@@ -1726,6 +1752,16 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__cpu-time-1.0.0",
+        sha256 = "e9e393a7668fe1fad3075085b86c781883000b4ede868f43627b34a87c8b7ded",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/cpu-time/1.0.0/download"],
+        strip_prefix = "cpu-time-1.0.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.cpu-time-1.0.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__cpubits-0.1.1",
         sha256 = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae",
         type = "tar.gz",
@@ -1936,12 +1972,32 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__displaydoc-0.2.7",
+        sha256 = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/displaydoc/0.2.7/download"],
+        strip_prefix = "displaydoc-0.2.7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.displaydoc-0.2.7.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__dissimilar-1.0.11",
         sha256 = "aeda16ab4059c5fd2a83f2b9c9e9c981327b18aa8e3b313f7e6563799d4f093e",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/dissimilar/1.0.11/download"],
         strip_prefix = "dissimilar-1.0.11",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.dissimilar-1.0.11.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__dragonbox_ecma-0.1.12",
+        sha256 = "fd8e701084c37e7ef62d3f9e453b618130cbc0ef3573847785952a3ac3f746bf",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/dragonbox_ecma/0.1.12/download"],
+        strip_prefix = "dragonbox_ecma-0.1.12",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.dragonbox_ecma-0.1.12.bazel"),
     )
 
     maybe(
@@ -2356,6 +2412,76 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__icu_collections-2.3.0",
+        sha256 = "fa68d21081c4a05d5a901a1c62add574c77048b6a1c67be3b50ce0b60d4ca513",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_collections/2.3.0/download"],
+        strip_prefix = "icu_collections-2.3.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_collections-2.3.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__icu_locale_core-2.4.0",
+        sha256 = "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_locale_core/2.4.0/download"],
+        strip_prefix = "icu_locale_core-2.4.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_locale_core-2.4.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__icu_normalizer-2.3.0",
+        sha256 = "12f9cf5f235641ed274641dd81c3f28d870e276763d0797aeeab72317b1c646f",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_normalizer/2.3.0/download"],
+        strip_prefix = "icu_normalizer-2.3.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_normalizer-2.3.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__icu_normalizer_data-2.3.0",
+        sha256 = "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_normalizer_data/2.3.0/download"],
+        strip_prefix = "icu_normalizer_data-2.3.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_normalizer_data-2.3.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__icu_properties-2.3.0",
+        sha256 = "7e7ca276ad3145661a65914e6daf131ca5120cd3dcee8f8f3214b8875184a148",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_properties/2.3.0/download"],
+        strip_prefix = "icu_properties-2.3.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_properties-2.3.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__icu_properties_data-2.3.0",
+        sha256 = "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_properties_data/2.3.0/download"],
+        strip_prefix = "icu_properties_data-2.3.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_properties_data-2.3.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__icu_provider-2.4.0",
+        sha256 = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/icu_provider/2.4.0/download"],
+        strip_prefix = "icu_provider-2.4.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.icu_provider-2.4.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__ident_case-1.0.1",
         sha256 = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39",
         type = "tar.gz",
@@ -2586,6 +2712,16 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__litemap-0.8.3",
+        sha256 = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/litemap/0.8.3/download"],
+        strip_prefix = "litemap-0.8.3",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.litemap-0.8.3.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__lock_api-0.4.14",
         sha256 = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
         type = "tar.gz",
@@ -2746,12 +2882,32 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__num-bigint-0.5.1",
+        sha256 = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/num-bigint/0.5.1/download"],
+        strip_prefix = "num-bigint-0.5.1",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.num-bigint-0.5.1.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__num-conv-0.2.2",
         sha256 = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/num-conv/0.2.2/download"],
         strip_prefix = "num-conv-0.2.2",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.num-conv-0.2.2.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__num-integer-0.1.47",
+        sha256 = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/num-integer/0.1.47/download"],
+        strip_prefix = "num-integer-0.1.47",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.num-integer-0.1.47.bazel"),
     )
 
     maybe(
@@ -2942,6 +3098,16 @@ def crate_repositories():
         urls = ["https://static.crates.io/crates/postcard/1.1.3/download"],
         strip_prefix = "postcard-1.1.3",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.postcard-1.1.3.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__potential_utf-0.1.6",
+        sha256 = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/potential_utf/0.1.6/download"],
+        strip_prefix = "potential_utf-0.1.6",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.potential_utf-0.1.6.bazel"),
     )
 
     maybe(
@@ -3746,6 +3912,16 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__simdutf8-0.1.5",
+        sha256 = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/simdutf8/0.1.5/download"],
+        strip_prefix = "simdutf8-0.1.5",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.simdutf8-0.1.5.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__slab-0.4.12",
         sha256 = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
         type = "tar.gz",
@@ -3856,6 +4032,16 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__synstructure-0.14.0",
+        sha256 = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/synstructure/0.14.0/download"],
+        strip_prefix = "synstructure-0.14.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.synstructure-0.14.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__tempfile-3.27.0",
         sha256 = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd",
         type = "tar.gz",
@@ -3962,6 +4148,16 @@ def crate_repositories():
         urls = ["https://static.crates.io/crates/time-macros/0.2.32/download"],
         strip_prefix = "time-macros-0.2.32",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.time-macros-0.2.32.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tinystr-0.8.5",
+        sha256 = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tinystr/0.8.5/download"],
+        strip_prefix = "tinystr-0.8.5",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tinystr-0.8.5.bazel"),
     )
 
     maybe(
@@ -4174,6 +4370,66 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__tsrs_ast-7.1.0-beta.tsrs7",
+        sha256 = "ad047c5faf7775ea63095ad4241c4af91f3018474cc0b0c53a50a03cd79251f0",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tsrs_ast/7.1.0-beta.tsrs7/download"],
+        strip_prefix = "tsrs_ast-7.1.0-beta.tsrs7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tsrs_ast-7.1.0-beta.tsrs7.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tsrs_core-7.1.0-beta.tsrs7",
+        sha256 = "665d95834257b3f2449876315cad076c23d0749000e3f09625dd69b4d4f071c3",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tsrs_core/7.1.0-beta.tsrs7/download"],
+        strip_prefix = "tsrs_core-7.1.0-beta.tsrs7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tsrs_core-7.1.0-beta.tsrs7.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tsrs_diagnostics-7.1.0-beta.tsrs7",
+        sha256 = "06dfc22f7cf25626bd5ccf37718fb0f37912e4f531a3b0431c53c4127722f4b7",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tsrs_diagnostics/7.1.0-beta.tsrs7/download"],
+        strip_prefix = "tsrs_diagnostics-7.1.0-beta.tsrs7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tsrs_diagnostics-7.1.0-beta.tsrs7.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tsrs_parser-7.1.0-beta.tsrs7",
+        sha256 = "ca916423c202ced821766abb7bb2f8b67202509b267a68948c6d1c4399d07f38",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tsrs_parser/7.1.0-beta.tsrs7/download"],
+        strip_prefix = "tsrs_parser-7.1.0-beta.tsrs7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tsrs_parser-7.1.0-beta.tsrs7.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tsrs_scanner-7.1.0-beta.tsrs7",
+        sha256 = "3be6ae096c1327225addd3b73c58ace47f2f4dbc421ed3c71e2c2620ff0d7744",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tsrs_scanner/7.1.0-beta.tsrs7/download"],
+        strip_prefix = "tsrs_scanner-7.1.0-beta.tsrs7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tsrs_scanner-7.1.0-beta.tsrs7.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tsrs_spanmap-7.1.0-beta.tsrs7",
+        sha256 = "058595df06fb91b5b1b6e8b45ef9e2c5fc8a92f65cb0290766be7867d5b897c5",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tsrs_spanmap/7.1.0-beta.tsrs7/download"],
+        strip_prefix = "tsrs_spanmap-7.1.0-beta.tsrs7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tsrs_spanmap-7.1.0-beta.tsrs7.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__typed-arena-2.0.2",
         sha256 = "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a",
         type = "tar.gz",
@@ -4234,6 +4490,16 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__unicode-id-start-1.1.2",
+        sha256 = "b8f73150333cb58412db36f2aca8f2875b013049705cc77b94ded70a1ab1f5da",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/unicode-id-start/1.1.2/download"],
+        strip_prefix = "unicode-id-start-1.1.2",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.unicode-id-start-1.1.2.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__unicode-ident-1.0.24",
         sha256 = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
         type = "tar.gz",
@@ -4264,12 +4530,32 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__utf8_iter-1.1.0",
+        sha256 = "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/utf8_iter/1.1.0/download"],
+        strip_prefix = "utf8_iter-1.1.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.utf8_iter-1.1.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__utf8parse-0.2.2",
         sha256 = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/utf8parse/0.2.2/download"],
         strip_prefix = "utf8parse-0.2.2",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.utf8parse-0.2.2.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__utf_types-1.0.0",
+        sha256 = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/utf_types/1.0.0/download"],
+        strip_prefix = "utf_types-1.0.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.utf_types-1.0.0.bazel"),
     )
 
     maybe(
@@ -4374,12 +4660,42 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__winapi-0.3.9",
+        sha256 = "5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/winapi/0.3.9/download"],
+        strip_prefix = "winapi-0.3.9",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-0.3.9.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__winapi-i686-pc-windows-gnu-0.4.0",
+        sha256 = "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/winapi-i686-pc-windows-gnu/0.4.0/download"],
+        strip_prefix = "winapi-i686-pc-windows-gnu-0.4.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-i686-pc-windows-gnu-0.4.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__winapi-util-0.1.11",
         sha256 = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/winapi-util/0.1.11/download"],
         strip_prefix = "winapi-util-0.1.11",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-util-0.1.11.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__winapi-x86_64-pc-windows-gnu-0.4.0",
+        sha256 = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/winapi-x86_64-pc-windows-gnu/0.4.0/download"],
+        strip_prefix = "winapi-x86_64-pc-windows-gnu-0.4.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-x86_64-pc-windows-gnu-0.4.0.bazel"),
     )
 
     maybe(
@@ -4574,12 +4890,42 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__writeable-0.6.4",
+        sha256 = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/writeable/0.6.4/download"],
+        strip_prefix = "writeable-0.6.4",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.writeable-0.6.4.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__yansi-1.0.1",
         sha256 = "cfe53a6657fd280eaa890a3bc59152892ffa3e30101319d168b781ed6529b049",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/yansi/1.0.1/download"],
         strip_prefix = "yansi-1.0.1",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.yansi-1.0.1.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__yoke-0.8.4",
+        sha256 = "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/yoke/0.8.4/download"],
+        strip_prefix = "yoke-0.8.4",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.yoke-0.8.4.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__yoke-derive-0.8.4",
+        sha256 = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/yoke-derive/0.8.4/download"],
+        strip_prefix = "yoke-derive-0.8.4",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.yoke-derive-0.8.4.bazel"),
     )
 
     maybe(
@@ -4604,12 +4950,62 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__zerofrom-0.1.8",
+        sha256 = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/zerofrom/0.1.8/download"],
+        strip_prefix = "zerofrom-0.1.8",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.zerofrom-0.1.8.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__zerofrom-derive-0.1.8",
+        sha256 = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/zerofrom-derive/0.1.8/download"],
+        strip_prefix = "zerofrom-derive-0.1.8",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.zerofrom-derive-0.1.8.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__zeroize-1.9.1",
         sha256 = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/zeroize/1.9.1/download"],
         strip_prefix = "zeroize-1.9.1",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.zeroize-1.9.1.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__zerotrie-0.2.5",
+        sha256 = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/zerotrie/0.2.5/download"],
+        strip_prefix = "zerotrie-0.2.5",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.zerotrie-0.2.5.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__zerovec-0.11.9",
+        sha256 = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/zerovec/0.11.9/download"],
+        strip_prefix = "zerovec-0.11.9",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.zerovec-0.11.9.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__zerovec-derive-0.11.7",
+        sha256 = "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/zerovec-derive/0.11.7/download"],
+        strip_prefix = "zerovec-derive-0.11.7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.zerovec-derive-0.11.7.bazel"),
     )
 
     maybe(
@@ -4690,6 +5086,7 @@ def crate_repositories():
         struct(repo = "vendor_rs__cc-1.4.6", is_dev_dep = False),
         struct(repo = "vendor_rs__chrono-0.4.45", is_dev_dep = False),
         struct(repo = "vendor_rs__clap-4.6.7", is_dev_dep = False),
+        struct(repo = "vendor_rs__cpu-time-1.0.0", is_dev_dep = False),
         struct(repo = "vendor_rs__dunce-1.0.5", is_dev_dep = False),
         struct(repo = "vendor_rs__either-1.19.0", is_dev_dep = False),
         struct(repo = "vendor_rs__encoding-0.2.33", is_dev_dep = False),
@@ -4745,6 +5142,10 @@ def crate_repositories():
         struct(repo = "vendor_rs__tree-sitter-ql-dbscheme-0.23.0", is_dev_dep = False),
         struct(repo = "vendor_rs__tree-sitter-ruby-0.23.1", is_dev_dep = False),
         struct(repo = "vendor_rs__triomphe-0.1.17", is_dev_dep = False),
+        struct(repo = "vendor_rs__tsrs_ast-7.1.0-beta.tsrs7", is_dev_dep = False),
+        struct(repo = "vendor_rs__tsrs_core-7.1.0-beta.tsrs7", is_dev_dep = False),
+        struct(repo = "vendor_rs__tsrs_parser-7.1.0-beta.tsrs7", is_dev_dep = False),
+        struct(repo = "vendor_rs__tsrs_scanner-7.1.0-beta.tsrs7", is_dev_dep = False),
         struct(repo = "vendor_rs__ungrammar-1.16.1", is_dev_dep = False),
         struct(repo = "vendor_rs__walkdir-2.5.0", is_dev_dep = False),
         struct(repo = "vendor_rs__which-8.0.6", is_dev_dep = False),

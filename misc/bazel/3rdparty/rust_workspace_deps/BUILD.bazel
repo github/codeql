@@ -104,6 +104,18 @@ alias(
 )
 
 alias(
+    name = "cpu-time-1.0.0",
+    actual = "@vendor_rs__cpu-time-1.0.0//:cpu_time",
+    tags = ["manual"],
+)
+
+alias(
+    name = "cpu-time",
+    actual = "@vendor_rs__cpu-time-1.0.0//:cpu_time",
+    tags = ["manual"],
+)
+
+alias(
     name = "dunce-1.0.5",
     actual = "@vendor_rs__dunce-1.0.5//:dunce",
     tags = ["manual"],
@@ -766,6 +778,54 @@ alias(
 alias(
     name = "triomphe",
     actual = "@vendor_rs__triomphe-0.1.17//:triomphe",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_ast-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_ast-7.1.0-beta.tsrs7//:tsrs_ast",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_ast",
+    actual = "@vendor_rs__tsrs_ast-7.1.0-beta.tsrs7//:tsrs_ast",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_core-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_core-7.1.0-beta.tsrs7//:tsrs_core",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_core",
+    actual = "@vendor_rs__tsrs_core-7.1.0-beta.tsrs7//:tsrs_core",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_parser-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_parser-7.1.0-beta.tsrs7//:tsrs_parser",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_parser",
+    actual = "@vendor_rs__tsrs_parser-7.1.0-beta.tsrs7//:tsrs_parser",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_scanner-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_scanner-7.1.0-beta.tsrs7//:tsrs_scanner",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_scanner",
+    actual = "@vendor_rs__tsrs_scanner-7.1.0-beta.tsrs7//:tsrs_scanner",
     tags = ["manual"],
 )
 

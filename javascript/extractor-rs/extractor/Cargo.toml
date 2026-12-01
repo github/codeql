@@ -4,7 +4,7 @@ description = "CodeQL JavaScript/TypeScript extractor"
 version = "0.1.0"
 authors = ["GitHub"]
 edition.workspace = true
-license = "MIT"
+license = "MIT AND Apache-2.0"
 publish = false
 
 [lints]
@@ -15,6 +15,7 @@ name = "codeql-extractor-javascript"
 path = "src/main.rs"
 
 [dependencies]
+cpu-time = "1.0.0"
 rayon = "1.12.0"
 regex = "1.13.1"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -25,3 +26,6 @@ codeql-js-ast = { path = "../ast" }
 codeql-js-parser = { path = "../parser" }
 codeql-js-trap = { path = "../trap" }
 codeql-js-ts = { path = "../ts" }
+
+[dev-dependencies]
+tempfile = "3.27.0"

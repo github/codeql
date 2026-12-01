@@ -12,10 +12,33 @@ use codeql_js_ast::regexp::{
 
 use crate::java_chars::is_java_identifier_part;
 
+/// The maximum nesting depth of groups and lookarounds.
+///
+/// Deeper patterns fail with [`StackOverflow`], as the Java parser does at a depth that depends on
+/// the JVM's state: with `-Xss16m`, it was measured at up to about 78,000 nested groups and 88,000
+/// nested lookarounds.
+pub const MAX_DEPTH: usize = 90_000;
+
+/// The maximum nesting depth of `v`-flag character classes; Java managed up to about 174,000.
+pub const MAX_CLASS_DEPTH: usize = 180_000;
+
+/// Java's `StackOverflowError` for patterns nested deeper than [`MAX_DEPTH`] or
+/// [`MAX_CLASS_DEPTH`]; the extractor reports it as an internal error for the file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StackOverflow;
+
+impl std::fmt::Display for StackOverflow {
+    /// Formats the error as Java's `Throwable#toString`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("java.lang.StackOverflowError")
+    }
+}
+
+impl std::error::Error for StackOverflow {}
+
 /// The result of a parse.
 ///
 /// Port of `com.semmle.js.parser.RegExpParser.Result`.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParseResult {
     /// The root of the parsed syntax tree.
     pub ast: RegExpTerm,
@@ -27,14 +50,14 @@ pub struct ParseResult {
 /// extractor passes them; only `u` and `v` matter).
 ///
 /// Port of `com.semmle.js.parser.RegExpParser#parse(String, String)`.
-pub fn parse(src: &str, flags: &str) -> ParseResult {
+pub fn parse(src: &str, flags: &str) -> Result<ParseResult, StackOverflow> {
     let src: Vec<u16> = src.encode_utf16().collect();
     parse_utf16(&src, flags)
 }
 
 /// Like [`parse`], for a pattern given as UTF-16 code units (which may include unpaired
 /// surrogates, e.g. from the value of a string literal).
-pub fn parse_utf16(src: &[u16], flags: &str) -> ParseResult {
+pub fn parse_utf16(src: &[u16], flags: &str) -> Result<ParseResult, StackOverflow> {
     let mut parser = Parser {
         src,
         pos: 0,
@@ -44,16 +67,16 @@ pub fn parse_utf16(src: &[u16], flags: &str) -> ParseResult {
         v_flag: flags.contains('v'),
         u_flag: flags.contains('u'),
     };
-    let ast = parser.parse_pattern();
+    let ast = parser.parse_pattern()?;
     for (value, start, end) in std::mem::take(&mut parser.backrefs) {
         if value > i64::from(parser.maxbackref) {
             parser.error_range(ErrorCode::InvalidBackref, start, end);
         }
     }
-    ParseResult {
+    Ok(ParseResult {
         ast,
         errors: parser.errors,
-    }
+    })
 }
 
 /// The characters that end a run of constant characters in `parseAtom`.
@@ -65,6 +88,57 @@ enum CharacterClassType {
     Standard,
     Intersection,
     Subtraction,
+}
+
+/// What a disjunction is parsed for, with what is needed to finish that construct.
+enum Opener {
+    Pattern,
+    /// The operand of a lookaround starting at `loc`.
+    Lookaround {
+        loc: Location,
+        kind: fn(Box<RegExpTerm>) -> TermKind,
+    },
+    /// The operand of a group starting at `loc`.
+    Group {
+        loc: Location,
+        capture: bool,
+        number: i32,
+        name: Option<String>,
+    },
+}
+
+/// A disjunction being parsed, with its current alternative.
+struct Disjunction {
+    opener: Opener,
+    loc: Location,
+    disjuncts: Vec<RegExpTerm>,
+    alternative: Location,
+    elements: Vec<RegExpTerm>,
+}
+
+impl Disjunction {
+    fn new(opener: Opener, loc: Location) -> Self {
+        Disjunction {
+            opener,
+            loc,
+            disjuncts: Vec::new(),
+            alternative: loc,
+            elements: Vec::new(),
+        }
+    }
+}
+
+enum TermOrOpener {
+    Term(RegExpTerm),
+    Opener(Opener),
+}
+
+/// A `v`-flag character class being parsed.
+struct NestedClass {
+    loc: Location,
+    elements: Vec<RegExpTerm>,
+    class_type: CharacterClassType,
+    inverted: bool,
 }
 
 struct Parser<'a> {
@@ -134,20 +208,8 @@ impl Parser<'_> {
         String::from_utf16_lossy(&self.src[start..end])
     }
 
-    /// Port of `RegExpParser#inputSubstring`.
-    fn input_substring(&self, start: usize, end: usize) -> String {
-        if start >= self.src.len() {
-            return String::new();
-        }
-        self.text(start, end.min(self.src.len()))
-    }
-
     fn error_range(&mut self, code: ErrorCode, start: usize, end: usize) {
-        let loc = Location {
-            source: self.input_substring(start, end),
-            start,
-            end,
-        };
+        let loc = Location { start, end };
         self.errors.push(Error { loc, code });
     }
 
@@ -264,17 +326,17 @@ impl Parser<'_> {
 
     fn start_loc(&self) -> Location {
         Location {
-            source: String::new(),
             start: self.pos,
             end: self.pos,
         }
     }
 
     /// Port of `RegExpParser#finishTerm`: ends the location at the current position.
-    fn finish(&self, mut loc: Location) -> Location {
-        loc.end = self.pos;
-        loc.source = self.input_substring(loc.start, loc.end);
-        loc
+    fn finish(&self, loc: Location) -> Location {
+        Location {
+            start: loc.start,
+            end: self.pos,
+        }
     }
 
     fn finish_term(&self, loc: Location, kind: TermKind) -> RegExpTerm {
@@ -284,52 +346,106 @@ impl Parser<'_> {
         }
     }
 
-    fn parse_pattern(&mut self) -> RegExpTerm {
-        let res = self.parse_disjunction();
-        if !self.at_eos() {
-            self.error(ErrorCode::ExpectedEos);
+    /// The end of `RegExpParser#parseDisjunction` and `#parseAlternative`: a single term stands
+    /// for itself.
+    fn finish_list(
+        &self,
+        loc: Location,
+        mut terms: Vec<RegExpTerm>,
+        kind: fn(Vec<RegExpTerm>) -> TermKind,
+    ) -> RegExpTerm {
+        if terms.len() == 1
+            && let Some(term) = terms.pop()
+        {
+            return term;
         }
-        res
+        self.finish_term(loc, kind(terms))
     }
 
-    fn parse_disjunction(&mut self) -> RegExpTerm {
-        let loc = self.start_loc();
-        let mut disjuncts = vec![self.parse_alternative()];
-        while self.match_("|") {
-            disjuncts.push(self.parse_alternative());
+    /// Port of `RegExpParser#parsePattern`, including the mutually recursive
+    /// `#parseDisjunction`, `#parseAlternative`, `#parseTerm` and `#parseAtom`, with an explicit
+    /// stack of the disjunctions being parsed instead of recursion.
+    fn parse_pattern(&mut self) -> Result<RegExpTerm, StackOverflow> {
+        let mut current = Disjunction::new(Opener::Pattern, self.start_loc());
+        let mut outer: Vec<Disjunction> = Vec::new();
+        loop {
+            if !(self.at_eos() || self.lookahead("|") || self.lookahead(")")) {
+                match self.parse_term()? {
+                    TermOrOpener::Term(term) => current.elements.push(term),
+                    TermOrOpener::Opener(opener) => {
+                        if outer.len() >= MAX_DEPTH {
+                            return Err(StackOverflow);
+                        }
+                        let inner = Disjunction::new(opener, self.start_loc());
+                        outer.push(std::mem::replace(&mut current, inner));
+                    }
+                }
+                continue;
+            }
+            let elements = std::mem::take(&mut current.elements);
+            let alternative = self.finish_list(current.alternative, elements, TermKind::Sequence);
+            current.disjuncts.push(alternative);
+            if self.match_("|") {
+                current.alternative = self.start_loc();
+                continue;
+            }
+            let disjuncts = std::mem::take(&mut current.disjuncts);
+            let dis = self.finish_list(current.loc, disjuncts, TermKind::Disjunction);
+            let term = match std::mem::replace(&mut current.opener, Opener::Pattern) {
+                Opener::Pattern => {
+                    if !self.at_eos() {
+                        self.error(ErrorCode::ExpectedEos);
+                    }
+                    return Ok(dis);
+                }
+                Opener::Lookaround { loc, kind } => {
+                    self.expect(")", ErrorCode::ExpectedClosingParen);
+                    self.finish_term(loc, kind(Box::new(dis)))
+                }
+                Opener::Group {
+                    loc,
+                    capture,
+                    number,
+                    name,
+                } => {
+                    self.expect(")", ErrorCode::ExpectedClosingParen);
+                    let group = Group {
+                        capture,
+                        number,
+                        name,
+                        operand: Box::new(dis),
+                    };
+                    // The term and the atom start at the same position.
+                    let atom = self.finish_term(loc, TermKind::Group(group));
+                    self.parse_quantifier_opt(loc, atom)
+                }
+            };
+            let Some(parent) = outer.pop() else {
+                return Ok(term);
+            };
+            current = parent;
+            current.elements.push(term);
         }
-        if disjuncts.len() == 1 {
-            return disjuncts.remove(0);
-        }
-        self.finish_term(loc, TermKind::Disjunction(disjuncts))
     }
 
-    fn parse_alternative(&mut self) -> RegExpTerm {
-        let loc = self.start_loc();
-        let mut elements = Vec::new();
-        while !(self.at_eos() || self.lookahead("|") || self.lookahead(")")) {
-            elements.push(self.parse_term());
-        }
-        if elements.len() == 1 {
-            return elements.remove(0);
-        }
-        self.finish_term(loc, TermKind::Sequence(elements))
-    }
-
-    fn parse_term(&mut self) -> RegExpTerm {
+    /// Port of `RegExpParser#parseTerm` and `#parseAtom`, except that for a lookaround or group
+    /// it stops after the opening and returns what [`Parser::parse_pattern`] needs to finish it.
+    fn parse_term(&mut self) -> Result<TermOrOpener, StackOverflow> {
         let loc = self.start_loc();
 
-        if self.match_("^") {
-            return self.finish_term(loc, TermKind::Caret);
-        }
-        if self.match_("$") {
-            return self.finish_term(loc, TermKind::Dollar);
-        }
-        if self.match_("\\b") {
-            return self.finish_term(loc, TermKind::WordBoundary);
-        }
-        if self.match_("\\B") {
-            return self.finish_term(loc, TermKind::NonWordBoundary);
+        let assertion = if self.match_("^") {
+            Some(TermKind::Caret)
+        } else if self.match_("$") {
+            Some(TermKind::Dollar)
+        } else if self.match_("\\b") {
+            Some(TermKind::WordBoundary)
+        } else if self.match_("\\B") {
+            Some(TermKind::NonWordBoundary)
+        } else {
+            None
+        };
+        if let Some(kind) = assertion {
+            return Ok(TermOrOpener::Term(self.finish_term(loc, kind)));
         }
         let lookaround: Option<fn(Box<RegExpTerm>) -> TermKind> = if self.match_("(?=") {
             Some(TermKind::ZeroWidthPositiveLookahead)
@@ -342,16 +458,40 @@ impl Parser<'_> {
         } else {
             None
         };
-        if let Some(make) = lookaround {
-            let dis = self.parse_disjunction();
-            self.expect(")", ErrorCode::ExpectedClosingParen);
-            return self.finish_term(loc, make(Box::new(dis)));
+        if let Some(kind) = lookaround {
+            return Ok(TermOrOpener::Opener(Opener::Lookaround { loc, kind }));
         }
 
+        // parseAtom
+        let atom = if self.match_(".") {
+            self.finish_term(loc, TermKind::Dot)
+        } else if self.match_("\\") {
+            self.parse_atom_escape(loc, false)
+        } else if self.lookahead("[") {
+            self.parse_character_class()?
+        } else if self.match_("(") {
+            let capture = !self.match_("?:");
+            let mut name = None;
+            if self.match_("?<") {
+                name = Some(self.read_identifier());
+                self.expect(">", ErrorCode::ExpectedClosingAngle);
+            }
+            if capture {
+                self.maxbackref += 1;
+            }
+            let number = self.maxbackref;
+            return Ok(TermOrOpener::Opener(Opener::Group {
+                loc,
+                capture,
+                number,
+                name,
+            }));
+        } else {
+            self.parse_constants(loc)
+        };
         // Java calls `finishTerm` on the result again, which is a no-op: its location already ends
         // at the current position.
-        let atom = self.parse_atom();
-        self.parse_quantifier_opt(loc, atom)
+        Ok(TermOrOpener::Term(self.parse_quantifier_opt(loc, atom)))
     }
 
     /// Port of `RegExpParser#parseDisjunctionInsideQuotedString`.
@@ -384,14 +524,13 @@ impl Parser<'_> {
             escaped = !escaped && c == u16::from(b'\\');
         }
         let loc = self.finish(loc);
-        let literal = loc.source.clone();
+        let literal = loc.source(self.src);
         RegExpTerm {
             loc,
             kind: TermKind::Constant(literal),
         }
     }
 
-    #[inline(never)]
     fn parse_quantifier_opt(&mut self, loc: Location, atom: RegExpTerm) -> RegExpTerm {
         let quantifier: Option<fn(Quantifier) -> TermKind> = if self.match_("*") {
             Some(TermKind::Star)
@@ -432,7 +571,7 @@ impl Parser<'_> {
             // constant the same location object as the sequence.
             let loc = self.finish(loc);
             let constant = RegExpTerm {
-                loc: loc.clone(),
+                loc,
                 kind: TermKind::Constant(String::from_utf16_lossy(&matched)),
             };
             return RegExpTerm {
@@ -452,49 +591,8 @@ impl Parser<'_> {
         )
     }
 
-    fn parse_atom(&mut self) -> RegExpTerm {
-        let loc = self.start_loc();
-
-        if self.match_(".") {
-            return self.finish_term(loc, TermKind::Dot);
-        }
-        if self.match_("\\") {
-            return self.parse_atom_escape(loc, false);
-        }
-        if self.lookahead("[") {
-            return self.parse_character_class();
-        }
-        if self.match_("(") {
-            let capture = !self.match_("?:");
-            let mut name = None;
-            if self.match_("?<") {
-                name = Some(self.read_identifier());
-                self.expect(">", ErrorCode::ExpectedClosingAngle);
-            }
-            if capture {
-                self.maxbackref += 1;
-            }
-            let number = self.maxbackref;
-            let operand = Box::new(self.parse_disjunction());
-            self.expect(")", ErrorCode::ExpectedClosingParen);
-            return self.finish_term(
-                loc,
-                TermKind::Group(Group {
-                    capture,
-                    number,
-                    name,
-                    operand,
-                }),
-            );
-        }
-
-        self.parse_constants(loc)
-    }
-
     /// The part of `RegExpParser#parseAtom` that parses consecutive constants into a single
     /// Constant node.
-    // Kept out of the recursive `parse_atom` to keep its stack frame small.
-    #[inline(never)]
     fn parse_constants(&mut self, loc: Location) -> RegExpTerm {
         let start = self.pos;
         let mut end = start
@@ -520,7 +618,7 @@ impl Parser<'_> {
         }
         self.pos = end;
         let loc = self.finish(loc);
-        let value = loc.source.clone();
+        let value = loc.source(self.src);
         RegExpTerm {
             loc,
             kind: TermKind::Constant(value),
@@ -528,7 +626,6 @@ impl Parser<'_> {
     }
 
     #[allow(clippy::too_many_lines)]
-    #[inline(never)]
     fn parse_atom_escape(&mut self, loc: Location, in_char_class: bool) -> RegExpTerm {
         if self.match_("x") {
             let raw = self.read_hex_digits(2);
@@ -689,7 +786,7 @@ impl Parser<'_> {
         self.finish_term(loc, TermKind::IdentityEscape(escape))
     }
 
-    fn parse_character_class(&mut self) -> RegExpTerm {
+    fn parse_character_class(&mut self) -> Result<RegExpTerm, StackOverflow> {
         if self.v_flag {
             return self.parse_nested_character_class();
         }
@@ -704,45 +801,76 @@ impl Parser<'_> {
             }
             elements.push(self.parse_character_class_element());
         }
-        self.finish_term(
+        Ok(self.finish_term(
             loc,
             TermKind::CharacterClass(CharacterClass { elements, inverted }),
-        )
+        ))
     }
 
     /// Port of `RegExpParser#parseNestedCharacterClass`: with the ECMAScript 2024 `v` flag,
-    /// character classes can nest.
-    fn parse_nested_character_class(&mut self) -> RegExpTerm {
-        let loc = self.start_loc();
-        let mut elements = Vec::new();
-        let mut class_type = CharacterClassType::Standard;
-        self.match_("[");
-        let inverted = self.match_("^");
-        while !self.match_("]") {
-            if self.at_eos() {
-                self.error(ErrorCode::ExpectedRbracket);
-                break;
-            }
-            if self.lookahead("[") {
-                elements.push(self.parse_nested_character_class());
+    /// character classes can nest. Uses an explicit stack of the open classes instead of
+    /// recursion.
+    fn parse_nested_character_class(&mut self) -> Result<RegExpTerm, StackOverflow> {
+        let mut current = self.open_nested_character_class();
+        let mut outer: Vec<NestedClass> = Vec::new();
+        loop {
+            let closed = self.match_("]");
+            if closed || self.at_eos() {
+                if !closed {
+                    self.error(ErrorCode::ExpectedRbracket);
+                }
+                let class = self.finish_nested_character_class(current);
+                let Some(parent) = outer.pop() else {
+                    return Ok(class);
+                };
+                current = parent;
+                current.elements.push(class);
+            } else if self.lookahead("[") {
+                if outer.len() + 1 >= MAX_CLASS_DEPTH {
+                    return Err(StackOverflow);
+                }
+                let inner = self.open_nested_character_class();
+                outer.push(std::mem::replace(&mut current, inner));
             } else if self.match_("&&") {
-                class_type = CharacterClassType::Intersection;
+                current.class_type = CharacterClassType::Intersection;
             } else if self.match_("--") {
-                class_type = CharacterClassType::Subtraction;
+                current.class_type = CharacterClassType::Subtraction;
             } else {
-                elements.push(self.parse_character_class_element());
+                let element = self.parse_character_class_element();
+                current.elements.push(element);
             }
         }
+    }
+
+    fn open_nested_character_class(&mut self) -> NestedClass {
+        let loc = self.start_loc();
+        self.match_("[");
+        let inverted = self.match_("^");
+        NestedClass {
+            loc,
+            elements: Vec::new(),
+            class_type: CharacterClassType::Standard,
+            inverted,
+        }
+    }
+
+    fn finish_nested_character_class(&self, class: NestedClass) -> RegExpTerm {
+        let NestedClass {
+            loc,
+            elements,
+            class_type,
+            inverted,
+        } = class;
         let loc = self.finish(loc);
         // Java gives the intersection or subtraction the same location object as the class.
         let elements = match class_type {
             CharacterClassType::Standard => elements,
             CharacterClassType::Intersection => vec![RegExpTerm {
-                loc: loc.clone(),
+                loc,
                 kind: TermKind::CharacterClassIntersection(elements),
             }],
             CharacterClassType::Subtraction => vec![RegExpTerm {
-                loc: loc.clone(),
+                loc,
                 kind: TermKind::CharacterClassSubtraction(elements),
             }],
         };
@@ -813,7 +941,9 @@ fn to_number(digits: &[u16]) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{long_to_int, parse_long_or_zero};
+    use super::{
+        MAX_CLASS_DEPTH, MAX_DEPTH, StackOverflow, long_to_int, parse, parse_long_or_zero,
+    };
 
     fn utf16(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()
@@ -826,6 +956,32 @@ mod tests {
         // Overflow and invalid digits make `Long.parseLong` throw.
         assert_eq!(parse_long_or_zero(&utf16("8000000000000000"), 16), 0);
         assert_eq!(parse_long_or_zero(&utf16("08"), 8), 0);
+    }
+
+    #[test]
+    fn deep_nesting_is_limited_but_needs_no_call_stack() {
+        // Java's maximum depths, the guards and one level more.
+        let cases = [
+            ("(", ")", "", 78_000, MAX_DEPTH),
+            ("(?=", ")", "", 88_000, MAX_DEPTH),
+            ("[", "]", "v", 174_000, MAX_CLASS_DEPTH),
+        ];
+        let run = move || {
+            for (open, close, flags, java_depth, guard) in cases {
+                let nest = |depth: usize| open.repeat(depth) + &close.repeat(depth);
+                assert!(parse(&nest(java_depth), flags).is_ok(), "{open}");
+                assert!(parse(&nest(guard), flags).is_ok(), "{open}");
+                let too_deep = parse(&nest(guard + 1), flags);
+                assert!(matches!(too_deep, Err(StackOverflow)), "{open}");
+            }
+        };
+        // A small stack shows that parsing, extraction and dropping the terms don't recurse.
+        std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(run)
+            .unwrap()
+            .join()
+            .unwrap();
     }
 
     #[test]
