@@ -62,6 +62,13 @@ public class TypeScriptParser {
    */
   private static final int EXIT_CODE_SIG_ABORT = 128 + 6;
 
+  /**
+   * Exit code of an aborted process on Windows (<code>STATUS_STACK_BUFFER_OVERRUN</code>, from
+   * the <code>__fastfail</code> that Rust aborts with), the equivalent of {@link
+   * #EXIT_CODE_SIG_ABORT}.
+   */
+  private static final int EXIT_CODE_WINDOWS_ABORT = 0xC0000409;
+
   /** The parser wrapper process, if it has been started already. */
   private Process parserWrapperProcess;
 
@@ -188,7 +195,7 @@ public class TypeScriptParser {
       if (parserWrapperProcess.waitFor(1L, TimeUnit.SECONDS)) {
         exitCode = parserWrapperProcess.waitFor();
       }
-      if (exitCode != null && exitCode == EXIT_CODE_SIG_ABORT) {
+      if (exitCode != null && (exitCode == EXIT_CODE_SIG_ABORT || exitCode == EXIT_CODE_WINDOWS_ABORT)) {
         // this is caught in the auto-builder, and handled as an OOM. Check there if the message is changed.
         return new TypeScriptWrapperOOMError("The TypeScript parser wrapper crashed, possibly from running out of memory.", e);
       }
