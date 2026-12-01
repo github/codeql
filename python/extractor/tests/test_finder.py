@@ -41,7 +41,7 @@ def test_builtin_finder_falls_back_to_json_extension(monkeypatch, tmp_path):
 
     builtin_finder = finder.BuiltinFinder(logging.getLogger(__name__))
 
-    assert builtin_finder.dynload_path == str(tmp_path)
+    assert builtin_finder.dynload_path == finder._canonical_path(str(tmp_path))
 
 
 def test_builtin_finder_canonicalizes_dynload_paths(monkeypatch, tmp_path):
