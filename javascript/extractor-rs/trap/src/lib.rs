@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod diagnostics;
 pub mod java_fmt;
 pub mod layout;
 pub mod location;
@@ -26,6 +27,7 @@ const _: () = {
     const fn send_sync<T: Send + Sync>() {}
     send::<TrapWriter>();
     send::<LocationManager>();
+    send::<diagnostics::DiagnosticWriter>();
     send_sync::<ExtractorOutputConfig>();
 };
 
