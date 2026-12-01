@@ -374,6 +374,7 @@ _NORMAL_DEPENDENCIES = {
     },
     "javascript/extractor-rs/trap": {
         _COMMON_CONDITION: {
+            "chrono": Label("@vendor_rs//chrono-0.4.45"),
             "flate2": Label("@vendor_rs//flate2-1.1.9"),
             "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },

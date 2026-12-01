@@ -549,6 +549,7 @@ dependencies = [
 name = "codeql-js-trap"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "flate2",
  "tempfile",
  "zstd",
