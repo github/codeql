@@ -24,7 +24,7 @@ module IRTest {
       // test sink function
       exists(FunctionCall call |
         call.getTarget().getName() = "sink" and
-        sink.asExpr() = call.getAnArgument()
+        sink.asConvertedExpr() = call.getAnArgument().getFullyConverted()
       )
     }
   }

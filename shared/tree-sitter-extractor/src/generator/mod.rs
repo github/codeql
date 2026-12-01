@@ -3,7 +3,7 @@ use std::collections::BTreeSet as Set;
 use std::fs::File;
 use std::io::LineWriter;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::node_types;
 
@@ -16,12 +16,12 @@ pub mod ql_gen;
 #[allow(clippy::too_many_lines)]
 pub fn generate(
     languages: Vec<language::Language>,
-    dbscheme_path: PathBuf,
+    dbscheme_path: impl AsRef<Path>,
     ql_library_path: PathBuf,
     use_facade_ast: bool,
     regenerate_instructions: &str,
 ) -> std::io::Result<()> {
-    let dbscheme_file = File::create(dbscheme_path).map_err(|e| {
+    let dbscheme_file = File::create(dbscheme_path.as_ref()).map_err(|e| {
         tracing::error!("Failed to create dbscheme file: {}", e);
         e
     })?;

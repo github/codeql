@@ -1,5 +1,9 @@
+use std::mem;
+
 use codeql_extractor::extractor::desugaring;
-use yeast::{ConcreteDesugarer, DesugaringConfig, Rule};
+use std::cell::RefCell;
+use std::rc::Rc;
+use yeast::{DesugaringConfig, Rule};
 
 yeast::tree_schema! {
     swift_tree,
@@ -7,6 +11,15 @@ yeast::tree_schema! {
 }
 
 use swift_tree::tree;
+
+yeast::query_match_schema! {
+    swift_output_query,
+    "ast_types.yml",
+}
+
+use swift_output_query::query_match as output_query_match;
+
+const STRING_VALUE_TABLE: &str = "unified_string_literal_interpreted";
 
 /// User context propagated from outer rules down to the inner rules that
 /// emit the corresponding output declarations, so that each emitted node
@@ -51,6 +64,13 @@ struct SwiftContext {
     /// When iterating over the clauses of a conditional compilation block, this
     /// holds the tail of the clauses that have already been translated.
     conditional_compilation_tail: Option<yeast::OutputId>,
+    /// True when translating the `ifConfigDecl` / `ifConfigClause`s of a
+    /// postfix conditional compilation expression.
+    in_postfix_conditional_compilation: bool,
+    /// When translating the body of a postfix conditional compilation clause,
+    /// holds the leading baseless `memberAccessExpr` that should receive
+    /// `#base` as its receiver.
+    postfix_conditional_leading_expr: Option<yeast::Id>,
     /// The enclosing `subscriptDecl`, set while translating its accessor
     /// block so the inner `accessorDecl` rule emits `subscript` methods
     /// rather than property accessors, and while translating its parameters,
@@ -58,6 +78,8 @@ struct SwiftContext {
     /// name has no argument label. It is cleared when translating accessor
     /// bodies.
     subscript: Option<SubscriptContext>,
+    /// Interpreted values keyed by their output string literal.
+    interpreted_strings: Rc<RefCell<Vec<(yeast::OutputId, String)>>>,
 }
 
 /// The parts of a `subscriptDecl` shared by its getter and setter. These are
@@ -86,18 +108,39 @@ impl SwiftContext {
     /// interpolations additionally restore the context after evaluation,
     /// preventing mutations from leaking into sibling fields.
     fn reset(&mut self) {
+        let interpreted_strings = Rc::clone(&self.interpreted_strings);
         *self = SwiftContext::default();
+        self.interpreted_strings = interpreted_strings;
     }
+}
+
+fn make_string_literal(
+    ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
+    source: yeast::Id,
+) -> yeast::OutputId {
+    let raw = ctx.source_text(source);
+    let interpreted = raw
+        .strip_prefix('"')
+        .and_then(|value| value.strip_suffix('"'))
+        .unwrap_or(&raw)
+        .to_string();
+    let literal = tree!((string_literal #{source}));
+    ctx.interpreted_strings
+        .borrow_mut()
+        .push((literal, interpreted));
+    literal
 }
 
 fn implicit_parameterless_initializer(
     ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
     members: &[yeast::OutputId],
 ) -> Option<yeast::OutputId> {
-    let has_explicit_initializer = members.iter().any(|member| {
-        ctx.output
-            .get_node(*member)
-            .is_some_and(|node| node.kind_name() == "constructor_declaration")
+    let has_explicit_initializer = members.iter().copied().any(|member| {
+        output_query_match!(
+            member,
+            (constructor_declaration) => { true },
+            _ => { false },
+        )
     });
     (!has_explicit_initializer).then(|| {
         tree!((constructor_declaration
@@ -247,6 +290,64 @@ fn subscript_method(
     }
 }
 
+/// Get the first input child in `field` of `node`, or `None` if the field is
+/// absent or empty.
+fn input_child(
+    ctx: &yeast::build::BuildCtx<'_, SwiftContext>,
+    node: yeast::Id,
+    field: &str,
+) -> Option<yeast::Id> {
+    let field = ctx.ast().field_id_for_name(field)?;
+    ctx.ast()
+        .get_node(node)?
+        .field_children(field)
+        .first()
+        .copied()
+}
+
+/// Find the leading baseless `memberAccessExpr` (`.member`) in a postfix
+/// conditional compilation clause body. Returns `None` if the clause starts
+/// with a baseless `postfixIfConfigExpr` instead.
+fn find_leading_member_access(
+    ctx: &yeast::build::BuildCtx<'_, SwiftContext>,
+    mut node: yeast::Id,
+) -> Option<yeast::Id> {
+    loop {
+        let kind = ctx.ast().get_node(node).expect("postfix node").kind_name();
+        // Since a postfix `#if` body starts with `.` or `#if`, walking the
+        // postfix spine reaches the leading `.member` or baseless `#if`.
+        let field = match kind {
+            "memberAccessExpr" | "postfixIfConfigExpr" => "base",
+            "functionCallExpr" | "subscriptCallExpr" => "calledExpression",
+            _ => "expression",
+        };
+        let Some(child) = input_child(ctx, node, field) else {
+            return (kind == "memberAccessExpr").then_some(node);
+        };
+        node = child;
+    }
+}
+
+/// Translate a conditional compilation clause body into a `block`.
+fn conditional_compilation_body(
+    ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
+    is_postfix: bool,
+    items: Vec<yeast::Id>,
+) -> yeast::OutputId {
+    if !is_postfix {
+        tree!((block stmt: {items}))
+    } else if let Some(&suffix) = items.first() {
+        ctx.postfix_conditional_leading_expr = find_leading_member_access(ctx, suffix);
+        let statements = ctx.translate(items);
+        ctx.postfix_conditional_leading_expr = None;
+        tree!((block stmt: {statements}))
+    } else {
+        // An empty clause in a postfix `#if` evaluates to `#base`.
+        let end = ctx.source_range.map(yeast::Range::empty_at_end);
+        tree!((block stmt: (identifier "#base" location: {end}) location: {end}))
+    }
+}
+
 #[allow(clippy::too_many_lines)]
 fn translation_rules() -> Vec<Rule<SwiftContext>> {
     yeast::rules! {
@@ -296,20 +397,26 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!((nilLiteralExpr) @@node => expr {
             tree!((builtin_expr #{node}))
         }),
-        rule!((simpleStringLiteralExpr) @@node => (string_literal #{node})),
+        rule!((simpleStringLiteralExpr) @@node => expr {
+            make_string_literal(&mut ctx, node)
+        }),
         // String literal with a single constant segment (for some reason not typed as simpleStringLiteralExpr)
         rule!(
             (stringLiteralExpr segments: (stringSegment) segments: _* @@rest) @@node
             where rest.is_empty()
             =>
-            (string_literal #{node})
+            expr {
+                make_string_literal(&mut ctx, node)
+            }
         ),
         rule!(
             (stringLiteralExpr segments: _* @segments)
             =>
             (string_interpolation_expr element: {segments})
         ),
-        rule!((stringSegment content: @@content) => (string_literal #{content})),
+        rule!((stringSegment content: @@content) => expr {
+            make_string_literal(&mut ctx, content)
+        }),
         rule!(
             (expressionSegment expressions: _* @expressions)
             =>
@@ -960,13 +1067,13 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // trailing closures.
         rule!(
             (functionCallExpr
-                calledExpression: @@rawCallee
+                calledExpression: @@raw_callee
                 arguments: _* @args
                 trailingClosure: _? @trailing
                 additionalTrailingClosures: _* @additional)
             =>
             (call_expr
-                callee: {ctx.in_pattern = false; rawCallee}
+                callee: {ctx.in_pattern = false; raw_callee}
                 argument: {args}
                 argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
                 argument: {additional})
@@ -1027,10 +1134,20 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             =>
             (member_access_expr base: {base} member_name_node: (identifier #{member}))
         ),
+        // A member access without a base: `.member`. These can occur in two
+        // contexts:
+        // - Inside a postfix `#if` expression, `base #if COND .member() #endif`,
+        //   it denotes conditional acces on the `#if`'s base.
+        // - Otherwise, it denotes a member access with an inferred base type.
         rule!(
-            (memberAccessExpr period: @@dot declName: (declReferenceExpr baseName: @@member))
+            (memberAccessExpr period: @@dot declName: (declReferenceExpr baseName: @@member)) @@node
             =>
-            (member_access_expr base: (inferred_type_expr #{dot}) member_name_node: (identifier #{member}))
+            (member_access_expr
+                base: [
+                    (identifier "#base") if { ctx.postfix_conditional_leading_expr == Some(node) }
+                    (inferred_type_expr #{dot})
+                ]
+                member_name_node: (identifier #{member}))
         ),
         // Control transfer, one rule per keyword. `return` carries an optional
         // value; `break` / `continue` an optional target label; `throw` its
@@ -1076,10 +1193,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 pattern: (identifier #{name})
                 value: {
                     // Expand [x] into [x = x]
-                    match val {
-                        Some(val) => val,
-                        None => tree!((identifier #{name})),
-                    }
+                    val.unwrap_or_else(|| tree!((identifier #{name})))
                 })
         ),
         // A closure parameter clause (`(x: Int, y)`) unwraps to its parameters.
@@ -1126,6 +1240,19 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 // `codeBlockItem` which will flip this back to `true`.
                 ctx.conditional_compilation_as_expr = false;
                 ctx.conditional_compilation_tail = None;
+                if ctx.in_postfix_conditional_compilation
+                    && let Some(clause) = clauses.last()
+                    && input_child(&ctx, *clause, "condition").is_some()
+                {
+                    // In a postfix `#if` without an `#else` clause, synthesize
+                    // an `else { #base }` branch so the expression evaluates to
+                    // `#base` when no condition matches.
+                    let else_location =
+                        ctx.source_range(*clause).map(yeast::Range::empty_at_end);
+                    ctx.conditional_compilation_tail = Some(tree!((block
+                        stmt: (identifier "#base" location: {else_location})
+                        location: {else_location})));
+                }
                 for clause in clauses.into_iter().rev() {
                     ctx.conditional_compilation_tail = ctx.translate(clause).into_iter().next();
                 }
@@ -1137,21 +1264,58 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // already processed clauses (stored in `conditional_compilation_tail`)
         // inserted into the else branch.
         rule!(
-            (ifConfigClause condition: @condition elements: _* @items)
+            (ifConfigClause condition: @@condition elements: _* @@items)
             =>
-            (if_expr
-                // Mark this `if_expr` as coming from conditional compilation.
-                modifier: (modifier "conditional_compilation")
-                condition: {condition}
-                then: (block stmt: {items})
-                else: {ctx.conditional_compilation_tail})
+            if_expr {
+                let is_postfix = mem::take(&mut ctx.in_postfix_conditional_compilation);
+                let condition = ctx.translate(condition);
+                let then_block = conditional_compilation_body(&mut ctx, is_postfix, items);
+                tree!((if_expr
+                    // Mark this `if_expr` as coming from conditional compilation.
+                    modifier: (modifier "conditional_compilation")
+                    condition: {condition}
+                    then: {then_block}
+                    else: {ctx.conditional_compilation_tail}))
+            }
         ),
         // A conditional compilation clause without a condition (a final `#else`
         // block).
         rule!(
-            (ifConfigClause elements: _* @items)
+            (ifConfigClause elements: _* @@items)
             =>
-            (block stmt: {items})
+            block {
+                let is_postfix = mem::take(&mut ctx.in_postfix_conditional_compilation);
+                if is_postfix && items.is_empty() {
+                    let end = ctx.source_range.map(yeast::Range::empty_at_end);
+                    tree!((block stmt: (identifier "#base" location: {end})))
+                } else {
+                    conditional_compilation_body(&mut ctx, is_postfix, items)
+                }
+            }
+        ),
+        // A postfix conditional compilation expression. Desugar into a
+        // let-expression block `{ let #base = <base>; if COND { #base.foo() } ... }`
+        // so the base expression is evaluated once rather than cloned into
+        // every branch. When `base` is absent (nested directly inside another
+        // postfix `#if` clause), `#base` from the enclosing scope is reused.
+        rule!(
+            (postfixIfConfigExpr base: _? @base config: @@config)
+            =>
+            expr {
+                ctx.in_postfix_conditional_compilation = true;
+                ctx.conditional_compilation_as_expr = true;
+                let if_expr = ctx.translate(config)[0];
+                if let Some(base) = base {
+                    let base_start = ctx.source_range(base).map(yeast::Range::empty_at_start);
+                    let let_decl = tree!((variable_declaration
+                        modifier: (modifier "let" location: {base_start})
+                        pattern: (identifier "#base" location: {base_start})
+                        value: {base}));
+                    tree!((block stmt: {let_decl} stmt: {if_expr}))
+                } else {
+                    if_expr
+                }
+            }
         ),
         // ---- Control flow ----
         // An `if`/`else` expression. Conditions are joined via `and_chain`; the
@@ -1523,6 +1687,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 base: (identifier #{name})
                 type_argument: {args})
         ),
+        // A type in expression position (e.g. the `Int` in an unresolved
+        // `a as Int .& b`). Types are already expressions in the unified AST,
+        // so the wrapper is dropped in favour of the translated type.
+        rule!((typeExpr type: @t) => expr { t }),
         // A named type (`Int`). `identifierType.name` is the type-name token.
         rule!((identifierType name: @@n) => (identifier #{n})),
         // A qualified type (`Outer.Inner`, `NSString.CompareOptions`). swift-syntax
@@ -1753,14 +1921,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (extensionDecl
                 extensionKeyword: @@kind
                 modifiers: _* @mods
-                extendedType: @extendedType
+                extendedType: @extended_type
                 inheritanceClause: (inheritanceClause inheritedTypes: (inheritedType type: @bases)*)?
                 memberBlock: (memberBlock members: _* @members))
             =>
             (class_like_declaration
                 modifier: (modifier #{kind})
                 modifier: {mods}
-                extension_target: {extendedType}
+                extension_target: {extended_type}
                 base_type: {bases.into_iter().map(|ty| tree!((base_type type: {ty})))}
                 member: {members})
         ),
@@ -1771,7 +1939,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // nest under `signature` (as for `functionDecl`).
         rule!(
             (initializerDecl
-                initKeyword: @@initK
+                initKeyword: @@init_k
                 modifiers: _* @mods
                 signature: (functionSignature
                     parameterClause: (functionParameterClause parameters: _* @params))
@@ -1779,20 +1947,20 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             =>
             (constructor_declaration
                 modifier: {mods}
-                name_node: (identifier #{initK})
+                name_node: (identifier #{init_k})
                 parameter: {params}
                 body: {body})
         ),
         rule!(
             (initializerDecl
-                initKeyword: @@initK
+                initKeyword: @@init_k
                 modifiers: _* @mods
                 signature: (functionSignature
                     parameterClause: (functionParameterClause parameters: _* @params)))
             =>
             (constructor_declaration
                 modifier: {mods}
-                name_node: (identifier #{initK})
+                name_node: (identifier #{init_k})
                 parameter: {params}
                 body: (block))
         ),
@@ -1852,11 +2020,9 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!((packElementType) => (unsupported_node "")),
         rule!((packExpansionExpr) => (unsupported_node "")),
         rule!((packExpansionType) => (unsupported_node "")),
-        rule!((postfixIfConfigExpr) => (unsupported_node "")),
         rule!((poundSourceLocation) => (unsupported_node "")),
         rule!((precedenceGroupDecl) => (unsupported_node "")),
         rule!((suppressedType) => (unsupported_node "")),
-        rule!((typeExpr) => (unsupported_node "")),
         rule!((yieldStmt) => (unsupported_node "")),
         // Anything reaching this final generic handler has neither a
         // dedicated rule nor an explicit unsupported entry.
@@ -1886,13 +2052,33 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
         .with_ignored_location_fields(["trailingComma"])
         .add_phase("translate", translation_rules())
         .with_output_node_types_yaml(desugared_ast_schema);
-    let desugarer =
-        ConcreteDesugarer::without_language(config).expect("failed to build Swift desugarer");
-    desugaring::LanguageSpec {
+    desugaring::LanguageSpecBuilder {
         prefix: "swift",
         parser: Box::new(super::swift_parse::parse),
-        node_types: "",
+        desugaring: config,
         file_globs: vec!["*.swift".into(), "*.swiftinterface".into()],
-        desugarer: Box::new(desugarer),
+        post_extract: Some(Box::new(
+            |context: &SwiftContext,
+             labels: &desugaring::OutputLabels,
+             trap_writer: &mut codeql_extractor::trap::Writer| {
+                for (node, value) in context.interpreted_strings.borrow().iter() {
+                    let node_labels = labels.get(node).ok_or_else(|| {
+                        format!(
+                            "interpreted string references unreachable output node {}",
+                            node.0
+                        )
+                    })?;
+                    for label in node_labels {
+                        trap_writer.add_tuple(
+                            STRING_VALUE_TABLE,
+                            vec![(*label).into(), value.clone().into()],
+                        );
+                    }
+                }
+                Ok(())
+            },
+        )),
     }
+    .build()
+    .expect("failed to build Swift desugarer")
 }

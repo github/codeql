@@ -809,7 +809,7 @@ module Public {
    * flow graph.
    */
   class UninitializedNode extends AbstractUninitializedNode {
-    UninitializedNode() { indirectionIndex = 0 }
+    UninitializedNode() { indirectionIndex = 0 and not v.getUnspecifiedType() instanceof ArrayType }
   }
 
   /**
@@ -957,7 +957,7 @@ module Public {
   /**
    * Gets the `Node` corresponding to the value of `p` at function entry.
    */
-  ExplicitParameterNode parameterNode(Parameter p) { result.getParameter() = p }
+  ParameterNode parameterNode(Parameter p) { result.asParameter() = p }
 
   /**
    * Gets the `Node` corresponding to a definition by reference of the variable

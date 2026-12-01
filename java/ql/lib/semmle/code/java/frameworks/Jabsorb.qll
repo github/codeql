@@ -18,15 +18,3 @@ class JabsorbUnmarshallMethod extends Method {
     this.getName() = "unmarshall"
   }
 }
-
-/**
- * DEPRECATED: Now modeled using data extensions instead.
- *
- * The deserialization method `fromJSON`.
- */
-deprecated class JabsorbFromJsonMethod extends Method {
-  JabsorbFromJsonMethod() {
-    this.getDeclaringType().getAnAncestor() instanceof JabsorbSerializer and
-    this.getName() = "fromJSON"
-  }
-}
