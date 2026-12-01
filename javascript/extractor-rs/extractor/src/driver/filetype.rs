@@ -300,7 +300,7 @@ fn trim_bytes(b: &[u8]) -> &[u8] {
 
 /// `FileExtractor.JSON_OBJECT_START`, `^(?s)\s*\{\s*"([^"]|\\.)*"\s*:.*`, on UTF-8 bytes. Only
 /// ASCII characters are significant, so matching bytes is equivalent to matching the text.
-fn json_object_start(text: &[u8]) -> bool {
+pub(crate) fn json_object_start(text: &[u8]) -> bool {
     let is_space = |b: &u8| matches!(b, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r');
     let skip_space = |mut i: usize| {
         while text.get(i).is_some_and(is_space) {
