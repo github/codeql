@@ -709,7 +709,6 @@ impl<'a> Scanner<'a> {
         let mut pos = start;
         let mut in_brackets = false;
         let mut steps: usize = 0;
-        let mut after_quote = false;
         let result = loop {
             if pos >= self.n {
                 break None;
@@ -718,20 +717,18 @@ impl<'a> Scanner<'a> {
             if let Some(&end) = memo.get(&state) {
                 break end;
             }
-            // Checkpoints: every 64 steps and after each string, which a later scan reaches
-            // within a few steps if it passes this way.
-            if steps.is_multiple_of(64) || after_quote {
+            // Checkpoints every 64 steps (a string is one step): a later scan that reaches a state
+            // passed here then reaches a checkpoint within 64 steps.
+            if steps.is_multiple_of(64) {
                 visited.push(state);
             }
             steps += 1;
-            after_quote = false;
             let c = t[pos];
             if c == u(b'"') {
                 match self.double_quotes.find(pos + 1) {
                     Some(close) => pos = close + 1,
                     None => break None,
                 }
-                after_quote = true;
                 continue;
             }
             if brackets && c == u(b'[') {
@@ -1006,8 +1003,8 @@ impl<'a> Scanner<'a> {
 struct NameTags {
     /// Indices into `seq` of the start and end tags with this name, in document order.
     items: Vec<usize>,
-    /// For each position `p` in `items`, the first position `>= p` holding an end tag.
-    next_end: Vec<Option<usize>>,
+    /// The last position in `items` holding an end tag.
+    last_end: Option<usize>,
     /// For each position `p` in `items`, the first later position whose nesting depth (before
     /// it) is lower than at `p`.
     next_lower: Vec<Option<usize>>,
@@ -1131,14 +1128,7 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
     }
     for (name, nt) in &mut by_name {
         let html = is_one_of(REQUIRED, name) || is_one_of(OPTIONAL, name);
-        let mut next = None;
-        nt.next_end = vec![None; nt.items.len()];
-        for p in (0..nt.items.len()).rev() {
-            if tags[seq[nt.items[p]]].kind == TagKind::End {
-                next = Some(p);
-            }
-            nt.next_end[p] = next;
-        }
+        nt.last_end = (nt.items.iter()).rposition(|&s| tags[seq[s]].kind == TagKind::End);
         // The nesting depth before each position (and after the last).
         let mut depths = vec![0i64];
         for &s in &nt.items {
@@ -1176,12 +1166,14 @@ impl NameTags {
         let end_tag = |p: usize| (tag(p).end, Some((tag(p).begin, tag(p).end)));
         if is_one_of(NESTING_FORBIDDEN, name) {
             // The first later end tag, unless another start tag comes first: then the element
-            // ends there.
-            let e = self.next_end.get(p0).copied().flatten()?;
-            return Some(if e > p0 {
-                (tag(p0).begin, None)
+            // ends there. Without a later end tag, it is a single tag.
+            if self.last_end? < p0 {
+                return None;
+            }
+            return Some(if tag(p0).kind == TagKind::End {
+                end_tag(p0)
             } else {
-                end_tag(e)
+                (tag(p0).begin, None)
             });
         }
         // Nesting-aware match: the first later end tag that brings the depth below the depth
