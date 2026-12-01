@@ -21,7 +21,7 @@ mod resolver;
 mod scanner;
 mod tokens;
 
-pub use error::{JavaException, Mark, YamlError};
-pub use events::{CommentType, Event, EventId, EventKind, ScalarStyle};
+pub use error::{JavaException, Mark, YamlError, reader_exception_string};
+pub use events::{CommentType, Event, EventId, EventKind};
 pub use parser::Parser;
 pub use resolver::{NodeKind, resolve};

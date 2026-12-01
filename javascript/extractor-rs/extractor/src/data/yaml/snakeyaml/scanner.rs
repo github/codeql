@@ -647,7 +647,7 @@ impl<'a> Scanner<'a> {
             }
         }
         let comment = self.scan_directive_ignored_line()?;
-        let token = Token::new(TokenKind::Directive { name, value }, start_mark, end_mark);
+        let token = Token::new(TokenKind::Directive(value), start_mark, end_mark);
         Ok(std::iter::once(token).chain(comment).collect())
     }
 
@@ -692,12 +692,12 @@ impl<'a> Scanner<'a> {
             return Err(self.error_found("expected a digit or '.'", c));
         }
         self.reader.forward(1)?;
-        let minor = self.scan_yaml_directive_number()?;
+        self.scan_yaml_directive_number()?;
         let c = self.reader.peek(0)?;
         if NULL_BL_LINEBR.has_no(c) {
             return Err(self.error_found("expected a digit or ' '", c));
         }
-        Ok(DirectiveValue::Yaml { major, minor })
+        Ok(DirectiveValue::Yaml { major })
     }
 
     fn scan_yaml_directive_number(&mut self) -> Result<i32> {

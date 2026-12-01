@@ -14,7 +14,7 @@ is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND
 or implied. See the License for the specific language governing permissions and limitations under
 the License.
 
-Derived files: src/data/yaml/snakeyaml/{chars,error,events,parser,reader,resolver,scanner,tokens}.rs
+Derived files: src/data/yaml/snakeyaml/{mod,chars,error,events,parser,reader,resolver,scanner,tokens}.rs
 are a Rust translation of the SnakeYAML classes named at the top of each file
 (org.yaml.snakeyaml.{reader,scanner,parser,tokens,events,resolver,error}), modified: only the
 parts needed to parse YAML into events are kept, and the code is restructured for Rust.

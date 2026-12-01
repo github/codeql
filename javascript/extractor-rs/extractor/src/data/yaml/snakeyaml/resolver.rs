@@ -102,9 +102,10 @@ pub fn resolve(kind: NodeKind, value: &str, implicit: bool) -> &'static str {
     if kind == NodeKind::Scalar && implicit {
         // `yamlImplicitResolvers.get('\0')` for the empty value finds nothing.
         let first = value.chars().next().map_or(&[][..], resolvers_for);
-        let length = value.encode_utf16().count();
+        // Java compares the UTF-16 length; the patterns only match ASCII, whose byte length is
+        // the same.
         for (tag, regexp, limit) in first.iter().chain(&NULL_KEY_RESOLVERS) {
-            if length <= *limit && regexp.is_match(value) {
+            if value.len() <= *limit && regexp.is_match(value) {
                 return tag;
             }
         }

@@ -26,13 +26,16 @@ pub struct JavaException {
     /// Fully qualified Java class name, e.g. `org.yaml.snakeyaml.error.YAMLException`.
     pub class: &'static str,
     /// `Throwable#getMessage()`.
-    pub message: String,
+    pub message: Option<String>,
 }
 
 impl fmt::Display for JavaException {
     /// `Throwable#toString()`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.class, self.message)
+        match &self.message {
+            Some(message) => write!(f, "{}: {message}", self.class),
+            None => f.write_str(self.class),
+        }
     }
 }
 
@@ -68,7 +71,7 @@ impl YamlError {
     pub(super) fn other(class: &'static str, message: impl Into<String>) -> Self {
         YamlError::Other(JavaException {
             class,
-            message: message.into(),
+            message: Some(message.into()),
         })
     }
 
@@ -86,29 +89,10 @@ impl YamlError {
     }
 }
 
-impl fmt::Display for YamlError {
-    /// `Throwable#toString()`, except that marked errors omit `SnakeYAML`'s source snippet.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            YamlError::Marked {
-                problem,
-                problem_mark,
-            } => write!(
-                f,
-                "{problem} in 'string', line {}, column {}",
-                problem_mark.line + 1,
-                problem_mark.column + 1
-            ),
-            // Port of org.yaml.snakeyaml.reader.ReaderException#toString
-            YamlError::Reader {
-                position,
-                code_point,
-            } => write!(
-                f,
-                "unacceptable code point '{code_point}' (0x{:X}) special characters are not allowed\nin \"'string'\", position {position}",
-                u32::from(*code_point)
-            ),
-            YamlError::Other(e) => e.fmt(f),
-        }
-    }
+/// Port of `org.yaml.snakeyaml.reader.ReaderException#toString` for a reader of a string.
+pub fn reader_exception_string(position: usize, code_point: char) -> String {
+    format!(
+        "unacceptable code point '{code_point}' (0x{:X}) special characters are not allowed\nin \"'string'\", position {position}",
+        u32::from(code_point)
+    )
 }

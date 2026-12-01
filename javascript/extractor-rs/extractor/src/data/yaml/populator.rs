@@ -3,7 +3,8 @@
 use std::fmt::{self, Write as _};
 
 use super::snakeyaml::{
-    EventId, EventKind, JavaException, Mark, NodeKind, Parser, YamlError, resolve,
+    EventId, EventKind, JavaException, Mark, NodeKind, Parser, YamlError, reader_exception_string,
+    resolve,
 };
 
 /// A column value of a TRAP tuple.
@@ -103,18 +104,18 @@ pub fn extract<S: TrapSink>(
             populator.emit_error(&problem, line, column);
             Ok(())
         }
-        Err(
-            error @ YamlError::Reader {
-                position,
-                code_point,
-            },
-        ) => {
+        Err(YamlError::Reader {
+            position,
+            code_point,
+        }) => {
             // SnakeYAML reports a code point offset, which the line table takes as a UTF-16 one.
             let (line, column) = populator
                 .line_table()
                 .end_position_from_offset(position as i64);
             if !tolerate_parse_errors {
-                return Err(YamlExtractError::Parse(error.to_string()));
+                return Err(YamlExtractError::Parse(reader_exception_string(
+                    position, code_point,
+                )));
             }
             let message = format!(
                 "Unexpected character {code_point}({})",
@@ -190,14 +191,16 @@ impl<S: TrapSink> Populator<'_, S> {
         self.get_event()
     }
 
-    /// `parser.getEvent()`, which returns `null` after the end of the stream.
+    /// `parser.getEvent()` where Java dereferences the event. The parser only returns `null` after
+    /// the end of the stream, which the populator never reads past, so the exception (whose
+    /// message Java would fill in) cannot happen.
     fn get_event(&mut self) -> Result<super::snakeyaml::Event, YamlError> {
-        self.parser.get_event()?.ok_or_else(|| {
-            YamlError::Other(JavaException {
+        self.parser
+            .get_event()?
+            .ok_or(YamlError::Other(JavaException {
                 class: "java.lang.NullPointerException",
-                message: "no event after the end of the stream".to_owned(),
-            })
-        })
+                message: None,
+            }))
     }
 
     fn check_event_skipping_comments(&mut self, id: EventId) -> Result<bool, YamlError> {
@@ -233,10 +236,12 @@ impl<S: TrapSink> Populator<'_, S> {
     /// Port of `YamlPopulator#extractDocument`.
     fn extract_document(&mut self, idx: i64) -> Result<(), YamlError> {
         // Drop the DOCUMENT-START event.
-        self.get_event_skipping_comments()?;
+        self.consume_comments()?;
+        self.parser.get_event()?;
         self.extract_node(self.file, idx)?;
         // Drop the DOCUMENT-END event.
-        self.get_event_skipping_comments()?;
+        self.consume_comments()?;
+        self.parser.get_event()?;
         Ok(())
     }
 
@@ -350,10 +355,11 @@ impl<S: TrapSink> Populator<'_, S> {
                 let tag = get_tag(tag.as_deref(), NodeKind::Mapping, "", *implicit);
                 (YamlNodeKind::Mapping, tag)
             }
+            // Unreachable: the parser only produces node events here.
             _ => {
                 return Err(YamlError::Other(JavaException {
                     class: "com.semmle.util.exception.CatastrophicError",
-                    message: format!("Unexpected YAML parser event: {:?}", start.id()),
+                    message: Some(format!("Unexpected YAML parser event: {:?}", start.id())),
                 }));
             }
         };
@@ -404,16 +410,33 @@ impl<S: TrapSink> Populator<'_, S> {
     /// Port of `YamlPopulator#mkToString`: the source text from `start` to `end`, up to the first
     /// line break, abbreviated and escaped.
     fn mk_to_string(&self, start: Mark, end: Mark) -> String {
-        let mut units = Vec::new();
         let text = self
             .code_points
             .get(start.index..end.index)
             .unwrap_or_default();
-        for &c in text.iter().take_while(|&&c| !is_new_line(u32::from(c))) {
-            let mut buf = [0; 2];
-            units.extend_from_slice(c.encode_utf16(&mut buf));
+        let line = text
+            .iter()
+            .position(|&c| is_new_line(u32::from(c)))
+            .map_or(text, |n| &text[..n]);
+        let utf16 = |chars: &[char]| -> Vec<u16> {
+            let mut units = Vec::new();
+            for c in chars {
+                units.extend_from_slice(c.encode_utf16(&mut [0; 2]));
+            }
+            units
+        };
+        if line.len() <= 20 {
+            return sanitise_to_string(&utf16(line));
         }
-        sanitise_to_string(&units)
+        // More than 20 code points, so more than 20 UTF-16 units: only the first and last seven
+        // units are shown.
+        let head = utf16(&line[..7]);
+        let tail = utf16(&line[line.len() - 7..]);
+        let abbreviated: Vec<u16> = (head[..7].iter().copied())
+            .chain(" ... ".encode_utf16())
+            .chain(tail[tail.len() - 7..].iter().copied())
+            .collect();
+        sanitise_to_string(&abbreviated)
     }
 
     /// Port of `YamlPopulator#extractLocation`.
@@ -480,15 +503,13 @@ fn is_new_line(c: u32) -> bool {
 
 /// Port of `YamlPopulator#sanitiseToString`, on UTF-16 code units like Java.
 fn sanitise_to_string(units: &[u16]) -> String {
-    let abbreviated;
+    let abbreviated: Vec<u16>;
     let units = if units.len() > 20 {
-        abbreviated = [
-            &units[..7],
-            &" ... ".encode_utf16().collect::<Vec<_>>(),
-            &units[units.len() - 7..],
-        ]
-        .concat();
-        &*abbreviated
+        abbreviated = (units[..7].iter().copied())
+            .chain(" ... ".encode_utf16())
+            .chain(units[units.len() - 7..].iter().copied())
+            .collect();
+        &abbreviated
     } else {
         units
     };

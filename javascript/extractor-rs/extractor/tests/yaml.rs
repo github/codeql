@@ -174,6 +174,28 @@ fn golden() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// The YAML part of the Java extractor's goldens in `javascript/extractor/tests/yaml`: the lines
+/// between the file prelude (ending with the file's `hasLocation`) and `numlines`.
+#[test]
+fn java_extractor_goldens() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests/yaml");
+    let mut inputs = Vec::new();
+    files(&dir.join("input"), &|_| true, &mut inputs);
+    inputs.sort();
+    assert_ne!(inputs, Vec::<PathBuf>::new());
+    for input in &inputs {
+        let name = input.file_name().unwrap().to_str().unwrap();
+        let golden =
+            fs::read_to_string(dir.join("output/trap").join(format!("{name}.trap"))).unwrap();
+        let start = golden.find("hasLocation(#10000,").unwrap();
+        let start = start + golden[start..].find('\n').unwrap() + 1;
+        let end = golden.find("numlines(").unwrap();
+        let source = fs::read_to_string(input).unwrap();
+        let source = source.strip_prefix('\u{FEFF}').unwrap_or(&source);
+        assert_eq!(extract_to_text(source), golden[start..end], "{name}");
+    }
+}
+
 #[test]
 fn parse_errors_are_user_errors_when_not_tolerated() {
     let mut sink = TrapText::new();

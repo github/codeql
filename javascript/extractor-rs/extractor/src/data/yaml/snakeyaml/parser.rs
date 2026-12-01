@@ -386,10 +386,7 @@ impl<'a> Parser<'a> {
         while self.check(&[TokenId::Directive])? {
             let token = self.scanner.get_token()?;
             match token.kind {
-                TokenKind::Directive {
-                    value: DirectiveValue::Yaml { major, .. },
-                    ..
-                } => {
+                TokenKind::Directive(DirectiveValue::Yaml { major }) => {
                     if has_version {
                         return Err(YamlError::marked(
                             "found duplicate YAML directive",
@@ -404,10 +401,7 @@ impl<'a> Parser<'a> {
                     }
                     has_version = true;
                 }
-                TokenKind::Directive {
-                    value: DirectiveValue::Tag { handle, prefix },
-                    ..
-                } => {
+                TokenKind::Directive(DirectiveValue::Tag { handle, prefix }) => {
                     if tag_handles.contains_key(&handle) {
                         return Err(YamlError::marked(
                             format!("duplicate tag handle {handle}"),

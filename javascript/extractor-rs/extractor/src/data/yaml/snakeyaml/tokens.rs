@@ -66,8 +66,8 @@ impl fmt::Display for TokenId {
 /// The value of a `DirectiveToken`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum DirectiveValue {
-    /// `%YAML major.minor`.
-    Yaml { major: i32, minor: i32 },
+    /// `%YAML major.minor` (the parser only checks the major version).
+    Yaml { major: i32 },
     /// `%TAG handle prefix`.
     Tag { handle: String, prefix: String },
     /// Any other directive.
@@ -82,10 +82,8 @@ pub(super) enum TokenKind {
     BlockEntry,
     BlockMappingStart,
     BlockSequenceStart,
-    Directive {
-        name: String,
-        value: DirectiveValue,
-    },
+    /// A directive; the parser only needs its value.
+    Directive(DirectiveValue),
     DocumentEnd,
     DocumentStart,
     FlowEntry,
@@ -137,7 +135,7 @@ impl Token {
             TokenKind::BlockEntry => TokenId::BlockEntry,
             TokenKind::BlockMappingStart => TokenId::BlockMappingStart,
             TokenKind::BlockSequenceStart => TokenId::BlockSequenceStart,
-            TokenKind::Directive { .. } => TokenId::Directive,
+            TokenKind::Directive(_) => TokenId::Directive,
             TokenKind::DocumentEnd => TokenId::DocumentEnd,
             TokenKind::DocumentStart => TokenId::DocumentStart,
             TokenKind::FlowEntry => TokenId::FlowEntry,
