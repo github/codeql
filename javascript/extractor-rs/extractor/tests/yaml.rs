@@ -127,15 +127,15 @@ fn deep_nesting_fails_like_java_beyond_its_depth() {
             true
         }
     };
-    // The guards are above Java's deepest warm-JIT runs (94,515 nested block sequences, whose
-    // extraction is quadratic in both implementations, and 415,643 comments).
+    // The guards are more than twice Java's deepest warm-JIT runs (94,515 nested block sequences,
+    // whose extraction is quadratic in both implementations, and 415,643 comments).
     let nested = |depth: usize| "[\n".repeat(depth) + &"]\n".repeat(depth);
-    assert!(!stack_overflow(&nested(110_000)));
-    assert!(stack_overflow(&nested(110_001)));
+    assert!(!stack_overflow(&nested(200_000)));
+    assert!(stack_overflow(&nested(200_001)));
     // `a:` followed by `n` line breaks gives `n - 1` blank-line comments.
     let comments = |n: usize| format!("a:{}b: c\n", "\n".repeat(n + 1));
-    assert!(!stack_overflow(&comments(480_000)));
-    assert!(stack_overflow(&comments(480_001)));
+    assert!(!stack_overflow(&comments(850_000)));
+    assert!(stack_overflow(&comments(850_001)));
 }
 
 #[test]

@@ -14,9 +14,10 @@ use super::snakeyaml::{
 /// Nesting depth of collections beyond which extraction fails like Java's `StackOverflowError`
 /// in the recursive `YamlPopulator#extractNode` (deviation D5). With `-Xss16m`, Java extracted
 /// 85,500 nested flow sequences with a cold JIT; warmed up by a long extraction run, its depth
-/// varied from run to run, up to 94,515 nested block sequences (`- - - x`). The guard leaves a
-/// margin for that variation. This port walks the nodes iteratively and needs no stack per level.
-const MAX_DEPTH: usize = 110_000;
+/// varied from run to run, up to 94,515 nested block sequences (`- - - x`). This port walks the
+/// nodes iteratively and needs no stack per level, so the guard leaves a generous margin (more
+/// than twice Java's deepest run) for that variation.
+const MAX_DEPTH: usize = 200_000;
 
 /// `@yaml_node.kind`: the ordinals of `YamlPopulator.NodeKind`.
 #[derive(Clone, Copy)]

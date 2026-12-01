@@ -27,9 +27,10 @@ use std::fmt;
 /// Java's limit depends on its stack size (`-Xss16m`) and JIT state. With a cold JIT it extracts
 /// about 35,300 nested arrays or 33,100 nested objects; warmed up by a long extraction run, it
 /// extracted up to 74,413 nested arrays and 84,375 nested objects (and then ran out of a 27 GiB
-/// heap). The guard leaves a margin for the run-to-run variation of the JIT. Parsing and
-/// extraction use explicit stacks, so this guard only needs to be at least Java's maximum.
-pub const MAX_DEPTH: usize = 100_000;
+/// heap). Parsing and extraction use explicit stacks and need no call stack per level, so the
+/// guard leaves a generous margin (more than twice Java's deepest run) for the run-to-run
+/// variation of the JIT.
+pub const MAX_DEPTH: usize = 200_000;
 
 /// Why [`parse_value`] failed.
 #[derive(Clone, Debug, PartialEq, Eq)]

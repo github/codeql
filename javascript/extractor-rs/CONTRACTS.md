@@ -138,8 +138,9 @@ pathological input are panics carrying the exception's `toString()`.
   cannot catch a native stack overflow, so recursive code (parsers, AST/scope/CFG extraction) must
   tolerate at least the deepest nesting Java handles with `-Xss16m` (deviation D5): it either iterates,
   or documents its per-level stack cost, which times Java's depth must fit in the driver's large,
-  lazily committed worker stack. Recursion that is unbounded in the input has a fixed depth guard just
-  above Java's depth that fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
+  lazily committed worker stack. Recursion that is unbounded in the input has a fixed depth guard with a
+  generous margin above the deepest warm Java run (at least twice it where the stack allows) that
+  fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
   depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137), except for
   inputs whose cost in Java grows quadratically (deviation D6): code that would do the same quadratic
   work has a fixed guard just above what Java handles with its default heap, beyond which it fails
@@ -153,18 +154,18 @@ pathological input are panics carrying the exception's `toString()`.
   |---|---|---|---|---|---|
   | TypeScript parser (tsrs, `ts::parse`; T1) | ≤ ~700 B measured; budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
   | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
-  | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
-  | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 100,000 | small | `.json` files |
-  | YAML parser and extractor | iterative | warm: 69.3k–94.5k collections (varies by run), 415.6k comments after `key:`; cold: 85.5k flow sequences, 311k comments | 110,000 collections / 480,000 comments | small | `.yml`/`.yaml` files, top level |
+  | Regexp parser and extractor | iterative | ~77.8k groups, ~88k lookarounds, ~174k v-flag classes | 180,000 groups / 350,000 v-flag classes | small | regexp literals during the JS AST walk |
+  | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 200,000 | small | `.json` files |
+  | YAML parser and extractor | iterative | warm: 69.3k–94.5k collections (varies by run), 415.6k comments after `key:`; cold: 85.5k flow sequences, 311k comments | 200,000 collections / 850,000 comments | small | `.yml`/`.yaml` files, top level |
   | jcorn and CFG extraction | TBD (J1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
-  | AST extraction (`extract::ast`; scope collection is iterative) | 100–700 B per node (member ~145 B, binary ~600 B, arrow ~680 B; debug several times more) | warm: 173.4k unary operators (as deep as jcorn parses), 129.8k member expressions (74.5k–129.8k by run), JSX ≤ 60.6k elements, Flow types add no nodes; cold: ~104k member expressions | `MAX_DEPTH` = 200,000, counting the depth of an enclosing extraction (HTML template) | ~140 MiB (`AST_STACK_SIZE` 256 MiB) | JS/TS file or HTML `<script>`, after parsing |
+  | AST extraction (`extract::ast`; scope collection is iterative) | 100–700 B per node (member ~145 B, binary ~600 B, arrow ~670 B; debug several times more) | warm: 173.4k unary operators (as deep as jcorn parses), 129.8k member expressions (74.5k–129.8k by run), JSX ≤ 60.6k elements, Flow types add no nodes; cold: ~104k member expressions | `MAX_DEPTH` = 300,000, counting the depth of an enclosing extraction (HTML template) | ~195 MiB (`AST_STACK_SIZE` 256 MiB) | JS/TS file or HTML `<script>`, after parsing |
   | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk | TBD (M1, M2) | TBD | TBD | TBD | HTML files; scripts are extracted from within the walk |
 
   "Warm" depths were measured through `FileExtractor` in one JVM after warming up its JIT on corpus
   files and on the same shape, as in a long AutoBuild run; "cold" ones in a fresh JVM. A warm JIT
-  usually goes much deeper, and its depth varies from run to run, so guards keep a margin above
-  the deepest warm run.
+  usually goes much deeper, and its depth varies from run to run, so guards keep a generous margin
+  above the deepest warm run.
 
   The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
   other add up, so when the TBD rows are filled in, check that the deepest chain (HTML element

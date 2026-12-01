@@ -16,11 +16,12 @@ use codeql_js_java::chars::is_java_identifier_part;
 ///
 /// Deeper patterns fail with [`StackOverflow`], as the Java parser does at a depth that depends on
 /// the JVM's state: with `-Xss16m`, it was measured at up to about 78,000 nested groups and 88,000
-/// nested lookarounds.
-pub const MAX_DEPTH: usize = 90_000;
+/// nested lookarounds. Parsing needs no call stack per level, so the guard leaves a generous margin
+/// (twice Java's deepest run) for that variation.
+pub const MAX_DEPTH: usize = 180_000;
 
 /// The maximum nesting depth of `v`-flag character classes; Java managed up to about 174,000.
-pub const MAX_CLASS_DEPTH: usize = 180_000;
+pub const MAX_CLASS_DEPTH: usize = 350_000;
 
 /// Java's `StackOverflowError` for patterns nested deeper than [`MAX_DEPTH`] or
 /// [`MAX_CLASS_DEPTH`]; the extractor reports it as an internal error for the file.
