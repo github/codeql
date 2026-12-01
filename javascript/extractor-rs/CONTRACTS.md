@@ -11,7 +11,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS, JSDoc, regexp and JSON |
 | `parser/` | `codeql-js-parser` | JavaScript parser (jcorn port) and its dialect extensions |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`; thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 

@@ -9,6 +9,7 @@ pub mod data;
 pub mod driver;
 pub mod extract;
 pub mod markup;
+pub mod ts_wrapper;
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
 use codeql_js_ast as _;
