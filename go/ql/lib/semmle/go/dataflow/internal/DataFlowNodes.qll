@@ -69,6 +69,7 @@ module Private {
     exists(IR::Instruction insn, SsaSourceVariable v |
       n.(SsaFlow::PostUpdateReadNode).readsAt(insn, v) and
       insn.reads(v) and
+      insnHasSyncPostUpdateNode(insn) and
       result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
     )
     or
@@ -909,6 +910,38 @@ module Public {
   }
 
   /**
+   * Holds if `insn` is the instruction saved at `defer` registration for an
+   * argument or receiver of `d`.
+   */
+  predicate isDeferSavedArgOrReceiver(DeferStmt d, IR::Instruction insn) {
+    exists(IR::DeferReadInstruction invInsn |
+      (
+        invInsn instanceof IR::DeferReadArgInstruction or
+        invInsn instanceof IR::DeferReadReceiverInstruction
+      ) and
+      invInsn.getDeferStmt() = d and
+      insn = invInsn.getSavedInstruction()
+    )
+  }
+
+  /**
+   * Holds if `insn` lies on the access path of an instruction saved at `defer`
+   * registration for an argument or receiver of `d`.
+   */
+  predicate isOnDeferSavedAccessPath(DeferStmt d, IR::Instruction insn) {
+    isDeferSavedArgOrReceiver(d, insn)
+    or
+    exists(IR::Instruction succ | isOnDeferSavedAccessPath(d, succ) |
+      insn = getAccessPathPredecessorInsn(succ)
+      or
+      exists(AddressExpr ae |
+        succ = IR::evalExprInstruction(ae) and
+        insn = IR::evalExprInstruction(ae.getOperand().stripParens())
+      )
+    )
+  }
+
+  /**
    * Holds if `tp` is a type that may (directly or indirectly) reference a memory location.
    *
    * If a value with a mutable type is passed to a function, the function could potentially
@@ -942,14 +975,17 @@ module Public {
     abstract Node getPreUpdateNode();
   }
 
-  private predicate insnDirectlyHasPostUpdateNode(IR::Instruction insn) {
-    exists(Expr e | insn = IR::evalExprInstruction(e.stripParens()) |
-      e instanceof AddressExpr or
-      e = any(AddressExpr ae).getOperand()
+  private predicate insnDirectlyHasSyncPostUpdateNode(IR::Instruction insn) {
+    exists(AddressExpr ae |
+      not isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
+      (
+        insn = IR::evalExprInstruction(ae) or
+        insn = IR::evalExprInstruction(ae.getOperand().stripParens())
+      )
     )
     or
     (
-      exists(CallExpr ce |
+      exists(CallExpr ce | not exists(DeferStmt d | d.getCall() = ce) |
         ce.getArgument(0).stripParens().getType() instanceof TupleType and
         insn = IR::extractTupleElement(IR::evalExprInstruction(ce.getArgument(0).stripParens()), _)
         or
@@ -957,8 +993,9 @@ module Public {
         insn = IR::evalExprInstruction(ce.getAnArgument().stripParens())
       )
       or
-      // Receiver of a method call
+      // Receiver of a non-deferred method call
       exists(CallExpr call, IR::MethodReadInstruction methodRead |
+        not exists(DeferStmt d | d.getCall() = call) and
         methodRead = IR::evalExprInstruction(call.getCalleeExpr().stripParens()) and
         insn = methodRead.getReceiver()
       )
@@ -972,9 +1009,43 @@ module Public {
     insn = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
   }
 
+  /**
+   * Holds if `insn` has a post-update node for a state update that occurs
+   * synchronously when `insn` is evaluated.
+   */
+  predicate insnHasSyncPostUpdateNode(IR::Instruction insn) {
+    insnDirectlyHasSyncPostUpdateNode(insn)
+    or
+    exists(IR::Instruction succ |
+      insnHasSyncPostUpdateNode(succ) and
+      insn = getAccessPathPredecessorInsn(succ)
+    )
+  }
+
+  private predicate insnDirectlyHasDeferredPostUpdateNode(IR::Instruction insn) {
+    exists(AddressExpr ae |
+      isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
+      (
+        insn = IR::evalExprInstruction(ae) or
+        insn = IR::evalExprInstruction(ae.getOperand().stripParens())
+      )
+    )
+    or
+    (
+      insn = IR::deferReadArgInstruction(_, _)
+      or
+      insn = IR::deferReadReceiverInstruction(_)
+      or
+      isDeferSavedArgOrReceiver(_, insn)
+    ) and
+    mutableType(insn.getResultType())
+  }
+
   /** Holds if the node corresponding to `insn` has a post-update node. */
   predicate insnHasPostUpdateNode(IR::Instruction insn) {
-    insnDirectlyHasPostUpdateNode(insn)
+    insnDirectlyHasSyncPostUpdateNode(insn)
+    or
+    insnDirectlyHasDeferredPostUpdateNode(insn)
     or
     exists(IR::Instruction succ |
       insnHasPostUpdateNode(succ) and

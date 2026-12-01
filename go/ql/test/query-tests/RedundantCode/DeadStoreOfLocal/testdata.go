@@ -633,3 +633,27 @@ func _(v1, v2 int32) (int32, int32) {
 }
 
 func anyFunctionMightPanic()
+
+type deadStorePtrRecvBox struct {
+	f int
+}
+
+func (b *deadStorePtrRecvBox) use() {
+	_ = b.f
+}
+
+func useDeadStoreIntPtr(p *int) {
+	_ = *p
+}
+
+func _() {
+	var b deadStorePtrRecvBox
+	defer b.use()
+	b = deadStorePtrRecvBox{f: 1}
+}
+
+func _() {
+	x := 0
+	defer useDeadStoreIntPtr(&x)
+	x = 1
+}

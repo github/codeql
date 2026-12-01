@@ -31,6 +31,11 @@ class SsaSourceVariable extends LocalVariable {
       mrn.getMethod().getReceiverType() instanceof PointerType
     )
     or
+    exists(IR::DeferReadReceiverInstruction dr |
+      dr.getSavedInstruction() = this.getARead().asInstruction() and
+      dr.getDeferStmt().getCall().getTarget().(Method).getReceiverType() instanceof PointerType
+    )
+    or
     // variables where there is an unresolved reference with the same name in the same
     // scope or a nested scope, suggesting that name resolution information may be incomplete
     exists(FunctionScope scope, FuncDef inner |
