@@ -1,0 +1,2 @@
+# Inputs and expected TRAP are compared byte for byte; some inputs contain CR line breaks.
+* -text

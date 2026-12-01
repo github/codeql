@@ -1,0 +1,10 @@
+base: &base
+  a: 1
+  b: [&x 2, *x]
+derived:
+  <<: *base
+  c: &y !!str 3
+alias-key: {*x : v}
+tag-anchor: !!map &m {k: v}
+anchor-tag: &n !!seq [1]
+empty-anchored: &e
