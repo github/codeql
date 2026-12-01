@@ -1,0 +1,17 @@
+consistencyOverview
+| multipleSuccessors | 14 |
+multipleSuccessors
+| main.go:174:2:174:6 | After ... = ... | successor | main.go:168:38:175:1 | After block statement |
+| main.go:174:2:174:6 | After ... = ... | successor | main.go:171:9:171:18 | defer-arg-read:0 call to sinkVal |
+| main.go:184:2:184:13 | catch-panic ... = ... | successor | main.go:177:1:186:1 | Exceptional Exit |
+| main.go:184:2:184:13 | catch-panic ... = ... | successor | main.go:180:9:182:6 | defer-callee-read function call |
+| main.go:185:2:185:6 | After ... = ... | successor | main.go:177:59:186:1 | After block statement |
+| main.go:185:2:185:6 | After ... = ... | successor | main.go:180:9:182:6 | defer-callee-read function call |
+| main.go:189:2:194:2 | After for statement | successor | main.go:188:27:195:1 | After block statement |
+| main.go:189:2:194:2 | After for statement | successor | main.go:191:9:193:6 | defer-callee-read function call |
+| main.go:190:3:190:15 | catch-panic ... := ... | successor | main.go:188:1:195:1 | Exceptional Exit |
+| main.go:190:3:190:15 | catch-panic ... := ... | successor | main.go:191:9:193:6 | defer-callee-read function call |
+| main.go:191:3:193:6 | catch-defer-panic defer statement | successor | main.go:188:1:195:1 | Exceptional Exit |
+| main.go:191:3:193:6 | catch-defer-panic defer statement | successor | main.go:191:9:193:6 | defer-callee-read function call |
+| main.go:191:9:193:6 | defer-invoke function call | successor | main.go:188:27:195:1 | After block statement |
+| main.go:191:9:193:6 | defer-invoke function call | successor | main.go:191:9:193:6 | defer-callee-read function call |

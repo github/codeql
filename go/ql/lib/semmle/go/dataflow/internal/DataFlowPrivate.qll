@@ -75,6 +75,20 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
     nodeFrom = getNodeFromSsaNode(pred) and
     nodeTo = getNodeFromSsaNode(succ)
   )
+  or
+  exists(SsaImpl::TempDataFlowIntegration::Node pred, SsaImpl::TempDataFlowIntegration::Node succ |
+    SsaImpl::TempDataFlowIntegration::localFlowStep(_, pred, succ, _) and
+    nodeFrom = getNodeFromTempSsaNode(pred) and
+    nodeTo = getNodeFromTempSsaNode(succ)
+  )
+}
+
+private SsaDefinition insnReadsSsaDef(IR::Instruction insn) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    insn = bb.getNode(i) and
+    insn.reads(v) and
+    SsaImpl::ssaDefReachesRead(v, result, bb, i)
+  )
 }
 
 pragma[noinline]
@@ -337,23 +351,24 @@ class DataFlowCall extends Expr {
   Location getLocation() { result = super.getLocation() }
 }
 
-/** Holds if `e` is an expression that always has the same Boolean value `val`. */
-private predicate constantBooleanExpr(Expr e, boolean val) {
-  e.getBoolValue() = val
+/** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
+private predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
+  insn.getBoolValue() = val
   or
-  exists(SsaExplicitWrite def, Expr src |
-    e = def.getARead() and
-    IR::evalExprInstruction(src) = def.getDefinition().getRhs() and
-    constantBooleanExpr(src, val)
+  exists(SsaExplicitWrite def |
+    def = insnReadsSsaDef(insn) and
+    constantBooleanInstruction(def.getDefinition().getRhs(), val)
   )
+  or
+  constantBooleanInstruction(insn.(IR::DeferReadInstruction).getSavedInstruction(), val)
 }
 
 /** An argument that always has the same Boolean value. */
-private class ConstantBooleanArgumentNode extends ArgumentNode, ExprNode {
-  ConstantBooleanArgumentNode() { constantBooleanExpr(this.getExpr(), _) }
+private class ConstantBooleanArgumentNode extends ArgumentNode {
+  ConstantBooleanArgumentNode() { constantBooleanInstruction(this.asInstruction(), _) }
 
-  /** Gets the Boolean value of this expression. */
-  boolean getBooleanValue() { constantBooleanExpr(this.getExpr(), result) }
+  /** Gets the Boolean value of this argument. */
+  boolean getBooleanValue() { constantBooleanInstruction(this.asInstruction(), result) }
 }
 
 /**
@@ -416,7 +431,15 @@ predicate nodeIsHidden(Node n) {
   or
   n instanceof SsaSynthReadNode
   or
+  n instanceof TempSsaNode
+  or
   n.(SsaNode).getDefinition() instanceof SsaImpl::PhiNode
+  or
+  n.asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.(PostUpdateNode).getPreUpdateNode().asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.asInstruction() instanceof IR::ReadUnnamedResultInstruction
 }
 
 class LambdaCallKind = Unit;
