@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_extractor::extract::source_map::{SourceMap, make_string_literal_offsets};
+use codeql_js_extractor::extract::textual;
 use codeql_js_extractor::markup::html::{
     self, HtmlHandling, HtmlOptions, Snippet, SnippetExtractor, SnippetOutcome,
 };
@@ -442,33 +443,6 @@ fn json_end(stmts: &[Stmt], start: usize) -> usize {
     }
 }
 
-/// Port of `TextualExtractor#getNumLines`.
-fn num_lines(text: &[u16]) -> i32 {
-    let mut n = 0;
-    let mut end = 0;
-    let mut i = 0;
-    while i < text.len() {
-        match text[i] {
-            0x0D if text.get(i + 1) == Some(&0x0A) => {
-                n += 1;
-                i += 2;
-                end = i;
-                continue;
-            }
-            0x0A | 0x0D | 0x2028 | 0x2029 => {
-                n += 1;
-                end = i + 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    if end < text.len() {
-        n += 1;
-    }
-    n
-}
-
 const HTML_EXTENSIONS: &[&str] = &[
     ".htm",
     ".html",
@@ -524,7 +498,7 @@ fn extract_html_file(
         "numlines",
         &[
             file.into(),
-            num_lines(&text).into(),
+            textual::num_lines(&source).into(),
             outcome.lines_of_code.into(),
             outcome.lines_of_comments.into(),
         ],
