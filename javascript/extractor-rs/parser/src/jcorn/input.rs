@@ -123,7 +123,7 @@ impl Input {
         let end = end.min(self.len());
         assert!(
             start <= end,
-            "java.lang.StringIndexOutOfBoundsException: begin {start}, end {end}, length {}",
+            "java.lang.StringIndexOutOfBoundsException: Range [{start}, {end}) out of bounds for length {}",
             self.len()
         );
         Text::in_source(self.byte_offset(start), self.byte_offset(end))
@@ -137,7 +137,7 @@ impl Input {
         let end = end.min(self.len());
         assert!(
             start <= end,
-            "java.lang.StringIndexOutOfBoundsException: begin {start}, end {end}, length {}",
+            "java.lang.StringIndexOutOfBoundsException: Range [{start}, {end}) out of bounds for length {}",
             self.len()
         );
         &self.units[start..end]
