@@ -6,6 +6,7 @@ mod lower;
 mod parse;
 mod rule_parse;
 mod template_parse;
+mod tokens;
 
 /// Proc macro for constructing a tree-sitter-inspired `yeast::query::QueryNode`.
 ///

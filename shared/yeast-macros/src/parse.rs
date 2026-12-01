@@ -1,10 +1,12 @@
 use proc_macro2::{Ident, Span, TokenStream, TokenTree};
 use quote::quote;
+use syn::Result;
 use syn::parse::{Parse, ParseStream};
 
 use crate::ast::{QueryMatch, QueryMatchArm};
-
-type Result<T> = std::result::Result<T, syn::Error>;
+use crate::tokens::{
+    Tokens, expect_group, expect_ident, expect_literal, expect_punct, string_literal_value,
+};
 
 impl Parse for QueryMatch {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
@@ -390,10 +392,7 @@ fn parse_context_arg(tokens: &mut Tokens) -> Result<Option<Ident>> {
     Ok(Some(ctx))
 }
 
-fn parse_named_string_arg(
-    tokens: &mut std::iter::Peekable<proc_macro2::token_stream::IntoIter>,
-    expected_name: &str,
-) -> Result<NamedString> {
+fn parse_named_string_arg(tokens: &mut Tokens, expected_name: &str) -> Result<NamedString> {
     let name = expect_ident(tokens, &format!("expected `{expected_name}:` argument"))?;
     if name != expected_name {
         return Err(syn::Error::new_spanned(
@@ -409,10 +408,7 @@ fn parse_named_string_arg(
     parse_string_arg(tokens, expected_name)
 }
 
-fn parse_string_arg(
-    tokens: &mut std::iter::Peekable<proc_macro2::token_stream::IntoIter>,
-    description: &str,
-) -> Result<NamedString> {
+fn parse_string_arg(tokens: &mut Tokens, description: &str) -> Result<NamedString> {
     let literal = expect_literal(tokens)?;
     let value = string_literal_value(&literal).ok_or_else(|| {
         syn::Error::new(
@@ -424,12 +420,6 @@ fn parse_string_arg(
         value,
         literal_span: literal.span(),
     })
-}
-
-fn string_literal_value(literal: &proc_macro2::Literal) -> Option<String> {
-    syn::parse2::<syn::LitStr>(TokenStream::from(TokenTree::Literal(literal.clone())))
-        .ok()
-        .map(|literal| literal.value())
 }
 
 fn split_top_level_commas(stream: TokenStream) -> Vec<TokenStream> {
@@ -475,52 +465,6 @@ fn explicit_rule_body(stream: &TokenStream) -> Option<TokenStream> {
         .last()
         .is_some_and(|segment| segment.ident == "rule");
     is_rule.then_some(expression.mac.tokens)
-}
-
-type Tokens = std::iter::Peekable<proc_macro2::token_stream::IntoIter>;
-
-fn expect_ident(tokens: &mut Tokens, message: &str) -> Result<syn::Ident> {
-    match tokens.next() {
-        Some(TokenTree::Ident(identifier)) => Ok(identifier),
-        Some(token) => Err(syn::Error::new_spanned(token, message)),
-        None => Err(syn::Error::new(Span::call_site(), message)),
-    }
-}
-
-fn expect_literal(tokens: &mut Tokens) -> Result<proc_macro2::Literal> {
-    match tokens.next() {
-        Some(TokenTree::Literal(literal)) => Ok(literal),
-        Some(token) => Err(syn::Error::new_spanned(token, "expected string literal")),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            "expected string literal",
-        )),
-    }
-}
-
-fn expect_punct(tokens: &mut Tokens, expected: char, message: &str) -> Result<()> {
-    match tokens.next() {
-        Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == expected => Ok(()),
-        Some(token) => Err(syn::Error::new_spanned(token, message)),
-        None => Err(syn::Error::new(Span::call_site(), message)),
-    }
-}
-
-fn expect_group(
-    tokens: &mut Tokens,
-    delimiter: proc_macro2::Delimiter,
-) -> Result<proc_macro2::Group> {
-    match tokens.next() {
-        Some(TokenTree::Group(group)) if group.delimiter() == delimiter => Ok(group),
-        Some(token) => Err(syn::Error::new_spanned(
-            token,
-            format!("expected {delimiter:?} group"),
-        )),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            format!("expected {delimiter:?} group"),
-        )),
-    }
 }
 
 #[cfg(test)]
