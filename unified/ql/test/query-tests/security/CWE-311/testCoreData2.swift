@@ -101,6 +101,6 @@ func testCoreData2_3(dbObj: MyManagedObject2, maybeObj: MyManagedObject2?, conta
 	let e = bankAccountNo // $ Source[unified/swift/cleartext-storage-database] sensitive
 	var f: MyContainer?
 	f?.value = e.value
-	dbObj.myValue = e.value // $ Alert[unified/swift/cleartext-storage-database]
-	dbObj.myValue = e.value2 // $ SPURIOUS: Alert[unified/swift/cleartext-storage-database] GOOD
+	dbObj.myValue = f.value // $ Alert[unified/swift/cleartext-storage-database]
+	dbObj.myValue = f.value2 // GOOD
 }
