@@ -16,7 +16,11 @@
 //! cargo test -p codeql-js-extractor --release --test html_full -- --ignored --nocapture
 //! ```
 //!
-//! The inputs and the corpus are not part of the repository (third-party code).
+//! The inputs and the corpus are not part of the repository (third-party code). The hermetic
+//! [`fixtures_match_java`] runs the same pipeline on the synthetic inputs in `tests/html/`, with
+//! JDUMP's parses of their scripts (`snippets.jdump.jsonl`, by request hash) and JavaScript and
+//! TypeScript files (`files.jdump.jsonl`), and the TRAP the Java extractor wrote for them (after
+//! the path-dependent prelude, i.e. from the line after `extraction_data`).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -149,16 +153,21 @@ fn load_cache(dir: &Path) -> HashMap<String, String> {
         return cache;
     };
     for entry in entries.flatten() {
-        let text = std::fs::read_to_string(entry.path()).unwrap();
-        for line in text.lines() {
-            let id = line
-                .strip_prefix("{\"file\":\"")
-                .and_then(|l| l.split('"').next())
-                .unwrap_or_else(|| panic!("bad cache line {}", entry.path().display()));
-            cache.insert(id.to_owned(), line.to_owned());
-        }
+        add_to_cache(&mut cache, &entry.path());
     }
     cache
+}
+
+/// Adds the JDUMP lines of `file` to the cache, keyed by their `file` field.
+fn add_to_cache(cache: &mut HashMap<String, String>, file: &Path) {
+    let text = std::fs::read_to_string(file).unwrap();
+    for line in text.lines() {
+        let id = line
+            .strip_prefix("{\"file\":\"")
+            .and_then(|l| l.split('"').next())
+            .unwrap_or_else(|| panic!("bad cache line in {}", file.display()));
+        cache.insert(id.to_owned(), line.to_owned());
+    }
 }
 
 /// Extracts an HTML file the way `FileExtractor` does (prelude, HTML extraction, `numlines`,
@@ -300,7 +309,7 @@ fn html_files_match_java() {
 /// Port of `JSExtractor#extract` as in `tests/ast_jdump.rs` (without the shebang line and the
 /// externs flag), plus `FileExtractor`'s prelude, `numlines` and `filetype`.
 #[allow(clippy::too_many_lines)]
-fn extract_js_file(line: &str, cache: &HashMap<String, String>) -> Extracted {
+fn extract_js_file(line: &str, cache: &HashMap<String, String>, base: Option<&Path>) -> Extracted {
     use codeql_js_extractor::extract::ast::{
         AstExtractor, AstOutput, NodeLabels, Platform, TopLevelKind, add_default_constructors,
         resolve_platform,
@@ -322,7 +331,7 @@ fn extract_js_file(line: &str, cache: &HashMap<String, String>) -> Extracted {
         panic!("{}: not parsed", parsed.file);
     };
     assert_eq!(start_line, 1, "shebang lines are not supported here");
-    let file = PathBuf::from(&parsed.file);
+    let file = base.map_or_else(|| PathBuf::from(&parsed.file), |b| b.join(&parsed.file));
     let typescript = parser == "typescript";
     let source = Arc::clone(result.ast.source_arc());
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
@@ -496,7 +505,7 @@ fn js_files_with_templates_match_java() {
             let res = std::thread::scope(|s| {
                 std::thread::Builder::new()
                     .stack_size(256 << 20)
-                    .spawn_scoped(s, move || extract_js_file(&l, cache2))
+                    .spawn_scoped(s, move || extract_js_file(&l, cache2, None))
                     .unwrap()
                     .join()
                     .unwrap()
@@ -576,4 +585,90 @@ fn compare(results: Vec<(String, Extracted)>) -> usize {
     }
     eprintln!("{}/{total} files differ", bad.len());
     bad.len()
+}
+
+/// The TRAP after the path-dependent prelude (which ends with `extraction_data`).
+fn after_prelude(trap: &[u8]) -> String {
+    let text = String::from_utf8_lossy(trap);
+    let start = text
+        .find("\nextraction_data(")
+        .and_then(|i| text[i + 1..].find('\n').map(|j| i + 1 + j + 1))
+        .expect("extraction_data");
+    text[start..].to_owned()
+}
+
+#[test]
+fn fixtures_match_java() {
+    use codeql_js_extractor::extract::ast::TopLevelKind;
+    use codeql_js_extractor::markup::html::FileSnippet;
+
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html");
+    let mut cache = HashMap::new();
+    add_to_cache(&mut cache, &dir.join("snippets.jdump.jsonl"));
+    let virtual_root = std::env::temp_dir().join(format!("html-full-{}", std::process::id()));
+    let typescript = TypeScriptSnippets::new(VirtualSourceRoot::new(
+        Some(dir.clone()),
+        Some(virtual_root.clone()),
+    ));
+    let mut failures = Vec::new();
+    for name in ["page.html", "component.vue", "view.ejs"] {
+        let (got, missing) = extract_html_file(&dir.join(name), &cache, &typescript).unwrap();
+        assert_eq!(
+            missing,
+            Vec::<String>::new(),
+            "{name}: scripts without a parse"
+        );
+        let expected = std::fs::read_to_string(dir.join(format!("{name}.trap"))).unwrap();
+        if after_prelude(&got) != expected {
+            failures.push(name.to_owned());
+        }
+    }
+    let files = std::fs::read_to_string(dir.join("files.jdump.jsonl")).unwrap();
+    for line in files.lines() {
+        let line = line.to_owned();
+        let (dir2, cache2) = (&dir, &cache);
+        let (name, got, missing) = std::thread::scope(|s| {
+            std::thread::Builder::new()
+                .stack_size(256 << 20)
+                .spawn_scoped(s, move || {
+                    let name = from_jdump_line(&line).unwrap().file;
+                    let (got, missing) = extract_js_file(&line, cache2, Some(dir2)).unwrap();
+                    (name, got, missing)
+                })
+                .unwrap()
+                .join()
+                .unwrap()
+        });
+        assert_eq!(
+            missing,
+            Vec::<String>::new(),
+            "{name}: scripts without a parse"
+        );
+        let expected = std::fs::read_to_string(dir.join(format!("{name}.trap"))).unwrap();
+        if after_prelude(&got) != expected {
+            failures.push(name);
+        }
+    }
+    assert_eq!(failures, Vec::<String>::new());
+
+    // The TypeScript script of the Vue file, for the TypeScript phase.
+    let vue_ts = virtual_root.join("component.vue.ts");
+    assert_eq!(
+        std::fs::read_to_string(&vue_ts).unwrap(),
+        "\nlet n: number = 1;\n"
+    );
+    assert_eq!(
+        typescript.snippets(),
+        [(
+            vue_ts,
+            FileSnippet {
+                original_file: dir.join("component.vue"),
+                line: 7,
+                column: 19,
+                toplevel_kind: TopLevelKind::InlineScript,
+                source_type: SourceType::Module,
+            }
+        )]
+    );
+    let _ = std::fs::remove_dir_all(&virtual_root);
 }
