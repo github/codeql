@@ -108,10 +108,11 @@ pub fn with_source_file<R>(
 
 /// A cheap upper bound on how deeply the parser recurses on `text`, for any input not crafted to
 /// defeat it. Brackets open a level each; within a bracket level, every word and operator
-/// character since the last `,`, `;` or closed `}` (other than before `else`) counts as a level,
-/// which covers recursion without brackets (`!!!x`, `a ? b : c ? ...`, `a = b = ...`, `if (a) if
-/// (b) ...`, `x => y => ...`, `<A><B>...`). Strings, templates and comments are skipped; regular
-/// expressions are not recognised.
+/// character since the last `,`, `;`, closed `}` (other than before `else`) or statement-ending
+/// line break (between a word other than a prefix keyword, a literal or a closing bracket, and a
+/// word or literal) counts as a level, which covers recursion without brackets (`!!!x`, `a ? b : c ? ...`, `a = b =
+/// ...`, `if (a) if (b) ...`, `x => y => ...`, `<A><B>...`). Strings, templates and comments are
+/// skipped; regular expressions are not recognised.
 fn nesting_estimate(text: &[u8]) -> usize {
     let at = |i: usize| text.get(i).copied().unwrap_or(0);
     // Skips template text from `i` to just after the closing backquote (`true`) or a `${`.
@@ -127,9 +128,21 @@ fn nesting_estimate(text: &[u8]) -> usize {
         (i, true)
     };
     let mut n = Nesting::default();
+    // Whether the last token may end a statement, so that a line break after it may too.
+    let mut may_end = false;
+    // Whether a line break followed a token that may end a statement.
+    let mut line_break = false;
     let mut i = 0;
     while i < text.len() {
         let c = text[i];
+        let comment = c == b'/' && matches!(at(i + 1), b'/' | b'*');
+        if line_break && !c.is_ascii_whitespace() && !comment {
+            // A word or literal cannot continue the previous line's expression.
+            line_break = false;
+            if is_word_byte(c) || matches!(c, b'\'' | b'"' | b'`') {
+                n.reset();
+            }
+        }
         match c {
             b'/' if at(i + 1) == b'/' => {
                 while i < text.len() && !matches!(text[i], b'\n' | b'\r') {
@@ -149,10 +162,12 @@ fn nesting_estimate(text: &[u8]) -> usize {
                     i += if text[i] == b'\\' { 2 } else { 1 };
                 }
                 i += 1;
+                may_end = true;
             }
             b'`' => {
                 let (next, closed) = skip_template(i + 1);
                 i = next;
+                may_end = closed;
                 if !closed {
                     n.push(true);
                 }
@@ -160,12 +175,15 @@ fn nesting_estimate(text: &[u8]) -> usize {
             b'(' | b'[' | b'{' => {
                 n.push(false);
                 i += 1;
+                may_end = false;
             }
             b')' | b']' | b'}' => {
                 i += 1;
+                may_end = true;
                 if n.pop().is_some_and(|in_template| in_template) {
                     let (next, closed) = skip_template(i);
                     i = next;
+                    may_end = closed;
                     if !closed {
                         n.push(true);
                     }
@@ -177,16 +195,23 @@ fn nesting_estimate(text: &[u8]) -> usize {
                 n.reset();
                 i += 1;
             }
+            b'\n' | b'\r' => {
+                line_break |= may_end;
+                i += 1;
+            }
             c if c.is_ascii_whitespace() => i += 1,
             c if is_word_byte(c) => {
+                let start = i;
                 while i < text.len() && is_word_byte(text[i]) {
                     i += 1;
                 }
                 n.add();
+                may_end = !PREFIX_KEYWORDS.contains(&&text[start..i]);
             }
             _ => {
                 n.add();
                 i += 1;
+                may_end = false;
             }
         }
     }
@@ -248,6 +273,11 @@ impl Nesting {
     }
 }
 
+/// Keywords that take an operand, which may follow on the next line.
+const PREFIX_KEYWORDS: [&[u8]; 8] = [
+    b"await", b"delete", b"do", b"else", b"new", b"typeof", b"void", b"yield",
+];
+
 fn is_word_byte(c: u8) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, b'_' | b'$' | b'\\') || c >= 0x80
 }
@@ -288,6 +318,10 @@ mod tests {
             7
         );
         assert_eq!(est("`${`${`${a}`}`}`"), 5);
+        // Line breaks end a chain where they may end a statement.
+        assert_eq!(est("a = 1\nb = 'c'\nd()\n"), 4);
+        assert_eq!(est("x =\n!\n!\nnew\nX"), 7);
+        assert_eq!(est("a\n+ b\n+ c"), 6);
     }
 
     #[test]
@@ -295,6 +329,9 @@ mod tests {
         let text = format!("x = {}1;", "!".repeat(MAX_NESTING));
         let err = with_source_file("/a.ts", text, |_| ()).unwrap_err();
         assert!(err.estimate > MAX_NESTING);
+        // Large files without semicolons are not nested.
+        let flat = "const a = f('x')\n".repeat(MAX_NESTING / 8);
+        assert!(with_source_file("/a.ts", flat, |_| ()).is_ok());
         assert_eq!(
             with_source_file("/a.ts", "x = !!1;".to_string(), |f| f
                 .statements()
