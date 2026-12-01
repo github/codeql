@@ -7,6 +7,7 @@
 //! modelled.
 
 mod first;
+mod labels;
 mod succ;
 
 use std::collections::{HashMap, HashSet};
@@ -24,6 +25,7 @@ use first::{
     first, first_element, first_of, hoisted_fun_decls, is_concrete, is_constructor,
     is_destructuring_pattern, is_parameter_field, jsx_opening_element, member, req,
 };
+use labels::LabelSets;
 use succ::{CfgNode, Nodes, SuccessorInfo, one, union, union_node_nodes, union_nodes_node};
 
 /// The key of the file-local label of AST node `id` of parse number `parse`.
@@ -43,13 +45,30 @@ pub const NULL_KEY: LocalKey = ast::NULL_OBJECT_KEY;
 /// The nesting depth (of `accept` calls) beyond which extraction fails like Java's
 /// `StackOverflowError`.
 ///
-/// The visitor recurses once per nesting level, as Java does. With `-Xss16m`, Java extracts at most
-/// 33,842 nested `!` operators in an `if` condition (34,134 fail, outside the CFG extractor), the
-/// deepest of 21 nesting shapes measured; its CFG extractor itself overflows first for chains of
-/// `&&` (27.4k), member accesses (23.6k), string concatenations (23.3k) and calls (19.2k). The
-/// guard is just above all of them. A level costs at most about 650 bytes of stack in release
-/// builds (nested arrow functions; most shapes 250 to 550 bytes), so about 23 MiB at the guard.
-const MAX_DEPTH: usize = 35_000;
+/// The visitor recurses once per nesting level, as Java does, and only into descendants, so its
+/// depth is at most the AST's depth plus one (the `Program`). With `-Xss16m` and a warm JIT (the
+/// shape extracted 300 times at depth 2,000 in the same JVM, then bisected through jcorn and
+/// `JSExtractor`), Java's CFG extractor handled at most 129,750 nested array patterns
+/// (`let [[…x]] = y`), 114,420 nested blocks and 96,000 `new` operators of 33 JS and JSX shapes;
+/// most stop earlier, in jcorn or CFG (member chains 38.0k), and a cold JVM stops much earlier
+/// (blocks 19.1k). Flow types add no AST nodes. The depth varies from run to run.
+///
+/// The guard is one above the AST extractor's ([`ast::MAX_DEPTH`]), so the CFG extractor never
+/// fails on an AST that AST extraction accepted; that is well above every depth Java's CFG
+/// extractor was seen to handle, as D5 asks.
+pub const MAX_DEPTH: usize = ast::MAX_DEPTH as usize + 1;
+
+/// A stack on which [`CfgExtractor::extract`] handles ASTs [`MAX_DEPTH`] deep, with room to spare.
+///
+/// An AST level takes at most about 730 bytes in release builds (nested arrow functions; 230 to 600
+/// bytes per AST node for the other shapes measured, e.g. 600 for functions, 540 for class
+/// methods, 280 for `!`), so 200,000 levels need about 145 MiB; unoptimised builds need several
+/// times more. CFG extraction runs on the driver's worker thread right after AST extraction.
+pub const CFG_STACK_SIZE: usize = 256 << 20;
+
+// The driver's workers run AST and then CFG extraction; budget both.
+const _: () =
+    assert!(crate::driver::runner::WORKER_STACK_SIZE >= ast::AST_STACK_SIZE + CFG_STACK_SIZE);
 
 /// Writes the `successor`, `guard_node`, `entry_cfg_node` and `exit_cfg_node` tuples of one
 /// parsed toplevel.
@@ -85,7 +104,7 @@ impl<'t, 'a> CfgExtractor<'t, 'a> {
             ctxt: Vec::new(),
             hoisted_fns: HashSet::new(),
             hoisted_imports: HashSet::new(),
-            loop_labels: HashMap::new(),
+            loop_labels: LabelSets::default(),
             following: HashMap::new(),
             chain_roots: HashMap::new(),
             entry_nodes: HashMap::new(),
@@ -205,7 +224,7 @@ struct WriteSuccessors<'a, 't, 'x> {
     /// Hoisted import declarations of the toplevel.
     hoisted_imports: HashSet<NodeId>,
     /// The labels of each labeled statement and loop (per function).
-    loop_labels: HashMap<NodeId, Vec<JavaString<'a>>>,
+    loop_labels: LabelSets<'a>,
     /// The normal successors of each node (per function), Java's `followingCache`. Only the nodes
     /// it is read for are recorded, see [`WriteSuccessors::records_following`].
     following: HashMap<NodeId, Nodes>,
@@ -423,11 +442,7 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
             };
             let ntype = ast.node_type(nd);
             if ntype.is(NodeClass::Loop) {
-                let labelled = || {
-                    self.loop_labels
-                        .get(&nd)
-                        .is_some_and(|labels| label.is_some_and(|l| labels.contains(l)))
-                };
+                let labelled = || label.is_some_and(|l| self.loop_labels.contains(nd, l));
                 if ty == JumpType::Continue && (label.is_none() || labelled()) {
                     let target = ast.continue_target(nd);
                     result = one(first_of(ast, target).into());
@@ -997,14 +1012,8 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         c: &'i SuccessorInfo,
     ) {
         let body = req(nd.body);
-        let mut labels = self.loop_labels.get(&id).cloned().unwrap_or_default();
-        labels.push(identifier_name(ast, req(nd.label)));
-        let body_labels = self.loop_labels.entry(body).or_default();
-        for label in labels {
-            if !body_labels.contains(&label) {
-                body_labels.push(label);
-            }
-        }
+        let label = identifier_name(ast, req(nd.label));
+        self.loop_labels.add_labeled(id, label, body);
         let first = self.first(body);
         self.write_successor(id.into(), first);
         self.ctxt.push(Ctxt::Node(id));
@@ -2073,40 +2082,40 @@ mod tests {
     use std::sync::Arc;
 
     use codeql_js_ast::{
-        Ast, BlockStatement, NodeId, NodeKind, Position, Program, SourceLocation, Text,
+        AFunctionExpression, Ast, BlockStatement, ExpressionStatement, Identifier, JumpStatement,
+        LabeledStatement, NodeId, NodeKind, Position, Program, SourceLocation, Text,
+        WhileStatement,
     };
     use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
-    use super::{CfgExtractor, MAX_DEPTH};
+    use super::{CFG_STACK_SIZE, CfgExtractor, MAX_DEPTH};
     use crate::extract::metrics::ExtractionMetrics;
     use crate::extract::textual::TextualExtractor;
 
-    /// The number of `successor` tuples for `{{...{}...}}` with `n` nested blocks.
-    fn nested_blocks(n: usize) -> usize {
-        let mut ast = Ast::new("{}".into());
-        let loc = SourceLocation::new(
+    fn loc() -> SourceLocation {
+        SourceLocation::new(
             Text::in_source(0, 2),
             Position::new(1, 0, 0),
             Position::new(1, 2, 2),
-        );
-        let mut block = ast.alloc_at(
-            loc,
-            NodeKind::BlockStatement(BlockStatement { body: Vec::new() }),
-        );
-        for _ in 1..n {
-            let body: Vec<NodeId> = vec![block];
-            block = ast.alloc_at(loc, NodeKind::BlockStatement(BlockStatement { body }));
-        }
+        )
+    }
+
+    /// The `successor` tuples of a program consisting of `stmt`, and the labels of `watch`.
+    fn successors(mut ast: Ast, stmt: NodeId, watch: &[NodeId]) -> (Vec<String>, Vec<String>) {
         let program = ast.alloc_at(
-            loc,
+            loc(),
             NodeKind::Program(Box::new(Program {
-                body: vec![block],
+                body: vec![stmt],
                 source_type: None,
             })),
         );
         let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
         let file = tw.fresh_label();
         let toplevel = tw.fresh_label();
+        let watched = watch
+            .iter()
+            .map(|&id| tw.local_id(super::node_key(0, id)).to_string())
+            .collect();
         let mut lm = LocationManager::new("f.js".into(), file);
         let mut metrics = ExtractionMetrics::new();
         let mut textual = TextualExtractor::new(
@@ -2119,7 +2128,26 @@ mod tests {
         );
         CfgExtractor::new(&mut textual, toplevel, 0).extract(&ast, program);
         let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
-        trap.lines().filter(|l| l.starts_with("successor(")).count()
+        let succs = trap
+            .lines()
+            .filter(|l| l.starts_with("successor("))
+            .map(str::to_owned)
+            .collect();
+        (succs, watched)
+    }
+
+    /// The number of `successor` tuples for `{{...{}...}}` with `n` nested blocks.
+    fn nested_blocks(n: usize) -> usize {
+        let mut ast = Ast::new("{}".into());
+        let mut block = ast.alloc_at(
+            loc(),
+            NodeKind::BlockStatement(BlockStatement { body: Vec::new() }),
+        );
+        for _ in 1..n {
+            let body: Vec<NodeId> = vec![block];
+            block = ast.alloc_at(loc(), NodeKind::BlockStatement(BlockStatement { body }));
+        }
+        successors(ast, block, &[]).0.len()
     }
 
     fn on_big_stack<T: Send + 'static>(
@@ -2132,20 +2160,100 @@ mod tests {
             .join()
     }
 
-    #[test]
-    fn nesting_up_to_the_guard_is_extracted() {
-        // the program and MAX_DEPTH - 1 blocks: deeper than anything Java extracts
-        let n = MAX_DEPTH - 1;
-        // entry -> program's block -> ... -> innermost block -> exit
-        assert_eq!(on_big_stack(move || nested_blocks(n)).unwrap(), n + 1);
+    /// The number of `successor` tuples for `x = a => a => ... => x` with `n` arrow functions, the
+    /// shape taking the most stack per level, extracted on a [`CFG_STACK_SIZE`] stack. The deepest
+    /// `accept` is at depth `n + 3` (program, statement, arrows, innermost identifier).
+    fn nested_arrows(n: usize) -> std::thread::Result<usize> {
+        std::thread::Builder::new()
+            .stack_size(CFG_STACK_SIZE)
+            .spawn(move || {
+                let mut ast = Ast::new("{}".into());
+                let name = ast.alloc_text("x").into();
+                let mut body = ast.alloc_at(loc(), NodeKind::Identifier(Identifier { name }));
+                for _ in 0..n {
+                    let mut function = ast.make_function(Vec::new());
+                    function.body = Some(body);
+                    body = ast.alloc_at(
+                        loc(),
+                        NodeKind::ArrowFunctionExpression(Box::new(AFunctionExpression {
+                            function,
+                        })),
+                    );
+                }
+                let stmt = ast.alloc_at(
+                    loc(),
+                    NodeKind::ExpressionStatement(ExpressionStatement {
+                        expression: Some(body),
+                    }),
+                );
+                successors(ast, stmt, &[]).0.len()
+            })
+            .unwrap()
+            .join()
     }
 
     #[test]
+    #[cfg_attr(debug_assertions, ignore = "needs a release build for CFG_STACK_SIZE")]
+    fn nesting_up_to_the_guard_is_extracted() {
+        assert!(nested_arrows(MAX_DEPTH - 3).unwrap() > MAX_DEPTH);
+    }
+
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "needs a release build for CFG_STACK_SIZE")]
     fn nesting_beyond_the_guard_fails_like_java() {
-        let err = on_big_stack(|| nested_blocks(MAX_DEPTH)).unwrap_err();
+        let err = nested_arrows(MAX_DEPTH - 2).unwrap_err();
         assert_eq!(
             err.downcast_ref::<&str>(),
             Some(&"java.lang.StackOverflowError")
         );
+    }
+
+    #[test]
+    fn nested_blocks_are_extracted() {
+        // entry -> program's block -> ... -> innermost block -> exit
+        assert_eq!(on_big_stack(|| nested_blocks(10_000)).unwrap(), 10_001);
+    }
+
+    #[test]
+    fn deeply_nested_labels_are_cheap() {
+        // l0: l1: ... l<n-1>: while (x) continue l0;
+        // Java copies the enclosing labels into every nested statement's set (quadratic) and fails
+        // from about 30,750 such labels with its default heap; the Rust sets share their tails.
+        let n = 34_000;
+        let result = on_big_stack(move || {
+            let mut ast = Ast::new("{}".into());
+            let ident = |ast: &mut Ast, name: &str| {
+                let name = ast.alloc_text(name).into();
+                ast.alloc_at(loc(), NodeKind::Identifier(Identifier { name }))
+            };
+            let l0 = ident(&mut ast, "l0");
+            let jump = ast.alloc_at(
+                loc(),
+                NodeKind::ContinueStatement(JumpStatement { label: Some(l0) }),
+            );
+            let test = ident(&mut ast, "x");
+            let mut stmt = ast.alloc_at(
+                loc(),
+                NodeKind::WhileStatement(WhileStatement {
+                    body: Some(jump),
+                    test: Some(test),
+                }),
+            );
+            for i in (0..n).rev() {
+                let label = ident(&mut ast, &format!("l{i}"));
+                stmt = ast.alloc_at(
+                    loc(),
+                    NodeKind::LabeledStatement(LabeledStatement {
+                        label: Some(label),
+                        body: Some(stmt),
+                    }),
+                );
+            }
+            successors(ast, stmt, &[jump, test])
+        });
+        let (succs, watched) = result.unwrap();
+        // `continue l0` goes to the loop test, which needs the loop's labels from all n levels
+        let edge = format!("successor({},{})", watched[0], watched[1]);
+        assert!(succs.contains(&edge), "missing {edge}");
     }
 }
