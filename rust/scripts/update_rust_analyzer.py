@@ -32,6 +32,24 @@ def run(*command: str) -> None:
     subprocess.run(command, cwd=REPO_ROOT, check=True)
 
 
+def check_cargo_edit_version() -> None:
+    """Reject cargo-edit versions that upgrade excluded Git dependencies."""
+    version = subprocess.run(
+        ["cargo", "upgrade", "--version"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    match = re.fullmatch(
+        r"cargo-edit-upgrade (\d+)\.(\d+)\.(\d+)(?:\+[\w.-]+)?", version
+    )
+    if not match or tuple(map(int, match.groups())) < (0, 13, 13):
+        raise RuntimeError(
+            f"cargo-edit 0.13.13 or newer is required (found {version!r})"
+        )
+
+
 def run_codegen() -> None:
     try:
         run("bazel", "run", "//rust/codegen")
@@ -232,6 +250,7 @@ def main() -> None:
     if status:
         raise RuntimeError("the working tree must be clean")
 
+    check_cargo_edit_version()
     print_step(1, "Update rust-analyzer dependencies")
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
     old_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
