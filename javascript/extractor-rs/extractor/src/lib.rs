@@ -11,6 +11,7 @@ pub mod extract;
 pub mod file_extractor;
 pub mod file_worker;
 pub mod markup;
+pub mod text;
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
 use codeql_js_ast as _;
