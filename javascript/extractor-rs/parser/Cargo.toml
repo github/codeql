@@ -4,7 +4,7 @@ description = "JavaScript parser of the CodeQL JavaScript extractor (port of jco
 version = "0.1.0"
 authors = ["GitHub"]
 edition.workspace = true
-license = "MIT"
+license = "MIT AND MPL-2.0 AND BSD-2-Clause"
 publish = false
 
 [lints]

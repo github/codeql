@@ -4,7 +4,7 @@ description = "CodeQL JavaScript/TypeScript extractor"
 version = "0.1.0"
 authors = ["GitHub"]
 edition.workspace = true
-license = "MIT"
+license = "MIT AND Apache-2.0"
 publish = false
 
 [lints]
