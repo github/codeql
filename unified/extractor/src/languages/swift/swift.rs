@@ -1199,9 +1199,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 pattern: (identifier #{name})
                 value: {
                     // Expand [x] into [x = x]
-                    match val {
-                        Some(val) => ctx.translate_one(val),
-                        None => tree!((identifier #{name})),
+                    if let Some(val) = val {
+                        ctx.translate_one(val)
+                    } else {
+                        tree!((identifier #{name}))
                     }
                 })
         ),
