@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod java_chars;
+pub mod jsdoc;
 pub mod json;
 pub mod regexp;
 

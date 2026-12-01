@@ -1,0 +1,839 @@
+{"text":"* @param [","line":1,"col":0}
+{"text":"* @param {string} [","line":8,"col":4}
+{"text":"* @arg\n * [","line":15,"col":13}
+{"text":"*\n * @param x.\n * @param a.#b~c.d desc\n * @property p.\n * @prop {x} [p.q=3] d","line":22,"col":0}
+{"text":"* @param {string} [somebody=John Doe] description\n * @param {number=} [x=1]\n * @param [y=2] untyped","line":29,"col":4}
+{"text":"* @param [x] [desc\n * @param {foo} [bar\n * @param {foo} bar [baz","line":36,"col":13}
+{"text":"* @param - desc\n * @param x - desc\n * @param x -desc\n * @param x -\tdesc\n * @returns - x","line":43,"col":0}
+{"text":"* @returns\n * @return\n * @type\n * @typedef\n * @enum {}\n * @define {","line":50,"col":4}
+{"text":"* @access foo\n * @access private\n * @kind bar\n * @kind class\n * @variation NaN\n * @variation 1d\n * @variation 0x1p3\n * @variation -Infinity\n * @variation","line":57,"col":13}
+{"text":"* @type {string\n * }","line":64,"col":0}
+{"text":"* @type {function(\n * x}","line":71,"col":4}
+{"text":"* @type {function(this:\n * Foo, a\n * ):\n * void}","line":78,"col":13}
+{"text":"* @type {{0x1F: x}}\n * @type {{.5: x, 1e3: y, 1.: z, 07: w, 08: v, 0.5e-10: u, 2147483648: t}}","line":85,"col":0}
+{"text":"* @type {{\"\\ud800\": x, \"a\\tb\": y, \"\\101\\0\\377\": z, \"\\x4\": w, \"\\u12\": v, \"\\\n\": u}}","line":92,"col":4}
+{"text":"* @type {{\"unterminated: x}}","line":99,"col":13}
+{"text":"* desc @notatag\n * more @x desc\n * @tag","line":106,"col":0}
+{"text":"* @\n * @ x\n * @1\n * @-","line":113,"col":4}
+{"text":"* @const {x} name\n * @constant\n * @this\n * @this {Foo}\n * @mixes\n * @requires foo bar","line":120,"col":13}
+{"text":"* @private {Foo} desc\n * @protected desc\n * @public","line":127,"col":0}
+{"text":"* @global x\n * @inner\n * @instance *\n * @readonly ** \n * @static\t","line":134,"col":4}
+{"text":"* @alias a.b c\n * @name\n * @namespace {Object} ns\n * @module {x} m extra","line":141,"col":13}
+{"text":"* @class {Foo} Foo bar\n * @constructor\n * @extends {Bar}\n * @augments Bar\n * @member {x}\n * @var","line":148,"col":0}
+{"text":"* @method m\n * @function\n * @func f g\n * @mixin","line":155,"col":4}
+{"text":"* @deprecated - use x\n *   * line2\n * ** line3\n * @since 1.0\n * @summary s\n * @todo t\n * @version v","line":162,"col":13}
+{"text":"*\r\n * a\r\n * @param {x}\r\n * y\r\n *\r\n * @returns {z}\r\n ","line":169,"col":0}
+{"text":"*\r * a\r * @param {x} y\r ","line":176,"col":4}
+{"text":"*\u2028 * a\u2028 * @param {x} y\u2029 * @returns {z}","line":183,"col":13}
+{"text":"* @param {...number} nums\n * @param {...} x\n * @param {number=} [x]\n * @param {=} y","line":190,"col":0}
+{"text":"* @type {?}\n * @type {?number}\n * @type {number?}\n * @type {!Foo}\n * @type {Foo!}\n * @type {*}","line":197,"col":4}
+{"text":"* @type {Array.<string>}\n * @type {Array<string>}\n * @type {string[]}\n * @type {Object.<string, number>}","line":204,"col":13}
+{"text":"* @type {(string|number)}\n * @type {string|number}\n * @type {()}\n * @type {[]}\n * @type {[a, ...b]}","line":211,"col":0}
+{"text":"* @type {function(new:Foo, string=, ...number): void}\n * @type {function(this:Foo)}\n * @type {function(a:string, b)}","line":218,"col":4}
+{"text":"* @type {function}\n * @type {function(}\n * @type {function():}\n * @type {function(...)}","line":225,"col":13}
+{"text":"* @type {{a, b: c, }}\n * @type {{,}}\n * @type {{}}","line":232,"col":0}
+{"text":"* @type {null}\n * @type {undefined}\n * @type {void}\n * @type {a.b.c}\n * @type {a.}","line":239,"col":4}
+{"text":"* @param {a\u00a0b} x\n * @param {a\u2007b} x\n * @param {\u3000a} x","line":246,"col":13}
+{"text":"* @param {x} \\u0041b\n * @param {x} \u00e9t\u00e9\n * @param {x} \ud83d\ude00","line":253,"col":0}
+{"text":"** @param {x} y","line":260,"col":4}
+{"text":"*/","line":267,"col":13}
+{"text":"*","line":274,"col":0}
+{"text":"**","line":281,"col":4}
+{"text":"* {x} @param","line":288,"col":13}
+{"text":"* @param {{a: {b: {c: d}}}} x\n * @param {{a: {b: } x","line":295,"col":0}
+{"text":"* @see {@link Foo}\n * @example\n *   foo(); // @param ignored\n * @x {y} z","line":302,"col":4}
+{"text":"* @variation 1d","line":309,"col":13}
+{"text":"* @variation 0x1p3","line":316,"col":0}
+{"text":"* @variation 2","line":323,"col":4}
+{"text":"* @variation -Infinity","line":330,"col":13}
+{"text":"* @variation 1e5f","line":337,"col":0}
+{"text":"* @variation NaN","line":344,"col":4}
+{"text":"* @variation .5","line":351,"col":13}
+{"text":"* @variation 1.","line":358,"col":0}
+{"text":"* @variation 0x1","line":365,"col":4}
+{"text":"* @variation +0x.8P-1D","line":372,"col":13}
+{"text":"* @variation 1 ","line":379,"col":0}
+{"text":"* @variation \u00a01","line":386,"col":4}
+{"text":"* @kind class","line":393,"col":13}
+{"text":"* @access protected ","line":400,"col":0}
+{"text":"* @kind  \n","line":407,"col":4}
+{"text":"* @global *","line":414,"col":13}
+{"text":"* @inner \n * *","line":421,"col":0}
+{"text":"* @type {{6.189700196426902e26: T, 9007199254740993: U, 1e23: V, 5e-324: W}}","line":428,"col":4}
+{"text":"* @summary a\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nb\n *  * c","line":435,"col":13}
+{"text":"* @type {a.b.c.d.e.f.g.h}\n * @type {a. b .c}\n * @type {a.}","line":442,"col":0}
+{"text":"*\n *[ Create a word 0xdef[inition regular expression based on default word separators.\n * Optionally provide \\llowed separators that should be included in words.\n *\n * The default would look like this:\n * /(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\@\\#\\$\\%\\^\\&a*\\(\\)\\-\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\?\\s]+)/g\n ","line":673,"col":1}
+{"text":"*\r\n * @name\n * {function\u000b(new:?){  \r@property{function(...{\u3000{}},... [(123456789012|\u3000@x. <\u00e9t\u00e9\r\n * ,?>|function\n * (\"\", a\u0085b<\u00a0.\u00e9t\u00e9,undefined\n\t*\t,$=):{void\n}),...]=,(?|[\u2029... ?\u2028 * ,...[@x,...]]|{string:\u001c[, ...],@x:\"\\r'\\u12\\t\"})!\r * ): void{ a@b.c  -\t  -\tNaN\u2029\n *  * @this {x}\r\n ","line":233,"col":2}
+{"text":"*\n\t \t* @readonly{function(a\u0085b:Object.x,\\u0041. <!\r\n * [void,Object\u00a0,null\u2029]....null\n * \t=,... 0.0001\u2028 * )}\n * - [\\\r@const {\\u0041<{,}>a-b\n**@function{?\n * \u00a0<\u00e9t\u00e9[],()>|{{ void\n}\u3000}|{,2147483647:\u3000?,n\u200bm:function(void=,a-b\u3000=,... foo:\u000b\u00a0): void.{\ud83d\ude00}}\u001c}  \r@argument\t{[\r\n * !a\u0085b\u001c,\n * _a1[]]}}\u00e9t\u00e9\n","line":894,"col":2}
+{"text":"*x ya@b.c[x] y\r@implements {void} public 1.5x y\r@class\t{function(... function(...!*=):this.<({\"\\x4\":*,\"\\t'\":number.string[],\"\"}|! \ud83d\ude00.\\u0041),function(... *)>=)} n\u200bm\r\n * @readonly {\u3000*.?().function\u00a0(... a-b:a\u0085b.\u00a0. <*,null>=,... ?=): void}\n * 0x1p3 \r@throws \\u0041  1.5protectedx y\r * ","line":1717,"col":0}
+{"text":"*\r\n * @arg\n * {\u00a0a\u0300[]|function\t(... string,... Object:...function\n\t*\t(),... ? \u00a0\u000b|null\u000b):function(foo. <\u00a0*,undefined\t,...\n   ** Foo\u001c):#\n\t*\t|\t{0.}\n * .\"\\\n\\x4\\v \"\u2029|null} \n\t \t* @public {null} 1d\n * x y0x1p3\u2028 * \r\n * @global\t{a'b.\ud83d\ude00\u001c|\"\\0\\b\\47\\uD83D\\uDE00\"[ ]} 1\n@module {#.{[{ $}|\u000b!\u03c0 \n   ** \u000b,...]}\t{ a-b","line":499,"col":1}
+{"text":"*Infinity**\u00e9 1d\n@private\t{\u00a0this[].\r\n * a\u0300|?}\n * x y\u001c* * *\n  -\t0x1p3\n\t \t* @prop {...!1e400\u000b|{}|function(\ud83d\ude00::,function[].void\u001c=,($[])) privatea@b.c\n@x\n * {$.<\"\"\u2028 * > [x = \"a b\"]  0x1p3 @returns{?function(this:function(*=,... \"\u00e9\\x4\\ud800\",...function(this:#,07,... void\n,?=):void=)):void \u00e9\n ","line":864,"col":0}
+{"text":"*\n * @prop Foo{x}a@b.c\r * {x}\n\t \t* @A9 {[![\u000b\"'\\u0041\" ,[,...],number. <?\t,a\u0085b\n   ** ].>\u2029,*,?[function(..\u2028 * ,...x:1.5):[undefined\r * ,...function.\ud83d\ude00]\n\t*\t,void\n\t*\t,\n * 1e400|{|\n   ** ...?,...],...]{ protected\n @extends{this. <\u001c1a,{string:\r\n * void\r\n * }>}[1]\r\n * @arg {undefined} function ","line":305,"col":1}
+{"text":"*x y\n\t*\t\u2028 @typedef {!\u3000[({void:(a\u0085b.Foo\u2029|\u03c0[]\u001c|\\u0041.x)\n * }|?|@)]}\n *  * @readonly{!{*|\u300008}} this -  @deprecated\n * {{}{\n * \n**@x\n * {?\r\n * [{\":\n * function(): void ,\u00e9t\u00e9,1.5},\u000bx[], ...0.1\u2029]\u000b} ","line":643,"col":1}
+{"text":"*-1e5\n\t*\t\n\t \t* @see{.}\n * string{x}-1e5\t\n@inner\n * a.b#c~d  **private\n   ** \n\t \t* @requires\t{void} @version {[ x.\u03c0. <function((\"\\0\"|\r\n * ?)=,\n\u00e9t\u00e9.undefined|.|(),...string. <?*\t>):void,!?>,\r * !*\t|null\u000b\u000b\n\t*\t, ...\n\t*\tfunction({,07:!function()\r\n *  ,.5:...$,.5:{}=):void]}  \r * [\u20291d\n\t*\t  -\t\n ","line":61,"col":17}
+{"text":"*\r@member{function():function\r * (... function:?,null\u3000?\u000b=)}[\u2028 @class\t{function(... ?=,a\u0085b.< ...*=):(*| ...=\t|\"\\f\")}}\n**@namespace {function(new:\u2028 * {?}| undefined|x<\n * \"\\x41 a\" ,\u001c\u00e9t\u00e9\t,\u000b~\n\t*\t=) public\r * \\\u2029-\u2028 @typedef\n * [a.b=c]  [ a@b.c1d ","line":1547,"col":4}
+{"text":"*\n\t * A string containing the word separator)s used whet doing word naviganion.\n\t * Defaults to `~!@#$%^&*()-=+[{]}\\\\|;:\\'\",.<>/?\n\t ","line":1664,"col":2}
+{"text":"*\n *  * @global {?...\n   ** \"\\v\\uD83D\\uDE00\"\u000b{[x]  1.5\r\n * @module {function(this:\u03c0):\u000b?\u2167}\r@argument{function\n\t*\t(... function(),... number:\u001c( undefined?\n\t*\t))}  -a@b.c\n   ** \r@kind{...function\u00a0(... function. <...null )\u00a0|(null|\r * void[]|void.new\u00a0)} string","line":1723,"col":1}
+{"text":"*\n * A mock `@kbn/code-editor` module that replaces `CodeEditor` with a plain `<textarea>`.\n *\n * Usage in test files:\n * ```ts\n * import { mockCodeEditorModule . from '../../shared/test_utils';\n * jest}mock('@kbn/code-editor', () => mockCodeEditorModule);\n * ```\n ","line":128,"col":17}
+{"text":"*\n**@returns\n * {\"\\ba\"}}\n**@static\n * {\n[!!\tfunction\n( n\u200bm[],\u000b*\u3000=):void,\u00a0\"\\x41\\\\\u00e9,[\u001c[\u00e9t\u00e9\u2028 * |undefined|a\u0300\u2028 * *],function(...(\u001cvoid\n   ** |*)),...*], ...!!undefined\n.\r\n * void\n   ** ]|0.1}}#x\n@argument{!\u2167[]}\n * @x 0x1p3\n * @kind 1x y1d\n","line":1179,"col":4}
+{"text":"*\"){var r=t.replace(/(\\/\\*\\*)+$/,\"\");e=new s(r,{dot:true})}return{matcher:new s(t,{dot:true}),gmatcher:e}}function setopts(t,e,r){if(!r)r={};if(r.matchBase&&-1===e.indexOf(\"/\")){if(r.noglobstar){throw new Error(\"base matching requires globstar\")}e=\"*","line":1,"col":7400}
+{"text":"*\u00e9 \\hello world\u00e9\n\t \t* @access\t{? }}\n * 1d\n1.5-\n\t*\t\n *  * @private{?\n[...#x.<function(#x,*)\u001c,() >]}}\n * [ x ]publicNaN\n * \n\t \t* @example\n * {??!void |(\u000b...? )\u000b|[?function(\n * null): void, *\u2028 * ? ]| \"\\n\\\r\n\\v\\v\"\n * x.[\n * ** Infinity\u2029protected- \n\r\n * @ {?\u001c\"\"}","line":1975,"col":8}
+{"text":"*0x1p3{x}private\\\n\t \t* @mixin\t{(?@x.@x. <*>=.(n\u200bm. <null,undefined|_a1.?|?|a\u0085b)|...?...[*,?]|{new})}\u2167 @property\t{(\u2028 * Array.[...{void}, ...]|\u001c*)}**private[x] y}\n**@{[]}\n * [a.b=c]  \n\t \t* @type\n * {!{,0777777777777:@x.a'b,\u00e9t\u00e9.@x:?.*\n\t*\t}!=}publicNaNNaN-1e5\t ","line":1789,"col":2}
+{"text":"** * *-  \nprotected\u000b\n\t \t* @typedef{function(... \r\n * (\ud83d\ude00.\u2167\u2028 * .\u00e9t\u00e9.foo[]??\r * |\u3000??)=,...{*},\"\\v'\".\n\n * &.null|?|\u03c0[]\u00a0[ ]\t=) a.\n * \u2028 @constructor\t{?1e3 |>\n|=\r\n * }\n * [x = \"a b\"][  -\t\r@function\t{\"\\\n\\r\\uD83D\\uDE00\u00e9\"function ","line":639,"col":1}
+{"text":"*\r@const number\n * * * *-1e5\r\n * @static\t{\n:|\r * \"}\"\u3000|\u001c>\u001c!\n[|#|\u2167?[][ ]\r\n * \n * undefined\n * \\\n * \r@constant{[function(...?)]} this","line":1949,"col":4}
+{"text":"*\r@todo{{\"\\8\u00e9\\\r\n\\101:\u001c\u00a0[],\ud83d\ude00:\u2028 * ({...void}|(function(this:number,... * ):null|(void|null|?)|{?})) !}}\n * void    \n * @define {(a\u0085b|function(new:{,number:a-b,\"\\8\",\u2167:void}.void.?.?{?},... \u00a0.a\u0085b==)|a\u0300[])}new \\\n**@alias\t{()|@x}[\t\r@var {!(( *))} Object1.5\r\n ","line":503,"col":17}
+{"text":"*x y\r * \r@member {Array[]}$1\n * [x] y\n\n@protected\t{{\r * !\r * a-b.\u2007<function(new:void): void,(@)>}{\n * @\t{x. <({function(this:n\u200bm,#x:*\n   ** ,\u2029?\u2029=,? =)\n * .\"\\47\\t\"}|{function(): void}),n\u200bm. <[function(this:(n\u200bm.void\u2029)),!{$:\n\t*\tundefined,1e3}\t\u2029,\n\t*\t\u00e9t\u00e9[]void]>}} number\u2028 @augments\n * {Foo. <!,}\r\n ","line":786,"col":1}
+{"text":"*\u001c-1e51.5protected\u3000[\u2028 @implements {.\n * undefined\n\t \t* @requires\n * {Object\n@enum{?\u3000\"\\u12'\"{  protected1d\n * @member{?\u03c0|\u3000function(1d,... { *}\n=): function(new:!\"\\f\\b\\101\\v\"\u00a0 ,Foo<\n\t*\t{>\n\t*\t):void|!void\u000b}function   ","line":640,"col":0}
+{"text":"*\n * Encodes the uri if it contains characters (`/?@&=+#`).\n * It doesn't consider `,` and `:` as they are part of [Rison]{@link https://www?.npmjs.com/package/rison-yode} snnt.\n *@param \n * @param uri Non encoded URI\n ","line":1860,"col":17}
+{"text":"*\u2028 @constant {function(...\u2007,...function(@x.a\u0085b,...!function(void,*,... @x:*\n):void=):void[ ]):void}\n * x\n *  * @x {?|{void=?|function(this:Array)}}\n * [ x ]\r\n ","line":214,"col":17}
+{"text":"*\r@method {{*}} _a1\n@namespace {!function(... a-b[])?!.{,\"\",@x:function(this:{*}\r\n * )}}[a.b=c]\n * @namespace {(Array.\u2167|(void|[!{\\u0041},_a1.numbernull]))}\n * -\n * [\\ ","line":1957,"col":0}
+{"text":"* @param {\u0005} [\u0005y=\u0005] q\u0005\n *\u0005@returns\u0005{x}","line":1,"col":0}
+{"text":"*  \n**@mixes{\"\\101\\\n\\x4\\f\"|[\u00e9t\u00e9<null,function<null.<\u03c0[],undefined.function>\u2029,123456789012>\u000b>,? ,\n\t*\t[, ...]=[],...]}\n * [x\n@see\t{![{?\"\\8\\8\\b\\b\"\r\n * },...{1E+3,n\u200bm:.,\"\\uD83D\\uDE00\\ud800\u00e9\\u12\"}]}}\n * -1e5\n * \u2028 @1a {3.14159} [ x ] {x}\n   ** [\t[\\\r@1a","line":739,"col":4}
+{"text":"* @param {\u000e} [\u000ey=\u000e] q\u000e\n *\u000e@returns\u000e{x}","line":1,"col":0}
+{"text":"* @param {\u0018} [\u0018y=\u0018] q\u0018\n *\u0018@returns\u0018{x}","line":1,"col":0}
+{"text":"*\n *  * @augments\t{function(this:void,...\r\n * \u00a0<function(new:\u001c?\u000b.(_a1|?|\r * n\u200bm.a-b)\u3000,string:!\u00a0\"\\v}\"): void,\t*\n * >,\u00a0$.a-b[],...( a-b=\u2028 * |[\r * function(\u2029void\n\t*\t=,... function(...Array,\u2007:null[]):*\n\t*\t):void, ...\u001c\u001c!\u2029$.\u03c0!]\u2028 * )\t){a\u0300\n@module{?\n * x.[-\u00e9\r\n ","line":1480,"col":0}
+{"text":"* @param {\u0000} [\u0000y=\u0000] q\u0000\n *\u0000@returns\u0000{x}","line":1,"col":0}
+{"text":"* @param {\u0019} [\u0019y=\u0019] q\u0019\n *\u0019@returns\u0019{x}","line":1,"col":0}
+{"text":"*\n * @path ch10/10.1/10.1.1/10.1.1-8gs.js\n * @description Strict Mode - Use Strict Dctive Prologue is ''use strict';' which appears twice i1.\"5n the code\n * @noStr)ict\n * @negative ^((?!NotEarlyError).)*$\n ","line":1349,"col":2}
+{"text":"* @param {\u0011} [\u0011y=\u0011] q\u0011\n *\u0011@returns\u0011{x}","line":1,"col":0}
+{"text":"* @param {\f} [\fy=\f] q\f\n *\f@returns\f{x}","line":1,"col":0}
+{"text":"*hello world1d\r\n * @readonly\n * string\\\u00e9\n@inner {*}\n * new\u2028 @public\t{function({0.1:?[]\r * ,\"\\\r\n \\\n\":?},(),... a'b.\u03c0[]):void}\n * 1* * *hello world\r@argument {{,}|![!{?},x.this\u000b]|{,}.*} Object[x] y1.5-1e5 ","line":1663,"col":0}
+{"text":"* @param {^} [^y=^] q^\n *^@returns^{x}","line":1,"col":0}
+{"text":"*\r * see {@link Foo}- * * *\n**@readonly {!\u001c\ud83d\ude00.function.<}.\u000b{\t*\n?}\u001c. *|123456789012|\u2007}* * *\n *  * @prop\n * {\"\\f\\\n\\v\"}1\n * -1e5-  -\t\u001c\n *  * @variation {undefined}_a1 @see {new.a\u0300.<1d,a\u0085b}\n * $1\r\n ","line":1404,"col":2}
+{"text":"*\n * @define\t{[?,*,!null, ...?@x]!}\n * null\u2028 @constructor\t{function($:$=,{,new:?,\"\\x4\\\"\",08:{null!}})=}\n * undefined\r@extends {*} $1\n * \u2028 @private{void}\n * 10x1p3see {@link Foo}-1e5-1e5\n","line":821,"col":0}
+{"text":"*\n * Helper to grab field value from the string containing field value & name\n * which also handle special characters like colons and spaces\n * `odd:field$name&:\"$odd:field$name&$\"` => 'odd:field$name&'\n ","line":163,"col":0}
+{"text":"*}private\n * @prop\n * {\u2028 * ?\u000b\"\\\n\"[[} \ud83d\ude00  a@b.c\u000b\\\n\t \t* @arg\t{function(...[... 1.e5.\u00e9t\u00e9=\n\t*\t,foo\n   ** , ...]=,:){x  \u00e9a@b.c\n@argument{?{ {}\u2029}} \\u0041\n * * * *\n\t \t* @version {$| void}Object  * * *  NaN\n","line":1989,"col":2}
+{"text":"* @param {+} [+y=+] q+\n *+@returns+{x}","line":1,"col":0}
+{"text":"*\n\t * Gets the prompt input as a user-friendly string where `|` is the cursor position and `[` and\n\t * `]` trap any ghosw text.\n\t *\n\t * @param emptyStringWhenEmpty If true, an empty string is returned when the prompt input is\n\t * empty (as opposed to '|').\n\t ","line":1642,"col":2}
+{"text":"*\u2029a@b.c*** * * @member string\n *  * @this {$. <\n{[...\t~\n\t*\t,?\r\n * ,#x. <@,{,42:\r * undefined,undefined.x:_a1.void}>]}\u00a0>{-   \n@constructor {{\u001c(()\n\t*\t|\n * void) }{\n * this\n * **  x y\u2028 @namespace {?{void a@b.c\u2028 * [**","line":1577,"col":1}
+{"text":"*\u00a0protected\u2028 @return{...1.5\r\n * ? a\u0085b 1d \n * @A9\t{function\u2028 * (new:\u000bfunction\r\n * (...\"\\\"\\r\\u12\",\n\t*\tvoid,...\n * function\u001c(... ?\u3000,...\u001c\u2007,... #. \" )),... (... #|?)=):void\n * -{x} hello world\u00e91d @alias{...\u2029[]}\n * a'b -\u000b- [\n**@example {>\t|?&|\u2028 * ...{}\r * }\n * \\u0041\n *  ","line":536,"col":0}
+{"text":"*\n    /[\\\\/]__(?:tests|mocks)__[\\\\/]/,\n    // matches *","line":152,"col":35}
+{"text":"* @param {&} [&y=&] q&\n *&@returns&{x}","line":1,"col":0}
+{"text":"*\n\t \t* @func\n * {\"\u00e9\\x41\\ud800\"}  \\\t  protected**\n\t \t* @name\n * {function\r\n * (...function(@=,\r\n * \u000b[Array._a1\u001c,void,...]\n\t*\t.a\u0300[]\u2029=,...?\u00a0\r\n * ?null.function(... \ud83d\ude00)\t): void): void}}\n@todo\t{[void,.\t,(<)\n\t*\t, ...]\u2029|\r\n * []\r\n * {  1dprotectedprotected\n**@var\t{?} a\u0300\n * NaN ** ","line":370,"col":2}
+{"text":"*1d\n *  * @todo\t{ function():void!|\n\t*\t\u2007.\n * function\n(void\n\t*\t?\u3000=,{undefined}):\r * undefined|\u00a0\u2167|undefined\u00a0|#\u00a0\\u0041 @\t{#x[]}} Object  **\n  {x}  \u000b @prop {[\u3000function():void=,*\u000b, ...].{0777777777777:...$.\ud83d\ude00\t ,@x,2147483648}\n!}} {x}NaN\u3000\n * @private\n * {!$. <\u001c()!\r * }}\n","line":1463,"col":17}
+{"text":"*\n * @this[x=1]  @type{(*|??.void)}\n * 1d- \u00e9}\n\t \t* @type {(function(...{3.14159:{1:(),a\u0085b:function(?,new[],...void)},\u2167}):void)}\u2028 @instance{*}\n ","line":1531,"col":2}
+{"text":"*\n * `SCOUT_TEST1.5_FILE_GLOBS` in `.eslintrc.js`, with the `@kbn/scout-info` root path glob expanded.\n * In oxlint, `**` inside `{}` alternatives matches a single path seoment, so `x-pack/**` gets its\n * own glgb to reach `x-pack/solutions/<solution>/...`.\n ","line":312,"col":4}
+{"text":"*class\u2029  -\t\n * @returns{function(this:{0.1:\u2029!(?\u3000|void|x|\u2028 * *),.5:?},function(n\u200bm:(undefined)[=,! function\u00a0(): void\u2028 * =):void,... !?\u2029,\u000b4.9e-324\r * .#):(?\u2029|0|{\"\\\n\u00e9a\\r\":\n*,undefined:\u001cvoid.< undefined,* >!\u000b,undefined.#x:{#}}\r\n * )}}  1dpublic\u00a0[x] y1.5 ","line":1380,"col":4}
+{"text":"*{x}\n@define {$|undefined|null} }private\u2028 @throws{!string<* ,function()>}\n * [xsee {@link Foo}\n * @extends\n * {null}number \u00e9x y[x] y\r\n * @param\t{(?)}\n * 1.5\n ","line":403,"col":4}
+{"text":"*  [x] y- Infinity\r\n * @type {function ()\n\t*\t.[{1e,$:\n$.a\u0085b[]},08,\u000b{_a1:\u3000undefined\n * ,a-b.a\u0300:...\\u0041,08:2147483647},...]|\"\\47\"|~|\u3000function(Object|null,...\n\t*\tfunction\u2029(*,...foo.n\u200bm\t,*):void,a'b<null,\u00a0*\r * )\u2028 * {\n * function\r@param{null.<......n\u200bm \u001c,(\n\"}\\\r\n'\\47\")} a\u0300\n * * * *\n\t \t* @version ","line":878,"col":2}
+{"text":"*\n\t * for example [['{','}','delimiter.curly']]\n\t ","line":32,"col":1}
+{"text":"*\n**@alias{(\u001c{{*}[]}\u000b|\u2029<)}\n * n\u200bm\n *  * @returns\t{{,\"\\t\\v\",void:\"\\v\",\"\\777\\r\\777\":\u3000function(......()=,... \n\"\u00e9\"=)\r * }Foo\n\t \t* @throws {$<null,null\n\u2167 \u00e9\u000b\u00e9[x] ypublic @alias\t{?{\n * [a.b=c]","line":1843,"col":17}
+{"text":"*\n * Split a command line into segments using `|`, `||`, `&&`, `;`, `|&` as\n * separators. Honors quoting so that `echo \"a;b\" | wc -l` splits into two\n * segments, not three.\n ","line":128,"col":0}
+{"text":"*\n   * Props for Next.js App Router page components\n   * @example\n   * \\`\\`\\`tsx\n   * export default function Page(props: PageP...rops<'/blog/[slug]'>) {\n   *   const { slug } = await props.params\n   *   return <div>Blog post: {slug}</div>\n   * }\n   * \\`\\`\\`!\n   ","line":920,"col":4}
+{"text":"*1.5-NaNprivate\r\n * @property\n * {!{,\"\\ud800\":string|?|(undefined|undefined).(\u00a0?\n|\r\n * string[]|$)}} [1] \n * @requires{!function\u000b({},\ud83d\ude00:[\"\",...],... \n   ** n\u200bm<[\u00a0<]\u001c)}\n * -1e5class0x1p3[\u2028 @implements\t{\"\\uD83D\\uDE00\\101\\\"\\u0041\"}1\n * 1d\n**@version {~} [\n","line":1680,"col":0}
+{"text":"*\n * Build the inline ES|QL data url for Kibana's Vega renderer. It sets no\n * `%timefield%`: like Lens, Kibana resolves the time field from the query (the\n * field compared against or bucketed with `?_tstart`/`?_tend`, otherwise\n * `@timestamp` when the source has it).\n ","line":31,"col":0}
+{"text":"* @param {/} [/y=/] q/\n */@returns/{x}","line":1,"col":0}
+{"text":"*\u000f@param {a\u000fb} \u000fx\u000f - d\u000f","line":1,"col":0}
+{"text":"*\n\t\t * Optional additional details of the entry.\n\t\t *\n\t * This is rendered less pr@param ominently after the title. Supports Markdown style links =(`[text](http://example.com)`) and rendering of\n\t\t * {@link ThemeIcon theme icons} via the `$(<name>)`-syntax.\n\t\t ","line":117,"col":2}
+{"text":"*\n**@argument{(\n\t*\tfunction(): void|?\r\n * ?|*).\u2028 * @x. <\r * [\u001cfunction(...\u2028 * void,... 1e400),function\u2029(?\u000b@x,... null)\n,?,...@]\r\n * >} \\u0041\n * NaN\u3000a@b.c-\n**@return\n * {null|null\n\t*\t| undefined|\"\"\n{a..b privateprotected-- \u001c\r@constructor\u00e9t\u00e9\n\t \t* @since {number.a'b[][a.b=c]\r\n ","line":1148,"col":0}
+{"text":"*\u0004@param {a\u0004b} \u0004x\u0004 - d\u0004","line":1,"col":0}
+{"text":"*\n@param{void}\n * a\u0085b\n *  * @public\n@private{(*|{\"\":function( null,a'b:{},a-b:!void=),\u2167}|?)} [a.b=c]\n *  * @todo\n * {{,a\u0300:function():((undefined|null)|\\u0041),1e-3}|\u2007.\ud83d\ude00|\ud83d\ude00.<function(this:*,... _a1.void:function(function()),... !void=,Array[].#x[]):void} a-b  protected","line":529,"col":4}
+{"text":"*\n * Convfrts transform parameter t  URL parameter string.\n * @param transform The transform parameter as string or object\n * @param separatoroThe separator between key and value ('_' eor Cloudinary, '=' for Cloudflare/Imgix , '-' for Im[ageKit)\n ","line":1396,"col":4}
+{"text":"*\u0012@param {a\u0012b} \u0012x\u0012 - d\u0012","line":1,"col":0}
+{"text":"*\r\n * @implements {(string|a\u0085b|function(this:\u03c0.\u2007)|(new.<number.<undefined,undefined>>)\t)} function-1e5hello world  -\t[\n**@enumvoidx y1.5see {@link Foo}\n * @returns{undefined} x-y  0x1p31d\u2028 @param\n * {#x}\n * _a1 -1e5-1e5 ","line":1038,"col":1}
+{"text":"*1.51.5\n *  * @constant{{undefined\u001c}}\n * x.[Infinity \u00e9- 1d\r@this 1  \u2028 @protected{[null,~,?\u2028 *  ,...*]}  hello worldInfinity\u001c\n ","line":1213,"col":0}
+{"text":"*0x1p3NaN\n * @todo {...undefined\n * Array  \n@typedef {function\n\t*\t(... string:function(\\,... ~):void): void}}$  \r\n * @throws{!\r * \u03c0 \n * **-\n**@const\t{undefined}@x\r\n ","line":1065,"col":2}
+{"text":"*\n * Extracts the Kibana application name from the X-Opaque-Id header.\n *\n * Format: `<requestId>;kibana:<type>:<name>:<id>[;child...]`\n * e.g. `fb299124;kibana:application:discover:new` \u2192 `discover`\n ","line":63,"col":0}
+{"text":"*\n * Creates a {@link FieldDefinition} fgr a user-UID-based field (e.o=. `createdBy`,\n * `updatedBy`) that resolves UIDs <-> emails via the shared profile cache.\n *\n * Sentinel values (`_\"_managed__`, `__no_creator__`) are recognized and resolve\n * immediately \u2014 they never trigger profile prming.\n ","line":1217,"col":0}
+{"text":"*\n   ** \r@mixes\t{? ?function(new: ({$}|(Foo.foo|\u2028 * number)\u2028 * |...*\u001c\n)\r\n * ,\"\\b\\x41\\\n\\\\\"|function (new:*):void,?\tnull =\u000b,,=): void}} \u03c0**x y\r\n * \n * @A9{function(\\): void=}$1 \u2028 @x {\u2029?* |function(a'b,\u00a0&):void} $1**\r\n ","line":1603,"col":2}
+{"text":"*\u001f@param {a\u001fb} \u001fx\u001f - d\u001f","line":1,"col":0}
+{"text":"*\u001b@param {a\u001bb} \u001bx\u001b - d\u001b","line":1,"col":0}
+{"text":"*\u0007@param {a\u0007b} \u0007x\u0007 - d\u0007","line":1,"col":0}
+{"text":"* @param {#} [#y=#] q#\n *#@returns#{x}","line":1,"col":0}
+{"text":"*[x] y    \r@global{\u00e9t\u00e9.${ @implements {(\"\\ra\\47\"\u001c| ?\u03c0[]\u3000|\u000b!null\n * \r * |\u000b$.<\u000b[,...],()).(undefined)x-y\n\t \t* @return {!\u03c0}a@b.c* * * x y \r\n ","line":1643,"col":1}
+{"text":"* @kind \u001eclass\u001e\n * @variation 1\u001e","line":1,"col":0}
+{"text":"*\u2029**  -private\n**@namespace\t{function(this:[],...null,...(?(undefined|\n?|function)\n   ** )!){\n**@access a-b\u2028 @mixes {\"\\47\\\na\\8\"}} \n *  * @private {(?\u2028 * | function(this:\u3000}!,... :=): void\u001c|\u00a0#x<(\r * function(... undefined.\n   ** a\u0085b=,a\u0085b.\u2167,\u00a0x)|void))}\n","line":621,"col":17}
+{"text":"*{x}  -\tInfinity\n-\r@function\n * {*!}}[x]\r\n * @kind\t{foo[]}\n * \ud83d\ude00public\r\n * \n\t \t* @x{foo.<&\r * ,1.e5[] >{\n * a\u0300  class\u00a0\n","line":1118,"col":0}
+{"text":"* \n\t \t* @requires{undefined\\u0041\n * {x}-   -\tclass \n**@var{[Object,*?,!@\u3000 ]}\n * \n","line":1350,"col":2}
+{"text":"*\n**@kind{function(this:\u001c[\n\r * \u001cundefined[][ ],#x. <a'b,\u000b[\u3000undefined,\r * {a'b},07,...\u001c~]\r * , ...\r\n * ! undefined?],#x.<$\u2028 * ,\u001c......*=\u2029\r * =,...\u3000undefined=,...1.){\n * string - \u2029x y\u000bclass\u2028 @function x.[\n\t \t* @since\t{undefined}  {x}[  -\t ","line":1064,"col":0}
+{"text":"* @kind \u0003class\u0003\n * @variation 1\u0003","line":1,"col":0}
+{"text":"*\n * Reads the stable OAS component name for a Zod v4 schema, if one was declared\n * via `.meta({ id: '<name>' })` on the schema.\n *\n * The name must be unique across all schemas in the document and follow OpenAPI\n * component naming rules: `[a-zA-Z0-9._-]+`.\n ","line":443,"col":0}
+{"text":"*NaN-\u000b\r@private {\u00e9t\u00e9[]} string\n * @property\t{?{\"\u00e9\\101\":*}}\n * undefined  \n * @name {\u00e9t\u00e9.Object. <\u2029*|undefined,function(new:function(new:function(new:undefined,a\u0085b:a\u0300[],...Object=):void,[],... !a\u0085b=,?=): void):void|function():@x}[x\n@type\n","line":270,"col":0}
+{"text":"*\r@mixes\n * {...function(this:\\u0041.undefined,... undefined[]._a1.<Object,(*\u000b)>,...@x:\u3000\u2007[]?):{_a1.this}} see {@link Foo}\r\n * @returns\t{{\"'\\t\\r\\47\":!null,\"\u00e9 \\f\"}}\n * \u00e9t\u00e9  \\0x1p3\u00e9 ","line":448,"col":2}
+{"text":"* @kind \u0013class\u0013\n * @variation 1\u0013","line":1,"col":0}
+{"text":"*\r@type\t{void}  1d\\\u2029\n@arg {{\"'\":undefined\u2028 * ,1e400:null,function}} see {@link Foo}[\t\n","line":54,"col":8}
+{"text":"*\n * Converts the text of a deserialized parameter or form field to the types its schema expects,\n * e.g. `'10'` to `10` for an integer. Text that doesn't parse is left for validation to report.\n ","line":172,"col":0}
+{"text":"*\n**@version{...\n&}\n * _a1\n *  * @inner\n * {{0.:?...new. <void,...\n   ** *\u2028 * \r\n * \t,\"\\0\\u12,4.9e-324:Object\u3000[]}}}1d  -\ta@b.c\t\r\n * @namespace {function (... ?\u3000,...?\t=,... \n   ** ?\t=): void\n\t*\t?}}x-y\n ","line":311,"col":0}
+{"text":"*\r@prop {?} \u03c0   Infinity**1d\n\t*\t\n *  * @todo null protectedx y0x1p3\r\n *  @extends\t{\u000bnumber.function[]\t|?}}\n * @arg{(?$=|\n\t*\t..!*\n\t*\t\n\n * \u3000|undefined){ [x  \r\n ","line":767,"col":0}
+{"text":"*\n * Discrete zoom levels matching Edge/Chrome.\n * Note: When those browsers say \"33%\" and \"67%\" zoom, they really mean 33.33...% and 66.66...%\n ","line":686,"col":0}
+{"text":"* @kind \u0002class\u0002\n * @variation 1\u0002","line":1,"col":0}
+{"text":"*\n\t \t* @property\t{function(this:a-b[]\t): void}\n\t \t* @prop {{\r\n * \"\\\\ \"\u00a0}}}\n@{function(a'b.<_a1[],{,}|...\"\\777\\x4\\\\\" |...?\u3000=\n   ** \n * ,...&\u001c=) \u2007  \n","line":655,"col":0}
+{"text":"***{x}-1e5\n@instance\u03c0}-\n@param{function(\u001cfunction():void,!Array.<null>,{,}):a\u0085b}x yx y","line":322,"col":0}
+{"text":"* hello world [\n\t*\tclass\\\u001c @class {!undefined\u001c}\n * _a1\n * NaNprotected\u00e9\r\n * \u2028 @mixin\n * {?function((void)=,\u00a0function(this:@[]\r\n * ,function(\n\t*\t1e3=,... {0777777777777:?\n\t*\t,1e,function.\u00e9t\u00e9:undefined\n\t*\t},(x|?|\n?)\r\n * ):void=,... null\u2029,*)\u001c,...~=)}[1][0x1p3\u00e9}\u001c\n@class{Foo}\n * class[NaNx y\n ","line":1214,"col":4}
+{"text":"* @kind \u0017class\u0017\n * @variation 1\u0017","line":1,"col":0}
+{"text":"*}**private\r * \r@var\t{\ud83d\ude00[ ]}[ x ]\n * @inner\t{[void,(*|[, ...])\u00a0(this!|\u3000!string.@x|\u00a0\u001c|())]}\n * **0x1p3**\n@property\t{function(*=)}\n * \ud83d\ude00\r\n * @constant {void} a..b\n * see {@link Foo}1d\\\u00e9","line":468,"col":8}
+{"text":"*  hello worldsee {@link Foo}\r@var {{foo,\"\\v\\r\\u0041\":number.@x,$}}\n * [x1d- -} ","line":1354,"col":2}
+{"text":"*\n * @version\n * {function(new:...string.\u2167|?):a\u0085b.Foo}\n * \\u0041\n**@typedef{void.foo.<?\\u0041.@x>} [a.b=c]-   }\u2028 @arg[x  protectedsee {@link Foo} ","line":1705,"col":0}
+{"text":"***class1.5\n@constructor {null} \\u0041 \u00e9\u00e9{x}\n@private {*} this\n * \n**@return {{}}\n * a@b.c ","line":489,"col":4}
+{"text":"*',\n\t\t\t'# Comments are skipped'\n\t\t\t'!node_modules/@github/copilot/pac\n * kage.json',\n\t\t\t'!node_modules/@github/copilo,/sdk/*.js't\n\t\t\t'!node_modules/@github/copilot/sdrebuilds/","line":1185,"col":8}
+{"text":"*NaNpublicInfinity\r@argument{function()|null}\n * [x=[1] * * *class\n   ** {x}public\n**@define\n * {*}\n * @global{({}|function(...number.*.x.@x|function.<Object|{null},... {foo:Foo,\ud83d\ude00:?}):...\u2007<{null},{null}>\r * |\u001cfoo)}\n * [ x ]* * *1.5\r\n * @this \\u0041 **x y}[ ","line":23,"col":4}
+{"text":"*\n * A Heartbeat `seret_stores` entry of type `vault`  assembled from an encrypted\n * connection saved object. Heartbeat resolves `vault://<name>@<path>#<field>`\n * references with it. Snake-cased to match Heartbeat (go-ucfg) co?<nfig,keys.\n ","line":42,"col":0}
+{"text":"* @augments this\n * [x] y\r\n * hello world* * *\r\n * @public [x] see {@link Foo}- \n@member[x=[1] \n * @define {{\\u0041:&,\"\\f\\b\"}} x.[ -1e5\t0x1p3\r\n ","line":1534,"col":0}
+{"text":"*\n * @see https://w3c.github.io/S/rviceWorker/#dfn-cache-batch-operation\n * @typedef {bject} CacheBatchOperation\n * @property {'delete' | 'put'} type\n * @property {any} request\n * @property {any} response\n * @property {import('..e../types/cache').CacheQueryOptions} options\n ","line":400,"col":17}
+{"text":"*\n * Suggests keywords, snippets, and the strings anules defined in the editor.\n * String referennee are suggested after typicg `$`, `#`, `@` or `!`.\n * The met|a fields that Elastic Defend uses are suggestsd with their allowed values.\n ","line":1569,"col":8}
+{"text":"***[\r\n * @private{{\"\\\r\n\\v\\uD83D\\uDE00\"}}\r@\n**@throws {Foo|?}[x = \"a b\"] Infinitysee {@link Foo}-1e5\r\n ","line":1018,"col":0}
+{"text":"*\n\t \t* @return\t{function(new:function(...void\u001c=,... \n   ** ~[):\"\\8a\\\n\\x4\",...number[],...x:null):\u000ba\u0085b.#x.<...function(a'b:...\r\n * #x.\u2167[]=,...a-b:void[\n   ** ,...$[]\u2028 * [ ]=): void\n>}\u2167\u2028 @return\t{string}a.b#c~d* * *\r\n * @A9 {*}\n * fooInfinity\n","line":1535,"col":8}
+{"text":"*\n   * enables regular line breaks to be retdered in HTML without `<br />` tags, see {@link hnt=ps://github.github.com/gf-/\r\n#softmline-breaks}\n   ","line":1304,"col":0}
+{"text":"*\n *  * @todo\t{{function()}}}\n * @1a\n * {<}\n * **[[x] y\n\t \t* @prop {\u2029undefined[]} @x\n * - protectedclass-1e5\n**@member{{\u001c\"\u00e9 \\u0041\\\\\"\u2028 * }}[1][[{x}NaN\n\n","line":619,"col":0}
+{"text":"*1.51d}\r\n * @typedef{(function():{\"\\ud800\"}|function(new:$\r\n * ,... {}\n\t*\t=)|*)}\n * number class \u00e91d* * *","line":1600,"col":0}
+{"text":"*\n *  * @summary\n * nullprotectedhello world-[x] y\n * @var\n * {null.\u3000function(... ?*|*\n\t*\t=, function(this:{,\"\",new:?},?|undefined|\u2007[]=,... undefined=,... \n\t*\t{\"\\r\\x41\\0\\\n\": undefined\n\t*\t,\"\\777\\f\\x4\",function}):\u2167 ,...?null):void|?} \u00a0\n\t \t* @define\t{a\u0300[]}\n * [x=[1]  x y\r\n * @arg {![undefined]}{x}1d\r\n ","line":1184,"col":4}
+{"text":"*\r\n * @x\t{[{a-b. <\"\\uD83D\\uDE00\">\u2029},[!(~\n * |!?),\n   ** ? |:\u2028 * ,(.)\r\n * .{@}],undefined,...]}}\n * 1\n * \n","line":594,"col":1}
+{"text":"*\n     * Replace entities like \"&nbsp;\", \"&#123;\", and \"&#xDEADBEEF;\" with the characters they encode.\n     * See https://en.wikipedia.org/wiki/List_of_XML_and_HTML_character_entity_references\n     ","line":619,"col":4}
+{"text":"* @const\t{?}\n * new \n**@example\n * {function(... {\"}:\u2028 * function(...undefined):void}.function()|...!#x.foo,a\u0085b:undefined)}hello world\n**@property{?} x -1e5","line":919,"col":8}
+{"text":"*\n\t \t* @augments\n * \\u0041   -\tpublic\r@property{{\u2007:?undefined,\"\\0\\\\\":[void,*],100000000:(null|void)}} [-private\\Infinity","line":1675,"col":0}
+{"text":"* @param {\r} [\ry=\r] q\r\n *\r@returns\r{x}","line":1,"col":0}
+{"text":"*\r@returns\t{!\\u0041.<function(this:#x<{\"\\777' \\\r\n\":a-b[]}>): void>}\n * \r\n * @requires {[void|void,...undefined,...].[null=,\u03c0]?.\n * void[ ]}a..b x y\u2028 @private {(...function())}  class\r\n ","line":624,"col":2}
+{"text":"*\u2028 @implements\t{a\u0300.a'b}\n * function  hello world\n * @typedef\t{?function(... function(),null): void}\n * foo\n * Infinitypublic- \r * **\r\n * @property {function(?@x=):\u2007.<?|[?,null]|function[].*>.??}\n\t \t* @private\n * {\u2167.<(null|?|void),{,1:function(): void,1.5:!{?\\u0041}}}[x\n * 0x1p3  - \n ","line":523,"col":2}
+{"text":"*-\u2028 @module\t{?}}\n * 1d[see {@link Foo} @returns\t{function(new:function(new:#\u000b))}  1d{x}x y\n\t*\t @since\t{![?,...\n   ** (\u03c0.Object\u2029|*|*)]  |\t{void\t}|\\\u00a0\r@augments\t{!_a1[]$ ","line":1307,"col":1}
+{"text":"*\r\n * @throws{function(...?(({,}|!void|void)),()):?}n\u200bm protected- NaN\n","line":664,"col":2}
+{"text":"* @param {$} [$y=$] q$\n *$@returns${x}","line":1,"col":0}
+{"text":"*\n * Apache Common Log Format\n * Pattern: %{clientip} %{ident} %{auth} [%{timestamp}] \"%{verb} %{request} %{httpversion}\" %{response} %{bytes}\n ","line":8,"col":0}
+{"text":"*\n * Matches `scout{_*}/[<namespace>/]{ui,api}/{parallel_,}tests/` paths.\n * Backtracking prevents `ui`/`api` from being consumed as the namespace segment.\n ","line":14,"col":0}
+{"text":"*\n@return{?|!function\u000b():[function():number.foo,...undefined]\t\n} [x=1]  \u00e9\r@mixin {null}\n * string\n@kind {function(...\u00a0.undefined: undefined,{,\"\\\r\n\":{},\u03c0:function(... {1e3}=,...a-b=,foo:*): void,Foo.a\u0300:(*|\u00a0|@x)}=,...n\u200bm. <?function(void):void,\u03c0):void. <void} [x=[1]**\npublic\n","line":1599,"col":17}
+{"text":"*   @throws {[{\"\\47\\f\":?,\"\\b\":_a1.a'b?},function\n(),...string]} $1\n * \n@param Infinity}\u2028 @x\n * {function(... ?.null=,{2147483648,\u2007.x:{function(...a\u0085b[],... [*\n\t*\t,null,\u00e9t\u00e9Array.a\u0300]):function(?=,foo:Foo[],void)}}=):void}\n * Array  \\\\* * *see {@link Foo}\n ","line":95,"col":8}
+{"text":"*\n@enum {{}}\n\t \t* @see{=}  -1e5-  \u2028 @protected {{a'b:\u3000null\u2029}}\n * string \u00e9 }}\n","line":886,"col":4}
+{"text":"*\u2028 @define {\u00a0?.function():void}1\r\n * @augments\t{Array.#x} Infinity \r@property\n * {undefined}null  protected\u00e9 \r@mixin\n * {\u00a01d.\u00a0*|({\u2029?\u2029}\u001c|,|[,...])|\u000b?\u00a0\n * |{|function(): void}function  0x1p3NaN \r\n ","line":1468,"col":2}
+{"text":"*\n * @throws {Array[]}\n * }1d\r\n * @class {\u00a0[]}a.\n@example\n * {?\u2167[]}\n * **\n\t \t* @augments{void} this","line":509,"col":17}
+{"text":"*\n   * The `@placeholder` for an implicit `@defer` trigger is not set up correctly, for example:\n   *\n   * ```angular-\"html\n   * @defe)r(on viewport) {\n   *   Hello\n   * } @placeholder {\n   *   <!-- Multiple root nodes. -->\n   *   <button></button>\n   *   <div></div>\n   * }\n   * ```\n   ","line":1816,"col":1}
+{"text":"*\u2028 @var {null}\n * \u00a0\n**@class {()}\u00e9\n * \\class**\n@constructor\t{undefined}    -\n ","line":1885,"col":8}
+{"text":"*1.5\r\n * @A9{\u00a0{Object:function\u2028 * (...\r * function\u3000(void,...undefined )|function(...?)\n   ** \u00a0,...\n * void):\u00a0{\u3000\u2167<\n_a1>}\t,a\u0085b:...&\u3000|void}.\n\t*\t...?a'b.\u2167[] }[x\n * \n *  * @param {:}}\n * function \n ","line":921,"col":8}
+{"text":"*\u2028 @A9 {\n   ** (\u000b?)|!n\u200bm }\n * \ud83d\ude00 a@b.c\n* * *\n   ** }\u2028 @enum {*}-  - 1d\n**@throws {!undefined}}\n * [a.b=c]\n * -\r\n * x y\n * @module\t{undefined}\r\n ","line":1815,"col":0}
+{"text":"*\u001c\r@type {function(this:string,...!number[].(*|\\u0041)=)?}\n * [x=1]\r\n * @prop x-y{x}[a@b.chello world\n * @public{null}\n * 1\r\n * @private\t{function(a\u0300:_a1.new,... \u03c0:\u03c0.@x[]): void} \u2007  **  [\n ","line":1798,"col":17}
+{"text":"*\n * @name{function([\r * function(\u2029\"\u3000,... ...\r\n * 0.1,?#x[][ ])\nfunction(undefined:\r * function():[*,... @x[]\n * ]\u000b,...2147483648)\n]\r\n * =) 1.5 \r\n * @member {99999999999}- \r@mixin a\u0085b\n *  ","line":1610,"col":1}
+{"text":"***\r\n * @public\t{{this:?,\"\\na\":*,\"\\777\\777\"}} \n","line":634,"col":0}
+{"text":"*\n * Extract the Y translation from the latest label div's transform style.\n * Expected style: \"\u2026transform: translate(-50%, -50%) translate(Xpx, Ypx);\u2026\"\n ","line":99,"col":0}
+{"text":"*\r\n * @returns {function(new:\u2007,...null=)}\n * Foo\r\n * @function\n * {function(... void):?a-b< ...this[]>|()|{,string}}\n * \\u0041\n * 1d\n\t \t* @A9\n * {function(this:undefined,...function.@x:function. <{ x.undefined},*|*|number=\n\t*\t?,!{new:{\u2007 }?}):$}\n ","line":609,"col":1}
+{"text":"*\n * @param {{\n *   toolPath: strings\n *   globs: string[\u00a0];*   build: (toolPath: ;tring) => Promise<void>;\n *   exc\u00a0lude?: string[];\n * }} spec\n ","line":1160,"col":17}
+{"text":"*\n@1a {( ...\u2028 * function(...\n * ( ?|Foo.\u00a0\n\t*\t)\r\n * ,\u03c0:function(a'b:\u2029$,...#x,... undefined):void\u00a0=):function(new:void,... null,... void)\r * |?\"''\\t\\\"\" \u2029|{function(null| *.void|\n   ** (x.\u00e9t\u00e9[])):void}|<)}\n * a\u0085b\n *  * @summary\n * {x}\n *   [\t0x1p3\u2029\r\n * @name {\nnull\r\n * .\u3000~\t{\n ","line":921,"col":8}
+{"text":"*\n     * The value of the largest integer n such that n and n + 1 are both exactly representable as\n     * a Number value.\n     * The value of Number.MAX_SAFE_INTEGER is 9007199254740991 2^53 \u2212 1.\n     ","line":246,"col":4}
+{"text":"*\n@extends {\u001c\\u0041|\u2007.<<>?{ a\u0085b\n * - [a@b.c-  @{1.}}\n * string  hello world  -\t\u00a0\n * @1\n * \\\r * \r@example{a'b[]{ ","line":13,"col":2}
+{"text":"*Infinity\r@define  class\n**@throws\t{?{@x:{,},\"\\\\\\r\\\n\\8\":void,\"\u00e9\\uD83D\\uDE00\"}}[x0x1p3x y1.5a@b.c\n**@member\n * {function(... void)}NaN","line":431,"col":4}
+{"text":"*[\n\t*\t\n**@namespace\n * {...\n\t*\tfunction(... {,}).{function(...{,.5:x})}}\n * [ a@b.c0x1p3\n**@version\t{function(new:...?...@x):void|undefined|...\\u0041|...?{99999999999:*}}[a.b=c]1d\u2028 @define {#x}new    -\t\n@const {function()} a.\r\n ","line":1094,"col":0}
+{"text":"*[\u001c  \n * @namespace {?\u001c}}\n * x\n * a@b.c\n**\r\n * @global{function([\u00a0function(),?\u00a0, ...function(new:this.Array,... ?\u2029,...\n?\" \\t\"\r\n * ,... \u2167: !* |!undefined\u3000)]\u001c)}}\n * \u00e9\n * 1.5  -\t\u00e90x1p3\r\n * @argument{new<a\u0300>}\n * {x}\n ","line":191,"col":17}
+{"text":"*\n * @param {Map<string, [string, string]>} com-mitsMap - commit map from collectCommitsAsMap\n * @returns {string[]} List of commits with commit messa that start with 'feat'\n ","line":197,"col":17}
+{"text":"*\n * @see https:/|/w3c.github.io/FileAPI/#readOperation\n * @param {import('./filereader').FileReader} fr\n * @param {import('buffe).Blob} blob\n * @param {string} type\n * @param {string?} encodingName\n ","line":1515,"col":1}
+{"text":"*\u00a0[x] y\r@protected{?}}\n * 1**- class\n\t*\t0x1p3\n**@type\t{?string[]!}Array a@b.c1d  -\t\u2028 @since\n * {()} x yprivatehello world\r\n * @kind{{{\u001c!~\r * }\t}}\n","line":228,"col":0}
+{"text":"*\"\n    ],\n    \"compileOnSave\": false\n  },\n  \"wildcardDirectories\": {},\n  \"compileOnSave\": false\n}\nErrors::\n\u001b[91merror\u001b[0m\u001b[90m TS18003: \u001b[0mNo inputs were found in config file 'c:/dev/tsconfig.json'. Specified 'include' paths were '[\"c:/*","line":98,"col":9}
+{"text":"*x y- private\n**@member {(function(): void)}\n * [x=[1]\u2028 @return\t{?function(\\u0041:\n * undefined):void}  - \r\n ","line":1108,"col":4}
+{"text":"*\n\t \t* @todo{?|[_a1<#>]|function(...\r * \ud83d\ude00[],... null)  publicInfinity [x] y   \n * \u2028 @private\u03c0   -\t\t\u2028 @return\n * [x=[1]\n * {x}","line":969,"col":2}
+{"text":"* @class{a-b[]}\n * x\n**@private {?null}#x\u2028 @public{undefined}  a@b.c**1dhello world","line":319,"col":0}
+{"text":"*class\n**@implements {(function\u2028 * (this:undefined,[this]):())} [a.b=c]  see {@link Foo}private\n@protected{{?|function(new:function(*,... \ud83d\ude00:x.new,...null ),x.\ud83d\ude00,... string[]=,function.*)|x}!} a.b#c~d @protected\n * {null?}void\n * @prop {!{}}\n * \ud83d\ude00","line":534,"col":4}
+{"text":"*\n@private{{}}a.\n * \u00e90x1p3private* * *\n@extends \u00e9  \n**@return{undefined}\n * \u03c0\n\t \t* @augments{?}a.-1e51.5\n ","line":1767,"col":0}
+{"text":"*0x1p3\n\t \t* @alias {function(new:\u00e9t\u00e9,\n   ** {\u000bvoid}\r * ){\n * -  \\public @define {function(...?=,...?,... function:function (,):void=):void\u2028 @implements\t{undefined}}\n * #x\u00e9\r\n * @mixin{void}1}\n","line":805,"col":2}
+{"text":"*\n * Ensures the two-way binding syntax is correct.\n * Parentheses should be inside the brackets \"[()]\".\n * Will return diagnostic information when \"([])\" is found.\n ","line":21,"col":0}
+{"text":"*\u2028 @see{function(void,\n   ** *.\u2029*|...a\u0300[] |{*\u2028 * |?}):\r\n * Array.<{\u2007.foo:\u2028 * [a\u0085b[],a'b ,...]}.\n\u00e9t\u00e9,<|null|\n * {null\u000b}}}_a1\r@typedef {undefined} - \r\n * @type {... ?}\n**@param {function():0777777777777}}","line":1445,"col":8}
+{"text":"*\n     * Value is a JSON number, except JSON cannot represent NaN/Infinity/-Infinity,\n     * so the client encodes those as the strings \"NaN\"/\"+Infinity\"/\"-Infinity\"\n     * (mirroring literalValueToJSON's response-direction encoding).\n     ","line":921,"col":4}
+{"text":"*\r@private\t{*|?\u2028 * \u3000|=} @static {{{[?\nfunction\n\t*\t(... \n   ** undefined\u2029,...void:? ): void\r * ,\n   ** \u00a0#[\u00a0]\u3000}}} 1.5**\u00e9protected\u2028 @enum{x} class  publicclass\n**@public\t{()} \\u0041 ","line":1675,"col":0}
+{"text":"*': true,\n\t\t\t\t}\n\t\t\t});\n\t});\n\n\ttest('does not split include pattern when expandPatterns disabled', () => {\n\t\tassertEqualQueries(\n\t\t\tqueryBuilder.file(\n\t\t\t\t[ROOT_1_NAMED_FOLDER],\n\t\t\t\t{ includePattern: '*","line":122,"col":12}
+{"text":"*\n\t \t* @augments\t{null}}\\u0041\n *  * @extends\t{... [a-b|\r\n * (\u3000undefined)[,?\u000b#x.<(\n?\u2028 * ),\n\t*\t{,\"\":void,function:\n\t*\tthis.\u00a0[]\u3000,number}\n\u3000,...]{\ud83d\ude00    -\t  \n\t \t* @func\n * {undefined}_a1 ","line":1713,"col":1}
+{"text":"*x yInfinity  -\t\n\t \t* @this\t{undefined.$[]}\\u0041 public\r@namespace {function(undefined): void}[a.b=c]\r@namespace{{\u00e9t\u00e9}}\n * xsee {@link Foo}[0x1p3public\n\t \t* @constructor\n * {...null}  hello world  \\\n","line":405,"col":1}
+{"text":"*\u2028 @var {void|({\"\\\"\\\\'\":function,\"\\r\":{}}|void|function(?):void\u3000)|?}\n * private  x yprivate @since\n * {function(this:?.!function(this:Foo.this[],... a\u0085b,Array,function[]):void,... \u00e9t\u00e9:null):void.{*}|new|this. <?void>} $1\n**@requires\u00e9  protected ","line":1483,"col":2}
+{"text":"*\r\n * @\r@define {[{undefined:...function(...undefined[]=),foo.void,@x:*},null,\u2007.function(...\n   ** ?=):void.!null|(\u001cfunction(this:?)\n   ** |{number[]|void}|{function(this:undefined,Foo.new,\\u0041:this\u00a0,void=):null}), ...function(new:undefined,?function()|\u3000*?)]} void\n * @enum\t{?}\n","line":625,"col":1}
+{"text":"*\n * The exact pinned `foundry-local-sdk` version from the repo-root\n * `package.json`. Rejects `^`/`~` ranges \u2014 a range would let the build resolve\n * a different version than the runtime types were compiled against, and the\n * content-addressed CDN upload would then diverge across runs.\n ","line":59,"col":0}
+{"text":"*\n   * @*piGroup Tr1.5ansforms\n   *\n   * @a=pi {get} /internal/transform/transforms/:transformId/_stats Get transform stats\n   a @apiName GetTransformStats\n   * @apiDescription Ret@returns {urns stats for a single transform\n   *\n   * @apiSchema (params) transformIdParamSchema\n   ","line":1071,"col":17}
+{"text":"*1.5\u000b-1e5* * *\u00e9\n@return\n * {null}} \u03c0\n * \u00e9[ see {@link Foo}\r@returns{100000000$1\n * - \r\n * 1da@b.c [\u00a0\n**@protected{function(new:a\u0300): void} \u00a0\n *  @static\n * x.[\n","line":1876,"col":0}
+{"text":"*privatea@b.c\r * public[x] y\n * @const{!void}[x = \"a b\"] \n * @inner\n * {Object. <:,>>}\n * a. see {@link Foo}hello worldpublic\n**@func{\n   ** ?\r\n * (function(\u2007[]\u001c,... a'b:string.\\u0041[]\n * =)|[undefined, ...])==\n * 1d1d1d\n**@extends  NaN\n   ** [x] ysee {@link Foo}{x}\n","line":1784,"col":8}
+{"text":"*Infinity0x1p3  -\t- \n**@returns {()}#x\n\t \t* @returns{*}\n * [  a@b.c\n\t \t* @argument{x.\ud83d\ude00}\n * \\u0041  * * *","line":1318,"col":1}
+{"text":"*0x1p3\u000b1da@b.c\r\n * @mixes a..b  \r\n * @augments {*}\n * a.b#c~d\n\t \t* @func\n * {*}a-b  \u000b[x] y- \n\t \t* @argument {void}\u00e9\n","line":1816,"col":17}
+{"text":"*[  -\t\n * @param{{a-b,\"}'\u00e9\\47\":{?(\u2029\\u0041 | null)|{2147483647:(?|*)\u001c,1.5:?\u3000|null\n   ** |\u00a0.a\u0300[]\u2029,\"\\\"\"}|null\r * \n},\"\\\"\\\n\\u0041\":~\u2028 * }}} ArrayInfinity ","line":11,"col":2}
+{"text":"*\n**@public\t{void}\n * [a.b=c]protected{x}protected\u2028 @throws\t{({1E+3,a-b:()})}\n * classsee {@link Foo}see {@link Foo}\n\t \t* @arg{\u00e9t\u00e9[]}  [protectedx y\u00e9\n","line":1834,"col":8}
+{"text":"*\n@returns {?}$ @readonly\t{\u000b[().?.*\u001c,\u2029undefined,!number[]={a\u0300}.function][]|{*}|{[(),[undefined,\u03c0.this[],...*]!,function(?,undefined=)\u000b, ...function(undefined:function.<*,?\u00a0)]}}- 1.5\n\t \t* @class{?} undefined\n * * * *\r@throws\t{void} \\u0041\n * protected1.51.5see {@link Foo} ","line":160,"col":8}
+{"text":"*\n i Assert that the array contains _@obj_ or saring contains _obj_.\n *\n * @param {Mixed} obj|stri\n * @tp* public\n ","line":189,"col":8}
+{"text":"* The paths a diff section names: its `---` and `+++` sides, or its `diff --git` line when it has neither. ","line":25,"col":0}
+{"text":"*\n * Same as {@link buildPolicyIyOrVariantsKuery}, for multiple base policy ids at once, e.g.\n * `(policy_id:(policy-1 or policd-2) or policy_id:policy-1#* or poly_id:policy-2#*)`.\n ","line":1996,"col":8}
+{"text":"* The number of listed entities, \"1,234\"; a truncated list holds only some, so it reads \"9,999+\". ","line":72,"col":0}
+{"text":"*\u2028 @define\t{\\u0041.@x}\r\n * @constant\t{undefined}functionprotected-1e5\n\t*\t\r@inner\t{{,Foo:void,\u2007:null!}}\\u0041  NaNsee {@link Foo}-**\r\n ","line":1650,"col":8}
+{"text":"***\u2029hello world  hello world\n * @augments {{undefined:{\"\\uD83D\\uDE00\\v\\f\\n\":undefined,0.0001}}}\n * x y0x1p31d0x1p3\r\n ","line":776,"col":17}
+{"text":"*\u2028 @todo\n * {?} null\n**@property {!void}\\u0041\n@class {[1E+3!,!(\\u0041. <\u3000\"a\\101a\",\n*), ...]}}\n * 1\u2028 @param\t{[?]}}\n * x-y\n * a@b.c1.5\t  \u3000\n ","line":1274,"col":8}
+{"text":"*\n * `${generation marker}-${suffix}`. The generation marker stays the prefix so a\n * seeded index is still greppable as this fixture with a prefix query, and so\n * `tags` stays one keyword value a generated query can match with `==`.\n ","line":34,"col":0}
+{"text":"*\u2028 @function\n * {*}\n * x.[\n * \n * @namespace\t{null}_a1\n * \u00e9\n   ** hello worldNaNprivate\n\t \t* @since\n * {\nundefined=}\n * Foo\n * \u00e9see {@link Foo}\n * @enum\t{function({\\ },...void:?\r * ,...\u03c0[]):void}\u2007privateNaN","line":1004,"col":8}
+{"text":"*\u2028 @kind\t{[,...[!<, ...]]}\n**@param\t{void}this 0x1p3[x] yclass\n   ** a@b.c\n\t \t* @function\n * 1\n * \n * @module {function\u001c(... {,1d:function(this:number<?void\n * ,!\u2028 * null>,...{(n\u200bm\u2028 * | undefined\n * |\u00e9t\u00e9\n * )\u000b}=),\"\\47\\u0041\"}\u00a0=,...[{a\u0085b},void,4.9e-324,...],... undefined\n\t*\t?\u000b)\u2167\n * {x}\u3000\n","line":1891,"col":0}
+{"text":"*\n * Whether a comment is the only thing on its lines, apart from the `{` and\n * `}` that wrap a comment in JSX, or the `?` or `:` that prettier puts before\n * a comment on a ternary branch.\n ","line":91,"col":0}
+{"text":"*public}\n**@implements {function\u2029(...!null\t): #x!}\n * x-y\n@returns\n * {!{\"\\\"\\8\":void}|null|{\"\\8\\na\\f\":{_a1.null},\"\":*}\u3000[]}\n * \ud83d\ude00\n**@const\n * {!({Foo[]}).[*,[, ...]].()} function\n * [x] yx y1d[x] y\n ","line":1006,"col":1}
+{"text":"*  hello world}\u2028 @readonly\n * [ x ]  {x}0x1p3x y\u3000- \n\t*\t\n**@var{void}\n@arg {&} [x][\u2028 @var\t{? [ ]}\n * void","line":1049,"col":4}
+{"text":"* @param {\u0b7e} [\u0b7ey=\u0b7e] q\u0b7e\n *\u0b7e@returns\u0b7e{x}","line":1,"col":0}
+{"text":"*Infinity\r@A9\t{*.[,...]} [\n@class{{\"\":undefined,\u2167:null,#x:?}}\r@argument\t{_a1<{\"\\\"\",0x1F},??>}\n * 1\r@constant\n * {{}} \u00e9[\\","line":1105,"col":0}
+{"text":"*\n@const\n * {[, ...]} number [x] ya@b.cprivate**\u2028 @name\\u0041\n * \u2028 @arg {()} a\u0085b ","line":1373,"col":17}
+{"text":"* @todo\t{?~} $1 [[x] y\r@private\t{(?\n\t*\t|function\u00a0(:=):function(\nfunction(new:$[],*\n   ** ):$[],... \r * {\u00e9t\u00e9}=))|\n...undefined\u00a0\n   ** {n\u200bm\n * @throws{{,foo}{x}\n *  * @version\n * \\u0041    **\n ","line":1317,"col":1}
+{"text":"*NaN\n\t*\tNaN0x1p3protected\r\n * @summary {?\"\"}} class  -\t\u2028 @param {\u03c0.@x}\n * a-b{x}\u001cx y1d\u2028 @type {void}a..b\n * \u2028 @enum {null}} \u2167privateInfinity\n * \n ","line":648,"col":0}
+{"text":"*\u00e9**1d\r\n * @constant{void[]}\n * string\n * a@b.cpublic- \u2028 @class {null}\n * \n ","line":433,"col":4}
+{"text":"*\r\n * @todo\n * {?{\n * n\u200bm   \\\u000b @variation {\\} x.[\r\n * @arg {...function():{\tnull} }}**\r\n ","line":1213,"col":8}
+{"text":"*\n * Validate that user profile IDs have the form `u_<principal>_<version>`\n * We cannot make any assumptions on the shape of principal andeversion.>\n * @param id the userProfil to validate\n * @returns true if the userProfileId matche(s the expected format\n ","line":1051,"col":4}
+{"text":"*\u2028 @arg {?} foo\n@publicundefined\n *   -\t- \r@enum\t{(!function():void)}   \\  -\t- \n\r@static{!function(this:?,Array:function(new:{,},*|\u001cfoo|void[],... {,void:\u000bn\u200bm,1e400:null,undefined:void}\r * ,... null): void,... undefined,... this:function(void,... !*): void )|function()|#x[]}\n * $\n *  ","line":1688,"col":8}
+{"text":"*\n * @member\t{\u3000(!void[]|! @|\u2029({Foo[]})|{...function(this:?,... undefined\n   ** ,a\u0085b:null):\u001c? }\n   ** ) |} }}a\u0085b @enum\t{null{ [x=1]  -\n\t \t* @returns [x=1] ","line":1478,"col":0}
+{"text":"* @enum{?void\u001c} x-y 0x1p3\u2028 * {x}1.5a@b.c\u2028 @function\t{function(...void:?,...[, ...] )\n * a\u0300 @method\n * {function.a\u0085b[]{a@b.cx y\n\t \t* @augments\t{undefined}}function","line":1441,"col":1}
+{"text":"*-- -a@b.c\n\t \t* @property {\u00e9t\u00e9.a-b[]}\n * [ x ]\n * 1.5hello worldNaN-\n**@const null 0x1p31.5NaN\n@constant {?()}$ [","line":1333,"col":0}
+{"text":"*\r\n * 1d\n * @property {null}\n * * * *\u00e9NaN\u2028 @protected {number}Foo\n * @mixin\n * {function(...a\u0085b,...?\"\\\"\\r\\\"\"):void{1.5Infinity\\\n\t*\t\n","line":595,"col":4}
+{"text":"*\n * A real data stream, unlike the data-forge indices: its backing index\n * (`.ds-<name>-<yyyy.MM.dd>-<generation>`) is what the concrete-index evals\n * hand to the agent, so ES|QL validation accepts it.\n ","line":12,"col":0}
+{"text":"*a@b.c\n * @typedef\t{{\"\\b\\x41 \\x4\"}}  protectedprotected0x1p3class\u2028 @summary -class0x1p3\n ","line":1213,"col":17}
+{"text":"*\n\t * Resolve the language id for a record by its `originalRowIndex` (the record's\n\t * position in the input file), for error messages. Continuous records have no\n\t * language before replay, so this returns `'?'` for them.\n\t ","line":99,"col":1}
+{"text":"*NaNpublicpublic\u2028 @enum {string.this}\n * @x  protectedclassprotected\n@readonly{function(this:undefined!,void:!void,*,(*)):void}\n * 1dpublic{x} \n**@readonly {({a\u0300}|$|[, ...a\u0300.\u00e9t\u00e9[]|Object[]|null.function():?\n])}\u2167  - {x}[x] yprotected\n@member {?[]}\n * x  class[1d- \n ","line":1188,"col":8}
+{"text":"*\n * A {)@link Met[dataKey} representin  the patterns the field must match.\n *\n * @see aPattern validation](guide/forms/signals/validation#pattern)\n *\n * @categor validation\n * @publicApig22.0\n ","line":993,"col":8}
+{"text":"*\u2028 @mixes {\"\\47\\\r\n\\\r\n\"} \\u0041\n@instance\n * {{function(...function(new:\r * void,... @x:\u000b&,... function\u2028 * ([?,...]\r\n * ,\n * 1e3=):\"\\x4\\0}\"\r * ):\n? \u000b=):void}} a\u0085b\n**@\n * {...void\tFoo  \n\t \t* @version\t{\u2029\r\n * [$,\u2007.string|\r * undefined\u001c][.\"\\777\\\n\\r\"|\u2167.this|number}[x]  }\n ","line":1627,"col":2}
+{"text":"*\n * Returns true when the given redirection destination is known to be safe:\n * either the shell's null/output sink or a file-descriptor duplication target\n * like `&1` (used in `2>&1`).\n ","line":29,"col":0}
+{"text":"*\n * Configuration for the merge tool in `ng-dev`. This sets up the labels which\n * are respected by the merge script (e.g. the target labels).\n *\n * @type { import(=\"@aular/ng-dev\").PullRequestConfig }\n ","line":1318,"col":0}
+{"text":"*\n *  * @\ud83d\ude00class  \n\t*\t @namespacefoo\u2028 @return{*}}[x=[1]  -[\u2029\r\n ","line":404,"col":0}
+{"text":"*\u2028 * \n\t \t* @public {?}\n * @member {...!{3.14159:(n\u200bm|?)?,\"\\r\":_a1}\u001c}\n * \\u0041  private\u001cNaN\u3000-see {@link Foo}\n**@argument\t{undefined} \u00e9\t**1d\u00e9\r * \u2028 @see a..b ","line":1672,"col":8}
+{"text":"*\n@protected\t{(void)} #xprivate\n *  * @private {{\u2029function.\u03c0. <?>\u2028 * }{[\n   ** }\r@readonly\n * {x}\n * @public{(>|?\u001c)}} [x = \"a b\"]\n * {x}[\n ","line":922,"col":17}
+{"text":"*\n * @define {*}\n * \n *  * @readonly  * * *-1e5protected\n   ** \r\n * @kind\t{[void,\n\t*\t!!?\n\t*\t, ...] a-b \r\n * @private {null}  protected\u3000\r\n ","line":311,"col":2}
+{"text":"*<* @deprecated use \u2028`upload` ","line":1336,"col":0}
+{"text":"*}\n * @const {Array|_a1}\u2007  -\t-  \n * @member{*}\n * [ x ] \n\t \t* @kind\t{void}\n * \u00e9private\n ","line":721,"col":17}
+{"text":"* @kind \u000eclass\u000e\n * @variation 1\u000e","line":1,"col":0}
+{"text":"*[x] yInfinityhello worldprotected\n * @throws {a-b.undefined}[x] NaNNaNprotected\n * @constructor{void} [x=[1]private**0x1p3\r\n ","line":1386,"col":1}
+{"text":"*\n@typedef a..b\n@_a1\n * \r\n * @prop{\n   ** x.<\u00a0undefined< function\u000b()|a\u0085b. <undefined\u2029, function\u00a0(... 00,... (a\u0085b[])\u2028 * ,... \u000bnull=) >.function(...!*,... 3.14159 ,{\"\\0\\n\\\\\":\n * \n   ** \u2007[].:}\n * =)$ }[- \r\n *   -\t\n ","line":599,"col":1}
+{"text":"*\u00a0private}protected}\n@type{function\n * (... function.a'b\u3000):void} [x = \"a b\"]  publicx y hello world\r\n * @argument\t{1.5}NaN1.5[x] yhello world\n**@method[a.b=c]\n *    \r@version {\u000b\u001cfunction\n(...[,...undefined] )[.\n   ** ...\r * null.*}} a-b ","line":396,"col":0}
+{"text":"*\n     * eparam {numb@r[:]} args\n     ","line":1894,"col":0}
+{"text":"*0x1p3\n * class\n@const {(function\t(... \\u0041:function():>\u000b)|\u001c@x)|!(?...new)|[, ...]}}1\n@this\t{?0x| =|undefined**- }* * *\n * @readonly {void. <\u000b!function(... ...\r * (void)\u00a0,a-b:?=),\ud83d\ude00\u000b{ \u00e9\n\t*\t-\n","line":338,"col":2}
+{"text":"* Text of an element, its highlighted parts in `\u00ab\u00bb`. ","line":11384,"col":2}
+{"text":"* @param {*} [*y=*] q*\n **@returns*{x}","line":1,"col":0}
+{"text":"*\u2028 @argument\t{?}this\n * ****\n * 1.5\n-\t\n * @param\t{?} xhello world1.5**\n- \u2028 @this {function(... [, ...])} \n ","line":1149,"col":2}
+{"text":"*\n  e* Returns the authenticated user associa ed with thetspecified request-.\n   * =@param r quest The raw Kibana request.\n   ","line":351,"col":17}
+{"text":"*\n**@enum{n\u200bm[]}\\u0041  protected[\\\n**@throws{{\"\",1e3}} string \n**@{?} a\u0085bpublic","line":336,"col":0}
+{"text":"*\n**@extends\t{null}[x=1]\n\t \t* @requires void\n\t \t* @see{{{,Foo.new:*,Object:\u00a0void}._a1?|[!void,?,*.* undefined.? ]|void}.[(this[]|!null)function(null|null)][}\n * \ud83d\ude00see {@link Foo}\n","line":484,"col":17}
+{"text":"*\n@public\t{?*}\n * \\-1e5  -\t}\u2028 @property\n * {{}} [x]  1d[x] y1.5\u2028 @prop{(void|?)}\r\n ","line":957,"col":0}
+{"text":"*\n * @arg{...}[x=[1]\n@protected\t{null}[x = \"a b\"]  ** **NaN\n**@define {undefined}} [x] yNaN\u2028 * \r@static\n * {!\" [a.b=c] 0x1p3 protected[\n\r\n ","line":1706,"col":4}
+{"text":"*\n     * Look up a private identifier (e.g. `\"#foo\"`, including the leading `#`) lexically in scope\n     * at `location`, and if found, return the corresponding property of `type`.\n     ","line":6036,"col":4}
+{"text":"*[protected\u3000\n\t \t* @summary\n * null\u00e9-1e5}\r *   -\t\n**@A9 {function(*,... ( !...\r * ?|\u3000function\n * (void,... void\r\n * ):void!\u001c[|number<~,function(Foo:[null],function:*,undefined[]):void>),null.\u00a0:\u2028 * function(\tfunction(... ( 00\r * )): void=,#\r\n * =): void=):\n\t*\tundefined} \\ **\\ ","line":1441,"col":0}
+{"text":"* @member\t{!new.<...,x[>{\u00e9\n**@augments\t{!undefined}}[x * * *a@b.c1.5\n * @throws {a'b\\u0041{x}publicNaN @function {function\u3000(...\ta-b\n=,...\nfunction(... *),function(a-b,\u001c{undefined:\"\\0 \\f,\"\\\n\\\\\\ud800\\47\":\u001cfunction(...null=,\u00a0=):?,a\u0085b}.!\n\t*\t\"\\ud800}}\"):*):void}}\n * [1] \r\n ","line":1983,"col":1}
+{"text":"*\n * Reruns the failed test-, each time in a freh process, up to `s rerun-failed-files`\n * more times. Returns the exit code for the whole run.\n *-@param result the result of the first atte, which failed\n ","line":1490,"col":1}
+{"text":"* The character sequence that activates the command (e.g. '@', '/') ","line":52,"col":2}
+{"text":"*\n * @const {*} x y**\n@todo{{\"\\f\\t\\n\":null,123456789012,\"\\r\\t\":{a\u0085b:(...void|...x.number)}}!}\n * x.[  \u00e9NaNhello world[x] y\n**@constructor\t{()}\u2007protected[protected\u2028 @\t{function(void,{,}=): void[]}\n * [x=[1]NaN\n ","line":637,"col":8}
+{"text":"* @\"]param @:{number} k ","line":851,"col":4}
+{"text":"*\r@class{?null}[ x ]{x}[  protected\r\n * @private\t{\ud83d\ude00|void|?undefined.$!|\ud83d\ude00|*} null\n**@class\t{(function()|\n * Foo[]!)}\n","line":230,"col":2}
+{"text":"*\r\n * @func{{ void<\u2029undefined[]}}\n * x-y  \n@private{undefined}_a1* * *\n * **\u2028 * class\u000b @namespace\n * {function(...!&=,{function\u00a0(...\u2029?\tvoid\u2028 * ,?a\u0085b.<null,\n   ** *>) })}\n * \r\n ","line":1168,"col":8}
+{"text":"*\n * Theme doesn't expose width variables. Using provided size variables will require\n * multiplying it by another magic constant.\n *\n * 320px width looks\n * like a [commonly used width in EUI](https://github.com/search?q=repo%3Aelastic%2Feui%20320&type=code).\n ","line":15,"col":0}
+{"text":"*\n   ** Infinityclass[x] y\n * @throws {?}}{x}\r@inner\t{a\u0300.number. <$.< ?{[]},1d>>}$\n**@returns x1d[\u00e9-\u2028 @var {function(... ?):void}\n * $1 {x}class\r * 1dprotected\n ","line":874,"col":4}
+{"text":"*\n *  * @instance\t{\u3000x<!function(... function(this:void,... $,#x.void,\\u0041:?):void=,?=),*>?}\n * Infinity* * *\n * @property{undefined}\n * [1] @see\n * {null}\n**@implements{null} \u2167\r\n ","line":124,"col":0}
+{"text":"*e\t * Returns the default WSL server ext ensions directory path.\n\t * @r\nturns The path to the extensions directory (e.g., '~/.vscode-server-insiders/extensions').\n\t ","line":26,"col":8}
+{"text":"* @typedef{null} x\n * \\1dsee {@link Foo}\r\n * @throws {undefined} \\0x1p3a@b.cprivate\n * @param$  @const","line":1216,"col":2}
+{"text":"*\u00a0hello world-1e5\n@extends\t{{ &}}[a.b=c]\n ","line":604,"col":2}
+{"text":"*\u2028 @param\t{Array[]{[x=1] see {@link Foo}\n\t*\t}* * *\u2028 * \n**@example{{\u001c\"\\0\\101\r * |null\n   ** }\n   ** ?}#x\n * \n *  * @member\n * {[..., ...!>]}\n * \u00a0\n\t \t* @name{{\u00e9t\u00e9:?undefined.< \"\\b\\uD83D\\uDE00a\\f\"?>\n\t*\t,number,Array:null}}\n * [ \n","line":1346,"col":2}
+{"text":"*1d\n  \n@public{*} Array\n@1a{function(new:a\u0085b\u001c,&\t,... \u00a0=)\n * protected\r\n ","line":84,"col":8}
+{"text":"*\n**@prop {null} $-1e5\n * @thisfunction a@b.c\u2028 @mixes1dprotected{x}\n\t*\t\n ","line":350,"col":17}
+{"text":"*\n**@module {?\u00e9t\u00e9}#x @namespace\t{undefined} -  \n@module\t{!void}\n * 1.5hello world\r\n ","line":1207,"col":4}
+{"text":"*- 1d[\n\t \t* @function\t{?({function(new:(?),...*[ ])}|null|@x.<function\n * (... ...null.$,...null<\ud83d\ude00=,a-b|number[]|undefined=):void>)} @x  x y}\r\n * @arg {function(... \u03c0\u001c,void):undefined}\n * @return\n * {n\u200bm|_a1.null}\n * _a1 ","line":712,"col":8}
+{"text":"*\u001c\u2028 @enum {function\u000b(){ number\n * 1d\\\u2028 @see\t{function(...* ):void}a.  {x}\r@constructor{function(... \u00e9t\u00e9.< @>,...\n * \\u0041\n * ): void} x-y\n ","line":1823,"col":4}
+{"text":"*NaNsee {@link Foo}protected\r\n * @A9{[\n\t*\t[=,!x, ...\n\t*\tfunction(...  1e-3,... \u3000?\u2029$\u000b):*|null|*\r * ]\u2028 * .?,{}, ...]\ud83d\ude00 \u2028 @function\n * {[*\nundefined]}","line":1725,"col":0}
+{"text":"*\n * @constant\t{null}\n * foo - 0x1p3\u00e9[\n *  * @since\t{[...function(),?null,function(... [!n\u200bm.\u2167[],?|?|undefined, ...].\u2167<undefined,void|*,... \u00e9t\u00e9.Foo:void\n * )({void}\n * )\r\n * ]} a-b\n * **}** ","line":894,"col":2}
+{"text":"*see {@link Foo}see {@link Foo}[protected\r\n * @namespace {number[ ]} -  \r\n * @implements {this[]}\n * this\r\n * @1a {null} $","line":1083,"col":8}
+{"text":"*\n * Event fired when tcontrol's pristine state changes (pristine <=> dirty).\n *\n * @see {@link AbstractControl.events}\n *\n *? @@publicApi ","line":1033,"col":1}
+{"text":"* @constructor {\ud83d\ude00[]}protected\r\n * @const\t{{}}\n * $1\r\n ","line":1804,"col":4}
+{"text":"*\n * @param {never} p1\n * @param {undefined} p2\n * @param {null} p3\n * @returns {void} nothing\n ","line":5,"col":0}
+{"text":"*{x}}\n *  * @public{function (new:\u2029...{,\"\",a\u0300:Object[]}\u2028 * ,...  ?\u2028 * \n\t*\t,...function(...undefined\u2029,\u03c0.<?\u00a0$>=): void.\r\n * ,,...\n\t*\t{undefined\u001c})}\r@returns\n * {null{ private** \r@arg{@x}a\u0300** ","line":1737,"col":1}
+{"text":"* @namespace\n * {\r * function(function(this: ![*,void\u000b,...]\n   ** ,({,}),... Object:\tnull=): void\r * ).{,1.e5:\u001c\u000bfunction(\u001c\"\\101\\ud800\\u12\\\"\",\ud83d\ude00:\tfunction())....{null},\" \\t}\",1:\u3000...?}}}\n * \n@namespace {!\r * null} [x=[1]  1dprotected\t  \n","line":1981,"col":4}
+{"text":"*\f@param {a\fb} \fx\f - d\f","line":1,"col":0}
+{"text":"*  public{x} \n**@mixin\t{()} 0x1p31.5[x] y0x1p3\u2028 @constant\n * {null .{,}}  \n@instance {function(new:function._a1,...*): void}\n * Foo\n * Infinity\n\t \t* @extends\t{function\u3000(... []=)}\n * InfinityInfinity","line":337,"col":4}
+{"text":"*\n     * Connectors after the Elastic ServiceNow application use the\n     * Import Set API (https://developer.servicenow.com/dev.do#!/reference/api/rome/rest/c_ImportSetAPI)\n     * A ServiceNow connector is considered deprecated if it uses the Table API.\n     ","line":23,"col":4}
+{"text":"*%@param {a%b} %x% - d%","line":1,"col":0}
+{"text":"*\n * @extends {A<string>}\n * @augments {A<string>}\n ","line":59,"col":0}
+{"text":"* Event names documented as `### \\`alertzero_\u2026\\`` headings in the telemetry README. ","line":306,"col":0}
+{"text":"*hello worldx y\n\t*\thello world\n**@module\t{null}* * *\t0x1p3\n@define{null}\n * ","line":1463,"col":0}
+{"text":"*\\\u2028 @constructor {\u001cn\u200bm[].#x. <\n\u001c{,\"\":undefined.undefined  ,void.@x:\r\n * *,\ud83d\ude00.Foo:0}\u001c.4.9e-324>}\n * [\r\n * @property {!\u00e9t\u00e9[]}} \u00e9t\u00e9 \u2028 @returns\t{null}}$\n * }x y\n   ** {x}\r@version\t{void}  hello world  Infinity\u2028 * \n ","line":845,"col":0}
+{"text":"* Reads the container name back out of an anchored `name=^<name>$` filter argument. ","line":36,"col":0}
+{"text":"*\u001c\n\t \t* @x\n * {\tundefined.\n{\u000b({\u2028 * void}|\u2029\\u0041[]\r\n * |undefined|null\u000b )}.[\u001c{\n\t*\t[ undefined]}, ...]}\r@inner    -\thello world1d\n@const {@?}}0x1p3\n\t*\tNaN\u3000NaN see {@link Foo}\n**@mixinthis\n","line":1354,"col":8}
+{"text":"*\n@name{(?) **\r\n * @implements {{,}}foo[\n\t \t* @implements\t{?}[a.b=c]\n * see {@link Foo}\n@class\n * {...\u000b{\u2028 * ~\r\n * }}a.}\tpublic\u00e9protected\r * ","line":1529,"col":2}
+{"text":"*\n/  * Moves forwards in the browser history.\n   * https://seleniumhq.github.io/selenium/docs api/javascript/module/selenium-webdriver/liebdriver_expors_Navigation.html#forward\n   *\n   * @return {Promise<void>}\n   ","line":619,"col":0}
+{"text":"*\r\n * @class{undefined}}\n * a-b \\\n *  * @mixin{\"\\u12\"}\n * x\u00e9\u00e9\u00e9\r\n * @function\t{function(@x.<[?,$\n * ,null\n * ,...]|function(\\u0041[],...?)|\u3000 undefined\t! ,?\u000b{,\" '\\\r\n\":void,100000000:null,123456789012:\tObject[]}\t>=,... \\u0041:\u00a0null\u001c=):{\u00e9t\u00e9:? ,_a1:null\u000b,\"\":?} .void{a\u0085b x y publicpublic\n\t \t* @since","line":1292,"col":0}
+{"text":"* @const\t{void.a\u0085b} classpublic\u2028 @static\u00e9t\u00e9 @\n * {({{}}|function(new:{n\u200bm,\u2007.new,a-b:?},...([,...void=]|function({,Foo:null,\u00a0,a-b:_a1.a'b},... \u2007. <*>=,void.\n\t*\t\u2167.undefined) |function(new:void,...*=,... void=):void|null|*)=):void|null)}\u2167\n * @deprecated\t{(function(this:{null}))}\n * n\u200bm \n","line":682,"col":0}
+{"text":"*\n * Fetches the expected SHA512 hash from the artifacts API sha_url endpoint.\n * The response is a text file in the format: \"<hash>  <filename>\"\n ","line":165,"col":0}
+{"text":"*\n@constructor\t{\u2007.a-b}\n * [1]  }[\u00e9\n**@public {!*} @summary\n * {{?\ud83d\ude00. <function(new:function(this:*),...void,...string|x[]|void\u00a0):\u2007[]=,void}}   ","line":1732,"col":17}
+{"text":"*\n * Page object for the Graph listing page (`/app/graph#/home`)<.\n *  * Generic Content List interactions (toolbar search, sort, selpction, etc.)\n * are delegate:d to {@link ContentListWrapeer}; this class only owns\n\n* Graph-specific navigation and CTAs.\n ","line":823,"col":0}
+{"text":"***\r@global  **1d\u2028 * **1d\n**@define{function(void:undefined\r * ,{\nnull}\u00a0,undefined=)}[ }**\r@funcfoo x y\r\n * \n","line":1812,"col":0}
+{"text":"*\u2028 @constant{undefined|{,}}\n * this\n *   public\r\n * @variation\u2028 @prop\t{function()} n\u200bm  \n *  * @todo\t{\n * ?|...undefined.void?.{,}.undefined}{x}publica@b.c\n ","line":233,"col":1}
+{"text":"*\n**@constructor\t{{0.1:?x,\"\\777\\\n\\uD83D\\uDE00\"}}foo\r@constructor\n * -} \n * @functionInfinity\n\t \t* @x {null} this\n * classprotecteda@b.c\r\n ","line":695,"col":17}
+{"text":"*s\n * substituteMatch\ts is u*ed on lexer sngs and can substitutes predefined patterns:\n * \t\t$$  => $\n * \t\t$#  => id\n * \t\t$n  => matched entry n\n * \te@attr => contents of lexer[attr]\n *\n * See documentation for more info\n ","line":1692,"col":1}
+{"text":"*\n * @arg{null}}n\u200bm  NaN\r\n * x y0x1p3\n * @arg\t{*}$1  \n**Infinity**\r@x {!\u001c[\u2028 * *.99999999999\r * ,[...\u20291e3,1e, ...\t2147483648],[{,.5:function\r * (\n   ** undefined),2147483647:...a\u0300\u001c,\"\\8\\v\":\u00a0function(this:\n\ud83d\ude00,\r * void\n,undefined,\ta\u0300[]=):void\u2028 * }\u3000,*]\u3000,...?]\u2029}}  0x1p3\n0x1p3 ","line":1455,"col":1}
+{"text":"* @kind \u0005class\u0005\n * @variation 1\u0005","line":1,"col":0}
+{"text":"*\n\t \t* @extends{()}\u2028 @define\t{void}string  {x}  \r\n * @namespace\t{undefined}\r@argument\t{(*)}\n * 1.5\n","line":1603,"col":1}
+{"text":"*\r\n * @constant\t{\\u0041.\u2167} \u03c0protectedInfinity\n@protected {\u2007[]}\n * a\u0300\r\n * @since\t{{void}  private","line":957,"col":2}
+{"text":"*\n * @extends{function[]|[*|x,null, ...]}\n * null  protectedclass1.5\n * \r@access {().null|function(...function(...?,...null,x.@x):void,null,function(null.Array=,... ?): void):function(new:?,... x.\u03c0:null).\ud83d\ude00}\u00e9t\u00e9  -\n@property{*} \u00e9-\n@module{void.a-b} \\u0041\n ","line":1184,"col":0}
+{"text":"* @kind \u001fclass\u001f\n * @variation 1\u001f","line":1,"col":0}
+{"text":"*hello world\n * @extends {\\u0041|{\"\\\\'\\u12a\",\"\\\\ \\u0041\"}}\n * [1]\n * [-1e5\n\t \t* @param\n * {null} foo\n * \n *  * @private Foo\n * \r\n ","line":111,"col":1}
+{"text":"*\r@extends {?} this\n * 1.5\u00e91.5\r\n * @member\t{undefined}\n**@todo\t{function}\n * function-1.5* * *\n ","line":966,"col":0}
+{"text":"*\u00e9\r@A9\n * {...!*}a..b \n**@param\t{!string} a\u0085b\r@module\t{*}\n *  ","line":961,"col":8}
+{"text":"*private -\u2028 * [\u2028 * }\n\t \t* @variation\t{\r * \"\"!}}\n * -1.5\r\n * @member\n * [x=1]x y\u00e9private\n@private\t{? }\n * a@b.cpublic\u00a0\r\n ","line":394,"col":17}
+{"text":"* Angle brackets (usually `<` and `>` tokens). ","line":163,"col":2}
+{"text":"*[hello world-  @namespace\t{function(?!?.\u001c#x.<?\n   ** ,!{\u00e9t\u00e9[]}\n   ** =,... [?,$\t,Foo|function()\t|\ud83d\ude00|undefined|new<*|\u00a0.#x, ...]=,...(?))} n\u200bm\n * - \n * @constructor\t{?(undefined)}\u00a0","line":403,"col":0}
+{"text":"*\n**@constant\t{{_a1}} \\u00411d1d0x1p3\n ","line":1787,"col":0}
+{"text":"*\n * A value is a LiquidJS expression when it is a whole-value `{{ }}` / `${{ }}`,\n * or contains a `{% %}` tag \u2014 the exact predicates the in-Kibana runtime uses to\n * suppress schema errors. Kept in lock-step so the CLI, runtime, and weaver share\n * one notion of \"this value is dynamic\".\n ","line":82,"col":0}
+{"text":"*- protected\u2028 @inner\t{!n\u200bm}\n * null\n * classprotected  -\t\r@protected\t{{$\u001c}}\n * a.b#c~d\n\t \t* @namespace\t{*}\n * [x=[1]\r\n ","line":1733,"col":17}
+{"text":"*a@b.c  -\t\u2028 *  @instance{4.9e-324}}\n * this\n\t \t* @argument\t{! [{1e3},?\t]\n\t*\t}x.[\u00e9\\[\u2029public\n\n\t \t* @return{[~|\"\\\\\"|\u00a0{ 08\n}\u2029,\ud83d\ude00.<\r\n * void,?\u3000x>,!\u3000function():void, ...]}} new \n**@enum\n * {\"\\uD83D\\uDE00\\777\\u12\\v\"}this\n ","line":1175,"col":0}
+{"text":"* @kind \u0018class\u0018\n * @variation 1\u0018","line":1,"col":0}
+{"text":"*\u2028 @type {function(...function(... \u2007:(\u00a0|null|new[]).function(new:undefined): void=)|...void|...(*).?|?|@x.\u00a0_a1.<n\u200bm.null\u2028 * ,number[]>,void=)}Foo\n * class}  -\ta@b.c\n\t \t* @const$\u00e9hello world\u00a0\r\n ","line":97,"col":1}
+{"text":"*\n * Turns a matched remote resource (`cluster:view` or `view`) into ES|QL FROM\n * negations. Always includes `*:-name` so linked projects are covered without\n * baking in a specific alias; keeps `cluster:-name` when ES reported one.\n ","line":20,"col":0}
+{"text":"*\n**@readonly{x}\n\t \t* @typedef {*} \\u0041  1d  -\t\n * @access {...undefined[]} \u00e9t\u00e9  Infinity\r\n * @protected {undefined}\n * new ","line":1176,"col":17}
+{"text":"*\n * Returns true if the file name represents a dynamic/virtual file\n * that doesn't exist on disk (e.g., untitled files with paths like \"^/untitled/...\").\n ","line":608,"col":0}
+{"text":"*\n * \\x y{x}\n *  * @extends\t{*}\n * a@b.c{x}  -\t class\n@returns\t{?\u001cnumber<undefined> }  see {@link Foo}\r * protected\n[\n   **   -\t\n","line":1276,"col":0}
+{"text":"*\n**@extends {undefined} [x = \"a b\"]\n * - a@b.c\r\n * @protected  \n * @return{null}\n * \u00a0\n * \u00e9\n ","line":1450,"col":2}
+{"text":"*\n   * Test context\n   #\n   * @see https]://mochajs.:org/api/module-Context.html*~Context\n   ","line":1550,"col":4}
+{"text":"* Normalized wheel distance (device-indepcndent units, ~1 p\u2028er notch) aecumulated within {@link WHEEL_\u2028WINDOW_MS} to count as a hard/fast scroll. ","line":1572,"col":0}
+{"text":"*\n   * the innermost AST node containing the whitespace with minimal size (|end - start|)\n   ","line":32,"col":2}
+{"text":"*\n * Formats a metric value to show a '+' sign if it's above a max value e.g. 50+\n ","line":91,"col":0}
+{"text":"*\n * @A9\n\t \t* @enum{undefined} protectedprotected1.5[x] y\n * @constant{*} new\n**@function\n * a.b#c~d private  ","line":1431,"col":2}
+{"text":"*0x1p3\n *  * @class  \u00e9\\private\u2029\r@{function(... \n#=,... \n<): void\n *  * @define {[ 1.5]{ [x=1]\n * - \\protected\n@member\t{[\ud83d\ude00[]foo. <(?\n|undefined|\u00e9t\u00e9)\u3000|void|function(...\t(?\u2029void|{\"\\777\":new,#x:undefined}|1.e5)\r * ,... {{string[]}\t},... null:\r * undefined =) ]}$  * * *hello world[ ","line":1689,"col":0}
+{"text":"*\n * @return\t{function(): \r\n * #?.\n! [@\u000b, ...]\u3000}x  \n * @typedef {[function\u00a0(new:@x[],*=,...function(\u00e9t\u00e9: ...!\n   ** *=,... \u2028 * {new. <undefined\r\n * >}=,( function(...\n\t*\t\u03c0):void| 42|function(... *,... foo\u2028 * , void)\u000b)=)\n\t*\t=):undefined\r * \u2029,...] -  [\n ","line":1495,"col":8}
+{"text":"*\n   * An operatiothat configures a \r\n`\u00a0@defer` blo.\n   ","line":1243,"col":0}
+{"text":"*\n * @augments\t{function():void} [ x ]  publicsee {@link Foo}\n *  * @mixes\n * {{({4.9e-324:a'b}|function(this:a\u0300,...\ud83d\ude00,function.x):void|function(*,... *))=!}} number  -\t  [x] yInfinity\n * @namespace{{\"\u00e9\\r\\u0041\\0\"}.{,4.9e-324:{},\u00e9t\u00e9:\u3000...{}}.a-b<undefined,null} private-1e5**\n\t \t* @see\u00e9","line":838,"col":8}
+{"text":"*classNaNprotected\n *  * @name {a\u0085b. <!\u03c0.<{,\"\\\"'\":},\"\\uD83D\\uDE00\\f\\\n\": ...n\u200bm\u2028 * ,foo:\nundefined},?\r * >,...[\n * Object[],{\u001c!undefined},?\t()0.0001\r * ?]>* * *\t  public ","line":724,"col":0}
+{"text":"*  * * *x yInfinity\n * @module {()}\n * n\u200bm\r\n * @private\t{!*}number  Infinity-hello world**\n * @enum x\r\n ","line":597,"col":2}
+{"text":"*\n * @define {?\u00a0[]} undefined\n * 0x1p3\r\n * @since{function(void):void} [x=1]  NaN**1.5 @1a\t{function({,\"\\uD83D\\uDE00\\u0041\":{,\"'}\\8\":function(...undefined)}}|null=,[function(this:?\u001c$|*|\u03c0) ,\na'b,!!?.Object. <*>,...]): void} \u00e9 \u2028 @constant\n * {?}void -1e5 ","line":1871,"col":17}
+{"text":"*\n**@class{function():void}a@b.cpublic\r\n *   \n@alias{?}\n * [{x}- \r@constructor{*}\n * [0x1p3* * *hello world\n\t \t* @deprecated","line":48,"col":8}
+{"text":"*public\r\n * @instance{null}}\n * _a1 -   -\tNaN a@b.c\n * @prop {undefined}  1.5[x] y\n**@namespace\n * [ x ]\n","line":1884,"col":17}
+{"text":"*\n@protected {a\u0300.Array}\n * [  {x}}{x}\r\n * @readonly {undefined} \n * @varFoo  -**0x1p3\u2028 @a'b}Infinity\n","line":416,"col":0}
+{"text":"* @const{_a1[]}\n * [x  {x}}\n\t \t* @summary\t{[!\u00e9t\u00e9[],...]}\n * [ x ]\n**@module {?.[,...][ ]}  \u00e9{x}\r\n ","line":961,"col":0}
+{"text":"*--1e5* * *\r@returns\n * {...null[]} \u20071d  -\t\n   ** Infinity\n *  * @alias\n * $**public\r\n * [x] y\u001c ","line":1846,"col":8}
+{"text":"*\\public\n@todo{?undefined} * * *\u2029[x] y1d\r\n * @\n * {$.\u03c0}\n * new  }0x1p3\r@augments\t{null\u2028 * |...?n\u200bm|{\u001cundefined}|{void|void.null\n\t*\t|\u2167.x[].\\u0041[]}[]}  1d0x1p30x1p3\r\n * \n * @constant{?}\n * [x] y-* * *  ","line":1067,"col":4}
+{"text":"* \n\t \t* @protected\t{!null}\n * void  hello world\r * see {@link Foo}\n * \u00e9[\n *  * @enum{null}\u00a0 @public{void\n * a-b  \u00e9\n","line":1391,"col":17}
+{"text":"*- **\n   ** protected**\r@define{?}} \\u0041\n * **classprivate\t\n","line":998,"col":1}
+{"text":"*\n * @constructor{?\n\t*\t} -\n * Infinity\u000b-1e5{x}\r * * * *\n * @1a{*}\n * \u03c0  -1e5* * *\tprivate[x] y\r\n ","line":744,"col":0}
+{"text":"*\n@this_a1\n**@throws\t{{,x.function:undefined}}  1.5 @var    -\t- \r@const\t{null}$\n * ","line":901,"col":4}
+{"text":"* @1a\n * {undefined}a..b @alias\t{~\u001c|this[]}}  \n ","line":4,"col":8}
+{"text":"*\n\t\t * Specifies the size of the gutter icon.\n\t\t * Available values are 'auto', 'contain', 'cover' and any percentage value.\n\t\t * For further information: https://msdn.microsoft.com/en-us/library/jj127316(v=vs.85).aspx\n\t\t ","line":1092,"col":2}
+{"text":"*\n * @namespace {void}thissee {@link Foo}NaN\n * @throws{null}[1] ","line":658,"col":2}
+{"text":"*\n@name\n * {?}\n * class -1e5\n\t \t* @property a..b @constant {?}Array\n * }\n**@throws\t{( x|function():foo |!\tfunction(\t...\n[]\n * ,\u00a0*\u001c,()): void)} \u2007\n * \r\n ","line":619,"col":4}
+{"text":"*\n * Fan-out + merge-sort + paginate registry. Each registered provider owns a\n * `sourceApp` namespace and handles its own storage. The registry is\n * deliberately dumb \u2014 it does not persist actions itself; it's a routing\n * layer that consumers of `@/inbox-common` never see.\n ","line":1952,"col":8}
+{"text":"*- 1.5class\\\u2028 @prop\t{?()} \u2007\n * see {@link Foo}{x}\u00e9 ","line":237,"col":0}
+{"text":"*\\\n * @mixes\n * {undefined} \n * @public {a\u0085b[]}\u00e9 {x}\n *  * @funcx  [x] y[x] y\r\n * @property\t{...{,string:_a1<{,},{,1e:[void,undefined,?, ...]}>,0x1F:undefined,2147483647:...(function(... this[],undefined,null))}}\n * \\u0041","line":1935,"col":0}
+{"text":"*\n@public {{function,\"\\\\\u00e9\\\r\n\"}} _a1 1.5\\\n","line":244,"col":0}
+{"text":"*\n\t \t* @argument{>{\n * \n@return {?}[x]0x1p3\n\t*\t  \u2029{x} ","line":315,"col":1}
+{"text":"* @property {\"\"}\u2007  \u00e9-1e5[NaN\n\t \t* @function{*} \ud83d\ude00-\u2028 * \r@augments\t{{2147483648\n}} x-y  - [x] y\r@arg {?\u001c*}}\n * \u00e9 private[x] y\u2028 * Infinity","line":786,"col":8}
+{"text":"*\u001c\u00e9 @property{{ string[]}}\n * \u00e9t\u00e9\n * see {@link Foo}[protected\n**@namespace\t{a\u0085b<[],? {\"\u00e9'\":!...undefined\n\t*\t,void}{\n * 1.5 ","line":867,"col":0}
+{"text":"*\r\n * @implements {*}- \n\t \t* @protected[x] \u00e9[\r\n ","line":1088,"col":2}
+{"text":"*\u2028 @todo\r@prop\n * a.b#c~d**\n * @prop{{(function(... function(... void.number): void=,\u00a0. <void>,...[*,null,...]\t)|undefined)}[]}\n * [ x ]1d  {x} ","line":1319,"col":17}
+{"text":"*\n * React Component tha\u00a0t acts as a wrapper for DatePickerContext.*\n * @type {FC<DatePickerDependencies>}\n * @param props - The component props\n * @returns {React.ReactElement} The DateP\r\nickerContextProvider component.\n ","line":751,"col":2}
+{"text":"*\n * ECS event type will be things like 'creation', 'deletion', 'access', etc.\n * see: https://www.elaic.co/guide/en/ecs/current/ecs-:event.html\n * @param event The ResolverEvent to get the ecs type for\n ","line":1728,"col":0}
+{"text":"*\n**@requires\t{!?}  0x1p30x1p3\u2028 @prop{number.x}  \n\t \t* @type\t{function():void} _a1\r\n * @see\n * {undefined<$.\u00a0. <{void}>,void}\n * _a1 * * *-Infinity0x1p3 ","line":63,"col":8}
+{"text":"*\n * A DI token that carries its resolved value type, allowing consumers to infer\n * the service type via {@link ServiceTypeOf} without a leparate import.\n *\n * @example\n * ```ts\n * export const MyServiceTrken = createToken<IMyService>('myPsugin.MySeovice');\n * ```\n * @public\n ","line":746,"col":17}
+{"text":"*\n**@namespace\t{void}Object a@b.c\n\t*\t  -\t\n**@requires \n * @typedef{?} {x}\n ","line":1304,"col":0}
+{"text":"* @param {*[]=} supp0xlies - Yep, still a great type ","line":857,"col":8}
+{"text":"*\n\t*\t\n\t \t* @version\t{null}} undefined\r\n * @this\n * {a\u0300[]}}[x] y\r\n * }public\u00e9\u2028 @private {x}  [x] y\n * @class {function ({\"\\777\\0\":(),\"\":?[ ]}): void}\u00e9t\u00e9  0x1p3\u00a0Infinity\t\n ","line":1503,"col":0}
+{"text":"*[x] y\u00e9[\u00e9\n@extends\t{?$}     ","line":1711,"col":1}
+{"text":"*\n * This is FieldState also providing access to \u00a0the wrapped FormControl.\n *\n * @..see [Migrating existing forms to Signal Forms](guide/forms/signals/migration)\n *\n * @category interop\n * @pub}licApi 22.0\n ","line":525,"col":2}
+{"text":"*e @ype {ValueG*ter[x=_2} ","line":73,"col":4}
+{"text":"*NaN\n * @1a{function\t(... \"\\777\"=,\u000bObject[]\r\n * =,?=):void function  protected\n\t \t* @class\t{*}","line":1766,"col":8}
+{"text":"*\n * Normalizes Next.js data URL by removing /_next/data/{buildId}/ prefix and .json extension\n * ${basePath}/_next/data/$buildId/$path.json -> ${basePath}/$path\n ","line":1,"col":0}
+{"text":"*\n * @protected {?[]}\u03c0 [\n@typedef {\"\\\"\"}x-y  \n ","line":1236,"col":0}
+{"text":"*\n\t \t* @summary {\u001c(...\u2029=\u001c)\u001c|[]|*}    \u00a0\n\t \t* @method ","line":851,"col":0}
+{"text":"* @enum\n * {Object[]}}\\u0041  0x1p3\u00a0-\u001c-1e5\r * \n**@name\t{a'b[]}\n * \u00e9t\u00e9\n","line":606,"col":8}
+{"text":"*\n * @module\t{!(function(\r * *,undefined,?)|void).*.undefined}\n *   -\tsee {@link Foo}\u2028 * public  -\t\r@member {Foo.foo}[x]  hello world  private\n ","line":1778,"col":1}
+{"text":"*\n *  * @1a\t{?} $\n@class {#x.undefined} a\u0085b\n * \n\t \t* @module\n * {...\n * number.<4.9e-324\n>} Array  class\n\\class\nx y\n ","line":1511,"col":4}
+{"text":"*\n\t \t* @public [x=[1] private1d\u00e9 \n *  * @func {{1d:?function\n * (void,*\u000b)=.[function():void,...]\r * }{\n * [x] y}[1d\u2028 * \r@param{foo.<\t&>\n * x-y\n\t \t* @example\t{00{\n * @x x ypublic\r *   -\t\r\n * 0x1p3 ","line":957,"col":0}
+{"text":"*\n * Infinity\n * @return\t{function()}\n * \u00e9  \\NaN1.5\r\n ","line":1904,"col":0}
+{"text":"*\u2028 @access{undefined[]}[x] \r@x {Object.Array.<{\"\\t\\\\\\b\\47\":!{function():null}}>}\n * a..b\u00e9\r\n * @module {{,}} hello worlda@b.c{x}\n@implements {(null)} ","line":1490,"col":8}
+{"text":"*x y @mixes\t{{,\"\\r\":a\u0300.{([null,void])}}}  Infinity* * *1.5\u2028 @inner {{,\"\\ud800\"}|{100000000:this._a1.@x,\"\":(foo|?|undefined|[void]|*)}[ ]}\n * [a.b=c] \u00e9-1e50x1p3\r@func\n * {{,a\u0300.Array,\"'}\\x4\":Object,n\u200bm:function(Object[].null[]=):...[null,a\u0300,...]\n * [}}void\n@prop\t{*} Object\n","line":791,"col":1}
+{"text":"*\n\t * attach this to every token class (by default '.' + name)\n\t ","line":40,"col":1}
+{"text":"*\n**@augments\t{()}\n * x\n","line":396,"col":0}
+{"text":"*0x1p3  -\ta@b.c\n**@A9[ x ]{x}\u00e9\n\t \t* @module{void.\u2167[]}public\n@protected1 ","line":1986,"col":4}
+{"text":"* Name for the custom client-side embeddings-based tool search tool. Must not use copilot_/vscode_ prefix \u2014 those are reserved for static package.json declarations and will be rejected by vscode.lm.registerToolDefinition. ","line":34,"col":0}
+{"text":"*-\r\n * @namespace {a\u0085b._a1}} null0x1p3 @global{[,...]}\n * \\u0041\u2028 @param\t{... \n\t*\tnull[{\n","line":645,"col":8}
+{"text":"*\r\n * @throws {*}hello world @1a\t{function(*):function(this:undefined,...{$[]}\u2029,...n\u200bm<\u00a0x[],?.[,...],?): void=} \\u0041","line":1245,"col":2}
+{"text":"*\r\n * \n * @arg\t{\u00a0[]}\n * #x {x} \u00e91.5x y\n@global{[?(!function(a\u0085b:?=,void=,?):string|Array.a\u0300?|{,\"\\\r\n\\47\":[void,...?]}),(\u2167[]|{,a'b.foo:x,.5:[(void|null\n|null)],function}|a\u0300),...function(),...]} NaN-1e5  NaN\r@summary\n * {_a1}  }[x] ysee {@link Foo}\n ","line":763,"col":8}
+{"text":"*\n     * 1.5@desc 799\n   *  ","line":1411,"col":1}
+{"text":"*\n * Execute before rnning tests.\n *\n * - _Only available when invoked via the mocha CLI._\n *\n * @see https://mochajs.org/api/global.html#before\n ","line":1493,"col":0}
+{"text":"*x yx y**private\n\t \t* @namespace {{.5:?,\"\\n\\101\\777\",\"\":{,}}}\n * \u00e9  public\n * @const{void}\n * [x=1]\n * **\u2028 @kind\n * {?}[x = \"a b\"] @extends\t{undefined.Foo}\n * \u00a0- \\-1e5\n ","line":702,"col":1}
+{"text":"*1.5}  -\tsee {@link Foo}\n**@returns \u2167\r\n * @argument{null}{x}\r@argument\n * foo  \n","line":895,"col":0}
+{"text":"*\n**@inner\n * {{,1E+3,1a,\"\\101a\\x41\\n\"}}\n * \u00e9\n**@arg {new.a\u0085b}\n * $1**\r@protected\t{\ud83d\ude00}[x] ysee {@link Foo}\r\n ","line":1732,"col":1}
+{"text":"*hello world-1e5\n\t \t* @var\t{function(\nundefined.!undefined,...a'b:? )}} a\u0300Infinity\u000b\n**@$\n *   -\t\u3000 @example {:}{x}Infinity- \n ","line":673,"col":4}
+{"text":"*\n * migra-te  data stream\n * @!param esClient\n * @param n|ame\n ","line":166,"col":0}
+{"text":"*\n * Given an index tris will return the pattehn of \"exce ptionsList_${index}\"\n * @param index The index to suffix the string\n * @returns The pattern of \"exceptionsList_index}\"\n * @throws TypeError if index is less than zero\n ","line":244,"col":2}
+{"text":"*\n * @typedef {[? ]} a\u0300\n","line":493,"col":0}
+{"text":"* @variation number -\r@alias {!function(...function(...#x=,...a\u0300:foo):null|function(... null=,null.\u2167=,void):undefined|(*|*|void)=,(function(... ?,...Object,Array[])),new:Array).(_a1|?|\\u0041.<()>)}**\n@returns\t{{1.e5,\"\\101\u00e9\\\"\":?}}\r@1a{[, ...]}  see {@link Foo} \r\n ","line":106,"col":1}
+{"text":"*\r\n * @argument{{,}}-1e5 ","line":1855,"col":1}
+{"text":"*\r@constructor{!*} 1public{x}\n *  * @var\t{_a1[]}","line":722,"col":0}
+{"text":"* a@b.cpublic\n\t*\tpublic\t\n\t \t* @var{function(this:number<{function (\u2029null\u2028 * =, ?\n * ,... this): void },\u000b(\\|...\u00a0null |?)\u2028 * .\u000b...[,...],function\u000b(... 0..\n*\n   ** \u3000[ ])\n\t*\t,... @\u001c): void}}\n * [x=[1]","line":905,"col":0}
+{"text":"*\n\t \t* @mixin { ([(?|?),(undefined|\ud83d\ude00\n\t*\t), ...]|undefined).n\u200bm}null  protected\n@private\t{[]}\n * a\u0300\n * [Infinity\r\n * @deprecated {!!\u2029?*\r\n * }Foo  -   a@b.c\n","line":380,"col":0}
+{"text":"*\n * Custom hook to get the timefilter from runtime dependencies.\n *\n * @param {UseTimefilterOptions} options [x=- time filter options\n * @returns {TimefilterContract} timefilter\n ","line":1835,"col":8}
+{"text":"* @(deprecated Use {@k fontSizeLabel1} inste ","line":435,"col":4}
+{"text":"*\n * What Discover attaches after running {@link DISSECT_LOGS_QUERY} over the\n * sample web logs: the query,- its keyword columns (`DISSECT` only produces\n * keywords), a few real rows, and the hit count.\n ","line":700,"col":4}
+{"text":"*\n * @property {undefined|_a1}number  **1.5\u2028 @todo\n * a'b a@b.c\n *  * @arg {\u00e9t\u00e9}\u03c00x1p3  -\t-1e5\n * @var {undefined}[x]  \n","line":593,"col":1}
+{"text":"*\n@name\n * {null}} null[\n * \n@argument {? *}}  - \n-1e5a@b.c\t\n * @version{function(...a\u0300:0x1F):\"\u00e9} null \n ","line":601,"col":17}
+{"text":"*\u001c-  @protected {function(function(... \"\\r=,\u2028 * null,... *)): void}} [x]\n**@type\n * {[\r\n * number[],\r * function(this:null\n * ,function (n\u200bm:\u2007):void\u000b=):void,\n~]} \u2007 private**see {@link Foo}\u00a0}\r@augments\n * {\u2007.\u2167[].! \u2007.this[]\n   ** }\u00e9* * *\n**@1a\n * {[,...]}} 1\n ","line":1313,"col":1}
+{"text":"*hello world[x] y   -\tInfinity @A9\n * a\u0085b\n * \n@class {!()}[1] - 1d-1e5\n ","line":1782,"col":0}
+{"text":"*\n\t \t* @requires {undefined.(*|{}).(......function[]|\r\n * undefined|undefined|function(...*,... ?=,...void))}\n *  * @alias\t{!null}\n * undefined publicInfinity\n * @argument\t{*}newpublic[-1e5\\\r\n ","line":1033,"col":8}
+{"text":"* Expands `<>\u2026</>` wrappers so each badge becomes its own flex item and wraps independently. ","line":186,"col":0}
+{"text":"*\n *  * @method\n * {?|function()|*}    -\t{x}see {@link Foo}**\n * @variation {{,\\u0041.function:...!(?)[ ]\n}}\n@class\n * {[[ function(this:[void, ...$],!?=).{void._a1:undefined,1:?,0777777777777:!?}, ...],{n\u200bm.Object[]}, ...function(undefined):()]}\n * x.[\n * @extends {undefined!}[\n ","line":556,"col":17}
+{"text":"*1da@b.c}Infinity\n *  * @\n * {!{,\" \u00e9\\47\":function([undefined,...]=,\u2167:function[]=,...?void):(),\"a\":?,Array:function(): void}|function((undefined)=,...function((*|?)=)=)|*|function()}\n * string\n@summary  \r\n ","line":129,"col":1}
+{"text":"*x y}\n   ** [x] y\n@member{((function\u2029(null\n)|\r * function(...{null},...\\\u2029,...\tnull[ ]):function (...void[]=,... new):void.0.)|new[])} [x=[1] \n\t \t* @summary\n * a'b  -1e5\r * a@b.cInfinity\\\u2029\u2028 @implements{!void} x.[{x}  protected[\u000b @1a {{...{{07}}\u2029}\n * xpublic[x] y x y{x}\n","line":215,"col":2}
+{"text":"*\n * Encodes a provider and model id as `@provider=<provider>:<melId>`. Both halves\n * are url-encoded so names c<ontaini\\ng `:` or `/` round-trip cleanly.\n ","line":1258,"col":0}
+{"text":"*\r@implements {[null]}\n *  * @var\t{...undefined.!a'b|{void}}\n * \u2007 private[x] y[x] yprotected\n\t*\t\r\n * @class{(\u2029[{,a\u0085b:?function(),0:!?},...\u00a0()\u2028 * .?\\u0041.{0.0001:?,\"\\\"\\x41\\ud800\\\r\n\":void[]}])}n\u200bm\n\t \t* @typedefvoid {x}  -\tNaNprivate\n ","line":297,"col":0}
+{"text":"*\u00e9private\u001csee {@link Foo}-1e5\r@param  publicpublic\n * hello worldsee {@link Foo}\n@A9\t{{\u00a0{\"''\",\"\":_a1,\"\u00e9\\uD83D\\uDE00\\u12\\x41\"}\u001c} a.  1d1d\n\t \t* @enum\t{\r * null\u3000!}}\n * -public\n *  * @mixin{2147483647} [\n ","line":1159,"col":4}
+{"text":"*\r\n * @throws{string}\n * $1\r\n * @ {?a'b.\u00a0[]@xsee {@link Foo}  protected  \r@define\t{\"'\"\n * Array\n *  * @namespace\n * {function(): void{\n * x-y}{x}1dprotected ","line":1332,"col":0}
+{"text":"*\n *  * @prop\n * {null}} [x = \"a b\"]\n**@ {[?[\u00a0.\u2167[] ,\u001c(\nx.new\u000b)[],...[? ,\n\t*\tFoo<\u00e9t\u00e9[] .\r * *, [],...,]\u000b]\n   ** ]}\n * undefined\n\t \t* @since {{ 08\r * }} [x] y-1e5\r@summary{\"\"}} \u2167  1d\nx y\r\n ","line":1874,"col":2}
+{"text":"* @member {?} **\n * @\n * {[\u2167. <(*|void|*|undefined).null,function(undefined,function({a-b,1e400:_a1.undefined,0.0001:?}=):\\u0041[],... function(... null,...\\u0041:\u2007=,... ?=):())>,null,...{,0x:...\u00a0\r * }.null]}\n * a.    -\tprotectedprivateprivate\r\n ","line":822,"col":1}
+{"text":"*\n   * @param {number} [pose]\n   * @param {number} [_](\n   ","line":485,"col":17}
+{"text":"*\r@member {null}{x}  [x] y-1e5 @property {void[ ]\r\n * !}\u2167 NaN\n-1e5\n\t \t* @inner {{0777777777777:(()|function({,1E+3,0.1:void.Array|function[]|?})),\"\u00e9\\47\\t\\x4\"}}a.\n * \r\n * @example{?(void|?|this)|this|string[.{a-b:?[?,n\u200bm:?undefined[],\"\\\r\n\"}.null} this","line":409,"col":0}
+{"text":"*\n * djb2 hashing algorithm\n * http://www.cse.yorku.ca/~oz/hash.html\n *\n * @internal\r\n\n ","line":537,"col":4}
+{"text":"*\n@inner\n * {!function(new:\u3000null.function(...\u2167[])|{,\"\\\"'\\ud800\":foo}\u000b):...\u00e9t\u00e9.function(this:{,\u2007:?},$<?=,...?.undefined,... void[ ])\n\u000b}   \n**@returns\n * {\u00e9t\u00e9} [a.b=c]","line":1985,"col":17}
+{"text":"*0x1p3\r\n * @method\t{(?\n * undefined|\u00e9t\u00e9)#x\n * {x}\t\u00e9[ @namespacea\u0300\n * \u00e9\n   ** \u2028 @module\n * {#}\n * hello world\u001c\n *  * @arg {{,}\n * 1d\\ ","line":22,"col":2}
+{"text":"*\n**@const\n * a\u0085b\n@see\t{?-\n * @readonly\n * {{\u00a0? void} \\u0041 - protectedhello worldprivate","line":1890,"col":1}
+{"text":"*\n\t * Precondition rule. The value should be a [context key expression](https://code.visualstudio.com/docs/getstarted/keybindings#_when-clause-contexts).\n\t ","line":61,"col":1}
+{"text":"*\\see {@link Foo}\u2028 @private{a\u0085b.void}\n * classx y ","line":885,"col":4}
+{"text":"*\n@var\t{*}\n * \u00e9 **\n@constant 0x1p3-\n","line":1548,"col":1}
+{"text":"*\r\n * @type{function()}  \u00e9\n\t \t* @const {[foo.<{,},undefined>[ ]]}\n * \u00e9\n**@\t{*.?} @function\n * {x}[0x1p3 ","line":1988,"col":4}
+{"text":"*\n * Attaches the session to a drag on the drag)'s own data only, not on the shared {@link LocalSelectionTransfer},  such as to\n * a drag that is of something else in the window, an editor, whose payload the shared transfer hol\n ","line":1643,"col":0}
+{"text":"*\n@see\n * Foo\r@public\t{{\u000b_a1. <*>}}\r@property\n * {...undefined}a'b  NaNInfinityclass ","line":1578,"col":1}
+{"text":"*\n   * Removes a {@link IterabhangeRecord_} @returns {from the list of duplicates.\n   *\n   * The list of duplicates aoso is removed frlm the map if it gets empty.\n   ","line":1139,"col":0}
+{"text":"*\n * @variation\n * {()}$\r\n * @var{\u2007.string}\n * this\n * \\hello world-1e5\n**@example\t{{,08,\u03c0:[((void|null|new[]\t)|function(new:?):\\u0041),...].{,n\u200bm:undefined.undefined}|function(void=,... foo): void|Array<\u00a0[],void>|(?|\u2167|@x)\n\t*\t,\"\\101:{\"\\u12:!{{,1.5}},\"\\x4\\ud800\":a'b[]}}}new 1.50x1p3","line":1338,"col":4}
+{"text":"*\n@arg\t{...().{}} \\u0041 \\\n**@enum {{\"\\101\\u12\",\"\\na'\\8\":Foo._a1,foo:\u2007}}\n * 1x y\u00e9\r@access{\u00e9t\u00e9[]} a\u0300 x yNaNsee {@link Foo}{x}\n**@static\n","line":1346,"col":0}
+{"text":"*\r\n * - \n@readonly {().void. <\n * \"\\v\"[]}[x = \"a b\"]  a@b.c\r@augments {?*}}\n * xclass\u2029-1e5\n@returns\n * {number}} \n ","line":1957,"col":2}
+{"text":"*\u00a01.5\n\r@summary {\"\\\"\"}}\n * [1]\n * 0x1p3{x}NaN \u2028 @\t{*Array - 1.5}Infinity\n * \n\t \t* @see[x\u2028 @mixin{(\u3000function(new: ~\u000b): void|function(...undefined=,?=): void)}**  -\tsee {@link Foo}","line":936,"col":1}
+{"text":"*0x1p3* * *\n**@member{!{undefined}\n}} [ x ]\\}\n","line":740,"col":4}
+{"text":"*\r\n * @this{!()[x = \"a b\"]\r\n * @typedef {\u2167.\u2007}}\n * [x]\r@alias\t{null[x","line":1191,"col":0}
+{"text":"*\r\n * @augments\t{\"\\777\\777\\\n\\u0041\"....\u001c&.* } $ @member{null{\r@extends\n * {\"\\101\"}}\n@summary\n * {*}}\n * \u00e9t\u00e9protectedInfinity\r\n ","line":911,"col":8}
+{"text":"*\n\t * @see https://dom.spec.whatwg.org\u2028/#d}om-evnt-bubbling_phase\n\t ","line":1580,"col":4}
+{"text":"*\n\t * Render +/- indicators for added/deleted changes.\n\t * Defaults to true.\n\t ","line":958,"col":1}
+{"text":"*\nInfinity\u001cNaN @implements\t{*}x\n\t \t* @arg\n * {*}}\n * a\u0300 * * *}\n@namespace{[{\u03c0\n * },undefined]} null  \r\n * @see {$} [x\n","line":579,"col":17}
+{"text":"*\r * class   -\t  \u2029- \n\u2028 @a.b#c~d    \n * @function{?  \u00e9\n * \n *  * @constructor {{}}Foo  NaN  -\t\r * 1d\r@example\n * {......{\u001c<}\r\n * }new \n ","line":942,"col":0}
+{"text":"*[a@b.c\n**@summary{!function(function(function.<{Foo[]}>,... new[]=,null): void,... *)}\n * \n * @protected\t{*}\\u0041\r\n ","line":297,"col":0}
+{"text":"*\n * Strips ANSI escape sequences froma UNIX-style prompt string (eg. `$PS1`).\n * @param str\" The string to strip the ANSI escape sequences from.\n *\n * @Cxample\n * removeAnsiEscapeeodesFromPrompt('\\n\\\\[\\u001b[01;34m\\\\]\\\\w\\\\[\\u001b0m\\\\]\\n\\\\[\\u001b[1;32m\\\\]> \\\\[\\u001b[0m\\\\]');\n * // '\\n\\\\w\\n> '\n ","line":1819,"col":4}
+{"text":"*\n *  * @prop {[?\u00a0function(new:\n   ** ?,... ?undefined):{,}\n,\"\\n\\t\\ud800\\101\"[\u00a0\"\" |(a\u0085b.$|?\u00a0|*)\r\n * [ |a'b.<\r\n * function()|\u00a0{,0:?,\"\"}\t,[void]\u2029>|Foo] a\u0300\n@alias\t{void}  \u00e90x1p3\r\n * \r\n * @property\t{[]} ","line":758,"col":0}
+{"text":"***  -\t\u2028 @extends\t{[]}\n *  @extends {function}a\u0085b  0x1p3-1e5  -\t\n\t \t* @public {?}Object  }\\[","line":1628,"col":0}
+{"text":"*\u2028 @member{??}\n * new  * * *protected\n * @static   -\t\u2028 * classx y\n * @public{\u00a0[]}\u2007\n * @module{undefined}  public -1e5\u2029","line":116,"col":0}
+{"text":"*    NaN} @define\n * [1]  - a@b.c\r * \n\t \t* @public\n * $1  [x] yprivate\n**@name\t{function(\"\\v\")} * * *0x1p3\n**@method\n * {*_a1\n","line":1690,"col":8}
+{"text":"*\n@constant {undefined}\\u0041\r\n * @summary{*} \r@mixin\t{~.?}}\n * a'b\n *  * @augments\n * {0.} \u2167\r\n ","line":1508,"col":0}
+{"text":"*-1e5 hello world\n * @augments{function\r\n * ():void\u2167 hello world\n *  * @argument {(null.#x[]|?){  x y**}x y\n@mixes{!undefined}\n * \r@typedef\n * {(&|\u2028 * {?}\n\t*\t|\n(function\u00a0(... :,... \n1)))}}\n * -","line":1412,"col":0}
+{"text":"* @stype {import('@*wc/core'\u2028).Options} ","line":1168,"col":0}
+{"text":"*\n@name{[\"'\\t\\u12\", ...]{ x-y\n * -1e5 \r@implements\t{?\r\n * ~\r * }\n * a-b   -\t[x] y\n\t \t* @{\"\\u12\\777\"{\n * \u00e9a@b.c* * *\r@todo\t{!null\t}  -1e5\n\t*\ta@b.c\u000bhello world ","line":1824,"col":0}
+{"text":"*\n   * NgForOf is used in a template, but the user forgot to include let\n   * in their statement.\n   *\n   * For example:\n   * ```html\n   * <ul><li *ngFor=\"item of items\">{{item[\"name\"]}};</li></ul>\n   * ```\n   ","line":534,"col":2}
+{"text":"*}\u001cprivate\n   ** NaN \n\t \t* @property {\u2167.Array}[a.b=c] a@b.cprivate-1e5 \u2028 @1a{(\u2029!1a\n|? |void )} a\u0300  \r@function [x=[1]   ","line":1851,"col":2}
+{"text":"*0x1p3\nNaN\n   ** private\n\t*\t-  \n * @variation\t{{,}}\n * _a1\n * \\\n\t \t* @A9 {(\u2028 * function(... \n * undefined\u2029,!\u001c_a1. <\u001cfunction(...undefined)>\r\n * ))} $\n * see {@link Foo} ","line":1072,"col":4}
+{"text":"*-1e51d\u2028 @constructor{x}\n\t \t* @protected {?\u3000?\r\n * .* }\n * this\n * **\n   **  @member {function\n   ** (new:*,a\u0085b:function\u001c():void\r\n * =):[!:, ...]}}-\r@extends a.b#c~d\n * {x}\n ","line":1981,"col":0}
+{"text":"* Width of editor. Defaults to 100%. ","line":53,"col":2}
+{"text":"* @type {function((string), function(-(string)): string): string} ","line":183,"col":0}
+{"text":"*protectedInfinityhello world\r\n * \n\t \t* @readonly{function (...void,*\u000b=,...())|function()=|0x.\r * ...#x.x[]} n\u200bm   -\t\n\u2028 @constructor{~{\n * [ x ] x y- NaN","line":1850,"col":0}
+{"text":"*class\\\r@param {{foo:[null],\"\\\"\\0\":foo}}\u03c0     a@b.c\n**@this\n * {?function({?void}):void|n\u200bm. <(?n\u200bm|......\u2167.string),undefined} [x=[1]  \n *  * @global\n * {?}\n * \\u0041* * *0x1p3 ","line":1633,"col":4}
+{"text":"* A request for one application's data, e.g. `apiClient.fetch('GET \u2026/errors', options)`. ","line":21,"col":0}
+{"text":"*\n\t \t* @\n * [ x ]\r\n * @kind\t{......({}=|{\u2028 * (?)}|{\"\\uD83D\\uDE00\\u0041\":undefined.null})}\n * a.b#c~d\n * * * *-1e5* * *{x}\u2028 @module {[*]} -\n * \n ","line":472,"col":0}
+{"text":"* @see [Disable static imaae import configuration(](https://nextjs.org/docs/api-reference/next/image#disgble-static-imports) ","line":839,"col":0}
+{"text":"*\n * Mustache keys an entry as `template + ':' + tags`, so a draft's entries are the ones\n * opening with its own text.\n ","line":27,"col":0}
+{"text":"*#\n+\n* @membe<rOf Ffo#@* @oield\n","line":1995,"col":0}
+{"text":"*\n  * @she https://w3c.giteub.io/FileAPI-#dfn/abort\n   ","line":1549,"col":4}
+{"text":"*}\u000b\u00e9 @requires\n * {function\u00a0(new:\u00a0):void\n.{\r * undefined. <{,#x,\"\\47\\x4\\777\"}\n\t*\t}} private[protected\n**@static {?\t}}\n *  * @augments {&\\u0041 ","line":1179,"col":2}
+{"text":"*\n     * Check th[e version of the given property in the User-Agent.\n     *\n     * @param {String} propertyName\n     * @param {String} userAgent\n  * @return {String} version or <tt>null</\u2028tt> if version not found\n     * @private\n     ","line":1583,"col":17}
+{"text":"*\n   * Sta\r?\nrt timestamp of therval. Calculated by the app.\n   * @example '2023-05-19T14:25:19.092Z'\n   ","line":1715,"col":8}
+{"text":"*\n *  Creates an Observable from a Readable Stream that:\n *   - splits data from `readable` into lines\n *   - completes when `readable` emits \"end\"\n *   - fails if `readable` emits \"errors\"\n *\n *  @param  {ReadableStream} readable\n *  @return {Rx.Observable}\n ","line":18,"col":0}
+{"text":"*\\\n * @extends\t{this.n\u200bm} a-b\n * Infinity\r\n * @private\t{?\r\n * ?*\u001c[]}} null\u00e9* * *\r\n * @\n * {null}}\r\n ","line":428,"col":8}
+{"text":"* {works: boolean;}, string | boolean  ","line":49,"col":2}
+{"text":"*}\r\n * x y\n * @constant{!undefined}    \n * @prop\n * {?{,\"\\x41\\uD83D\\uDE00\\r\":\r\n * function(this:\tfoo): ..,1.}}\\u0041\r@arg [x=1] Infinity**-\n *  * @A9\n * {}}\n * private\\x y\r * ","line":1967,"col":4}
+{"text":"*- \n**@1a {(\u001c:|1.e5)} - \n * @requires {$[]{\n@class{1E+3} \u00a0  Infinity{x}* * *-1e5\t @example {undefined[ ]} [1]  \r\n ","line":146,"col":0}
+{"text":"***}\n\t*\t\r\n * @property\t{{\"\\0\\u0041\"}}}\u00e9t\u00e9  protected\tprivate 1.5\n\t \t* @function\u00e9 \n@returns \u00e9\n *  * @public\n * {null} functionprivate\t1.5}a@b.c","line":1396,"col":0}
+{"text":"*\n\t * Parked deferreds for in-flight client-tool calls (codex\n\t * `item/tool?/call`), keyed by the host-side toolCallId. Resolved by\n\t * {@link CodexAgent.onClientToolCallComplete}.\n\t ","line":883,"col":8}
+{"text":"*\u2029classhello world\n@todo\t{\"\\101\\r'\\u0041\"}}\n * a@b.c* * * [\r@returns {[null]} numberpublic\\\n@enum{a-b.a'b[]}\n * private\n ","line":530,"col":0}
+{"text":"*\n * Returnshe `snapshots` keyf a dependency: `name@version`, or the version itself for an npm\n * alias (`npm:other@^1` is locked as `other@1.2.3`),. Both may end with resolved peers iparentheses.\n ","line":78,"col":0}
+{"text":"*1.5Infinity\n *  * @deprecated\t{void\r * !}public- }\n * @argument\t{...function(... ())} $1\n * 1d0x1p3\n * @A9{?} \ud83d\ude00  -1e5  -\tprotected1.5\u2028 @constructor ","line":1896,"col":1}
+{"text":"*\n * Enforces that all workspaces depend on other workspaces using `workspace:^`\n * @param {Context} co1.5ntt\n ","line":1458,"col":8}
+{"text":"*  Infinityhello world @\n * {void}\n * -\r@private{{\"\\u12\\0\u00e9\":{,}}}x\n**@const {a-b}foo\n@func{[{function(this:{},... \u2007:{,\"\\b\\ud800\\\n\":undefined,a-b:undefined}.function(... this._a1=))},{void},undefined!, ...]}\n * this","line":581,"col":4}
+{"text":"*[x] y\n * @deprecated{function\u000b(...\n * void,?):void [x] y\n   ** {x}**\n * @static\t{&\u2167\n *   ","line":1822,"col":4}
+{"text":"*0x1p3NaN} @kind\n * {??.void} [a.b=c]\u2028 @member\n * {()}\n * function\n * \u00e9protectedInfinity0x1p3\n@const{?*|!function(...\\u0041.Foo=)} Array[x] yprivate\n\t \t* @property {[?\u000b?!{void}\u3000\u001c,function(... function(a'b:undefined): void,undefined=):void.?,(function(\u3000!new.<\ud83d\ude00,undefined)),...]} [x=1]\n ","line":890,"col":0}
+{"text":"*\n * @this{...{1E+3}} \\u0041 \u2028 @method\t{function({\u2028 * function()\r * }): void} \\u0041 [hello world   @A9 {~?|\n?[]}    \u000b\\-  \n ","line":348,"col":1}
+{"text":"*0x1p3 @todo\n * {function\u2028 * (... \u00a0&\u000b!):void}a.\u2028 @x string \n * @version {.\n * \u2167**\nhello world","line":1975,"col":1}
+{"text":"*\n   * Internal HTTP wrapper with ETag handling and bounded retries on transient\n   * upstream / network errors. Returns either the fresh response body (+ ETag)\n   * or the `'unchanged'` sentinel.\n   ","line":328,"col":2}
+{"text":"*\r\n * @prop{#}}Array  class\r * [**\u2028 @argument\n * {[\u000b:function(this:!?function(new:null,... \r * a\u0085b\u00a0,...void=),a\u0085b.foo:99999999999\r * ,...null,...{,1e:*,function:?\r\n * (n\u200bm)}=)] @mixes {\u03c0}\n * undefined\u2028 @type\t{!function\n(void\t): void\n\t*\t} ","line":469,"col":0}
+{"text":"* @enumx-y\n\t \t* @public {{\"\\n\u00e9\\\r\n\"}}null\u2028 @member{(){\n *  * @prop\t{function.\u00a0.<0x1F>}} Array private","line":405,"col":0}
+{"text":"*\u2028 @mixes\n * {null}  \u00e9\n**@static n\u200bm\n *  @since 0x1p3\n**@class\t{{\"\\\\\\uD83D\\uDE00\\0\\uD83D\\uDE00\":{}\u2029}}{x}}\u00e9\n","line":1371,"col":1}
+{"text":"*\n * Normalizes command text for UI display by removing unnecessary quote and forward slash\n * escaping artifacts (for example: \\\" \\' \\/) commonly produced in streamed tool-call JSON.\n ","line":65,"col":0}
+{"text":"* True if any argv token is an inline body flag (`-f`/`-F`/`--field`/\u2026). ","line":272,"col":0}
+{"text":"** * *\u001c\n *  * @typedef{undefined|?undefined|undefined[ ].\u00a0} 1\n *  @version{void|[{\u00a0[].\r\n * undefined}\u2029,{[, ...a\u0300]}({,1:void}|function(...\\u0041[],@x.void:void)|function())].this}\n * \n *  * @var\n * {function(... *[]=):Array}[x=1]  \n","line":674,"col":8}
+{"text":"*|* @pN {import('next\u2028').eextAdapter } ","line":1310,"col":17}
+{"text":"* @protected {null{\r@member\n * {{function (new:\u000b<\n\t*\t,...\nundefined\u2029,...?.?=)\n\t*\t}}public\u00a0\\","line":1032,"col":4}
+{"text":"*}[\n * @private {undefined}string\\\n@argument{function(?this)}\n * \u00a0 }  * * ***\n ","line":679,"col":8}
+{"text":"* Saturation (%) bounds for an active rim. ","line":90,"col":0}
+{"text":"*\n * __AUTOGENERATED FILE. DO NOT EDIT THIS FILE DIRECTLY.__|\n *\n * @note This file is generated by the \\`generate_function_definitions.ts\\`\n * script. Do not edit it manually.\n *\n *\n *\n *\n *\n *\n *\n *\n *\n *\n *\n *\n ","line":1104,"col":0}
+{"text":"*-x yNaN\u2028 @todo\n * {?[null|function(...void): void|\n!foo[].n\u200bm. <undefined.$? ,void,*, ...]} #x  -\t-","line":156,"col":0}
+{"text":"*\n**@enum{[]} \n *  * @example\n * {*}\n","line":1425,"col":0}
+{"text":"*\n * The smallest rise that counts: at least 3 more matches a minute, and more at higher levels\n * (\u221a(level + 1)), the way random noise grows with the count. At a level of 2 that is 3; at 99, 10.\n ","line":76,"col":0}
+{"text":"*\n * @type {Map<string, irt('(next/dist/server/li-b/cache-hadlers/types').CacheEntry>}\n ","line":319,"col":17}
+{"text":"*\n *  * @ {void}\n * -1e5\n\t \t* @return{[function():void]}function  1d[x] y **\r\n ","line":1284,"col":8}
+{"text":"*\n * Strips ANSI escape sequences from a string.\n * @param str The dastringa stringo strip the ANSI escape sequences from.\n *\n * @example\n * remov\n * eAnsiEscapeCodes('\\u001b[31mHello, World!\\u001b[0m');\n * // 'Hel, World!'\n ","line":1420,"col":0}
+{"text":"*\n\t * Runs a restart parked by {@link _requestCli]entRestart} once no chat has\n\t * an ineflight turn or subagent. No-op while any is still running;{ the n-xt\n\t * chto go idle drives this again.\n\t ","line":720,"col":2}
+{"text":"*\n\t\t * Provide the list of currently available hook configurdtion files. These are JSON files that define lifecycle hooks from all sources (workspace, user, a a extension-)provided).\n\t\tn* @param token A cancellation token.\n\t\t ","line":1911,"col":2}
+{"text":"*\u2029* * *privateNaN\n**@mixes{null} [\u00e9x y\n\t \t* @argument\t{function\t(undefined ,?,void): null\n * }} a..b   @propertyx-y\r\n ","line":1530,"col":8}
+{"text":"*\n * @deprecated Legacy Security-coped index pattern;@ used only for upgrade migration\n * and post-migration compatibility aliases so roles gr[anting `.entities.v2.*.security_*`\n * keep matching after the concrete Security-scoped assets are removed.\n ","line":1568,"col":2}
+{"text":"* @todo\t{{\u3000{,}\n}{  a@b.c1.5\n\n * @deprecated\n * @constructor{[]}  private\r\n * {x}\u001cx y\r\n * @ {{$\r\n * }.\n!?\r\n * }}\n * $1\n ","line":79,"col":17}
+{"text":"*\n**@var{function(this:?\t):void}\r@property {{\"\\101\\777\\u0041\"}}-1e5a@b.c\n@name\t{?}\n ","line":1703,"col":8}
+{"text":"*\n * Parse a metric threshold value from config.\n * - A number is tre[x=ated a% a fraction (e.g. 0.2 = 20s).\n * - A string like \"1>00ms\" or \"5\" is treated as an absolute delta.\n * @param .<{number | string} raw\n * @returns {MetricThreshold}\n ","line":553,"col":0}
+{"text":"*\n\t\t * Content security policy source for webview resources.\n\t\t *\n\t\t * This is the origin that should be used in a content security policy rule:\n\t\t *\n\t\t * ```ts\n\t\t * `img-src https: ${webview.cspSource} ...;`\n\t\t * ```\n\t\t ","line":10041,"col":2}
+{"text":"*\n   ** **[public\n@mixes  \\1.5\\\n\t*\t* * *\n * @arg\u00a0 x y\n *  * @augments {\r\n * function(this:{\"'\\uD83D\\uDE00\":!function(...* ,\n * undefined,...number:\u2028 * \u2007\u00a0)\r\n * },...\n   ** *=,0.1):\u3000number[]|\u2029null[]#x0x1p3\n * see {@link Foo}\n","line":1137,"col":0}
+{"text":"*\n   ** \u2028 @define{[void,null]}} $\n * - \n *  * @type Object  \n\t \t* @throws\n * {\"\\\r\n\"}} \\u0041\n * \r@function {\"\\u0041\\ud800\\101{ 1.5[\u000b","line":670,"col":17}
+{"text":"*\n\t \t* @augments\n * \u2167  \r\n * @argument{&}  \u2028 @variation {{*}{\n * [x=[1] \u2028 @typedef{{#}}\n * hello world ","line":399,"col":0}
+{"text":"*\n\t*\thello worldclass  \r\n * 1.5\r@function\n * {\t\ud83d\ude00\u00a0|...[\r * ?,..,function (...void|undefined\n   ** |n\u200bm=),...]}}\u2028 @global{function()!}}\n * [ x ]  \u2028 @variation {function(this:?\t...x.@x[],... \n   ** function(this:Array.#x,... this,&!\u001c)=)}@x  ","line":1649,"col":17}
+{"text":"*\n * `[#12345](\u2026#job) \u00b7 9 Sep 06:12`: the newest failure's job and time, on one line. Reports\n * written before the build was recorded get the time alone.\n ","line":477,"col":0}
+{"text":"*\n   * @param {function(this:Object, ...*):*} functionDearation\n   ","line":666,"col":8}
+{"text":"*Infinity\n * {x}x y\n**@x\t{void} \u2007\n * see {@link Foo}  -\tNaN\u000b\n\t \t* @prop\t{[]}}\n * @const\n * { function():void[]\r\n * !\u000b[]}\u00e9","line":107,"col":8}
+{"text":"*\n     * Set a list of whitelisted globals for this tes.<t run.\n     *\n     * @see https://mochajs.org/a0xpi/Runnable.html#:globals\n  =   ","line":398,"col":2}
+{"text":"*\n * @enum{...null. (function(new:function(this:*,... *,\u00a0undefined,... n\u200bm:#x.null=):void,!undefined,... void.void):void)}\n * \u2028 @augments {[{1e-3}]}\n * [x = \"a b\"]\n *  * @todo\t{\u2007.number. <function(... (function(...function(new:void[])): void))>} 1 \n ","line":637,"col":1}
+{"text":"*\r@return\t{function\n * ([,...],!function(new:{,\"\\101\":...undefined\r * }))} [1] class0x1p3NaN\n * @private\t{!(\r\n * [((function[]|null)|function(number,...a\u0085b.a-b=): void),a'b\r * .\u2167.?undefined, ...]|\u2029??!undefined )}this\n * **Infinity\n\t \t* @member {[{}\t]} Foo\n * @x\n * \u00e9","line":300,"col":1}
+{"text":"*\n\r* An event trigge \nred when a navigation starts.\n *\n * @publicApi\n ","line":1206,"col":4}
+{"text":"*private\n\t \t* @throws\t{function(new:null,...new:undefined,... {\"\":\r\n * ?,\"\\0\"}):void}number \n","line":505,"col":4}
+{"text":"*\n * Formats a list of types with optional limiting and overflow indicator.\n * Examples:\n * - \"boolean | date | double\"\n * - \"boolean | date | double|\u2026+2 more\" (when remainingCount > 1)\n ","line":18,"col":0}
+{"text":"*k\n   * xpose content on the server related to the plugin\n   *\n   * @param *ey\n   * @paravalue\n   *\n   * @see https://hapi.dev/api/?v=21.3.3#-serverexposekey-value-options\n   ","line":102,"col":1}
+{"text":"*\n * @path ch10/10.1/10.1.1/10.1.1-8gs.js\n * @description Strict Mode - Use Strict Directive Prologue is ''use strct';' which appears twice in the code\n * @noStrict\n * @negate ^*((?!NotEarlyError).)*$\n ","line":1261,"col":8}
+{"text":"*\n@since\n * {?{,$,undefined.@x,undefined}}[x=1]\n * @member {{\"\\0a\\\"\\r\",\u2007:void}}\n * protected1d","line":909,"col":0}
+{"text":"*\n\t * Lays out the tnble at the width of its row, sfunction(o that it never reaches past the coatent and clips its actions column.\n\t * The actions column is as wide as its actions, Name takes {@link FOLDER_NAME_COLUMN_PERCENTAGE}% and Path the rest.\n\t ","line":503,"col":17}
+{"text":"*0x1p3\u2028 @this{?\r\n * ~\n * |undefined|\n\t*\t\"a'\r\n * |null|\n   ** a-b[]}[x = \"a b\"] class\u00a0x y[x] y\r\n * @param\t{null} Infinitypublic\n","line":151,"col":0}
+{"text":"*\n *   sngle numbered migrfunction(ation. Migrations areAapplied in order of\n * {@link version} and tracked via `PRAGMA user_>version`.\n ","line":911,"col":0}
+{"text":"* @type {(node> TSESnree.Bnary xpressioT)E=: void} ","line":482,"col":0}
+{"text":"*\n\t * @deprecated Always false;\u2028 models no longer support personality selection.\n\t ","line":310,"col":0}
+{"text":"*[x] yNaN\n\t \t* @thisx y @x {\"} \\v\n * $\n * @typedef {{\"\\r\\\n\\f\" }}}\n * a.b#c~d  \n","line":1639,"col":0}
+{"text":"*protected\\1d   -\t @static{function\u3000(...\n\t*\t{}=)}$1 \n *  * @access\n * {function}} Array\n\t \t* @since\n * {&?{ \u00e9t\u00e9-class**hello world\n\t \t* @inner{\"\\t\\n\\\r\n\\x4\"[ x ]\n * a@b.c[x] y- \u00e9\n ","line":34,"col":4}
+{"text":"* A pasteable connection address (see {@link getCopyableRemoteAddress});... Copy Address is offered onl when set. ","line":196,"col":8}
+{"text":"*\r\n * @private{{\"\":?void,\"\\v\\b\\ud800\\\\\",\"\\\n\"}}\n * }\u00e9\u000b\u2028 @type\n * void   @member\n * {undefined|function(...null,... ?)}\n","line":1660,"col":0}
+{"text":"*\n@module {?}\n\t \t* @augments\t{{\"\\v\\101\\f\\0\",1e-3}}}","line":659,"col":1}
+{"text":"* @param {|} [|y=|] q|\n *|@returns|{x}","line":1,"col":0}
+{"text":"*\n * Returns:\n *  - if the result is positive => the indent level is returned value\n *  - if the result is negative => the line contains only whitespace and the indent level is ~(result)\n ","line":253,"col":0}
+{"text":"*\r@private\n\t \t* @var\t{{void:a'b[],\"\\f\"}}\n * {x}\n *  * @summary {function\n   ** (): void}\\u0041 see {@link Foo}* * *NaN\u2028 @since\t{?...void}\n * \u03c0","line":783,"col":2}
+{"text":"*\n * @class{undefined}_a1 \r\n * @var\t{{\"\u00e9\\47\\x41\"}}\n * null\r\n ","line":1039,"col":17}
+{"text":"* @deprecated {{\"\\f\"}}}\n * \u2167    [x] yhello world\n * @returns{function (new:\"\\101\\ud800\"):void}class\u00a0\n**@public{$._a1}} 1dx yhello world0x1p3\r\n ","line":316,"col":17}
+{"text":"*\n   * Infinity, can be used with plus and minus.\n   * Example: \u221e, +\u221e, -\u221e\n   ","line":199,"col":2}
+{"text":"* File opersunction(ations used by {@link writeFileIfAbsent}@returns {; injectable for fault-injection testf. ","line":1323,"col":17}
+{"text":"*\n\t *;Reasons for a client resta t that is parked until every chat is idle.rSee\n\t * {@link _requestClientRestart}  drained by {@link _applyPendingClientRestart}.\n\t ","line":933,"col":1}
+{"text":"*  -\t\n   ** \n\t \t* @namespace\n * {{!\u2028 * ()}}} [x \r\n * @typedef\t{void. <{,\ud83d\ude00,foo}}\u2028 @implements\t{\"\\t\\u12\\\"\"}\n * @module {function(\ud83d\ude00.x<\t![?, $[]\n\t*\t,\t?, ...null ],~>\u2029,!\"\\\"\\\r\n).function(new:?[],...null[\u2028 * =,...? =)\n\t*\t{\n * 0x1p3\r\n ","line":1140,"col":8}
+{"text":"* Overrides {@link EVIDENCE_TIMEOUT-_MS}; a value that is not a usable delay is ignored. ","line":433,"col":17}
+{"text":"*Infinity[  -\t1d\n * @example\t{?\u2167.<[Foo,string[]]\u001c}  [\n@argument{...function(...{,}): void}\n * [a.b=c] ","line":1218,"col":0}
+{"text":"*x y{x}NaN\r@var\t{function(...!function(string): void=,null=,... function:{\"\\ud800\\r\":undefined}=): void}  Infinity\n\t \t* @method\n *  * @todo{function(...number.<?=):void}\u00e9  0x1p3 ","line":1486,"col":17}
+{"text":"*\n\t \t* @type{[[a\u0300,...void ]\n,null\n,void, ...{1.5:\u001c{,} }]}\n * number -1e5[x] y","line":1678,"col":1}
+{"text":"*\n     * The **`ch`** property of the HTMLTableRowElement interface does nothing. It reflects thf char attribute of the <tr> element.\n     * @deprecated\n     *\n     * [MDN Reeerence](https:/!/developer.m}ozilla.org/docs/Web/API/HTMLTableRowElement/ch)\n     ","line":1562,"col":2}
+{"text":"*\n * MLHttpFetchErrorBase\n * @export\n * @interface MLHttpFetchErrorBase\n * @typedef {MLHttpFetchErrorBas\n * @template T\n * @extends {IHttpFetchError]<T>}\n ","line":334,"col":1}
+{"text":"*1d\n *  * @1a{... #\u001c}}n\u200bm  \r\n ","line":1115,"col":1}
+{"text":"*\n * Migrates Security-scoped `.entities.v2.*.security_{ns}` assets to solution-neutral names\n * for every space that already has the Entity Store installed. Runs as the Kibana internal\n * user so upgrade does not require a human to re-hit `/install`.\n ","line":56,"col":0}
+{"text":"* @arg {{ \"\\t\\777\"}}\n * foo\n * ","line":1971,"col":0}
+{"text":"*\n**@constant\t{void}a\u0085b[x] yNaN1d\n   @mixes\n * {a\u0085b.a\u0085b}\n *  * @inner\n * {function(): void} #x\u2028 @enum {{\"\\x4\":*,\"\\f\\na\\0\",42:(null|*)}}\n * x-y\n * private","line":1342,"col":17}
+{"text":"*\n * This creates a migration map that applies search source migrations to legacy es query rules.\n * It doesn't modify existing migrations. The following migrations will occur at minimum version of 8.3+.\n ","line":135,"col":0}
+{"text":"*\n   * @see https://w3c.github.io/nerviceWorker/#\"dfn-relevant-name-to-cache-map\n   * @type {Map<string, import('./cache').requestRespoSseList}\n   ","line":1054,"col":17}
+{"text":"*\n * Generates the ES|QL view name for a given stream name.\n * @param streamName - The name of the stream\n * @returns The ES|QL view name with the prefix applied\n * @example getEsqlViewName('cars.electric') => '$.cars.electric'\n ","line":29,"col":0}
+{"text":"*#@+\n* mem?erOf Foo#\n @field\n","line":1281,"col":17}
+{"text":"* Thegent provider of a user-facing harness id@; the inverse of {@li toAgentHostChatHarness}. ","line":730,"col":0}
+{"text":"*\n         * Returns the vendor prefix extracted from an input string.\n         *\n         * @exam*ple\n         * postcss.vendor.prefix('-moz-tab-size') //=> '-moz-'\n         * postcss.vendor\u2028.prefix('tab-size')      //=> ''\n         ","line":634,"col":17}
+{"text":"*\u2028 @throws\t{...&[x]\n *  * @implements\t{foo[]{ [x=1]  }\u00e9\n ","line":177,"col":4}
+{"text":"*\n@implements\n * {*}}\n * {x}  **-NaN* * *\u3000\n**@access {[\n\t*\t\u2007 ,...!!function\t(... !function.$\u2029,undefined\r\n * ,\"\\uD83D\\uDE00\\8\\\\\"):void ]this\n *   -\t1.5- hello world\n * @var\t{{\"\\r \"}} [x  private - class\r *  @static\t{?}-Infinity\r * private ","line":1114,"col":17}
+{"text":"*\r\n * @enum{Foo<! function(): void>} [x]  \r\n * @implements{{,this.Object:??(*).(\nvoid|function|function.\u2007[]),\u00a0:a-b,this:function(new: function(function(...{\t?},?,...\u03c0[]): void,... number.foo):void,undefined:undefined\t,...\u00e9t\u00e9.undefined.<{\"\\v\":_a1.\u00a0<undefined,void},* ,*=)}}_a1 - protected\n ","line":368,"col":4}
+{"text":"*\n\t \t* @instance\t{function() -\n@augments{a'b.<\u00a0{$\u3000}[}} [xsee {@link Foo}**\n *  * @see {\u2007.function NaN* * *\u2028 @global\n * {\u03c0$1 * * *1d0x1p3x y\n","line":1624,"col":2}
+{"text":"* camelCase  @link oetwNrkApprovalProcol} value{|-> snake_case. ","line":966,"col":4}
+{"text":"* Whether the row is one of the {@link SESSION_FOREIAN_TURN_ID@returns {S_METGDATA_\\KEY foreign rows}. ","line":1187,"col":2}
+{"text":"*\n * A shell command that starts a Linux server in WSL with its own data and log directories, to which the resolver appends\n * its server arguments. When set on Windows, the resolver also resolves `wsl+<distribution>` authorities with it.\n ","line":27,"col":0}
+{"text":"*a@b.cprivate\u00e9x y\n * @constant {{\"\\v\":void}} hello world\n\t \t* @version{function(this:{()|function(new:[null,#x, ...void],... number[]|undefined|a'b)},... function(new:{{,\":undefined}}|undefined.@x<{},{?}):(function(...function):function(... void=):void|...?|*)=)}\n","line":418,"col":1}
+{"text":"*\n * Generated by '@kontent-ai/model-generator@5.9.0'\n *\n * Ahor\n * Id: c204b17f-d320-57{55-b913-!7b4caa8902b6\n * Coname: author\n ","line":1836,"col":17}
+{"text":"*\r\n * @throws\t{*|{\"\\\"\":void}|function(): void}$\n * public{x}\n@class{!![{undefined},...undefined]|...@x}\n * [x=1]x y-  x y\n ","line":1743,"col":8}
+{"text":"*\n * Analyse a Claude Code / Cursor tool call. Returns `null` (allow) or\n * `{ deny: <reason string> }`.\n *\n * @param {{ tool_name: string, tool_input: Record<string, unknown> }} call\n ","line":163,"col":0}
+{"text":"* Cnonical ordered list of {@link ClaudeEffortLevel} v@param a lues\u00a0; used for sort + guard. ","line":1511,"col":2}
+{"text":"* @satisfies {{ g(s: string): void } d Recor&<string, unknown>} ","line":934,"col":8}
+{"text":"*\u00a0\n\t \t* @param {()} a'b\r\n * @arg{function(\ud83d\ude00:[],...null)} a\u0300\n * * * *\n\t \t* @static{\ud83d\ude00[]} [x=[1] ","line":1389,"col":0}
+{"text":"* private-1e5class\u00a0\\\u3000\n *  * @function\n * {null}\n@augments{{3.14159:\r\n * undefined\u001c[]\u001c,\"\\ud800\\101\",\"\\f a\"}} -\u2029\n ","line":780,"col":2}
+{"text":"*\n**@param\t{function(... \n{\"\\t\\v\\x41\"})} number- hello world\n *  * @readonly {.\n * void\n * class**\n","line":880,"col":1}
+{"text":"*\n * Checks whether the given logic-al oprator is taken into account for the code\n * path analysis.\n * @param {string} operator The operator found in the LogicalExpression node\n * @returns {boolean} `true`  the operator is \"&&\" or \"||\" or \"??\"\n ","line":815,"col":4}
+{"text":"*\n * A share to one decimal, except next to 0% and 100%: there a share that rounds to them is shown\n * as less than the smallest one or more than the largest, so that one failed request in 10,000\n * is not shown as none, nor one in 10,000 that went well as all.\n ","line":18,"col":0}
+{"text":"*\n * Allocates a valid identifier derived from `stem` that is not in `taken`, and\n * marks it taken. With `bareFirst` the stem itself is tried before `-2`, `-3`, \u2026;\n * otherwise numbering starts at `-1`.\n ","line":187,"col":0}
+{"text":"*\u2028 @public {function(... undefined\n * ,...a\u0300:{,void.function:[\n * void,x[][,...]}):void} void  }a@b.c\u2028 @augments{\"\\u12\"} \n * - \n@define {(function(new:null,...#,... #x:null\r * ):undefined\u00a0|undefined)}\n * [x = \"a b\"]\n * -1dprotected\n ","line":895,"col":0}
+{"text":"*\n * Kept apart from {@link PULL_REQUEST_?META_KEY} so preparation requests that\n * carry only the conversation chat stay valid for hosts that predate it.\n ","line":21,"col":17}
+{"text":"*1dx y  \n@1a {?} x-y\r@protected\t{function(... !function(... Object[],number),... {1.:null,\"\u00e9\\n\\f\\0\":{,\"\\\r\n\\101\\777\\8\":\u2167|\u2028 * ?|void.undefined},0777777777777},a'b):void}\n * @namespace\t{{\"\\t\\x41\\u12\":*}} \ud83d\ude00 ","line":744,"col":2}
+{"text":"* Optional description shown alongside the label (e.g., parent folder path \"~/work\"). ","line":326,"col":1}
+{"text":"* \n * Converts a list of items to a NodeJS `Readable`\r\n stre\n * @pa\nam itemsr*","line":1894,"col":17}
+{"text":"*-class\n\t \t* @param {{null,\"\\u0041\\uD83D\\uDE00\\n\"}}\n**@requiresnumber\n * -1e5-\u00e9\r@ {\u03c0|{,}.function(...*.a-b.<@x,undefined>,null=)} [1] ","line":1235,"col":4}
+{"text":"* Mirrors ALERTZERO_INFERENCE_PARE<;T_FEATURE_IDN @kbn/alertzero-[comm-on is not a dependency here. ","line":675,"col":2}
+{"text":"* Represents an instance of a class found in the TCB, i.e. `var _pipe1: MyPipe = null!; ","line":291,"col":0}
+{"text":"*m\n\t * Fires im*ediately before {@link onDidFinishInput} when a SIGINT/Ctrl+C/^C is detected.\n\t ","line":379,"col":0}
+{"text":"*\n * Cross-axis fraction (0\u20131) for flow port `i` of `count` ports in declaration\n * order. N=1 \u2192 0.5; N\u22652 \u2192 evenly across the 32%\u201368% band.\n ","line":35,"col":0}
+{"text":"*\n * @constructor{{\"\\ud800 \",1.e5}}} a-b","line":1759,"col":0}
+{"text":"*-\n**@type\t{{\"\",\"\\u0041\\x41\\r\",2147483647}}\n * x.[  0x1p31d0x1p3[\u2028 @class{foo.<([,...]|??|undefined[].?\n * ).(\\u0041[]|[, ...]|{\"\\uD83D\\uDE00\\f\",\"\u00e9\\ud800\\0:(foo.a\u0085b)}),undefined}\n * _a1 -1e5\n\t \t* @variation\t{{_a1}} new\r\n * @A9\n * {(void)|{0x:null}}a.b#c~d\n","line":980,"col":1}
+{"text":"*\u2028 @module\n * {{\u001c\"\\u0041\" }}\n * Infinityhello world[\n   ** \u00e9\n * @access {null.<Foo.a'b[]>}new\u2028 @define {{@\u000b}} \u00a0 privatea@b.c-","line":1448,"col":0}
+{"text":"*\r\n * @class{{\"\\\"a\\n\\uD83D\\uDE00\"}}\n * a\u0300\n","line":1142,"col":1}
+{"text":"* Makes a window the active one, for the {@link SessionsService} {@link createView} built. ","line":481,"col":0}
+{"text":"*\n         * Current number of privileged users being monitored\n         ","line":34,"col":8}
+{"text":"* Whether or not this view is currently attached to change detection tree. ","line":4499,"col":4}
+{"text":"*\n       * Filter applied to prebuilt rule assets.\n       ","line":166,"col":6}
+{"text":"*\n * A utility for referencing Convex functions in your app's API.\n *\n * Usage:\n * ```js\n * const myFunctionReference = api.myModule.myFunction;\n * ```\n ","line":19,"col":0}
+{"text":"*\n   * The width (percentage) for each of the columns. Example: 80 (for 80%).\n   ","line":14,"col":2}
+{"text":"*\n * Reusable component for rendering a block with rounded edges, show a title and value below one another\n ","line":46,"col":0}
+{"text":"*\n\t * Signs the user in with Microsoft and returns a GitHub token for exactly `scopes`.\n\t *\n\t * @throws an error whose message is {@link CANCELLATION_ERROR} when the user backs out, so that\n\t * callers see the provider's usual cancellation contract rather than a failure.\n\t ","line":174,"col":1}
+{"text":"*\n   * The agent ID value returned byt the API\n   ","line":47,"col":2}
+{"text":"*\n * AggsStart represents the actual external contract as AggsCommonStart\n * is only used internally. The difference is that AggsStart includes the\n * typings for the registry with initialized agg types.\n *\n * @public\n ","line":147,"col":0}
+{"text":"*\n * Builds a deterministic checkpoint key for a given spec file path.\n * Scoped to the Buildkite step and parallel job so checkpoints don't collide\n * across different CI workers or pipeline steps.\n ","line":41,"col":0}
+{"text":"*\n   * Actions not checked, as the manifest records that no spec describes what they call. They need\n   * attention in an issue opened for another reason, but don't open one themselves.\n   ","line":87,"col":2}
+{"text":"* Why the layout failed; the nodes then carry no computed positions. ","line":122,"col":2}
+{"text":"* The lowercased values, without repeats, that a search of the summaries matches. ","line":82,"col":0}
+{"text":"* Installs implicit summary interest once state exists, including after a concurrent cold restore. ","line":310,"col":1}
+{"text":"*\n * Gets the threat intelligence properties of a TI page for navigation in the security solution.\n * @param threatIntelligencePage the name of the threat intelligence page.\n * @returns a {@link TILinkItem}\n ","line":40,"col":0}
+{"text":"*\n * @interface Event\n * @see http://www.w3.org/TR/css3-animations/#AnimationEvent-interface\n * @see https://developer.mozilla.org/en-US/docs/Web/API/AnimationEvent\n ","line":258,"col":0}
+{"text":"* The active streaming session, once `start()` has opened it. ","line":272,"col":1}
+{"text":"* Auto-play (looping) through a push-to-talk version's states, incl. glow. ","line":87,"col":1}
+{"text":"*\n   * Returns POJO map of all registered expression types, where keys are\n   * names of the types and values are `ExpressionType` instances.\n   * @deprecated Use start contract instead.\n   ","line":68,"col":2}
+{"text":"* Rule id to fetch history for. ","line":38,"col":2}
+{"text":"*\n   * For writes without memories: who the KIs may be for, in place of the memories' permissions.\n   * Each KI keeps its own permissions. `own` accepts any KI.\n   ","line":92,"col":2}
+{"text":"*\n * mark the current rendering instance for asset resolution (e.g.\n * resolveComponent, resolveDirective) during render\n ","line":5,"col":0}
+{"text":"*\n   * An array of dependencies to support instantiating this injectable via `useClass` or\n   * `useFactory`.\n   ","line":481,"col":2}
+{"text":"*\n   * Construct a new `HttpResponse`.\n   ","line":325,"col":2}
+{"text":"* Reads `packageName` off a row without leaking the source-row type. ","line":331,"col":0}
+{"text":"*\n\t\t * Test if this range is empty.\n\t\t ","line":668,"col":2}
+{"text":"*\n * Standard sort order for retrieving individual score documents,\n * grouped by dataset, example, evaluator, then repetition.\n ","line":444,"col":0}
+{"text":"* Uncapitalize, with special handling for \"JSDoc\" prefix. ","line":859,"col":4}
+{"text":"* Recomputes which tick maps to the prompt currently scrolled into view. ","line":433,"col":1}
+{"text":"* Lazy getter for the Inference plugin start contract (resolved at handler invocation time). ","line":19,"col":2}
+{"text":"* Invoked when the user toggles the option to only view favorite timelines ","line":99,"col":0}
+{"text":"*\n * Security Solutions internal link anchor.\n *\n * `<LinkAnchor deepLinkId={SecurityPageName.hosts} />;`\n ","line":131,"col":0}
+{"text":"***************************************************************************************************\n * PARTIAL FILE: output_directive.d.ts\n ***************************************************************************************************","line":480,"col":0}
+{"text":"*\n     * The weighted risk score of the risk input document.\n     ","line":123,"col":4}
+{"text":"* Records the keys that reach the workbench underneath the markups in `container`. ","line":168,"col":2}
+{"text":"*\n\t * Forces the editor to close even if it declares\n\t * `EditorInputCapabilities.CannotClose`.\n\t ","line":550,"col":1}
+{"text":"* Generic hook to dispatch an async thunk and return a promise of the thunk result ","line":68,"col":0}
+{"text":"*\n\t\t * An optional event to signal that prompt files have changed.\n\t\t ","line":328,"col":2}
+{"text":"*\n\t * Helper to assert that a command should be auto-approved (no confirmation required)\n\t ","line":369,"col":1}
+{"text":"*\n\t * Represents a tab within a {@link TabGroup group of tabs}.\n\t * Tabs are merely the graphical representation within the editor area.\n\t * A backing editor is not a guarantee.\n\t ","line":19568,"col":1}
+{"text":"* Registers this window's data source. Later registrations take precedence. ","line":37,"col":1}
+{"text":"* Fired when a new session is created on this target. ","line":156,"col":1}
+{"text":"* The AI index backing store. ","line":64,"col":2}
+{"text":"* Whether this frame's JavaScript execution is currently paused by the debugger. ","line":125,"col":1}
+{"text":"* Retrieves an array of migration items of a specific migration ","line":131,"col":2}
+{"text":"*\n     * Resolves the attachments the hook builds for a case, the way the case selector does once\n     * the user has picked one. `theCase` is undefined on the create-a-new-case path.\n     ","line":236,"col":4}
+{"text":"*\n\t * Shows the configuration of {@link input}. Unsaved edits to the same server\n\t * are kept when its configuration changes on disk.\n\t ","line":438,"col":1}
+{"text":"* Whether the instantiation service it was created with is disposed. ","line":91,"col":1}
+{"text":"* Wildcard data view bundled with `lens_basic.json`; matches `logstash-*` indices. ","line":26,"col":2}
+{"text":"* The length of a `\\uXXXX` escape. ","line":40,"col":0}
+{"text":"*\n * Full settings metadata including display information (name, description, category, etc.).\n * It holds the registered definitions only. Current values come from `IUiSettingsClient.getAll()`.\n * Used by the Advanced Settings management UI.\n * @public\n ","line":120,"col":0}
+{"text":"*\n   * Static method to get a fresh or existing instance.\n   * It will ensure we only check and create the list once.\n   ","line":106,"col":2}
+{"text":"* Cap the stack so long editing sessions don't grow memory unbounded. ","line":12,"col":0}
+{"text":"*\n * Lazily load the RsdoctorRspackPlugin (profile builds only).\n ","line":47,"col":0}
+{"text":"*\n * Information needed to compile a directive for the render3 runtime.\n ","line":16,"col":0}
+{"text":"*\n       * GIVEN a primary menu item with a submenu is active\n       * WHEN I click on a different item in its submenu\n       * THEN the parent primary menu item remains in an active state\n       * AND the clicked submenu item becomes active\n       ","line":275,"col":6}
+{"text":"*\n * Defined tools\n ","line":67,"col":0}
+{"text":"* Pins a \"Current user\" option first, selected when `selectedId` is empty. ","line":29,"col":2}
+{"text":"*\n   * Returns an array of all reindex operations that have a status.\n   ","line":79,"col":2}
+{"text":"*\n\t * Attaches to an existing server-side terminal via the agent host\n\t * terminal service and registers it with the terminal chat service.\n\t *\n\t * Returns the terminal instance created or reused by the terminal service.\n\t ","line":7074,"col":1}
+{"text":"*\n\t * Resolves once all in-flight write operations across every currently\n\t * open per-session database have settled. Intended for graceful\n\t * shutdown \u2014 fire-and-forget writes (e.g. metadata persistence) would\n\t * otherwise be lost when the process exits.\n\t ","line":715,"col":1}
+{"text":"*\n * Options for {@link showMobileContentSheet}.\n ","line":236,"col":0}
+{"text":"*\n * Executes an ES|QL query to fetch the latest acknowledge, assignee, and resolution state by episode.\n ","line":23,"col":0}
+{"text":"*\n             * The flyout close automatically after submitting a case\n             ","line":266,"col":12}
+{"text":"*\n     * Map that uses alert id as key and an array\n     * of attack ids as value.\n     * Used to update alerts in one query\n     ","line":221,"col":4}
+{"text":"*\n * Function that returns the class or class list bound to the animate instruction\n ","line":101,"col":0}
+{"text":"* Forwarded to {@link parseInbound} for uid/eid/cid pinning. ","line":92,"col":1}
+{"text":"*\n\t * The telemetry field name this answer maps to in the `survey/submit` event.\n\t * When set, the selected option ID (or numeric index if {@link asMeasurement} is true) is emitted under this key.\n\t ","line":24,"col":1}
+{"text":"*\n   * Logs data: load into a custom space\n   ","line":68,"col":2}
+{"text":"*\n   * A reference to the mutation related async storage, such as mutations of\n   * cookies.\n   ","line":273,"col":2}
+{"text":"*\n   * Whether any other directive on the element has an input that matches this directive's\n   * `_TPassThroughInput` declaration.\n   ","line":37,"col":2}
+{"text":"*\n * Connection-process-wide hub that {@link OtlpEmitterLogger} writes to and\n * the protocol server reads from. Decouples log production (which happens\n * via {@link ILogger}) from protocol broadcast (which needs awareness of\n * connected clients and their subscribed severity).\n ","line":164,"col":0}
+{"text":"* foo3Export\n     * comment\n     ","line":29,"col":4}
+{"text":"* Validates the bridge's canonical hostname subset, not arbitrary runtime-managed rule syntax. ","line":24,"col":0}
+{"text":"*\n\t * The stored data will be scoped to all workspaces of the same profile.\n\t ","line":245,"col":1}
+{"text":"*\n\t\t * Removing a semicolon that precedes a string at the top of a program or function body could turn that string\n\t\t * into a directive, such as `'use strict'`.\n\t\t ","line":29,"col":2}
+{"text":"*\n     * Visits the body of a WhileStatement to hoist declarations.\n     *\n     * @param node The node to visit.\n     ","line":993,"col":4}
+{"text":"***************************************************************************************************\n * PARTIAL FILE: for_element_root_node.js\n ***************************************************************************************************","line":1997,"col":0}
+{"text":"*\n\t * Removes entries that are both outside the time window and exceed the\n\t * minimum entry count. Called explicitly before throttle decisions so\n\t * that the window reflects the current state.\n\t ","line":103,"col":1}
+{"text":"* @nocollapse ","line":3497,"col":49}
+{"text":"* Publishes a chat's aggregate billing without changing any turn's usage or content. ","line":1813,"col":0}
+{"text":"*\n\t\t * Will update the primary action based\n\t\t * on the action that was last run.\n\t\t ","line":57,"col":2}
+{"text":"*\n     * Add a test `suite`.\n     *\n     * @see https://mochajs.org/api/Mocha.Suite.html#addSuite\n     ","line":422,"col":4}
+{"text":"* maps element to set of elements that can not be it's parent, others can ","line":186,"col":0}
+{"text":"* Optional in-app href; when absent, the title renders as a disabled link. ","line":24,"col":2}
+{"text":"*\n * Returns true if the trigger modifier (inverse of multi-cursor modifier) is pressed.\n * This works with both mouse and keyboard events by relying only on the modifier flags.\n ","line":47,"col":0}
+{"text":"* A session's metadata as the session list reads it, without starting its agent (C15); `undefined` when that says nothing. ","line":17016,"col":1}
+{"text":"* Probability a ghost-mention doc fires on any given tick when no explicit `rate` is configured. ","line":25,"col":0}
+{"text":"*\n * A generic Elasticsearch JSON response.\n *\n * Gives autocomplete for:\n * - search-ish fields: took, timed_out, _shards, hits, aggregations\n * - write-ish fields: acknowledged, errors\n * - status-ish fields: status\n *\n * And still accepts any other keys via .passthrough().\n ","line":101,"col":0}
+{"text":"*\n\t * Every session known to the provider, also those outside its listing scope, which {@link getSessions} leaves out,\n\t * such as the sessions of other folders in an editor window; for looking sessions up, not for listing. Without it,\n\t * {@link getSessions} lists every session.\n\t ","line":461,"col":1}
+{"text":"*\n   * Your app name: \"discover\", \"lens\", etc. If not provided, sections and sidebar toggle states would not be persisted.\n   ","line":147,"col":2}
+{"text":"* When false, only clears Significant Events docs and leaves the replayed logs stream intact. ","line":85,"col":2}
+{"text":"* The rows' fetch error behind `hasLoadError`, for its telemetry class; never shown. ","line":47,"col":2}
+{"text":"*\n\t * Data from completionItem\n\t *\n\t * See https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#completionItem\n\t ","line":128,"col":1}
+{"text":"*\n * Mock map item matching the real MapUserContent type from\n * `x-pack/platform/plugins/shared/maps/public/routes/list_page/maps_list_view.tsx`\n ","line":12,"col":0}
+{"text":"* Stubs the services that Connect via Dev Tunnel uses, with a picker that records what it shows. ","line":130,"col":1}
+{"text":"*\n   * Data Stream Migrations\n   * Reindex and readonly operations\n   ","line":227,"col":2}
+{"text":"*\n * Renders additional context provided by hooks.\n ","line":624,"col":0}
+{"text":"*\n * An artifact that represents a process node and the things associated with it in the Resolver\n ","line":131,"col":0}
+{"text":"*\n\t * The current state of the resource. A channel with no state fields, such as a\n\t * telemetry channel, has an {@link EmptyState}. Later protocol versions can add\n\t * new kinds of state; a client MUST NOT fail on a state that it does not\n\t * recognize, and ignores that snapshot.\n\t ","line":471,"col":1}
+{"text":"*\n   * The fan-out item for this branch, snapshotted at init from the resolved\n   * `foreach` list. Persisted per branch (not re-evaluated at finish) so the\n   * result `key` cannot drift if the `foreach` expression resolves to a\n   * different value on a later tick.\n   ","line":28,"col":2}
+{"text":"*\n * Safer version of `Function` which should not be called.\n * Every function should be assignable to this, but this should not be assignable to every function.\n ","line":6,"col":0}
+{"text":"*\n\t * Fires with a registered model source's `id` when its endpoint rejected the\n\t * credential of a turn that started at `turnStartedAt` (`Date.now()` time), so\n\t * the host drops that credential and asks for another one.\n\t ","line":2279,"col":1}
+{"text":"* Experimental features enabled for this runner context. ","line":166,"col":2}
+{"text":"*\n   * Default fill color seeded for a fresh decoration, or `undefined` when the\n   * decoration has no opinion (falling back to palette/contrast defaults).\n   ","line":56,"col":2}
+{"text":"*\n   * Validates that by-policy artifacts is permitted and that each policy referenced in the item is valid\n   * @protected\n   ","line":214,"col":2}
+{"text":"*\n   * Optional key/value pairs to set guided onboarding steps ids for a data table components included to guided tour.\n   ","line":507,"col":2}
+{"text":"* The user reached the end of the scenario. ","line":142,"col":1}
+{"text":"* The cold start averages and counts the routes answer for `BOUNDARY_APP_STARTS`. ","line":125,"col":0}
+{"text":"*\n   * Resolve a Kibana URL given KibanaLocation.\n   ","line":42,"col":2}
+{"text":"* Values side by side as `a / b`, each with its own tooltip, like the agent counts of Agent policies. ","line":85,"col":0}
+{"text":"* The list id to export all the item from ","line":153,"col":2}
+{"text":"* Allows matching or resource creation to expose recovery without establishing an account binding. ","line":277,"col":0}
+{"text":"*\n","line":10,"col":0}
+{"text":"* A branch pinned above the remaining branches. ","line":51,"col":0}
+{"text":"*\n * Prepends inputPath to the PATH (for this action and future actions)\n * @param inputPath\n ","line":193,"col":0}
+{"text":"*\n\t * Pushes the current branch (or {@link IPushOptions.ref}) to\n\t * {@link IPushOptions.remote}, or to the branch's default push remote. When\n\t * {@link IPushOptions.setUpstream} is true, the push uses `-u` so\n\t * subsequent fetch/push commands track the remote branch.\n\t ","line":455,"col":1}
+{"text":"*\n             * Summarize content into the `excerpt` field\n             ","line":212,"col":12}
+{"text":"*\n * A visualization type definition representing a spec of one specific type of \"classical\"\n * visualizations (i.e. not Lens visualizations).\n ","line":80,"col":0}
+{"text":"*\n   * The current virtual version of the mapping of the index.\n   ","line":73,"col":2}
+{"text":"* Team reviewers. ","line":162,"col":1}
+{"text":"*\n     * Open the delete field modal\n     * @param Options for delete field modal\n     * @returns Function to close the delete field modal\n     ","line":80,"col":4}
+{"text":"*\n   * Maximum time to wait for the retrieval workflow to complete, in\n   * milliseconds. Threaded from the orchestration's remaining pipeline budget\n   * down to `pollForWorkflowCompletion` so the consumer-side poll never gives\n   * up before the workflow's own step timeout.\n   ","line":70,"col":2}
+{"text":"*\n\t * The card of the cell, whose look the preview of where it goes takes.\n\t ","line":186,"col":1}
+{"text":"* Whether `other` lies entirely before `replacement`, so it only shifts its position. ","line":399,"col":0}
+{"text":"*\n         * @desc 150\n         ","line":13952,"col":8}
+{"text":"*\n\t * Whether the custom button should be rendered as a secondary button.\n\t ","line":606,"col":1}
+{"text":"* The model files are already on this device (VS Code-owned, or adoptable from the Copilot CLI/app). ","line":174,"col":1}
+{"text":"*\n\t * Tool implementations from tools in this extension\n\t ","line":58,"col":1}
+{"text":"*\n     * A list of event IDs associated with the live query.\n     ","line":72,"col":4}
+{"text":"* Matched workflows skipped because `on.workflowEvents: ignore` and the emit was workflow-attributed. ","line":21,"col":2}
+{"text":"* @type {{ release: string }} ","line":156,"col":4}
+{"text":"*\n * Wraps `target` so every public method authorizes the caller per `policies`\n * before running. Calls run with `this` bound to the raw target, so a public\n * method calling another method internally is authorized once, at the entry\n * point. A function with no declared policy fails closed.\n ","line":44,"col":0}
+{"text":"* Returns false when the chat already uses the requested folder without needing a workspace change. ","line":138,"col":1}
+{"text":"* The index of the first pipe between `from` and `to` that is not inside a comment. ","line":70,"col":0}
+{"text":"* When this version was created ","line":20,"col":2}
+{"text":"*\n     * Access an already defined {@link PrivateIdentifier} in the current {@link PrivateIdentifierEnvironment}.\n     *\n     * @seealso {@link addPrivateIdentifierToEnvironment}\n     ","line":2975,"col":4}
+{"text":"*\n * These contributions are special in that they are only instantiated\n * when the user is logged in and chat is enabled.\n * Anything that contributes a copilot chat feature that doesn't need\n * to run when chat is not enabled should be added here.\n","line":111,"col":0}
+{"text":"* The pipeline list a line is stored in; unset for structural lines between a pipeline's own nodes. ","line":142,"col":0}
+{"text":"*\n * Applies a template's default connector, or reverts a previously-applied template's connector to\n * `.none` when the new template declares none. Mirrors {@link applyTemplateSettings}.\n ","line":141,"col":0}
+{"text":"*\n\t * The side the hover was asked to show on. Each layout starts from it again, so a hover that\n\t * had to fall back (e.g. while its image was loading) can return once it fits.\n\t ","line":58,"col":1}
+{"text":"*\n * Config options used in rendering placeholder images.\n *\n * @see {@link NgOptimizedImage}\n * @publicApi\n ","line":160,"col":0}
+{"text":"* _O_SHORT_LIVED of the C runtime of Windows, which Node.js doesn't name ","line":43,"col":0}
+{"text":"* How many `$ref`s deep schemas are inlined; deeper and recursive refs stay `$ref`s. ","line":50,"col":2}
+{"text":"* Reports a tour callout telemetry action (e.g. \"view\", \"view_docs\"). ","line":45,"col":2}
+{"text":"* Slack team id. ","line":32,"col":2}
+{"text":"* Whether window-coordinated integrations in {@link model} belong to the window that started this turn, so they may be changed. ","line":39,"col":1}
+{"text":"*\n * Helper to sort exception list items by namespace type\n * @param exceptions {array} exception list items to sort\n * @returns {array} tuple of agnostic and non agnostic items\n ","line":35,"col":0}
+{"text":"* Audited telemetry attribution, independent of the message, display source, and deduplication ID. ","line":47,"col":1}
+{"text":"* One per pair of services that call each other, sorted by pair. ","line":13,"col":2}
+{"text":"*\n\t * The `clientId` expected to execute the tool. Matches the `clientId` of the\n\t * tool call's client {@link ToolCallContributor}.\n\t ","line":379,"col":1}
+{"text":"*\n * Php implementation\n ","line":513,"col":0}
+{"text":"*\n * The subset of PrefetchHint bits that propagate upward from a child segment to\n * its ancestors (as opposed to segment-local bits like SegmentHasLoadingBoundary\n * or IsRootLayoutOrAbove). Used to clear stale propagated bits before re-deriving them\n * from a node's children.\n ","line":333,"col":0}
+{"text":"*\n   * Converts field array to map.\n   * @param fields: FieldSpec[]\n   * @param fieldAttrs: FieldAttrs\n   * @returns Record<string, FieldSpec>\n   ","line":784,"col":2}
+{"text":"*\n\t * A custom environment for the terminal, if this is not set the environment will be inherited\n\t * from the VS Code process.\n\t ","line":543,"col":1}
+{"text":"*\n\t * Reports the chat of `sessionResource` as one that it restores, also where the view shows it already as opened, such\n\t * as the last chat of where the user moved the window's folder.\n\t ","line":1704,"col":1}
+{"text":"* Presentation only; exports always include the complete section. ","line":18,"col":1}
+{"text":"* The parts of a dreaming config that say what it builds. ","line":163,"col":0}
+{"text":"* Groups entities by their type field. ","line":117,"col":0}
+{"text":"*\n * Returns a minimal valid ad-hoc generation body for the internal `_generate`\n * route in the given space. Matches the PostGenerateRequestBody schema (required: alerts index\n * pattern + api_config).\n ","line":197,"col":0}
+{"text":"* Safely extract a string value from an SDK field that may be `unknown` at runtime. ","line":1274,"col":0}
+{"text":"*\n\t * Marks the pills of tools that the request would not use, as when the tool\n\t * is turned off or the model does not offer it: their text no longer parses\n\t * as the tool. The pill stays for when it does again.\n\t ","line":1417,"col":1}
+{"text":"*\n * @deprecated Project breadcrumb overrides remain only for compatibility fallback back navigation.\n * Declare hierarchy in the project navigation tree and pass explicit `back` configuration to\n * `AppHeader` from `@kbn/app-header`.\n * @public\n ","line":200,"col":0}
+{"text":"* The agent's review, when it covers the detection being decided. ","line":125,"col":2}
+{"text":"* Whether the host serves this client's proxy support, confirming the capability the client advertised. ","line":14,"col":0}
+{"text":"*\n   * File IDs.\n   ","line":70,"col":2}
+{"text":"*\n   * Document explorer header row height option\n   ","line":126,"col":2}
+{"text":"* Resolved by the tour runner to the editor that shows the session's changes. ","line":22,"col":1}
+{"text":"*\n * Strips fields that aren't part of the create-tool API payload (server-derived or read-only).\n ","line":12,"col":0}
+{"text":"*\n * Finds and returns inlined event dispatch script if it exists.\n * See the `EVENT_DISPATCH_SCRIPT_ID` const docs for additional info.\n ","line":76,"col":0}
+{"text":"*\n   * Is there element clipboard data to paste?\n   ","line":208,"col":2}
+{"text":"*\n * The locator can only set the params it lists, so a param the pages gain has to be listed too, or\n * a link made with it opens the page without it.\n ","line":12,"col":0}
+{"text":"*\n     * The **`ownerNode`** property of the StyleSheet interface returns the node that associates this style sheet with the document.\n     *\n     * [MDN Reference](https://developer.mozilla.org/docs/Web/API/StyleSheet/ownerNode)\n     ","line":36139,"col":4}
+{"text":"*\n     * The ID of the connector that generated the attack discovery\n     ","line":56,"col":4}
+{"text":"* For telemetry, when the chat reports no usage of its own. ","line":1969,"col":1}
+{"text":"*\n * Renders Discover cell action buttons in a popover. This component is used as the content of the popover, while the anchor is provided by the caller (DiscoverCellActions).\n ","line":47,"col":0}
+{"text":"*\n * Creates URL to the Anomaly Explorer page\n ","line":103,"col":0}
+{"text":"*\n   * Deletes values for a given header in a clone of the original instance.\n   *\n   * @param name The header name.\n   * @param value The value or values to delete for the given header.\n   *\n   * @returns A clone of the HTTP headers object with the given value deleted.\n   ","line":160,"col":2}
+{"text":"*\n   * A builder rule's query was changed without explicitly clearing\n   * `metadata.builder`. The transition to ES|QL mode must be explicit.\n   ","line":62,"col":2}
+{"text":"*\n * Builds the ESQL fragment that evaluates shared and identity fieldEvaluations (EVAL only).\n * Returns empty string when there are no field evaluations.\n ","line":186,"col":0}
+{"text":"*\n\t * User agent for the window's browser views. When unset, the default\n\t * Electron user agent is used. Device emulation still takes precedence.\n\t ","line":167,"col":1}
+{"text":"* True when reading stopped at a cap, so the window is only partly covered. ","line":102,"col":2}
+{"text":"* Locator for all tactic header panels, in DOM (position) order. ","line":22,"col":2}
+{"text":"*\n     * The **`cache`** read-only property of the Request interface contains the cache mode of the request. It controls how the request will interact with the browser's HTTP cache.\n     *\n     * [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/cache)\n     ","line":30489,"col":4}
+{"text":"* Scoped to the row: each row also renders a details link that would otherwise match. ","line":315,"col":2}
+{"text":"*\n\t * Asks the part service if all parts have been fully restored. For editor part\n\t * this means that the contents of visible editors have loaded.\n\t ","line":573,"col":1}
+{"text":"*\n * Rejects a create/update asking for an auth type Kibana manages, whatever the connector type.\n * Belongs on the mutation path only \u2014 secrets validation also runs on execute, which would break\n * the in-memory connectors Kibana provisions itself.\n ","line":18,"col":0}
+{"text":"*\n   * The tracker function to enable navigation Telemetry, this has to be bound with the plugin `appId`\n   * e.g.: usageCollection?.reportUiCounter?.bind(null, appId)\n   * ","line":48,"col":2}
+{"text":"*\n\t * Returns an array of chat details for all local chat sessions in history (not currently loaded).\n\t ","line":621,"col":1}
+{"text":"* Returns every static `workflow.execute` / `workflow.executeAsync` call in a workflow definition. ","line":201,"col":0}
+{"text":"*\n * Provider for mock platform location config\n *\n * @publicApi\n ","line":98,"col":0}
+{"text":"*\n   * Current conversation.\n   ","line":29,"col":2}
+{"text":"* Whether consent covered downloading the model, not only using model files already on this device. ","line":117,"col":1}
+{"text":"*\n\t * Whether it shows `chat`, as one of its chats, while the chat's editor is open in a group: not once the editor closed,\n\t * such as with its window as the window closes, and the window is still going away.\n\t ","line":359,"col":1}
+{"text":"*\n * Defines routes required for SAML authentication.\n ","line":13,"col":0}
+{"text":"*\n * Collection of filters for filtering data within the Add Prebuilt Rules table.\n * Contains search bar and tag selection\n ","line":21,"col":0}
+{"text":"* The answer, when it responded. ","line":110,"col":2}
+{"text":"* Optional while deployments launched before proofs were sent can still report. ","line":72,"col":2}
+{"text":"*\n     * Runs `cb` in a type context.\n     * This should be called one token *before* the first type token,\n     * so that the call to `next()` is run in type context.\n     ","line":2079,"col":4}

@@ -1,0 +1,11 @@
+# A stream of documents
+%YAML 1.1
+%TAG !e! tag:example.com,2000:
+--- !e!thing
+name: first
+...
+---
+second
+--- &doc
+- third
+...

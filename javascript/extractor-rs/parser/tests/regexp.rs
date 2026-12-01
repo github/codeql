@@ -33,45 +33,47 @@ fn write_opt_str(out: &mut String, s: Option<&str>) {
     }
 }
 
-fn write_loc(out: &mut String, loc: &Location) {
+fn write_loc(out: &mut String, src: &[u16], loc: &Location) {
     write!(
         out,
         "\"start\":{},\"end\":{},\"source\":",
         loc.start, loc.end
     )
     .unwrap();
-    write_str(out, &loc.source);
+    write_str(out, &loc.source(src));
 }
 
-fn write_elements(out: &mut String, terms: &[RegExpTerm]) {
+fn write_elements(out: &mut String, src: &[u16], terms: &[RegExpTerm]) {
     out.push_str(",\"elements\":[");
     for (i, term) in terms.iter().enumerate() {
         if i > 0 {
             out.push(',');
         }
-        write_term(out, term);
+        write_term(out, src, term);
     }
     out.push(']');
 }
 
-fn write_child(out: &mut String, key: &str, term: &RegExpTerm) {
+fn write_child(out: &mut String, src: &[u16], key: &str, term: &RegExpTerm) {
     write!(out, ",\"{key}\":").unwrap();
-    write_term(out, term);
+    write_term(out, src, term);
 }
 
-fn write_term(out: &mut String, term: &RegExpTerm) {
+fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
     write!(out, "{{\"type\":\"{}\",", term.kind.type_name()).unwrap();
-    write_loc(out, &term.loc);
+    write_loc(out, src, &term.loc);
     match &term.kind {
         TermKind::Disjunction(elements)
         | TermKind::Sequence(elements)
         | TermKind::CharacterClassIntersection(elements)
-        | TermKind::CharacterClassSubtraction(elements) => write_elements(out, elements),
+        | TermKind::CharacterClassSubtraction(elements) => write_elements(out, src, elements),
         TermKind::ZeroWidthPositiveLookahead(operand)
         | TermKind::ZeroWidthNegativeLookahead(operand)
         | TermKind::ZeroWidthPositiveLookbehind(operand)
         | TermKind::ZeroWidthNegativeLookbehind(operand)
-        | TermKind::CharacterClassQuotedString(operand) => write_child(out, "operand", operand),
+        | TermKind::CharacterClassQuotedString(operand) => {
+            write_child(out, src, "operand", operand);
+        }
         TermKind::Range(r) => {
             write!(
                 out,
@@ -83,11 +85,11 @@ fn write_term(out: &mut String, term: &RegExpTerm) {
                 Some(hi) => write!(out, "{hi}").unwrap(),
                 None => out.push_str("null"),
             }
-            write_child(out, "operand", &r.operand);
+            write_child(out, src, "operand", &r.operand);
         }
         TermKind::Star(q) | TermKind::Plus(q) | TermKind::Opt(q) => {
             write!(out, ",\"greedy\":{}", q.greedy).unwrap();
-            write_child(out, "operand", &q.operand);
+            write_child(out, src, "operand", &q.operand);
         }
         TermKind::Group(g) => {
             write!(
@@ -97,7 +99,7 @@ fn write_term(out: &mut String, term: &RegExpTerm) {
             )
             .unwrap();
             write_opt_str(out, g.name.as_deref());
-            write_child(out, "operand", &g.operand);
+            write_child(out, src, "operand", &g.operand);
         }
         TermKind::HexEscapeSequence(e)
         | TermKind::UnicodeEscapeSequence(e)
@@ -133,11 +135,11 @@ fn write_term(out: &mut String, term: &RegExpTerm) {
         }
         TermKind::CharacterClass(c) => {
             write!(out, ",\"inverted\":{}", c.inverted).unwrap();
-            write_elements(out, &c.elements);
+            write_elements(out, src, &c.elements);
         }
         TermKind::CharacterClassRange(r) => {
-            write_child(out, "left", &r.left);
-            write_child(out, "right", &r.right);
+            write_child(out, src, "left", &r.left);
+            write_child(out, src, "right", &r.right);
         }
         TermKind::UnicodePropertyEscape(u) => {
             out.push_str(",\"name\":");
@@ -156,27 +158,27 @@ fn write_term(out: &mut String, term: &RegExpTerm) {
     out.push('}');
 }
 
-fn write_error(out: &mut String, error: &Error) {
+fn write_error(out: &mut String, src: &[u16], error: &Error) {
     write!(out, "{{\"code\":{},", error.code as i32).unwrap();
-    write_loc(out, &error.loc);
+    write_loc(out, src, &error.loc);
     out.push('}');
 }
 
 /// Dumps the parse of `src` in the format of the Java harness.
 pub fn dump(src: &[u16], flags: &str) -> String {
-    let result = regexp::parse_utf16(src, flags);
+    let result = regexp::parse_utf16(src, flags).expect("fixtures are not nested deeply");
     let mut out = String::from("{\"src\":");
     write_units(&mut out, src.iter().copied());
     out.push_str(",\"flags\":");
     write_str(&mut out, flags);
     out.push_str(",\"ast\":");
-    write_term(&mut out, &result.ast);
+    write_term(&mut out, src, &result.ast);
     out.push_str(",\"errors\":[");
     for (i, error) in result.errors.iter().enumerate() {
         if i > 0 {
             out.push(',');
         }
-        write_error(&mut out, error);
+        write_error(&mut out, src, error);
     }
     out.push_str("]}");
     out
