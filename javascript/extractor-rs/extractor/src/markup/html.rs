@@ -1,2 +1,11 @@
 //! HTML parsing and facts, including inline scripts and event handlers. Clean-room reimplementation
 //! of the observable behaviour of `com.semmle.js.extractor.HTMLExtractor`; do not port Jericho.
+
+mod chars;
+pub mod dump;
+mod entities;
+pub mod parser;
+pub mod positions;
+
+pub use parser::{Attribute, Document, Element, Quote, TagKind, parse};
+pub use positions::{LineTable, SourceMap};
