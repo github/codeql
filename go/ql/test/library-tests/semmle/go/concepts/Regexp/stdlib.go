@@ -29,4 +29,6 @@ func main() {
 	re.MatchReader(bufio.NewReader(file))
 
 	re.String()
+
+	defer regexp.MatchString("deferredPat", "baaa")
 }
