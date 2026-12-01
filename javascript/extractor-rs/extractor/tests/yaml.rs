@@ -4,6 +4,8 @@
 //! wrote for it (after the file prelude, with the file label `#10000` and fresh labels from
 //! `#20000`), followed by a `// EXCEPTION` line if extraction threw.
 
+mod common;
+
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,7 +13,6 @@ use std::sync::Arc;
 
 use codeql_js_extractor::data::yaml::{JavaException, USER_ERROR, extract};
 use codeql_js_extractor::file_extractor::{FileType, write_trap};
-use codeql_js_trap::paths::load_layout;
 use codeql_js_trap::{PathTransformer, TrapWriter};
 
 /// Extracts `source` with an in-memory TRAP writer set up like the Java harness's: file label
@@ -89,8 +90,8 @@ fn golden() {
 /// `FileExtractor` writes it, without the non-deterministic tuples the Java tests ignore.
 #[test]
 fn java_extractor_goldens() {
-    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests");
-    let layout = load_layout(&tests.join("project-layout")).unwrap();
+    let tests = common::golden_tests_dir();
+    let layout = common::golden_layout();
     let paths = Arc::new(PathTransformer::new(Some(layout), false));
     let mut inputs = Vec::new();
     files(&tests.join("yaml/input"), &|_| true, &mut inputs);

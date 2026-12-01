@@ -11,7 +11,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
 | `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 
@@ -99,12 +99,13 @@ pathological input are panics carrying the exception's `toString()`.
   keeps the buffered errors only if collection was on before. `comments` are not snapshotted (Java
   does not buffer comments either).
 - Nesting: the entry points of recursive constructs (`parse_statement`, `parse_maybe_assign`,
-  `parse_maybe_unary`, `parse_expr_atom`, `parse_binding_atom`, `to_assignable`, `check_lval`, and
-  the tokenizer's recursion over consecutive HTML comments) run under `Parser::guarded`, which fails
-  with `Crash::StackOverflow` once parsing has used `jcorn::MAX_STACK` bytes of stack (sized so that
-  every construct nests at least as deep as in Java with a warm JIT). Run the parser on a thread with
-  at least `jcorn::STACK_SIZE` bytes of stack. New recursion that does not pass through one of these
-  entry points needs its own `guarded` call. `parseExprOp`'s tail recursion is a loop.
+  `parse_maybe_unary`, `parse_expr_atom`, `parse_binding_atom`, `to_assignable`, `check_lval`, Flow's
+  type parser (`flow_parse_type`, `flow_parse_prefix_type`, `flow_parse_primary_type`) and
+  `flow_parse_declare`, and the tokenizer's recursion over consecutive HTML comments) run under
+  `Parser::guarded`, which fails with `Crash::StackOverflow` once parsing has used `jcorn::MAX_STACK`
+  bytes of stack (sized so that every construct nests at least as deep as in Java with a warm JIT).
+  Run the parser on a thread with at least `jcorn::STACK_SIZE` bytes of stack. New recursion that
+  does not pass through one of these entry points needs its own `guarded` call. `parseExprOp`'s tail recursion is a loop.
 - Tests: `parser/tests/jcorn.rs` compares dumps with JDUMP output checked in under `parser/tests/jcorn/`
   (synthetic inputs); `parser/examples/jcorn_diff.rs` runs the same comparison over JDUMP output of
   whole corpora.
@@ -149,7 +150,9 @@ pathological input are panics carrying the exception's `toString()`.
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
   | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |
   | YAML parser and extractor | iterative | ~87k | 87,000 | small | `.yml`/`.yaml` files, top level |
-  | jcorn, AST, scope and CFG extraction | TBD (J1, X1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | jcorn and CFG extraction | TBD (J1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | AST extraction (`extract::ast`; scope collection is iterative) | ~130–150 B (debug 3–5 KiB) | ~104k member expressions | `MAX_DEPTH` = 110,000, counting the depth of an enclosing extraction (HTML template) | ~16 MiB (`AST_STACK_SIZE` 32 MiB) | JS/TS file or HTML `<script>`, after parsing |
+  | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk (`markup::html`) | iterative | no limit seen (3,000-deep fixtures) | none needed | small | HTML files; scripts are extracted from within the walk at depth 0. HTML in a JS `template:` string is extracted at the AST depth of the string, and its scripts are parsed and extracted on top of that: AST (`ast::MAX_DEPTH`) plus jcorn's `STACK_SIZE` |
 
   The largest single budget (the TypeScript parser's) sets the size; components that nest inside each

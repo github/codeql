@@ -3,7 +3,7 @@
 pub mod autobuild;
 pub mod config;
 pub mod filetype;
-mod gson;
+pub(crate) mod gson;
 pub(crate) mod java;
 pub mod main;
 pub mod output;

@@ -1,8 +1,15 @@
-//! Detection of Node.js code.
+//! Detection of Node.js code and ES2015 modules from the top-level statements of a program.
 
-use codeql_js_ast::{Ast, Identifier, NodeId, NodeKind};
+use codeql_js_ast::{Ast, Identifier, NodeClass, NodeId, NodeKind};
 
 use super::{Platform, SourceType};
+
+/// A subclass of Java's `AbstractDetector`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Detector {
+    NodeJs,
+    Es2015,
+}
 
 /// Does the program look like Node.js code?
 ///
@@ -10,15 +17,34 @@ use super::{Platform, SourceType};
 /// `module.exports` or `module.exports.x` (also inside top-level blocks, `if`s, `try` blocks and
 /// immediately invoked functions)?
 ///
-/// Port of `com.semmle.js.extractor.NodeJSDetector#looksLikeNodeJS` (and its base class
-/// `AbstractDetector`), with explicit stacks instead of recursion.
+/// Port of `com.semmle.js.extractor.NodeJSDetector#looksLikeNodeJS`.
 pub fn looks_like_nodejs(ast: &Ast, root: NodeId) -> bool {
+    program_detection(ast, root, Detector::NodeJs)
+}
+
+/// Does the program use ES2015 modules: does it contain a top-level `import` or `export`
+/// declaration or a dynamic `import(...)` (in the same places as for [`looks_like_nodejs`])?
+///
+/// Port of `com.semmle.js.extractor.ES2015Detector#looksLikeES2015`.
+pub fn looks_like_es2015(ast: &Ast, root: NodeId) -> bool {
+    program_detection(ast, root, Detector::Es2015)
+}
+
+/// Port of `AbstractDetector#programDetection`, with explicit stacks instead of recursion.
+fn program_detection(ast: &Ast, root: NodeId, detector: Detector) -> bool {
     let NodeKind::Program(program) = ast.kind(root) else {
         return false;
     };
     // Statements still to check; the result is whether any of them matches.
     let mut stmts: Vec<NodeId> = program.body.iter().rev().copied().collect();
     while let Some(stmt) = stmts.pop() {
+        // ES2015Detector#visitStatement
+        if detector == Detector::Es2015
+            && (ast.node_type(stmt) == codeql_js_ast::NodeType::ImportDeclaration
+                || ast.node_type(stmt).is(NodeClass::ExportDeclaration))
+        {
+            return true;
+        }
         match ast.kind(stmt) {
             NodeKind::ExpressionStatement(s) => {
                 let Some(mut e) = s.expression.map(|e| ast.strip_parens(e)) else {
@@ -39,7 +65,7 @@ pub fn looks_like_nodejs(ast: &Ast, root: NodeId) -> bool {
                     stmts.extend(b.body.iter().rev());
                     continue;
                 }
-                if visit_expression(ast, Some(e)) {
+                if visit_expression(ast, Some(e), detector) {
                     return true;
                 }
             }
@@ -49,7 +75,7 @@ pub fn looks_like_nodejs(ast: &Ast, root: NodeId) -> bool {
                         .get::<codeql_js_ast::VariableDeclarator>(decl)
                         .and_then(|d| d.init)
                         .map(|i| ast.strip_parens(i));
-                    if visit_expression(ast, init) {
+                    if visit_expression(ast, init, detector) {
                         return true;
                     }
                 }
@@ -78,14 +104,21 @@ fn is_module_exports(ast: &Ast, e: Option<NodeId>) -> bool {
         && is_identifier(ast, m.property, "exports")
 }
 
-// Port of NodeJSDetector#visitExpression and AbstractDetector#visitExpression, which recurse into
-// callees, member expression bases and assigned values.
-fn visit_expression(ast: &Ast, mut e: Option<NodeId>) -> bool {
+// Port of NodeJSDetector#visitExpression, ES2015Detector#visitExpression and
+// AbstractDetector#visitExpression, which recurse into callees, member expression bases and
+// assigned values.
+fn visit_expression(ast: &Ast, mut e: Option<NodeId>, detector: Detector) -> bool {
     while let Some(id) = e {
+        if detector == Detector::Es2015 && matches!(ast.kind(id), NodeKind::DynamicImport(_)) {
+            return true;
+        }
         e = match ast.kind(id) {
             NodeKind::CallExpression(call) => {
                 // require('...')
-                if is_identifier(ast, call.callee, "require") && call.arguments.len() == 1 {
+                if detector == Detector::NodeJs
+                    && is_identifier(ast, call.callee, "require")
+                    && call.arguments.len() == 1
+                {
                     return true;
                 }
                 call.callee
@@ -95,14 +128,14 @@ fn visit_expression(ast: &Ast, mut e: Option<NodeId>) -> bool {
                 if ast.text(a.operator) != "=" {
                     return false;
                 }
-                if let NodeKind::MemberExpression(target) = ast.kind(a.left) {
+                if detector == Detector::NodeJs
+                    && let NodeKind::MemberExpression(target) = ast.kind(a.left)
                     // `exports.foo = ...`, `module.exports = ...`, `module.exports.foo = ...`
-                    if is_identifier(ast, target.object, "exports")
+                    && (is_identifier(ast, target.object, "exports")
                         || is_module_exports(ast, Some(a.left))
-                        || is_module_exports(ast, target.object)
-                    {
-                        return true;
-                    }
+                        || is_module_exports(ast, target.object))
+                {
+                    return true;
                 }
                 Some(a.right)
             }
