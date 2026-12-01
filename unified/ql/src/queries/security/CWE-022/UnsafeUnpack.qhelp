@@ -26,12 +26,6 @@ Zip 2.1.2 does not validate archive entry paths and is vulnerable to path traver
 </p>
 <sample src="ZipBad.swift" />
 
-<p>
-The following example uses <code>fileManager.unzipItem()</code>.
-Older ZIPFoundation versions allowed symlink path traversal.
-</p>
-<sample src="ZipFoundationBad.swift" />
-
 <p>The following example uses <code>ZipArchive</code>. Up-to-date versions of
 <code>ZipArchive</code> validate entry paths and symlink targets.</p>
 <sample src="ZipArchiveGood.swift" />

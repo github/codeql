@@ -68,7 +68,22 @@ func testUnsafeUnpackQhelpExample1ZipBad(at sourcePath: String, to destinationPa
     }
 }
 
-func testUnsafeUnpackQhelpExample2ZipFoundationBad(at sourcePath: String, to destinationPath: String) {
+func testUnsafeUnpackQhelpExample2ZipArchiveGood(at sourcePath: String, to destinationPath: String) {
+    do {
+        let remoteURL = URL(string: "https://example.com/")!
+        let source  = URL(fileURLWithPath: sourcePath)
+
+        // Malicious zip is downloaded
+        try Data(contentsOf: remoteURL).write(to: source)
+
+        // ZipArchive validates paths and symlinks
+        try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
+        } catch {
+        }
+    }
+}
+
+func testUnsafeUnpackZipFoundationBad(at sourcePath: String, to destinationPath: String) {
     do {
         let remoteURL = URL(string: "https://example.com/")!
         let source  = URL(fileURLWithPath: sourcePath)
@@ -80,21 +95,6 @@ func testUnsafeUnpackQhelpExample2ZipFoundationBad(at sourcePath: String, to des
         let fileManager = FileManager()
         // Malicious zip is unpacked; older versions of ZIPFoundation allow symlink path traversal
         try fileManager.unzipItem(at:source, to: destination) // $ Alert
-        } catch {
-        }
-    }
-}
-
-func testUnsafeUnpackQhelpExample3ZipArchiveGood(at sourcePath: String, to destinationPath: String) {
-    do {
-        let remoteURL = URL(string: "https://example.com/")!
-        let source  = URL(fileURLWithPath: sourcePath)
-
-        // Malicious zip is downloaded
-        try Data(contentsOf: remoteURL).write(to: source)
-v
-        // ZipArchive validates paths and symlinks
-        try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
         } catch {
         }
     }
