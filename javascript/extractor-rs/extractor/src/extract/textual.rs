@@ -289,7 +289,13 @@ pub fn mk_to_string(ast: &Ast, loc: &SourceLocation) -> String {
 ///
 /// Port of `com.semmle.js.extractor.TextualExtractor#sanitiseToString`.
 pub fn sanitise_to_string(s: &str) -> String {
-    let len = utf16_len(s) as usize;
+    // A UTF-16 code unit takes at most three bytes of UTF-8, so longer strings have more than 20
+    // units; only short strings need counting, keeping this constant-time.
+    let len = if s.len() > 60 {
+        usize::MAX
+    } else {
+        utf16_len(s) as usize
+    };
     if len <= 20 {
         let mut units = [0; 20];
         for (slot, unit) in units.iter_mut().zip(s.encode_utf16()) {
@@ -393,6 +399,12 @@ mod tests {
             assert_eq!(sanitise_to_string_utf16(&utf16(input)), expected);
         }
         assert_eq!(sanitise_to_string_utf16(&[0xD800, 0x61]), "\\ud800a");
+        // 20 three-byte characters are 60 bytes and not abbreviated; 21 are.
+        assert_eq!(sanitise_to_string(&"€".repeat(20)), "\\u20ac".repeat(20));
+        assert_eq!(
+            sanitise_to_string(&"€".repeat(21)),
+            format!("{} ... {}", "\\u20ac".repeat(7), "\\u20ac".repeat(7))
+        );
     }
 
     #[test]

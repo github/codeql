@@ -35,6 +35,15 @@ pub fn add_default_constructors(ast: &mut Ast) {
         })
         .collect();
     for (body, has_super_class) in classes {
+        // A parser may leave a class node behind that shares its body with the class in the tree
+        // (jcorn's `export default class`); like Java, which only adds constructors to the classes
+        // it visits, add one constructor per body.
+        if ast
+            .get::<ClassBody>(body)
+            .is_none_or(|b| b.constructor(ast).is_some())
+        {
+            continue;
+        }
         let ctor = make_default_constructor(ast, body, has_super_class);
         if let Some(b) = ast.get_mut::<ClassBody>(body) {
             b.body.push(ctor);
@@ -156,4 +165,43 @@ fn make_args(ast: &mut Ast, pos: Position) -> NodeId {
 // Port of com.semmle.js.extractor.ASTExtractor.V#fakeLoc
 fn fake_loc(ast: &mut Ast, src: &str, pos: Position) -> SourceLocation {
     SourceLocation::new(ast.alloc_text(src), pos, pos)
+}
+
+#[cfg(test)]
+mod tests {
+    use codeql_js_ast::{
+        AClass, Ast, ClassBody, ClassDeclaration, ClassExpression, NodeKind, Position,
+        SourceLocation,
+    };
+
+    use super::add_default_constructors;
+
+    /// A class node left behind by the parser that shares its body with the class in the tree
+    /// does not add a second constructor.
+    #[test]
+    fn one_constructor_per_class_body() {
+        let mut ast = Ast::new("class C {}".into());
+        let loc = SourceLocation::at(Position::new(1, 8, 8));
+        let body = ast.alloc_at(loc, NodeKind::ClassBody(ClassBody { body: Vec::new() }));
+        let class = AClass {
+            id: None,
+            type_parameters: Vec::new(),
+            super_class: None,
+            super_interfaces: Vec::new(),
+            body: Some(body),
+            decorators: Vec::new(),
+        };
+        let expression = NodeKind::ClassExpression(Box::new(ClassExpression {
+            class: class.clone(),
+        }));
+        ast.alloc_at(loc, expression);
+        let declaration = NodeKind::ClassDeclaration(Box::new(ClassDeclaration {
+            class,
+            has_declare_keyword: false,
+            has_abstract_keyword: false,
+        }));
+        ast.alloc_at(loc, declaration);
+        add_default_constructors(&mut ast);
+        assert_eq!(ast.get::<ClassBody>(body).unwrap().body.len(), 1);
+    }
 }
