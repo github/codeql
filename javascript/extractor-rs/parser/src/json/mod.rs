@@ -21,11 +21,12 @@ use codeql_js_ast::json::{
 };
 use std::fmt;
 
-/// Nesting depth beyond which parsing fails like Java's `StackOverflowError`.
+/// Nesting depth beyond which parsing fails like Java's `StackOverflowError` (deviation D5).
 ///
 /// Java's limit depends on its stack size (`-Xss16m`) and JIT state; with a cold JIT it extracts
-/// about 35,000 nested arrays or 33,000 nested objects.
-pub const MAX_DEPTH: usize = 33_000;
+/// about 35,300 nested arrays or 33,100 nested objects. Parsing and extraction use explicit
+/// stacks, so this guard only needs to be at least Java's maximum.
+pub const MAX_DEPTH: usize = 36_000;
 
 /// Why [`parse_value`] failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -147,8 +148,8 @@ enum Start {
 
 struct Parser<'a> {
     src: &'a [u16],
-    line: i64,
-    column: i64,
+    line: i32,
+    column: i32,
     offset: usize,
 }
 
@@ -455,7 +456,7 @@ impl Parser<'_> {
         // -1 because offset is already one past the start of the number
         let l = matched.len() - 1;
         self.offset += l;
-        self.column += l as i64;
+        self.column += l as i32;
         // Java's `d.longValue() == d`: a saturating conversion, compared as doubles.
         let long = d as i64;
         #[allow(clippy::float_cmp, clippy::cast_precision_loss)]

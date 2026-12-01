@@ -13,12 +13,15 @@ import java.util.regex.Pattern;
 
 import com.semmle.js.extractor.ExtractionMetrics.ExtractionPhase;
 import com.semmle.js.extractor.trapcache.CachingTrapWriter;
+import com.semmle.js.extractor.trapcache.DummyTrapCache;
 import com.semmle.js.extractor.trapcache.ITrapCache;
 import com.semmle.util.data.StringUtil;
 import com.semmle.util.exception.Exceptions;
 import com.semmle.util.extraction.ExtractorOutputConfig;
 import com.semmle.util.files.FileUtil;
 import com.semmle.util.io.WholeIO;
+import com.semmle.util.srcarchive.DefaultSourceArchive;
+import com.semmle.util.trap.DefaultTrapWriterFactory;
 import com.semmle.util.trap.TrapWriter;
 import com.semmle.util.trap.TrapWriter.Label;
 
@@ -443,6 +446,12 @@ public class FileExtractor {
       return this.extractSnippet(f.toPath(), snippet, state);
     }
 
+    FileType fileType = getFileType(f);
+    if (useRustWorker(fileType)) {
+      ParseResultInfo result = RustFileWorker.extract(f, fileType, config);
+      if (result != null) return result;
+    }
+
     // populate source archive
     String source = new WholeIO(config.getDefaultEncoding()).strictread(f);
     outputConfig.getSourceArchive().add(f, source);
@@ -455,7 +464,19 @@ public class FileExtractor {
     locationManager.emitFileLocation(fileLabel, 0, 0, 0, 0);
 
     // now extract the contents
-    return extractContents(f, fileLabel, source, locationManager, state);
+    return extractContents(f, fileType, fileLabel, source, locationManager, state);
+  }
+
+  /**
+   * Whether files of the given type are extracted by the Rust extractor (see {@link
+   * RustFileWorker}). It writes the output where the environment says, as the default output
+   * configuration does, and does not support TRAP caching.
+   */
+  private boolean useRustWorker(FileType fileType) {
+    return fileType == FileType.JSON
+        && outputConfig.getTrapWriterFactory() instanceof DefaultTrapWriterFactory
+        && outputConfig.getSourceArchive() instanceof DefaultSourceArchive
+        && trapCache instanceof DummyTrapCache;
   }
 
   /**
@@ -474,7 +495,8 @@ public class FileExtractor {
 
     String source = new WholeIO(config.getDefaultEncoding()).strictread(file);
 
-    return extractContents(file.toFile(), fileLabel, source, locationManager, state);
+    return extractContents(
+        file.toFile(), getFileType(file.toFile()), fileLabel, source, locationManager, state);
   }
 
   /**
@@ -499,14 +521,18 @@ public class FileExtractor {
    * obviously, no caching is done in that scenario.
    */
   private ParseResultInfo extractContents(
-      File extractedFile, Label fileLabel, String source, LocationManager locationManager, ExtractorState state)
+      File extractedFile,
+      FileType fileType,
+      Label fileLabel,
+      String source,
+      LocationManager locationManager,
+      ExtractorState state)
       throws IOException {
     ExtractionMetrics metrics = new ExtractionMetrics();
     metrics.startPhase(ExtractionPhase.FileExtractor_extractContents);
     metrics.setLength(source.length());
     metrics.setFileLabel(fileLabel);
     TrapWriter trapwriter = locationManager.getTrapWriter();
-    FileType fileType = getFileType(extractedFile);
 
     File cacheFile = null, // the cache file for this extraction
         resultFile = null; // the final result TRAP file for this extraction
