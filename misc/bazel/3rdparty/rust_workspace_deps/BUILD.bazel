@@ -770,6 +770,54 @@ alias(
 )
 
 alias(
+    name = "tsrs_ast-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_ast-7.1.0-beta.tsrs7//:tsrs_ast",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_ast",
+    actual = "@vendor_rs__tsrs_ast-7.1.0-beta.tsrs7//:tsrs_ast",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_core-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_core-7.1.0-beta.tsrs7//:tsrs_core",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_core",
+    actual = "@vendor_rs__tsrs_core-7.1.0-beta.tsrs7//:tsrs_core",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_parser-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_parser-7.1.0-beta.tsrs7//:tsrs_parser",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_parser",
+    actual = "@vendor_rs__tsrs_parser-7.1.0-beta.tsrs7//:tsrs_parser",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_scanner-7.1.0-beta.tsrs7",
+    actual = "@vendor_rs__tsrs_scanner-7.1.0-beta.tsrs7//:tsrs_scanner",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tsrs_scanner",
+    actual = "@vendor_rs__tsrs_scanner-7.1.0-beta.tsrs7//:tsrs_scanner",
+    tags = ["manual"],
+)
+
+alias(
     name = "ungrammar-1.16.1",
     actual = "@vendor_rs__ungrammar-1.16.1//:ungrammar",
     tags = ["manual"],
