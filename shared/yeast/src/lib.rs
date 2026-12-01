@@ -550,26 +550,17 @@ impl<Id: TreeId> Iterator for ChildrenIter<'_, Id> {
     type Item = Id;
 
     fn next(&mut self) -> Option<Self::Item> {
-        match self.field_children.as_mut() {
-            None => match self.field_order.next() {
-                Some(field) => {
-                    self.current_field = Some(field);
-                    self.field_children = Some(self.fields[&field].iter());
-                    self.next()
-                }
-                None => None,
-            },
-            Some(children) => match children.next() {
-                None => match self.field_order.next() {
-                    None => None,
-                    Some(field) => {
-                        self.current_field = Some(field);
-                        self.field_children = Some(self.fields[&field].iter());
-                        self.next()
-                    }
-                },
-                Some(child_id) => Some(*child_id),
-            },
+        loop {
+            if let Some(child_id) = self
+                .field_children
+                .as_mut()
+                .and_then(|children| children.next())
+            {
+                return Some(*child_id);
+            }
+            let field = self.field_order.next()?;
+            self.current_field = Some(field);
+            self.field_children = Some(self.fields[&field].iter());
         }
     }
 }
@@ -884,55 +875,11 @@ impl<Id: TreeId> Ast<Id> {
     }
 
     fn union_source_range_of_children(&self, fields: &BTreeMap<FieldId, Vec<Id>>) -> Option<Range> {
-        let mut start_byte: Option<usize> = None;
-        let mut end_byte: Option<usize> = None;
-        let mut start_point = Point { row: 0, column: 0 };
-        let mut end_point = Point { row: 0, column: 0 };
-
-        for child_ids in fields.values() {
-            for &child_id in child_ids {
-                let Some(child) = self.get_node(child_id) else {
-                    continue;
-                };
-                let Some(child_range) = child.source_range() else {
-                    continue;
-                };
-
-                match start_byte {
-                    None => {
-                        start_byte = Some(child_range.start_byte);
-                        start_point = child_range.start_point;
-                    }
-                    Some(current_start) if child_range.start_byte < current_start => {
-                        start_byte = Some(child_range.start_byte);
-                        start_point = child_range.start_point;
-                    }
-                    _ => {}
-                }
-
-                match end_byte {
-                    None => {
-                        end_byte = Some(child_range.end_byte);
-                        end_point = child_range.end_point;
-                    }
-                    Some(current_end) if child_range.end_byte > current_end => {
-                        end_byte = Some(child_range.end_byte);
-                        end_point = child_range.end_point;
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        match (start_byte, end_byte) {
-            (Some(start_byte), Some(end_byte)) => Some(Range {
-                start_byte,
-                end_byte,
-                start_point,
-                end_point,
-            }),
-            _ => None,
-        }
+        fields
+            .values()
+            .flatten()
+            .filter_map(|&id| self.get_node(id)?.source_range())
+            .reduce(Range::union)
     }
 
     pub fn create_named_token(&mut self, kind: &'static str, content: String) -> Id {
@@ -1008,13 +955,13 @@ impl<Id: TreeId> Ast<Id> {
     }
 
     pub fn id_for_node_kind(&self, kind: &str) -> Option<KindId> {
-        let id = self.schema.id_for_node_kind(kind).unwrap_or(0);
-        if id == 0 { None } else { Some(id) }
+        self.schema.id_for_node_kind(kind).filter(|&id| id != 0)
     }
 
     pub fn id_for_unnamed_node_kind(&self, kind: &str) -> Option<KindId> {
-        let id = self.schema.id_for_unnamed_node_kind(kind).unwrap_or(0);
-        if id == 0 { None } else { Some(id) }
+        self.schema
+            .id_for_unnamed_node_kind(kind)
+            .filter(|&id| id != 0)
     }
 }
 
@@ -1259,20 +1206,17 @@ impl<C> Rule<C> {
     /// transform.
     fn match_query(&self, ast: &Ast, node: Id) -> Option<Captures> {
         let mut captures = Captures::new();
-        if !self.query.do_match(ast, node, &mut captures) {
-            return None;
-        }
-        Some(captures)
+        self.query
+            .do_match(ast, node, &mut captures)
+            .then_some(captures)
     }
 
     /// Evaluate this rule's guard against a successful query match. An
     /// unguarded rule always succeeds.
     fn guard_matches(&self, ast: &Ast, captures: &Captures, user_ctx: &C) -> bool {
-        if let Some(guard) = &self.guard {
-            guard(ast, captures, user_ctx)
-        } else {
-            true
-        }
+        self.guard
+            .as_ref()
+            .is_none_or(|guard| guard(ast, captures, user_ctx))
     }
 
     /// Run this rule's transform with the given captures, making `node`'s

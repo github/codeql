@@ -19,25 +19,25 @@ so that CodeQL queries only need to reason about the `.each` form.
 ## Architecture
 
 ```
-Source code
-    │
-    ▼
-┌──────────────┐
-│  tree-sitter │  Parse source into a concrete syntax tree
-│    parser    │
-└──────┬───────┘
-       │ tree_sitter::Tree
-       ▼
-┌──────────────┐
-│    YEAST     │  Apply desugaring rules, producing a new AST
-│   Runner     │
-└──────┬───────┘
-       │ yeast::Ast
-       ▼
-┌──────────────┐
-│    TRAP      │  Walk the (possibly rewritten) AST and emit TRAP tuples
-│  extractor   │
-└──────────────┘
+     Source code
+         │
+         ▼
+  ┌──────────────┐
+  │  tree-sitter │  Parse source into a concrete syntax tree
+  │    parser    │
+  └──────┬───────┘
+         │ tree_sitter::Tree
+         ▼
+  ┌──────────────┐
+  │    YEAST     │  Apply desugaring rules, producing a new AST
+  │   Runner     │
+  └──────┬───────┘
+         │ yeast::Ast
+         ▼
+  ┌──────────────┐
+  │    TRAP      │  Walk the (possibly rewritten) AST and emit TRAP tuples
+  │  extractor   │
+  └──────────────┘
 ```
 
 The entry point is `extract()` in the shared tree-sitter extractor. When
@@ -699,11 +699,11 @@ iteration, computing intermediate values, or looping over captures —
 use the annotation form. It has three shapes distinguished by a suffix
 on the output-kind identifier:
 
-| Syntax              | Body must evaluate to               | Meaning                        |
-|---------------------|-------------------------------------|--------------------------------|
-| `=> kind { ... }`   | a single node id of `kind`          | Emit exactly one node.         |
-| `=> kind? { ... }`  | an `Option` of a node id of `kind`  | Emit 0 or 1 nodes (`None`/`Some`). |
-| `=> kind* { ... }`  | an iterable of node ids of `kind`   | Emit 0+ nodes; flattens into the enclosing splice slot. |
+| Syntax             | Body must evaluate to              | Meaning                                                 |
+| ------------------ | ---------------------------------- | ------------------------------------------------------- |
+| `=> kind { ... }`  | a single node id of `kind`         | Emit exactly one node.                                  |
+| `=> kind? { ... }` | an `Option` of a node id of `kind` | Emit 0 or 1 nodes (`None`/`Some`).                      |
+| `=> kind* { ... }` | an iterable of node ids of `kind`  | Emit 0+ nodes; flattens into the enclosing splice slot. |
 
 The suffix mirrors the `?` / `*` markers used elsewhere in the schema
 DSL (see [`ast_types.yml`](../../../unified/extractor/ast_types.yml)):
