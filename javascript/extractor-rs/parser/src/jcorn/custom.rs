@@ -814,6 +814,41 @@ impl Parser {
         self.flow_read_token(code)
     }
 
+    /// Port of `com.semmle.jcorn.CustomParser#jsx_readChunk`: skips XML comments, processing
+    /// instructions and CDATA markup inside XML literals.
+    pub(crate) fn custom_jsx_read_chunk(
+        &mut self,
+        out: &mut Vec<u16>,
+        chunk_start: usize,
+        ch: i32,
+    ) -> PResult<Option<usize>> {
+        // skip XML comments, processing instructions and CDATA (which are allowed in E4X, but not
+        // in JSX); unlike in `custom_read_token` above, we know that we're inside JSX/E4X code, so
+        // there is no ambiguity with Flow type annotations
+        if self.options.e4x && ch == '<' as i32 {
+            if self.input.slice_eq(self.pos + 1, self.pos + 4, "!--") {
+                out.extend_from_slice(self.input.slice(chunk_start, self.pos));
+                self.pos += 4;
+                self.jsx_read_until("-->");
+                return Ok(Some(self.pos));
+            } else if self.input.char_at(self.pos + 1) == '?' as i32 {
+                out.extend_from_slice(self.input.slice(chunk_start, self.pos));
+                self.pos += 2;
+                self.jsx_read_until("?>");
+                return Ok(Some(self.pos));
+            } else if self.input.slice_eq(self.pos + 1, self.pos + 9, "![CDATA[") {
+                out.extend_from_slice(self.input.slice(chunk_start, self.pos));
+                self.pos += 9;
+                let cdata_start = self.pos;
+                self.jsx_read_until("]]>");
+                // Without a closing `]]>` this end precedes the start, and Java throws.
+                out.extend_from_slice(self.input.slice(cdata_start, self.pos - 3));
+                return Ok(Some(self.pos));
+            }
+        }
+        self.jsx_jsx_read_chunk(out, chunk_start, ch)
+    }
+
     /// Advances past the next occurrence of `terminator`; if there is none, stops where it can no
     /// longer start and returns false.
     ///

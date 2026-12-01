@@ -499,24 +499,8 @@ fn golden_selection_matches_java() {
     assert!(count >= 16, "{count} goldens");
 }
 
-/// Golden inputs that need the jcorn extensions that are not ported yet (E4X, Mozilla,
-/// `JScript` and V8 syntax), and goldens that differ for other reasons.
+/// Golden inputs whose TRAP is not expected to match.
 const JCORN_GOLDEN_EXCEPTIONS: &[&str] = &[
-    // E4X.
-    "e4x/tst.js",
-    // Mozilla, JScript and V8 extensions.
-    "esnext/catchGuardAndNoBinding.js",
-    "jscript/tst.js",
-    "mozilla/array_comprehensions.js",
-    "mozilla/exprfns.js",
-    "mozilla/foreach.js",
-    "mozilla/generator_expressions.js",
-    "mozilla/guardedCatch.js",
-    "mozilla/letExpr.js",
-    "mozilla/letStmt.js",
-    "mozilla/letStmt2.js",
-    "mozilla/new-with-trailing-arg.js",
-    "v8/tst.js",
     // Java's golden test writes lone surrogates as `?`, its TrapWriter as U+FFFD.
     "encoding/surrogates.js",
     // An inline Angular template, extracted by the HTML extractor.
