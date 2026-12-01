@@ -13,6 +13,7 @@ use std::fmt;
 use std::ops::Range;
 use std::sync::Arc;
 
+use crate::dump::{Fields, Value};
 use crate::literal::{LiteralKind, LiteralValue};
 use crate::location::{Position, SourceLocation};
 use crate::nodes::{AClass, AFunction, NodeKind};
@@ -452,12 +453,10 @@ pub(crate) struct Loader<'d> {
     byte_offsets: Vec<u32>,
     /// The node loaded from each JSON object.
     nodes: Vec<Option<NodeId>>,
-    /// The node of each `$id`.
-    ids: Vec<Option<NodeId>>,
+    /// The node of each `$id`, and whether a `$ref` refers to it.
+    ids: Vec<(Option<NodeId>, bool)>,
     /// The source range of the location loaded last: strings equal to its text become slices of it.
     hint: Option<Range<usize>>,
-    /// The number of fields read from the object being loaded.
-    used: usize,
 }
 
 const TOKEN_KINDS: [TokenKind; 10] = [
@@ -511,7 +510,6 @@ fn load_document(doc: &Doc, root: JsonId) -> Result<ParseResult, LoadError> {
         nodes: vec![None; doc.values.len()],
         ids: Vec::new(),
         hint: None,
-        used: 0,
     };
     let root = cx.tree(fields[1]).map_err(|e| e.context("ast"))?;
     let tokens = cx.list(fields[2], Loader::token, "tokens")?;
@@ -530,7 +528,6 @@ impl Loader<'_> {
     /// Loads the field `name` of `obj`.
     pub(crate) fn field<T: FromJson>(&mut self, obj: JsonId, name: &str) -> Result<T, LoadError> {
         let v = self.r.get(obj, name)?.ok_or_else(|| missing(name))?;
-        self.used += 1;
         T::from_json(self, v).map_err(|e| e.context(name))
     }
 
@@ -563,17 +560,32 @@ impl Loader<'_> {
         while let Some((v, expanded)) = stack.pop() {
             if expanded {
                 self.node(v)?;
-            } else if self.r.reference(v)?.is_none() {
+            } else if let Some(n) = self.r.reference(v)? {
+                // Visited in document order, so this rejects `$ref`s before their `$id`.
+                let target = usize::try_from(n).ok().and_then(|n| self.ids.get_mut(n));
+                target
+                    .ok_or_else(|| LoadError::new(format!("$ref {n} before its $id")))?
+                    .1 = true;
+            } else {
+                if let Some(n) = self.r.get(v, "$id")? {
+                    if usize::try_from(self.r.int(n)?) != Ok(self.ids.len()) {
+                        return Err(LoadError::new("$ids not numbered in document order"));
+                    }
+                    self.ids.push((None, false));
+                }
                 stack.push((v, true));
                 self.child_nodes(v, &mut children)?;
                 stack.extend(children.drain(..).rev().map(|c| (c, false)));
             }
         }
+        if self.ids.iter().any(|(_, referenced)| !referenced) {
+            return Err(LoadError::new("$id without $ref"));
+        }
         Option::<NodeId>::from_json(self, v)
     }
 
-    /// The node objects (not references) that are field values of the node object `v`, directly, in
-    /// lists or in `AFunction`/`AClass` objects, in document order.
+    /// The node objects and `$ref`s that are field values of the node object `v`, directly, in lists
+    /// or in `AFunction`/`AClass` objects, in document order.
     fn child_nodes(&self, v: JsonId, out: &mut Vec<JsonId>) -> Result<(), LoadError> {
         let mut stack: Vec<JsonId> = self.r.obj(v)?.iter().rev().map(|(_, v)| *v).collect();
         while let Some(v) = stack.pop() {
@@ -588,7 +600,8 @@ impl Loader<'_> {
                             out.push(v);
                         }
                     }
-                    // `loc`, tagged values, `$ref`s
+                    Some((k, _)) if &**k == "$ref" => out.push(v),
+                    // `loc`, tagged values
                     _ => {}
                 },
                 _ => {}
@@ -611,17 +624,9 @@ impl Loader<'_> {
             let loc = self
                 .loc(entries[meta - 1].1)
                 .map_err(|e| e.context("loc"))?;
-            self.used = 0;
             let kind = NodeKind::load(&class, self, v)?
                 .ok_or_else(|| LoadError::new("unknown node class"))?;
-            if self.used + meta != entries.len() {
-                let extra: Vec<_> = entries[meta..]
-                    .iter()
-                    .map(|(k, _)| &**k)
-                    .filter(|k| !kind.fields().iter().any(|(f, _)| f == k))
-                    .collect();
-                return Err(LoadError::new(format!("unexpected fields {extra:?}")));
-            }
+            check_field_names(&entries[meta..], kind.fields())?;
             let ty = self.label(entries[1].1)?;
             if ty != kind.node_type().java_type() {
                 return Err(LoadError::new(format!("unexpected $type {ty:?}")));
@@ -631,13 +636,10 @@ impl Loader<'_> {
         let id = result.map_err(|e| e.context(&class))?;
         self.nodes[v.0 as usize] = Some(id);
         if has_id {
-            let n = usize::try_from(self.r.int(entries[2].1)?)
-                .map_err(|_| LoadError::new("negative $id"))?;
-            if self.ids.len() <= n {
-                self.ids.resize(n + 1, None);
-            }
-            if self.ids[n].replace(id).is_some() {
-                return Err(LoadError::new(format!("duplicate $id {n}")));
+            // Numbered by `tree`.
+            let n = usize::try_from(self.r.int(entries[2].1)?).unwrap_or(usize::MAX);
+            if let Some(slot) = self.ids.get_mut(n) {
+                slot.0 = Some(id);
             }
         }
         Ok(())
@@ -676,7 +678,10 @@ impl Loader<'_> {
     }
 
     fn text(&mut self, units: &[u16]) -> Result<Text, LoadError> {
-        let s = String::from_utf16(units).map_err(|_| LoadError::new("unpaired surrogate"))?;
+        // For example a jcorn token or location ending inside a surrogate pair; `Text` is UTF-8.
+        let s = String::from_utf16(units).map_err(|_| {
+            LoadError::new("unpaired surrogate in a string that the model stores as Text")
+        })?;
         if let Some(hint) = self.hint.clone()
             && self.ast.source().get(hint.clone()) == Some(s.as_str())
         {
@@ -694,18 +699,14 @@ impl Loader<'_> {
     }
 
     /// Loads an `AFunction` or `AClass` object.
-    fn object<T: FromFields>(&mut self, v: JsonId, class: &str) -> Result<T, LoadError> {
+    fn object<T: FromFields + Fields>(&mut self, v: JsonId, class: &str) -> Result<T, LoadError> {
         let entries = self.r.obj(v)?;
         match entries.first() {
             Some((k, c)) if &**k == "$class" && self.r.units(*c)? == utf16(class) => {}
             _ => return Err(LoadError::new(format!("expected an {class} object"))),
         }
-        let outer = std::mem::replace(&mut self.used, 0);
         let data = T::from_fields(self, v)?;
-        if self.used + 1 != entries.len() {
-            return Err(LoadError::new(format!("unexpected fields in {class}")));
-        }
-        self.used = outer;
+        check_field_names(&entries[1..], data.fields())?;
         Ok(data)
     }
 
@@ -758,6 +759,31 @@ impl Loader<'_> {
     }
 }
 
+/// Requires the dumped fields to be exactly the model's fields, sorted as the dump sorts them.
+fn check_field_names(
+    entries: &[(Box<str>, JsonId)],
+    fields: Vec<(&'static str, Value<'_>)>,
+) -> Result<(), LoadError> {
+    let mut expected: Vec<_> = fields.into_iter().map(|(name, _)| name).collect();
+    expected.sort_unstable();
+    if entries
+        .iter()
+        .map(|(k, _)| &**k)
+        .eq(expected.iter().copied())
+    {
+        Ok(())
+    } else {
+        let unexpected: Vec<_> = entries
+            .iter()
+            .map(|(k, _)| &**k)
+            .filter(|k| !expected.contains(k))
+            .collect();
+        Err(LoadError::new(format!(
+            "unexpected fields {unexpected:?} or field order"
+        )))
+    }
+}
+
 fn utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
@@ -768,9 +794,7 @@ impl FromJson for Option<NodeId> {
             return Ok(None);
         }
         if let Some(n) = cx.r.reference(v)? {
-            let id = usize::try_from(n)
-                .ok()
-                .and_then(|n| cx.ids.get(n).copied().flatten());
+            let id = usize::try_from(n).ok().and_then(|n| cx.ids.get(n)?.0);
             return id
                 .map(Some)
                 .ok_or_else(|| LoadError::new(format!("$ref {n} before its $id")));
@@ -856,14 +880,25 @@ impl FromJson for LiteralValue {
         match &**tag {
             "Boolean" => bool::from_json(cx, value).map(LiteralValue::Boolean),
             "Long" => {
-                cx.r.string(value)?
-                    .parse()
-                    .map(LiteralValue::Long)
-                    .map_err(|_| LoadError::new("invalid Long"))
+                let s = cx.r.string(value)?;
+                match s.parse::<i64>() {
+                    Ok(l) if l.to_string() == s => Ok(LiteralValue::Long(l)),
+                    _ => Err(LoadError::new(format!("invalid Long {s:?}"))),
+                }
             }
-            "Double" => u64::from_str_radix(&cx.r.string(value)?, 16)
-                .map(|bits| LiteralValue::Double(f64::from_bits(bits)))
-                .map_err(|_| LoadError::new("invalid Double")),
+            "Double" => {
+                let s = cx.r.string(value)?;
+                match u64::from_str_radix(&s, 16).map(f64::from_bits) {
+                    // Java's doubleToLongBits has a single NaN, which the dumper writes for every NaN.
+                    Ok(d)
+                        if format!("{:016x}", d.to_bits()) == s
+                            && (!d.is_nan() || d.to_bits() == 0x7ff8_0000_0000_0000) =>
+                    {
+                        Ok(LiteralValue::Double(d))
+                    }
+                    _ => Err(LoadError::new(format!("invalid Double {s:?}"))),
+                }
+            }
             "String" => {
                 let units = cx.r.units(value)?;
                 cx.js_str(units).map(LiteralValue::String)
@@ -940,6 +975,13 @@ mod tests {
                 "unexpected fields [\"extra\"]",
             ),
             (
+                r#""computed":false,"decorators":[]"#,
+                r#""decorators":[],"computed":false"#,
+                "field order",
+            ),
+            (r#""$id":0"#, r#""$id":2147483647"#, "$ids not numbered"),
+            (r#"{"$ref":0}"#, "null", "$id without $ref"),
+            (
                 r#""$class":"Identifier""#,
                 r#""$class":"Nope""#,
                 "unknown node class",
@@ -974,6 +1016,40 @@ mod tests {
             assert!(json.contains(from), "{from}");
             let err = load(&json.replacen(from, to, 1)).unwrap_err().to_string();
             assert!(err.contains(error), "{err} does not mention {error}");
+        }
+    }
+
+    #[test]
+    fn rejects_non_canonical_numbers() {
+        let mut ast = Ast::new("".into());
+        let elements = [LiteralValue::Long(1), LiteralValue::Double(1.5)]
+            .into_iter()
+            .map(|value| {
+                let loc = ast.alloc_loc(SourceLocation::at(Position::default()));
+                let lit = ast.make_literal(loc, LiteralKind::Num, value);
+                Some(ast.alloc(loc, NodeKind::Literal(lit)))
+            })
+            .collect();
+        let root = ast.alloc_at(
+            SourceLocation::default(),
+            NodeKind::ArrayExpression(crate::ArrayExpression { elements }),
+        );
+        let json = to_json(&ParseResult {
+            ast,
+            root: Some(root),
+            tokens: Vec::new(),
+            comments: Vec::new(),
+            errors: Vec::new(),
+        });
+        assert_eq!(to_json(&load(&json).unwrap()), json);
+        for (from, to) in [
+            (r#"{"Long":"1"}"#, r#"{"Long":"+1"}"#),
+            (r#"{"Long":"1"}"#, r#"{"Long":"01"}"#),
+            ("3ff8000000000000", "3FF8000000000000"),
+            ("3ff8000000000000", "7ff8000000000001"),
+        ] {
+            assert!(json.contains(from), "{from}");
+            assert!(load(&json.replacen(from, to, 1)).is_err(), "{to}");
         }
     }
 
