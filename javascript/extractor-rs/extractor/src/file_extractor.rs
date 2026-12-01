@@ -1,14 +1,13 @@
-//! Extraction of a single file into its own TRAP file and source archive entry.
+//! The JSON and YAML part of file extraction: reading files, and the facts of JSON and YAML files.
 //!
-//! Port of the parts of `com.semmle.js.extractor.FileExtractor` needed for file types that are
-//! extracted file by file without shared state (JSON and YAML), without TRAP caching.
+//! Port of the parts of `com.semmle.js.extractor.FileExtractor` for these file types; the rest is
+//! in `driver::pipeline`.
 
 use crate::data::{json, yaml};
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
 use crate::extract::textual::{num_lines, utf16_len};
-use crate::text::{self, Charset};
 use codeql_js_parser::json::Crash;
-use codeql_js_trap::{ExtractorOutputConfig, LocationManager, TrapWriter};
+use codeql_js_trap::{LocationManager, TrapWriter};
 use std::fmt;
 use std::io::Read;
 use std::path::Path;
@@ -48,14 +47,6 @@ pub struct ParseResultInfo {
     pub lines_of_comments: i32,
 }
 
-/// The result of [`extract`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
-    Extracted(ParseResultInfo),
-    /// The file's decoded text cannot be represented here; nothing was written.
-    Unsupported,
-}
-
 /// An exception that ends the whole extraction, as Java's text (`Throwable#toString`).
 ///
 /// `AutoBuild` reports "Exception while extracting" and an "Internal error" diagnostic for it and
@@ -87,37 +78,6 @@ impl From<Crash> for Fatal {
     fn from(crash: Crash) -> Self {
         Fatal(crash.to_string())
     }
-}
-
-/// Extracts `file`, read with the default encoding `default_encoding` (a canonical Java charset
-/// name), into its TRAP file and the source archive.
-///
-/// Port of `FileExtractor#extract(File, ExtractorState)` for files that are not snippets.
-pub fn extract(
-    out: &ExtractorOutputConfig,
-    file: &Path,
-    file_type: FileType,
-    default_encoding: &str,
-) -> Result<Outcome, Fatal> {
-    let bytes = read(file)?;
-    let Some(source) = decode(&bytes, default_encoding) else {
-        return Ok(Outcome::Unsupported);
-    };
-    // Java throws a `ResourceError`, whose string form is its message.
-    let output_error = |e: &dyn fmt::Display| Fatal(e.to_string());
-    out.source_archive
-        .add(file, &source)
-        .map_err(|e| output_error(&e))?;
-    let mut tw = out
-        .trap_writers
-        .trap_writer(file)
-        .map_err(|e| output_error(&e))?;
-    // As in Java, the TRAP file is completed even if extraction crashes.
-    let result = write_trap(&mut tw, file, &source, file_type);
-    let finished = tw.finish();
-    let info = result?;
-    finished.map_err(|e| output_error(&e))?;
-    Ok(Outcome::Extracted(info))
 }
 
 /// Reads `file`, failing like `com.semmle.util.io.WholeIO#strictread(File)`.
@@ -170,17 +130,6 @@ fn nested_error_message(message: &str, (class, root_message): (&str, String)) ->
     }
 }
 
-/// Port of `com.semmle.util.io.WholeIO#readString`: decodes like Java, or gives `None` if the
-/// default encoding is unknown or Java's string would hold unpaired surrogates, which a `String`
-/// cannot.
-fn decode(bytes: &[u8], default_encoding: &str) -> Option<String> {
-    let charset = Charset::for_name(default_encoding).ok()?;
-    if charset.may_yield_unpaired_surrogates() {
-        return String::from_utf16(&text::decode_source_utf16(bytes, charset)).ok();
-    }
-    Some(text::decode_source(bytes, charset))
-}
-
 /// Writes the TRAP of `file` with contents `source`: the path-dependent prelude, the facts of the
 /// file and the per-file metrics.
 ///
@@ -202,7 +151,7 @@ pub fn write_trap(
     metrics.set_file_label(file_label);
     tw.bump_id_count(20_000);
     metrics.write_data_to_trap(tw);
-    // The file worker only extracts files whose parse errors are tolerated.
+    // As in `AutoBuild`, parse errors are tolerated.
     let info = write_contents(tw, &mut lm, file, source, file_type, true).map_err(|e| match e {
         DataError::Fatal(fatal) => fatal,
         DataError::User(message) => Fatal(message),
@@ -265,20 +214,6 @@ pub fn write_contents(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn decodes_like_java() {
-        assert_eq!(
-            decode(b"\xEF\xBB\xBF{}", "windows-1252").as_deref(),
-            Some("{}")
-        );
-        assert_eq!(decode("é".as_bytes(), "UTF-8").as_deref(), Some("é"));
-        assert_eq!(decode(b"\xE9", "windows-1252").as_deref(), Some("é"));
-        assert_eq!(decode(b"\xFF\xFE{\0}\0", "UTF-8").as_deref(), Some("{}"));
-        assert_eq!(decode(b"\xE9", "UTF-8").as_deref(), Some("\u{FFFD}"));
-        assert_eq!(decode(b"\xED\xA0\x80", "CESU-8"), None);
-        assert_eq!(decode(b"{}", "no-such-charset"), None);
-    }
 
     #[test]
     fn read_errors_match_java() {

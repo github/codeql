@@ -9,7 +9,6 @@ use codeql_js_ts::convert::parse;
 use codeql_js_ts::parse::{
     MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate, with_source_file,
 };
-use codeql_js_ts::wrapper::ast_response;
 
 /// Runs `f` on a thread with the stack the extractor gives the parser.
 fn on_parser_stack<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
@@ -27,11 +26,6 @@ fn convert_text(name: &str, text: String) -> Result<ParseResult, NestingTooDeep>
         let source: Arc<str> = text.as_str().into();
         parse(&name, text, source)
     })
-}
-
-fn wrapper_text(name: &str, text: String) -> Result<usize, NestingTooDeep> {
-    let name = name.to_string();
-    on_parser_stack(move || with_source_file(&name, text, |f| ast_response(f).map(|s| s.len()))?)
 }
 
 /// Chains of 300,000 terms (files of 2 to 4 MB), which the parser handles in loops.
@@ -74,21 +68,18 @@ fn long_chains_pass_the_nesting_guard() {
         // Flat unions convert; the other chains are trees deeper than Java converted (its
         // `StackOverflowError`), which fail at the depth guard rather than overflowing the stack.
         let file = format!("/{name}.ts");
-        let converted = convert_text(&file, text.clone());
-        let wrapped = wrapper_text(&file, text);
+        let converted = convert_text(&file, text);
         if name.ends_with("union") {
             let result = converted.unwrap();
             assert!(result.root.is_some() && result.errors.is_empty(), "{name}");
-            assert!(wrapped.is_ok(), "{name}");
         } else {
             assert_eq!(converted.unwrap_err().limit, MAX_DEPTH, "{name}");
-            assert_eq!(wrapped.unwrap_err().limit, MAX_DEPTH, "{name}");
         }
     }
 }
 
 /// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper, after warming
-/// up its JIT) convert and are emitted: 74,335 parentheses, 69,452 `!` operators, 69,285 member
+/// up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member
 /// accesses and 65,067 comma operators.
 #[test]
 fn converts_trees_as_deep_as_java_could() {
@@ -102,9 +93,8 @@ fn converts_trees_as_deep_as_java_could() {
         ("member", format!("x = a{};\n", ".b".repeat(69_285))),
     ] {
         let file = format!("/{name}.ts");
-        let result = convert_text(&file, text.clone()).unwrap();
+        let result = convert_text(&file, text).unwrap();
         assert!(result.root.is_some(), "{name}");
-        assert!(wrapper_text(&file, text).is_ok(), "{name}");
     }
 }
 
@@ -124,7 +114,7 @@ fn rejects_files_nested_too_deeply_for_the_parser() {
     let depth = MAX_NESTING + 1;
     let text = format!("x = {}1{};", "(".repeat(depth), ")".repeat(depth));
     assert_eq!(
-        wrapper_text("/deep.ts", text).unwrap_err().limit,
+        convert_text("/deep.ts", text).unwrap_err().limit,
         MAX_NESTING
     );
 }
@@ -137,10 +127,6 @@ fn converts_trees_up_to_the_guard() {
     let member = |n: usize| format!("x = a{};\n", ".b".repeat(n));
     let result = convert_text("/guard.ts", member(MAX_DEPTH - 4)).unwrap();
     assert!(result.root.is_some());
-    assert!(wrapper_text("/guard.ts", member(MAX_DEPTH - 4)).is_ok());
     let converted = convert_text("/deep.ts", member(MAX_DEPTH - 3));
     assert_eq!(converted.unwrap_err().limit, MAX_DEPTH);
-    // The wrapper's JSON emitter counts one level less.
-    let wrapped = wrapper_text("/deep.ts", member(MAX_DEPTH - 2));
-    assert_eq!(wrapped.unwrap_err().limit, MAX_DEPTH);
 }
