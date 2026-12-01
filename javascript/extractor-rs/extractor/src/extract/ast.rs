@@ -35,16 +35,20 @@ pub use template::make_template_location;
 /// How deeply [`AstExtractor::extract`] descends into the AST (in nodes below the root) before it
 /// fails like Java's `StackOverflowError` (deviation D5).
 ///
-/// Java's extractor overflows its 16 MiB stack at about 104,000 levels of member expressions
-/// (`a.b.b...`, which jcorn parses without recursion), the deepest ASTs it gets.
-pub const MAX_DEPTH: u32 = 110_000;
+/// Java's limit depends on its stack size (`-Xss16m`) and JIT state. With a cold JIT, it overflows
+/// at about 104,000 levels of member expressions (`a.b.b...`, which jcorn parses without
+/// recursion). Warmed up by a long extraction run, it extracted up to 129,843 levels of member
+/// expressions, and 173,437 unary operators (`!!...x`), the deepest nesting jcorn parsed; the
+/// depths vary from run to run with the JIT's compilation decisions, so the guard leaves a margin.
+pub const MAX_DEPTH: u32 = 200_000;
 
 /// A stack on which [`AstExtractor::extract`] handles ASTs [`MAX_DEPTH`] deep, with room to spare.
 ///
-/// Extraction recurses once per AST level, using about 150 bytes of stack per level in release
-/// builds (100,000 levels of member expressions need 12-14 MiB); unoptimised builds need about 30
-/// times more.
-pub const AST_STACK_SIZE: usize = 32 << 20;
+/// Extraction recurses once per AST level. In release builds, a level takes 100-700 bytes of
+/// stack depending on the node (about 150 for member expressions, 600 for binary expressions and
+/// 680 for arrow functions, so 200,000 levels need at most about 140 MiB); unoptimised builds
+/// need several times more.
+pub const AST_STACK_SIZE: usize = 256 << 20;
 
 // The driver's workers run AST extraction.
 const _: () = assert!(crate::driver::runner::WORKER_STACK_SIZE >= AST_STACK_SIZE);

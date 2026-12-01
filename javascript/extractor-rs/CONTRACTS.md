@@ -79,10 +79,10 @@ pathological input are panics carrying the exception's `toString()`.
   function where Java calls `super` (`custom_parse_expr_atom` calls `esnext_parse_expr_atom`, which calls
   `jsx_parse_expr_atom`, which calls `base_parse_expr_atom`). Every Java override already has its
   function, initially a pure `super` call, so porting a layer only replaces bodies in its own module.
-  Methods only a subclass declares and only it uses stay private to that module. A new entry point
-  (e.g. `jsx_readChunk`, declared by `JSXParser` and overridden by `CustomParser`) goes into
-  `dispatch.rs` with the same pattern. Angular is chosen at runtime (`Parser::angular`), so its two
-  entry points branch on it.
+  Methods only a subclass declares and only it uses stay private to that module. A method a subclass
+  declares and a further subclass overrides gets an entry point in `dispatch.rs` with the same
+  pattern, like `jsx_read_chunk` (declared by `JSXParser`, overridden by `CustomParser`). Angular is
+  chosen at runtime (`Parser::angular`), so its two entry points branch on it.
 - Layer state lives in a per-layer struct field of `Parser` (`flow: FlowState`); extension token types
   (`TokenType::{JsxName, JsxText, JsxTagStart, JsxTagEnd, At, DoubleColon, BraceBarL, BraceBarR,
   DoubleDot}`) and token contexts (`TokContext::{JOTag, JCTag, JExpr}`) are core enum variants. The
@@ -116,7 +116,11 @@ pathological input are panics carrying the exception's `toString()`.
 ## Code
 
 - tsrs trees (`P<…>` handles, `&'static str` texts) live in a per-file arena: use them only inside
-  `codeql_js_ts::parse::with_source_file`, on a thread with `parse::PARSER_STACK_SIZE` of stack.
+  `codeql_js_ts::parse::with_source_file`, on a thread with `parse::PARSER_STACK_SIZE` of stack. The
+  `'static` lifetimes are fake: anything that leaves the callback must be owned and refer to no tsrs
+  data. Public functions of `codeql-js-ts` that see a tree return only owned results (e.g.
+  `ast::ParseResult`, `String`), never tsrs types or `&'static str`s borrowed from the tree;
+  reviewers check this for every change to `ts/`.
 - No `unsafe`: every crate root (`lib.rs`, `main.rs`) has `#![forbid(unsafe_code)]`. Exceptions need
   explicit approval and are confined to a dedicated crate or module.
 - Lints are the workspace lints in `ql/Cargo.toml` (`[lints] workspace = true`), checked with
@@ -148,15 +152,21 @@ pathological input are panics carrying the exception's `toString()`.
 
   | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
   |---|---|---|---|---|---|
-  | TypeScript parser (tsrs, `ts::parse`; T1) | ≤ ~700 B measured; budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
+  | TypeScript parser (tsrs, `ts::parse`; T1, T2) | ≤ ~1.8 KiB per estimate unit measured (`ts::parse::nesting_estimate` counts constructs tsrs parses recursively, and binary operators at 1/16 for its post-parse `import.meta` search); budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
+  | TypeScript converter (`ts::convert`) and tree walks (token rescan walk, the temporary wrapper JSON emitter; T2) | ≤ ~1.1 KiB per tree level measured (debug ~3.3 KiB) | Java (D1 reference) ~51.2k levels (comma sequences; `!` 45.6k, `+` 23k) | `ts::parse::MAX_DEPTH` = 60,000 | ~66 MiB (debug ~200 MiB) | after parsing, at the top of the file's extraction |
   | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
-  | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |
-  | YAML parser and extractor | iterative | ~87k | 87,000 | small | `.yml`/`.yaml` files, top level |
+  | JSON parser and extractor | iterative | warm: 74.4k arrays / 84.4k objects (then out of a 27 GiB heap); cold: ~35.3k / ~33.1k | `MAX_DEPTH` = 100,000 | small | `.json` files |
+  | YAML parser and extractor | iterative | warm: 69.3k–94.5k collections (varies by run), 415.6k comments after `key:`; cold: 85.5k flow sequences, 311k comments | 110,000 collections / 480,000 comments | small | `.yml`/`.yaml` files, top level |
   | jcorn and CFG extraction | TBD (J1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
-  | AST extraction (`extract::ast`; scope collection is iterative) | ~130–150 B (debug 3–5 KiB) | ~104k member expressions | `MAX_DEPTH` = 110,000, counting the depth of an enclosing extraction (HTML template) | ~16 MiB (`AST_STACK_SIZE` 32 MiB) | JS/TS file or HTML `<script>`, after parsing |
+  | AST extraction (`extract::ast`; scope collection is iterative) | 100–700 B per node (member ~145 B, binary ~600 B, arrow ~680 B; debug several times more) | warm: 173.4k unary operators (as deep as jcorn parses), 129.8k member expressions (74.5k–129.8k by run), JSX ≤ 60.6k elements, Flow types add no nodes; cold: ~104k member expressions | `MAX_DEPTH` = 200,000, counting the depth of an enclosing extraction (HTML template) | ~140 MiB (`AST_STACK_SIZE` 256 MiB) | JS/TS file or HTML `<script>`, after parsing |
   | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk (`markup::html`) | iterative | no limit seen (3,000-deep fixtures) | none needed | small | HTML files; scripts are extracted from within the walk at depth 0. HTML in a JS `template:` string is extracted at the AST depth of the string, and its scripts are parsed and extracted on top of that: AST (`ast::MAX_DEPTH`) plus jcorn's `STACK_SIZE` |
+
+  "Warm" depths were measured through `FileExtractor` in one JVM after warming up its JIT on corpus
+  files and on the same shape, as in a long AutoBuild run; "cold" ones in a fresh JVM. A warm JIT
+  usually goes much deeper, and its depth varies from run to run, so guards keep a margin above
+  the deepest warm run.
 
   The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
   other add up, so when the TBD rows are filled in, check that the deepest chain (HTML element

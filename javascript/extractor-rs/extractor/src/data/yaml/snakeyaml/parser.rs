@@ -15,9 +15,10 @@ type Result<T> = std::result::Result<T, YamlError>;
 
 /// Number of consecutive comments after a block mapping's `:` beyond which parsing fails like
 /// Java's `StackOverflowError` (deviation D5): `ParseBlockMappingValueComment#produce` recurses
-/// once per comment. With `-Xss16m`, Java handled up to 311,000 and failed at 325,000, which is
-/// the guard. This port uses a loop.
-const MAX_VALUE_COMMENTS: usize = 325_000;
+/// once per comment. With `-Xss16m`, Java handled up to 311,000 with a cold JIT and up to 415,643
+/// with a JIT warmed up by a long extraction run; the guard leaves a margin for the JIT's
+/// run-to-run variation. This port uses a loop.
+const MAX_VALUE_COMMENTS: usize = 480_000;
 
 /// `org.yaml.snakeyaml.nodes.Tag.PREFIX`.
 const TAG_PREFIX: &str = "tag:yaml.org,2002:";
