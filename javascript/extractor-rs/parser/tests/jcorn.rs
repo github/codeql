@@ -1,5 +1,5 @@
 //! Differential tests of the jcorn port: the AST dumps of the inputs in `tests/jcorn/` must equal
-//! the Java extractor's (`expected.jsonl`, produced by the JDUMP harness with the default
+//! the Java extractor's (`expected*.jsonl`, produced by the JDUMP harness with the default
 //! configuration of `AutoBuild`, from the directory `tests/jcorn`).
 
 use std::path::Path;
@@ -36,7 +36,16 @@ fn string_field(json: &str, key: &str) -> String {
 #[test]
 fn dumps_match_java() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/jcorn");
-    let expected = std::fs::read_to_string(dir.join("expected.jsonl")).expect("expected.jsonl");
+    let mut files: Vec<_> = std::fs::read_dir(&dir)
+        .expect("tests/jcorn")
+        .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
+        .collect();
+    files.sort();
+    let expected: String = files
+        .iter()
+        .map(|p| std::fs::read_to_string(p).expect("expected*.jsonl"))
+        .collect();
     let config = Config::new(true);
     let mut failures = Vec::new();
     for line in expected.lines() {

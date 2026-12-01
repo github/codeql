@@ -17,14 +17,10 @@ pub(crate) enum TokContext {
     PExpr,
     QTmpl,
     FExpr,
-    // Pushed by the JSX layer once it is ported.
-    #[allow(dead_code)]
     /// `JSXParser.j_oTag`
     JOTag,
-    #[allow(dead_code)]
     /// `JSXParser.j_cTag`
     JCTag,
-    #[allow(dead_code)]
     /// `JSXParser.j_expr`
     JExpr,
 }
