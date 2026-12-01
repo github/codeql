@@ -21,11 +21,12 @@ use codeql_js_ast::json::{
 };
 use std::fmt;
 
-/// Nesting depth beyond which parsing fails like Java's `StackOverflowError`.
+/// Nesting depth beyond which parsing fails like Java's `StackOverflowError` (deviation D5).
 ///
 /// Java's limit depends on its stack size (`-Xss16m`) and JIT state; with a cold JIT it extracts
-/// about 35,000 nested arrays or 33,000 nested objects.
-pub const MAX_DEPTH: usize = 33_000;
+/// about 35,300 nested arrays or 33,100 nested objects. Parsing and extraction use explicit
+/// stacks, so this guard only needs to be at least Java's maximum.
+pub const MAX_DEPTH: usize = 36_000;
 
 /// Why [`parse_value`] failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
