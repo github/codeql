@@ -18,8 +18,8 @@ use std::fmt;
 /// both counted in UTF-16 code units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Position {
-    pub line: i64,
-    pub column: i64,
+    pub line: i32,
+    pub column: i32,
     pub offset: usize,
 }
 

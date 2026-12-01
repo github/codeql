@@ -148,8 +148,8 @@ enum Start {
 
 struct Parser<'a> {
     src: &'a [u16],
-    line: i64,
-    column: i64,
+    line: i32,
+    column: i32,
     offset: usize,
 }
 
@@ -456,7 +456,7 @@ impl Parser<'_> {
         // -1 because offset is already one past the start of the number
         let l = matched.len() - 1;
         self.offset += l;
-        self.column += l as i64;
+        self.column += l as i32;
         // Java's `d.longValue() == d`: a saturating conversion, compared as doubles.
         let long = d as i64;
         #[allow(clippy::float_cmp, clippy::cast_precision_loss)]

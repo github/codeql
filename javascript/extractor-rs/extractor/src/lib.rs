@@ -8,6 +8,7 @@
 pub mod data;
 pub mod driver;
 pub mod extract;
+pub mod file_extractor;
 pub mod markup;
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
