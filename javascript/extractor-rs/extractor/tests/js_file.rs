@@ -37,29 +37,53 @@ use std::sync::Arc;
 
 use codeql_js_ast::load::{JdumpOutcome, from_jdump_line};
 use codeql_js_ast::{Ast, ParseResult};
-use codeql_js_extractor::extract::ast::{AstHooks, Platform, SourceType};
+use codeql_js_extractor::driver::filetype::FileType;
+use codeql_js_extractor::extract::ast::{Platform, SourceType};
 use codeql_js_extractor::extract::js_file::{
     FileError, Jcorn, JsConfig, JsContext, JsFileType, JsParser, PackageTypes, write_trap,
 };
-use codeql_js_extractor::extract::textual::TextualExtractor;
+use codeql_js_extractor::markup::html::{self, HtmlConfig, HtmlExtractor, HtmlHandling};
 use codeql_js_extractor::text::{Charset, decode_source};
 use codeql_js_parser::jcorn;
-use codeql_js_trap::{Label, PathTransformer, TrapWriter};
-
-struct StubHooks;
-
-impl AstHooks for StubHooks {
-    fn extract_embedded_html(&mut self, _tx: &mut TextualExtractor<'_>, _depth: u32) -> Vec<Label> {
-        Vec::new()
-    }
-}
+use codeql_js_trap::{PathTransformer, TrapWriter};
 
 /// The options of a golden test group (`<group>/options.json`), as `TrapTests` passes them to
-/// `Main`: `--experimental`, `--externs`, `--nodejs`, `--default-encoding`; lines are extracted.
+/// `Main`: `--experimental`, `--externs`, `--nodejs`, `--default-encoding`, `--html`; lines are
+/// extracted.
+#[derive(Clone)]
 struct GoldenOptions {
     config: JsConfig,
     encoding: String,
     experimental: bool,
+    html: HtmlHandling,
+}
+
+impl GoldenOptions {
+    /// `AutoBuild`'s defaults.
+    fn autobuild() -> Self {
+        GoldenOptions {
+            config: JsConfig::new(true),
+            encoding: "UTF-8".to_owned(),
+            experimental: true,
+            html: HtmlHandling::Elements,
+        }
+    }
+
+    /// The configuration of jcorn.
+    fn jcorn(&self) -> jcorn::Config {
+        let mut parser = jcorn::Config::new(self.experimental);
+        parser.tolerate_parse_errors = self.config.tolerate_parse_errors;
+        parser
+    }
+
+    /// The HTML extractor, for HTML files and inline templates.
+    fn html_extractor<'a>(&self, js_parser: &'a dyn JsParser) -> HtmlExtractor<'a> {
+        let config = HtmlConfig {
+            js: self.config.clone(),
+            handling: self.html,
+        };
+        HtmlExtractor::new(config, js_parser, None)
+    }
 }
 
 fn golden_options(group: &Path) -> GoldenOptions {
@@ -77,10 +101,18 @@ fn golden_options(group: &Path) -> GoldenOptions {
         .and_then(|v| v.as_str())
         .unwrap_or("UTF-8")
         .to_owned();
+    // `Main` extracts HTML text with `--experimental` (the goldens only use `--html all`).
+    let html =
+        if flag("experimental") || options.get("html").and_then(|v| v.as_str()) == Some("all") {
+            HtmlHandling::All
+        } else {
+            HtmlHandling::Elements
+        };
     GoldenOptions {
         config,
         encoding,
         experimental: flag("experimental"),
+        html,
     }
 }
 
@@ -92,15 +124,15 @@ fn source_type(name: &str) -> SourceType {
 /// the parser's; `None` for lines of files that are neither JavaScript nor TypeScript.
 ///
 /// The file is read from `base`/`file` (or `file`), and the TRAP gets path `trap_path` if given.
-/// With `jcorn`, JavaScript files are parsed with the Rust jcorn port instead.
+/// With `use_jcorn`, JavaScript files are parsed with the Rust jcorn port instead. Inline HTML
+/// templates are always parsed with jcorn.
 fn extract_line(
     line: &str,
     paths: &Arc<PathTransformer>,
-    config: &JsConfig,
-    encoding: &str,
+    options: &GoldenOptions,
     base: Option<&Path>,
     trap_path: Option<&Path>,
-    jcorn: Option<jcorn::Config>,
+    use_jcorn: bool,
 ) -> Option<(PathBuf, Result<Vec<u8>, FileError>)> {
     let parsed = from_jdump_line(line).unwrap_or_else(|e| panic!("bad JDUMP line: {e}"));
     let file = base.map_or_else(|| PathBuf::from(&parsed.file), |b| b.join(&parsed.file));
@@ -127,7 +159,10 @@ fn extract_line(
         _ => return None,
     };
     let bytes = fs::read(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-    let source = decode_source(&bytes, Charset::for_name(encoding).expect("charset"));
+    let source = decode_source(
+        &bytes,
+        Charset::for_name(&options.encoding).expect("charset"),
+    );
 
     // The dumped result is the final parse; an earlier parse (a module guess that Java then
     // re-parsed as a script) only needs to fail the ES2015 check.
@@ -154,22 +189,19 @@ fn extract_line(
             })
         }
     };
-    let jcorn = jcorn.map(Jcorn);
-    let js_parser: &dyn JsParser = match &jcorn {
-        Some(jcorn) => jcorn,
-        None => &dumped_parser,
-    };
+    let jcorn = Jcorn(options.jcorn());
+    let js_parser: &dyn JsParser = if use_jcorn { &jcorn } else { &dumped_parser };
     let ts_parser = |_file: &Path, _src: &str| -> Result<ParseResult, FileError> {
         Ok(result.borrow_mut().take().expect("parsed twice"))
     };
     let package_types = PackageTypes::default();
-    let mut hooks = StubHooks;
     let mut cx = JsContext {
-        config,
+        config: &options.config,
         package_types: &package_types,
         js_parser,
         ts_parser: &ts_parser,
-        hooks: &mut hooks,
+        hooks: &mut options.html_extractor(&jcorn),
+        depth: 0,
     };
     let mut tw = TrapWriter::in_memory(Arc::clone(paths));
     let trap_file = trap_path.unwrap_or(&file);
@@ -232,20 +264,13 @@ fn extract_jdump_output() {
             let res = std::thread::Builder::new()
                 .stack_size(jcorn::STACK_SIZE)
                 .spawn(move || {
-                    let file = from_jdump_line(&line).ok()?.file;
-                    let (config, encoding, experimental) = if golden {
-                        let group = Path::new(&file).parent()?.parent()?;
-                        let options = golden_options(group);
-                        (options.config, options.encoding, options.experimental)
+                    let file = from_jdump_line(&line).expect("JDUMP line").file;
+                    let options = if golden {
+                        golden_options(Path::new(&file).parent()?.parent()?)
                     } else {
-                        (JsConfig::new(true), "UTF-8".to_owned(), true)
+                        GoldenOptions::autobuild()
                     };
-                    let parser = use_jcorn.then(|| {
-                        let mut parser = jcorn::Config::new(experimental);
-                        parser.tolerate_parse_errors = config.tolerate_parse_errors;
-                        parser
-                    });
-                    extract_line(&line, &paths2, &config, &encoding, None, None, parser)
+                    extract_line(&line, &paths2, &options, None, None, use_jcorn)
                 })
                 .unwrap()
                 .join();
@@ -272,6 +297,7 @@ fn extract_jdump_output() {
         }
     }
     eprintln!("extracted {extracted} files, {failed} failed");
+    assert!(extracted > 0 && failed == 0);
 }
 
 /// Restricts TRAP text to the relations owned by AST and scope extraction: tuples of other
@@ -439,17 +465,9 @@ fn synthetic_fixtures_match_java() {
                 1,
             );
             let trap_path = Path::new("/fixtures").join(&name);
-            let config = JsConfig::new(true);
-            let (_, trap) = extract_line(
-                &line,
-                &paths,
-                &config,
-                "UTF-8",
-                None,
-                Some(&trap_path),
-                None,
-            )
-            .unwrap();
+            let options = GoldenOptions::autobuild();
+            let (_, trap) =
+                extract_line(&line, &paths, &options, None, Some(&trap_path), false).unwrap();
             (trap_path, trap.unwrap())
         });
         let name = file.file_name().unwrap().to_string_lossy();
@@ -476,16 +494,8 @@ fn golden_selection_matches_java() {
         let (file, trap) = on_big_stack(move || {
             let file = base.join(from_jdump_line(&line).unwrap().file);
             let options = golden_options(file.parent().unwrap().parent().unwrap());
-            let (file, trap) = extract_line(
-                &line,
-                &paths,
-                &options.config,
-                &options.encoding,
-                Some(&base),
-                None,
-                None,
-            )
-            .unwrap();
+            let (file, trap) =
+                extract_line(&line, &paths, &options, Some(&base), None, false).unwrap();
             (file, trap.unwrap())
         });
         // The golden of `<group>/input/<name>` is `<group>/output/trap/<name>.trap`.
@@ -503,34 +513,23 @@ fn golden_selection_matches_java() {
 const JCORN_GOLDEN_EXCEPTIONS: &[&str] = &[
     // Java's golden test writes lone surrogates as `?`, its TrapWriter as U+FFFD.
     "encoding/surrogates.js",
-    // An inline Angular template, extracted by the HTML extractor.
-    "ng-templates/component.js",
 ];
 
-/// The golden inputs extracted as JavaScript: files with a JavaScript extension, and files with a
-/// Node.js shebang line.
-fn javascript_inputs(dir: &Path, files: &mut Vec<PathBuf>) {
+/// The golden inputs extracted as JavaScript or HTML (`FileType#forFile`).
+fn javascript_inputs(dir: &Path, utf8_default: bool, files: &mut Vec<(PathBuf, FileType)>) {
     for entry in fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {
-            javascript_inputs(&path, files);
+            javascript_inputs(&path, utf8_default, files);
             continue;
         }
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        let js_extension = [
-            ".js", ".jsx", ".mjs", ".cjs", ".es6", ".es", ".xsjs", ".xsjslib",
-        ]
-        .iter()
-        .any(|e| name.ends_with(e));
-        let node_script = !name.contains('.')
-            && fs::read_to_string(&path).is_ok_and(|s| s.starts_with("#!") && s.contains("node"));
-        if js_extension || node_script {
-            files.push(path);
+        if let Some(t @ (FileType::Js | FileType::Html)) = FileType::for_file(&path, utf8_default) {
+            files.push((path, t));
         }
     }
 }
 
-/// The whole TRAP files of the JavaScript goldens, parsed with the Rust jcorn port.
+/// The whole TRAP files of the JavaScript and HTML goldens, parsed with the Rust jcorn port.
 #[test]
 fn javascript_goldens_match_java() {
     let tests = common::golden_tests_dir();
@@ -541,22 +540,23 @@ fn javascript_goldens_match_java() {
         .filter(|p| p.join("input").is_dir())
         .collect();
     groups.sort();
-    let (mut checked, mut failures) = (0, Vec::new());
+    let (mut js_checked, mut html_checked, mut failures) = (0, 0, Vec::new());
     for group in groups {
+        let options = golden_options(&group);
         let mut files = Vec::new();
-        javascript_inputs(&group.join("input"), &mut files);
-        files.sort();
-        for file in files {
+        let utf8_default = options.encoding == "UTF-8";
+        javascript_inputs(&group.join("input"), utf8_default, &mut files);
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        for (file, file_type) in files {
             let name = file.file_name().unwrap().to_string_lossy().into_owned();
             let golden = group.join(format!("output/trap/{name}.trap"));
             let id = format!("{}/{name}", group.file_name().unwrap().to_string_lossy());
             if !golden.is_file() || JCORN_GOLDEN_EXCEPTIONS.contains(&id.as_str()) {
                 continue;
             }
-            let options = golden_options(&group);
-            let mut parser = jcorn::Config::new(options.experimental);
-            parser.tolerate_parse_errors = options.config.tolerate_parse_errors;
+            let options = options.clone();
             let paths = Arc::clone(&paths);
+            let html_file = file_type == FileType::Html;
             let (input, trap) = (file, golden);
             let actual = std::thread::Builder::new()
                 .stack_size(jcorn::STACK_SIZE)
@@ -564,37 +564,49 @@ fn javascript_goldens_match_java() {
                     let bytes = fs::read(&input).unwrap();
                     let charset = Charset::for_name(&options.encoding).unwrap();
                     let source = decode_source(&bytes, charset);
-                    let package_types = PackageTypes::default();
-                    let no_ts = |_: &Path, _: &str| -> Result<ParseResult, FileError> {
-                        unreachable!("not a TypeScript file")
-                    };
-                    let mut cx = JsContext {
-                        config: &options.config,
-                        package_types: &package_types,
-                        js_parser: &Jcorn(parser),
-                        ts_parser: &no_ts,
-                        hooks: &mut StubHooks,
-                    };
+                    let jcorn = Jcorn(options.jcorn());
+                    let mut html = options.html_extractor(&jcorn);
                     let mut tw = TrapWriter::in_memory(paths);
-                    write_trap(
-                        &mut tw,
-                        &input,
-                        &source,
-                        JsFileType::JavaScript,
-                        None,
-                        &mut cx,
-                    )
-                    .map(|_| deterministic(&tw.finish().unwrap()))
+                    let res = if html_file {
+                        html::write_trap(&mut tw, &input, &source, &mut html)
+                    } else {
+                        let package_types = PackageTypes::default();
+                        let no_ts = |_: &Path, _: &str| -> Result<ParseResult, FileError> {
+                            unreachable!("not a TypeScript file")
+                        };
+                        let mut cx = JsContext {
+                            config: &options.config,
+                            package_types: &package_types,
+                            js_parser: &jcorn,
+                            ts_parser: &no_ts,
+                            hooks: &mut html,
+                            depth: 0,
+                        };
+                        write_trap(
+                            &mut tw,
+                            &input,
+                            &source,
+                            JsFileType::JavaScript,
+                            None,
+                            &mut cx,
+                        )
+                    };
+                    res.map(|_| deterministic(&tw.finish().unwrap()))
                 })
                 .unwrap()
                 .join()
                 .unwrap();
-            checked += 1;
+            if html_file {
+                html_checked += 1;
+            } else {
+                js_checked += 1;
+            }
             if actual.as_ref() != Ok(&fs::read_to_string(&trap).unwrap()) {
                 failures.push(id);
             }
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
-    assert!(checked >= 180, "{checked} goldens");
+    assert!(js_checked >= 180, "{js_checked} JavaScript goldens");
+    assert!(html_checked >= 18, "{html_checked} HTML goldens");
 }

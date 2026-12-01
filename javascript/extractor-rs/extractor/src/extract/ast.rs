@@ -30,7 +30,7 @@ use super::textual::TextualExtractor;
 
 pub use default_ctor::add_default_constructors;
 pub use detect::{looks_like_es2015, looks_like_nodejs, resolve_platform};
-pub use template::{make_template_location, template_tags};
+pub use template::make_template_location;
 
 /// How deeply [`AstExtractor::extract`] descends into the AST (in nodes below the root) before it
 /// fails like Java's `StackOverflowError` (deviation D5).
@@ -240,16 +240,28 @@ impl NodeLabels {
 }
 
 /// An error that ends the extraction of the file, as the Java exception it stands for does.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExtractError {
     /// Java's `StackOverflowError`: the AST (or a regular expression in it) is nested too deeply.
     StackOverflow,
+    /// Another unchecked Java exception, by its `toString`.
+    Exception(String),
+    /// A `UserError`, with its message: a syntax error when parse errors are not tolerated.
+    User(String),
+    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6), e.g. in the scripts of an
+    /// inline HTML template.
+    OutOfMemory,
 }
+
+/// Java's `OutOfMemoryError#toString` for an exhausted heap.
+pub const OUT_OF_MEMORY: &str = "java.lang.OutOfMemoryError: Java heap space";
 
 impl fmt::Display for ExtractError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ExtractError::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            ExtractError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
+            ExtractError::Exception(s) | ExtractError::User(s) => f.write_str(s),
         }
     }
 }
@@ -261,12 +273,19 @@ pub trait AstHooks {
     /// Extracts the HTML snippet `tx` (the string value of a property `template`, an Angular
     /// component's inline template), returning the labels of its root nodes.
     ///
+    /// `source_type` is the [`AstOutput::config_source_type`] of the enclosing extraction.
     /// `depth` is the AST depth of the snippet's expression; scripts in the snippet are extracted
     /// with it as their [`AstOutput::depth`], since Java extracts them on the same stack.
     ///
     /// Java: `HTMLExtractor.forEmbeddedHtml(config).extractEx(innerTextualExtractor).fst()` in
-    /// `ASTExtractor.V#extractStringValueAsHtml`.
-    fn extract_embedded_html(&mut self, tx: &mut TextualExtractor<'_>, depth: u32) -> Vec<Label>;
+    /// `ASTExtractor.V#extractStringValueAsHtml`; an error is an exception thrown while extracting
+    /// the snippet's scripts, which ends the extraction.
+    fn extract_embedded_html(
+        &mut self,
+        tx: &mut TextualExtractor<'_>,
+        source_type: SourceType,
+        depth: u32,
+    ) -> Result<Vec<Label>, ExtractError>;
 }
 
 /// Where AST extraction writes to: the textual extractor of the parsed text (Java reaches it through
@@ -275,6 +294,9 @@ pub struct AstOutput<'o, 'a> {
     pub tx: &'o mut TextualExtractor<'a>,
     pub scopes: &'o mut ScopeManager,
     pub hooks: &'o mut dyn AstHooks,
+    /// The source type of the extractor configuration (Java: `ASTExtractor`'s
+    /// `config.getSourceType()`, which may be `Auto`), for HTML in strings.
+    pub config_source_type: SourceType,
     /// The AST depth at which the extracted text is embedded (0 for a file); it counts towards
     /// [`MAX_DEPTH`].
     pub depth: u32,

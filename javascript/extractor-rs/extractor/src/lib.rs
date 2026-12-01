@@ -15,4 +15,3 @@ pub mod text;
 pub mod ts_wrapper;
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
-use sha1 as _;
