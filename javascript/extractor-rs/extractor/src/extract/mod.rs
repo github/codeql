@@ -8,3 +8,4 @@ pub mod metrics;
 pub mod regexp;
 pub mod scope;
 pub mod source_map;
+pub mod textual;
