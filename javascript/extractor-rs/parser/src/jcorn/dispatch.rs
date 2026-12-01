@@ -48,7 +48,7 @@ impl Parser {
         chunk_start: usize,
         ch: i32,
     ) -> PResult<Option<usize>> {
-        self.jsx_jsx_read_chunk(out, chunk_start, ch)
+        self.custom_jsx_read_chunk(out, chunk_start, ch)
     }
 
     // Expressions
