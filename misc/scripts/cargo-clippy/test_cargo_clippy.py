@@ -18,8 +18,8 @@ class SelectionTests(unittest.TestCase):
     def test_nested_member_and_reverse_dependencies(self):
         self.assertEqual(select(ROOT, ["rust/extractor/src/main.rs"]), ["codeql-rust"])
         self.assertEqual(
-            select(ROOT, ["rust/extractor/macros/src/lib.rs"]),
-            ["codeql-rust", "rust-extractor-macros"],
+            select(ROOT, ["ql/buramu/tree-sitter-blame/src/parser.c"]),
+            ["codeql-extractor-ql", "tree-sitter-blame"],
         )
         self.assertTrue(
             {"extractor-common", "codeql-extractor"}
