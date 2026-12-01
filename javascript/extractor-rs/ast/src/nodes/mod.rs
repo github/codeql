@@ -63,6 +63,18 @@ macro_rules! node_struct {
                 fields
             }
         }
+
+        impl $crate::load::FromFields for $name {
+            fn from_fields(
+                cx: &mut $crate::load::Loader<'_>,
+                obj: $crate::load::JsonId,
+            ) -> Result<Self, $crate::load::LoadError> {
+                Ok($name {
+                    $($base: $crate::load::FromFields::from_fields(cx, obj)?,)?
+                    $($field: cx.field(obj, $jname)?,)*
+                })
+            }
+        }
     };
     (@value $e:expr) => { $crate::dump::Value::from(&$e) };
     (@value $e:expr, $conv:path) => { $conv(&$e) };
@@ -78,6 +90,15 @@ macro_rules! unit_node_struct {
         impl $crate::dump::Fields for $name {
             fn fields(&self) -> Vec<(&'static str, $crate::dump::Value<'_>)> {
                 Vec::new()
+            }
+        }
+
+        impl $crate::load::FromFields for $name {
+            fn from_fields(
+                _: &mut $crate::load::Loader<'_>,
+                _: $crate::load::JsonId,
+            ) -> Result<Self, $crate::load::LoadError> {
+                Ok($name)
             }
         }
     };
@@ -145,6 +166,19 @@ macro_rules! node_kinds {
                 match self {
                     $(NodeKind::$class(data) => Fields::fields(data),)*
                 }
+            }
+
+            /// Loads the fields of a dumped node of the given Java class; `None` for an unknown class.
+            pub(crate) fn load(
+                class: &str,
+                cx: &mut $crate::load::Loader<'_>,
+                obj: $crate::load::JsonId,
+            ) -> Result<Option<Self>, $crate::load::LoadError> {
+                use $crate::load::FromFields;
+                Ok(Some(match class {
+                    $(stringify!($class) => NodeKind::$class(<$data>::from_fields(cx, obj)?),)*
+                    _ => return Ok(None),
+                }))
             }
         }
 

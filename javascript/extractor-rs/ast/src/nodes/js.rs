@@ -28,6 +28,21 @@ macro_rules! java_enum {
                 Value::Label(v.java_name())
             }
         }
+
+        impl $crate::load::FromJson for $name {
+            fn from_json(
+                cx: &mut $crate::load::Loader<'_>,
+                v: $crate::load::JsonId,
+            ) -> Result<Self, $crate::load::LoadError> {
+                match cx.label(v)?.as_str() {
+                    $($java => Ok($name::$variant),)*
+                    other => Err($crate::load::LoadError::new(format!(
+                        "unknown {} constant {other:?}",
+                        stringify!($name)
+                    ))),
+                }
+            }
+        }
     };
 }
 
