@@ -87,8 +87,8 @@ pub(crate) type PResult<T> = Result<T, Error>;
 ///
 /// Java's limit depends on its JIT state: with `-Xss16m` jcorn parses about 5,800 nested
 /// parentheses, 8,300 nested arrays or 65,000 nested unary operators in a fresh JVM, and about
-/// 28,000 parentheses, 150,000 arrays or 148,000 unary operators once the JIT has compiled the
-/// parser. Guarding stack space rather than a level count lets each construct nest at least as
+/// 28,000 parentheses, 150,000 arrays or 148,000-173,000 unary operators (depending on the run)
+/// once the JIT has compiled the parser. Guarding stack space rather than a level count lets each construct nest at least as
 /// deep as in a warm JVM: release builds need at most about 1.8 kB per level (nested classes;
 /// nested arrays need 0.9 kB, so 150,000 of them take 132 MiB), debug builds about five times as
 /// much.
