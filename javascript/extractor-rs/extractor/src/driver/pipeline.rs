@@ -279,7 +279,7 @@ impl<'a> Pipeline<'a> {
             }
             Kind::Data(data_type) => {
                 let info = file_extractor::write_contents(tw, lm, file, source, data_type)
-                    .map_err(|e| fatal(e.0))?;
+                    .map_err(|e| FileError::Exception(e.0))?;
                 lexical::ParseResultInfo::new(
                     info.lines_of_code,
                     info.lines_of_comments,
@@ -380,7 +380,7 @@ impl AstHooks for NoEmbeddedHtml {
 /// archive and the text to extract. They differ only if the encoding yields unpaired surrogates,
 /// which Java's archive writes as `?` and its TRAP writer as U+FFFD.
 fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileError> {
-    let bytes = file_extractor::read(file).map_err(|e| fatal(e.0))?;
+    let bytes = file_extractor::read(file).map_err(|e| FileError::Exception(e.0))?;
     if !encoding.may_yield_unpaired_surrogates() {
         let text = text::decode_source(&bytes, encoding);
         return Ok((text.clone(), text));
@@ -407,21 +407,13 @@ fn outcome(info: &lexical::ParseResultInfo) -> FileOutcome {
     }
 }
 
-/// An exception with Java's text; Java's `OutOfMemoryError` ends the run like a JVM out of memory
-/// (deviation D6).
-fn fatal(text: String) -> FileError {
-    if text.starts_with("java.lang.OutOfMemoryError") {
-        FileError::OutOfMemory
-    } else {
-        FileError::Exception(text)
-    }
-}
-
 /// A `UserError` (a parse error that is not tolerated) is reported like any other exception.
 fn js_error(e: js_file::FileError) -> FileError {
     match e {
-        js_file::FileError::Fatal(text) => fatal(text),
+        js_file::FileError::Fatal(text) => FileError::Exception(text),
         js_file::FileError::User(message) => FileError::Exception(message),
+        // Java's `OutOfMemoryError` ends the run like a JVM out of memory (deviation D6).
+        js_file::FileError::OutOfMemory => FileError::OutOfMemory,
     }
 }
 
@@ -454,17 +446,5 @@ mod tests {
         let (archived, source) = read_source(&file, Charset::UTF_8).unwrap();
         assert_eq!(archived, source);
         std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn out_of_memory_errors_end_the_run_like_java() {
-        assert_eq!(
-            fatal("java.lang.OutOfMemoryError: Java heap space".to_owned()),
-            FileError::OutOfMemory
-        );
-        assert_eq!(
-            js_error(js_file::FileError::User("bad".to_owned())),
-            FileError::Exception("bad".to_owned())
-        );
     }
 }

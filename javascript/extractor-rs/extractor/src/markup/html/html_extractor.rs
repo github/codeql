@@ -385,6 +385,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             match e {
                 FileError::User(message) => ExtractError::User(message),
                 FileError::Fatal(message) => ExtractError::Exception(message),
+                FileError::OutOfMemory => ExtractError::OutOfMemory,
             }
         })?;
         Ok(SnippetOutcome {

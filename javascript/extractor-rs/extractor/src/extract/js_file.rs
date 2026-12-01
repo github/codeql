@@ -20,8 +20,8 @@ use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
 use crate::data::json;
 use crate::driver::{gson, java};
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
-    TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
+    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, OUT_OF_MEMORY, Platform,
+    SourceType, TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
@@ -196,6 +196,9 @@ pub enum FileError {
     Fatal(String),
     /// A parse error that is not tolerated (`ParseError#asUserError`), with its message.
     User(String),
+    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6): `AutoBuild` ends the run
+    /// with status 137.
+    OutOfMemory,
 }
 
 impl From<ExtractError> for FileError {
@@ -203,6 +206,7 @@ impl From<ExtractError> for FileError {
         match e {
             // A syntax error in an embedded HTML template's script.
             ExtractError::User(message) => FileError::User(message),
+            ExtractError::OutOfMemory => FileError::OutOfMemory,
             e => FileError::Fatal(e.to_string()),
         }
     }
@@ -212,6 +216,7 @@ impl std::fmt::Display for FileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             FileError::Fatal(message) | FileError::User(message) => f.write_str(message),
+            FileError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
         }
     }
 }
@@ -603,7 +608,10 @@ pub fn extract_parsed(
         lex.extract_comments(toplevel);
         info = lex.extract_lines(ast.source(), toplevel);
         lex.extract_tokens(toplevel);
-        jsdoc::extract(&mut lex).map_err(|e| FileError::Fatal(e.to_string()))?;
+        jsdoc::extract(&mut lex).map_err(|e| match e {
+            codeql_js_parser::jsdoc::Error::OutOfMemory => FileError::OutOfMemory,
+            e => FileError::Fatal(e.to_string()),
+        })?;
         lex.purge();
         let mut out = AstOutput {
             tx: lex.textual(),
