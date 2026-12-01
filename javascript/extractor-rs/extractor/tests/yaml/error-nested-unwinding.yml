@@ -1,0 +1,3 @@
+outer:
+  &anchor !!map inner:
+    - [1, {k: v, k2: [x, y z: w

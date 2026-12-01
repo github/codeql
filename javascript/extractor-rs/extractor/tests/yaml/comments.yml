@@ -1,0 +1,16 @@
+# leading comment
+
+key: value # inline comment
+list:
+  # block comment in list
+  - a # after item
+  -   # dangling
+    b
+map: # after colon
+  # before key
+  k: v
+
+  # after blank line
+flow: [a, # in flow
+  b] # after flow
+# trailing comment
