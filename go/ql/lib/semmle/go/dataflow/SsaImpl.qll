@@ -400,3 +400,15 @@ predicate tempDefUseStep(ControlFlow::Node rhs, ControlFlow::Node read) {
     tempDefAt(bbDef, iDef, tv, rhs)
   )
 }
+
+/**
+ * Holds if `rr` may read the zero value of its unnamed result slot along a
+ * path where a panic occurs before `return` and is recovered by a `defer`.
+ */
+predicate unnamedResultMayBeZeroedByRecover(IR::ReadUnnamedResultInstruction rr) {
+  exists(DeferStmt d |
+    CfgImpl::deferRecoversPanic(d) and
+    CfgImpl::getEnclosingCallable(pragma[only_bind_out](d)) = rr.getFunction()
+  ) and
+  isUninitTempEntryDef(insnReadsSsaDef(rr).(Ssa::SsaDefinition).getAnUltimateDefinition())
+}
