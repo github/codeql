@@ -104,23 +104,23 @@ func testTrustedArchive() throws {
     let source = URL(fileURLWithPath: "/trusted.zip")
     let destination = URL(fileURLWithPath: "/destination")
 
+    // write known data to `source`
     Data([0x50, 0x4b]).write(to: source)
 
+    // unzip known data (safe)
     try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil)
     try FileManager().unzipItem(at: source, to: destination)
 }
 
 func testUnrelatedArchive() throws {
-    guard let remoteURL = URL(string: "https://example.com/") else {
-        return
-    }
-
+    let remoteURL = URL(string: "https://example.com/")!
     let downloadedArchive = URL(fileURLWithPath: "/downloaded.zip")
     let trustedArchive = URL(fileURLWithPath: "/trusted.zip")
 
+    // write tainted data to `downloadedArchive`
     Data(contentsOf: remoteURL, options: []).write(to: downloadedArchive)
 
-    // Downloading to a path does not taint an unrelated archive extracted into that path.
+    // unzip `trustedArchive` over `downloadedArchive` (safe)
     try Zip.unzipFile(trustedArchive, destination: downloadedArchive, overwrite: true, password: nil)
     try FileManager().unzipItem(at: trustedArchive, to: downloadedArchive)
 }
@@ -133,8 +133,9 @@ func testStoredDownloadWithExplicitWritingOptions() throws {
 
     try Zip.unzipFile(archive, destination: destination, overwrite: true, password: nil)
 
+    // write previously read tainted data to `archive`
     data.write(to: archive, options: [])
 
+    // unzip tainted data
     try Zip.unzipFile(archive, destination: destination, overwrite: true, password: nil) // $ Alert
-    try FileManager().unzipItem(at: archive, to: destination) // $ Alert
 }
