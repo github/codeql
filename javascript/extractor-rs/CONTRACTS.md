@@ -11,7 +11,7 @@ Binding conventions for all work on the Rust port of the JavaScript/TypeScript e
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
 | `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,vue,angular,xml}`, `data::{json,yaml}`, `driver::{autobuild,main,trapcache,overlay,config}`, `ts_wrapper` (temporary TypeScript parser process of the Java extractor); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 
@@ -149,7 +149,9 @@ pathological input are panics carrying the exception's `toString()`.
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
   | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |
   | YAML parser and extractor | iterative | ~87k | 87,000 | small | `.yml`/`.yaml` files, top level |
-  | jcorn, AST, scope and CFG extraction | TBD (J1, X1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | jcorn and CFG extraction | TBD (J1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | AST extraction (`extract::ast`; scope collection is iterative) | ~130–150 B (debug 3–5 KiB) | ~104k member expressions | `MAX_DEPTH` = 110,000, counting the depth of an enclosing extraction (HTML template) | ~16 MiB (`AST_STACK_SIZE` 32 MiB) | JS/TS file or HTML `<script>`, after parsing |
+  | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk | TBD (M1, M2) | TBD | TBD | TBD | HTML files; scripts are extracted from within the walk |
 
   The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
