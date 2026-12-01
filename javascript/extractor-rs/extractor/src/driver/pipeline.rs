@@ -17,7 +17,7 @@ use super::filetype::FileType;
 use super::output::Output;
 use super::runner::{self, FileError, FileJob, FileOutcome};
 use super::trapcache::TrapCache;
-use crate::extract::ast::AstHooks;
+use crate::extract::ast::{AstHooks, ExtractError, SourceType};
 use crate::extract::js_file::{self, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes};
 use crate::extract::lexical;
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
@@ -260,9 +260,22 @@ impl<'a> Pipeline<'a> {
                     js_parser: &settings.jcorn,
                     ts_parser: &parse_typescript,
                     hooks: &mut hooks,
+                    depth: 0,
                 };
-                js_file::write_contents(tw, lm, metrics, file, source, js_type, None, &mut cx)
-                    .map_err(js_error)?
+                js_file::write_file_contents(
+                    tw,
+                    lm,
+                    metrics,
+                    file,
+                    source,
+                    js_type.name(),
+                    settings.js.extract_lines,
+                    |tx| match js_type {
+                        JsFileType::JavaScript => js_file::extract_script(tx, &mut cx),
+                        JsFileType::TypeScript => js_file::extract_typescript(tx, None, &mut cx),
+                    },
+                )
+                .map_err(js_error)?
             }
             Kind::Data(data_type) => {
                 let info = file_extractor::write_contents(tw, lm, file, source, data_type)
@@ -353,8 +366,13 @@ fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, js_file::F
 struct NoEmbeddedHtml;
 
 impl AstHooks for NoEmbeddedHtml {
-    fn extract_embedded_html(&mut self, _: &mut TextualExtractor<'_>, _: u32) -> Vec<Label> {
-        Vec::new()
+    fn extract_embedded_html(
+        &mut self,
+        _: &mut TextualExtractor<'_>,
+        _: SourceType,
+        _: u32,
+    ) -> Result<Vec<Label>, ExtractError> {
+        Ok(Vec::new())
     }
 }
 
