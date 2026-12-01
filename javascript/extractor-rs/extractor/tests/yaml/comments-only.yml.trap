@@ -1,0 +1,10 @@
+#20000=*
+yaml_comments(#20000," just a comment","# just a comment")
+#20001=@"loc,{#10000},1,1,1,16"
+locations_default(#20001,#10000,1,1,1,16)
+yaml_locations(#20000,#20001)
+#20002=*
+yaml_comments(#20002," another","# another")
+#20003=@"loc,{#10000},3,1,3,9"
+locations_default(#20003,#10000,3,1,3,9)
+yaml_locations(#20002,#20003)
