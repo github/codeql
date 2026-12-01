@@ -1,11 +1,13 @@
 This crate contains code derived from third-party sources.
+The full licence texts named below are in javascript/extractor-rs/licenses/ (tools/third-party/ in
+the JavaScript pack).
 
 src/json/mod.rs
   Derived from org.mozilla.javascript.json.JsonParser of Mozilla Rhino
   (https://github.com/mozilla/rhino), by way of com.semmle.js.parser.JSONParser of the Java
   JavaScript extractor (javascript/extractor/src/com/semmle/js/parser/JSONParser.java).
   Copyright: Mozilla contributors.
-  Licence: Mozilla Public License, v. 2.0 (https://mozilla.org/MPL/2.0/).
+  Licence: Mozilla Public License, v. 2.0 (MPL-2.0.txt, https://mozilla.org/MPL/2.0/).
 
 src/jsdoc/mod.rs, src/jsdoc/type_parser.rs
   Derived from doctrine, a JSDoc parser by Yusuke Suzuki (https://github.com/Constellation/doctrine,
@@ -14,8 +16,8 @@ src/jsdoc/mod.rs, src/jsdoc/type_parser.rs
   Copyright: Yusuke Suzuki and other contributors; later jQuery Foundation / JS Foundation and other
   contributors.
   Licence: doctrine was originally released under the BSD 2-Clause licence (reproduced below); current
-  doctrine releases are licensed under the Apache License, Version 2.0
-  (https://www.apache.org/licenses/LICENSE-2.0).
+  doctrine releases are licensed under the Apache License, Version 2.0 (Apache-2.0.txt,
+  https://www.apache.org/licenses/LICENSE-2.0).
 
     Redistribution and use in source and binary forms, with or without
     modification, are permitted provided that the following conditions are met:

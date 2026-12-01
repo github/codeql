@@ -142,6 +142,8 @@ touching another task's module needs the orchestrator's agreement.
 
 Code derived from third-party sources (e.g. SnakeYAML, Apache-2.0) gets a header comment naming the
 original project, file and licence, and an entry in a `NOTICE` file in the root of the crate that
-contains it (project, version/commit, licence, copyright, derived files). Code under
+contains it (project, version/commit, licence, copyright, derived files). The JavaScript pack ships
+these `NOTICE` files and the full licence and notice texts they refer to (`licenses/`) as
+`tools/third-party/`; add any new crate `NOTICE` or licence text to `licenses/BUILD.bazel`. Code under
 non-permissive licences (e.g. Jericho HTML, EPL/LGPL) must not be read or ported; reimplement its
 observable behaviour clean-room.
