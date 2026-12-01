@@ -146,9 +146,7 @@ pub struct FieldType {
 impl FieldType {
     /// Port of `com.semmle.js.ast.jsdoc.FieldType#pp`.
     pub fn pp(&self) -> String {
-        let mut out = String::new();
-        pp(vec![Pp::Field(self)], &mut out);
-        out
+        pp(Pp::Field(self))
     }
 }
 
@@ -184,9 +182,7 @@ impl JSDocTypeExpression {
     ///
     /// Port of `com.semmle.js.ast.jsdoc.JSDocTypeExpression#pp` and its overrides.
     pub fn pp(&self) -> String {
-        let mut out = String::new();
-        pp(vec![Pp::Type(self)], &mut out);
-        out
+        pp(Pp::Type(self))
     }
 
     /// Moves the direct children out of this expression, leaving a leaf behind.
@@ -258,10 +254,11 @@ enum Pp<'a> {
     },
 }
 
-/// Appends the pretty-printed `items` to `out`, without recursion.
-fn pp(mut items: Vec<Pp<'_>>, out: &mut String) {
-    items.reverse();
+/// Pretty-prints `item` without recursion.
+fn pp(item: Pp<'_>) -> String {
+    let mut out = String::new();
     // Pending items are popped in output order, so they are pushed in reverse.
+    let mut items = vec![item];
     while let Some(item) = items.pop() {
         match item {
             Pp::Str(s) => out.push_str(s),
@@ -294,7 +291,7 @@ fn pp(mut items: Vec<Pp<'_>>, out: &mut String) {
                     applications,
                 } => {
                     items.push(Pp::Str(">"));
-                    push_separated(&mut items, applications.iter().map(Pp::Type), Pp::Str(", "));
+                    push_separated(&mut items, applications.iter().map(Pp::Type));
                     items.extend([Pp::Str(".<"), Pp::Type(expression)]);
                 }
                 // Port of com.semmle.js.ast.jsdoc.UnaryTypeConstructor#pp
@@ -314,7 +311,7 @@ fn pp(mut items: Vec<Pp<'_>>, out: &mut String) {
                 TypeExprKind::RecordType { fields } => {
                     out.push('{');
                     items.push(Pp::Str("}"));
-                    push_separated(&mut items, fields.iter().map(Pp::Field), Pp::Str(", "));
+                    push_separated(&mut items, fields.iter().map(Pp::Field));
                 }
                 // Port of com.semmle.js.ast.jsdoc.ArrayType#pp and CompoundType#pp(String)
                 TypeExprKind::ArrayType { elements } => {
@@ -341,13 +338,7 @@ fn pp(mut items: Vec<Pp<'_>>, out: &mut String) {
                     }
                     items.push(Pp::Str(")"));
                     // Java separates parameters once anything follows "function (".
-                    let sep = Pp::SepIfGrown {
-                        start: out.len(),
-                        sep: ", ",
-                    };
-                    for param in params.iter().rev() {
-                        items.extend([Pp::Type(param), sep]);
-                    }
+                    push_compound(&mut items, params, out.len(), ", ");
                     if let Some(this) = this {
                         items.extend([
                             Pp::Type(this),
@@ -363,24 +354,25 @@ fn pp(mut items: Vec<Pp<'_>>, out: &mut String) {
             },
         }
     }
+    out
 }
 
-/// Schedules `elements` with `sep` between them.
+/// Schedules `elements` separated by `", "`.
 fn push_separated<'a>(
     items: &mut Vec<Pp<'a>>,
     elements: impl DoubleEndedIterator<Item = Pp<'a>> + ExactSizeIterator,
-    sep: Pp<'a>,
 ) {
     for (i, element) in elements.enumerate().rev() {
         items.push(element);
         if i > 0 {
-            items.push(sep);
+            items.push(Pp::Str(", "));
         }
     }
 }
 
-/// Schedules the elements of a compound type that starts at output length `start`: Java's
-/// `CompoundType#pp(String)` adds the separator before each element once the output is non-empty.
+/// Schedules the elements of a compound type (or function parameters) whose list starts at output
+/// length `start`: Java's `CompoundType#pp(String)` and `FunctionType#pp` add the separator before
+/// each element once the list's output is non-empty.
 fn push_compound<'a>(
     items: &mut Vec<Pp<'a>>,
     elements: &'a [JSDocTypeExpression],
