@@ -1,0 +1,4 @@
+uselessPhiNode
+| InsecureHostKeyCallbackExample.go:165:11:167:5 | SSA phi(err) | 1 |
+phiWithoutTwoPriorRefs
+| InsecureHostKeyCallbackExample.go:165:11:167:5 | SSA phi(err) | InsecureHostKeyCallbackExample.go:165:11:167:5 | Exit | InsecureHostKeyCallbackExample.go:164:63:164:65 | err | 1 |
