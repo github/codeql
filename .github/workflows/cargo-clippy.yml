@@ -23,7 +23,7 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # PRs compare the merge commit with its first parent; pushes need full
           # history to compare the event's before SHA across multi-commit pushes.
@@ -42,7 +42,7 @@ jobs:
       - name: Restore Cargo cache
         id: cache
         if: steps.select.outputs.packages != '[]'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
