@@ -104,6 +104,18 @@ alias(
 )
 
 alias(
+    name = "cpu-time-1.0.0",
+    actual = "@vendor_rs__cpu-time-1.0.0//:cpu_time",
+    tags = ["manual"],
+)
+
+alias(
+    name = "cpu-time",
+    actual = "@vendor_rs__cpu-time-1.0.0//:cpu_time",
+    tags = ["manual"],
+)
+
+alias(
     name = "dunce-1.0.5",
     actual = "@vendor_rs__dunce-1.0.5//:dunce",
     tags = ["manual"],
