@@ -5,5 +5,6 @@
 
 #![forbid(unsafe_code)]
 
+pub mod jsdoc;
 pub mod json;
 pub mod regexp;
