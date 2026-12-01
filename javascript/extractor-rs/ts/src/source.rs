@@ -49,6 +49,26 @@ impl Utf16Map {
         }
         .min(self.len)
     }
+
+    /// The UTF-8 offset in `text` (this map's text) of the UTF-16 offset `unit`, clamped to the
+    /// text; inside a surrogate pair, the start of its character.
+    pub(crate) fn byte(&self, text: &str, unit: i32) -> usize {
+        let unit = u32::try_from(unit).unwrap_or(0).min(self.len);
+        let i = self.after.partition_point(|&(_, u)| u <= unit);
+        let mut byte = match i.checked_sub(1).map(|i| self.after[i]) {
+            None => unit as usize,
+            Some((byte, u)) => (byte + (unit - u)) as usize,
+        };
+        while !text.is_char_boundary(byte) {
+            byte -= 1;
+        }
+        byte
+    }
+
+    /// The UTF-16 length of the text.
+    pub(crate) fn len(&self) -> u32 {
+        self.len
+    }
 }
 
 /// `ts.computeLineStarts`, as UTF-8 offsets.

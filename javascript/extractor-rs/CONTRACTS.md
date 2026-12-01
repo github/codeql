@@ -58,7 +58,11 @@ touching another task's module needs the orchestrator's agreement.
 ## Code
 
 - tsrs trees (`P<…>` handles, `&'static str` texts) live in a per-file arena: use them only inside
-  `codeql_js_ts::parse::with_source_file`, on a thread with `parse::PARSER_STACK_SIZE` of stack.
+  `codeql_js_ts::parse::with_source_file`, on a thread with `parse::PARSER_STACK_SIZE` of stack. The
+  `'static` lifetimes are fake: anything that leaves the callback must be owned and refer to no tsrs
+  data. Public functions of `codeql-js-ts` that see a tree return only owned results (e.g.
+  `ast::ParseResult`, `String`), never tsrs types or `&'static str`s borrowed from the tree;
+  reviewers check this for every change to `ts/`.
 - No `unsafe`: every crate root (`lib.rs`, `main.rs`) has `#![forbid(unsafe_code)]`. Exceptions need
   explicit approval and are confined to a dedicated crate or module.
 - Lints are the workspace lints in `ql/Cargo.toml` (`[lints] workspace = true`), checked with
@@ -91,7 +95,7 @@ touching another task's module needs the orchestrator's agreement.
   | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
   |---|---|---|---|---|---|
   | TypeScript parser (tsrs, `ts::parse`; T1, T2) | ≤ ~750 B per estimate unit measured (`ts::parse::nesting_estimate` counts only constructs tsrs parses recursively); budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
-  | TypeScript tree walks (token rescan walk and the temporary wrapper JSON emitter; T2) | ≤ ~1.1 KiB per tree level measured (debug ~3.3 KiB) | Java (D1 reference) ~51.2k levels (comma sequences; `!` 45.6k, `+` 23k) | `ts::parse::MAX_DEPTH` = 60,000 | ~66 MiB (debug ~200 MiB) | after parsing, at the top of the file's extraction |
+  | TypeScript converter (`ts::convert`) and tree walks (token rescan walk, the temporary wrapper JSON emitter; T2) | ≤ ~1.1 KiB per tree level measured (debug ~3.3 KiB) | Java (D1 reference) ~51.2k levels (comma sequences; `!` 45.6k, `+` 23k) | `ts::parse::MAX_DEPTH` = 60,000 | ~66 MiB (debug ~200 MiB) | after parsing, at the top of the file's extraction |
   | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
   | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
   | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |

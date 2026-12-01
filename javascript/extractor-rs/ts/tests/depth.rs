@@ -2,6 +2,10 @@
 //! the parser would recurse on too deeply, and walks of deep trees fail cleanly at the depth guard
 //! (deviation D5) instead of overflowing the stack.
 
+use std::sync::Arc;
+
+use codeql_js_ast::ParseResult;
+use codeql_js_ts::convert::parse;
 use codeql_js_ts::parse::{
     MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate, with_source_file,
 };
@@ -15,6 +19,14 @@ fn on_parser_stack<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) ->
         .unwrap()
         .join()
         .unwrap()
+}
+
+fn convert_text(name: &str, text: String) -> Result<ParseResult, NestingTooDeep> {
+    let name = name.to_string();
+    on_parser_stack(move || {
+        let source: Arc<str> = text.as_str().into();
+        parse(&name, text, source)
+    })
 }
 
 fn wrapper_text(name: &str, text: String) -> Result<usize, NestingTooDeep> {
@@ -48,27 +60,35 @@ fn long_chains_pass_the_nesting_guard() {
         assert!((2 << 20..=4 << 20).contains(&text.len()), "{name}");
         let estimate = nesting_estimate(text.as_bytes());
         assert!(estimate < 10, "{name}: {estimate}");
-        // Flat unions are emitted; the other chains are trees deeper than Java converted (its
+        // Flat unions convert; the other chains are trees deeper than Java converted (its
         // `StackOverflowError`), which fail at the depth guard rather than overflowing the stack.
-        let wrapped = wrapper_text(&format!("/{name}.ts"), text);
+        let file = format!("/{name}.ts");
+        let converted = convert_text(&file, text.clone());
+        let wrapped = wrapper_text(&file, text);
         if name == "union" {
+            let result = converted.unwrap();
+            assert!(result.root.is_some() && result.errors.is_empty(), "{name}");
             assert!(wrapped.is_ok(), "{name}");
         } else {
+            assert_eq!(converted.unwrap_err().limit, MAX_DEPTH, "{name}");
             assert_eq!(wrapped.unwrap_err().limit, MAX_DEPTH, "{name}");
         }
     }
 }
 
-/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper) are emitted,
-/// the deepest shape being a sequence of 51,200 comma operators.
+/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper) convert and
+/// are emitted, the deepest shape being a sequence of 51,200 comma operators.
 #[test]
-fn walks_trees_as_deep_as_java_could() {
+fn converts_trees_as_deep_as_java_could() {
     for (name, text) in [
         ("seq", format!("x = ({});\n", vec!["a"; 51_200].join(", "))),
         ("bang", format!("x = {}1;\n", "!".repeat(45_568))),
         ("member", format!("x = a{};\n", ".b".repeat(32_256))),
     ] {
-        assert!(wrapper_text(&format!("/{name}.ts"), text).is_ok(), "{name}");
+        let file = format!("/{name}.ts");
+        let result = convert_text(&file, text.clone()).unwrap();
+        assert!(result.root.is_some(), "{name}");
+        assert!(wrapper_text(&file, text).is_ok(), "{name}");
     }
 }
 
