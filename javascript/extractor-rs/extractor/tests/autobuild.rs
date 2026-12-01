@@ -138,6 +138,44 @@ fn extracts_javascript_typescript_json_and_yaml_with_the_externs() {
 }
 
 #[test]
+fn extracts_html_with_its_typescript_scripts_in_the_typescript_phase() {
+    let f = Fixture::new(&[
+        (
+            "a.html",
+            "<p>x</p>\n<script lang=\"ts\">let x: number = 1;</script>\n",
+        ),
+        (
+            "b.vue",
+            "<template><p/></template>\n<script lang=\"ts\">let y = 1;</script>\n",
+        ),
+    ]);
+    let out = f.run("out", &[]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    for file in ["a.html", "b.vue"] {
+        assert!(f.trap("out", file).is_file(), "{file}");
+    }
+    // The scripts are written to virtual files under the scratch directory, which get TRAP files
+    // of their own but no source archive entries.
+    let scratch = f.root.join("scratch");
+    let snippets = [
+        scratch.join("a.html.snippet.2.19.ts"),
+        scratch.join("b.vue.ts"),
+    ];
+    let stdout = stdout(&out);
+    for snippet in &snippets {
+        assert!(snippet.is_file(), "{}", snippet.display());
+        assert!(under(&f.root.join("out/trap"), snippet, ".trap.zst").is_file());
+        assert!(!under(&f.root.join("out/archive"), snippet, "").exists());
+        // After the HTML files, which come first.
+        let extracting = |file: &Path| stdout.find(&format!("Extracting {}\n", file.display()));
+        assert!(
+            extracting(snippet) > extracting(&f.src().join("b.vue")),
+            "{stdout}"
+        );
+    }
+}
+
+#[test]
 fn reuses_the_trap_cache() {
     // TypeScript is never cached.
     let f = Fixture::new(&[("a.js", "let x = 1;"), ("b.ts", "let y = 1;")]);

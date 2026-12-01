@@ -10,24 +10,30 @@ use std::sync::{Arc, OnceLock};
 
 use codeql_js_ast::ParseResult;
 use codeql_js_parser::jcorn;
-use codeql_js_trap::{ExtractorOutputConfig, Label, LocationManager, PathTransformer, TrapWriter};
+use codeql_js_trap::{ExtractorOutputConfig, LocationManager, PathTransformer, TrapWriter};
 
 use super::config::Config;
 use super::filetype::FileType;
 use super::output::Output;
 use super::runner::{self, FileError, FileJob, FileOutcome};
 use super::trapcache::TrapCache;
-use crate::extract::ast::{AstHooks, ExtractError, SourceType};
-use crate::extract::js_file::{self, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes};
+use crate::extract::js_file::{
+    self, FileSnippet, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes,
+};
 use crate::extract::lexical;
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
-use crate::extract::textual::{TextualExtractor, utf16_len};
+use crate::extract::textual::utf16_len;
 use crate::file_extractor;
+use crate::markup::html::{
+    HtmlConfig, HtmlExtractor, HtmlHandling, TypeScriptSnippets, VirtualSourceRoot,
+};
 use crate::text::{self, Charset};
 
 /// The configuration files of one kind are extracted with (Java: an `ExtractorConfig`).
 struct Settings {
     js: JsConfig,
+    /// `ExtractorConfig#getHtmlHandling`, the default `ELEMENTS` in `AutoBuild`.
+    html: HtmlConfig,
     jcorn: Jcorn,
     encoding: Charset,
     /// The configuration as part of TRAP cache keys (Java hashes `ExtractorConfig#toString`).
@@ -37,9 +43,14 @@ struct Settings {
 impl Settings {
     fn new(js: JsConfig, experimental: bool, encoding: Charset) -> Self {
         let jcorn = jcorn::Config::new(experimental);
-        let cache_key = format!("{js:?} {jcorn:?} {}", encoding.name());
+        let html = HtmlConfig {
+            js: js.clone(),
+            handling: HtmlHandling::Elements,
+        };
+        let cache_key = format!("{html:?} {jcorn:?} {}", encoding.name());
         Settings {
             js,
+            html,
             jcorn: Jcorn(jcorn),
             encoding,
             cache_key,
@@ -59,6 +70,8 @@ pub struct Pipeline<'a> {
     sources: Settings,
     externs: Settings,
     package_types: PackageTypes,
+    /// The TypeScript scripts of HTML files, set aside for the TypeScript phase.
+    snippets: TypeScriptSnippets,
 }
 
 impl<'a> Pipeline<'a> {
@@ -87,6 +100,11 @@ impl<'a> Pipeline<'a> {
             sources,
             externs,
             package_types: PackageTypes::default(),
+            // Port of `AutoBuild#makeVirtualSourceRoot`.
+            snippets: TypeScriptSnippets::new(VirtualSourceRoot::new(
+                Some(config.src.clone()),
+                Some(config.scratch_dir.clone()),
+            )),
         })
     }
 
@@ -102,24 +120,21 @@ impl<'a> Pipeline<'a> {
         Arc::clone(self.output.trap_writers.paths())
     }
 
-    /// Port of `FileExtractor#extract` (without snippets).
-    fn extract_file(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-        let settings = if job.externs {
+    fn settings(&self, externs: bool) -> &Settings {
+        if externs {
             &self.externs
         } else {
             &self.sources
-        };
-        if let Some(file_type) = job.file_type
-            && Kind::of(file_type).is_none()
-        {
-            // Extracted by a part of the extractor that is not ported yet.
-            self.out.err(&format!(
-                "Skipping {}: {file_type} files are not extracted by the Rust extractor yet.",
-                job.file.display()
-            ));
-            return Ok(FileOutcome::default());
         }
+    }
+
+    /// Port of `FileExtractor#extract`.
+    fn extract_file(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
         let file = job.file;
+        if let Some(snippet) = self.snippets.get(file) {
+            return self.extract_snippet(job, &snippet);
+        }
+        let settings = self.settings(job.externs);
         let (archived, source) = read_source(file, settings.encoding)?;
         self.output
             .source_archive
@@ -134,17 +149,56 @@ impl<'a> Pipeline<'a> {
         let mut lm = LocationManager::new(file.to_owned(), file_label);
         lm.emit_file_location(&mut tw, file_label, 0, 0, 0, 0);
         // Java only fails on a file that is no longer recognised once its prelude is written.
-        let Some(kind) = job.file_type.and_then(Kind::of) else {
+        let Some(file_type) = job.file_type else {
             return Err(FileError::Exception(
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
-        self.extract_contents(tw, lm, file, &source, kind, job.externs)
+        self.extract_contents(
+            tw,
+            lm,
+            file,
+            &source,
+            Kind::of(file_type),
+            None,
+            job.externs,
+        )
+    }
+
+    /// Extracts a TypeScript script of an HTML file from its virtual file: the TRAP file is named
+    /// after the virtual file, but the file label, the locations and the source archive belong to
+    /// the HTML file.
+    ///
+    /// Port of `FileExtractor#extractSnippet`.
+    fn extract_snippet(
+        &self,
+        job: &FileJob<'_>,
+        snippet: &FileSnippet,
+    ) -> Result<FileOutcome, FileError> {
+        let file = job.file;
+        let mut tw = self
+            .output
+            .trap_writers
+            .trap_writer(file)
+            .map_err(|e| exception(&e))?;
+        let original = &snippet.original_file;
+        let file_label = tw.populate_file(original);
+        let mut lm = LocationManager::new(original.clone(), file_label);
+        lm.set_start(snippet.line, snippet.column);
+        let (_, source) = read_source(file, self.settings(job.externs).encoding)?;
+        let Some(file_type) = job.file_type else {
+            return Err(FileError::Exception(
+                "java.lang.NullPointerException".to_owned(),
+            ));
+        };
+        let kind = Kind::of(file_type);
+        self.extract_contents(tw, lm, file, &source, kind, Some(snippet), job.externs)
     }
 
     /// Extracts the contents of `file` after its prelude, from the TRAP cache if possible.
     ///
     /// Port of `FileExtractor#extractContents`.
+    #[allow(clippy::too_many_arguments)]
     fn extract_contents(
         &self,
         mut tw: TrapWriter,
@@ -152,13 +206,10 @@ impl<'a> Pipeline<'a> {
         file: &Path,
         source: &str,
         kind: Kind,
+        snippet: Option<&FileSnippet>,
         externs: bool,
     ) -> Result<FileOutcome, FileError> {
-        let settings = if externs {
-            &self.externs
-        } else {
-            &self.sources
-        };
+        let settings = self.settings(externs);
         let file_label = lm.file_label();
         let mut metrics = ExtractionMetrics::new();
         metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
@@ -193,9 +244,16 @@ impl<'a> Pipeline<'a> {
 
         let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
         else {
-            let info =
-                self.write_contents(&mut tw, &mut lm, &mut metrics, file, source, kind, externs);
-            let info = info?;
+            let info = self.write_contents(
+                &mut tw,
+                &mut lm,
+                &mut metrics,
+                file,
+                source,
+                kind,
+                snippet,
+                externs,
+            )?;
             metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
             metrics.write_timings_to_trap(&mut tw);
             tw.finish().map_err(|e| io_exception(&e))?;
@@ -226,6 +284,7 @@ impl<'a> Pipeline<'a> {
             file,
             source,
             kind,
+            snippet,
             externs,
         )?;
         metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
@@ -244,16 +303,15 @@ impl<'a> Pipeline<'a> {
         file: &Path,
         source: &str,
         kind: Kind,
+        snippet: Option<&FileSnippet>,
         externs: bool,
     ) -> Result<lexical::ParseResultInfo, FileError> {
-        let settings = if externs {
-            &self.externs
-        } else {
-            &self.sources
-        };
+        let settings = self.settings(externs);
+        let extract_lines = settings.js.extract_lines;
         let info = match kind {
             Kind::Js(js_type) => {
-                let mut hooks = NoEmbeddedHtml;
+                // Extracts Angular inline templates; their TypeScript scripts are not extracted.
+                let mut hooks = HtmlExtractor::new(settings.html.clone(), &settings.jcorn, None);
                 let mut cx = JsContext {
                     config: &settings.js,
                     package_types: &self.package_types,
@@ -269,11 +327,29 @@ impl<'a> Pipeline<'a> {
                     file,
                     source,
                     js_type.name(),
-                    settings.js.extract_lines,
+                    extract_lines,
                     |tx| match js_type {
                         JsFileType::JavaScript => js_file::extract_script(tx, &mut cx),
-                        JsFileType::TypeScript => js_file::extract_typescript(tx, None, &mut cx),
+                        JsFileType::TypeScript => js_file::extract_typescript(tx, snippet, &mut cx),
                     },
+                )
+                .map_err(js_error)?
+            }
+            Kind::Html => {
+                let mut html = HtmlExtractor::new(
+                    settings.html.clone(),
+                    &settings.jcorn,
+                    Some(&self.snippets),
+                );
+                js_file::write_file_contents(
+                    tw,
+                    lm,
+                    metrics,
+                    file,
+                    source,
+                    "html",
+                    extract_lines,
+                    |tx| html.extract(tx).map_err(js_file::FileError::from),
                 )
                 .map_err(js_error)?
             }
@@ -300,6 +376,14 @@ impl runner::FileExtractor for Pipeline<'_> {
         self.extract_file(job)
     }
 
+    fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
+        self.snippets
+            .snippets()
+            .into_iter()
+            .map(|(f, _)| f)
+            .collect()
+    }
+
     /// Sets up the TRAP cache for the externs: the configured one, or else the distribution's
     /// read-only one. Port of the start of `AutoBuild#extractExterns`.
     fn prepare_externs(&self) -> Result<(), String> {
@@ -311,28 +395,30 @@ impl runner::FileExtractor for Pipeline<'_> {
     }
 }
 
-/// The extractors ported so far, by file type.
+/// The extractor of a file type.
 #[derive(Clone, Copy, Debug)]
 enum Kind {
     Js(JsFileType),
+    Html,
     Data(file_extractor::FileType),
 }
 
 impl Kind {
-    fn of(file_type: FileType) -> Option<Kind> {
-        Some(match file_type {
+    fn of(file_type: FileType) -> Kind {
+        match file_type {
             FileType::Js => Kind::Js(JsFileType::JavaScript),
             FileType::TypeScript => Kind::Js(JsFileType::TypeScript),
+            FileType::Html => Kind::Html,
             FileType::Json => Kind::Data(file_extractor::FileType::Json),
             FileType::Yaml => Kind::Data(file_extractor::FileType::Yaml),
-            FileType::Html => return None,
-        })
+        }
     }
 
     /// Port of `FileType#toString`.
     fn name(self) -> &'static str {
         match self {
             Kind::Js(t) => t.name(),
+            Kind::Html => "html",
             Kind::Data(t) => t.name(),
         }
     }
@@ -360,20 +446,6 @@ fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, js_file::F
     // Nesting beyond the parser's guards made Java's parser or converter overflow its stack
     // (deviation D5).
     .map_err(|_| js_file::FileError::Fatal("java.lang.StackOverflowError".to_owned()))
-}
-
-/// Inline HTML templates are not extracted until the HTML extractor is available.
-struct NoEmbeddedHtml;
-
-impl AstHooks for NoEmbeddedHtml {
-    fn extract_embedded_html(
-        &mut self,
-        _: &mut TextualExtractor<'_>,
-        _: SourceType,
-        _: u32,
-    ) -> Result<Vec<Label>, ExtractError> {
-        Ok(Vec::new())
-    }
 }
 
 /// Reads `file` like `new WholeIO(defaultEncoding).strictread(f)`: the text for the source
