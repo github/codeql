@@ -2,6 +2,8 @@
 //! [doctrine](https://github.com/Constellation/doctrine): parses the text of a `/** ... */`
 //! comment into a [`JSDocComment`].
 //!
+//! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
+//!
 //! Like the original, the parser works on UTF-16 code units, so that columns and the Java
 //! `Character` predicates match. Strings are converted back with unpaired surrogates (which only
 //! `\u` escapes in string literals can produce) replaced by U+FFFD, which is what Java's TRAP

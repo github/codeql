@@ -1,5 +1,6 @@
 //! Port of `com.semmle.js.parser.JSDocParser.TypeExpressionParser`: parses the type expression
 //! between the braces of a block tag, e.g. the `{Array.<string>=}` in `@param {Array.<string>=} x`.
+//! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
 
 use codeql_js_ast::jsdoc::{
     FieldType, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
