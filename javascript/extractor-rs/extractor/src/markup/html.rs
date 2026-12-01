@@ -5,11 +5,15 @@ mod chars;
 pub mod dump;
 mod entities;
 pub mod extract;
+mod html_extractor;
 pub mod parser;
 pub mod template;
 
 pub use extract::{
-    HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetKind, SnippetOutcome,
-    SnippetScope, SnippetSourceType, extract,
+    HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetOutcome,
+    SnippetScope, extract,
+};
+pub use html_extractor::{
+    HtmlConfig, HtmlExtractor, TypeScriptSnippets, VirtualSourceRoot, write_trap,
 };
 pub use parser::{Attribute, AttributeValue, Document, Element, Quote, TagKind, parse};
