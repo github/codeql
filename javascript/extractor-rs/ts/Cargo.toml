@@ -11,7 +11,8 @@ publish = false
 workspace = true
 
 [dependencies]
-# tsrs is a pre-release port of typescript-go; keep these pinned exactly and bump them together.
+# tsrs is a pre-release port of typescript-go; keep these pinned exactly and bump them together,
+# refreshing ../licenses/{Apache-2.0,tsrs-NOTICE}.txt from the crates' LICENSE and NOTICE.
 tsrs_ast = "=7.1.0-beta.tsrs7"
 tsrs_core = "=7.1.0-beta.tsrs7"
 tsrs_parser = "=7.1.0-beta.tsrs7"

@@ -39,6 +39,7 @@ codeql_pack(
         "//javascript/downgrades",
         "//javascript/externs",
         "//javascript/extractor:tools-extractor",
+        "//javascript/extractor-rs/licenses",
         "//javascript/resources",
     ],
 )
