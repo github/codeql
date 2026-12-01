@@ -77,7 +77,11 @@ touching another task's module needs the orchestrator's agreement.
   or documents its per-level stack cost, which times Java's depth must fit in the driver's large,
   lazily committed worker stack. Recursion that is unbounded in the input has a fixed depth guard just
   above Java's depth that fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
-  depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137).
+  depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137), except for
+  inputs whose cost in Java grows quadratically (deviation D6): code that would do the same quadratic
+  work has a fixed guard just above what Java handles with its default heap, beyond which it fails
+  the file with an error rendered as `java.lang.OutOfMemoryError: Java heap space`, which the driver
+  maps to Java's out-of-memory exit.
 - Logging: no direct `println!`/`eprintln!` in library code except output the original prints (e.g.
   `Extracting …` lines); return that through the driver.
 - Ported code carries a comment naming the original symbol, e.g.
