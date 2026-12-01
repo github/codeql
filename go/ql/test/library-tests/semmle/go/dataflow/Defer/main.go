@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 )
 
 func source() string {
@@ -757,6 +758,34 @@ func testDeferPanicWithPanickingArg(xs []int) {
 
 type byteSliceBox struct {
 	buf []byte
+}
+
+func testDeferBarrierGuardAfterRegistration() {
+	cmd := source() + ""
+	defer sink(cmd)
+	if cmd != "safe1" {
+		os.Exit(1)
+	}
+}
+
+func testDeferBarrierGuardWithReturnNotSanitized() {
+	cmd := source() + ""
+	defer sink(cmd) // $ hasTaintFlow="cmd"
+	if cmd != "safe1" {
+		return
+	}
+}
+
+func testDeferBarrierGuardInLoopNotSanitized(n int) {
+	for i := 0; i < n; i++ {
+		cmd := source() + ""
+		defer sink(cmd) // $ hasTaintFlow="cmd"
+		if i == 1 {
+			if cmd != "safe1" {
+				os.Exit(1)
+			}
+		}
+	}
 }
 
 func genericDeferSink[T any](v T) {

@@ -1,17 +1,25 @@
 consistencyOverview
-| multipleSuccessors | 14 |
+| multipleSuccessors | 22 |
 multipleSuccessors
-| main.go:179:2:179:6 | After ... = ... | successor | main.go:173:38:180:1 | After block statement |
-| main.go:179:2:179:6 | After ... = ... | successor | main.go:176:9:176:18 | defer-arg-read:0 call to sinkVal |
-| main.go:189:2:189:13 | catch-panic ... = ... | successor | main.go:182:1:191:1 | Exceptional Exit |
-| main.go:189:2:189:13 | catch-panic ... = ... | successor | main.go:185:9:187:6 | defer-callee-read function call |
-| main.go:190:2:190:6 | After ... = ... | successor | main.go:182:59:191:1 | After block statement |
-| main.go:190:2:190:6 | After ... = ... | successor | main.go:185:9:187:6 | defer-callee-read function call |
-| main.go:194:2:199:2 | After for statement | successor | main.go:193:27:200:1 | After block statement |
-| main.go:194:2:199:2 | After for statement | successor | main.go:196:9:198:6 | defer-callee-read function call |
-| main.go:195:3:195:15 | catch-panic ... := ... | successor | main.go:193:1:200:1 | Exceptional Exit |
-| main.go:195:3:195:15 | catch-panic ... := ... | successor | main.go:196:9:198:6 | defer-callee-read function call |
-| main.go:196:3:198:6 | catch-defer-panic defer statement | successor | main.go:193:1:200:1 | Exceptional Exit |
-| main.go:196:3:198:6 | catch-defer-panic defer statement | successor | main.go:196:9:198:6 | defer-callee-read function call |
-| main.go:196:9:198:6 | defer-invoke function call | successor | main.go:193:27:200:1 | After block statement |
-| main.go:196:9:198:6 | defer-invoke function call | successor | main.go:196:9:198:6 | defer-callee-read function call |
+| main.go:180:2:180:6 | After ... = ... | successor | main.go:174:38:181:1 | After block statement |
+| main.go:180:2:180:6 | After ... = ... | successor | main.go:177:9:177:18 | defer-arg-read:0 call to sinkVal |
+| main.go:190:2:190:13 | catch-panic ... = ... | successor | main.go:183:1:192:1 | Exceptional Exit |
+| main.go:190:2:190:13 | catch-panic ... = ... | successor | main.go:186:9:188:6 | defer-callee-read function call |
+| main.go:191:2:191:6 | After ... = ... | successor | main.go:183:59:192:1 | After block statement |
+| main.go:191:2:191:6 | After ... = ... | successor | main.go:186:9:188:6 | defer-callee-read function call |
+| main.go:195:2:200:2 | After for statement | successor | main.go:194:27:201:1 | After block statement |
+| main.go:195:2:200:2 | After for statement | successor | main.go:197:9:199:6 | defer-callee-read function call |
+| main.go:196:3:196:15 | catch-panic ... := ... | successor | main.go:194:1:201:1 | Exceptional Exit |
+| main.go:196:3:196:15 | catch-panic ... := ... | successor | main.go:197:9:199:6 | defer-callee-read function call |
+| main.go:197:3:199:6 | catch-defer-panic defer statement | successor | main.go:194:1:201:1 | Exceptional Exit |
+| main.go:197:3:199:6 | catch-defer-panic defer statement | successor | main.go:197:9:199:6 | defer-callee-read function call |
+| main.go:197:9:199:6 | defer-invoke function call | successor | main.go:194:27:201:1 | After block statement |
+| main.go:197:9:199:6 | defer-invoke function call | successor | main.go:197:9:199:6 | defer-callee-read function call |
+| main.go:780:2:788:2 | After for statement | successor | main.go:779:53:789:1 | After block statement |
+| main.go:780:2:788:2 | After for statement | successor | main.go:782:9:782:17 | defer-arg-read:0 call to sink |
+| main.go:781:3:781:22 | catch-panic ... := ... | successor | main.go:779:1:789:1 | Exceptional Exit |
+| main.go:781:3:781:22 | catch-panic ... := ... | successor | main.go:782:9:782:17 | defer-arg-read:0 call to sink |
+| main.go:782:3:782:17 | catch-defer-panic defer statement | successor | main.go:779:1:789:1 | Exceptional Exit |
+| main.go:782:3:782:17 | catch-defer-panic defer statement | successor | main.go:782:9:782:17 | defer-arg-read:0 call to sink |
+| main.go:782:9:782:17 | defer-invoke call to sink | successor | main.go:779:53:789:1 | After block statement |
+| main.go:782:9:782:17 | defer-invoke call to sink | successor | main.go:782:9:782:17 | defer-arg-read:0 call to sink |

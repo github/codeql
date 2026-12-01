@@ -1,6 +1,6 @@
 uselessPhiNode
-| main.go:251:8:253:2 | SSA phi(res) | 1 |
-| main.go:798:2:800:2 | SSA phi(s2) | 1 |
+| main.go:252:8:254:2 | SSA phi(res) | 1 |
+| main.go:827:2:829:2 | SSA phi(s2) | 1 |
 phiWithoutTwoPriorRefs
-| main.go:251:8:253:2 | SSA phi(res) | main.go:251:8:253:2 | Exit | main.go:250:33:250:35 | res | 1 |
-| main.go:798:2:800:2 | SSA phi(s2) | main.go:798:2:800:2 | Exit | main.go:795:2:795:3 | s2 | 1 |
+| main.go:252:8:254:2 | SSA phi(res) | main.go:252:8:254:2 | Exit | main.go:251:33:251:35 | res | 1 |
+| main.go:827:2:829:2 | SSA phi(s2) | main.go:827:2:829:2 | Exit | main.go:824:2:824:3 | s2 | 1 |

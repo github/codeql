@@ -5,9 +5,11 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import semmle.go.controlflow.Guards
 private import semmle.go.dataflow.FunctionInputsAndOutputs
 private import semmle.go.dataflow.ExternalFlow
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 private import DataFlowPrivate
 private import FlowSummaryImpl as FlowSummaryImpl
 private import codeql.util.Unit
@@ -400,7 +402,28 @@ module ParameterizedBarrierGuardValue<
   Node getABarrierNodeForGuard(Node guardCheck, P param) {
     exists(Guard guard, GuardValue value, SsaWithFields var |
       guards(guardCheck, guard, value, _, var, param) and
-      result = pragma[only_bind_out](var).getAUse() and
+      (
+        result = pragma[only_bind_out](var).getAUse()
+        or
+        exists(IR::DeferReadInstruction dr, DataFlow::Node savedNode |
+          result.asInstruction() = dr and
+          not dr.isSavedInLoop() and
+          savedNode = DataFlow::instructionNode(dr.getSavedInstruction()) and
+          savedNode = pragma[only_bind_out](var).getAUse() and
+          (
+            exists(SsaSourceVariable v |
+              v = var.getBaseDefinition().getSourceVariable() and
+              savedNode.asInstruction().reads(v) and
+              not v.mayHaveIndirectReferences()
+            )
+            or
+            exists(DataFlow::Node guardedNode |
+              guards(guardCheck, guard, value, guardedNode, var, param) and
+              globalValueNumber(savedNode) = globalValueNumber(guardedNode)
+            )
+          )
+        )
+      ) and
       guardControlsBlock(guard, result.getBasicBlock(), value)
     )
   }
@@ -483,7 +506,37 @@ predicate certainlyReturnsNonNil(Function f, FunctionOutput output) {
     f in [Builtin::new(), Builtin::make()]
     or
     exists(FuncDecl fd | fd = f.getFuncDecl() |
-      forex(DataFlow::Node ret | ret = output.getEntryNode(fd) | isCertainlyNotNil(ret))
+      forex(DataFlow::Node ret | ret = output.getEntryNode(fd) | isCertainlyNotNil(ret)) and
+      not exists(int i | output.isResult(i) |
+        exists(IR::ReadUnnamedResultInstruction rr |
+          rr.getFunction() = fd and
+          rr.getIndex() = i and
+          SsaImpl::unnamedResultMayBeZeroedByRecover(rr)
+        )
+        or
+        exists(ResultVariable rv, DataFlow::ReadNode rrNode |
+          rv = fd.getResultVar(i) and
+          rrNode.asInstruction().(IR::ReadResultInstruction).reads(rv)
+        |
+          deferredPostUpdateFlowStepForDefer(_, _, rrNode)
+          or
+          rv.(SsaSourceVariable).mayHaveIndirectReferences()
+          or
+          exists(SsaDefinition def, SsaDefinition ult |
+            rrNode.readsSsaDefinition(def) and
+            ult = def.getAnUltimateDefinition()
+          |
+            ult instanceof SsaUncertainWrite
+            or
+            ult.(SsaExplicitWrite).getDefinition() instanceof IR::EvalImplicitInitInstruction and
+            (
+              exists(ReturnStmt r | r.getEnclosingFunction() = fd and not exists(r.getAnExpr()))
+              or
+              exists(DeferStmt d | d.getEnclosingFunction() = fd and CfgImpl::deferRecoversPanic(d))
+            )
+          )
+        )
+      )
     )
   )
 }

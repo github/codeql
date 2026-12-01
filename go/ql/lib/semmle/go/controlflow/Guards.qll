@@ -242,6 +242,14 @@ private module GuardsInput implements
     private predicate hasOnlyPositionMappedReturns() {
       forall(G::ReturnStmt ret | ret.getEnclosingFunction() = this.getFunction().getFuncDecl() |
         ret.getNumExpr() = this.getFunction().getNumResult()
+      ) and
+      not exists(G::DeferStmt d |
+        d.getEnclosingFunction() = this.getFunction().getFuncDecl() and
+        CfgImpl::deferRecoversPanic(d)
+      ) and
+      not exists(G::ResultVariable rv | rv = this.getFunction().getResult(this.getResultIndex()) |
+        rv.(GoSsa::SsaSourceVariable).isCaptured() or
+        rv.(GoSsa::SsaSourceVariable).mayHaveIndirectReferences()
       )
     }
 
@@ -251,7 +259,7 @@ private module GuardsInput implements
         this.getResultIndex() >= 0 and
         this.hasOnlyPositionMappedReturns() and
         ret.getEnclosingFunction() = this.getFunction().getFuncDecl() and
-        result = ret.getExpr(this.getResultIndex())
+        result = ret.getExpr(this.getResultIndex()).stripParens()
       )
     }
   }
@@ -267,6 +275,7 @@ private module GuardsInput implements
   private predicate nonOverridableCall(
     Expr resultExpr, G::CallExpr call, NonOverridableMethod method
   ) {
+    not exists(G::DeferStmt d | d.getCall() = call) and
     call.getTarget() = method.getFunction() and
     (
       method.getResultIndex() = -1 and
@@ -284,7 +293,8 @@ private module GuardsInput implements
 
   private predicate hasExplicitReceiverArgument(G::CallExpr call) {
     call.getTarget() instanceof G::Method and
-    call.getCalleeExpr().(G::SelectorExpr).getBase() instanceof G::TypeExpr
+    CfgImpl::unwrapCallee(call.getCalleeExpr()).(G::SelectorExpr).getBase().stripParens() instanceof
+      G::TypeExpr
   }
 
   /**
@@ -293,10 +303,10 @@ private module GuardsInput implements
    */
   private Expr getDirectReceiverArgument(G::CallExpr call) {
     exists(G::SelectorExpr sel, IR::MethodReadInstruction read |
-      sel = call.getCalleeExpr() and
+      sel = CfgImpl::unwrapCallee(call.getCalleeExpr()) and
       read.getExpr() = sel and
       read.getReceiver() = IR::evalExprInstruction(result) and
-      result = sel.getBase() and
+      result = sel.getBase().stripParens() and
       result.getType() = call.getTarget().getParameter(-1).getType()
     )
   }
@@ -317,11 +327,11 @@ private module GuardsInput implements
             result = getDirectReceiverArgument(call)
             or
             apos != -1 and
-            result = call.getArgument(apos)
+            result = call.getArgument(apos).stripParens()
           )
           or
           hasExplicitReceiverArgument(call) and
-          result = call.getArgument(apos + 1)
+          result = call.getArgument(apos + 1).stripParens()
         ) and
         not (
           call.hasImplicitVarargs() and
@@ -338,9 +348,11 @@ private module LogicInput implements GuardsImpl::LogicInputSig {
   import GoSsa::Ssa
 
   predicate implicitReturnDefinition(GuardsInput::NonOverridableMethod method, SsaDefinition def) {
-    exists(IR::ReadResultInstruction read, BasicBlock bb, int i |
+    exists(IR::ReadResultInstruction read, ResultVariable rv, BasicBlock bb, int i |
       method.getResultIndex() >= 0 and
-      read.reads(method.getFunction().getResult(method.getResultIndex())) and
+      rv = method.getFunction().getResult(method.getResultIndex()) and
+      not rv.(GoSsa::SsaSourceVariable).mayHaveIndirectReferences() and
+      read.reads(rv) and
       read = bb.getNode(i) and
       SsaImpl::ssaDefReachesRead(def.getSourceVariable(), def, bb, i)
     )

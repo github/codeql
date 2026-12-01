@@ -5,9 +5,11 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import FlowSummaryImpl as FlowSummaryImpl
 private import codeql.util.Unit
 private import DataFlowPrivate as DataFlowPrivate
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 
 /**
  * Holds if taint can flow from `src` to `sink` in zero or more
@@ -411,7 +413,37 @@ private predicate mustPassConstantCaseTestToReach(
 predicate functionEnsuresInputIsConstant(
   Function f, FunctionInput inp, FunctionOutput outp, DataFlow::Property p
 ) {
-  exists(FuncDecl fd | fd.getFunction() = f |
+  exists(FuncDecl fd |
+    fd.getFunction() = f and
+    not exists(int i | outp.isResult(i) |
+      (p.isBoolean(false) or p.isNil()) and
+      exists(IR::ReadUnnamedResultInstruction rr |
+        rr.getFunction() = fd and
+        rr.getIndex() = i and
+        SsaImpl::unnamedResultMayBeZeroedByRecover(rr)
+      )
+      or
+      exists(ResultVariable rv, DataFlow::ReadNode rrNode |
+        rv = fd.getResultVar(i) and
+        rrNode.asInstruction().(IR::ReadResultInstruction).reads(rv)
+      |
+        exists(IR::ReturnInstruction ri |
+          ri.getRoot() = fd and not exists(ri.getReturnStmt().getAnExpr())
+        )
+        or
+        exists(DeferStmt d | d.getEnclosingFunction() = fd and CfgImpl::deferRecoversPanic(d))
+        or
+        DataFlowPrivate::deferredPostUpdateFlowStepForDefer(_, _, rrNode)
+        or
+        rv.(SsaSourceVariable).mayHaveIndirectReferences()
+        or
+        exists(SsaDefinition def |
+          rrNode.readsSsaDefinition(def) and
+          def.getAnUltimateDefinition() instanceof SsaUncertainWrite
+        )
+      )
+    )
+  |
     exists(boolean b |
       p.isBoolean(b) and
       forex(DataFlow::Node ret, IR::ReturnInstruction ri |
