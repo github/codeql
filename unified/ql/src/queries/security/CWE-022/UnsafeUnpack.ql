@@ -19,7 +19,7 @@ import unified
  * A taint configuration for tainted data that reaches an unsafe unpack sink.
  */
 module UnsafeUnpackConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { Models::isSource(node, _) }
+  predicate isSource(DataFlow::Node node) { Models::isSource(node, "remote") }
 
   predicate isSink(DataFlow::Node node) { Models::isSink(node, "unsafe-unpack") }
 
