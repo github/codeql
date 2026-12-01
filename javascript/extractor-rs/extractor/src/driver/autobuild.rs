@@ -531,7 +531,7 @@ fn treat_as_tsconfig(name: &str) -> bool {
 
 /// The extraction order: deeper paths first, then by path (Java `AutoBuild.PATH_ORDERING`,
 /// comparing path bytes as `UnixPath#compareTo` does).
-fn path_ordering(a: &Path, b: &Path) -> Ordering {
+pub(crate) fn path_ordering(a: &Path, b: &Path) -> Ordering {
     java::name_count(b)
         .cmp(&java::name_count(a))
         .then_with(|| a.as_os_str().cmp(b.as_os_str()))
@@ -586,7 +586,7 @@ fn java_path(s: &str) -> PathBuf {
 }
 
 /// Java `Path#normalize`: removes `.` and resolves `..` lexically.
-fn normalize(path: &Path) -> PathBuf {
+pub(crate) fn normalize(path: &Path) -> PathBuf {
     let mut result = PathBuf::new();
     for component in path.components() {
         match component {

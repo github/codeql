@@ -12,11 +12,15 @@ use codeql_js_extractor::ts_wrapper;
 const USAGE: &str = "\
 Usage: codeql-extractor-javascript [--help | --version]
        codeql-extractor-javascript autobuild
+       codeql-extractor-javascript extract [OPTIONS] FILE...
        codeql-extractor-javascript file-worker
        codeql-extractor-javascript typescript-parser-wrapper [FILE]
 
 autobuild: extracts the source root (the working directory) into the database being created
 (the entry point of `codeql database create`, configured by the environment).
+
+extract: extracts the given files and directories (the standalone extractor that `codeql test
+run` uses; `extract --help` lists the options).
 
 file-worker: extracts the files the Java extractor requests on standard input.
 
@@ -43,6 +47,16 @@ fn main() -> ExitCode {
         }
         [Some("autobuild")] => {
             let status = autobuild(&Env::system(), &StdOutput);
+            ExitCode::from(u8::try_from(status).unwrap_or(1))
+        }
+        [Some("extract"), ..] => {
+            // Java receives the arguments as strings; file names that are not Unicode are
+            // replaced lossily.
+            let args = std::env::args_os()
+                .skip(2)
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect();
+            let status = codeql_js_extractor::driver::main::main(args, &Env::system(), &StdOutput);
             ExitCode::from(u8::try_from(status).unwrap_or(1))
         }
         [Some("file-worker"), ..] => report(codeql_js_extractor::file_worker::serve(

@@ -238,6 +238,12 @@ fn push_json_char(json: &mut String, c: char) {
     }
 }
 
+/// The local time of day as Logback's default console pattern writes it (`HH:mm:ss.SSS`), for
+/// log lines the Java extractor printed through SLF4J.
+pub fn log_time() -> String {
+    Local::now().format("%H:%M:%S%.3f").to_string()
+}
+
 /// `OffsetDateTime` as Jackson writes it (`DateTimeFormatter.ISO_OFFSET_DATE_TIME`), e.g.
 /// `2026-12-01T13:50:44.63139+01:00`: trailing zeros of the fraction (and a zero fraction) are
 /// omitted, and a zero offset is written as `Z`. Java's `OffsetDateTime.now()` uses the local
