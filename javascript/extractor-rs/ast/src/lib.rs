@@ -4,3 +4,6 @@
 //! Port of the `com.semmle.js.ast` and `com.semmle.ts.ast` packages; see `../CONTRACTS.md`.
 
 #![forbid(unsafe_code)]
+
+pub mod json;
+pub mod regexp;
