@@ -87,7 +87,8 @@ pub struct FileJob<'a> {
 /// `com.semmle.js.parser.ParseError` the driver uses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError {
-    pub message: String,
+    /// The message as a Java string (UTF-16 code units, possibly with unpaired surrogates).
+    pub message: Vec<u16>,
     /// 1-based line.
     pub line: i32,
     /// 0-based column.
@@ -176,11 +177,11 @@ impl Diagnostics {
         }
     }
 
-    /// Port of `AutoBuild#writeDiagnostics`.
+    /// Port of `AutoBuild#writeDiagnostics`. The message is a Java string (UTF-16 code units).
     pub fn write(
         &self,
         out: &dyn Output,
-        message: &str,
+        message: &[u16],
         kind: DiagnosticKind,
         location: Option<&DiagnosticLocation>,
     ) -> std::io::Result<()> {
@@ -190,6 +191,10 @@ impl Diagnostics {
             .or_insert_with(|| self.open(self.count.fetch_add(1, Ordering::Relaxed) + 1, out));
         match writer {
             None => {
+                // Java's `System.err` encodes an unpaired surrogate as `?`.
+                let message: String = char::decode_utf16(message.iter().copied())
+                    .map(|c| c.unwrap_or('?'))
+                    .collect();
                 out.err(&format!(
                     "No diagnostics directory, so not writing diagnostic: {message}"
                 ));
@@ -377,11 +382,10 @@ impl<'a> Runner<'a> {
         &self,
         path: &Path,
         error: &ParseError,
-    ) -> (String, Option<DiagnosticLocation>) {
-        let mut message = format!(
-            "A parse error occurred: {}.",
-            java::quote_with_backticks(java::trim(&error.message))
-        );
+    ) -> (Vec<u16>, Option<DiagnosticLocation>) {
+        let mut message: Vec<u16> = "A parse error occurred: ".encode_utf16().collect();
+        message.extend(java::quote_with_backticks(java::trim_units(&error.message)));
+        message.push(u16::from(b'.'));
         let location = path.strip_prefix(self.src).ok().and_then(|relative| {
             DiagnosticLocation {
                 file: relative.to_string_lossy().into_owned(),
@@ -393,17 +397,18 @@ impl<'a> Runner<'a> {
             .validate()
             .ok()
         });
+        let mut push = |s: &str| message.extend(s.encode_utf16());
         if location.is_some() {
-            message.push_str(
+            push(
                 " Check the syntax of the file. If the file is invalid, correct the error or \
                  [exclude](https://docs.github.com/en/code-security/code-scanning/\
                  automatically-scanning-your-code-for-vulnerabilities-and-errors/\
                  customizing-code-scanning) the file from analysis.",
             );
         } else {
-            message.push_str(" The affected file is not located within the code being analyzed.");
+            push(" The affected file is not located within the code being analyzed.");
             if self.github_actions {
-                message.push_str(" Please see the workflow run logs for more information.");
+                push(" Please see the workflow run logs for more information.");
             }
         }
         (message, location)
@@ -421,12 +426,12 @@ impl<'a> Runner<'a> {
                 self.out
                     .err(&format!("Exception while extracting {}.", path.display()));
                 self.out.err(exception);
-                let _ = self.diagnostics.write(
-                    self.out,
-                    &format!("Internal error: {exception}"),
-                    DiagnosticKind::InternalError,
-                    None,
-                );
+                let message: Vec<u16> = format!("Internal error: {exception}")
+                    .encode_utf16()
+                    .collect();
+                let _ =
+                    self.diagnostics
+                        .write(self.out, &message, DiagnosticKind::InternalError, None);
                 1
             }
         }
@@ -482,7 +487,7 @@ mod tests {
                 lines_of_code: Some(u32::from(!name.contains("empty"))),
                 parse_errors: if name.contains("bad") {
                     vec![ParseError {
-                        message: " Unexpected `token` ".to_owned(),
+                        message: " Unexpected `token` ".encode_utf16().collect(),
                         line: 3,
                         column: 4,
                     }]
@@ -721,10 +726,10 @@ mod tests {
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some("/nonexistent-dir".to_owned()));
         diagnostics
-            .write(&out, "m1", DiagnosticKind::ParseError, None)
+            .write(&out, &[0x6D, 0x31], DiagnosticKind::ParseError, None)
             .unwrap();
         diagnostics
-            .write(&out, "m2", DiagnosticKind::ParseError, None)
+            .write(&out, &[0x6D, 0x32], DiagnosticKind::ParseError, None)
             .unwrap();
         assert_eq!(
             out.lines(),

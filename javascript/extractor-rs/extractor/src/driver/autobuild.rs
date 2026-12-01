@@ -275,12 +275,10 @@ impl<'a> AutoBuild<'a> {
     /// Reports an exception that ends the run and returns the exit status. Port of the
     /// `catch (RuntimeException | IOException e)` in `AutoBuild#run`.
     fn fail(&self, diagnostics: &Diagnostics, RunError(exception): &RunError) -> i32 {
-        let _ = diagnostics.write(
-            self.out,
-            &format!("Internal error: {exception}"),
-            DiagnosticKind::InternalError,
-            None,
-        );
+        let message: Vec<u16> = format!("Internal error: {exception}")
+            .encode_utf16()
+            .collect();
+        let _ = diagnostics.write(self.out, &message, DiagnosticKind::InternalError, None);
         self.out.err(exception);
         1
     }

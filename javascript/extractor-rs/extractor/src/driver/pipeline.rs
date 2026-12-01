@@ -369,7 +369,7 @@ fn outcome(info: &lexical::ParseResultInfo) -> FileOutcome {
             .parse_errors
             .iter()
             .map(|e| runner::ParseError {
-                message: e.message.to_string_lossy().into_owned(),
+                message: e.message.utf16_units(),
                 line: e.position.line,
                 column: e.position.column,
             })
