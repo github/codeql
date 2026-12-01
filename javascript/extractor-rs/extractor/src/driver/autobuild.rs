@@ -149,19 +149,28 @@ impl<'a> AutoBuild<'a> {
     /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see
     /// [`Runner`]).
     pub fn run(&self, extractor: &dyn FileExtractor) -> i32 {
-        runner::on_large_stack(|| self.run_on_this_thread(extractor))
+        runner::on_large_stack(|| self.run_on_this_thread(extractor)).unwrap_or_else(|e| {
+            self.out.err(&e.to_string());
+            1
+        })
     }
 
     fn run_on_this_thread(&self, extractor: &dyn FileExtractor) -> i32 {
         let config = &self.config;
         let diagnostics = Diagnostics::new(config.diagnostic_dir.clone());
-        let runner = Runner::new(
+        let runner = match Runner::new(
             config.threads(),
             self.out,
             &diagnostics,
             &config.src,
             config.github_actions,
-        );
+        ) {
+            Ok(runner) => runner,
+            Err(e) => {
+                self.out.err(&e.to_string());
+                return 1;
+            }
+        };
         let result = (|| {
             let plan = self.plan()?;
             runner.extract_concurrently(&plan.html, false, extractor);

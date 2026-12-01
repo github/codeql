@@ -23,12 +23,42 @@ use super::output::Output;
 ///
 /// Java runs with `-Xss16m`; Rust frames are larger, so the threads get a much larger stack, of
 /// which only the used part is committed. It is sized from the stack budget in `CONTRACTS.md`:
-/// the parsers' nesting guards fail like Java's `StackOverflowError` within it (deviation D5); the
-/// largest budget is the TypeScript parser's.
-pub const WORKER_STACK_SIZE: usize = 1 << 30;
+/// the parsers' nesting guards fail like Java's `StackOverflowError` within it (deviation D5). The
+/// largest budget in release builds is the TypeScript parser's; unoptimised builds need about four
+/// times as much stack for jcorn and the AST extractor.
+pub const WORKER_STACK_SIZE: usize = if cfg!(debug_assertions) {
+    2 << 30
+} else {
+    1 << 30
+};
 
-// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly.
+// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly, and
+// parse JavaScript with jcorn before extracting its AST.
 const _: () = assert!(WORKER_STACK_SIZE >= codeql_js_ts::parse::PARSER_STACK_SIZE);
+const _: () = assert!(
+    WORKER_STACK_SIZE >= codeql_js_parser::jcorn::STACK_SIZE + crate::extract::ast::AST_STACK_SIZE
+);
+
+/// A failure to start a thread with a [`WORKER_STACK_SIZE`] stack, typically because a limit on
+/// virtual memory (`ulimit -v`) or strict overcommit accounting does not allow reserving it.
+#[derive(Debug)]
+pub struct StackError(std::io::Error);
+
+impl std::fmt::Display for StackError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Could not start an extraction thread with a stack of {} MiB: {}. The JavaScript \
+             extractor reserves this much virtual memory for each extraction thread and only \
+             commits what it uses; raise the virtual memory limit (ulimit -v) or allow the \
+             system to overcommit memory.",
+            WORKER_STACK_SIZE >> 20,
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for StackError {}
 
 /// A file scheduled for extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +114,12 @@ pub enum FileError {
 /// Extracts single files; implemented by the extraction pipeline.
 pub trait FileExtractor: Sync {
     fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError>;
+
+    /// Prepares the extraction of the bundled externs, which follow the source files; the error
+    /// is the text of the exception that ends the run.
+    fn prepare_externs(&self) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// Port of `AutoBuild.JSDiagnosticKind`.
@@ -207,22 +243,21 @@ impl<'a> Runner<'a> {
         diagnostics: &'a Diagnostics,
         src: &'a Path,
         github_actions: bool,
-    ) -> Self {
+    ) -> Result<Self, StackError> {
         let pool = if threads > 1 {
             out.out(&format!("Parallel extraction with {threads} threads."));
-            Some(
-                rayon::ThreadPoolBuilder::new()
-                    .num_threads(threads as usize)
-                    .stack_size(WORKER_STACK_SIZE)
-                    .thread_name(|i| format!("extractor-{i}"))
-                    .build()
-                    .expect("cannot start the extraction threads"),
-            )
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads as usize)
+                .stack_size(WORKER_STACK_SIZE)
+                .thread_name(|i| format!("extractor-{i}"))
+                .build()
+                .map_err(|e| StackError(std::io::Error::other(e.to_string())))?;
+            Some(pool)
         } else {
             out.out("Single-threaded extraction.");
             None
         };
-        Runner {
+        Ok(Runner {
             out,
             diagnostics,
             src,
@@ -230,7 +265,7 @@ impl<'a> Runner<'a> {
             pool,
             seen_code: AtomicBool::new(false),
             seen_files: AtomicBool::new(false),
-        }
+        })
     }
 
     /// Whether a non-externs file with code (or from the TRAP cache) was extracted.
@@ -403,14 +438,14 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// Runs `f` on a new thread with a [`WORKER_STACK_SIZE`] stack (Java runs the main thread with
 /// `-Xss16m` as well) and returns its result; a panic in `f` is resumed on this thread.
-pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, StackError> {
     thread::scope(|scope| {
         let handle = thread::Builder::new()
             .name("main".to_owned())
             .stack_size(WORKER_STACK_SIZE)
             .spawn_scoped(scope, f)
-            .expect("cannot start the extraction thread");
-        handle.join().unwrap_or_else(|p| panic::resume_unwind(p))
+            .map_err(StackError)?;
+        Ok(handle.join().unwrap_or_else(|p| panic::resume_unwind(p)))
     })
 }
 
@@ -472,7 +507,7 @@ mod tests {
         }
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some(diag.to_string_lossy().into_owned()));
-        let runner = Runner::new(1, &out, &diagnostics, &src, false);
+        let runner = Runner::new(1, &out, &diagnostics, &src, false).unwrap();
         let s = src.to_string_lossy();
         let files = planned(&[&format!("{s}/empty.js"), &format!("{s}/missing.js")]);
         runner.extract_concurrently(&files, false, &Fake);
@@ -506,7 +541,7 @@ mod tests {
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(None);
         let src = Path::new("/nonexistent-src");
-        let runner = Runner::new(4, &out, &diagnostics, src, true);
+        let runner = Runner::new(4, &out, &diagnostics, src, true).unwrap();
         let file = std::env::current_exe().unwrap();
         let file = file.to_string_lossy();
         runner.extract_concurrently(&planned(&[&file, &file, &file]), true, &Fake);
@@ -528,7 +563,7 @@ mod tests {
         let dir = temp_dir("fail");
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some(dir.to_string_lossy().into_owned()));
-        let runner = Runner::new(1, &out, &diagnostics, &dir, false);
+        let runner = Runner::new(1, &out, &diagnostics, &dir, false).unwrap();
         let status = runner.fail(
             Path::new("/x/a.js"),
             &FileError::Exception("boom".to_owned()),
@@ -579,7 +614,8 @@ mod tests {
                 &diagnostics,
                 Path::new(dir),
                 false,
-            );
+            )
+            .unwrap();
             let file = format!("{dir}/a.js");
             runner.extract_concurrently(&planned(&[&file, &file]), false, &Panicking);
             std::process::exit(99);
@@ -651,11 +687,14 @@ mod tests {
         let diagnostics = Diagnostics::new(None);
         let src = Path::new("/nonexistent-src");
         Runner::new(2, &out, &diagnostics, src, false)
+            .unwrap()
             .extract_concurrently(&files, false, &DeepJsdoc);
         on_large_stack(|| {
             Runner::new(1, &out, &diagnostics, src, false)
+                .unwrap()
                 .extract_serially(&files, false, &DeepJsdoc);
-        });
+        })
+        .unwrap();
         assert_eq!(
             out.lines()
                 .iter()
