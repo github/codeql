@@ -6,10 +6,16 @@
 
 #![forbid(unsafe_code)]
 
+pub mod java_fmt;
 pub mod layout;
+pub mod location;
+mod lru;
 pub mod paths;
+pub mod writer;
 
+pub use location::LocationManager;
 pub use paths::PathTransformer;
+pub use writer::{Compression, Label, LocalKey, TrapWriter, Value};
 
 // Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
 use flate2 as _;
