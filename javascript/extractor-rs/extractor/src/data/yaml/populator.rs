@@ -1,64 +1,14 @@
 //! Port of `com.semmle.extractor.yaml.YamlPopulator`.
 
-use std::fmt::{self, Write as _};
+use std::fmt::Write as _;
+use std::path::Path;
+
+use codeql_js_trap::{Label, TrapWriter, Value};
 
 use super::snakeyaml::{
-    EventId, EventKind, JavaException, Mark, NodeKind, Parser, YamlError, reader_exception_string,
-    resolve,
+    EventId, EventKind, JavaException, Mark, NodeKind, Parser, USER_ERROR, YamlError,
+    reader_exception_string, resolve,
 };
-
-/// A column value of a TRAP tuple.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TrapValue<'a, L> {
-    Label(L),
-    Int(i64),
-    String(&'a str),
-}
-
-/// The part of `com.semmle.util.trap.TrapWriter` that YAML extraction uses, for the TRAP file of
-/// the extracted file.
-pub trait TrapSink {
-    type Label: Copy;
-
-    /// `TrapWriter#populateFile(extractedFile)`.
-    fn populate_file(&mut self) -> Self::Label;
-
-    /// `TrapWriter#freshLabel()`.
-    fn fresh_label(&mut self) -> Self::Label;
-
-    /// `TrapWriter#location(file, startLine, startColumn, endLine, endColumn)`.
-    fn location(
-        &mut self,
-        file: Self::Label,
-        start_line: i64,
-        start_column: i64,
-        end_line: i64,
-        end_column: i64,
-    ) -> Self::Label;
-
-    /// `TrapWriter#addTuple(tableName, values...)`.
-    fn add_tuple(&mut self, table: &str, values: &[TrapValue<'_, Self::Label>]);
-}
-
-/// An exception that `YamlPopulator#extract` throws; the tuples emitted before stay in the sink.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum YamlExtractError {
-    /// The `UserError` for a parse error when parse errors are not tolerated; holds its message.
-    Parse(String),
-    /// Any other exception escaping the populator.
-    Exception(JavaException),
-}
-
-impl fmt::Display for YamlExtractError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            YamlExtractError::Parse(message) => f.write_str(message),
-            YamlExtractError::Exception(e) => e.fmt(f),
-        }
-    }
-}
-
-impl std::error::Error for YamlExtractError {}
 
 /// Nesting depth of collections beyond which extraction fails like Java's `StackOverflowError`
 /// in the recursive `YamlPopulator#extractNode` (deviation D5). With `-Xss16m` and a cold JIT,
@@ -76,19 +26,22 @@ enum YamlNodeKind {
     Alias = 3,
 }
 
-/// Extracts the YAML facts of a file with contents `source` into `sink`.
+/// Extracts the YAML facts of `file`, with contents `source`, into its TRAP writer.
 ///
 /// Port of `YamlPopulator#extract`: parse errors become a `yaml_errors` tuple if
-/// `tolerate_parse_errors` holds (as in the autobuilder) and fail otherwise.
-pub fn extract<S: TrapSink>(
+/// `tolerate_parse_errors` holds (as in the autobuilder) and are thrown as a `UserError`
+/// otherwise. Other exceptions are returned as Java would throw them; `AutoBuild` reports any of
+/// them as an internal error and exits with status 1. Tuples written before stay in the writer.
+pub fn extract(
     source: &str,
-    sink: &mut S,
+    tw: &mut TrapWriter,
+    file: &Path,
     tolerate_parse_errors: bool,
-) -> Result<(), YamlExtractError> {
-    let file = sink.populate_file();
+) -> Result<(), JavaException> {
+    let file = tw.populate_file(file);
     let code_points: Vec<char> = source.chars().collect();
     let mut populator = Populator {
-        sink,
+        tw,
         source,
         code_points: &code_points,
         parser: Parser::new(&code_points),
@@ -104,9 +57,7 @@ pub fn extract<S: TrapSink>(
             let line = problem_mark.line as i64 + 1;
             let column = problem_mark.column as i64 + 1;
             if !tolerate_parse_errors {
-                return Err(YamlExtractError::Parse(format!(
-                    "{problem}: {line}:{column}"
-                )));
+                return Err(user_error(format!("{problem}: {line}:{column}")));
             }
             populator.emit_error(&problem, line, column);
             Ok(())
@@ -120,9 +71,7 @@ pub fn extract<S: TrapSink>(
                 .line_table()
                 .end_position_from_offset(position as i64);
             if !tolerate_parse_errors {
-                return Err(YamlExtractError::Parse(reader_exception_string(
-                    position, code_point,
-                )));
+                return Err(user_error(reader_exception_string(position, code_point)));
             }
             let message = format!(
                 "Unexpected character {code_point}({})",
@@ -131,15 +80,23 @@ pub fn extract<S: TrapSink>(
             populator.emit_error(&message, line, column);
             Ok(())
         }
-        Err(YamlError::Other(e)) => Err(YamlExtractError::Exception(e)),
+        Err(YamlError::Other(e)) => Err(e),
+    }
+}
+
+/// `new UserError(message)`.
+fn user_error(message: String) -> JavaException {
+    JavaException {
+        class: USER_ERROR,
+        message: Some(message),
     }
 }
 
 /// A sequence or mapping whose children are being extracted.
-struct Frame<L> {
-    label: L,
+struct Frame {
+    label: Label,
     kind: YamlNodeKind,
-    parent: L,
+    parent: Label,
     idx: i64,
     tag: String,
     start_mark: Mark,
@@ -151,27 +108,25 @@ struct Frame<L> {
     value_pending: bool,
 }
 
-struct Populator<'a, S: TrapSink> {
-    sink: &'a mut S,
+struct Populator<'a> {
+    tw: &'a mut TrapWriter,
     source: &'a str,
     code_points: &'a [char],
     parser: Parser<'a>,
-    file: S::Label,
+    file: Label,
     line_table: Option<LineTable>,
 }
 
-impl<S: TrapSink> Populator<'_, S> {
+impl Populator<'_> {
     fn line_table(&mut self) -> &LineTable {
         self.line_table
             .get_or_insert_with(|| LineTable::new(self.source))
     }
 
     fn emit_error(&mut self, message: &str, line: i64, column: i64) {
-        let label = self.sink.fresh_label();
-        self.sink.add_tuple(
-            "yaml_errors",
-            &[TrapValue::Label(label), TrapValue::String(message)],
-        );
+        let label = self.tw.fresh_label();
+        self.tw
+            .add_tuple("yaml_errors", &[Value::Label(label), Value::Str(message)]);
         self.emit_location(label, line, column, line, column);
     }
 
@@ -224,14 +179,14 @@ impl<S: TrapSink> Populator<'_, S> {
             } = &event.kind
                 && *comment_type != super::snakeyaml::CommentType::BlankLine
             {
-                let label = self.sink.fresh_label();
+                let label = self.tw.fresh_label();
                 let to_string = self.mk_to_string(event.start_mark, event.end_mark);
-                self.sink.add_tuple(
+                self.tw.add_tuple(
                     "yaml_comments",
                     &[
-                        TrapValue::Label(label),
-                        TrapValue::String(value),
-                        TrapValue::String(&to_string),
+                        Value::Label(label),
+                        Value::Str(value),
+                        Value::Str(&to_string),
                     ],
                 );
                 self.extract_location(label, event.start_mark, event.end_mark);
@@ -255,7 +210,7 @@ impl<S: TrapSink> Populator<'_, S> {
     /// Port of `YamlPopulator#extractNode`, with an explicit stack instead of recursion. If
     /// extraction fails, Java's `finally` blocks still emit every open collection, innermost
     /// first, as if it ended with its start event.
-    fn extract_node(&mut self, parent: S::Label, idx: i64) -> Result<(), YamlError> {
+    fn extract_node(&mut self, parent: Label, idx: i64) -> Result<(), YamlError> {
         let mut stack = Vec::new();
         let result = self.extract_nodes(parent, idx, &mut stack);
         if result.is_err() {
@@ -269,9 +224,9 @@ impl<S: TrapSink> Populator<'_, S> {
 
     fn extract_nodes(
         &mut self,
-        parent: S::Label,
+        parent: Label,
         idx: i64,
-        stack: &mut Vec<Frame<S::Label>>,
+        stack: &mut Vec<Frame>,
     ) -> Result<(), YamlError> {
         self.start_node(parent, idx, stack)?;
         while let Some(top) = stack.last() {
@@ -310,18 +265,16 @@ impl<S: TrapSink> Populator<'_, S> {
     /// Extracts a scalar or alias, or pushes a frame for a collection.
     fn start_node(
         &mut self,
-        parent: S::Label,
+        parent: Label,
         idx: i64,
-        stack: &mut Vec<Frame<S::Label>>,
+        stack: &mut Vec<Frame>,
     ) -> Result<(), YamlError> {
-        let label = self.sink.fresh_label();
+        let label = self.tw.fresh_label();
         let start = self.get_event_skipping_comments()?;
         let (kind, tag) = match &start.kind {
             EventKind::Alias { anchor } => {
-                self.sink.add_tuple(
-                    "yaml_aliases",
-                    &[TrapValue::Label(label), TrapValue::String(anchor)],
-                );
+                self.tw
+                    .add_tuple("yaml_aliases", &[Value::Label(label), Value::Str(anchor)]);
                 (YamlNodeKind::Alias, String::new())
             }
             EventKind::Scalar {
@@ -334,13 +287,9 @@ impl<S: TrapSink> Populator<'_, S> {
                 self.emit_anchor(label, anchor.as_deref());
                 let tag = get_tag(tag.as_deref(), NodeKind::Scalar, value, *plain_implicit);
                 let style = style.indicator().map_or(0, |c| i64::from(u32::from(c)));
-                self.sink.add_tuple(
+                self.tw.add_tuple(
                     "yaml_scalars",
-                    &[
-                        TrapValue::Label(label),
-                        TrapValue::Int(style),
-                        TrapValue::String(value),
-                    ],
+                    &[Value::Label(label), Value::Int(style), Value::Str(value)],
                 );
                 (YamlNodeKind::Scalar, tag)
             }
@@ -393,27 +342,25 @@ impl<S: TrapSink> Populator<'_, S> {
         Ok(())
     }
 
-    fn emit_anchor(&mut self, label: S::Label, anchor: Option<&str>) {
+    fn emit_anchor(&mut self, label: Label, anchor: Option<&str>) {
         if let Some(anchor) = anchor {
-            self.sink.add_tuple(
-                "yaml_anchors",
-                &[TrapValue::Label(label), TrapValue::String(anchor)],
-            );
+            self.tw
+                .add_tuple("yaml_anchors", &[Value::Label(label), Value::Str(anchor)]);
         }
     }
 
     /// The `finally` block of `YamlPopulator#extractNode`.
-    fn emit_node(&mut self, frame: &Frame<S::Label>, end_mark: Mark) {
+    fn emit_node(&mut self, frame: &Frame, end_mark: Mark) {
         let to_string = self.mk_to_string(frame.start_mark, end_mark);
-        self.sink.add_tuple(
+        self.tw.add_tuple(
             "yaml",
             &[
-                TrapValue::Label(frame.label),
-                TrapValue::Int(frame.kind as i64),
-                TrapValue::Label(frame.parent),
-                TrapValue::Int(frame.idx),
-                TrapValue::String(&frame.tag),
-                TrapValue::String(&to_string),
+                Value::Label(frame.label),
+                Value::Int(frame.kind as i64),
+                Value::Label(frame.parent),
+                Value::Int(frame.idx),
+                Value::Str(&frame.tag),
+                Value::Str(&to_string),
             ],
         );
         self.extract_location(frame.label, frame.start_mark, end_mark);
@@ -452,7 +399,7 @@ impl<S: TrapSink> Populator<'_, S> {
     }
 
     /// Port of `YamlPopulator#extractLocation`.
-    fn extract_location(&mut self, label: S::Label, start: Mark, end: Mark) {
+    fn extract_location(&mut self, label: Label, start: Mark, end: Mark) {
         // SnakeYAML's lines and columns are 0-based and its end positions exclusive.
         let start_line = start.line as i64 + 1;
         let start_column = start.column as i64 + 1;
@@ -472,30 +419,35 @@ impl<S: TrapSink> Populator<'_, S> {
 
     fn emit_location(
         &mut self,
-        label: S::Label,
+        label: Label,
         start_line: i64,
         start_column: i64,
         end_line: i64,
         end_column: i64,
     ) {
         let file = self.file;
-        let location = self
-            .sink
-            .location(file, start_line, start_column, end_line, end_column);
-        self.sink.add_tuple(
+        // Java's `int`s.
+        let (sl, sc, el, ec) = (
+            start_line as i32,
+            start_column as i32,
+            end_line as i32,
+            end_column as i32,
+        );
+        let location = self.tw.location(file, sl, sc, el, ec);
+        self.tw.add_tuple(
             "locations_default",
             &[
-                TrapValue::Label(location),
-                TrapValue::Label(file),
-                TrapValue::Int(start_line),
-                TrapValue::Int(start_column),
-                TrapValue::Int(end_line),
-                TrapValue::Int(end_column),
+                location.into(),
+                file.into(),
+                sl.into(),
+                sc.into(),
+                el.into(),
+                ec.into(),
             ],
         );
-        self.sink.add_tuple(
+        self.tw.add_tuple(
             "yaml_locations",
-            &[TrapValue::Label(label), TrapValue::Label(location)],
+            &[Value::Label(label), Value::Label(location)],
         );
     }
 }

@@ -19,8 +19,8 @@ pub struct Mark {
     pub column: usize,
 }
 
-/// A Java exception other than the YAML errors the extractor handles. The driver reports these
-/// like the Java extractor reports an unexpected exception.
+/// An exception that Java's YAML extraction throws: a `UserError` for a parse error that is not
+/// tolerated, or an unexpected exception, which `AutoBuild` reports as an internal error.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct JavaException {
     /// Fully qualified Java class name, e.g. `org.yaml.snakeyaml.error.YAMLException`.
@@ -30,14 +30,20 @@ pub struct JavaException {
 }
 
 impl fmt::Display for JavaException {
-    /// `Throwable#toString()`.
+    /// `Throwable#toString()`, which `UserError` overrides to give just its message.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.message {
+            Some(message) if self.class == USER_ERROR => f.write_str(message),
             Some(message) => write!(f, "{}: {message}", self.class),
             None => f.write_str(self.class),
         }
     }
 }
+
+impl std::error::Error for JavaException {}
+
+/// The class of `com.semmle.util.exception.UserError`.
+pub const USER_ERROR: &str = "com.semmle.util.exception.UserError";
 
 /// An exception thrown by the `SnakeYAML` parser.
 #[derive(Clone, Debug, PartialEq, Eq)]
