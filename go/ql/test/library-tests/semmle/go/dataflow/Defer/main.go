@@ -1,5 +1,7 @@
 package main
 
+import "os"
+
 func source() string {
 	return "tainted"
 }
@@ -282,12 +284,20 @@ func testParamMutatedByDefer() {
 	sink(h.x) // $ hasValueFlow="selection of x"
 }
 
-func genericDeferSink[T any](v T) {
-	sink(v) // $ hasValueFlow="v"
+func testDeferBarrierGuardAfterRegistration() {
+	cmd := source() + ""
+	defer sink(cmd)
+	if cmd != "safe1" {
+		os.Exit(1)
+	}
 }
 
-func testDeferParenthesizedAndGenericCallee() {
-	defer (genericDeferSink[string])(source())
+func testDeferBarrierGuardWithReturnNotSanitized() {
+	cmd := source() + ""
+	defer sink(cmd) // $ hasTaintFlow="cmd"
+	if cmd != "safe1" {
+		return
+	}
 }
 
 type deferCloser interface {
@@ -314,6 +324,26 @@ func testConditionalDeferInterfaceDispatch(cond bool) {
 	if cond {
 		defer bad.closeWith(source())
 	}
+}
+
+func testDeferBarrierGuardInLoopNotSanitized(n int) {
+	for i := 0; i < n; i++ {
+		cmd := source() + ""
+		defer sink(cmd) // $ hasTaintFlow="cmd"
+		if i == 1 {
+			if cmd != "safe1" {
+				os.Exit(1)
+			}
+		}
+	}
+}
+
+func genericDeferSink[T any](v T) {
+	sink(v) // $ hasValueFlow="v"
+}
+
+func testDeferParenthesizedAndGenericCallee() {
+	defer (genericDeferSink[string])(source())
 }
 
 func main() {}
