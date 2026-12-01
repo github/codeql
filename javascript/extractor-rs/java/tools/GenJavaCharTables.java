@@ -21,8 +21,11 @@ public class GenJavaCharTables {
         "Character.isJavaIdentifierPart(char)", c -> Character.isJavaIdentifierPart((char) c));
     predicate(sb, "is_whitespace", "JAVA_WHITESPACE",
         "Character.isWhitespace(char)", c -> Character.isWhitespace((char) c));
+    predicate(sb, "is_letter", "LETTER", "Character.isLetter(char)",
+        c -> Character.isLetter((char) c));
     decimalDigits(sb);
-    sb.append("fn in_table(table: &[(u16, u16)], c: u16) -> bool {\n")
+    nonSpacingMarks(sb);
+    sb.append("fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {\n")
         .append("    table\n")
         .append("        .binary_search_by(|&(lo, hi)| {\n")
         .append("            if hi < c {\n")
@@ -74,6 +77,25 @@ public class GenJavaCharTables {
       c += 10;
     }
     sb.append(line).append("\n];\n\n");
+  }
+
+  // The code points whose Character.getType is NON_SPACING_MARK (Unicode category Mn), which
+  // java.util.regex's `\b` treats as part of a word after a word character.
+  private static void nonSpacingMarks(StringBuilder sb) {
+    sb.append("/// Java's `Character.getType(c) == Character.NON_SPACING_MARK` (Unicode category Mn).\n")
+        .append("pub fn is_non_spacing_mark(c: u32) -> bool {\n")
+        .append("    in_table(NON_SPACING_MARKS, c)\n}\n\n")
+        .append("static NON_SPACING_MARKS: &[(u32, u32)] = &[\n");
+    int start = -1;
+    for (int c = 0; c <= Character.MAX_CODE_POINT + 1; c++) {
+      boolean mn = c <= Character.MAX_CODE_POINT && Character.getType(c) == Character.NON_SPACING_MARK;
+      if (mn && start < 0) start = c;
+      if (!mn && start >= 0) {
+        sb.append(String.format("    (0x%04X, 0x%04X),%n", start, c - 1));
+        start = -1;
+      }
+    }
+    sb.append("];\n\n");
   }
 
   private static void predicate(

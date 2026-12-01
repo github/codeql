@@ -11,8 +11,8 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use super::chars;
 use super::entities::decode_attribute_value;
+use codeql_js_java::chars;
 
 /// More attribute-name errors than this reject a start tag (`HTMLExtractor` sets the parser's
 /// default maximum error count to 100).
@@ -412,7 +412,7 @@ fn is_name_start(c: u16) -> bool {
 }
 
 fn is_name_char(c: u16) -> bool {
-    chars::is_letter(c) || chars::is_digit(c) || matches!(c, 0x5F | 0x3A | 0x2E | 0x2D)
+    chars::is_letter(c) || chars::is_digit(u32::from(c)) || matches!(c, 0x5F | 0x3A | 0x2E | 0x2D)
 }
 
 fn starts_with(t: &[u16], i: usize, s: &[u8]) -> bool {
