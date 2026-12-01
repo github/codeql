@@ -215,6 +215,13 @@ fn subscript_method(
 ) -> yeast::OutputId {
     let is_chained = ctx.is_chained;
     let sub_ctx = sub.clone();
+    let SubscriptAccessor {
+        modifiers,
+        new_value_param,
+        body,
+    } = accessor;
+    let accessor_modifiers = trees!({ modifiers });
+    ctx.reset();
     let SubscriptContext {
         keyword: kw,
         modifiers,
@@ -222,20 +229,15 @@ fn subscript_method(
         params,
         return_type,
     } = sub;
-    let SubscriptAccessor {
-        modifiers: accessor_modifiers,
-        new_value_param,
-        body,
-    } = accessor;
     if let Some((param_name, spec)) = new_value_param {
         let implicit_param_name = param_name.is_none().then_some("newValue");
         tree!((function_declaration
-        modifier: {ctx.reset(); modifiers}
-        modifier: {ctx.reset(); accessor_modifiers}
+        modifier: {modifiers}
+        modifier: {accessor_modifiers}
         modifier: [(modifier "chained_declaration") if { is_chained }]
         name_node: (identifier #{kw})
-        type_parameter: {ctx.reset(); type_params}
-        parameter: {ctx.reset(); ctx.subscript = Some(sub_ctx); params}
+        type_parameter: {type_params}
+        parameter: {ctx.subscript = Some(sub_ctx); params}
         // The new value is passed as a named parameter with the reserved
         // external name `#newValue`, so it can't clash with the index
         // parameters (including omitted defaults).
@@ -243,28 +245,32 @@ fn subscript_method(
             (parameter
                 external_name_node: (identifier "#newValue" location: {spec})
                 pattern: (identifier #{param_name})
-                type: {ctx.reset(); return_type}
+                type: {return_type}
                 location: {param_name})
             (parameter
                 modifier: (modifier "generated")
                 external_name_node: (identifier "#newValue" location: {spec})
                 pattern: (identifier #{implicit_param_name} location: {spec})
-                type: {ctx.reset(); return_type}
+                type: {return_type}
                 location: {spec})
         ]
-        body: {ctx.reset(); body}
-        body: [(block) if { body.is_none() }]))
+        body: [
+            {ctx.translate_one(body.unwrap())} if { body.is_some() }
+            (block)
+        ]))
     } else {
         tree!((function_declaration
-        modifier: {ctx.reset(); modifiers}
-        modifier: {ctx.reset(); accessor_modifiers}
+        modifier: {modifiers}
+        modifier: {accessor_modifiers}
         modifier: [(modifier "chained_declaration") if { is_chained }]
         name_node: (identifier #{kw})
-        type_parameter: {ctx.reset(); type_params}
-        parameter: {ctx.reset(); ctx.subscript = Some(sub_ctx); params}
-        return_type: {ctx.reset(); return_type}
-        body: {ctx.reset(); body}
-        body: [(block) if { body.is_none() }]))
+        type_parameter: {type_params}
+        parameter: {ctx.subscript = Some(sub_ctx); params}
+        return_type: {return_type}
+        body: [
+            {ctx.translate_one(body.unwrap())} if { body.is_some() }
+            (block)
+        ]))
     }
 }
 

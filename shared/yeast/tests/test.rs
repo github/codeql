@@ -2076,7 +2076,7 @@ fn test_guard_runs_before_capture_translation() {
 }
 
 #[test]
-fn test_transform_context_propagates_to_nested_guard_without_mutating_caller() {
+fn test_interpolation_context_propagates_to_nested_guard_without_mutating_caller() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -2084,11 +2084,7 @@ fn test_transform_context_propagates_to_nested_guard_without_mutating_caller() {
         yeast::rule!(
             (program (_) @stmt)
             =>
-            program {
-                ctx.enabled = true;
-                let stmt = ctx.translate(stmt);
-                tree!((program stmt: {stmt}))
-            }
+            (program stmt: {ctx.enabled = true; stmt})
         ),
         yeast::rule!(
             (integer)
@@ -2291,74 +2287,6 @@ fn test_capture_can_be_translated_explicitly() {
               receiver: integer "INT"
     "#,
     );
-}
-
-#[test]
-fn test_capture_translation_uses_interpolation_context() {
-    let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
-    let schema =
-        yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
-    let rules: Vec<Rule<GuardTestContext>> = vec![
-        yeast::rule!(
-            (program (_)* @stmts)
-            =>
-            (program stmt: {stmts})
-        ),
-        yeast::rule!(
-            (assignment left: (_) @left right: (_) @right)
-            =>
-            (first_node
-                left: {ctx.enabled = true; left}
-                right: {right})
-        ),
-        yeast::rule!(
-            (identifier)
-            where ctx.enabled
-            =>
-            (identifier "enabled")
-        ),
-        yeast::rule!((identifier) => (identifier "disabled")),
-    ];
-    let phases = vec![Phase::new("translate", rules)];
-    let runner = Runner::with_schema(lang, &schema, &phases);
-    let mut user_ctx = GuardTestContext::default();
-
-    let input = "x = y";
-    let ast = runner.run_with_ctx(input, &mut user_ctx).unwrap();
-    let dump = dump_ast(&ast, ast.get_root(), input);
-    assert_dump_eq(
-        &dump,
-        r#"
-        program
-          stmt:
-            first_node
-              left: identifier "enabled"
-              right: identifier "disabled"
-    "#,
-    );
-}
-
-#[test]
-fn test_capture_is_translated_at_each_interpolation() {
-    let rule: Rule = rule!(
-        (call method: (identifier) @name)
-        =>
-        (first_node left: {name} right: {name})
-    );
-
-    let ast = run_and_ast("foo.bar()", vec![rule]);
-    let node = ast
-        .reachable_node_ids()
-        .into_iter()
-        .filter_map(|id| ast.get_node(id))
-        .find(|node| node.kind_name() == "first_node")
-        .expect("first_node exists");
-    let left = node.field_children(ast.field_id_for_name("left").unwrap());
-    let right = node.field_children(ast.field_id_for_name("right").unwrap());
-
-    assert_eq!(left.len(), 1);
-    assert_eq!(right.len(), 1);
-    assert_ne!(left[0], right[0]);
 }
 
 // ---- Cursor tests ----

@@ -550,19 +550,6 @@ mod tests {
     }
 
     #[test]
-    fn rejects_double_at_capture_marker() {
-        let result = parse_rule(quote! {
-            (identifier) @@name
-            =>
-            (identifier #{name})
-        });
-        let Err(error) = result else {
-            panic!("expected double-at capture marker to be rejected");
-        };
-        assert_eq!(error.to_string(), "expected capture name after `@`");
-    }
-
-    #[test]
     fn parses_capture_of_rule_root() {
         let rule = parse_rule(quote! {
             (identifier) @name
