@@ -1,12 +1,13 @@
-//! Extraction of a single file into its own TRAP file.
+//! Extraction of a single file into its own TRAP file and source archive entry.
 //!
 //! Port of the parts of `com.semmle.js.extractor.FileExtractor` needed for file types that are
 //! extracted file by file without shared state (currently JSON), without TRAP caching.
 
 use crate::data::json;
 use codeql_js_parser::json::Crash;
-use codeql_js_trap::{LocationManager, TrapWriter};
-use std::fmt::Write;
+use codeql_js_trap::{ExtractorOutputConfig, LocationManager, TrapWriter};
+use std::fmt::{self, Write};
+use std::io::Read;
 use std::path::Path;
 use std::time::Instant;
 
@@ -40,6 +41,132 @@ impl FileType {
 pub struct ParseResultInfo {
     pub lines_of_code: i32,
     pub lines_of_comments: i32,
+}
+
+/// The result of [`extract`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Extracted(ParseResultInfo),
+    /// The file's encoding cannot be decoded here yet; nothing was written.
+    Unsupported,
+}
+
+/// An exception that ends the whole extraction, as Java's text (`Throwable#toString`).
+///
+/// `AutoBuild` reports "Exception while extracting" and an "Internal error" diagnostic for it and
+/// exits with status 1.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fatal(pub String);
+
+impl fmt::Display for Fatal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl From<Crash> for Fatal {
+    fn from(crash: Crash) -> Self {
+        Fatal(crash.to_string())
+    }
+}
+
+/// Extracts `file`, read with the default encoding `default_encoding` (a canonical Java charset
+/// name), into its TRAP file and the source archive.
+///
+/// Port of `FileExtractor#extract(File, ExtractorState)` for files that are not snippets.
+pub fn extract(
+    out: &ExtractorOutputConfig,
+    file: &Path,
+    file_type: FileType,
+    default_encoding: &str,
+) -> Result<Outcome, Fatal> {
+    let bytes = read(file)?;
+    let Some(source) = decode(&bytes, default_encoding) else {
+        return Ok(Outcome::Unsupported);
+    };
+    // Java throws a `ResourceError`, whose string form is its message.
+    let output_error = |e: &dyn fmt::Display| Fatal(e.to_string());
+    out.source_archive
+        .add(file, &source)
+        .map_err(|e| output_error(&e))?;
+    let mut tw = out
+        .trap_writers
+        .trap_writer(file)
+        .map_err(|e| output_error(&e))?;
+    // As in Java, the TRAP file is completed even if extraction crashes.
+    let result = write_trap(&mut tw, file, &source, file_type);
+    let finished = tw.finish();
+    let info = result?;
+    finished.map_err(|e| output_error(&e))?;
+    Ok(Outcome::Extracted(info))
+}
+
+/// Reads `file`, failing like `com.semmle.util.io.WholeIO#strictread(File)`.
+fn read(file: &Path) -> Result<Vec<u8>, Fatal> {
+    let mut contents = Vec::new();
+    // Java's `FileInputStream` reports a failure to open with a `FileNotFoundException`.
+    let cause = match std::fs::File::open(file) {
+        Err(e) => (
+            "FileNotFoundException",
+            format!("{} ({})", file.display(), strerror(&e)),
+        ),
+        Ok(mut f) => match f.read_to_end(&mut contents) {
+            Ok(_) => return Ok(contents),
+            Err(e) => ("IOException", strerror(&e)),
+        },
+    };
+    Err(Fatal(nested_error_message(
+        &format!("Failed to read file {}", file.display()),
+        cause,
+    )))
+}
+
+/// The C library's description of an I/O error, as in the messages of Java's I/O exceptions.
+fn strerror(e: &std::io::Error) -> String {
+    let text = e.to_string();
+    match (e.raw_os_error(), text.rfind(" (os error ")) {
+        (Some(_), Some(suffix)) => text[..suffix].to_owned(),
+        _ => text,
+    }
+}
+
+/// Port of `com.semmle.util.exception.NestedError#buildMessage`: the message of a `NestedError`
+/// with the given root cause (simple class name and message).
+fn nested_error_message(message: &str, (class, root_message): (&str, String)) -> String {
+    let mut root_message = root_message;
+    if let Some(p) = root_message.find('\n') {
+        root_message.truncate(p);
+        root_message.push_str("...");
+    }
+    // Java counts UTF-16 code units.
+    let units: Vec<u16> = root_message.encode_utf16().collect();
+    if units.len() > 100 {
+        root_message = String::from_utf16_lossy(&units[..80]) + "...";
+    }
+    let banner = format!("eventual cause: {class} \"{root_message}\"");
+    if message.contains(&banner) {
+        message.to_owned()
+    } else {
+        format!("{message}\n({banner})")
+    }
+}
+
+/// Port of `com.semmle.util.io.WholeIO#readString` (byte order mark detection, then decoding)
+/// for UTF-8 only; other charsets give `None`.
+// TODO(CS1): decode all charsets like the JVM.
+fn decode(bytes: &[u8], default_encoding: &str) -> Option<String> {
+    let (charset, bytes) = if let Some(rest) = bytes.strip_prefix(b"\xEF\xBB\xBF") {
+        ("UTF-8", rest)
+    } else if bytes.starts_with(b"\xFE\xFF") || bytes.starts_with(b"\xFF\xFE") {
+        return None;
+    } else {
+        (default_encoding, bytes)
+    };
+    if charset != "UTF-8" {
+        return None;
+    }
+    // Invalid input would need the JVM's replacement rules.
+    String::from_utf8(bytes.to_vec()).ok()
 }
 
 /// The number of `ExtractionMetrics.ExtractionPhase`s.
@@ -177,6 +304,36 @@ mod tests {
 
     fn utf16(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()
+    }
+
+    #[test]
+    fn decodes_utf8_only() {
+        assert_eq!(
+            decode(b"\xEF\xBB\xBF{}", "windows-1252").as_deref(),
+            Some("{}")
+        );
+        assert_eq!(decode("é".as_bytes(), "UTF-8").as_deref(), Some("é"));
+        assert_eq!(decode(b"{}", "windows-1252"), None);
+        assert_eq!(decode(b"\xFF\xFE{\0}\0", "UTF-8"), None);
+        assert_eq!(decode(b"\xE9", "UTF-8"), None);
+    }
+
+    #[test]
+    fn read_errors_match_java() {
+        let missing = Path::new("/nonexistent/a.json");
+        assert_eq!(
+            read(missing),
+            Err(Fatal(
+                "Failed to read file /nonexistent/a.json\n(eventual cause: FileNotFoundException \
+                 \"/nonexistent/a.json (No such file or directory)\")"
+                    .to_owned()
+            ))
+        );
+        let long = format!("{}\nsecond line", "x".repeat(120));
+        assert_eq!(
+            nested_error_message("m", ("IOException", long)),
+            format!("m\n(eventual cause: IOException \"{}...\")", "x".repeat(80))
+        );
     }
 
     #[test]
