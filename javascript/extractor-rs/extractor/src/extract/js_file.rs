@@ -14,14 +14,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use codeql_js_ast::{ParseError, ParseResult};
+use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
 use codeql_js_parser::jcorn;
 use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
 
 use crate::data::json;
 use crate::driver::{gson, java};
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, OUT_OF_MEMORY, Platform,
-    SourceType, TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
+    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
+    TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
@@ -824,7 +825,7 @@ pub fn looks_like_json_object(source: &str) -> Result<bool, FileError> {
     for (j, c) in source[content..].char_indices() {
         units += c.len_utf16();
         if units > JSON_OBJECT_START_MAX_LENGTH {
-            return Err(FileError::Fatal("java.lang.StackOverflowError".to_owned()));
+            return Err(FileError::Fatal(STACK_OVERFLOW.to_owned()));
         }
         if c != '"' {
             continue;

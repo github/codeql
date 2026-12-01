@@ -18,6 +18,7 @@ use codeql_js_ast::jsdoc::{
 };
 
 use codeql_js_java::chars::{is_java_identifier_part, is_java_identifier_start, is_whitespace};
+use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
 use type_parser::{Failure, TypeExpressionParser};
 
 /// An unchecked Java exception that escapes `JSDocParser#parse` for some comments.
@@ -42,8 +43,8 @@ impl fmt::Display for Error {
             Error::StringIndexOutOfBounds(message) => {
                 write!(f, "java.lang.StringIndexOutOfBoundsException: {message}")
             }
-            Error::StackOverflow => f.write_str("java.lang.StackOverflowError"),
-            Error::OutOfMemory => f.write_str("java.lang.OutOfMemoryError: Java heap space"),
+            Error::StackOverflow => f.write_str(STACK_OVERFLOW),
+            Error::OutOfMemory => f.write_str(OUT_OF_MEMORY),
         }
     }
 }

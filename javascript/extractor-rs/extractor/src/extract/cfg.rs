@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use codeql_js_ast::visitor::{self, Visitor};
 #[allow(clippy::wildcard_imports)]
 use codeql_js_ast::*;
+use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_trap::{Label, LocalKey};
 
 use crate::extract::ast;
@@ -135,7 +136,7 @@ fn out_of_bounds(index: isize, length: usize) -> ! {
 /// Java's `StackOverflowError`, see [`MAX_DEPTH`].
 #[cold]
 fn stack_overflow() -> ! {
-    panic!("java.lang.StackOverflowError")
+    std::panic::panic_any(STACK_OVERFLOW)
 }
 
 /// The kinds of jumps resolved by [`WriteSuccessors::find_target`].

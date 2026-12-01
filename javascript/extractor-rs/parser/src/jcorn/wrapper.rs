@@ -8,6 +8,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use codeql_js_ast::{ParseError, ParseResult};
+use codeql_js_java::exception::STACK_OVERFLOW;
 
 use super::options::Options;
 use super::{Error, Parser, SyntaxError};
@@ -183,7 +184,7 @@ impl fmt::Display for Crash {
     /// Formats the crash as Java's `Throwable#toString`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Crash::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            Crash::StackOverflow => f.write_str(STACK_OVERFLOW),
         }
     }
 }

@@ -11,6 +11,8 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
+use codeql_js_java::exception::OUT_OF_MEMORY;
+
 use super::args::{ArgsError, ArgsParser};
 use super::autobuild::{normalize, path_ordering};
 use super::config::{self, ConfigError, Env};
@@ -21,7 +23,7 @@ use super::path_matcher::PathMatcher;
 use super::pipeline::{Pipeline, Settings};
 use super::runner::{self, FileError, FileExtractor, FileJob};
 use super::trapcache::TrapCache;
-use crate::extract::ast::{OUT_OF_MEMORY, Platform, SourceType};
+use crate::extract::ast::{Platform, SourceType};
 use crate::extract::js_file::JsConfig;
 use crate::markup::html::{HtmlHandling, VirtualSourceRoot};
 use crate::text::Charset;
