@@ -232,10 +232,18 @@ def main() -> None:
     if status:
         raise RuntimeError("the working tree must be clean")
 
-    print_step(1, "Update dependencies")
+    print_step(1, "Update rust-analyzer dependencies")
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
     old_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
-    run("cargo", "upgrade", "--incompatible", "--pinned")
+    dependencies = tomllib.loads(manifest)["dependencies"]
+    # cargo upgrade selects dependencies across the entire workspace.
+    packages = [
+        argument
+        for name in dependencies
+        if name.startswith("ra_ap_")
+        for argument in ("--package", name)
+    ]
+    run("cargo", "upgrade", "--incompatible", "--pinned", *packages)
     # Re-read the (potentially) changed manifest
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
     new_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
@@ -252,8 +260,8 @@ def main() -> None:
     aligned_manifest, manifest_changed = align_rust_analyzer_versions(manifest)
     if manifest_changed:
         RUST_EXTRACTOR_MANIFEST.write_text(aligned_manifest)
-        run("cargo", "update")
-    commit_all("Cargo: Upgrade dependencies")
+        run("cargo", "update", "--package", "codeql-rust")
+    commit_all("Rust: Upgrade rust-analyzer dependencies")
 
     print_step(2, "Update the rust-analyzer sources used by the AST generator")
     update_rust_analyzer_sources(
