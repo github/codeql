@@ -30,7 +30,7 @@ use crate::markup::html::{
 use crate::text::{self, Charset};
 
 /// The configuration files of one kind are extracted with (Java: an `ExtractorConfig`).
-struct Settings {
+pub struct Settings {
     js: JsConfig,
     /// `ExtractorConfig#getHtmlHandling`, the default `ELEMENTS` in `AutoBuild`.
     html: HtmlConfig,
@@ -41,11 +41,23 @@ struct Settings {
 }
 
 impl Settings {
-    fn new(js: JsConfig, experimental: bool, encoding: Charset) -> Self {
+    /// The default encoding (`ExtractorConfig#getDefaultEncoding`).
+    pub fn encoding(&self) -> Charset {
+        self.encoding
+    }
+
+    /// `experimental` is that of `new ExtractorConfig(experimental)`, which selects the parser
+    /// features.
+    pub fn new(
+        js: JsConfig,
+        handling: HtmlHandling,
+        experimental: bool,
+        encoding: Charset,
+    ) -> Self {
         let jcorn = jcorn::Config::new(experimental);
         let html = HtmlConfig {
             js: js.clone(),
-            handling: HtmlHandling::Elements,
+            handling,
         };
         let cache_key = format!("{html:?} {jcorn:?} {}", encoding.name());
         Settings {
@@ -63,12 +75,14 @@ pub struct Pipeline<'a> {
     out: &'a dyn Output,
     output: &'a ExtractorOutputConfig,
     trap_cache: Option<&'a TrapCache>,
-    dist: &'a Path,
+    /// The distribution, for the read-only externs cache (`AutoBuild` only).
+    dist: Option<&'a Path>,
     /// The externs' read-only cache, set up when the externs are scheduled
     /// ([`Pipeline::prepare_externs`]).
     externs_cache: OnceLock<Option<TrapCache>>,
     sources: Settings,
-    externs: Settings,
+    /// The settings of the bundled externs (`AutoBuild` only).
+    externs: Option<Settings>,
     package_types: PackageTypes,
     /// The TypeScript scripts of HTML files, set aside for the TypeScript phase.
     snippets: TypeScriptSnippets,
@@ -86,26 +100,43 @@ impl<'a> Pipeline<'a> {
         let mut js = JsConfig::new(true);
         js.source_type = config.source_type()?;
         js.allow_minified = config.allow_minified;
-        let sources = Settings::new(js, true, config.default_encoding()?);
+        let encoding = config.default_encoding()?;
+        let sources = Settings::new(js, HtmlHandling::Elements, true, encoding);
         // `new ExtractorConfig(false).withExterns(true)` in `AutoBuild#extractExterns`.
         let mut js = JsConfig::new(false);
         js.externs = true;
-        let externs = Settings::new(js, false, Charset::UTF_8);
-        Ok(Pipeline {
+        let externs = Settings::new(js, HtmlHandling::Elements, false, Charset::UTF_8);
+        // Port of `AutoBuild#makeVirtualSourceRoot`.
+        let root =
+            VirtualSourceRoot::new(Some(config.src.clone()), Some(config.scratch_dir.clone()));
+        let mut pipeline =
+            Pipeline::with_settings(out, output, config.trap_cache.as_ref(), sources, root);
+        pipeline.externs = Some(externs);
+        pipeline.dist = Some(&config.dist);
+        Ok(pipeline)
+    }
+
+    /// A pipeline that extracts all files with `settings`, writing to `output`, with TypeScript
+    /// scripts of HTML files set aside under `root`. Port of `new FileExtractor(config,
+    /// outputConfig, trapCache)` with a fresh `ExtractorState`.
+    pub fn with_settings(
+        out: &'a dyn Output,
+        output: &'a ExtractorOutputConfig,
+        trap_cache: Option<&'a TrapCache>,
+        settings: Settings,
+        root: VirtualSourceRoot,
+    ) -> Self {
+        Pipeline {
             out,
             output,
-            trap_cache: config.trap_cache.as_ref(),
-            dist: &config.dist,
+            trap_cache,
+            dist: None,
             externs_cache: OnceLock::new(),
-            sources,
-            externs,
+            sources: settings,
+            externs: None,
             package_types: PackageTypes::default(),
-            // Port of `AutoBuild#makeVirtualSourceRoot`.
-            snippets: TypeScriptSnippets::new(VirtualSourceRoot::new(
-                Some(config.src.clone()),
-                Some(config.scratch_dir.clone()),
-            )),
-        })
+            snippets: TypeScriptSnippets::new(root),
+        }
     }
 
     fn cache(&self, externs: bool) -> Option<&TrapCache> {
@@ -121,10 +152,9 @@ impl<'a> Pipeline<'a> {
     }
 
     fn settings(&self, externs: bool) -> &Settings {
-        if externs {
-            &self.externs
-        } else {
-            &self.sources
+        match &self.externs {
+            Some(settings) if externs => settings,
+            _ => &self.sources,
         }
     }
 
@@ -354,8 +384,15 @@ impl<'a> Pipeline<'a> {
                 .map_err(js_error)?
             }
             Kind::Data(data_type) => {
-                let info = file_extractor::write_contents(tw, lm, file, source, data_type)
-                    .map_err(|e| FileError::Exception(e.0))?;
+                let tolerate = settings.js.tolerate_parse_errors;
+                let info =
+                    file_extractor::write_contents(tw, lm, file, source, data_type, tolerate)
+                        .map_err(|e| match e {
+                            file_extractor::DataError::User(message) => FileError::User(message),
+                            file_extractor::DataError::Fatal(fatal) => {
+                                FileError::Exception(fatal.0)
+                            }
+                        })?;
                 lexical::ParseResultInfo::new(
                     info.lines_of_code,
                     info.lines_of_comments,
@@ -387,8 +424,11 @@ impl runner::FileExtractor for Pipeline<'_> {
     /// Sets up the TRAP cache for the externs: the configured one, or else the distribution's
     /// read-only one. Port of the start of `AutoBuild#extractExterns`.
     fn prepare_externs(&self) -> Result<(), String> {
-        if self.trap_cache.is_none() && self.externs_cache.get().is_none() {
-            let cache = TrapCache::for_externs(self.dist, self.out)?;
+        if let Some(dist) = self.dist
+            && self.trap_cache.is_none()
+            && self.externs_cache.get().is_none()
+        {
+            let cache = TrapCache::for_externs(dist, self.out)?;
             let _ = self.externs_cache.set(cache);
         }
         Ok(())
@@ -479,11 +519,11 @@ fn outcome(info: &lexical::ParseResultInfo) -> FileOutcome {
     }
 }
 
-/// A `UserError` (a parse error that is not tolerated) is reported like any other exception.
+/// The driver's view of a JavaScript, TypeScript or HTML extraction failure.
 fn js_error(e: js_file::FileError) -> FileError {
     match e {
         js_file::FileError::Fatal(text) => FileError::Exception(text),
-        js_file::FileError::User(message) => FileError::Exception(message),
+        js_file::FileError::User(message) => FileError::User(message),
         // Java's `OutOfMemoryError` ends the run like a JVM out of memory (deviation D6).
         js_file::FileError::OutOfMemory => FileError::OutOfMemory,
     }

@@ -108,6 +108,9 @@ pub struct FileOutcome {
 pub enum FileError {
     /// Java: any other `Throwable`; the text is its `toString`.
     Exception(String),
+    /// Java: a `UserError` (e.g. a syntax error that is not tolerated), with its message, which
+    /// is also its `toString`.
+    User(String),
     /// Java: `OutOfMemoryError`.
     OutOfMemory,
 }
@@ -422,7 +425,7 @@ impl<'a> Runner<'a> {
                 self.out.err("Out of memory while extracting a file.");
                 137
             }
-            FileError::Exception(exception) => {
+            FileError::Exception(exception) | FileError::User(exception) => {
                 self.out
                     .err(&format!("Exception while extracting {}.", path.display()));
                 self.out.err(exception);
