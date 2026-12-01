@@ -5,9 +5,8 @@
 //! page, a module script, a Vue component with a TypeScript script, an EJS template, and
 //! JavaScript files (a script, an ES2015 module and a `CommonJS` module by `package.json`) and a
 //! TypeScript file with Angular inline templates) and compares the TRAP after the
-//! path-dependent prelude with the TRAP the Java extractor wrote for them. The TypeScript file's
-//! AST is JDUMP's (`component.ts.jdump.jsonl`). `tests/js_file.rs` checks the Java extractor's
-//! HTML goldens.
+//! path-dependent prelude with the TRAP the Java extractor wrote for them. `tests/js_file.rs`
+//! checks the Java extractor's HTML goldens.
 //!
 //! The ignored [`html_files_match_java`] compares the HTML files of a corpus with the TRAP of the
 //! Java extractor (`AutoBuild`'s configuration), except for `extraction_data` and
@@ -27,7 +26,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_ast::ParseResult;
-use codeql_js_ast::load::{JdumpOutcome, from_jdump_line};
 use codeql_js_extractor::extract::ast::{SourceType, TopLevelKind};
 use codeql_js_extractor::extract::js_file::{
     FileError, FileSnippet, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes, write_trap,
@@ -61,11 +59,11 @@ fn html_config() -> HtmlConfig {
     }
 }
 
-/// Runs `f` on a thread with jcorn's stack size.
-fn on_jcorn_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+/// Runs `f` on a thread with the stack size of jcorn and of the TypeScript parser.
+fn on_parser_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|s| {
         std::thread::Builder::new()
-            .stack_size(jcorn::STACK_SIZE)
+            .stack_size(jcorn::STACK_SIZE.max(codeql_js_ts::parse::PARSER_STACK_SIZE))
             .spawn_scoped(s, f)
             .unwrap()
             .join()
@@ -145,7 +143,7 @@ fn html_files_match_java() {
     for f in &files {
         let name = f.to_string_lossy();
         let expected = deterministic(&std::fs::read(expected_trap(&name)).unwrap());
-        match on_jcorn_stack(|| extract_html_file(f, &typescript)) {
+        match on_parser_stack(|| extract_html_file(f, &typescript)) {
             Err(e) => bad.push(format!("{name}: {e}")),
             Ok(got) => {
                 let got = deterministic(&got);
@@ -189,19 +187,13 @@ fn after_prelude(trap: &[u8]) -> String {
     deterministic(text[start..].as_bytes())
 }
 
-/// Extracts the JavaScript or TypeScript fixture `file` (TypeScript with the AST in `dump`).
-fn extract_js_file(file: &Path, dump: &str) -> Result<Vec<u8>, FileError> {
+/// Extracts the JavaScript or TypeScript fixture `file`.
+fn extract_js_file(file: &Path) -> Result<Vec<u8>, FileError> {
     let source = std::fs::read_to_string(file).unwrap();
     let typescript = file.extension().is_some_and(|e| e == "ts");
-    let ts_result = typescript.then(|| match from_jdump_line(dump).unwrap().outcome {
-        JdumpOutcome::Parsed { result, .. } => *result,
-        _ => panic!("not parsed"),
-    });
-    let ts_result = std::cell::RefCell::new(ts_result);
-    let ts_parser = |_: &Path, src: &str| -> Result<ParseResult, FileError> {
-        let result = ts_result.borrow_mut().take().expect("parsed once");
-        assert_eq!(result.source(), src, "stale dump");
-        Ok(result)
+    let ts_parser = |file: &Path, src: &str| -> Result<ParseResult, FileError> {
+        codeql_js_ts::convert::parse(&file.to_string_lossy(), src.to_owned(), src.into())
+            .map_err(|e| FileError::Fatal(e.to_string()))
     };
     let jcorn = Jcorn(jcorn::Config::new(true));
     let config = html_config();
@@ -233,7 +225,6 @@ fn fixtures_match_java() {
         Some(dir.clone()),
         Some(virtual_root.clone()),
     ));
-    let dump = std::fs::read_to_string(dir.join("component.ts.jdump.jsonl")).unwrap();
     let mut failures = Vec::new();
     for name in [
         "page.html",
@@ -246,11 +237,11 @@ fn fixtures_match_java() {
         "component.ts",
     ] {
         let file = dir.join(name);
-        let got = on_jcorn_stack(|| {
+        let got = on_parser_stack(|| {
             if HTML_EXTENSIONS.iter().any(|e| name.ends_with(e)) {
                 extract_html_file(&file, &typescript)
             } else {
-                extract_js_file(&file, &dump)
+                extract_js_file(&file)
             }
         })
         .unwrap();
