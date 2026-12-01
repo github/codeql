@@ -13,10 +13,6 @@ pub fn golden_tests_dir() -> PathBuf {
 }
 
 /// The project layout of the goldens, which maps `<tests>/<group>/input/<path>` to `/<path>`.
-///
-/// This is `tests/project-layout` for this checkout: its pattern
-/// `**/*ql*/javascript/extractor/tests/*/input//` only matches checkouts with a path component
-/// containing `ql`.
 pub fn golden_layout() -> ProjectLayout {
     ProjectLayout::parse(&golden_layout_text(), None).expect("layout")
 }
