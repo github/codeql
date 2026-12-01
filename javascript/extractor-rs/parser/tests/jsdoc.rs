@@ -36,31 +36,63 @@ fn matches_java_parser() {
     );
 }
 
+/// The deepest nesting the Java parser handles: `(((x)))` nested this many times (one level per
+/// parenthesis plus one for `x`), measured with the bundled JDK 25 at `-Xss16m`.
+const JAVA_MAX_PARENS: u32 = 148_800;
+
+/// The most links of `a.a.a` the Java parser handled with its default heap, as measured (see
+/// `MAX_QUALIFIED_NAME_TEXT`).
+const JAVA_MAX_LINKS: usize = 169_579;
+
+/// The links of `a.a.a` that `MAX_QUALIFIED_NAME_TEXT` allows.
+const MAX_LINKS: usize = 170_000;
+
 #[test]
-fn deep_nesting_is_a_stack_overflow() {
-    // `{a:{a:x}}` nests three type expressions: each record type and the innermost name.
-    let parse_records = |records: u32| {
+fn deep_nesting_and_long_names_fail_like_java() {
+    let parse_parens = |parens: u32| {
         let text = format!(
             "* @type {{{}x{}}}",
-            "{a:".repeat(records as usize),
-            "}".repeat(records as usize)
+            "(".repeat(parens as usize),
+            ")".repeat(parens as usize)
         );
-        // Unoptimised builds use far more stack per level than release builds.
+        // See `parse`: deep nesting needs a large stack, about 4 times as much in unoptimised
+        // builds. The result is also dropped on this thread.
+        let stack = if cfg!(debug_assertions) {
+            1 << 30
+        } else {
+            256 << 20
+        };
         std::thread::Builder::new()
-            .stack_size(256 << 20)
+            .stack_size(stack)
             .spawn(move || parse(&text, Position::new(1, 0)).map(|_| ()))
             .expect("spawn")
             .join()
             .expect("join")
     };
-    assert_eq!(parse_records(MAX_TYPE_NESTING - 1), Ok(()));
-    assert_eq!(parse_records(MAX_TYPE_NESTING), Err(Error::StackOverflow));
+    assert_eq!(parse_parens(JAVA_MAX_PARENS), Ok(()));
+    assert_eq!(parse_parens(MAX_TYPE_NESTING - 1), Ok(()));
+    assert_eq!(parse_parens(MAX_TYPE_NESTING), Err(Error::StackOverflow));
 
-    // `a.a.a` nests the type expression and each `.a` link.
-    let parse_links = |links: u32| {
-        let text = format!("* @type {{a{}}}", ".a".repeat(links as usize));
-        parse(&text, Position::new(1, 0)).map(|_| ())
+    // Qualified names are parsed and dropped without recursion; very long ones fail like Java's
+    // out-of-memory error.
+    let parse_name = |segment: &str, links: usize| {
+        let text = format!(
+            "* @type {{{segment}{}}}",
+            format!(".{segment}").repeat(links)
+        );
+        let small_stack = std::thread::Builder::new().stack_size(256 << 10);
+        let parse = move || parse(&text, Position::new(1, 0)).map(|_| ());
+        small_stack
+            .spawn(parse)
+            .expect("spawn")
+            .join()
+            .expect("join")
     };
-    assert_eq!(parse_links(MAX_TYPE_NESTING - 1), Ok(()));
-    assert_eq!(parse_links(MAX_TYPE_NESTING), Err(Error::StackOverflow));
+    assert_eq!(parse_name("a", JAVA_MAX_LINKS), Ok(()));
+    assert_eq!(parse_name("a", MAX_LINKS), Ok(()));
+    assert_eq!(parse_name("a", MAX_LINKS + 1), Err(Error::OutOfMemory));
+    // The limit is on the copied text: with 63-character segments, about 32 * links².
+    let segment = "a".repeat(63);
+    assert_eq!(parse_name(&segment, 29_000), Ok(()));
+    assert_eq!(parse_name(&segment, 31_000), Err(Error::OutOfMemory));
 }
