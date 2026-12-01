@@ -10,7 +10,7 @@ use codeql_js_ast::regexp::{
     UnicodePropertyEscape,
 };
 
-use crate::java_chars::is_java_identifier_part;
+use codeql_js_java::chars::is_java_identifier_part;
 
 /// The maximum nesting depth of groups and lookarounds.
 ///

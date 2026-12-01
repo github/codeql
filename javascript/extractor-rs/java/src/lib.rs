@@ -1,0 +1,9 @@
+//! The `java.lang` behaviour that the JavaScript extractor's output depends on: `Double` and
+//! `Float` formatting, `Integer` parsing and the `Character` tables of the JDK bundled with the
+//! CodeQL CLI. Shared by all crates of the extractor; see `../CONTRACTS.md`.
+
+#![forbid(unsafe_code)]
+
+pub mod chars;
+pub mod fmt;
+pub mod number;

@@ -14,5 +14,5 @@ rust_library(
     visibility = ["//javascript:__subpackages__"],
     deps = all_crate_deps(
         normal = True,
-    ),
+    ) + ["//javascript/extractor-rs/java"],
 )

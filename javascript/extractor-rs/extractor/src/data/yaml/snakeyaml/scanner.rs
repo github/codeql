@@ -8,9 +8,11 @@
 
 use std::collections::VecDeque;
 
+use codeql_js_java::chars::is_digit;
+
 use super::chars::{
     ALPHA, JavaStringBuilder, LINEBR, NULL_BL_LINEBR, NULL_BL_T_LINEBR, NULL_OR_LINEBR, URI_CHARS,
-    is_java_digit, java_decode_utf8, java_parse_int, number_format_message,
+    java_decode_utf8, java_parse_int, number_format_message,
 };
 use super::error::{Mark, YamlError};
 use super::events::{CommentType, ScalarStyle};
@@ -702,11 +704,11 @@ impl<'a> Scanner<'a> {
 
     fn scan_yaml_directive_number(&mut self) -> Result<i32> {
         let c = self.reader.peek(0)?;
-        if !is_java_digit(c) {
+        if !is_digit(c.into()) {
             return Err(self.error_found("expected a digit", c));
         }
         let mut length = 0;
-        while is_java_digit(self.reader.peek(length)?) {
+        while is_digit(self.reader.peek(length)?.into()) {
             length += 1;
         }
         let number = self.reader.prefix_forward(length)?;
@@ -921,11 +923,11 @@ impl<'a> Scanner<'a> {
             value = Some(c == '+');
             self.reader.forward(1)?;
             let c = self.reader.peek(0)?;
-            if is_java_digit(c) {
+            if is_digit(c.into()) {
                 increment = self.indentation_indicator(c)?;
                 self.reader.forward(1)?;
             }
-        } else if is_java_digit(c) {
+        } else if is_digit(c.into()) {
             increment = self.indentation_indicator(c)?;
             self.reader.forward(1)?;
             let c = self.reader.peek(0)?;

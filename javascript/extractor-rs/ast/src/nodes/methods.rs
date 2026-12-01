@@ -5,8 +5,9 @@ use super::{
     MethodKind, NodeClass, NodeKind, NodeType, Property, VariableDeclaration,
 };
 use crate::flags::DeclarationFlags;
-use crate::literal::{LiteralKind, LiteralValue, java_double_to_string};
+use crate::literal::{LiteralKind, LiteralValue};
 use crate::{Ast, JavaString, NodeId};
+use codeql_js_java::fmt::double_to_string;
 
 impl Literal {
     // Port of com.semmle.js.ast.Literal#isRegExp.
@@ -31,7 +32,7 @@ impl Literal {
             LiteralValue::Null => JavaString::from("null"),
             LiteralValue::Boolean(b) => JavaString::from(if b { "true" } else { "false" }),
             LiteralValue::Long(l) => JavaString::from(l.to_string()),
-            LiteralValue::Double(d) => JavaString::from(java_double_to_string(d)),
+            LiteralValue::Double(d) => JavaString::from(double_to_string(d)),
             LiteralValue::String(s) => ast.js_str(s),
         })
     }

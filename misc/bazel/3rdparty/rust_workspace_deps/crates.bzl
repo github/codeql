@@ -317,6 +317,7 @@ _CRATE_EDITIONS = {
     "cpp/extractor/bmn": "2024",
     "javascript/extractor-rs/ast": "2024",
     "javascript/extractor-rs/extractor": "2024",
+    "javascript/extractor-rs/java": "2024",
     "javascript/extractor-rs/parser": "2024",
     "javascript/extractor-rs/trap": "2024",
     "javascript/extractor-rs/ts": "2024",
@@ -370,6 +371,8 @@ _NORMAL_DEPENDENCIES = {
             "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "sha1": Label("@vendor_rs//sha1-0.11.0"),
         },
+    },
+    "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
     },
@@ -560,6 +563,8 @@ _NORMAL_ALIASES = {
         _COMMON_CONDITION: {
         },
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -639,6 +644,8 @@ _NORMAL_DEV_DEPENDENCIES = {
             "tempfile": Label("@vendor_rs//tempfile-3.27.0"),
         },
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -696,6 +703,8 @@ _NORMAL_DEV_ALIASES = {
         _COMMON_CONDITION: {
         },
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -747,6 +756,8 @@ _PROC_MACRO_DEPENDENCIES = {
     },
     "javascript/extractor-rs/extractor": {
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -794,6 +805,8 @@ _PROC_MACRO_ALIASES = {
     },
     "javascript/extractor-rs/extractor": {
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -840,6 +853,8 @@ _PROC_MACRO_DEV_DEPENDENCIES = {
     "javascript/extractor-rs/ast": {
     },
     "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
     },
@@ -889,6 +904,8 @@ _PROC_MACRO_DEV_ALIASES = {
     "javascript/extractor-rs/extractor": {
         _COMMON_CONDITION: {
         },
+    },
+    "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
     },
@@ -940,6 +957,8 @@ _BUILD_DEPENDENCIES = {
     "javascript/extractor-rs/ast": {
     },
     "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
     },
@@ -994,6 +1013,8 @@ _BUILD_ALIASES = {
     },
     "javascript/extractor-rs/extractor": {
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -1045,6 +1066,8 @@ _BUILD_PROC_MACRO_DEPENDENCIES = {
     },
     "javascript/extractor-rs/extractor": {
     },
+    "javascript/extractor-rs/java": {
+    },
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
@@ -1091,6 +1114,8 @@ _BUILD_PROC_MACRO_ALIASES = {
     "javascript/extractor-rs/ast": {
     },
     "javascript/extractor-rs/extractor": {
+    },
+    "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
     },

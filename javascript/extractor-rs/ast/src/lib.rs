@@ -24,7 +24,7 @@ pub mod visitor;
 
 pub use arena::{Ast, JsStr, LocId, Node, NodeId, Text};
 pub use flags::DeclarationFlags;
-pub use literal::{LiteralKind, LiteralValue, java_double_to_string};
+pub use literal::{LiteralKind, LiteralValue};
 pub use location::{Position, SourceLocation};
 pub use nodes::*;
 pub use parse::{ParseError, ParseResult};

@@ -2,8 +2,8 @@
 
 use crate::extract::textual::{num_lines, sanitise_to_string_utf16};
 use codeql_js_ast::json::{JsonValue, LiteralValue, ParseError, SourceLocation};
+use codeql_js_java::fmt::double_to_string;
 use codeql_js_parser::json::{Crash, JsonError, parse_value};
-use codeql_js_trap::java_fmt::double_to_string;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 /// Extracts the JSON file with contents `src` (UTF-16 code units).
@@ -184,11 +184,7 @@ fn string_value(value: &LiteralValue) -> String {
         LiteralValue::Null => "null".to_owned(),
         LiteralValue::Boolean(b) => b.to_string(),
         LiteralValue::Long(l) => l.to_string(),
-        LiteralValue::Double(d) => {
-            let mut s = String::new();
-            double_to_string(*d, &mut s);
-            s
-        }
+        LiteralValue::Double(d) => double_to_string(*d),
         LiteralValue::String(s) => s.clone(),
     }
 }
@@ -235,6 +231,18 @@ mod tests {
              #10002=@\"loc,{#10000},1,1,1,1\"\n\
              locations_default(#10002,#10000,1,1,1,1)\n\
              hasLocation(#10001,#10002)\n"
+        );
+    }
+
+    #[test]
+    fn formats_doubles_like_java() {
+        // 2^-44: the closest 16-digit decimal does not round-trip, so Java takes the next one up.
+        let trap = extract_str("5.6843418860808015E-14").unwrap();
+        assert!(
+            trap.ends_with(
+                "json_literals(\"5.684341886080802E-14\",\"5.6843418860808015E-14\",#10001)\n"
+            ),
+            "{trap}"
         );
     }
 

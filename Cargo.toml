@@ -16,6 +16,7 @@ members = [
     "ruby/extractor",
     "javascript/extractor-rs/ast",
     "javascript/extractor-rs/extractor",
+    "javascript/extractor-rs/java",
     "javascript/extractor-rs/parser",
     "javascript/extractor-rs/trap",
     "javascript/extractor-rs/ts",

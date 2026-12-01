@@ -19,6 +19,7 @@ use codeql_js_ast::json::{
     JsonArray, JsonLiteral, JsonObject, JsonValue, LiteralValue, ParseError, Position,
     SourceLocation,
 };
+use codeql_js_java::number::parse_int;
 use std::fmt;
 
 /// Nesting depth beyond which parsing fails like Java's `StackOverflowError` (deviation D5).
@@ -421,7 +422,7 @@ impl Parser<'_> {
                 let code = self
                     .src
                     .get(self.offset..self.offset + 4)
-                    .and_then(java_parse_hex)
+                    .and_then(|hex| parse_int(hex, 16))
                     .filter(|&code| code >= 0);
                 let Some(code) = code else {
                     return self.raise("Invalid character escape");
@@ -576,80 +577,6 @@ fn match_number_at(src: &[u16], start: usize) -> Option<usize> {
         }
     }
     Some(i)
-}
-
-/// Java's `Integer.parseInt(s, 16)`, which accepts a leading sign and any character for which
-/// `Character.digit(c, 16)` is non-negative. Returns `None` where Java throws
-/// `NumberFormatException`.
-fn java_parse_hex(s: &[u16]) -> Option<i32> {
-    let (negative, digits) = match s.first() {
-        Some(&c) if c == unit('-') => (true, &s[1..]),
-        Some(&c) if c == unit('+') => (false, &s[1..]),
-        Some(&c) if c < unit('0') => return None,
-        _ => (false, s),
-    };
-    if digits.is_empty() {
-        return None;
-    }
-    let mut value: i32 = 0;
-    for &c in digits {
-        value = value.checked_mul(16)?.checked_add(java_hex_digit(c)?)?;
-    }
-    Some(if negative { -value } else { value })
-}
-
-/// Ranges of UTF-16 code units for which Java's `Character.digit(c, 16)` is non-negative, with the
-/// digit value of the first unit in the range: ASCII and fullwidth hex digits and the decimal
-/// digits (`Nd`) of the Basic Multilingual Plane, as of the JDK 25 Unicode tables.
-const JAVA_HEX_DIGITS: [(u16, u16, i32); 41] = [
-    (0x0030, 0x0039, 0),
-    (0x0041, 0x0046, 10),
-    (0x0061, 0x0066, 10),
-    (0x0660, 0x0669, 0),
-    (0x06F0, 0x06F9, 0),
-    (0x07C0, 0x07C9, 0),
-    (0x0966, 0x096F, 0),
-    (0x09E6, 0x09EF, 0),
-    (0x0A66, 0x0A6F, 0),
-    (0x0AE6, 0x0AEF, 0),
-    (0x0B66, 0x0B6F, 0),
-    (0x0BE6, 0x0BEF, 0),
-    (0x0C66, 0x0C6F, 0),
-    (0x0CE6, 0x0CEF, 0),
-    (0x0D66, 0x0D6F, 0),
-    (0x0DE6, 0x0DEF, 0),
-    (0x0E50, 0x0E59, 0),
-    (0x0ED0, 0x0ED9, 0),
-    (0x0F20, 0x0F29, 0),
-    (0x1040, 0x1049, 0),
-    (0x1090, 0x1099, 0),
-    (0x17E0, 0x17E9, 0),
-    (0x1810, 0x1819, 0),
-    (0x1946, 0x194F, 0),
-    (0x19D0, 0x19D9, 0),
-    (0x1A80, 0x1A89, 0),
-    (0x1A90, 0x1A99, 0),
-    (0x1B50, 0x1B59, 0),
-    (0x1BB0, 0x1BB9, 0),
-    (0x1C40, 0x1C49, 0),
-    (0x1C50, 0x1C59, 0),
-    (0xA620, 0xA629, 0),
-    (0xA8D0, 0xA8D9, 0),
-    (0xA900, 0xA909, 0),
-    (0xA9D0, 0xA9D9, 0),
-    (0xA9F0, 0xA9F9, 0),
-    (0xAA50, 0xAA59, 0),
-    (0xABF0, 0xABF9, 0),
-    (0xFF10, 0xFF19, 0),
-    (0xFF21, 0xFF26, 10),
-    (0xFF41, 0xFF46, 10),
-];
-
-fn java_hex_digit(c: u16) -> Option<i32> {
-    JAVA_HEX_DIGITS
-        .iter()
-        .find(|&&(lo, hi, _)| (lo..=hi).contains(&c))
-        .map(|&(lo, _, base)| base + i32::from(c - lo))
 }
 
 #[cfg(test)]

@@ -12,3 +12,4 @@ workspace = true
 
 [dependencies]
 codeql-js-ast = { path = "../ast" }
+codeql-js-java = { path = "../java" }

@@ -12,9 +12,9 @@ use std::sync::Arc;
 
 use flate2::write::GzEncoder;
 
-use crate::java_fmt;
 use crate::lru::{FxHasher, LruMap};
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
+use codeql_js_java::fmt as java_fmt;
 
 /// Maximum length of a TRAP string value in UTF-8 bytes; longer strings are truncated
 /// (Java `TrapWriter.MAX_STRLEN`).
@@ -428,8 +428,12 @@ impl TrapWriter {
                     self.buf.push(b'"');
                 }
                 Value::Int(i) => push_i64(&mut self.buf, i),
-                Value::Float(f) => self.push_with(|s| java_fmt::float_to_string(f, s)),
-                Value::Double(d) => self.push_with(|s| java_fmt::double_to_string(d, s)),
+                Value::Float(f) => self
+                    .buf
+                    .extend_from_slice(java_fmt::float_to_string(f).as_bytes()),
+                Value::Double(d) => self
+                    .buf
+                    .extend_from_slice(java_fmt::double_to_string(d).as_bytes()),
                 Value::Bool(b) => self
                     .buf
                     .extend_from_slice(if b { b"true" } else { b"false" }),
@@ -437,14 +441,6 @@ impl TrapWriter {
         }
         self.buf.extend_from_slice(b")\n");
         self.maybe_flush();
-    }
-
-    fn push_with(&mut self, f: impl FnOnce(&mut String)) {
-        let mut scratch = std::mem::take(&mut self.scratch);
-        scratch.clear();
-        f(&mut scratch);
-        self.buf.extend_from_slice(scratch.as_bytes());
-        self.scratch = scratch;
     }
 
     /// Writes a `//` comment. Port of `TrapWriter#writeComment`.
