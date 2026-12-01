@@ -12,12 +12,12 @@
 /// The location of a term or error in the parsed pattern.
 ///
 /// Port of `com.semmle.js.ast.SourceLocation` as the regular expression parser uses it: positions
-/// are on line 1, and their column equals their offset.
+/// are on line 1, and their column equals their offset. Java also stores the source text of each
+/// location; [`Location::source`] computes it from the pattern instead, which avoids Java's memory
+/// use quadratic in the nesting depth.
 // TODO: unify with the source location type of the JavaScript syntax model.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Location {
-    /// The text between `start` and `end`, cut off at the end of the pattern.
-    pub source: String,
     /// The UTF-16 offset of the first code unit.
     pub start: usize,
     /// The UTF-16 offset just after the last code unit; for errors at the end of the pattern this
@@ -25,18 +25,41 @@ pub struct Location {
     pub end: usize,
 }
 
+impl Location {
+    /// The text between `start` and `end` of `pattern`, cut off at its end
+    /// (`SourceLocation#getSource`, computed as in `RegExpParser#inputSubstring`).
+    pub fn source(&self, pattern: &[u16]) -> String {
+        if self.start >= pattern.len() {
+            return String::new();
+        }
+        String::from_utf16_lossy(&pattern[self.start..self.end.min(pattern.len())])
+    }
+}
+
 /// A regular expression term.
 ///
-/// Port of `com.semmle.js.ast.regexp.RegExpTerm`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Port of `com.semmle.js.ast.regexp.RegExpTerm`. Terms can nest deeper than the call stack
+/// allows, so the term types implement no recursive traits such as `Clone`, `Debug` or
+/// `PartialEq`, and [`Drop`] uses an explicit stack.
 pub struct RegExpTerm {
     pub loc: Location,
     pub kind: TermKind,
 }
 
+impl Drop for RegExpTerm {
+    /// Drops the subterms with an explicit stack: patterns can nest deeper than the call stack
+    /// allows.
+    fn drop(&mut self) {
+        let mut pending = Vec::new();
+        self.kind.take_children(&mut pending);
+        while let Some(mut term) = pending.pop() {
+            term.kind.take_children(&mut pending);
+        }
+    }
+}
+
 /// The kind of a [`RegExpTerm`] with its kind-specific data; each variant ports the
 /// `com.semmle.js.ast.regexp` class of the same name.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TermKind {
     Disjunction(Vec<RegExpTerm>),
     Sequence(Vec<RegExpTerm>),
@@ -79,6 +102,34 @@ pub enum TermKind {
 }
 
 impl TermKind {
+    /// Moves the direct subterms into `out`.
+    fn take_children(&mut self, out: &mut Vec<RegExpTerm>) {
+        match std::mem::replace(self, TermKind::Dot) {
+            TermKind::Disjunction(terms)
+            | TermKind::Sequence(terms)
+            | TermKind::CharacterClassIntersection(terms)
+            | TermKind::CharacterClassSubtraction(terms)
+            | TermKind::CharacterClass(CharacterClass {
+                elements: terms, ..
+            }) => out.extend(terms),
+            TermKind::ZeroWidthPositiveLookahead(term)
+            | TermKind::ZeroWidthNegativeLookahead(term)
+            | TermKind::ZeroWidthPositiveLookbehind(term)
+            | TermKind::ZeroWidthNegativeLookbehind(term)
+            | TermKind::CharacterClassQuotedString(term)
+            | TermKind::Star(Quantifier { operand: term, .. })
+            | TermKind::Plus(Quantifier { operand: term, .. })
+            | TermKind::Opt(Quantifier { operand: term, .. })
+            | TermKind::Range(Range { operand: term, .. })
+            | TermKind::Group(Group { operand: term, .. }) => out.push(*term),
+            TermKind::CharacterClassRange(CharacterClassRange { left, right }) => {
+                out.push(*left);
+                out.push(*right);
+            }
+            _ => {}
+        }
+    }
+
     /// The Java class name of this kind.
     ///
     /// Port of `com.semmle.js.ast.regexp.RegExpTerm#getType`.
@@ -124,7 +175,6 @@ impl TermKind {
 /// The data of `*`, `+` and `?`.
 ///
 /// Port of `com.semmle.js.ast.regexp.Quantifier`.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Quantifier {
     pub operand: Box<RegExpTerm>,
     pub greedy: bool,
@@ -133,7 +183,6 @@ pub struct Quantifier {
 /// A range quantifier `{lo}`, `{lo,}` or `{lo,hi}`.
 ///
 /// Port of `com.semmle.js.ast.regexp.Range`.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Range {
     pub operand: Box<RegExpTerm>,
     pub greedy: bool,
@@ -144,7 +193,6 @@ pub struct Range {
 }
 
 /// Port of `com.semmle.js.ast.regexp.Group`.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Group {
     pub capture: bool,
     /// The number of capture groups opened so far, including this one if it captures.
@@ -191,14 +239,12 @@ pub struct NamedBackReference {
 }
 
 /// Port of `com.semmle.js.ast.regexp.CharacterClass`.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CharacterClass {
     pub elements: Vec<RegExpTerm>,
     pub inverted: bool,
 }
 
 /// Port of `com.semmle.js.ast.regexp.CharacterClassRange`.
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CharacterClassRange {
     pub left: Box<RegExpTerm>,
     pub right: Box<RegExpTerm>,

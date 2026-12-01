@@ -1,0 +1,15 @@
+top:
+  nested:
+    - a
+    - b:
+        c: d
+    -
+  indentless:
+  - x
+  - y
+? complex key
+: complex value
+? [flow, key]
+: {flow: value, other}
+empty:
+flow: [1, [2, 3], {a: b}, k: v, ]
