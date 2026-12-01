@@ -113,6 +113,24 @@ pathological input are panics carrying the exception's `toString()`.
   (synthetic inputs); `parser/examples/jcorn_diff.rs` runs the same comparison over JDUMP output of
   whole corpora.
 
+## XML extraction
+
+`markup::xml` replaces `AutoBuild#extractXml`'s `codeql database index-files --language xml` child
+(deviation D3). `index_files(working_dir, extensions, &XmlOutput, log)` selects the files like
+`codeql resolve files --include-extension <ext> --size-limit 10m` under the database's source root
+(`database_source_root`) and extracts them in order into the JavaScript TRAP directory and source
+archive, like the XML extractor's `SimpleExtractor` and `StAXXmlPopulator`. The parser is a port of
+Woodstox 3.2.4 (`markup::xml::wstx`, Apache-2.0) that keeps Woodstox's buffer sizes, lazy text
+reading and error states, because the populator's error recovery depends on them. Files are
+extracted sequentially: Woodstox's thread-local buffer recycler hands buffers (and their stale
+contents) from one file to the next. A Java `Error` (a `StackOverflowError` beyond the guards
+below) ends the XML phase like it ends the Java XML extractor; its exit status was ignored.
+`driver::xml` runs it when `CODEQL_DIST` is set (otherwise it still runs the legacy `odasa`), with
+zstd TRAP (D2), and prints the extractor's lines as `index-files` relays them (`[<time>]
+[build-stdout] [<time>] [WARN] ...`); the CLI's progress messages and logback's duplicate lines are
+not reproduced. Parse retries that a decoding error keeps moving until the `int` character offset
+overflows are fast-forwarded to the same end state (`populator::RetryShift`).
+
 ## Code
 
 - tsrs trees (`P<…>` handles, `&'static str` texts) live in a per-file arena: use them only inside
@@ -165,6 +183,8 @@ pathological input are panics carrying the exception's `toString()`.
   | AST extraction (`extract::ast`; scope collection is iterative) | 100–700 B per node (member ~145 B, binary ~600 B, arrow ~680 B; debug several times more) | warm: 173.4k unary operators (as deep as jcorn parses), 129.8k member expressions (74.5k–129.8k by run), JSX ≤ 60.6k elements, Flow types add no nodes; cold: ~104k member expressions | `MAX_DEPTH` = 200,000, counting the depth of an enclosing extraction (HTML template) | ~140 MiB (`AST_STACK_SIZE` 256 MiB) | JS/TS file or HTML `<script>`, after parsing |
   | `JSON_OBJECT_START` check of `.js` files (`js_file::looks_like_json_object`) | iterative | 80k–120k characters of the first key (JIT-dependent) | 125,000 characters | none | JS file, before parsing |
   | HTML/Vue parser and DOM walk (`markup::html`) | iterative | no limit seen (3,000-deep fixtures) | none needed | small | HTML files; scripts are extracted from within the walk at depth 0. HTML in a JS `template:` string is extracted at the AST depth of the string, and its scripts are parsed and extracted on top of that: AST (`ast::MAX_DEPTH`) plus jcorn's `STACK_SIZE` |
+  | XML DTD content models (`markup::xml::wstx::dtd::reader`) | iterative | ~5,250 nested groups (cold JIT; less when warm) | `MAX_CONTENT_SPEC_DEPTH` = 5,300 | small | XML files (XML phase) |
+  | XML entity locations (`markup::xml::wstx::input`) | iterative | ~4,050 nested entity expansions | `MAX_LOCATION_DEPTH` = 4,060 | small | XML files (XML phase) |
 
   "Warm" depths were measured through `FileExtractor` in one JVM after warming up its JIT on corpus
   files and on the same shape, as in a long AutoBuild run; "cold" ones in a fresh JVM. A warm JIT

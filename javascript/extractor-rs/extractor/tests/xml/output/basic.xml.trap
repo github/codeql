@@ -1,0 +1,101 @@
+#10000=@"/basic.xml;sourcefile"
+files(#10000,"/basic.xml")
+#10001=@"/;folder"
+folders(#10001,"/")
+containerparent(#10001,#10000)
+#10002=@"loc,{#10000},0,0"
+locations_default(#10002,#10000,0,0,0,0)
+xmllocations(#10000,#10002)
+#10003=*
+xmlComments(#10003," top comment
+   over lines ",#10000,#10000)
+#10004=@"loc,{#10000},2,1,4,1"
+locations_default(#10004,#10000,2,1,4,1)
+xmllocations(#10003,#10004)
+numlines(#10003,3,0,3)
+#10005=*
+xmlElements(#10005,"root",#10000,0,#10000)
+#10006=*
+xmlAttrs(#10006,#10005,"a","1",0,#10000)
+#10007=*
+xmlAttrs(#10007,#10005,"b","two",1,#10000)
+#10008=*
+xmlElements(#10008,"child",#10005,0,#10000)
+#10009=@"loc,{#10000},6,3,6,11"
+locations_default(#10009,#10000,6,3,6,11)
+xmllocations(#10008,#10009)
+numlines(#10008,1,1,0)
+#10010=*
+xmlElements(#10010,"child",#10005,1,#10000)
+#10011=*
+xmlAttrs(#10011,#10010,"x","""'",0,#10000)
+#10012=*
+xmlElements(#10012,"b",#10010,0,#10000)
+#10013=*
+xmlChars(#10013,"bold",#10012,0,0,#10000)
+#10014=@"loc,{#10000},7,36,7,40"
+locations_default(#10014,#10000,7,36,7,40)
+xmllocations(#10013,#10014)
+#10015=@"loc,{#10000},7,33,7,44"
+locations_default(#10015,#10000,7,33,7,44)
+xmllocations(#10012,#10015)
+numlines(#10012,1,1,0)
+#10016=*
+xmlChars(#10016,"mixed ",#10010,0,0,#10000)
+#10017=@"loc,{#10000},7,27,7,33"
+locations_default(#10017,#10000,7,27,7,33)
+xmllocations(#10016,#10017)
+#10018=*
+xmlChars(#10018," tail",#10010,1,0,#10000)
+#10019=@"loc,{#10000},7,44,7,49"
+locations_default(#10019,#10000,7,44,7,49)
+xmllocations(#10018,#10019)
+#10020=@"loc,{#10000},7,3,7,57"
+locations_default(#10020,#10000,7,3,7,57)
+xmllocations(#10010,#10020)
+numlines(#10010,1,1,0)
+#10021=@"loc,{#10000},7,3,7,27"
+locations_default(#10021,#10000,7,3,7,27)
+xmllocations(#10011,#10021)
+#10022=*
+xmlComments(#10022,"",#10005,#10000)
+#10023=@"loc,{#10000},10,3,10,10"
+locations_default(#10023,#10000,10,3,10,10)
+xmllocations(#10022,#10023)
+numlines(#10022,1,0,1)
+#10024=*
+xmlChars(#10024,"
+  text & <more> AB
+  ",#10005,0,0,#10000)
+#10025=@"loc,{#10000},4,21,6,3"
+locations_default(#10025,#10000,4,21,6,3)
+xmllocations(#10024,#10025)
+#10026=*
+xmlChars(#10026," <cdata> & second",#10005,1,1,#10000)
+#10027=@"loc,{#10000},8,3,8,44"
+locations_default(#10027,#10000,8,3,8,44)
+xmllocations(#10026,#10027)
+#10028=*
+xmlChars(#10028,"after
+  
+  ",#10005,2,0,#10000)
+#10029=@"loc,{#10000},8,44,10,3"
+locations_default(#10029,#10000,8,44,10,3)
+xmllocations(#10028,#10029)
+#10030=@"loc,{#10000},4,1,12,1"
+locations_default(#10030,#10000,4,1,12,1)
+xmllocations(#10005,#10030)
+numlines(#10005,9,9,4)
+#10031=@"loc,{#10000},4,1,4,21"
+locations_default(#10031,#10000,4,1,4,21)
+xmllocations(#10006,#10031)
+locations_default(#10031,#10000,4,1,4,21)
+xmllocations(#10007,#10031)
+#10032=*
+xmlComments(#10032," trailing ",#10000,#10000)
+#10033=@"loc,{#10000},12,1,12,18"
+locations_default(#10033,#10000,12,1,12,18)
+xmllocations(#10032,#10033)
+numlines(#10032,1,0,1)
+xmlEncoding(#10000,"UTF-8")
+numlines(#10000,12,12,5)
