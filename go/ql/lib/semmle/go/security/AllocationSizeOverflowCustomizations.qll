@@ -50,7 +50,7 @@ module AllocationSizeOverflow {
         // Binding order tweak: start with marshalling function calls then work outwards:
         pragma[only_bind_into](call) = marshal.getACall() and
         // rule out cases where we can tell that the result will always be small
-        exists(FunctionInput inp | inp = marshal.getAnInput() | isBig(inp.getNode(call).asExpr())) and
+        exists(FunctionInput inp | inp = marshal.getAnInput() | isBigNode(inp.getNode(call))) and
         this = marshal.getOutput().getNode(call)
       )
     }
@@ -81,10 +81,20 @@ module AllocationSizeOverflow {
     )
   }
 
+  private DataFlow::Node directAllocationSizeCheckBarrier() {
+    result = DataFlow::BarrierGuard<allocationSizeCheck/3>::getABarrierNode()
+  }
+
   /** A check of the allocation size, acting as a guard to prevent allocation-size overflow. */
   class AllocationSizeCheckBarrier extends DataFlow::Node {
     AllocationSizeCheckBarrier() {
-      this = DataFlow::BarrierGuard<allocationSizeCheck/3>::getABarrierNode()
+      this = directAllocationSizeCheckBarrier()
+      or
+      exists(IR::DeferReadInstruction dr |
+        this = DataFlow::instructionNode(dr) and
+        DataFlow::instructionNode(pragma[only_bind_out](dr).getSavedInstruction()) =
+          directAllocationSizeCheckBarrier()
+      )
     }
   }
 
@@ -184,6 +194,19 @@ module AllocationSizeOverflow {
     )
     or
     isBig(e.(CompositeLit).getAnElement())
+  }
+
+  /** Holds if `n` is a data-flow node whose values might marshal to relatively large blobs. */
+  private predicate isBigNode(DataFlow::Node n) {
+    isBig(n.asExpr())
+    or
+    exists(IR::DeferReadInstruction dr | dr = n.asInstruction() |
+      isBig(dr.getSavedInstruction().(IR::EvalInstruction).getExpr())
+      or
+      not dr.getSavedInstruction() instanceof IR::EvalInstruction and
+      not isSmallType(dr.getResultType()) and
+      not dr.isConst()
+    )
   }
 
   /**
