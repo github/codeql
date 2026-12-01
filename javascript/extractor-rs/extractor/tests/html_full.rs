@@ -11,7 +11,7 @@
 //!                                     without `extraction_time`), e.g. the M0 corpus fixtures
 //! HTML_FULL_LIST=<file>               or: a list of input files, one per line
 //! HTML_FULL_EXPECTED=<dir>            the expected TRAP is `<dir>/<absolute input path>.trap`
-//! HTML_FULL_JDUMP=<jdump launcher>    run as `<launcher> requests.jsonl > out.jsonl`
+//! HTML_FULL_JDUMP=<jdump launcher>    run as `<launcher> --snippets=requests.jsonl > out.jsonl`
 //! HTML_FULL_CACHE=<dir>               parse cache
 //! HTML_FULL_PARSER=jcorn|jcorn-all    parse with the Rust parser (with the source type Java chose),
 //!                                     except Angular template expressions unless `jcorn-all`
@@ -39,6 +39,7 @@ use codeql_js_extractor::markup::html::{
     HtmlConfig, HtmlExtractor, HtmlHandling, ScriptConfig, ScriptParser, TypeScriptSnippets,
     VirtualSourceRoot,
 };
+use codeql_js_extractor::text::{Charset, decode_source};
 use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 use sha1::{Digest, Sha1};
 
@@ -146,6 +147,7 @@ impl ScriptParser for CachedParser<'_> {
         };
         if let Some(all) = self.jcorn
             && (all || st != SourceType::AngularStyleTemplate)
+            && line.contains("\"sourceType\":")
         {
             return jcorn_parse(line, source, extension);
         }
@@ -202,7 +204,9 @@ fn load_cache(dir: &Path) -> HashMap<String, String> {
         return cache;
     };
     for entry in entries.flatten() {
-        add_to_cache(&mut cache, &entry.path());
+        if entry.path().extension().is_some_and(|e| e == "jsonl") {
+            add_to_cache(&mut cache, &entry.path());
+        }
     }
     cache
 }
@@ -226,9 +230,8 @@ fn extract_html_file(
     cache: &HashMap<String, String>,
     typescript: &TypeScriptSnippets,
 ) -> Extracted {
-    let data = std::fs::read(path).unwrap();
-    let data = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&data);
-    let source = String::from_utf8_lossy(data).into_owned();
+    // Port of FileExtractor's `WholeIO#strictread`.
+    let source = decode_source(&std::fs::read(path).unwrap(), Charset::UTF_8);
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let file = tw.populate_file(path);
     let mut lm = LocationManager::new(path.to_owned(), file);
@@ -283,20 +286,26 @@ fn fetch_parses(jdump: &str, cache_dir: &Path, round: usize, requests: &[String]
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let req = cache_dir.join(format!("requests-{stamp}-{round}.json-requests"));
+    let req = std::env::temp_dir().join(format!("html-full-requests-{stamp}-{round}.json"));
     std::fs::write(&req, requests.join("\n") + "\n").unwrap();
-    let out = Command::new(jdump).arg(&req).output().unwrap();
+    let out = Command::new(jdump)
+        .arg(format!("--snippets={}", req.display()))
+        .output()
+        .unwrap();
+    std::fs::remove_file(&req).unwrap();
     assert!(
         out.status.success(),
         "jdump failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    std::fs::write(
+    // Published by renaming, so that a cache is never read half-written.
+    let partial = cache_dir.join(format!("parses-{stamp}-{round}.partial"));
+    std::fs::write(&partial, out.stdout).unwrap();
+    std::fs::rename(
+        &partial,
         cache_dir.join(format!("parses-{stamp}-{round}.jsonl")),
-        out.stdout,
     )
     .unwrap();
-    std::fs::remove_file(&req).unwrap();
 }
 
 #[test]
@@ -318,6 +327,7 @@ fn html_files_match_java() {
         let name = f.to_string_lossy();
         HTML_EXTENSIONS.iter().any(|e| name.ends_with(e)) && expected_trap(&name).exists()
     });
+    assert!(!files.is_empty(), "no HTML inputs with expected TRAP");
     let virtual_root = cache_dir.join("virtual");
     let mut round = 0;
     loop {
@@ -547,6 +557,7 @@ fn js_files_with_templates_match_java() {
         let text = std::fs::read_to_string(f).unwrap();
         lines.extend(text.lines().map(str::to_owned));
     }
+    assert!(!lines.is_empty(), "no JDUMP lines");
     let mut round = 0;
     loop {
         let cache = load_cache(&cache_dir.join("parses"));
@@ -663,14 +674,25 @@ fn fixtures_match_java() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html");
     let mut cache = HashMap::new();
     add_to_cache(&mut cache, &dir.join("snippets.jdump.jsonl"));
-    let virtual_root = std::env::temp_dir().join(format!("html-full-{}", std::process::id()));
+    let temp = tempfile::tempdir().unwrap();
+    let virtual_root = temp.path().to_owned();
     let typescript = TypeScriptSnippets::new(VirtualSourceRoot::new(
         Some(dir.clone()),
         Some(virtual_root.clone()),
     ));
     let mut failures = Vec::new();
     for name in ["page.html", "module.html", "component.vue", "view.ejs"] {
-        let (got, missing) = extract_html_file(&dir.join(name), &cache, &typescript).unwrap();
+        let (got, missing) = std::thread::scope(|s| {
+            std::thread::Builder::new()
+                .stack_size(codeql_js_parser::jcorn::STACK_SIZE)
+                .spawn_scoped(s, || {
+                    extract_html_file(&dir.join(name), &cache, &typescript)
+                })
+                .unwrap()
+                .join()
+                .unwrap()
+        })
+        .unwrap();
         assert_eq!(
             missing,
             Vec::<String>::new(),
@@ -687,7 +709,7 @@ fn fixtures_match_java() {
         let (dir2, cache2) = (&dir, &cache);
         let (name, got, missing) = std::thread::scope(|s| {
             std::thread::Builder::new()
-                .stack_size(256 << 20)
+                .stack_size(codeql_js_parser::jcorn::STACK_SIZE)
                 .spawn_scoped(s, move || {
                     let name = from_jdump_line(&line).unwrap().file;
                     let (got, missing) = extract_js_file(&line, cache2, Some(dir2)).unwrap();
@@ -728,5 +750,4 @@ fn fixtures_match_java() {
             }
         )]
     );
-    let _ = std::fs::remove_dir_all(&virtual_root);
 }
