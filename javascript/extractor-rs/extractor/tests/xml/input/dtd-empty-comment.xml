@@ -1,0 +1,5 @@
+<!DOCTYPE r [<!ELEMENT r (a)><!ELEMENT a EMPTY>]>
+<r>
+  <a><!-- not allowed --></a>
+  <a/>
+</r>

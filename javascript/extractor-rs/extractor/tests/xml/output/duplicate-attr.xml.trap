@@ -1,0 +1,10 @@
+#10000=@"/duplicate-attr.xml;sourcefile"
+files(#10000,"/duplicate-attr.xml")
+#10001=@"/;folder"
+folders(#10001,"/")
+containerparent(#10001,#10000)
+#10002=@"loc,{#10000},0,0"
+locations_default(#10002,#10000,0,0,0,0)
+xmllocations(#10000,#10002)
+xmlEncoding(#10000,"UTF-8")
+numlines(#10000,1,1,0)

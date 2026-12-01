@@ -1,0 +1,3 @@
+<!DOCTYPE p:r [<!ATTLIST p:r xmlns:p CDATA #FIXED "urn:p" xmlns CDATA "urn:d" p:def CDATA "pd" x NMTOKEN " t ">
+<!ATTLIST e q:a CDATA "unbound">]>
+<p:r><e/></p:r>

@@ -244,6 +244,11 @@ pub fn log_time() -> String {
     Local::now().format("%H:%M:%S%.3f").to_string()
 }
 
+/// The local time as the CLI's console log prefixes write it, e.g. `2026-12-01 13:50:44`.
+pub fn log_timestamp() -> String {
+    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
 /// `OffsetDateTime` as Jackson writes it (`DateTimeFormatter.ISO_OFFSET_DATE_TIME`), e.g.
 /// `2026-12-01T13:50:44.63139+01:00`: trailing zeros of the fraction (and a zero fraction) are
 /// omitted, and a zero offset is written as `Z`. Java's `OffsetDateTime.now()` uses the local

@@ -1,0 +1,2 @@
+<!DOCTYPE r [<!ENTITY ext SYSTEM "ext.xml">]>
+<r y="&ext;"/>
