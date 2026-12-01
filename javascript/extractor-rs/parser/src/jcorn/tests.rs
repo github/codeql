@@ -1,0 +1,77 @@
+//! Unit tests of the jcorn port; differential tests against Java dumps are in `tests/jcorn.rs`.
+
+use std::sync::Arc;
+
+use codeql_js_ast::dump::to_json;
+
+use super::{Config, SourceType, parse};
+
+fn dump(src: &str) -> String {
+    let result = parse(
+        &Config::new(true),
+        SourceType::Script,
+        ".js",
+        Arc::from(src),
+    )
+    .expect("no crash");
+    to_json(&result)
+}
+
+#[test]
+fn parses_shorthand_property() {
+    let d = dump("x = {a}\n");
+    assert!(d.contains("\"rawValue\":{\"$ref\":0}"), "{d}");
+}
+
+/// Parses `src` on a thread with the stack the parser needs.
+fn parse_deep(src: String) -> Result<bool, super::Crash> {
+    std::thread::Builder::new()
+        .stack_size(super::STACK_SIZE)
+        .spawn(move || {
+            parse(
+                &Config::new(true),
+                SourceType::Script,
+                ".js",
+                Arc::from(src),
+            )
+            .map(|r| r.root.is_some())
+        })
+        .expect("spawn")
+        .join()
+        .expect("join")
+}
+
+/// Nesting as deep as Java parses with `-Xss16m` and a warm JIT (the deepest it gets).
+#[test]
+fn nesting_at_java_depth_parses() {
+    let nest = |open: &str, inner: &str, close: &str, n: usize| {
+        format!("{}{inner}{}", open.repeat(n), close.repeat(n))
+    };
+    for (what, src) in [
+        ("parentheses", nest("(", "x", ")", 28_217)),
+        ("arrays", nest("[", "", "]", 150_075)),
+        ("blocks", nest("{", "", "}", 61_026)),
+        ("classes", nest("class A { m() {", "", "}}", 8_301)),
+        (
+            "object methods",
+            nest("x = {m() { return ", "1", "}};", 11_669),
+        ),
+        ("functions", nest("function f() {", "", "}", 27_193)),
+        ("unary operators", nest("!", "x", "", 147_731)),
+        ("assignments", nest("a = ", "1", "", 132_499)),
+        ("if statements", nest("if (x) ", ";", "", 84_460)),
+        (
+            "array patterns",
+            format!("let {} = y;", nest("[", "x", "]", 68_056)),
+        ),
+        ("HTML comments", format!("x\n{}y;", "<!--\n".repeat(32_906))),
+    ] {
+        assert_eq!(parse_deep(src), Ok(true), "{what}");
+    }
+}
+
+#[test]
+fn nesting_beyond_the_guard_fails_like_java() {
+    let src = format!("{}x{}", "(".repeat(1_000_000), ")".repeat(1_000_000));
+    assert_eq!(parse_deep(src), Err(super::Crash::StackOverflow));
+}

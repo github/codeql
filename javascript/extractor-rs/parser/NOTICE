@@ -6,3 +6,38 @@ src/json/mod.rs
   JavaScript extractor (javascript/extractor/src/com/semmle/js/parser/JSONParser.java).
   Copyright: Mozilla contributors.
   Licence: Mozilla Public License, v. 2.0 (https://mozilla.org/MPL/2.0/).
+
+src/jcorn/ (except numbers.rs)
+  Derived from Acorn 4.0.3 (https://github.com/acornjs/acorn), with JSX support derived from
+  acorn-jsx 3.0.1 (https://github.com/RReverser/acorn-jsx) and Flow support derived from the Flow
+  plugin of Babylon (https://github.com/babel/babylon), by way of the Java port com.semmle.jcorn of
+  the Java JavaScript extractor (javascript/extractor/src/com/semmle/jcorn).
+  Copyright: Acorn: (C) 2012-2016 by various contributors (see Acorn's AUTHORS);
+  acorn-jsx: (C) 2012-2017 by Ingvar Stepanyan; Babylon: (C) 2012-2014 by various contributors.
+  Licence: MIT (reproduced below).
+
+  MIT licence text (for Acorn, acorn-jsx and Babylon):
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+
+src/jcorn/numbers.rs
+  Derived from ScriptRuntime.stringToNumber of Mozilla Rhino (https://github.com/mozilla/rhino), by
+  way of com.semmle.jcorn.Parser#stringToNumber of the Java JavaScript extractor.
+  Copyright: Mozilla contributors.
+  Licence: Mozilla Public License, v. 2.0 (https://mozilla.org/MPL/2.0/).
