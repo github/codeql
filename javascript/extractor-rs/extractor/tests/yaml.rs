@@ -4,127 +4,36 @@
 //! wrote for it (after the file prelude, with the file label `#10000` and fresh labels from
 //! `#20000`), followed by a `// EXCEPTION` line if extraction threw.
 
-use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use codeql_js_extractor::data::yaml::{TrapSink, TrapValue, YamlExtractError, extract};
+use codeql_js_extractor::data::yaml::{JavaException, USER_ERROR, extract};
+use codeql_js_trap::{PathTransformer, TrapWriter};
 
-/// Renders tuples as `com.semmle.util.trap.TrapWriter` does, including its LRU cache of global
-/// labels.
-struct TrapText {
-    out: String,
-    next_label: u64,
-    global_labels: HashMap<String, (u64, u64)>,
-    access_order: BTreeMap<u64, String>,
-    clock: u64,
-}
-
-impl TrapText {
-    const MAX_GLOBAL_LABELS: usize = 20000;
-    const MAX_STRLEN: usize = 1 << 20;
-
-    fn new() -> Self {
-        TrapText {
-            out: String::new(),
-            next_label: 20000,
-            global_labels: HashMap::new(),
-            access_order: BTreeMap::new(),
-            clock: 0,
-        }
-    }
-
-    fn next_label(&mut self) -> u64 {
-        let label = self.next_label;
-        self.next_label += 1;
-        label
-    }
-
-    fn global_id(&mut self, key: String) -> u64 {
-        self.clock += 1;
-        if let Some((label, stamp)) = self.global_labels.get_mut(&key) {
-            self.access_order.remove(stamp);
-            *stamp = self.clock;
-            self.access_order.insert(self.clock, key);
-            return *label;
-        }
-        let label = self.next_label();
-        writeln!(self.out, "#{label}=@\"{}\"", key.replace('"', "\"\"")).unwrap();
-        self.access_order.insert(self.clock, key.clone());
-        self.global_labels.insert(key, (label, self.clock));
-        if self.global_labels.len() > Self::MAX_GLOBAL_LABELS
-            && let Some((_, eldest)) = self.access_order.pop_first()
-        {
-            self.global_labels.remove(&eldest);
-        }
-        label
-    }
-}
-
-impl TrapSink for TrapText {
-    type Label = u64;
-
-    fn populate_file(&mut self) -> u64 {
-        10000
-    }
-
-    fn fresh_label(&mut self) -> u64 {
-        let label = self.next_label();
-        writeln!(self.out, "#{label}=*").unwrap();
-        label
-    }
-
-    fn location(
-        &mut self,
-        file: u64,
-        start_line: i64,
-        start_column: i64,
-        end_line: i64,
-        end_column: i64,
-    ) -> u64 {
-        self.global_id(format!(
-            "loc,{{#{file}}},{start_line},{start_column},{end_line},{end_column}"
-        ))
-    }
-
-    fn add_tuple(&mut self, table: &str, values: &[TrapValue<'_, u64>]) {
-        let values: Vec<String> = values
-            .iter()
-            .map(|value| match value {
-                TrapValue::Label(label) => format!("#{label}"),
-                TrapValue::Int(i) => i.to_string(),
-                TrapValue::String(s) => {
-                    let mut end = 0;
-                    for (i, c) in s.char_indices() {
-                        if i + c.len_utf8() > Self::MAX_STRLEN {
-                            break;
-                        }
-                        end = i + c.len_utf8();
-                    }
-                    format!("\"{}\"", s[..end].replace('"', "\"\""))
-                }
-            })
-            .collect();
-        writeln!(self.out, "{table}({})", values.join(",")).unwrap();
-    }
+/// Extracts `source` with an in-memory TRAP writer set up like the Java harness's: file label
+/// `#10000`, fresh labels from `#20000`. Returns the TRAP after the file prelude and the result.
+fn extract_with_writer(
+    source: &str,
+    tolerate_parse_errors: bool,
+) -> (String, Result<(), JavaException>) {
+    let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
+    let file = Path::new("/test.yml");
+    tw.populate_file(file);
+    tw.bump_id_count(20_000);
+    let result = extract(source, &mut tw, file, tolerate_parse_errors);
+    let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
+    // Everything the populator writes starts with its first fresh label.
+    let yaml = trap.find("#20000=").map_or("", |i| &trap[i..]);
+    (yaml.to_owned(), result)
 }
 
 /// The TRAP for `source` in the format of the `.trap` files.
 fn extract_to_text(source: &str) -> String {
-    let mut sink = TrapText::new();
-    let result = extract(source, &mut sink, true);
-    let mut out = sink.out;
-    match result {
-        Ok(()) => {}
-        Err(YamlExtractError::Exception(e)) => writeln!(out, "// EXCEPTION {e}").unwrap(),
-        Err(YamlExtractError::Parse(message)) => {
-            writeln!(
-                out,
-                "// EXCEPTION com.semmle.util.exception.UserError: {message}"
-            )
-            .unwrap();
-        }
+    let (mut out, result) = extract_with_writer(source, true);
+    if let Err(e) = result {
+        writeln!(out, "// EXCEPTION {e}").unwrap();
     }
     out
 }
@@ -200,15 +109,11 @@ fn java_extractor_goldens() {
 /// beyond (deviation D5).
 #[test]
 fn deep_nesting_fails_like_java_beyond_its_depth() {
-    let stack_overflow = |source: &str| {
-        let result = extract(source, &mut TrapText::new(), true);
-        match result {
-            Ok(()) => false,
-            Err(YamlExtractError::Exception(e)) => {
-                assert_eq!(e.to_string(), "java.lang.StackOverflowError");
-                true
-            }
-            Err(e) => panic!("{e}"),
+    let stack_overflow = |source: &str| match extract_with_writer(source, true).1 {
+        Ok(()) => false,
+        Err(e) => {
+            assert_eq!(e.to_string(), "java.lang.StackOverflowError");
+            true
         }
     };
     let nested = |depth: usize| "[\n".repeat(depth) + &"]\n".repeat(depth);
@@ -222,19 +127,18 @@ fn deep_nesting_fails_like_java_beyond_its_depth() {
 
 #[test]
 fn parse_errors_are_user_errors_when_not_tolerated() {
-    let mut sink = TrapText::new();
+    let user_error = |source| {
+        let e = extract_with_writer(source, false).1.unwrap_err();
+        assert_eq!(e.class, USER_ERROR);
+        e.to_string()
+    };
     assert_eq!(
-        extract("a: [b\n", &mut sink, false),
-        Err(YamlExtractError::Parse(
-            "expected ',' or ']', but got <stream end>: 2:1".to_owned()
-        ))
+        user_error("a: [b\n"),
+        "expected ',' or ']', but got <stream end>: 2:1"
     );
-    let mut sink = TrapText::new();
     assert_eq!(
-        extract("a: \u{1}", &mut sink, false),
-        Err(YamlExtractError::Parse(
-            "unacceptable code point '\u{1}' (0x1) special characters are not allowed\nin \"'string'\", position 3".to_owned()
-        ))
+        user_error("a: \u{1}"),
+        "unacceptable code point '\u{1}' (0x1) special characters are not allowed\nin \"'string'\", position 3"
     );
 }
 

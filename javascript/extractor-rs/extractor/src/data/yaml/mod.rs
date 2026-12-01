@@ -4,5 +4,5 @@
 mod populator;
 mod snakeyaml;
 
-pub use populator::{TrapSink, TrapValue, YamlExtractError, extract};
-pub use snakeyaml::JavaException;
+pub use populator::extract;
+pub use snakeyaml::{JavaException, USER_ERROR};
