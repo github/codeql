@@ -1,0 +1,11 @@
+var squares = [for (x of [1, 2, 3]) if (x > 1) x * x];
+var gen = (for (y in obj) y);
+var v = let (a = 1, b = 2) a + b;
+var bound = obj::method;
+var call = ::obj.method;
+var xml = <a><b c="d"/></a>;
+var desc = xml..b;
+var attr = xml.@c;
+var any = xml.*;
+var filtered = xml.(b == 1);
+var re = /(a)\1{2,3}|b{4}|(?<name>c)\k<name>/u;
