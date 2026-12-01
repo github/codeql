@@ -1,0 +1,24 @@
+name: CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [ 18, 20 ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          npm ci
+          npm test -- --coverage
+        env:
+          TOKEN: ${{ secrets.TOKEN }}
+      - if: github.event_name == 'push' && contains(github.ref, 'refs/tags')
+        run: echo "release ${{ github.ref_name }}"

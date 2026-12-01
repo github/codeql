@@ -1,0 +1,28 @@
+#20000=*
+#20001=*
+yaml_scalars(#20001,0,"a")
+yaml(#20001,0,#20000,1,"tag:yaml.org,2002:str","a")
+#20002=@"loc,{#10000},1,1,1,1"
+locations_default(#20002,#10000,1,1,1,1)
+yaml_locations(#20001,#20002)
+#20003=*
+#20004=*
+yaml_scalars(#20004,0,"b")
+yaml(#20004,0,#20003,1,"tag:yaml.org,2002:str","b")
+#20005=@"loc,{#10000},2,3,2,3"
+locations_default(#20005,#10000,2,3,2,3)
+yaml_locations(#20004,#20005)
+#20006=*
+yaml_scalars(#20006,34,"x ")
+yaml(#20006,0,#20003,-1,"tag:yaml.org,2002:str","""x")
+#20007=@"loc,{#10000},2,6,3,2"
+locations_default(#20007,#10000,2,6,3,2)
+yaml_locations(#20006,#20007)
+yaml(#20003,1,#20000,-1,"tag:yaml.org,2002:map","")
+#20008=@"loc,{#10000},2,3,2,2"
+locations_default(#20008,#10000,2,3,2,2)
+yaml_locations(#20003,#20008)
+yaml(#20000,1,#10000,0,"tag:yaml.org,2002:map","")
+locations_default(#20002,#10000,1,1,1,1)
+yaml_locations(#20000,#20002)
+// EXCEPTION org.yaml.snakeyaml.error.YAMLException: A simple key is required only if it is the first token in the current line
