@@ -34,7 +34,7 @@ use codeql_js_ast::{
 use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList};
 use tsrs_core::P;
 
-use super::{Converter, Fail, Res, java_whitespace, keyword_and_whitespace, to_i32};
+use super::{Converter, Fail, Res, java_whitespace_first, keyword_and_whitespace, to_i32};
 use crate::source::{kind_name, source_offset};
 
 /// Node lists of tsrs, each possibly absent (Java's `null` list, here an empty one).
@@ -2166,8 +2166,9 @@ impl Converter {
             source,
             usize::try_from(path_end.offset - l.start.offset).unwrap_or(0),
         )..];
-        let ws = java_whitespace(after_path);
-        if after_path[ws..].starts_with(')') {
+        // `^WHITESPACE_CHAR*\)`, backtracking into comments for a `)` like Java.
+        if let Some(ws) = java_whitespace_first(after_path, |ws| after_path[ws..].starts_with(')'))
+        {
             import_end = Self::advance_pos(path_end, &after_path[..=ws]);
         }
         let import_loc = self.source_range(import_start, import_end);

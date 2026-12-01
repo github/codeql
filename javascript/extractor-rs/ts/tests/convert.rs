@@ -17,7 +17,7 @@ fn converts_like_java() {
         .filter(|p| p.extension().is_some_and(|x| x != "json"))
         .collect();
     inputs.sort();
-    assert_eq!(inputs.len(), 5);
+    assert_eq!(inputs.len(), 6);
     for input in inputs {
         let expected = std::fs::read_to_string(input.with_extension(format!(
             "{}.json",

@@ -14,6 +14,7 @@
 mod nodes;
 
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 
 use codeql_js_ast::{
@@ -215,6 +216,56 @@ fn java_whitespace(s: &str) -> usize {
     }
 }
 
+/// The first length in bytes, in the order Java's backtracking tries them, of a prefix of `s` that
+/// `(?:\s|//.*|/\*(?:[^*]|\*(?!/))*\*/)*` (see [`java_whitespace`]) matches and that `ok` accepts.
+/// Java tries the greedy match first, then shorter ones: each `//.*` can end anywhere in its line,
+/// and the rest of the whitespace is matched from there.
+fn java_whitespace_first(s: &str, ok: impl Fn(usize) -> bool) -> Option<usize> {
+    enum Step {
+        /// Try the matches that continue after this length, then the length itself.
+        Enter(usize),
+        Check(usize),
+    }
+    // A length is only entered once: what follows it does not depend on how it was reached.
+    let mut entered = BTreeSet::new();
+    let mut steps = vec![Step::Enter(0)];
+    while let Some(step) = steps.pop() {
+        let i = match step {
+            Step::Check(i) if ok(i) => return Some(i),
+            Step::Check(_) => continue,
+            Step::Enter(i) => i,
+        };
+        if !entered.insert(i) {
+            continue;
+        }
+        steps.push(Step::Check(i));
+        let rest = &s[i..];
+        match rest.as_bytes().first() {
+            Some(b' ' | b'\t' | b'\n' | b'\x0B' | b'\x0C' | b'\r') => {
+                steps.push(Step::Enter(i + 1));
+            }
+            Some(b'/') if rest.starts_with("//") => {
+                let line = rest
+                    .find(['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}'])
+                    .unwrap_or(rest.len());
+                // The longest comment is tried first, so it goes on top.
+                steps.extend(
+                    (2..=line)
+                        .filter(|&j| rest.is_char_boundary(j))
+                        .map(|j| Step::Enter(i + j)),
+                );
+            }
+            Some(b'/') if rest.starts_with("/*") => {
+                if let Some(j) = rest[2..].find("*/") {
+                    steps.push(Step::Enter(i + j + 4));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// The length in bytes of the match of `^<keyword>WHITESPACE_CHAR+` in `s`, if any.
 fn keyword_and_whitespace(s: &str, keyword: &str) -> Option<usize> {
     let rest = s.strip_prefix(keyword)?;
@@ -227,10 +278,14 @@ fn keyword_and_whitespace(s: &str, keyword: &str) -> Option<usize> {
 // Port of the EXPORT_DECL_START pattern of com.semmle.ts.extractor.TypeScriptASTConverter.
 fn export_start(s: &str) -> Option<(usize, bool)> {
     let export = keyword_and_whitespace(s, "export")?;
-    let default = s[export..]
-        .strip_prefix("default")
-        .and_then(|rest| keyword_and_whitespace(rest, ""))
-        .map(|ws| export + "default".len() + ws);
+    // Java backtracks into the whitespace after `export` for a `default` (even one in a comment).
+    let after = &s["export".len()..];
+    let default_ws = |ws: usize| {
+        let rest = after[ws..].strip_prefix("default")?;
+        keyword_and_whitespace(rest, "")
+    };
+    let default = java_whitespace_first(after, |ws| ws > 0 && default_ws(ws).is_some())
+        .and_then(|ws| Some("export".len() + ws + "default".len() + default_ws(ws)?));
     Some(default.map_or((export, false), |n| (n, true)))
 }
 
