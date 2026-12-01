@@ -51,7 +51,8 @@ module TlsVersionFlowConfig implements DataFlow::ConfigSig {
   additional predicate intIsSource(DataFlow::Node source, int val) {
     val = source.getIntValue() and
     val = getATlsVersion() and
-    not DataFlow::isReturnedWithError(source)
+    not DataFlow::isReturnedWithError(source) and
+    not source.asInstruction() instanceof IR::DeferReadInstruction
   }
 
   /**
