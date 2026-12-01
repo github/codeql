@@ -77,7 +77,28 @@ touching another task's module needs the orchestrator's agreement.
   or documents its per-level stack cost, which times Java's depth must fit in the driver's large,
   lazily committed worker stack. Recursion that is unbounded in the input has a fixed depth guard just
   above Java's depth that fails the file like Java's `StackOverflowError`. Tests cover nesting at Java's
-  depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137).
+  depth and beyond the guard. Memory exhaustion is the driver's concern (exit status 137), except for
+  inputs whose cost in Java grows quadratically (deviation D6): code that would do the same quadratic
+  work has a fixed guard just above what Java handles with its default heap, beyond which it fails
+  the file with an error rendered as `java.lang.OutOfMemoryError: Java heap space`, which the driver
+  maps to Java's out-of-memory exit.
+- Stack budget: files are extracted on threads with `driver::runner::WORKER_STACK_SIZE` (1 GiB,
+  reserved virtually and committed only as used; Java uses `-Xss16m`). Recursive components must fit
+  their worst case at Java's depth into it, together with what they nest inside, and record it here:
+
+  | Component | Stack per level (release) | Java's max depth (`-Xss16m`) | Guard | Worst case | Nests inside |
+  |---|---|---|---|---|---|
+  | TypeScript parser (tsrs, `ts::parse`; T1) | ≤ ~700 B measured; budget 8 KiB | Node ~22.7k (estimate) | `MAX_NESTING` = 131,072 | ≤ 1 GiB by construction (`PARSER_STACK_SIZE`) | TS file or HTML/Vue TS snippet, at the top of the file's extraction |
+  | JSDoc type parser (`parser::jsdoc`) | 0.75–1.6 KiB (debug 4–6 KiB) | ~148.8k nested `(…)` | `MAX_TYPE_NESTING` = 150,000 | ~240 MiB (debug ~0.9 GiB) | JS extraction after the AST walk (Java `JSExtractor`), so shallow; JS may sit in an HTML `<script>` |
+  | Regexp parser and extractor | iterative | ~77.8k groups | 90,000 groups / 180,000 v-flag classes | small | regexp literals during the JS AST walk |
+  | JSON parser and extractor | iterative | ~35.3k arrays / ~33.1k objects | 36,000 | small | `.json` files |
+  | YAML parser and extractor | iterative | ~87k | 87,000 | small | `.yml`/`.yaml` files, top level |
+  | jcorn, AST, scope and CFG extraction | TBD (J1, X1, X2) | jcorn ~6,000 (JDUMP) | TBD | TBD | JS file or HTML `<script>`; regexps and literals nest inside |
+  | HTML/Vue parser and DOM walk | TBD (M1, M2) | TBD | TBD | TBD | HTML files; scripts are extracted from within the walk |
+
+  The largest single budget (the TypeScript parser's) sets the size; components that nest inside each
+  other add up, so when the TBD rows are filled in, check that the deepest chain (HTML element
+  nesting → `<script>` → JS AST → regexp/JSDoc) still fits.
 - Logging: no direct `println!`/`eprintln!` in library code except output the original prints (e.g.
   `Extracting …` lines); return that through the driver.
 - Ported code carries a comment naming the original symbol, e.g.

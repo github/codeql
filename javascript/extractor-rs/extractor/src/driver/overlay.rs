@@ -1,2 +1,121 @@
 //! Overlay base and change runs. Port of the overlay handling in
 //! `com.semmle.js.extractor.AutoBuild`.
+
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use codeql_js_trap::paths::java_file_path;
+
+use super::gson;
+use super::java;
+use super::output::Output;
+
+/// The files changed since the overlay base.
+///
+/// They are read from the JSON file named by `CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES`
+/// (`{"changes": [...]}`); `None` if the document is empty or `null`, in which case nothing is
+/// filtered.
+///
+/// Port of `AutoBuild#getOverlayChanges`; the error is the `toString` of the exception Java
+/// throws while extracting (it reports Gson's errors without their location).
+pub fn read_changes(file: &str) -> Result<Option<Vec<String>>, String> {
+    let path = PathBuf::from(java_file_path(file));
+    // Java opens the file before calling Gson, which wraps the errors of reading and (strict
+    // UTF-8) decoding it in a `JsonSyntaxException`.
+    let mut reader = fs::File::open(&path).map_err(|e| java::io_exception(&path, &e))?;
+    let gson_error = |cause: String| format!("com.google.gson.JsonSyntaxException: {cause}");
+    let mut bytes = Vec::new();
+    reader
+        .read_to_end(&mut bytes)
+        .map_err(|e| gson_error(format!("java.io.IOException: {}", java::os_error_text(&e))))?;
+    let text = String::from_utf8(bytes).map_err(|e| {
+        let len = e.utf8_error().error_len().unwrap_or(1);
+        gson_error(format!(
+            "java.nio.charset.MalformedInputException: Input length = {len}"
+        ))
+    })?;
+    let Some(overlay) = gson::overlay_changes(&text).map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    match overlay.changes {
+        None => Err("java.lang.NullPointerException: Cannot invoke \
+                           \"java.util.List.stream()\" because \"overlay.changes\" is null"
+            .to_owned()),
+        Some(changes) => changes
+            .into_iter()
+            .map(|c| c.ok_or_else(|| "java.lang.NullPointerException".to_owned()))
+            .collect::<Result<_, _>>()
+            .map(Some),
+    }
+}
+
+/// Keeps only the files that are listed in `changes` (relative to `cwd` unless absolute,
+/// compared as path strings like Java's `Path#equals`), and reports how many were removed.
+///
+/// Port of the overlay filter in `AutoBuild#extractSource`.
+pub fn retain_changed(files: &mut Vec<PathBuf>, changes: &[String], cwd: &Path, out: &dyn Output) {
+    let changed: std::collections::HashSet<String> = changes
+        .iter()
+        .map(|c| {
+            if Path::new(c).is_absolute() {
+                java_file_path(c)
+            } else {
+                java_file_path(&format!("{}/{c}", cwd.display()))
+            }
+        })
+        .collect();
+    let before = files.len();
+    files.retain(|f| changed.contains(f.to_string_lossy().as_ref()));
+    out.out(&format!(
+        "Overlay filter removed {} out of {before} files from extraction.",
+        before - files.len()
+    ));
+}
+
+/// Writes the (empty) overlay base metadata file named by
+/// `CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_BASE_METADATA_OUT`, which marks the database as an
+/// overlay base.
+///
+/// Port of `AutoBuild#writeOverlayMetadata`; the error is the message of its `ResourceError`.
+pub fn write_metadata(file: &str) -> Result<(), String> {
+    let path = PathBuf::from(java_file_path(file));
+    fs::write(&path, "").map_err(|e| {
+        let (class, message) = java::io_exception_parts(&path, &e);
+        java::nested_message(
+            &format!("Could not write overlay metadata to {file}"),
+            class,
+            Some(&message),
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::driver::output::CapturedOutput;
+
+    #[test]
+    fn retains_changed_files() {
+        let mut files = vec![
+            PathBuf::from("/src/a.js"),
+            PathBuf::from("/src/b.js"),
+            PathBuf::from("/src/c/d.ts"),
+        ];
+        let out = CapturedOutput::default();
+        let changes = [
+            "/src/a.js".to_owned(),
+            "c//d.ts/".to_owned(),
+            "/src/./b.js".to_owned(),
+        ];
+        retain_changed(&mut files, &changes, Path::new("/src"), &out);
+        assert_eq!(
+            files,
+            [PathBuf::from("/src/a.js"), PathBuf::from("/src/c/d.ts")]
+        );
+        assert_eq!(
+            out.lines(),
+            ["Overlay filter removed 1 out of 3 files from extraction."]
+        );
+    }
+}

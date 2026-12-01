@@ -1,7 +1,7 @@
 //! Project-layout files, used as path transformers via `CODEQL_PATH_TRANSFORMER`.
 //!
-//! Port of `com.semmle.util.projectstructure.ProjectLayout` (only what path transformation
-//! needs: parsing and `artificialPath`).
+//! Port of `com.semmle.util.projectstructure.ProjectLayout` (only what path transformation and
+//! the extractor's file filters need: parsing, `artificialPath` and `includeFile`).
 
 use std::collections::HashMap;
 use std::fmt;
@@ -33,14 +33,24 @@ impl std::error::Error for LayoutError {}
 impl ProjectLayout {
     /// Parses the text of a project-layout file; `source` names the file in error messages.
     ///
-    /// Port of `ProjectLayout(String[] lines, String source)`.
+    /// Port of `ProjectLayout(File)`.
     pub fn parse(text: &str, source: Option<&str>) -> Result<Self, LayoutError> {
+        Self::from_lines(lines(text), source)
+    }
+
+    /// Parses the lines of a project-layout; `source` names the file in error messages.
+    ///
+    /// Port of `ProjectLayout(String[] lines, String source)`.
+    pub fn from_lines<'a>(
+        lines: impl IntoIterator<Item = &'a str>,
+        source: Option<&str>,
+    ) -> Result<Self, LayoutError> {
         let mut layout = ProjectLayout {
             project: None,
             sections: vec![Section::new(String::new())],
         };
         let mut virtual_path = String::new();
-        for (num, line) in lines(text).enumerate() {
+        for (num, line) in lines.into_iter().enumerate() {
             let num = num + 1;
             let line = java_trim(line);
             let Some(first) = line.chars().next() else {
@@ -103,6 +113,13 @@ impl ProjectLayout {
         self.sections
             .iter()
             .find_map(|section| section.best_match(&prefixes)?.rewrite(path))
+    }
+
+    /// Whether a path (with a leading `/`) is mapped to some location, i.e. not excluded.
+    ///
+    /// Port of `ProjectLayout#includeFile`.
+    pub fn include_file(&self, path: &str) -> bool {
+        self.artificial_path(path).is_some()
     }
 }
 
@@ -272,6 +289,9 @@ fn illegal_stars(pattern: &str) -> bool {
 #[derive(Debug, Clone)]
 struct Pattern {
     tokens: Vec<Token>,
+    /// The characters after the last wildcard. A match ends with them, followed by the end of
+    /// the path or a `/`, which lets most paths be rejected without backtracking.
+    tail: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -317,13 +337,34 @@ impl Pattern {
                 c => tokens.push(Token::Char(c)),
             }
         }
-        Pattern { tokens }
+        let tail = tokens
+            .iter()
+            .rev()
+            .map_while(|t| match t {
+                Token::Char(c) => Some(Some(*c)),
+                Token::Capture => Some(None),
+                Token::Star | Token::SlashStars => None,
+            })
+            .flatten()
+            .collect::<Vec<char>>()
+            .into_iter()
+            .rev()
+            .collect();
+        Pattern { tokens, tail }
     }
 
     /// Matches the whole of `path` (`Matcher#matches`) and returns the byte offset where the
     /// capture group starts. Alternatives and quantifiers are tried in the same order as Java's
     /// backtracking regex engine, so the capture position agrees with it.
     fn matches(&self, path: &str) -> Option<usize> {
+        let tail = self.tail.as_str();
+        if !path.ends_with(tail)
+            && !path
+                .match_indices(tail)
+                .any(|(i, _)| path[i + tail.len()..].starts_with('/'))
+        {
+            return None;
+        }
         match_from(&self.tokens, path, 0, None)
     }
 }
@@ -484,6 +525,44 @@ mod tests {
         // `*` is greedy, so the capture after it starts as late as possible.
         let l = layout("#/v\n/*//*\n");
         assert_eq!(l.artificial_path("/a/b").as_deref(), Some("/v/b"));
+    }
+
+    #[test]
+    fn tail_check_does_not_change_matches() {
+        let patterns = [
+            "/",
+            "/**/*.js",
+            "/a/*/c",
+            "/*//*",
+            "/**/node_modules",
+            "/a//b",
+            "/**/a*b/**/c",
+            "/x/**/*tsconfig*.json",
+            "/*",
+            "/é/*.ts",
+            "/**/.eslintrc*",
+            "/a//b/c",
+        ];
+        let alphabet = ["/", "a", "b", "c", ".js", "é", "\n", "x", "node_modules"];
+        let mut paths = vec![String::new()];
+        for _ in 0..4 {
+            let longer: Vec<String> = paths
+                .iter()
+                .flat_map(|p| alphabet.iter().map(move |a| format!("{p}{a}")))
+                .collect();
+            paths.extend(longer);
+        }
+        for pattern in patterns {
+            let pattern = Pattern::compile(pattern);
+            for path in &paths {
+                let path = format!("/{path}");
+                assert_eq!(
+                    pattern.matches(&path),
+                    match_from(&pattern.tokens, &path, 0, None),
+                    "{pattern:?} on {path:?}"
+                );
+            }
+        }
     }
 
     #[test]

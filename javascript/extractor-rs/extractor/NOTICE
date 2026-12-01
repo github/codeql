@@ -1,6 +1,6 @@
 CodeQL JavaScript/TypeScript extractor (codeql-js-extractor)
 
-This crate contains code derived from the following third-party project.
+This crate contains code derived from the following third-party projects.
 
 SnakeYAML 2.6 (https://bitbucket.org/snakeyaml/snakeyaml)
 Copyright (c) 2008, SnakeYAML
@@ -18,3 +18,12 @@ Derived files: src/data/yaml/snakeyaml/{mod,chars,error,events,parser,reader,res
 are a Rust translation of the SnakeYAML classes named at the top of each file
 (org.yaml.snakeyaml.{reader,scanner,parser,tokens,events,resolver,error}), modified: only the
 parts needed to parse YAML into events are kept, and the code is restructured for Rust.
+
+Gson 2.9.1 (https://github.com/google/gson)
+Copyright (C) 2010 Google Inc.
+Licensed under the Apache License, Version 2.0 (see above).
+
+Derived file: src/driver/gson.rs is a Rust translation of com.google.gson.stream.JsonReader and of
+the parts of com.google.gson.Gson and its type adapters that read a JSON document into an object,
+modified: it reads from a string in memory, keeps only what the extractor's tsconfig.json and
+overlay change list reading needs, and omits the location in error messages.
