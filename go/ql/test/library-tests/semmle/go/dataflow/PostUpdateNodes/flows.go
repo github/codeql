@@ -93,8 +93,8 @@ func calleeReadsOnly(p *inner) {
 func testNoBackflowFromReadOnlyDeref() {
 	clean := &inner{val: "safe"}
 	calleeReadsOnly(clean)
-	sink(clean)     // $ SPURIOUS: hasTaintFlow="clean"
-	sink(clean.val) // $ SPURIOUS: hasTaintFlow="selection of val"
+	sink(clean)
+	sink(clean.val)
 }
 
 func testWriteThroughExplicitDereferences(p **inner) {

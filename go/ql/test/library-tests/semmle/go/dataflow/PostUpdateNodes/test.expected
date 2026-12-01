@@ -26,10 +26,6 @@
 | test.go:36:5:36:5 | a | test.go:36:5:36:5 | a [postupdate] |
 | test.go:40:2:40:2 | c | test.go:40:2:40:2 | c [postupdate] |
 | test.go:40:2:40:2 | implicit-deref c | test.go:40:2:40:2 | implicit-deref c [postupdate] |
-| test.go:47:6:47:6 | a | test.go:47:6:47:6 | a [postupdate] |
-| test.go:47:6:47:11 | implicit-deref selection of bptr | test.go:47:6:47:11 | implicit-deref selection of bptr [postupdate] |
-| test.go:47:6:47:11 | selection of bptr | test.go:47:6:47:11 | selection of bptr [postupdate] |
-| test.go:47:6:47:16 | selection of cptr | test.go:47:6:47:16 | selection of cptr [postupdate] |
 | test.go:50:2:50:2 | a | test.go:50:2:50:2 | a [postupdate] |
 | test.go:50:2:50:7 | implicit-deref selection of bptr | test.go:50:2:50:7 | implicit-deref selection of bptr [postupdate] |
 | test.go:50:2:50:7 | selection of bptr | test.go:50:2:50:7 | selection of bptr [postupdate] |

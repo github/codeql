@@ -868,10 +868,7 @@ module Public {
   private predicate insnDirectlyHasPostUpdateNode(IR::Instruction insn) {
     exists(Expr e | insn = IR::evalExprInstruction(e.stripParens()) |
       e instanceof AddressExpr or
-      e = any(AddressExpr ae).getOperand() or
-      e = any(StarExpr ae).getBase() or
-      e = any(DerefExpr ae).getOperand() or
-      e = any(IR::EvalImplicitDerefInstruction eidi).getOperand()
+      e = any(AddressExpr ae).getOperand()
     )
     or
     (
