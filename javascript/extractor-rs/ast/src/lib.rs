@@ -10,6 +10,7 @@ mod arena;
 mod construct;
 pub mod dump;
 mod flags;
+pub mod jsdoc;
 pub mod json;
 mod literal;
 mod location;
