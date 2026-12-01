@@ -195,8 +195,10 @@ fn extract_js_file(file: &Path, dump: &str) -> Result<Vec<u8>, FileError> {
         _ => panic!("not parsed"),
     });
     let ts_result = std::cell::RefCell::new(ts_result);
-    let ts_parser = |_: &Path, _: &str| -> Result<ParseResult, FileError> {
-        Ok(ts_result.borrow_mut().take().expect("parsed once"))
+    let ts_parser = |_: &Path, src: &str| -> Result<ParseResult, FileError> {
+        let result = ts_result.borrow_mut().take().expect("parsed once");
+        assert_eq!(result.source(), src, "stale dump");
+        Ok(result)
     };
     let jcorn = Jcorn(jcorn::Config::new(true));
     let config = html_config();

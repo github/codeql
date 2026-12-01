@@ -37,6 +37,7 @@ use std::sync::Arc;
 
 use codeql_js_ast::load::{JdumpOutcome, from_jdump_line};
 use codeql_js_ast::{Ast, ParseResult};
+use codeql_js_extractor::driver::filetype::FileType;
 use codeql_js_extractor::extract::ast::{Platform, SourceType};
 use codeql_js_extractor::extract::js_file::{
     FileError, Jcorn, JsConfig, JsContext, JsFileType, JsParser, PackageTypes, write_trap,
@@ -49,6 +50,7 @@ use codeql_js_trap::{PathTransformer, TrapWriter};
 /// The options of a golden test group (`<group>/options.json`), as `TrapTests` passes them to
 /// `Main`: `--experimental`, `--externs`, `--nodejs`, `--default-encoding`, `--html`; lines are
 /// extracted.
+#[derive(Clone)]
 struct GoldenOptions {
     config: JsConfig,
     encoding: String,
@@ -262,7 +264,7 @@ fn extract_jdump_output() {
             let res = std::thread::Builder::new()
                 .stack_size(jcorn::STACK_SIZE)
                 .spawn(move || {
-                    let file = from_jdump_line(&line).ok()?.file;
+                    let file = from_jdump_line(&line).expect("JDUMP line").file;
                     let options = if golden {
                         golden_options(Path::new(&file).parent()?.parent()?)
                     } else {
@@ -295,6 +297,7 @@ fn extract_jdump_output() {
         }
     }
     eprintln!("extracted {extracted} files, {failed} failed");
+    assert!(extracted > 0 && failed == 0);
 }
 
 /// Restricts TRAP text to the relations owned by AST and scope extraction: tuples of other
@@ -512,32 +515,16 @@ const JCORN_GOLDEN_EXCEPTIONS: &[&str] = &[
     "encoding/surrogates.js",
 ];
 
-/// Whether a golden input is extracted as HTML.
-fn is_html(name: &str) -> bool {
-    [".html", ".xhtml", ".vue", ".jsp", ".html.erb"]
-        .iter()
-        .any(|e| name.ends_with(e))
-}
-
-/// The golden inputs extracted as JavaScript or HTML: files with a JavaScript or HTML extension,
-/// and files with a Node.js shebang line.
-fn javascript_inputs(dir: &Path, files: &mut Vec<PathBuf>) {
+/// The golden inputs extracted as JavaScript or HTML (`FileType#forFile`).
+fn javascript_inputs(dir: &Path, utf8_default: bool, files: &mut Vec<(PathBuf, FileType)>) {
     for entry in fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {
-            javascript_inputs(&path, files);
+            javascript_inputs(&path, utf8_default, files);
             continue;
         }
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        let js_extension = [
-            ".js", ".jsx", ".mjs", ".cjs", ".es6", ".es", ".xsjs", ".xsjslib",
-        ]
-        .iter()
-        .any(|e| name.ends_with(e));
-        let node_script = !name.contains('.')
-            && fs::read_to_string(&path).is_ok_and(|s| s.starts_with("#!") && s.contains("node"));
-        if js_extension || node_script || is_html(&name) {
-            files.push(path);
+        if let Some(t @ (FileType::Js | FileType::Html)) = FileType::for_file(&path, utf8_default) {
+            files.push((path, t));
         }
     }
 }
@@ -553,20 +540,23 @@ fn javascript_goldens_match_java() {
         .filter(|p| p.join("input").is_dir())
         .collect();
     groups.sort();
-    let (mut checked, mut html_checked, mut failures) = (0, 0, Vec::new());
+    let (mut js_checked, mut html_checked, mut failures) = (0, 0, Vec::new());
     for group in groups {
+        let options = golden_options(&group);
         let mut files = Vec::new();
-        javascript_inputs(&group.join("input"), &mut files);
-        files.sort();
-        for file in files {
+        let utf8_default = options.encoding == "UTF-8";
+        javascript_inputs(&group.join("input"), utf8_default, &mut files);
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        for (file, file_type) in files {
             let name = file.file_name().unwrap().to_string_lossy().into_owned();
             let golden = group.join(format!("output/trap/{name}.trap"));
             let id = format!("{}/{name}", group.file_name().unwrap().to_string_lossy());
             if !golden.is_file() || JCORN_GOLDEN_EXCEPTIONS.contains(&id.as_str()) {
                 continue;
             }
-            let options = golden_options(&group);
+            let options = options.clone();
             let paths = Arc::clone(&paths);
+            let html_file = file_type == FileType::Html;
             let (input, trap) = (file, golden);
             let actual = std::thread::Builder::new()
                 .stack_size(jcorn::STACK_SIZE)
@@ -577,7 +567,7 @@ fn javascript_goldens_match_java() {
                     let jcorn = Jcorn(options.jcorn());
                     let mut html = options.html_extractor(&jcorn);
                     let mut tw = TrapWriter::in_memory(paths);
-                    let res = if is_html(&input.to_string_lossy()) {
+                    let res = if html_file {
                         html::write_trap(&mut tw, &input, &source, &mut html)
                     } else {
                         let package_types = PackageTypes::default();
@@ -606,14 +596,17 @@ fn javascript_goldens_match_java() {
                 .unwrap()
                 .join()
                 .unwrap();
-            checked += 1;
-            html_checked += usize::from(is_html(&id));
+            if html_file {
+                html_checked += 1;
+            } else {
+                js_checked += 1;
+            }
             if actual.as_ref() != Ok(&fs::read_to_string(&trap).unwrap()) {
                 failures.push(id);
             }
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
-    assert!(checked >= 180, "{checked} goldens");
+    assert!(js_checked >= 180, "{js_checked} JavaScript goldens");
     assert!(html_checked >= 18, "{html_checked} HTML goldens");
 }
