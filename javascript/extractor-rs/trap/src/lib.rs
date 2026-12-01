@@ -30,7 +30,3 @@ const _: () = {
     send::<diagnostics::DiagnosticWriter>();
     send_sync::<ExtractorOutputConfig>();
 };
-
-// Dependencies pre-added for later port tasks (see CONTRACTS.md); remove each line once used.
-use flate2 as _;
-use zstd as _;

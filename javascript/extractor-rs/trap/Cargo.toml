@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 flate2 = "1.1.9"
 zstd = "0.14.2"
+chrono = "0.4.45"
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -363,6 +363,7 @@ _NORMAL_DEPENDENCIES = {
     },
     "javascript/extractor-rs/extractor": {
         _COMMON_CONDITION: {
+            "cpu-time": Label("@vendor_rs//cpu-time-1.0.0"),
             "rayon": Label("@vendor_rs//rayon-1.12.0"),
             "regex": Label("@vendor_rs//regex-1.13.1"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
@@ -374,6 +375,7 @@ _NORMAL_DEPENDENCIES = {
     },
     "javascript/extractor-rs/trap": {
         _COMMON_CONDITION: {
+            "chrono": Label("@vendor_rs//chrono-0.4.45"),
             "flate2": Label("@vendor_rs//flate2-1.1.9"),
             "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },
@@ -1200,6 +1202,7 @@ _CONDITIONS = {
     "cfg(windows_raw_dylib)": [],
     "i686-apple-darwin": ["@rules_rust//rust/platform:i686-apple-darwin"],
     "i686-linux-android": ["@rules_rust//rust/platform:i686-linux-android"],
+    "i686-pc-windows-gnu": [],
     "i686-pc-windows-gnullvm": [],
     "i686-pc-windows-msvc": ["@rules_rust//rust/platform:i686-pc-windows-msvc"],
     "i686-unknown-freebsd": ["@rules_rust//rust/platform:i686-unknown-freebsd"],
@@ -1231,6 +1234,7 @@ _CONDITIONS = {
     "x86_64-apple-ios": ["@rules_rust//rust/platform:x86_64-apple-ios"],
     "x86_64-apple-ios-macabi": ["@rules_rust//rust/platform:x86_64-apple-ios-macabi"],
     "x86_64-linux-android": ["@rules_rust//rust/platform:x86_64-linux-android"],
+    "x86_64-pc-windows-gnu": [],
     "x86_64-pc-windows-gnullvm": [],
     "x86_64-pc-windows-msvc": ["@rules_rust//rust/platform:x86_64-pc-windows-msvc"],
     "x86_64-unknown-freebsd": ["@rules_rust//rust/platform:x86_64-unknown-freebsd"],
@@ -1744,6 +1748,16 @@ def crate_repositories():
         urls = ["https://static.crates.io/crates/cov-mark/2.2.0/download"],
         strip_prefix = "cov-mark-2.2.0",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.cov-mark-2.2.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__cpu-time-1.0.0",
+        sha256 = "e9e393a7668fe1fad3075085b86c781883000b4ede868f43627b34a87c8b7ded",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/cpu-time/1.0.0/download"],
+        strip_prefix = "cpu-time-1.0.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.cpu-time-1.0.0.bazel"),
     )
 
     maybe(
@@ -4646,12 +4660,42 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__winapi-0.3.9",
+        sha256 = "5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/winapi/0.3.9/download"],
+        strip_prefix = "winapi-0.3.9",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-0.3.9.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__winapi-i686-pc-windows-gnu-0.4.0",
+        sha256 = "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/winapi-i686-pc-windows-gnu/0.4.0/download"],
+        strip_prefix = "winapi-i686-pc-windows-gnu-0.4.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-i686-pc-windows-gnu-0.4.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__winapi-util-0.1.11",
         sha256 = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
         type = "tar.gz",
         urls = ["https://static.crates.io/crates/winapi-util/0.1.11/download"],
         strip_prefix = "winapi-util-0.1.11",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-util-0.1.11.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__winapi-x86_64-pc-windows-gnu-0.4.0",
+        sha256 = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/winapi-x86_64-pc-windows-gnu/0.4.0/download"],
+        strip_prefix = "winapi-x86_64-pc-windows-gnu-0.4.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.winapi-x86_64-pc-windows-gnu-0.4.0.bazel"),
     )
 
     maybe(
@@ -5042,6 +5086,7 @@ def crate_repositories():
         struct(repo = "vendor_rs__cc-1.4.6", is_dev_dep = False),
         struct(repo = "vendor_rs__chrono-0.4.45", is_dev_dep = False),
         struct(repo = "vendor_rs__clap-4.6.7", is_dev_dep = False),
+        struct(repo = "vendor_rs__cpu-time-1.0.0", is_dev_dep = False),
         struct(repo = "vendor_rs__dunce-1.0.5", is_dev_dep = False),
         struct(repo = "vendor_rs__either-1.19.0", is_dev_dep = False),
         struct(repo = "vendor_rs__encoding-0.2.33", is_dev_dep = False),

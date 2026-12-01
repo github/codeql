@@ -47,13 +47,14 @@ impl ExtractionPhase {
     }
 }
 
-/// CPU time of the current thread in nanoseconds.
+/// CPU time (user and system) of the current thread in nanoseconds, or -1 where unsupported.
 ///
-/// Java's `ThreadMXBean#getCurrentThreadCpuTime` returns -1 where thread CPU time is unsupported,
-/// which makes every CPU-time delta 0. The standard library has no thread CPU clock, so we behave
-/// like such a JVM until a dependency provides one.
+/// Port of `ThreadMXBean#getCurrentThreadCpuTime`, which also reads `CLOCK_THREAD_CPUTIME_ID` on
+/// Linux and `GetThreadTimes` on Windows.
 fn current_thread_cpu_time() -> i64 {
-    -1
+    cpu_time::ThreadTime::try_now().map_or(-1, |t| {
+        i64::try_from(t.as_duration().as_nanos()).unwrap_or(i64::MAX)
+    })
 }
 
 /// Metrics for the (single-threaded) extraction of one file.
@@ -251,6 +252,11 @@ mod tests {
         m.write_data_to_trap(&mut tw);
         m.start_phase(ExtractionPhase::FileExtractorExtractContents);
         m.start_phase(ExtractionPhase::LexicalExtractorExtractLines);
+        let start = current_thread_cpu_time();
+        assert!(start >= 0);
+        while current_thread_cpu_time() - start < 1_000_000 {
+            std::hint::black_box(());
+        }
         m.stop_phase(ExtractionPhase::LexicalExtractorExtractLines);
         m.stop_phase(ExtractionPhase::FileExtractorExtractContents);
         m.write_timings_to_trap(&mut tw);
@@ -258,7 +264,8 @@ mod tests {
         let out = String::from_utf8(tw.finish().unwrap()).unwrap();
         assert!(out.contains("extraction_data(#10000,\"\",false,42)\n"));
         assert_eq!(out.matches("extraction_time(#10000,").count(), 18);
-        assert!(out.contains("extraction_time(#10000,5,0,0.0)\n"));
+        assert!(m.cpu_times[ExtractionPhase::LexicalExtractorExtractLines as usize] >= 1_000_000);
+        assert!(out.contains("extraction_time(#10000,0,0,0.0)\n"));
     }
 
     #[test]

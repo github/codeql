@@ -4,14 +4,15 @@ description = "TypeScript front end of the CodeQL JavaScript extractor"
 version = "0.1.0"
 authors = ["GitHub"]
 edition.workspace = true
-license = "MIT"
+license = "MIT AND Apache-2.0"
 publish = false
 
 [lints]
 workspace = true
 
 [dependencies]
-# tsrs is a pre-release port of typescript-go; keep these pinned exactly and bump them together.
+# tsrs is a pre-release port of typescript-go; keep these pinned exactly and bump them together,
+# refreshing ../licenses/{Apache-2.0,tsrs-NOTICE}.txt from the crates' LICENSE and NOTICE.
 tsrs_ast = "=7.1.0-beta.tsrs7"
 tsrs_core = "=7.1.0-beta.tsrs7"
 tsrs_parser = "=7.1.0-beta.tsrs7"

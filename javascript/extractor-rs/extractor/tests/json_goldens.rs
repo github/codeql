@@ -2,9 +2,10 @@
 //! `javascript/extractor/tests`: whole files for JSON files, and the JSON part for the JSON
 //! fallback of JavaScript files.
 
+mod common;
+
 use codeql_js_extractor::data::json;
 use codeql_js_extractor::file_extractor::{FileType, write_trap};
-use codeql_js_trap::paths::load_layout;
 use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 use std::path::Path;
 use std::sync::Arc;
@@ -66,8 +67,8 @@ fn json_part(golden: &str) -> (String, u32) {
 
 #[test]
 fn matches_java_goldens() {
-    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests");
-    let layout = load_layout(&tests.join("project-layout")).unwrap();
+    let tests = common::golden_tests_dir();
+    let layout = common::golden_layout();
     let paths = Arc::new(PathTransformer::new(Some(layout), false));
     let mut checked = Vec::new();
     for suite in std::fs::read_dir(&tests).unwrap() {

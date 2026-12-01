@@ -35,6 +35,14 @@ impl fmt::Display for JsonError {
 
 impl std::error::Error for JsonError {}
 
+impl JsonError {
+    /// Whether Java's `Gson#fromJson` throws a `JsonSyntaxException` (rather than an unchecked
+    /// `NumberFormatException`).
+    pub fn is_syntax_exception(&self) -> bool {
+        !self.unwrapped
+    }
+}
+
 type Result<T> = std::result::Result<T, JsonError>;
 
 fn syntax_error<T>(message: &str) -> Result<T> {
@@ -92,6 +100,26 @@ pub fn tsconfig_out_dir(text: &str) -> Option<String> {
         })
     });
     config.ok()??.compiler_options?.out_dir
+}
+
+/// Port of `com.semmle.js.extractor.ScriptExtractor.PackageJSON`.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct PackageJson {
+    pub r#type: Option<String>,
+}
+
+/// Reads a `package.json` text as `ScriptExtractor#getPackageType` does (Java: `new
+/// Gson().fromJson(reader, PackageJSON.class)`); `None` for an empty document or `null`.
+pub fn package_json(text: &str) -> Result<Option<PackageJson>> {
+    from_json(text, |r| {
+        object(r, |r, name, package: &mut PackageJson| {
+            if name != "type" {
+                return r.skip_value();
+            }
+            package.r#type = string(r)?;
+            Ok(())
+        })
+    })
 }
 
 /// Reads an overlay change list (Java: `new Gson().fromJson(reader, OverlayChanges.class)`);
