@@ -26,6 +26,8 @@
 //! steps of `FileExtractor`/`ScriptExtractor` (`filetype`, the file's `numlines`, the shebang
 //! line), the externs flag and inline HTML templates (the hook is a stub).
 
+mod common;
+
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -459,9 +461,9 @@ fn synthetic_fixtures_match_java() {
 
 #[test]
 fn golden_selection_matches_java() {
-    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests");
+    let tests = common::golden_tests_dir();
     let dump = fs::read_to_string(test_dir().join("goldens.jdump.jsonl")).unwrap();
-    let layout = load_layout(&tests.join("project-layout")).unwrap();
+    let layout = common::golden_layout();
     let paths = Arc::new(PathTransformer::new(Some(layout), false));
     let mut count = 0;
     for line in dump.lines() {
