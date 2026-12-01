@@ -3,16 +3,20 @@
 //!
 //! `JSDocExtractor` runs after the comments and tokens of a file have been extracted. The test
 //! replays the golden TRAP up to the first `jsdoc` tuple (labels, global keys and emitted
-//! locations), runs [`jsdoc::extract`] on the file's documentation comments (taken from the
-//! `comments` tuples and their locations) and checks that the output equals the golden text that
-//! follows.
+//! locations) through a `LexicalExtractor` for the file's documentation comments (taken from the
+//! `comments` tuples and their locations), runs [`jsdoc::extract`] and checks that the output
+//! equals the golden text up to the AST's `toplevels` tuple.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use codeql_js_extractor::extract::jsdoc::{self, DocComment};
-use codeql_js_trap::{Label, LocationManager, TrapWriter};
+use codeql_js_ast::{Ast, Comment, CommentKind, Position, SourceLocation};
+use codeql_js_extractor::extract::jsdoc;
+use codeql_js_extractor::extract::lexical::LexicalExtractor;
+use codeql_js_extractor::extract::metrics::ExtractionMetrics;
+use codeql_js_extractor::extract::textual::TextualExtractor;
+use codeql_js_trap::{LocationManager, TrapWriter};
 
 const GOLDENS: &[&str] = &[
     "comments/output/trap/comments.js.trap",
@@ -151,34 +155,17 @@ fn check_golden(path: &Path) {
     let section = first_jsdoc - 1;
     assert!(matches!(entries[section].1, Entry::Fresh(_)));
 
-    // Replay the state the Java extractor had when it started extracting JSDoc.
-    let mut tw = TrapWriter::in_memory(Arc::default());
-    let mut lm: Option<LocationManager> = None;
-    let mut labels: HashMap<u32, Label> = HashMap::new();
+    // The documentation comments with their locations, as the parser produced them; only their
+    // text, location and kind matter.
     let mut locations: HashMap<u32, [i32; 4]> = HashMap::new();
     let mut comment_locations: HashMap<u32, u32> = HashMap::new();
     let mut doc_comments: Vec<(u32, String)> = Vec::new();
     for (_, entry) in &entries[..section] {
-        match entry {
-            Entry::Fresh(id) => {
-                tw.bump_id_count(*id);
-                let label = tw.fresh_label();
-                assert_eq!(label.id(), *id);
-                labels.insert(*id, label);
-            }
-            Entry::Global(id, key) => {
-                tw.bump_id_count(*id);
-                let label = tw.global_id(key);
-                assert_eq!(label.id(), *id);
-                labels.insert(*id, label);
-            }
-            Entry::Tuple(name, values) => match name.as_str() {
+        if let Entry::Tuple(name, values) = entry {
+            match name.as_str() {
                 "locations_default" => {
-                    let file = labels[&values[1].label()];
                     let coords = [1, 2, 3, 4].map(|i| values[i + 1].int());
                     locations.insert(values[0].label(), coords);
-                    let lm = lm.get_or_insert_with(|| LocationManager::new(PathBuf::new(), file));
-                    lm.emit_locations_default(&mut tw, coords[0], coords[1], coords[2], coords[3]);
                 }
                 "hasLocation" => {
                     comment_locations.insert(values[0].label(), values[1].label());
@@ -188,40 +175,73 @@ fn check_golden(path: &Path) {
                     doc_comments.push((values[0].label(), format!("*{}", values[3].str())));
                 }
                 _ => {}
-            },
+            }
         }
     }
-    let mut lm = lm.unwrap();
+    let mut ast = Ast::new(Arc::from(""));
+    let mut comment_index = HashMap::new();
+    let mut comments = Vec::new();
+    for (i, (label, text)) in doc_comments.iter().enumerate() {
+        let [sl, sc, el, ec] = locations[&comment_locations[label]];
+        let raw = ast.alloc_text(&format!("/*{text}*/"));
+        let start = Position::new(sl, sc - 1, -1);
+        let loc = SourceLocation::new(raw, start, Position::new(el, ec, -1));
+        let text = ast.alloc_text(text);
+        let kind = CommentKind::Block;
+        comments.push(Comment { loc, text, kind });
+        comment_index.insert(*label, i);
+    }
 
-    let comments: Vec<_> = doc_comments
-        .iter()
-        .map(|(comment, text)| {
-            let [sl, sc, el, ec] = locations[&comment_locations[comment]];
-            DocComment {
-                text,
-                start: (sl, sc - 1),
-                end: (el, ec),
-                label: labels[comment],
+    // Replay the state the Java extractor had when it started extracting JSDoc: labels (the
+    // comments' through the lexical extractor), global keys and emitted locations.
+    let mut tw = TrapWriter::in_memory(Arc::default());
+    let Entry::Global(file_id, file_key) = &entries[0].1 else {
+        panic!("the file label comes first");
+    };
+    let file = tw.global_id(file_key);
+    assert_eq!(file.id(), *file_id);
+    let mut lm = LocationManager::new(PathBuf::new(), file);
+    let mut metrics = ExtractionMetrics::new();
+    let mut tx = TextualExtractor::new(&mut tw, &mut lm, "", false, &mut metrics, path);
+    let mut lex = LexicalExtractor::new(&mut tx, &ast, &[], &comments);
+    for (_, entry) in &entries[1..section] {
+        match entry {
+            Entry::Fresh(id) => {
+                lex.textual().tw.bump_id_count(*id);
+                let label = match comment_index.get(id) {
+                    Some(&i) => lex.comment_label(i),
+                    None => lex.textual().tw.fresh_label(),
+                };
+                assert_eq!(label.id(), *id);
             }
-        })
-        .collect();
-    tw.write_comment(MARKER);
-    jsdoc::extract(&mut tw, &mut lm, comments).unwrap();
+            Entry::Global(id, key) => {
+                let tw = &mut *lex.textual().tw;
+                tw.bump_id_count(*id);
+                assert_eq!(tw.global_id(key).id(), *id);
+            }
+            Entry::Tuple(name, values) if name == "locations_default" => {
+                let [sl, sc, el, ec] = locations[&values[0].label()];
+                let tx = lex.textual();
+                tx.lm.emit_locations_default(tx.tw, sl, sc, el, ec);
+            }
+            Entry::Tuple(..) => {}
+        }
+    }
+    lex.textual().tw.write_comment(MARKER);
+    jsdoc::extract(&mut lex).unwrap();
+    drop(lex);
+    drop(tx);
     let output = String::from_utf8(tw.finish().unwrap()).unwrap();
     let actual = &output[output.find(MARKER).unwrap() + MARKER.len() + 1..];
 
+    // JSDoc extraction is followed by the AST's `toplevels` tuple.
     let start = entries[section].0;
-    let expected = &golden[start..(start + actual.len()).min(golden.len())];
-    assert_eq!(actual, expected, "{}", path.display());
-    // The extracted section is complete: no JSDoc tuples follow.
-    let end = entries.partition_point(|(offset, _)| *offset < start + actual.len());
-    assert!(
-        entries[end..]
-            .iter()
-            .all(|(_, e)| !matches!(e, Entry::Tuple(n, _) if n.starts_with("jsdoc"))),
-        "{}: JSDoc tuples missing",
-        path.display()
-    );
+    let end = entries[section..]
+        .iter()
+        .find(|(_, e)| tuple(e, "toplevels"))
+        .expect("golden has a toplevels tuple")
+        .0;
+    assert_eq!(actual, &golden[start..end], "{}", path.display());
 }
 
 #[test]
