@@ -5,13 +5,23 @@
 
 /// Decodes the character references in a raw attribute value.
 pub(super) fn decode_attribute_value(raw: &[u16]) -> Vec<u16> {
+    decode(raw, true)
+}
+
+/// Decodes the character references in text. Unlike in attribute values, hexadecimal references
+/// need a `;`.
+pub(super) fn decode_text(raw: &[u16]) -> Vec<u16> {
+    decode(raw, false)
+}
+
+fn decode(raw: &[u16], in_attribute: bool) -> Vec<u16> {
     let mut out = Vec::with_capacity(raw.len());
     let mut pos = 0;
     while pos < raw.len() {
         let reference = if raw[pos] != u16::from(b'&') {
             None
         } else if raw.get(pos + 1) == Some(&u16::from(b'#')) {
-            numeric_reference(raw, pos + 2)
+            numeric_reference(raw, pos + 2, in_attribute)
         } else {
             named_reference(raw, pos + 1)
         };
@@ -26,9 +36,9 @@ pub(super) fn decode_attribute_value(raw: &[u16]) -> Vec<u16> {
     out
 }
 
-/// The code point of `&#ddd;` or `&#xhhh;` (the `;` is optional) whose digits start at `start`,
-/// and the offset after the reference.
-fn numeric_reference(raw: &[u16], start: usize) -> Option<(u32, usize)> {
+/// The code point of `&#ddd;` or `&#xhhh;` whose digits start at `start`, and the offset after
+/// the reference. The `;` is optional, except for hexadecimal references outside attributes.
+fn numeric_reference(raw: &[u16], start: usize, in_attribute: bool) -> Option<(u32, usize)> {
     let hex = matches!(raw.get(start), Some(&x) if x == u16::from(b'x') || x == u16::from(b'X'));
     let digits_start = if hex { start + 1 } else { start };
     let radix = if hex { 16 } else { 10 };
@@ -47,6 +57,9 @@ fn numeric_reference(raw: &[u16], start: usize) -> Option<(u32, usize)> {
         return None;
     }
     let semicolon = raw.get(end) == Some(&u16::from(b';'));
+    if hex && !semicolon && !in_attribute {
+        return None;
+    }
     if code_point > 0x10_FFFF {
         if !semicolon {
             return None;
@@ -359,7 +372,7 @@ pub(super) static ENTITIES: &[(&str, u16)] = &[
 
 #[cfg(test)]
 mod tests {
-    use super::decode_attribute_value;
+    use super::{decode_attribute_value, decode_text};
 
     fn decode(s: &str) -> String {
         let units: Vec<u16> = s.encode_utf16().collect();
@@ -373,6 +386,18 @@ mod tests {
         assert_eq!(decode("&#160;&#x1F600;"), " \u{1F600}");
         assert_eq!(decode("&#1114112;&#99999999999"), "\u{FFFF}&#99999999999");
         assert_eq!(decode("&#xD800;"), "\u{FFFD}");
+    }
+
+    #[test]
+    fn text_references() {
+        let decode = |s: &str| {
+            let units: Vec<u16> = s.encode_utf16().collect();
+            String::from_utf16_lossy(&decode_text(&units))
+        };
+        assert_eq!(
+            decode("&#x41;&#x41&#X41g&#65z&copy=4"),
+            "A&#x41&#X41gAz\u{A9}=4"
+        );
     }
 
     #[test]
