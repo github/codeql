@@ -319,8 +319,10 @@ mod tests {
         );
     }
 
-    /// The local time zone comes from `TZ` (or `/etc/localtime`), like the JVM's. Setting `TZ`
-    /// in-process is unsafe, so this re-runs itself with `TZ` set.
+    /// On Unix the local time zone comes from `TZ` (or `/etc/localtime`), like the JVM's. Setting
+    /// `TZ` in-process is unsafe, so this re-runs itself with `TZ` set. (On Windows, chrono and the
+    /// JVM both ignore `TZ`.)
+    #[cfg(unix)]
     #[test]
     fn timestamps_use_the_local_offset() {
         let time = Utc.timestamp_opt(1_796_129_444, 631_390_193).unwrap();
