@@ -4,6 +4,7 @@
 use codeql_js_trap::Label;
 
 use crate::extract::textual::TextualExtractor;
+use crate::markup::html::template::find_template_tags;
 
 /// The location label of a template tag between the given UTF-16 offsets of the extracted text.
 ///
@@ -23,55 +24,15 @@ pub fn make_template_location(
 }
 
 /// The UTF-16 offset ranges of the template tags in `text`, from left to right, as found by
-/// repeated `Matcher#find` with `TemplateEngines.TEMPLATE_TAGS`:
-///
-/// ```text
-/// \{\{(?!\{)[~&!=]?(.*?)[~]?\}\}  |  \{\{\{[~]?(.*?)[~]?\}\}\}  |  \{%(?!>)(.*?)%\}  |  <%(?![%<>}])[-=]?(.*?)[_-]?%>
-/// ```
-///
-/// (with `DOTALL`). The optional characters inside the delimiters never change where a match ends:
-/// each alternative ends at the first closing delimiter after its opening one.
-///
-/// Port of `com.semmle.js.extractor.TemplateEngines#TEMPLATE_TAGS`.
+/// repeated `Matcher#find` with `TemplateEngines.TEMPLATE_TAGS` (see
+/// [`crate::markup::html::template::find_template_tags`]).
 pub fn template_tags(text: &str) -> Vec<(i32, i32)> {
-    let bytes = text.as_bytes();
-    let find = |from: usize, close: &[u8]| {
-        bytes
-            .get(from..)
-            .and_then(|rest| rest.windows(close.len()).position(|w| w == close))
-            .map(|i| from + i + close.len())
-    };
-    let mut matches = Vec::new();
-    let mut i = 0;
-    while i + 1 < bytes.len() {
-        let next = bytes.get(i + 2).copied();
-        let end = match (bytes[i], bytes[i + 1]) {
-            (b'{', b'{') if next != Some(b'{') => find(i + 2, b"}}"),
-            (b'{', b'{') => find(i + 3, b"}}}"),
-            (b'{', b'%') if next != Some(b'>') => find(i + 2, b"%}"),
-            (b'<', b'%') if !matches!(next, Some(b'%' | b'<' | b'>' | b'}')) => find(i + 2, b"%>"),
-            _ => None,
-        };
-        match end {
-            Some(end) => {
-                matches.push((i, end));
-                i = end;
-            }
-            None => i += 1,
-        }
-    }
-    // Convert byte offsets to UTF-16 offsets.
-    let mut units = 0;
-    let mut pos = 0;
-    let mut to_utf16 = |byte: usize| {
-        units += text[pos..byte].encode_utf16().count();
-        pos = byte;
-        units as i32
-    };
-    matches
-        .into_iter()
-        .map(|(start, end)| (to_utf16(start), to_utf16(end)))
-        .collect()
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let mut tags = Vec::new();
+    find_template_tags(&units, 0, units.len(), |tag| {
+        tags.push((tag.begin as i32, tag.end as i32));
+    });
+    tags
 }
 
 #[cfg(test)]
