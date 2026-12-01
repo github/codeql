@@ -13,6 +13,7 @@ mod flags;
 pub mod jsdoc;
 pub mod json;
 mod literal;
+pub mod load;
 mod location;
 mod nodes;
 mod parse;
