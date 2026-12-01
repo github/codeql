@@ -145,6 +145,8 @@ pub struct Config {
     pub overlay_base_metadata_out: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE`.
     pub wip_database: Option<String>,
+    /// `CODEQL_DIST`: the CLI that runs the XML extractor.
+    pub codeql_dist: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_DIAGNOSTIC_DIR` (possibly empty).
     pub diagnostic_dir: Option<String>,
     /// Whether this is the Actions extractor (`CODEQL_EXTRACTOR_ACTIONS_WIP_DATABASE` is set),
@@ -241,6 +243,7 @@ impl Config {
             overlay_changes: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES"),
             overlay_base_metadata_out: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_BASE_METADATA_OUT"),
             wip_database: get("CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE"),
+            codeql_dist: get("CODEQL_DIST"),
             diagnostic_dir: env.get("CODEQL_EXTRACTOR_JAVASCRIPT_DIAGNOSTIC_DIR"),
             actions_extractor: get("CODEQL_EXTRACTOR_ACTIONS_WIP_DATABASE").is_some(),
             github_actions: env

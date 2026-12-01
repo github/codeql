@@ -19,6 +19,7 @@ use super::output::Output;
 use super::overlay;
 use super::pipeline::Pipeline;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
+use super::xml;
 use crate::text::Charset;
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
@@ -206,7 +207,7 @@ impl<'a> AutoBuild<'a> {
                 extractor.prepare_externs().map_err(RunError)?;
                 runner.extract_concurrently(&self.externs()?, true, extractor);
             }
-            // XML extraction (`LGTM_INDEX_XML_MODE`, XML file types) is added separately.
+            xml::extract_xml(config)?;
             if let Some(file) = &config.overlay_base_metadata_out {
                 overlay::write_metadata(file).map_err(RunError)?;
             }
