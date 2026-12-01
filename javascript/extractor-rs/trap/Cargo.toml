@@ -17,6 +17,3 @@ chrono = "0.4.45"
 regex = "1.13.1"
 
 codeql-js-java = { path = "../java" }
-
-[dev-dependencies]
-tempfile = "3.27.0"
