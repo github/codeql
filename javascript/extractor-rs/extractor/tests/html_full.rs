@@ -13,6 +13,8 @@
 //! HTML_FULL_EXPECTED=<dir>            the expected TRAP is `<dir>/<absolute input path>.trap`
 //! HTML_FULL_JDUMP=<jdump launcher>    run as `<launcher> requests.jsonl > out.jsonl`
 //! HTML_FULL_CACHE=<dir>               parse cache
+//! HTML_FULL_PARSER=jcorn|jcorn-all    parse with the Rust parser (with the source type Java chose),
+//!                                     except Angular template expressions unless `jcorn-all`
 //! cargo test -p codeql-js-extractor --release --test html_full -- --ignored --nocapture
 //! ```
 //!
@@ -98,6 +100,18 @@ fn json(s: &str) -> String {
 struct CachedParser<'c> {
     cache: &'c HashMap<String, String>,
     missing: Vec<String>,
+    /// `HTML_FULL_PARSER=jcorn`: parse with the Rust parser (jcorn) instead, with the source type
+    /// Java chose (from the cache); `jcorn-all` also for Angular template expressions, whose
+    /// parser is not ported yet.
+    jcorn: Option<bool>,
+}
+
+fn jcorn_mode() -> Option<bool> {
+    match std::env::var("HTML_FULL_PARSER").as_deref() {
+        Ok("jcorn") => Some(false),
+        Ok("jcorn-all") => Some(true),
+        _ => None,
+    }
 }
 
 impl ScriptParser for CachedParser<'_> {
@@ -130,6 +144,11 @@ impl ScriptParser for CachedParser<'_> {
             };
             return Ok((st, result));
         };
+        if let Some(all) = self.jcorn
+            && (all || st != SourceType::AngularStyleTemplate)
+        {
+            return jcorn_parse(line, source, extension);
+        }
         match from_jdump_line(line)
             .unwrap_or_else(|e| panic!("bad JDUMP line: {e}"))
             .outcome
@@ -145,6 +164,36 @@ impl ScriptParser for CachedParser<'_> {
             )),
         }
     }
+}
+
+/// Parses with the Rust parser, with the source type Java chose (in the JDUMP `line`).
+fn jcorn_parse(
+    line: &str,
+    source: &str,
+    extension: &str,
+) -> Result<(SourceType, ParseResult), ExtractError> {
+    use codeql_js_parser::jcorn;
+    let used = line
+        .split_once("\"sourceType\":\"")
+        .and_then(|(_, r)| r.split('"').next())
+        .expect("sourceType");
+    let used = parse_source_type(used);
+    let jcorn_type = match used {
+        SourceType::Script => jcorn::SourceType::Script,
+        SourceType::Module => jcorn::SourceType::Module,
+        SourceType::ClosureModule => jcorn::SourceType::ClosureModule,
+        SourceType::CommonJsModule => jcorn::SourceType::CommonjsModule,
+        SourceType::AngularStyleTemplate => jcorn::SourceType::AngularStyleTemplate,
+        SourceType::Auto => jcorn::SourceType::Auto,
+    };
+    let result = jcorn::parse(
+        &jcorn::Config::new(true),
+        jcorn_type,
+        extension,
+        Arc::from(source),
+    )
+    .map_err(|_| ExtractError::StackOverflow)?;
+    Ok((used, result))
 }
 
 fn load_cache(dir: &Path) -> HashMap<String, String> {
@@ -192,6 +241,7 @@ fn extract_html_file(
     let mut parser = CachedParser {
         cache,
         missing: Vec::new(),
+        jcorn: jcorn_mode(),
     };
     let loc = {
         let mut tx = TextualExtractor::new(&mut tw, &mut lm, &source, false, &mut metrics, path);
@@ -279,7 +329,14 @@ fn html_files_match_java() {
         let mut requests = Vec::new();
         let mut results = Vec::new();
         for f in &files {
-            let res = extract_html_file(f, &cache, &typescript);
+            let res = std::thread::scope(|s| {
+                std::thread::Builder::new()
+                    .stack_size(codeql_js_parser::jcorn::STACK_SIZE)
+                    .spawn_scoped(s, || extract_html_file(f, &cache, &typescript))
+                    .unwrap()
+                    .join()
+                    .unwrap()
+            });
             if let Ok((_, missing)) = &res {
                 requests.extend(missing.iter().cloned());
             }
@@ -383,6 +440,7 @@ fn extract_js_file(line: &str, cache: &HashMap<String, String>, base: Option<&Pa
     let mut parser = CachedParser {
         cache,
         missing: Vec::new(),
+        jcorn: jcorn_mode(),
     };
     let mut lex = LexicalExtractor::new(&mut tx, ast, &tokens, &comments);
     let (mut lines_of_code, mut lines_of_comments) = (0, 0);
@@ -504,7 +562,7 @@ fn js_files_with_templates_match_java() {
             let cache2 = &cache;
             let res = std::thread::scope(|s| {
                 std::thread::Builder::new()
-                    .stack_size(256 << 20)
+                    .stack_size(codeql_js_parser::jcorn::STACK_SIZE)
                     .spawn_scoped(s, move || extract_js_file(&l, cache2, None))
                     .unwrap()
                     .join()
