@@ -14,8 +14,8 @@
 
 mod context;
 mod default_ctor;
+mod detect;
 mod kinds;
-mod nodejs;
 mod template;
 mod visit;
 
@@ -29,7 +29,7 @@ use super::scope::ScopeManager;
 use super::textual::TextualExtractor;
 
 pub use default_ctor::add_default_constructors;
-pub use nodejs::{looks_like_nodejs, resolve_platform};
+pub use detect::{looks_like_es2015, looks_like_nodejs, resolve_platform};
 pub use template::{make_template_location, template_tags};
 
 /// How deeply [`AstExtractor::extract`] descends into the AST (in nodes below the root) before it
