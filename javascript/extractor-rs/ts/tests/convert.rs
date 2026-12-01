@@ -28,9 +28,8 @@ fn converts_like_java() {
         let actual = std::thread::Builder::new()
             .stack_size(PARSER_STACK_SIZE)
             .spawn(move || {
-                let text = read_source(&input).unwrap();
-                let source: Arc<str> = text.as_str().into();
-                to_json(&parse(input.to_str().unwrap(), text, source).unwrap())
+                let source = Arc::from(read_source(&input).unwrap());
+                to_json(&parse(input.to_str().unwrap(), source).unwrap())
             })
             .unwrap()
             .join()

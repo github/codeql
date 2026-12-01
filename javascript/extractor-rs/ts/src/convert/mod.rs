@@ -31,31 +31,24 @@ use crate::source::{
 };
 use crate::tree::collect_rescans;
 
-/// Parses `text` as the TypeScript file `file_name` and converts it into an AST of `source`, the
-/// file's text as the extractor read it (usually equal to `text`; see [`convert`]).
+/// Parses `source`, the text of the TypeScript file `file_name`, and converts it into an AST.
+///
+/// A file with parse diagnostics gets no AST, tokens or comments, only its diagnostics as errors;
+/// TypeScript 7's error for import assertions (`import ... assert {...}`), which TypeScript 5.9
+/// accepted with the same tree, does not count.
 ///
 /// Must run on a thread with at least [`crate::parse::PARSER_STACK_SIZE`] bytes of stack. Fails if
 /// the file is nested too deeply, where Java failed with a `StackOverflowError` (deviation D5).
 // Port of com.semmle.ts.extractor.TypeScriptParser#parse
-pub fn parse(
-    file_name: &str,
-    text: String,
-    source: Arc<str>,
-) -> Result<ParseResult, NestingTooDeep> {
-    with_source_file(file_name, text, |file| convert(file, source))?
+pub fn parse(file_name: &str, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
+    with_source_file(file_name, source.to_string(), |file| convert(file, source))?
 }
 
-/// Converts `file` into an AST of `source`.
-///
-/// As in Java, positions come from the parsed text and are applied to `source`, the file's text as
-/// the extractor read it; the two only differ if the extractor's encoding settings decode the file
-/// differently from the TypeScript parser. A file with parse diagnostics gets no AST, tokens or
-/// comments, only its diagnostics as errors; TypeScript 7's error for import assertions
-/// (`import ... assert {...}`), which TypeScript 5.9 accepted with the same tree, does not count.
+/// Converts `file`, parsed from `source`, into an AST of `source`.
 ///
 /// Fails if the tree is nested more deeply than [`MAX_DEPTH`].
 // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertAST
-pub fn convert(file: &SourceFile, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
+fn convert(file: &SourceFile, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
     let text = file.text();
     let mut cx = Converter::new(text, source);
     let diagnostics = parse_diagnostics(file);
@@ -294,7 +287,7 @@ fn export_start(s: &str) -> Option<(usize, bool)> {
 /// The converter state for one file.
 struct Converter {
     ast: Ast,
-    /// The parsed text; valid while the tree is.
+    /// The parsed text, the same as `ast.source()`; valid while the tree is.
     text: &'static str,
     /// UTF-16 offsets of the parsed text.
     utf16: Utf16Map,
@@ -305,10 +298,6 @@ struct Converter {
     last_start: Cell<(u32, u32)>,
     /// The line of the last position looked up; positions are mostly looked up in order.
     last_line: Cell<usize>,
-    /// Whether `ast.source()` is the parsed text.
-    same_text: bool,
-    /// UTF-16 offsets of `ast.source()`, if it is not the parsed text.
-    source_utf16: Option<Utf16Map>,
     /// The number of nodes being converted.
     depth: usize,
     /// Synthetic strings (operators, keywords), allocated once; there are only a few.
@@ -324,16 +313,13 @@ impl Converter {
             .into_iter()
             .map(|s| i32::try_from(utf16.get(s)).unwrap_or(i32::MAX))
             .collect();
-        let same_text = *source == *text;
         Converter {
-            source_utf16: (!same_text).then(|| Utf16Map::new(&source)),
             ast: Ast::new(source),
             text,
             utf16,
             line_starts,
             last_start: Cell::new((u32::MAX, 0)),
             last_line: Cell::new(0),
-            same_text,
             depth: 0,
             constants: Vec::new(),
             nested_namespace: false,
@@ -371,14 +357,9 @@ impl Converter {
         Position::new(to_i32(line + 1), offset - starts[line], offset)
     }
 
-    /// UTF-16 offsets of `ast.source()`.
-    fn source_utf16(&self) -> &Utf16Map {
-        self.source_utf16.as_ref().unwrap_or(&self.utf16)
-    }
-
     /// The UTF-8 offset in `ast.source()` of the UTF-16 offset `unit`.
     fn source_byte(&self, unit: i32) -> usize {
-        self.source_utf16().byte(self.ast.source(), unit)
+        self.utf16.byte(self.ast.source(), unit)
     }
 
     /// Java's `source.substring(from, to)`, as a text.
@@ -445,7 +426,7 @@ impl Converter {
         let start_offset = start.offset.min(end.offset);
         let end_offset = end
             .offset
-            .min(i32::try_from(self.source_utf16().len()).unwrap_or(i32::MAX));
+            .min(i32::try_from(self.utf16.len()).unwrap_or(i32::MAX));
         SourceLocation::new(self.substring(start_offset, end_offset), start, end)
     }
 
@@ -571,11 +552,7 @@ impl Converter {
             };
             let start_pos = self.position(self.utf16.get(start));
             let end_pos = Self::advance_pos(start_pos, token_text);
-            let text = if self.same_text {
-                Text::in_source(start as usize, start as usize + token_text.len())
-            } else {
-                self.ast.alloc_text(token_text)
-            };
+            let text = Text::in_source(start as usize, start as usize + token_text.len());
             let loc = SourceLocation::new(text, start_pos, end_pos);
             let kind = match class {
                 TokenClass::Token(kind) => kind,

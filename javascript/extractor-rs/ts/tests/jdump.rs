@@ -59,9 +59,8 @@ fn check(line: &str, counts: &Mutex<Counts>, diff_out: Option<&Path>) {
         return;
     }
     let expected = jdump_document(line).expect("dump document");
-    let text = read_source(Path::new(&file)).unwrap_or_else(|e| panic!("{file}: {e}"));
-    let source: Arc<str> = text.as_str().into();
-    let result = std::panic::catch_unwind(|| parse(&file, text, source));
+    let source = Arc::from(read_source(Path::new(&file)).unwrap_or_else(|e| panic!("{file}: {e}")));
+    let result = std::panic::catch_unwind(|| parse(&file, source));
     let actual = match result {
         Ok(Ok(r)) => to_json(&r),
         Ok(Err(_)) => {

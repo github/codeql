@@ -22,10 +22,7 @@ fn on_parser_stack<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) ->
 
 fn convert_text(name: &str, text: String) -> Result<ParseResult, NestingTooDeep> {
     let name = name.to_string();
-    on_parser_stack(move || {
-        let source: Arc<str> = text.as_str().into();
-        parse(&name, text, source)
-    })
+    on_parser_stack(move || parse(&name, Arc::from(text)))
 }
 
 /// Chains of 300,000 terms (files of 2 to 4 MB), which the parser handles in loops.
