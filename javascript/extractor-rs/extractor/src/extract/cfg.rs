@@ -16,6 +16,7 @@ use codeql_js_ast::visitor::{self, Visitor};
 use codeql_js_ast::*;
 use codeql_js_trap::{Label, LocalKey};
 
+use crate::extract::ast;
 use crate::extract::metrics::ExtractionPhase;
 use crate::extract::textual::TextualExtractor;
 
@@ -30,18 +31,14 @@ use succ::{CfgNode, Nodes, SuccessorInfo, one, union, union_node_nodes, union_no
 /// This is Java's `trapwriter.localID(node)`: the label exists once the AST extractor has visited
 /// the node, and is created on first use otherwise, as in Java. Every parse extracted into one TRAP
 /// file (e.g. the scripts of an HTML file) needs its own number, since node ids are per parse. The
-/// AST extractor must use the same keys.
+/// AST extractor's keys ([`ast::NodeLabels`]).
 pub fn node_key(parse: u32, id: NodeId) -> LocalKey {
-    LocalKey::new(1, (u64::from(parse) << 32) | id.index() as u64)
+    ast::NodeLabels { parse }.key(id)
 }
 
 /// Java `trapwriter.localID(null)`, shared with the AST extractor: Java labels a `null` successor
 /// like any other object.
-pub const NULL_KEY: LocalKey = LocalKey {
-    space: 0,
-    id: 0,
-    kind: None,
-};
+pub const NULL_KEY: LocalKey = ast::NULL_OBJECT_KEY;
 
 /// The nesting depth (of `accept` calls) beyond which extraction fails like Java's
 /// `StackOverflowError`.
