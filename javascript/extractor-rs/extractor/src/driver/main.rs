@@ -13,9 +13,10 @@ use std::time::Instant;
 
 use codeql_js_java::exception::OUT_OF_MEMORY;
 use codeql_js_java::string::trim;
+use codeql_js_trap::paths::lexically_normalise;
 
 use super::args::{ArgsError, ArgsParser};
-use super::autobuild::{normalize, path_ordering};
+use super::autobuild::path_ordering;
 use super::config::{self, ConfigError, Env};
 use super::filetype::FileType;
 use super::java;
@@ -497,7 +498,7 @@ impl Main<'_> {
         }
         let included = explicit || include.matches(&path_str) && !exclude.matches(&path_str);
         if included && self.file_type(root).is_some() {
-            let file = normalize(&path);
+            let file = lexically_normalise(&path);
             if files.seen_files.insert(file.clone()) {
                 files.files.push(file);
             }

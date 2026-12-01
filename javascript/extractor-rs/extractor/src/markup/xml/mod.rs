@@ -16,14 +16,14 @@ pub mod wstx;
 use std::collections::HashSet;
 use std::fs;
 use std::panic::{self, AssertUnwindSafe};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
 use codeql_js_trap::output::extractor_env_var_name;
 use codeql_js_trap::paths::{
-    append_absolute_path, java_file_parent, java_file_path, try_make_canonical,
+    append_absolute_path, java_file_parent, java_file_path, simplify_path, try_make_canonical,
 };
 use codeql_js_trap::{Compression, PathTransformer, TrapWriter};
 
@@ -99,7 +99,7 @@ pub fn index_files(
     out: &XmlOutput,
     log: &mut dyn FnMut(XmlLog),
 ) -> XmlStats {
-    let working_dir = simplify(working_dir);
+    let working_dir = simplify_path(working_dir);
     if !working_dir.is_dir() {
         log(XmlLog::Fatal(format!(
             "A fatal error occurred: Invalid working directory: {}.",
@@ -163,24 +163,6 @@ fn top_level_scalars(yml: &str) -> Vec<(String, String)> {
     values
 }
 
-/// `Path#toAbsolutePath().normalize()`.
-fn simplify(p: &Path) -> PathBuf {
-    let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_owned());
-    let mut out = PathBuf::new();
-    for c in abs.components() {
-        match c {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !out.pop() && !out.has_root() {
-                    out.push(c);
-                }
-            }
-            c => out.push(c),
-        }
-    }
-    out
-}
-
 /// Whether a file name matches the `*<ext>` component of the glob `**/*<ext>` that
 /// `--include-extension <ext>` adds (`*` and `?` do not match `/`; dot files are matched).
 fn matches_extension(name: &[u16], ext: &[u16]) -> bool {
@@ -204,7 +186,7 @@ fn matches_extension(name: &[u16], ext: &[u16]) -> bool {
 /// nothing) and skipping unreadable directories, sorted by their path bytes like
 /// `UnixPath#compareTo`.
 pub fn resolve_files(dir: &Path, extensions: &[String], size_limit: u64) -> Vec<PathBuf> {
-    let root = simplify(dir);
+    let root = simplify_path(dir);
     let exts: Vec<Vec<u16>> = extensions
         .iter()
         .map(|e| e.encode_utf16().collect())
@@ -273,7 +255,7 @@ fn should_extract(
         Err(e) => return Err(open_error(file, &e)),
     };
     let reading = |e: &Exc| {
-        let message = format!("Error reading file {}", simplify(file).display());
+        let message = format!("Error reading file {}", simplify_path(file).display());
         populator::nested_error_message(&message, e)
     };
     let mut parser = match StreamReader::new(bytes, std::mem::take(recycler)) {
