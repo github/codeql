@@ -199,9 +199,13 @@ impl<'a> AutoBuild<'a> {
                 &pipeline as &dyn FileExtractor
             };
             runner.extract_concurrently(&plan.html, false, extractor);
-            // TypeScript files are extracted on this thread. Java also extracts the TypeScript
-            // snippets of HTML files here; snippets are added with the HTML extractor.
-            runner.extract_serially(&plan.typescript, false, extractor);
+            // Java extracts TypeScript on its main thread, one file at a time, because it had a
+            // single TypeScript parser process; files are independent, so they run on the pool.
+            runner.extract_concurrently(
+                &self.typescript_phase(plan.typescript, extractor),
+                false,
+                extractor,
+            );
             runner.extract_concurrently(&plan.rest, false, extractor);
             if runner.seen_code() && !config.is_overlay_change_mode() {
                 extractor.prepare_externs().map_err(RunError)?;
@@ -243,6 +247,29 @@ impl<'a> AutoBuild<'a> {
             }
         }
         0
+    }
+
+    /// The TypeScript files to extract after the HTML files: `files`, then the TypeScript
+    /// scripts that HTML extraction set aside as virtual files.
+    ///
+    /// Port of the file selection in `AutoBuild#extractTypeScript`.
+    fn typescript_phase(
+        &self,
+        mut files: Vec<PlannedFile>,
+        extractor: &dyn FileExtractor,
+    ) -> Vec<PlannedFile> {
+        let utf8 = self.config.default_encoding() == Ok(Charset::UTF_8);
+        for path in extractor.typescript_snippets() {
+            if FileType::for_file_extension(&path) == Some(FileType::TypeScript) {
+                let (file_type, forced_type) = self.file_type(&path, utf8);
+                files.push(PlannedFile {
+                    path,
+                    file_type,
+                    forced_type,
+                });
+            }
+        }
+        files
     }
 
     /// Reports an exception that ends the run and returns the exit status. Port of the
@@ -594,6 +621,71 @@ fn remove_tree(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extracts_typescript_snippets_after_html_files() {
+        use std::sync::Mutex;
+
+        use super::super::runner::{FileError, FileJob, FileOutcome};
+
+        /// Records the files it extracts; extracting an HTML file sets aside a snippet.
+        struct Recorder {
+            snippet: PathBuf,
+            extracted: Mutex<Vec<(PathBuf, Option<FileType>)>>,
+        }
+
+        impl FileExtractor for Recorder {
+            fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+                if job.file_type == Some(FileType::Html) {
+                    fs::write(&self.snippet, "let x;").unwrap();
+                }
+                let mut extracted = self.extracted.lock().unwrap();
+                extracted.push((job.file.to_owned(), job.file_type));
+                Ok(FileOutcome::default())
+            }
+
+            fn typescript_snippets(&self) -> Vec<PathBuf> {
+                vec![self.snippet.clone()]
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let (src, scratch) = (root.join("src"), root.join("scratch"));
+        fs::create_dir_all(&src).unwrap();
+        fs::create_dir_all(&scratch).unwrap();
+        fs::create_dir_all(root.join("dist/tools/data/externs")).unwrap();
+        fs::write(src.join("a.ts"), "let a;").unwrap();
+        fs::write(src.join("b.html"), "<p></p>").unwrap();
+        fs::write(src.join("c.js"), "let c;").unwrap();
+        let env = Env::from_map(
+            [
+                ("LGTM_SRC", &src),
+                ("SEMMLE_DIST", &root.join("dist")),
+                ("CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR", &scratch),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v.to_string_lossy().into_owned()))
+            .collect(),
+        );
+        let out = super::super::output::CapturedOutput::default();
+        let autobuild = AutoBuild::new(&env, &out).unwrap();
+        let recorder = Recorder {
+            snippet: scratch.join("b.html.snippet.1.1.ts"),
+            extracted: Mutex::default(),
+        };
+        assert_eq!(autobuild.run_with(&recorder), 0);
+        let ts = Some(FileType::TypeScript);
+        assert_eq!(
+            recorder.extracted.into_inner().unwrap(),
+            [
+                (src.join("b.html"), Some(FileType::Html)),
+                (src.join("a.ts"), ts),
+                (recorder.snippet, ts),
+                (src.join("c.js"), Some(FileType::Js)),
+            ]
+        );
+    }
 
     #[test]
     fn orders_deepest_first_then_by_path() {
