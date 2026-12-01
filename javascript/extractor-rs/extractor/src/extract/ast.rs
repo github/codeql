@@ -222,16 +222,21 @@ impl NodeLabels {
 }
 
 /// An error that ends the extraction of the file, as the Java exception it stands for does.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExtractError {
     /// Java's `StackOverflowError`: the AST (or a regular expression in it) is nested too deeply.
     StackOverflow,
+    /// Another unchecked Java exception, by its `toString`.
+    Exception(String),
+    /// A `UserError`, with its message: a syntax error when parse errors are not tolerated.
+    User(String),
 }
 
 impl fmt::Display for ExtractError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ExtractError::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            ExtractError::Exception(s) | ExtractError::User(s) => f.write_str(s),
         }
     }
 }
@@ -247,8 +252,13 @@ pub trait AstHooks {
     /// with it as their [`AstOutput::depth`], since Java extracts them on the same stack.
     ///
     /// Java: `HTMLExtractor.forEmbeddedHtml(config).extractEx(innerTextualExtractor).fst()` in
-    /// `ASTExtractor.V#extractStringValueAsHtml`.
-    fn extract_embedded_html(&mut self, tx: &mut TextualExtractor<'_>, depth: u32) -> Vec<Label>;
+    /// `ASTExtractor.V#extractStringValueAsHtml`; an error is an exception thrown while extracting
+    /// the snippet's scripts, which ends the extraction.
+    fn extract_embedded_html(
+        &mut self,
+        tx: &mut TextualExtractor<'_>,
+        depth: u32,
+    ) -> Result<Vec<Label>, ExtractError>;
 }
 
 /// Where AST extraction writes to: the textual extractor of the parsed text (Java reaches it through

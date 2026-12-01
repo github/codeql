@@ -903,7 +903,13 @@ impl V<'_, '_, '_> {
             &vfile,
         )
         .with_source_map(source_map);
-        let roots = self.out.hooks.extract_embedded_html(&mut inner, self.depth);
+        let roots = match self.out.hooks.extract_embedded_html(&mut inner, self.depth) {
+            Ok(roots) => roots,
+            Err(e) => {
+                self.fail(e);
+                return;
+            }
+        };
         let Some(expr_label) = expr_label else { return };
         for (i, root) in roots.into_iter().enumerate() {
             self.tuple(

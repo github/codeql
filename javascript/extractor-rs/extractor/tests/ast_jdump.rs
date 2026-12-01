@@ -33,8 +33,8 @@ use std::sync::Arc;
 
 use codeql_js_ast::load::{JdumpOutcome, from_jdump_line};
 use codeql_js_extractor::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, NodeLabels, Platform, SourceType, TopLevelKind,
-    add_default_constructors, resolve_platform,
+    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
+    TopLevelKind, add_default_constructors, resolve_platform,
 };
 use codeql_js_extractor::extract::cfg::CfgExtractor;
 use codeql_js_extractor::extract::jsdoc;
@@ -48,8 +48,12 @@ use codeql_js_trap::{Label, LocationManager, PathTransformer, TrapWriter, Value}
 struct StubHooks;
 
 impl AstHooks for StubHooks {
-    fn extract_embedded_html(&mut self, _tx: &mut TextualExtractor<'_>, _depth: u32) -> Vec<Label> {
-        Vec::new()
+    fn extract_embedded_html(
+        &mut self,
+        _tx: &mut TextualExtractor<'_>,
+        _depth: u32,
+    ) -> Result<Vec<Label>, ExtractError> {
+        Ok(Vec::new())
     }
 }
 
