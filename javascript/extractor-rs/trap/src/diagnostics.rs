@@ -238,6 +238,12 @@ fn push_json_char(json: &mut String, c: char) {
     }
 }
 
+/// The local time of day as Logback's default console pattern writes it (`HH:mm:ss.SSS`), for
+/// log lines the Java extractor printed through SLF4J.
+pub fn log_time() -> String {
+    Local::now().format("%H:%M:%S%.3f").to_string()
+}
+
 /// The local time as the CLI's console log prefixes write it, e.g. `2026-12-01 13:50:44`.
 pub fn log_timestamp() -> String {
     Local::now().format("%Y-%m-%d %H:%M:%S").to_string()

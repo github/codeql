@@ -63,6 +63,14 @@ pub enum Outcome {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fatal(pub String);
 
+/// An exception that escapes the extraction of a JSON or YAML file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DataError {
+    /// A `UserError`, with its message: a YAML syntax error when parse errors are not tolerated.
+    User(String),
+    Fatal(Fatal),
+}
+
 impl fmt::Display for Fatal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
@@ -194,7 +202,11 @@ pub fn write_trap(
     metrics.set_file_label(file_label);
     tw.bump_id_count(20_000);
     metrics.write_data_to_trap(tw);
-    let info = write_contents(tw, &mut lm, file, source, file_type)?;
+    // The file worker only extracts files whose parse errors are tolerated.
+    let info = write_contents(tw, &mut lm, file, source, file_type, true).map_err(|e| match e {
+        DataError::Fatal(fatal) => fatal,
+        DataError::User(message) => Fatal(message),
+    })?;
     metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
     metrics.write_timings_to_trap(tw);
     Ok(info)
@@ -206,23 +218,30 @@ pub fn write_trap(
 /// the facts of the file, its `numlines` and its `filetype`.
 ///
 /// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
+/// YAML syntax errors are user errors unless `tolerate_parse_errors`; JSON files always tolerate
+/// them (`JSONExtractor`).
 pub fn write_contents(
     tw: &mut TrapWriter,
     lm: &mut LocationManager,
     file: &Path,
     source: &str,
     file_type: FileType,
-) -> Result<ParseResultInfo, Fatal> {
+    tolerate_parse_errors: bool,
+) -> Result<ParseResultInfo, DataError> {
     let file_label = lm.file_label();
     match file_type {
         FileType::Json => {
             let src: Vec<u16> = source.encode_utf16().collect();
-            json::extract(&src, tw, lm)?;
+            json::extract(&src, tw, lm).map_err(|c| DataError::Fatal(c.into()))?;
         }
-        // Java's `FileExtractor` only hands YAML files to the Rust extractor when parse errors are
-        // tolerated, as they always are in `AutoBuild`.
         FileType::Yaml => {
-            yaml::extract(source, tw, file, true)?;
+            yaml::extract(source, tw, file, tolerate_parse_errors).map_err(|e| {
+                if e.class == yaml::USER_ERROR {
+                    DataError::User(e.to_string())
+                } else {
+                    DataError::Fatal(e.into())
+                }
+            })?;
         }
     }
     // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.

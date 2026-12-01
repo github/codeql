@@ -10,6 +10,10 @@ pub trait Output: Sync {
     fn out(&self, line: &str);
     /// Prints a line on standard error.
     fn err(&self, line: &str);
+    /// Prints text on standard output without ending the line (Java `System.out.print`).
+    fn out_partial(&self, text: &str) {
+        self.out(text);
+    }
 }
 
 /// The process's standard output and error. Write errors are ignored, as Java's `PrintStream`
@@ -23,6 +27,12 @@ impl Output for StdOutput {
 
     fn err(&self, line: &str) {
         let _ = writeln!(std::io::stderr().lock(), "{line}");
+    }
+
+    fn out_partial(&self, text: &str) {
+        let mut stdout = std::io::stdout().lock();
+        let _ = write!(stdout, "{text}");
+        let _ = stdout.flush();
     }
 }
 

@@ -15,6 +15,7 @@ pub mod wstx;
 
 use std::collections::HashSet;
 use std::fs;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -343,7 +344,27 @@ pub fn extract_files(
                 return stats;
             }
         }
-        let trap_file = match extract_file(f, out, &mut recycler, log) {
+        // A panic (an internal error) ends the XML extraction like a `java.lang.Error`: the
+        // separate `index-files` process of the Java extractor died, and its exit status was
+        // ignored, so the rest of the database extraction carries on.
+        let extracted = panic::catch_unwind(AssertUnwindSafe(|| {
+            extract_file(f, out, &mut recycler, log)
+        }));
+        let extracted = match extracted {
+            Ok(extracted) => extracted,
+            Err(payload) => {
+                if let Some(trap_file) = trap_file_for(f, out) {
+                    let _ = fs::remove_file(trap_file);
+                }
+                log(XmlLog::Fatal(format!(
+                    "Exception in thread \"main\" {}",
+                    crate::driver::runner::panic_message(payload.as_ref())
+                )));
+                stats.files_failed += 1;
+                return stats;
+            }
+        };
+        let trap_file = match extracted {
             Ok(trap_file) => trap_file,
             Err(Failure::Fatal(e, trap_file)) => {
                 // A `java.lang.Error` ends the XML extractor (its exit status is ignored); the
@@ -405,6 +426,21 @@ impl From<(String, Option<PathBuf>)> for Failure {
 
 /// The body of `SimpleExtractor#extract`'s loop for one file: the TRAP file written, or how it
 /// failed.
+/// The TRAP file of the XML file `f`.
+fn trap_file_for(f: &Path, out: &XmlOutput) -> Option<PathBuf> {
+    let transformed = out.paths.file_as_database_string(f);
+    output_file(
+        &out.trap_dir,
+        &format!("{transformed}.trap{}", out.compression.extension()),
+    )
+}
+
+#[cfg(test)]
+thread_local! {
+    /// A file whose extraction panics once its TRAP file has been started, for tests.
+    static PANIC_ON: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 fn extract_file(
     f: &Path,
     out: &XmlOutput,
@@ -413,10 +449,7 @@ fn extract_file(
 ) -> Result<PathBuf, Failure> {
     let input_path = try_make_canonical(f);
     let transformed = out.paths.file_as_database_string(f);
-    let Some(trap_file) = output_file(
-        &out.trap_dir,
-        &format!("{transformed}.trap{}", out.compression.extension()),
-    ) else {
+    let Some(trap_file) = trap_file_for(f, out) else {
         return Err(Failure::Failed(
             format!(
                 "class com.semmle.util.exception.CatastrophicError: Failed to resolve parent folder of file {}",
@@ -435,6 +468,12 @@ fn extract_file(
                 Some(trap_file.clone()),
             )
         })?;
+    #[cfg(test)]
+    if PANIC_ON.with_borrow(|p| p.as_deref() == Some(f)) {
+        tw.write_comment("partial");
+        drop(tw);
+        panic!("java.lang.IllegalStateException: injected");
+    }
     let bytes: Rc<[u8]> = match fs::read(&input_path) {
         Ok(b) => Rc::from(b),
         Err(e) => {
@@ -500,6 +539,37 @@ mod tests {
 
     fn units(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()
+    }
+
+    #[test]
+    fn a_panic_ends_the_xml_extraction_without_a_partial_trap_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let files = [root.join("a.xml"), root.join("b.xml")];
+        for f in &files {
+            fs::write(f, "<a/>").unwrap();
+        }
+        let out = XmlOutput {
+            trap_dir: root.join("trap"),
+            source_archive_dir: root.join("src"),
+            compression: Compression::Zstd,
+            paths: Arc::new(PathTransformer::default()),
+        };
+        PANIC_ON.with_borrow_mut(|p| *p = Some(files[0].clone()));
+        let mut logged = Vec::new();
+        let stats = extract_files(&files, &out, None, &mut |line| logged.push(line));
+        PANIC_ON.with_borrow_mut(|p| *p = None);
+        assert_eq!(
+            logged,
+            [XmlLog::Fatal(
+                "Exception in thread \"main\" java.lang.IllegalStateException: injected".to_owned()
+            )]
+        );
+        assert_eq!((stats.files_extracted, stats.files_failed), (0, 1));
+        // The partial TRAP file is removed, and the remaining files are not extracted.
+        for f in &files {
+            assert!(!trap_file_for(f, &out).unwrap().exists(), "{}", f.display());
+        }
     }
 
     #[test]

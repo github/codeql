@@ -2,9 +2,9 @@
 
 set -eu
 
-# Opt-in while the Rust driver is being completed: run the extractor binary instead of the JVM.
-# It reads CODEQL_THREADS and CODEQL_RAM itself.
-if [ "${CODEQL_EXTRACTOR_JAVASCRIPT_RUST_DRIVER:-}" = 1 ] ; then
+# The extractor binary reads CODEQL_THREADS and CODEQL_RAM itself.
+# CODEQL_EXTRACTOR_JAVASCRIPT_RUST_DRIVER=0 runs the Java extractor instead, until it is removed.
+if [ "${CODEQL_EXTRACTOR_JAVASCRIPT_RUST_DRIVER:-}" != 0 ] ; then
     exec env SEMMLE_DIST="$CODEQL_EXTRACTOR_JAVASCRIPT_ROOT" \
         LGTM_SRC="$(pwd)" \
         "$CODEQL_EXTRACTOR_JAVASCRIPT_ROOT/tools/${CODEQL_PLATFORM}/extractor" autobuild

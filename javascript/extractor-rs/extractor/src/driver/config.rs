@@ -291,7 +291,7 @@ impl Config {
 
 /// The JVM charset `name` (Java `Charset.forName(name)`), or the message of the `UserError` that
 /// `ExtractorConfig#withDefaultEncoding` throws.
-fn charset(name: &str) -> Result<Charset, String> {
+pub(crate) fn charset(name: &str) -> Result<Charset, String> {
     // Port of `java.nio.charset.Charset#checkName`, which decides the class of the cause.
     let legal = name.starts_with(|c: char| c.is_ascii_alphanumeric())
         && name
@@ -315,7 +315,7 @@ fn charset(name: &str) -> Result<Charset, String> {
 /// The TRAP and source archive output configured by the environment. Port of
 /// `new ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)` (the TRAP is zstd-compressed, deviation
 /// D2), with the path transformer, which Java loads on first use.
-fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
+pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
     let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
     ExtractorOutputConfig::from_env("javascript", Compression::Zstd, Arc::new(paths)).map_err(|e| {
         match e {
