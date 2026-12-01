@@ -39,14 +39,20 @@ fn file_worker_extracts_requested_files() {
     let src = std::fs::canonicalize(src).unwrap();
     let (trap, archive) = (dir.join("trap"), dir.join("archive"));
     std::fs::write(src.join("ok.json"), "{\"a\": 1}").unwrap();
-    std::fs::write(src.join("latin1.json"), b"\"\xE9\"").unwrap();
+    // An unpaired surrogate (in CESU-8) has no `String`, so the file is left to Java.
+    std::fs::write(src.join("surrogate.json"), b"\"\xED\xA0\x80\"").unwrap();
     std::fs::write(src.join("crash.json"), "\"\\\t\"").unwrap();
     let mut requests = String::new();
-    for f in ["ok.json", "latin1.json", "crash.json", "missing.json"] {
+    for f in ["ok.json", "surrogate.json", "crash.json", "missing.json"] {
+        let encoding = if f == "surrogate.json" {
+            "CESU-8"
+        } else {
+            "UTF-8"
+        };
         let request = serde_json::json!({
             "file": src.join(f),
             "fileType": "json",
-            "defaultEncoding": "UTF-8",
+            "defaultEncoding": encoding,
         });
         requests.push_str(&request.to_string());
         requests.push('\n');
@@ -90,7 +96,7 @@ fn file_worker_extracts_requested_files() {
         let archived = std::fs::read(under(&archive, f, "")).unwrap();
         assert_eq!(archived, std::fs::read(src.join(f)).unwrap());
     }
-    assert!(!under(&trap, "latin1.json", ".trap.zst").exists());
-    assert!(!under(&archive, "latin1.json", "").exists());
+    assert!(!under(&trap, "surrogate.json", ".trap.zst").exists());
+    assert!(!under(&archive, "surrogate.json", "").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

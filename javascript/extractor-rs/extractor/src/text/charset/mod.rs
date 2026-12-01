@@ -79,6 +79,14 @@ impl Charset {
         out.finish()
     }
 
+    /// Whether decoding can yield unpaired surrogates (CESU-8 and UTF-32), which `decode` replaces.
+    pub fn may_yield_unpaired_surrogates(self) -> bool {
+        matches!(
+            tables::CHARSETS[usize::from(self.0)].1,
+            Kind::Cesu8 | Kind::Utf32(..)
+        )
+    }
+
     /// Decodes `bytes` like `new String(bytes, charset)`, as UTF-16 code units.
     pub fn decode_utf16(self, bytes: &[u8]) -> Vec<u16> {
         let mut out = Utf16Sink(Vec::with_capacity(bytes.len()));
@@ -330,5 +338,12 @@ mod tests {
             decode("UTF-32BE", b"\0\0\xDC\0\0\0\xD8\0"),
             "\u{FFFD}\u{FFFD}"
         );
+        let may = |n| {
+            Charset::for_name(n)
+                .unwrap()
+                .may_yield_unpaired_surrogates()
+        };
+        assert!(may("CESU-8") && may("UTF-32LE") && may("X-UTF-32BE-BOM"));
+        assert!(!may("UTF-8") && !may("UTF-16") && !may("GB18030"));
     }
 }
