@@ -24,11 +24,11 @@ such as <code>ZipArchive</code>. Keep these validation checks enabled.</p>
 The following example unpacks a remote zip using <code>Zip.unzipFile()</code>.
 Zip 2.1.2 does not validate archive entry paths and is vulnerable to path traversal.
 </p>
-<sample src="ZipBad.swift" />
+<sample src="UnsafeUnpackBad.swift" />
 
 <p>The following example uses <code>ZipArchive</code>. Up-to-date versions of
 <code>ZipArchive</code> validate entry paths and symlink targets.</p>
-<sample src="ZipArchiveGood.swift" />
+<sample src="UnsafeUnpackGood.swift" />
 </example>
 
 <references>
