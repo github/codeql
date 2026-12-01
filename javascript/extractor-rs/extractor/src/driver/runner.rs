@@ -21,9 +21,10 @@ use super::output::Output;
 
 /// The stack size of the threads that extract files.
 ///
-/// Java runs with `-Xss16m`; Rust frames are larger, so the threads get a much larger stack, of which only the used part is committed.
-/// The parsers' nesting guards are sized to fail like Java's `StackOverflowError` well within it
-/// (deviation D5).
+/// Java runs with `-Xss16m`; Rust frames are larger, so the threads get a much larger stack, of
+/// which only the used part is committed. It is sized from the stack budget in `CONTRACTS.md`:
+/// the parsers' nesting guards fail like Java's `StackOverflowError` within it (deviation D5); the
+/// largest budget is the TypeScript parser's.
 pub const WORKER_STACK_SIZE: usize = 1 << 30;
 
 /// A file scheduled for extraction.
@@ -614,6 +615,51 @@ mod tests {
             );
             std::fs::remove_dir_all(&dir).unwrap();
         }
+    }
+
+    /// A `JSDoc` type nested as deeply as Java handles parses on the extraction threads, both on
+    /// the pool and on the main thread (see the stack budget in `CONTRACTS.md`).
+    #[test]
+    fn worker_stacks_fit_the_deepest_jsdoc_type() {
+        use codeql_js_parser::jsdoc;
+
+        // Java's `JSDocParser` handles about 148,800 nested `(…)` with `-Xss16m`.
+        const JAVA_MAX_PARENS: usize = 148_800;
+
+        struct DeepJsdoc;
+
+        impl FileExtractor for DeepJsdoc {
+            fn extract(&self, _: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+                let text = format!(
+                    "* @type {{{}x{}}}",
+                    "(".repeat(JAVA_MAX_PARENS),
+                    ")".repeat(JAVA_MAX_PARENS)
+                );
+                jsdoc::parse(&text, codeql_js_ast::jsdoc::Position::new(1, 0))
+                    .map(|_| FileOutcome::default())
+                    .map_err(|e| FileError::Exception(e.to_string()))
+            }
+        }
+
+        let file = std::env::current_exe().unwrap();
+        let file = file.to_string_lossy();
+        let files = planned(&[&file]);
+        let out = CapturedOutput::default();
+        let diagnostics = Diagnostics::new(None);
+        let src = Path::new("/nonexistent-src");
+        Runner::new(2, &out, &diagnostics, src, false)
+            .extract_concurrently(&files, false, &DeepJsdoc);
+        on_large_stack(|| {
+            Runner::new(1, &out, &diagnostics, src, false)
+                .extract_serially(&files, false, &DeepJsdoc);
+        });
+        assert_eq!(
+            out.lines()
+                .iter()
+                .filter(|l| l.starts_with("Done extracting"))
+                .count(),
+            2
+        );
     }
 
     #[test]
