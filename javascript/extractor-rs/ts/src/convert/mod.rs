@@ -26,7 +26,8 @@ use tsrs_core::P;
 
 use crate::parse::{MAX_DEPTH, NestingTooDeep, with_source_file};
 use crate::source::{
-    Rescan, Utf16Map, kind_name, line_starts, offset, scan_tokens, source_offset, token_start,
+    Rescan, Utf16Map, kind_name, line_starts, offset, parse_diagnostics, scan_tokens,
+    source_offset, token_start,
 };
 use crate::tree::collect_rescans;
 
@@ -49,14 +50,15 @@ pub fn parse(
 /// As in Java, positions come from the parsed text and are applied to `source`, the file's text as
 /// the extractor read it; the two only differ if the extractor's encoding settings decode the file
 /// differently from the TypeScript parser. A file with parse diagnostics gets no AST, tokens or
-/// comments, only its diagnostics as errors.
+/// comments, only its diagnostics as errors; TypeScript 7's error for import assertions
+/// (`import ... assert {...}`), which TypeScript 5.9 accepted with the same tree, does not count.
 ///
 /// Fails if the tree is nested more deeply than [`MAX_DEPTH`].
 // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertAST
 pub fn convert(file: &SourceFile, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
     let text = file.text();
     let mut cx = Converter::new(text, source);
-    let diagnostics = file.diagnostics();
+    let diagnostics = parse_diagnostics(file);
     if !diagnostics.is_empty() {
         let errors = diagnostics
             .iter()

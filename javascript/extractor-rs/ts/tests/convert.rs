@@ -1,5 +1,6 @@
 //! The converter's AST dumps of the inputs in `convert/` equal the Java converter's (fed by the
-//! Rust parser wrapper), recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`).
+//! Rust parser wrapper), recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`); for
+//! `import-assertions.ts`, Java fed by the TypeScript 5.9 Node.js wrapper.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -17,7 +18,7 @@ fn converts_like_java() {
         .filter(|p| p.extension().is_some_and(|x| x != "json"))
         .collect();
     inputs.sort();
-    assert_eq!(inputs.len(), 6);
+    assert_eq!(inputs.len(), 7);
     for input in inputs {
         let expected = std::fs::read_to_string(input.with_extension(format!(
             "{}.json",
