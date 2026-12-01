@@ -1,0 +1,83 @@
+//! Deeply nested and very long TypeScript files: the parser's nesting guard only rejects files that
+//! the parser would recurse on too deeply, and walks of deep trees fail cleanly at the depth guard
+//! (deviation D5) instead of overflowing the stack.
+
+use codeql_js_ts::parse::{
+    MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate, with_source_file,
+};
+use codeql_js_ts::wrapper::ast_response;
+
+/// Runs `f` on a thread with the stack the extractor gives the parser.
+fn on_parser_stack<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
+    std::thread::Builder::new()
+        .stack_size(PARSER_STACK_SIZE)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+fn wrapper_text(name: &str, text: String) -> Result<usize, NestingTooDeep> {
+    let name = name.to_string();
+    on_parser_stack(move || with_source_file(&name, text, |f| ast_response(f).map(|s| s.len()))?)
+}
+
+/// Chains of 300,000 terms (files of 2 to 4 MB), which the parser handles in loops.
+fn long_chains() -> Vec<(&'static str, String)> {
+    let n = 300_000;
+    vec![
+        ("plus", format!("x = {};\n", vec!["\"ab\""; n].join(" + "))),
+        ("or", format!("x = {};\n", vec!["a1"; n].join(" ||\n  "))),
+        (
+            "union",
+            format!(
+                "type T =\n{};\n",
+                (0..n)
+                    .map(|i| format!("  | \"v{i}\""))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ),
+        ),
+        ("methods", format!("x = a{};\n", ".method()".repeat(n))),
+    ]
+}
+
+#[test]
+fn long_chains_pass_the_nesting_guard() {
+    for (name, text) in long_chains() {
+        assert!((2 << 20..=4 << 20).contains(&text.len()), "{name}");
+        let estimate = nesting_estimate(text.as_bytes());
+        assert!(estimate < 10, "{name}: {estimate}");
+        // Flat unions are emitted; the other chains are trees deeper than Java converted (its
+        // `StackOverflowError`), which fail at the depth guard rather than overflowing the stack.
+        let wrapped = wrapper_text(&format!("/{name}.ts"), text);
+        if name == "union" {
+            assert!(wrapped.is_ok(), "{name}");
+        } else {
+            assert_eq!(wrapped.unwrap_err().limit, MAX_DEPTH, "{name}");
+        }
+    }
+}
+
+/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper) are emitted,
+/// the deepest shape being a sequence of 51,200 comma operators.
+#[test]
+fn walks_trees_as_deep_as_java_could() {
+    for (name, text) in [
+        ("seq", format!("x = ({});\n", vec!["a"; 51_200].join(", "))),
+        ("bang", format!("x = {}1;\n", "!".repeat(45_568))),
+        ("member", format!("x = a{};\n", ".b".repeat(32_256))),
+    ] {
+        assert!(wrapper_text(&format!("/{name}.ts"), text).is_ok(), "{name}");
+    }
+}
+
+#[test]
+fn rejects_files_nested_too_deeply_for_the_parser() {
+    let depth = MAX_NESTING + 1;
+    let text = format!("x = {}1{};", "(".repeat(depth), ")".repeat(depth));
+    assert_eq!(
+        wrapper_text("/deep.ts", text).unwrap_err().limit,
+        MAX_NESTING
+    );
+}

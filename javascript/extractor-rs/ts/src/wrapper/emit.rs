@@ -9,6 +9,7 @@ use std::fmt::Write;
 use tsrs_ast::{Kind, Node, NodeFlags, SourceFile};
 use tsrs_core::P;
 
+use crate::parse::{MAX_DEPTH, NestingTooDeep};
 use crate::source::{
     Rescan, Utf16Map, kind_name, line_starts, offset, scan_tokens, source_offset, token_start,
 };
@@ -55,9 +56,11 @@ const OPTIONAL_CHAIN: u32 = 64;
 const GLOBAL_AUGMENTATION: u32 = 2048;
 
 /// The response to `parse`: `{"type":"ast","ast":...}` for `file`.
+///
+/// Fails if the tree is nested more deeply than [`MAX_DEPTH`].
 // Port of javascript/extractor/lib/typescript/src/main.ts#extractFile and
 // javascript/extractor/lib/typescript/src/ast_extractor.ts#augmentAst
-pub fn ast_response(file: &SourceFile) -> String {
+pub fn ast_response(file: &SourceFile) -> Result<String, NestingTooDeep> {
     let text = file.text();
     let node = file.as_node();
     let mut e = Emitter::new(text);
@@ -69,6 +72,9 @@ pub fn ast_response(file: &SourceFile) -> String {
     e.kv_num("flags", Emitter::flags(node, false));
     e.key("statements");
     e.list(file.statements().nodes());
+    if e.too_deep {
+        return Err(NestingTooDeep::tree());
+    }
     let diagnostics = file.diagnostics();
     e.key("parseDiagnostics");
     e.open('[');
@@ -89,7 +95,7 @@ pub fn ast_response(file: &SourceFile) -> String {
     e.close(']');
     // ast_extractor.ts only rescans tokens of files without parse errors.
     let rescans = if diagnostics.is_empty() {
-        collect_rescans(text, file.statements().nodes())
+        collect_rescans(text, file.statements().nodes())?
     } else {
         Vec::new()
     };
@@ -97,7 +103,7 @@ pub fn ast_response(file: &SourceFile) -> String {
     e.pos_end(node);
     e.close('}');
     e.close('}');
-    e.out
+    Ok(e.out)
 }
 
 fn kind_id(kind: Kind) -> u32 {
@@ -111,6 +117,10 @@ pub(super) struct Emitter {
     /// The source text; valid while the tree is.
     text: &'static str,
     utf16: Utf16Map,
+    /// The number of nodes being emitted.
+    depth: usize,
+    /// Whether a node was nested more deeply than [`MAX_DEPTH`]; it was not emitted.
+    too_deep: bool,
     /// The next node is the `body` of a `ModuleDeclaration`.
     nested_namespace: bool,
     /// Drop the modifiers of the current node (see `node`).
@@ -124,6 +134,8 @@ impl Emitter {
             first: true,
             text,
             utf16: Utf16Map::new(text),
+            depth: 0,
+            too_deep: false,
             nested_namespace: false,
             skip_modifiers: false,
         }
@@ -261,6 +273,11 @@ impl Emitter {
         // In `namespace A.B`, TS 5.9 marks `B` as nested and gives it no modifiers; TS 7 copies
         // `export` and `declare` to it.
         let nested = std::mem::take(&mut self.nested_namespace) && kind == Kind::ModuleDeclaration;
+        if self.depth >= MAX_DEPTH {
+            self.too_deep = true;
+            return;
+        }
+        self.depth += 1;
         self.open('{');
         self.kv_num("kind", kind_id(kind));
         self.kv_num("flags", Self::flags(node, nested));
@@ -270,6 +287,7 @@ impl Emitter {
         self.properties(node);
         self.pos_end(node);
         self.close('}');
+        self.depth -= 1;
     }
 
     /// The non-child properties of the wrapper's whitelist.

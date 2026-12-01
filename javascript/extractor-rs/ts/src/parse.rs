@@ -27,19 +27,35 @@ const STACK_BYTES_PER_LEVEL: usize = 8 << 10;
 /// parser before, ran out of stack below a fifth of this on every construct measured.
 pub const MAX_NESTING: usize = PARSER_STACK_SIZE / STACK_BYTES_PER_LEVEL;
 
-/// A file is nested too deeply to parse without risking a stack overflow.
+/// The depth of syntax trees beyond which walking them fails like Java's `StackOverflowError`
+/// instead of recursing further (deviation D5).
+pub const MAX_DEPTH: usize = 60_000;
+
+/// A file is nested too deeply to parse or walk without risking a stack overflow.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NestingTooDeep {
-    /// The nesting estimate of the file; larger than [`MAX_NESTING`].
-    pub estimate: usize,
+    /// The nesting depth or estimate of the file; larger than `limit`.
+    pub depth: usize,
+    /// [`MAX_NESTING`] for the estimate before parsing, [`MAX_DEPTH`] for the tree.
+    pub limit: usize,
+}
+
+impl NestingTooDeep {
+    /// The syntax tree is deeper than [`MAX_DEPTH`].
+    pub(crate) fn tree() -> Self {
+        NestingTooDeep {
+            depth: MAX_DEPTH + 1,
+            limit: MAX_DEPTH,
+        }
+    }
 }
 
 impl std::fmt::Display for NestingTooDeep {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "Maximum call stack size exceeded: nesting depth estimate {} exceeds {MAX_NESTING}",
-            self.estimate
+            "Maximum call stack size exceeded: nesting depth {} exceeds {}",
+            self.depth, self.limit
         )
     }
 }
@@ -83,7 +99,10 @@ pub fn with_source_file<R>(
     if text.len() > MAX_NESTING {
         let estimate = nesting_estimate(text.as_bytes());
         if estimate > MAX_NESTING {
-            return Err(NestingTooDeep { estimate });
+            return Err(NestingTooDeep {
+                depth: estimate,
+                limit: MAX_NESTING,
+            });
         }
     }
     // tsrs requires an absolute, normalised file name.
@@ -107,14 +126,24 @@ pub fn with_source_file<R>(
 }
 
 /// A cheap upper bound on how deeply the parser recurses on `text`, for any input not crafted to
-/// defeat it. Brackets open a level each; within a bracket level, every word and operator
-/// character since the last chain end counts as a level, which covers recursion without brackets
-/// (`!!!x`, `a ? b : c ? ...`, `a = b = ...`, `if (a) if (b) ...`, `x => y => ...`, `<A><B>...`).
+/// defeat it.
+///
+/// Brackets open a level each. Within a bracket level, every construct that the parser handles by
+/// recursion counts as a level until the chain ends: prefix operators (`!`, `~`, and `+`, `-`,
+/// `++`, `--` before an operand), assignments and arrows (`=`, `op=`, `=>`), conditionals (`?`,
+/// `:`), `**`, `<` (type arguments, type assertions and JSX elements), and keywords that take a
+/// nested expression, type or statement (see [`RECURSIVE_KEYWORDS`]). Operands, member accesses,
+/// calls and binary operators, which the parser handles in loops, do not count, so that long
+/// chains like `"a" + "b" + ...`, `a || b || ...`, `a.m().m()...` and `"a" | "b" | ...` are
+/// accepted however long they are (walks of the resulting deep trees have their own guard,
+/// [`MAX_DEPTH`]).
+///
 /// Chains end at `,`, `;`, a closed `}` (other than before `else`), a JSX closing tag (`/>` or
-/// `</a>`), and a statement-ending line break: one between a word other than a prefix keyword, a
-/// literal or a closing bracket, and a word, literal, decorator or private name. Strings,
-/// templates and comments are skipped; regular expressions are not recognised.
-fn nesting_estimate(text: &[u8]) -> usize {
+/// `</a>`), and a statement-ending line break: one between a word other than a keyword taking an
+/// operand, a literal or a closing bracket, and a word, literal, decorator or private name.
+/// Strings, templates and comments are skipped; regular expressions are not recognised.
+#[allow(clippy::too_many_lines)]
+pub fn nesting_estimate(text: &[u8]) -> usize {
     let at = |i: usize| text.get(i).copied().unwrap_or(0);
     // Skips template text from `i` to just after the closing backquote (`true`) or a `${`.
     let skip_template = |mut i: usize| -> (usize, bool) {
@@ -129,9 +158,11 @@ fn nesting_estimate(text: &[u8]) -> usize {
         (i, true)
     };
     let mut n = Nesting::default();
-    // Whether the last token may end a statement, so that a line break after it may too.
-    let mut may_end = false;
-    // Whether a line break followed a token that may end a statement.
+    // Whether the last token is an operand (a word other than a keyword taking an operand, a
+    // literal or a closing bracket), so that a line break after it may end a statement and a
+    // following `+`, `-` or `!` is not a prefix operator.
+    let mut operand = false;
+    // Whether a line break followed an operand.
     let mut line_break = false;
     // Whether a JSX closing tag `</a>` is open.
     let mut closing_tag = false;
@@ -151,12 +182,12 @@ fn nesting_estimate(text: &[u8]) -> usize {
             _ if comment => i = skip_comment(text, i),
             b'\'' | b'"' => {
                 i = skip_string(text, i);
-                may_end = true;
+                operand = true;
             }
             b'`' => {
                 let (next, closed) = skip_template(i + 1);
                 i = next;
-                may_end = closed;
+                operand = closed;
                 if !closed {
                     n.push(true);
                 }
@@ -164,15 +195,15 @@ fn nesting_estimate(text: &[u8]) -> usize {
             b'(' | b'[' | b'{' => {
                 n.push(false);
                 i += 1;
-                may_end = false;
+                operand = false;
             }
             b')' | b']' | b'}' => {
                 i += 1;
-                may_end = true;
+                operand = true;
                 if n.pop().is_some_and(|in_template| in_template) {
                     let (next, closed) = skip_template(i);
                     i = next;
-                    may_end = closed;
+                    operand = closed;
                     if !closed {
                         n.push(true);
                     }
@@ -183,9 +214,10 @@ fn nesting_estimate(text: &[u8]) -> usize {
             b',' | b';' => {
                 n.reset();
                 i += 1;
+                operand = false;
             }
             b'\n' | b'\r' => {
-                line_break |= may_end;
+                line_break |= operand;
                 i += 1;
             }
             c if c.is_ascii_whitespace() => i += 1,
@@ -194,31 +226,68 @@ fn nesting_estimate(text: &[u8]) -> usize {
                 while i < text.len() && is_word_byte(text[i]) {
                     i += 1;
                 }
-                n.add();
-                may_end = !PREFIX_KEYWORDS.contains(&&text[start..i]);
+                let word = &text[start..i];
+                operand = !OPERAND_KEYWORDS.contains(&word);
+                if RECURSIVE_KEYWORDS.contains(&word) {
+                    n.add();
+                }
             }
             // The end of a JSX closing tag returns to the loop over the enclosing element's children.
             b'/' if at(i + 1) == b'>' => {
                 closing_tag = false;
                 n.reset();
                 i += 2;
-                may_end = false;
+                operand = true;
             }
             b'>' if closing_tag => {
                 closing_tag = false;
                 n.reset();
                 i += 1;
-                may_end = false;
+                operand = true;
             }
             _ => {
-                closing_tag |= c == b'<' && at(i + 1) == b'/';
-                n.add();
-                i += 1;
-                may_end = false;
+                let len = operator_len(&text[i..]);
+                let op = &text[i..i + len];
+                i += len;
+                closing_tag |= op == b"<" && at(i) == b'/';
+                let postfix = operand && matches!(op, b"!" | b"++" | b"--");
+                if !postfix && is_recursive_operator(op, operand) {
+                    n.add();
+                }
+                operand = postfix;
             }
         }
     }
     n.max
+}
+
+/// Whether the parser handles the operator `op` by recursion; `operand` tells whether an operand
+/// precedes it.
+fn is_recursive_operator(op: &[u8], operand: bool) -> bool {
+    match op {
+        b"!" | b"~" | b"+" | b"-" | b"++" | b"--" => !operand,
+        // Conditionals, labels, type annotations, exponentiation, type arguments, type assertions
+        // and JSX elements.
+        b"?" | b":" | b"**" | b"<" => true,
+        // Comparisons; all other operators ending in `=`, and arrows, are assignments.
+        b"==" | b"===" | b"!=" | b"!==" | b"<=" | b">=" => false,
+        [.., b'='] | b"=>" => true,
+        _ => false,
+    }
+}
+
+/// The length of the operator at the start of `text`, like the scanner's longest match; 1 for any
+/// other character.
+fn operator_len(text: &[u8]) -> usize {
+    const OPERATORS: [&[u8]; 33] = [
+        b">>>=", b"===", b"!==", b"**=", b"...", b"<<=", b">>=", b">>>", b"&&=", b"||=", b"??=",
+        b"=>", b"==", b"!=", b"<=", b">=", b"&&", b"||", b"??", b"?.", b"++", b"--", b"+=", b"-=",
+        b"*=", b"/=", b"%=", b"&=", b"|=", b"^=", b"<<", b">>", b"**",
+    ];
+    OPERATORS
+        .iter()
+        .find(|op| text.starts_with(op))
+        .map_or(1, |op| op.len())
 }
 
 /// Skips the `//` or `/*` comment at `i`, up to its line break or after its `*/`.
@@ -301,9 +370,33 @@ impl Nesting {
     }
 }
 
-/// Keywords that take an operand, which may follow on the next line.
-const PREFIX_KEYWORDS: [&[u8]; 8] = [
+/// Keywords after which an operand follows, possibly on the next line.
+const OPERAND_KEYWORDS: [&[u8]; 8] = [
     b"await", b"delete", b"do", b"else", b"new", b"typeof", b"void", b"yield",
+];
+
+/// Keywords that the parser follows by recursion into a nested expression, type or statement.
+const RECURSIVE_KEYWORDS: [&[u8]; 20] = [
+    b"await",
+    b"case",
+    b"delete",
+    b"do",
+    b"else",
+    b"extends",
+    b"for",
+    b"if",
+    b"infer",
+    b"keyof",
+    b"new",
+    b"readonly",
+    b"return",
+    b"throw",
+    b"typeof",
+    b"unique",
+    b"void",
+    b"while",
+    b"with",
+    b"yield",
 ];
 
 fn is_word_byte(c: u8) -> bool {
@@ -331,36 +424,40 @@ mod tests {
     }
 
     #[test]
-    fn nesting_estimate_counts_brackets_and_unbracketed_chains() {
+    fn nesting_estimate_counts_brackets_and_recursive_constructs() {
         let est = |s: &str| nesting_estimate(s.as_bytes());
         assert_eq!(est(""), 1);
-        assert_eq!(est("((((1))))"), 6);
-        assert_eq!(est("x = !!!!1;"), 8);
+        assert_eq!(est("((((1))))"), 5);
+        assert_eq!(est("x = !!!!1;"), 6);
+        assert_eq!(est("x = a = b = c ? d : e => f => -~g;"), 10);
+        assert_eq!(est("type T<A> = keyof typeof A extends B ? C : D;"), 8);
         // Separators and closed blocks end a chain, except before `else`.
-        assert_eq!(est("a = b; c = d; e(f, g, h);"), 4);
-        assert_eq!(est("function f() {} function g() {} class C {}"), 4);
-        assert_eq!(est("if (a) {} else if (b) {} else if (c) {}"), 8);
+        assert_eq!(est("a = b; c = d; e(f, g, h);"), 2);
+        assert_eq!(est("function f() {} function g() {} class C {}"), 2);
+        assert_eq!(est("if (a) {} else if (b) {} else if (c) {}"), 7);
+        // Operands, binary operators, member accesses and calls are parsed in loops.
+        assert_eq!(est("x = a + b || c.d.e(f)(g)!.h ?? i == j !== k;"), 3);
+        assert_eq!(est("type T = 'a' | 'b' | 'c' & D[];"), 3);
         // Strings, comments and template text are skipped, template substitutions are levels.
         assert_eq!(
             est("x = '(((\\'' + \"[[\" // {{{\n/* ((( */ + `(${ a }(`;"),
-            7
+            3
         );
-        assert_eq!(est("`${`${`${a}`}`}`"), 5);
+        assert_eq!(est("`${`${`${a}`}`}`"), 4);
         // Line breaks end a chain where they may end a statement.
-        assert_eq!(est("a = 1\nb = 'c'\nd()\n"), 4);
-        assert_eq!(est("x =\n!\n!\nnew\nX"), 7);
-        assert_eq!(est("a\n+ b\n+ c"), 6);
-        assert_eq!(est("class C {\n@d() a = 1\n@d() #b\n}"), 9);
+        assert_eq!(est("a = 1\nb = 'c'\nd()\n"), 2);
+        assert_eq!(est("x =\n!\n!\nnew\nX"), 5);
+        assert_eq!(est("class C {\n@d() a = 1\n@d() #b\n}"), 3);
         // JSX closing tags end a chain, nested elements still count.
-        assert_eq!(est("x = <a><b x='1' /><b>t</b><b /></a>"), 10);
-        assert_eq!(est("x = <a><b><c><d /></c></b></a>"), 14);
+        assert_eq!(est("x = <a><b x='1' /><b>t</b><b /></a>"), 5);
+        assert_eq!(est("x = <a><b><c><d /></c></b></a>"), 6);
     }
 
     #[test]
     fn rejects_too_deeply_nested_files_before_parsing() {
         let text = format!("x = {}1;", "!".repeat(MAX_NESTING));
         let err = with_source_file("/a.ts", text, |_| ()).unwrap_err();
-        assert!(err.estimate > MAX_NESTING);
+        assert!(err.depth > MAX_NESTING);
         // Large files without semicolons or with many JSX siblings are not nested.
         let flat = "const a = f('x')\n".repeat(MAX_NESTING / 8);
         assert!(with_source_file("/a.ts", flat, |_| ()).is_ok());
