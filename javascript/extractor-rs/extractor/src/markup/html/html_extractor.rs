@@ -53,13 +53,30 @@ impl VirtualSourceRoot {
         }
     }
 
-    /// Port of `VirtualSourceRoot#translate`: `file` relative to `old_root`, resolved against
-    /// `new_root`, unless it is not inside `old_root`. Like `Path#relativize`, this compares the
-    /// normalised paths.
-    fn translate(old_root: Option<&Path>, new_root: Option<&Path>, file: &Path) -> Option<PathBuf> {
+    /// Port of `VirtualSourceRoot#translate`: `file` relative to `old_root` (compared normalised,
+    /// like `Path#relativize`), resolved against `new_root`, unless it is not inside `old_root`.
+    fn translate(
+        old_root: Option<&Path>,
+        new_root: Option<&Path>,
+        file: &Path,
+    ) -> Result<Option<PathBuf>, ExtractError> {
+        let (Some(old_root), Some(new_root)) = (old_root, new_root) else {
+            return Ok(None);
+        };
+        if old_root.has_root() != file.has_root() {
+            return Err(ExtractError::Exception(
+                "java.lang.IllegalArgumentException: 'other' is different type of Path".to_owned(),
+            ));
+        }
         let file = lexically_normalise(file);
-        let relative = file.strip_prefix(lexically_normalise(old_root?)).ok()?;
-        Some(new_root?.join(relative))
+        let Ok(relative) = file.strip_prefix(lexically_normalise(old_root)) else {
+            return Ok(None);
+        };
+        // A relative root such as `.` does not contain `../x`.
+        if relative.components().next() == Some(std::path::Component::ParentDir) {
+            return Ok(None);
+        }
+        Ok(Some(new_root.join(relative)))
     }
 
     /// The virtual file of `file`, `None` if it is not in the source root (or is in the virtual
@@ -78,11 +95,7 @@ impl VirtualSourceRoot {
         if file.starts_with(virtual_root) {
             return Ok(None);
         }
-        Ok(Self::translate(
-            self.source_root.as_deref(),
-            Some(virtual_root),
-            file,
-        ))
+        Self::translate(self.source_root.as_deref(), Some(virtual_root), file)
     }
 }
 
@@ -402,6 +415,15 @@ mod tests {
             Some(PathBuf::from("/v/x.ts"))
         );
         assert_eq!(virtual_file("/other/x.ts"), None);
+        let relative = VirtualSourceRoot::new(Some(PathBuf::from(".")), Some(PathBuf::from("v")));
+        assert_eq!(
+            relative.to_virtual_file(Path::new("../x.ts")).unwrap(),
+            None
+        );
+        assert_eq!(
+            relative.to_virtual_file(Path::new("a/x.ts")).unwrap(),
+            Some(PathBuf::from("v/a/x.ts"))
+        );
         // Files in the virtual source root are not mapped.
         assert_eq!(virtual_file("/v/x.ts"), None);
         assert!(

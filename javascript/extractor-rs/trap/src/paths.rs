@@ -179,8 +179,8 @@ fn absolute(file: &Path) -> PathBuf {
     std::path::absolute(file).unwrap_or_else(|_| file.to_owned())
 }
 
-/// Removes `.` components and resolves `..` against the preceding component, as `Path#normalize`
-/// does for absolute paths (`..` at the root is dropped).
+/// Removes `.` components and resolves `..` against the preceding name, as `Path#normalize` does
+/// (`..` at the root is dropped; leading `..` of a relative path are kept).
 pub fn lexically_normalise(path: &Path) -> PathBuf {
     use std::path::Component;
     let mut result = PathBuf::new();
@@ -188,7 +188,9 @@ pub fn lexically_normalise(path: &Path) -> PathBuf {
         match component {
             Component::CurDir => {}
             Component::ParentDir => {
-                if !result.pop() && !result.has_root() {
+                if matches!(result.components().next_back(), Some(Component::Normal(_))) {
+                    result.pop();
+                } else if !result.has_root() {
                     result.push(component);
                 }
             }
@@ -285,6 +287,14 @@ pub fn append_absolute_path(root: &Path, absolute_path: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lexically_normalises_like_java() {
+        let n = |p: &str| lexically_normalise(Path::new(p));
+        assert_eq!(n("/a/./b/../c"), PathBuf::from("/a/c"));
+        assert_eq!(n("/../a"), PathBuf::from("/a"));
+        assert_eq!(n("../../a/b/.."), PathBuf::from("../../a"));
+    }
 
     #[test]
     fn normalises_drive_letters_and_separators() {
