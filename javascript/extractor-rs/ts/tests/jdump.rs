@@ -5,13 +5,15 @@
 //! `JDUMP_JSONL=<jsonl file or dir>[:...] cargo test -p codeql-js-ts --release --test jdump --
 //! --ignored --nocapture`; `JDUMP_DIFF_OUT=<dir>` writes one report per differing file there.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use codeql_js_ast::dump::to_json;
-use codeql_js_ast::load::jdump_document;
 use codeql_js_ts::convert::parse;
-use codeql_js_ts::parse::{PARSER_STACK_SIZE, read_source};
+use codeql_js_ts::parse::PARSER_STACK_SIZE;
+use support::read_source;
 
 #[derive(Default, Debug)]
 struct Counts {
@@ -21,6 +23,13 @@ struct Counts {
     rust_panic: usize,
     java_exception: usize,
     not_typescript: usize,
+}
+
+/// The dump document of a JDUMP line, as written by JDUMP: the text after the first `,"dump":`
+/// without the line's final `}`.
+fn jdump_document(line: &str) -> Option<&str> {
+    let start = line.find(",\"dump\":")? + ",\"dump\":".len();
+    line.strip_suffix('}')?.get(start..)
 }
 
 /// The value of the leading `"file"` key of a JDUMP line.
