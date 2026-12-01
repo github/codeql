@@ -18,8 +18,8 @@ use std::fmt;
 /// both counted in UTF-16 code units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Position {
-    pub line: i64,
-    pub column: i64,
+    pub line: i32,
+    pub column: i32,
     pub offset: usize,
 }
 
@@ -83,8 +83,10 @@ impl fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
+// The recursive types below deliberately do not derive `Clone`, `PartialEq` or `Debug`: derived
+// implementations recurse and would overflow the stack on deeply nested input.
+
 /// Port of `com.semmle.js.ast.json.JSONValue`.
-#[derive(Clone, Debug, PartialEq)]
 pub enum JsonValue {
     Object(JsonObject),
     Array(JsonArray),
@@ -102,14 +104,12 @@ impl JsonValue {
 }
 
 /// Port of `com.semmle.js.ast.json.JSONObject`. Properties keep source order and duplicates.
-#[derive(Clone, Debug, PartialEq)]
 pub struct JsonObject {
     pub loc: SourceLocation,
     pub properties: Vec<(String, JsonValue)>,
 }
 
 /// Port of `com.semmle.js.ast.json.JSONArray`.
-#[derive(Clone, Debug, PartialEq)]
 pub struct JsonArray {
     pub loc: SourceLocation,
     pub elements: Vec<JsonValue>,

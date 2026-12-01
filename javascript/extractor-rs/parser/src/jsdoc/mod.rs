@@ -2,6 +2,8 @@
 //! [doctrine](https://github.com/Constellation/doctrine): parses the text of a `/** ... */`
 //! comment into a [`JSDocComment`].
 //!
+//! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
+//!
 //! Like the original, the parser works on UTF-16 code units, so that columns and the Java
 //! `Character` predicates match. Strings are converted back with unpaired surrogates (which only
 //! `\u` escapes in string literals can produce) replaced by U+FFFD, which is what Java's TRAP
@@ -29,6 +31,9 @@ pub enum Error {
     StringIndexOutOfBounds(String),
     /// `java.lang.StackOverflowError`: a type expression is nested too deeply.
     StackOverflow,
+    /// `java.lang.OutOfMemoryError: Java heap space`: a qualified name is too long. Java's
+    /// extractor reports this differently from the other exceptions (exit status 137).
+    OutOfMemory,
 }
 
 impl fmt::Display for Error {
@@ -38,6 +43,7 @@ impl fmt::Display for Error {
                 write!(f, "java.lang.StringIndexOutOfBoundsException: {message}")
             }
             Error::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            Error::OutOfMemory => f.write_str("java.lang.OutOfMemoryError: Java heap space"),
         }
     }
 }
@@ -48,12 +54,27 @@ type Result<T> = std::result::Result<T, Error>;
 
 /// How deeply type expressions may nest before parsing fails like Java's `StackOverflowError`.
 ///
-/// Each nested type expression and each `.member` of a qualified name counts as a level. Java's
-/// limit depends on its stack size (16 MiB in the extractor) and JIT state and is not
-/// deterministic: around 15,000 to 75,000 levels. Rust cannot recover from a stack overflow, so
-/// this fixed limit keeps the worst case (about 1.6 KiB of stack per level in release builds)
-/// well within a 16 MiB stack.
-pub const MAX_TYPE_NESTING: u32 = 5000;
+/// Each nested type expression counts as a level; qualified names `a.b.c` are parsed in a loop and
+/// do not count (see [`MAX_QUALIFIED_NAME_TEXT`]). Java's parser recurses on its 16 MiB stack
+/// (`-Xss16m`); with the bundled JDK 25 and a warm JIT it handles at most about 148,800 levels, reached with nested parenthesised types, its cheapest
+/// construct. Other constructs fail earlier, or exhaust the heap first because every node copies
+/// its source text. This limit sits just above that (deviation D5).
+///
+/// This parser recurses too. Release builds use about 0.75 to 1.6 KiB of stack per level,
+/// depending on the construct (debug builds 4 to 6 KiB), so a type expression at this limit needs
+/// up to about 240 MiB of stack. See [`parse`].
+pub const MAX_TYPE_NESTING: u32 = 150_000;
+
+/// How much text the nodes of a qualified name `a.b.c` may cover in total before parsing fails like
+/// Java's `OutOfMemoryError`, in UTF-16 code units.
+///
+/// Every node of Java's tree keeps a copy of its source text, and each link of a qualified name is
+/// a node covering the name up to that link, so a long name holds a quadratic amount of text; the
+/// extractor's pretty-printed names are just as long. With its default heap (a quarter of the RAM
+/// when `CODEQL_RAM` is not set: 27 GiB on the 108 GiB machine measured), Java's parser handles up
+/// to about 169,600 links of `a.a.a…` and then runs out of memory. This limit is the total for
+/// 170,000 such links, just above that (deviation D6).
+pub const MAX_QUALIFIED_NAME_TEXT: u64 = 170_000 * 170_000 + 2 * 170_000;
 
 /// Parses a documentation comment.
 ///
@@ -61,9 +82,9 @@ pub const MAX_TYPE_NESTING: u32 = 5000;
 /// `*` of `/**`), and `start` is the position of the comment's opening `/` (1-based line,
 /// 0-based UTF-16 column).
 ///
-/// Run this on a thread with a 16 MiB stack, like the Java extractor's `-Xss16m`: type expressions
-/// up to [`MAX_TYPE_NESTING`] levels deep need several MiB of stack, more than Rust's default
-/// for spawned threads (and much more in unoptimised builds).
+/// Run this on a thread with at least 256 MiB of (lazily committed) stack, so that type expressions
+/// nested up to [`MAX_TYPE_NESTING`] levels parse without overflowing it; unoptimised builds need
+/// about 1 GiB.
 ///
 /// Port of `com.semmle.js.parser.JSDocParser#parse`.
 pub fn parse(text: &str, start: Position) -> Result<JSDocComment> {
@@ -325,58 +346,6 @@ fn is_java_double(text: &[u16]) -> bool {
     i == b.len() || (i == b.len() - 1 && b"fFdD".contains(&b[i]))
 }
 
-/// Java's `Double.toString(d)` (JDK 19+): the shortest decimal that rounds to `d`, but with at
-/// least two significant digits, rendered as plain decimal for 1e-3 <= |d| < 1e7 and in
-/// computerised scientific notation otherwise.
-#[allow(clippy::many_single_char_names)]
-fn java_double_to_string(d: f64) -> String {
-    if d.is_nan() {
-        return "NaN".to_owned();
-    }
-    if d.is_infinite() {
-        return if d > 0.0 { "Infinity" } else { "-Infinity" }.to_owned();
-    }
-    if d == 0.0 {
-        return if d.is_sign_negative() { "-0.0" } else { "0.0" }.to_owned();
-    }
-    let a = d.abs();
-    let shortest = format!("{a:e}");
-    let mantissa = shortest.split_once('e').map_or("", |(m, _)| m);
-    let n = mantissa.bytes().filter(u8::is_ascii_digit).count();
-    // At powers of two the closer candidate can fall outside the rounding interval; then Java
-    // keeps the shortest one.
-    let candidate = format!("{:.*e}", n.max(2) - 1, a);
-    let s = if candidate.parse() == Ok(a) {
-        candidate
-    } else {
-        shortest
-    };
-    let (m, e) = s.split_once('e').unwrap_or((&s, "0"));
-    let e: i32 = e.parse().unwrap_or(0);
-    let digits: String = m.chars().filter(|c| *c != '.').collect();
-    let digits = digits.trim_end_matches('0');
-    let digits = if digits.is_empty() { "0" } else { digits };
-    let sign = if d < 0.0 { "-" } else { "" };
-    if (1e-3..1e7).contains(&a) {
-        let point = e + 1; // digits before the decimal point
-        if point <= 0 {
-            format!("{sign}0.{}{digits}", "0".repeat((-point) as usize))
-        } else if point as usize >= digits.len() {
-            format!(
-                "{sign}{digits}{}.0",
-                "0".repeat(point as usize - digits.len())
-            )
-        } else {
-            let (int, frac) = digits.split_at(point as usize);
-            format!("{sign}{int}.{frac}")
-        }
-    } else {
-        let (first, rest) = digits.split_at(1);
-        let rest = if rest.is_empty() { "0" } else { rest };
-        format!("{sign}{first}.{rest}E{e}")
-    }
-}
-
 /// Why [`JSDocTagParser::parse_type`] failed.
 enum TypeError {
     /// Java's "Braces are not balanced" `ParseError`, which becomes a tag error.
@@ -510,6 +479,7 @@ impl JSDocTagParser<'_> {
             Ok(t) => Ok(Some(t)),
             Err(Failure::Syntax) => Ok(None),
             Err(Failure::TooDeep) => Err(TypeError::Fatal(Error::StackOverflow)),
+            Err(Failure::TooLong) => Err(TypeError::Fatal(Error::OutOfMemory)),
         }
     }
 
@@ -973,25 +943,6 @@ mod tests {
             "", ".", "NaN", "1e", "inf", "0x1", "1dd", "1.2.3", "abc", "1 2",
         ] {
             assert!(!is_java_double(&units(bad)), "{bad}");
-        }
-    }
-
-    #[test]
-    fn java_double_formatting() {
-        let cases = [
-            (1.0, "1.0"),
-            (100.0, "100.0"),
-            (1.5, "1.5"),
-            (0.001, "0.001"),
-            (1e7, "1.0E7"),
-            (1.25e-5, "1.25E-5"),
-            (1e21, "1.0E21"),
-            (f64::from_bits(1), "4.9E-324"),
-            (2e23, "2.0E23"),
-            (6.189_700_196_426_902e26, "6.189700196426902E26"),
-        ];
-        for (d, expected) in cases {
-            assert_eq!(java_double_to_string(d), expected);
         }
     }
 }

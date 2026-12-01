@@ -37,7 +37,7 @@ impl SourceLocation {
 }
 
 /// Port of `com.semmle.js.ast.jsdoc.JSDocComment`: a parsed `/** ... */` comment.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Default)]
 pub struct JSDocComment {
     /// The free-text description before the first block tag.
     pub description: String,
@@ -46,7 +46,6 @@ pub struct JSDocComment {
 }
 
 /// Port of `com.semmle.js.ast.jsdoc.JSDocTag`: a block tag such as `@param {T} x desc`.
-#[derive(Clone, Debug, PartialEq)]
 pub struct JSDocTag {
     pub loc: SourceLocation,
     /// The tag name without `@`, e.g. `param`.
@@ -59,7 +58,9 @@ pub struct JSDocTag {
 }
 
 /// Port of `com.semmle.js.ast.jsdoc.JSDocTypeExpression` and its subclasses.
-#[derive(Clone, Debug, PartialEq)]
+///
+/// Type expressions can nest very deeply, so the tree is dropped and pretty-printed iteratively,
+/// and it has no recursive `Clone`, `PartialEq` or `Debug` implementations.
 pub struct JSDocTypeExpression {
     pub loc: SourceLocation,
     pub kind: TypeExprKind,
@@ -67,7 +68,6 @@ pub struct JSDocTypeExpression {
 
 /// The kinds of type expressions: one variant per subclass of `JSDocTypeExpression` except
 /// `FieldType`, which only occurs in [`TypeExprKind::RecordType`].
-#[derive(Clone, Debug, PartialEq)]
 pub enum TypeExprKind {
     /// `*`
     AllLiteral,
@@ -137,7 +137,6 @@ pub enum TypeExprKind {
 }
 
 /// Port of `com.semmle.js.ast.jsdoc.FieldType`: a field of a record type.
-#[derive(Clone, Debug, PartialEq)]
 pub struct FieldType {
     pub loc: SourceLocation,
     pub key: String,
@@ -147,17 +146,7 @@ pub struct FieldType {
 impl FieldType {
     /// Port of `com.semmle.js.ast.jsdoc.FieldType#pp`.
     pub fn pp(&self) -> String {
-        let mut out = String::new();
-        self.pp_into(&mut out);
-        out
-    }
-
-    fn pp_into(&self, out: &mut String) {
-        out.push_str(&self.key);
-        if let Some(value) = &self.value {
-            out.push_str(": ");
-            value.pp_into(out);
-        }
+        pp(Pp::Field(self))
     }
 }
 
@@ -193,122 +182,299 @@ impl JSDocTypeExpression {
     ///
     /// Port of `com.semmle.js.ast.jsdoc.JSDocTypeExpression#pp` and its overrides.
     pub fn pp(&self) -> String {
-        let mut out = String::new();
-        self.pp_into(&mut out);
-        out
+        pp(Pp::Type(self))
     }
 
-    fn pp_into(&self, out: &mut String) {
-        match &self.kind {
-            TypeExprKind::AllLiteral => out.push('*'),
-            TypeExprKind::NullLiteral => out.push_str("null"),
-            TypeExprKind::UndefinedLiteral => out.push_str("undefined"),
-            TypeExprKind::NullableLiteral => out.push('?'),
-            TypeExprKind::VoidLiteral => out.push_str("void"),
-            TypeExprKind::Identifier { name } => out.push_str(name),
+    /// Moves the direct children out of this expression, leaving a leaf behind.
+    fn take_children(&mut self, children: &mut Vec<JSDocTypeExpression>) {
+        match std::mem::replace(&mut self.kind, TypeExprKind::AllLiteral) {
+            TypeExprKind::AllLiteral
+            | TypeExprKind::NullLiteral
+            | TypeExprKind::UndefinedLiteral
+            | TypeExprKind::NullableLiteral
+            | TypeExprKind::VoidLiteral
+            | TypeExprKind::Identifier { .. } => {}
             TypeExprKind::QualifiedNameExpression { base, name } => {
-                base.pp_into(out);
-                out.push('.');
-                name.pp_into(out);
+                children.push(*base);
+                children.push(*name);
             }
-            // Port of com.semmle.js.ast.jsdoc.TypeApplication#pp
             TypeExprKind::TypeApplication {
                 expression,
                 applications,
             } => {
-                expression.pp_into(out);
-                out.push_str(".<");
-                for (i, application) in applications.iter().enumerate() {
-                    if i > 0 {
-                        out.push_str(", ");
-                    }
-                    application.pp_into(out);
-                }
-                out.push('>');
+                children.push(*expression);
+                children.extend(applications);
             }
-            TypeExprKind::NullableType { expression, prefix } => {
-                pp_unary("?", expression, *prefix, out);
-            }
-            TypeExprKind::NonNullableType { expression, prefix } => {
-                pp_unary("!", expression, *prefix, out);
-            }
-            TypeExprKind::OptionalType { expression } => pp_unary("=", expression, false, out),
-            TypeExprKind::RestType { expression } => pp_unary("...", expression, true, out),
-            // Port of com.semmle.js.ast.jsdoc.RecordType#pp
+            TypeExprKind::NullableType { expression, .. }
+            | TypeExprKind::NonNullableType { expression, .. }
+            | TypeExprKind::OptionalType { expression }
+            | TypeExprKind::RestType { expression }
+            | TypeExprKind::ParameterType { expression, .. } => children.push(*expression),
             TypeExprKind::RecordType { fields } => {
-                out.push('{');
-                for (i, field) in fields.iter().enumerate() {
-                    if i > 0 {
-                        out.push_str(", ");
-                    }
-                    field.pp_into(out);
-                }
-                out.push('}');
+                children.extend(fields.into_iter().filter_map(|f| f.value));
             }
-            TypeExprKind::ArrayType { elements } => {
-                out.push('[');
-                pp_compound(elements, ", ", out);
-                out.push(']');
+            TypeExprKind::ArrayType { elements } | TypeExprKind::UnionType { elements } => {
+                children.extend(elements);
             }
-            TypeExprKind::UnionType { elements } => {
-                out.push('(');
-                pp_compound(elements, "|", out);
-                out.push(')');
-            }
-            // Port of com.semmle.js.ast.jsdoc.FunctionType#pp
             TypeExprKind::FunctionType {
                 this,
-                is_new,
                 params,
                 result,
+                ..
             } => {
-                out.push_str("function (");
-                let params_start = out.len();
-                if let Some(this) = this {
-                    out.push_str(if *is_new { "new: " } else { "this: " });
-                    this.pp_into(out);
-                }
-                for param in params {
-                    // Java adds the separator once anything follows "function (".
-                    if out.len() > params_start {
-                        out.push_str(", ");
-                    }
-                    param.pp_into(out);
-                }
-                out.push(')');
-                if let Some(result) = result {
-                    out.push_str(": ");
-                    result.pp_into(out);
-                }
-            }
-            TypeExprKind::ParameterType { name, expression } => {
-                out.push_str(name);
-                out.push_str(": ");
-                expression.pp_into(out);
+                children.extend(this.map(|t| *t));
+                children.extend(params);
+                children.extend(result.map(|t| *t));
             }
         }
     }
 }
 
-// Port of com.semmle.js.ast.jsdoc.CompoundType#pp(String): the separator is only added once the
-// output is non-empty.
-fn pp_compound(elements: &[JSDocTypeExpression], sep: &str, out: &mut String) {
-    let start = out.len();
-    for element in elements {
-        if out.len() > start {
-            out.push_str(sep);
+impl Drop for JSDocTypeExpression {
+    fn drop(&mut self) {
+        let mut pending = Vec::new();
+        self.take_children(&mut pending);
+        while let Some(mut node) = pending.pop() {
+            node.take_children(&mut pending);
         }
-        element.pp_into(out);
+    }
+}
+
+/// Pending work of [`pp`].
+#[derive(Clone, Copy)]
+enum Pp<'a> {
+    Type(&'a JSDocTypeExpression),
+    Field(&'a FieldType),
+    Str(&'a str),
+    /// Port of the separator logic of `CompoundType#pp(String)` and `FunctionType#pp`: `sep` is
+    /// only written if the output has grown beyond `start`.
+    SepIfGrown {
+        start: usize,
+        sep: &'static str,
+    },
+}
+
+/// Pretty-prints `item` without recursion.
+fn pp(item: Pp<'_>) -> String {
+    let mut out = String::new();
+    // Pending items are popped in output order, so they are pushed in reverse.
+    let mut items = vec![item];
+    while let Some(item) = items.pop() {
+        match item {
+            Pp::Str(s) => out.push_str(s),
+            Pp::SepIfGrown { start, sep } => {
+                if out.len() > start {
+                    out.push_str(sep);
+                }
+            }
+            // Port of com.semmle.js.ast.jsdoc.FieldType#pp
+            Pp::Field(field) => {
+                out.push_str(&field.key);
+                if let Some(value) = &field.value {
+                    out.push_str(": ");
+                    items.push(Pp::Type(value));
+                }
+            }
+            Pp::Type(ty) => match &ty.kind {
+                TypeExprKind::AllLiteral => out.push('*'),
+                TypeExprKind::NullLiteral => out.push_str("null"),
+                TypeExprKind::UndefinedLiteral => out.push_str("undefined"),
+                TypeExprKind::NullableLiteral => out.push('?'),
+                TypeExprKind::VoidLiteral => out.push_str("void"),
+                TypeExprKind::Identifier { name } => out.push_str(name),
+                TypeExprKind::QualifiedNameExpression { base, name } => {
+                    items.extend([Pp::Type(name), Pp::Str("."), Pp::Type(base)]);
+                }
+                // Port of com.semmle.js.ast.jsdoc.TypeApplication#pp
+                TypeExprKind::TypeApplication {
+                    expression,
+                    applications,
+                } => {
+                    items.push(Pp::Str(">"));
+                    push_separated(&mut items, applications.iter().map(Pp::Type));
+                    items.extend([Pp::Str(".<"), Pp::Type(expression)]);
+                }
+                // Port of com.semmle.js.ast.jsdoc.UnaryTypeConstructor#pp
+                TypeExprKind::NullableType { expression, prefix } => {
+                    push_unary(&mut items, "?", expression, *prefix);
+                }
+                TypeExprKind::NonNullableType { expression, prefix } => {
+                    push_unary(&mut items, "!", expression, *prefix);
+                }
+                TypeExprKind::OptionalType { expression } => {
+                    push_unary(&mut items, "=", expression, false);
+                }
+                TypeExprKind::RestType { expression } => {
+                    push_unary(&mut items, "...", expression, true);
+                }
+                // Port of com.semmle.js.ast.jsdoc.RecordType#pp
+                TypeExprKind::RecordType { fields } => {
+                    out.push('{');
+                    items.push(Pp::Str("}"));
+                    push_separated(&mut items, fields.iter().map(Pp::Field));
+                }
+                // Port of com.semmle.js.ast.jsdoc.ArrayType#pp and CompoundType#pp(String)
+                TypeExprKind::ArrayType { elements } => {
+                    out.push('[');
+                    items.push(Pp::Str("]"));
+                    push_compound(&mut items, elements, out.len(), ", ");
+                }
+                // Port of com.semmle.js.ast.jsdoc.UnionType#pp and CompoundType#pp(String)
+                TypeExprKind::UnionType { elements } => {
+                    out.push('(');
+                    items.push(Pp::Str(")"));
+                    push_compound(&mut items, elements, out.len(), "|");
+                }
+                // Port of com.semmle.js.ast.jsdoc.FunctionType#pp
+                TypeExprKind::FunctionType {
+                    this,
+                    is_new,
+                    params,
+                    result,
+                } => {
+                    out.push_str("function (");
+                    if let Some(result) = result {
+                        items.extend([Pp::Type(result), Pp::Str(": ")]);
+                    }
+                    items.push(Pp::Str(")"));
+                    // Java separates parameters once anything follows "function (".
+                    push_compound(&mut items, params, out.len(), ", ");
+                    if let Some(this) = this {
+                        items.extend([
+                            Pp::Type(this),
+                            Pp::Str(if *is_new { "new: " } else { "this: " }),
+                        ]);
+                    }
+                }
+                TypeExprKind::ParameterType { name, expression } => {
+                    out.push_str(name);
+                    out.push_str(": ");
+                    items.push(Pp::Type(expression));
+                }
+            },
+        }
+    }
+    out
+}
+
+/// Schedules `elements` separated by `", "`.
+fn push_separated<'a>(
+    items: &mut Vec<Pp<'a>>,
+    elements: impl DoubleEndedIterator<Item = Pp<'a>> + ExactSizeIterator,
+) {
+    for (i, element) in elements.enumerate().rev() {
+        items.push(element);
+        if i > 0 {
+            items.push(Pp::Str(", "));
+        }
+    }
+}
+
+/// Schedules the elements of a compound type (or function parameters) whose list starts at output
+/// length `start`: Java's `CompoundType#pp(String)` and `FunctionType#pp` add the separator before
+/// each element once the list's output is non-empty.
+fn push_compound<'a>(
+    items: &mut Vec<Pp<'a>>,
+    elements: &'a [JSDocTypeExpression],
+    start: usize,
+    sep: &'static str,
+) {
+    for element in elements.iter().rev() {
+        items.extend([Pp::Type(element), Pp::SepIfGrown { start, sep }]);
     }
 }
 
 // Port of com.semmle.js.ast.jsdoc.UnaryTypeConstructor#pp
-fn pp_unary(operator: &str, expression: &JSDocTypeExpression, prefix: bool, out: &mut String) {
+fn push_unary<'a>(
+    items: &mut Vec<Pp<'a>>,
+    operator: &'static str,
+    expression: &'a JSDocTypeExpression,
+    prefix: bool,
+) {
     if prefix {
-        out.push_str(operator);
-        expression.pp_into(out);
+        items.extend([Pp::Type(expression), Pp::Str(operator)]);
     } else {
-        expression.pp_into(out);
-        out.push_str(operator);
+        items.extend([Pp::Str(operator), Pp::Type(expression)]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn leaf(name: &str) -> JSDocTypeExpression {
+        let kind = TypeExprKind::Identifier {
+            name: name.to_owned(),
+        };
+        JSDocTypeExpression::new(SourceLocation::default(), kind)
+    }
+
+    #[test]
+    fn pp_matches_java() {
+        let ty = |kind| JSDocTypeExpression::new(SourceLocation::default(), kind);
+        let union = ty(TypeExprKind::UnionType {
+            elements: vec![leaf("a"), leaf("b")],
+        });
+        let function = ty(TypeExprKind::FunctionType {
+            this: Some(Box::new(leaf("T"))),
+            is_new: true,
+            params: vec![
+                union,
+                ty(TypeExprKind::RestType {
+                    expression: Box::new(leaf("c")),
+                }),
+            ],
+            result: Some(Box::new(ty(TypeExprKind::VoidLiteral))),
+        });
+        let record = ty(TypeExprKind::RecordType {
+            fields: vec![
+                FieldType {
+                    loc: SourceLocation::default(),
+                    key: "k".to_owned(),
+                    value: Some(function),
+                },
+                FieldType {
+                    loc: SourceLocation::default(),
+                    key: "l".to_owned(),
+                    value: None,
+                },
+            ],
+        });
+        let application = ty(TypeExprKind::TypeApplication {
+            expression: Box::new(leaf("Array")),
+            applications: vec![
+                record,
+                ty(TypeExprKind::NullableType {
+                    expression: Box::new(leaf("x")),
+                    prefix: false,
+                }),
+            ],
+        });
+        assert_eq!(
+            application.pp(),
+            "Array.<{k: function (new: T, (a|b), ...c): void, l}, x?>"
+        );
+        let empty_name = ty(TypeExprKind::ArrayType {
+            elements: vec![leaf(""), leaf("y")],
+        });
+        // Java only separates elements once the output is non-empty.
+        assert_eq!(empty_name.pp(), "[y]");
+    }
+
+    #[test]
+    fn deep_trees_need_no_stack() {
+        // Far deeper than any parser produces; this runs on the default test thread stack.
+        let mut ty = leaf("x");
+        for _ in 0..1_000_000 {
+            ty = JSDocTypeExpression::new(
+                SourceLocation::default(),
+                TypeExprKind::NonNullableType {
+                    expression: Box::new(ty),
+                    prefix: true,
+                },
+            );
+        }
+        assert_eq!(ty.pp().len(), 1_000_001);
+        drop(ty);
     }
 }
