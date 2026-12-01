@@ -215,7 +215,11 @@ impl Parser {
                 TokenType::Name | TokenType::JsxName => TokenKind::Name,
                 TokenType::String | TokenType::Template | TokenType::JsxText => TokenKind::String,
                 TokenType::Regexp => TokenKind::Regexp,
-                // Only keyword token types have a keyword, and they are keywords.
+                // A keyword token type, e.g. `void` read outside a Flow type but consumed inside
+                // one, where `isKeyword("void")` is false.
+                _ if self.ty.keyword().is_some() => {
+                    TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
+                }
                 _ => TokenKind::Punctuator,
             }
         };
