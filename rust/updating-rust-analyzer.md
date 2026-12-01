@@ -2,10 +2,9 @@
 
 Here's a rundown of the typical actions to perform a rust-analyzer
 dependency update. A one-time setup consists in installing
-[`cargo-edit`](https://crates.io/crates/cargo-edit) 0.13.13 or newer with
-`cargo install cargo-edit@0.13.13 --locked`. Earlier versions can upgrade
-unrelated Git dependencies despite the package filters. On Ubuntu installation
-also requires `sudo apt install libssl-dev pkg-config`.
+[`cargo-edit`](https://crates.io/crates/cargo-edit) with `cargo install
+cargo-edit --locked`. On Ubuntu that also requires `sudo apt install libssl-dev
+pkg-config`.
 
 > [!TIP]
 > All steps up to and including running `bazel run //rust:install` are (barring
@@ -14,10 +13,13 @@ also requires `sudo apt install libssl-dev pkg-config`.
 
 1. Update rust-analyzer dependencies.
    1. From the root of the `codeql` repo checkout, run
-      `cargo upgrade --incompatible --pinned`, passing `--package <name>` for
-      each `ra_ap_` dependency in `rust/extractor/Cargo.toml`. Without these
-      package filters, Cargo upgrades unrelated dependencies throughout the
-      workspace, even if `--manifest-path` points at the extractor.
+      `cargo upgrade --compatible=ignore --incompatible --pinned`, passing
+      `--package <name>` for each `ra_ap_` dependency in
+      `rust/extractor/Cargo.toml`. Without these package filters, Cargo
+      upgrades unrelated dependencies throughout the workspace, even if
+      `--manifest-path` points at the extractor. Disabling compatible upgrades
+      prevents older cargo-edit versions from updating unrelated Git
+      dependencies. Rust-analyzer's `0.0.x` releases are all incompatible.
    2. Look at the diff of `rust/extractor/Cargo.toml`: if all `ra_ap_` prefixed
       dependencies have been updated to the same number, go on to the next
       step. Otherwise, it means the latest `rust-analyzer` update has not been
