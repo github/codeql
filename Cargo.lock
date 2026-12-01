@@ -537,7 +537,6 @@ dependencies = [
  "cpu-time",
  "rayon",
  "regex",
- "serde",
  "serde_json",
  "sha1",
  "tempfile",
@@ -563,7 +562,6 @@ dependencies = [
  "codeql-js-java",
  "flate2",
  "regex",
- "tempfile",
  "zstd",
 ]
 
