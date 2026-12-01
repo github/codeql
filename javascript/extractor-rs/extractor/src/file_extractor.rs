@@ -6,6 +6,7 @@
 use crate::data::{json, yaml};
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
 use crate::extract::textual::{num_lines, utf16_len};
+use crate::text::{self, Charset};
 use codeql_js_parser::json::Crash;
 use codeql_js_trap::{ExtractorOutputConfig, LocationManager, TrapWriter};
 use std::fmt;
@@ -51,7 +52,7 @@ pub struct ParseResultInfo {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Extracted(ParseResultInfo),
-    /// The file's encoding cannot be decoded here yet; nothing was written.
+    /// The file's decoded text cannot be represented here; nothing was written.
     Unsupported,
 }
 
@@ -161,22 +162,15 @@ fn nested_error_message(message: &str, (class, root_message): (&str, String)) ->
     }
 }
 
-/// Port of `com.semmle.util.io.WholeIO#readString` (byte order mark detection, then decoding)
-/// for UTF-8 only; other charsets give `None`.
-// TODO(CS1): decode all charsets like the JVM.
+/// Port of `com.semmle.util.io.WholeIO#readString`: decodes like Java, or gives `None` if the
+/// default encoding is unknown or Java's string would hold unpaired surrogates, which a `String`
+/// cannot.
 fn decode(bytes: &[u8], default_encoding: &str) -> Option<String> {
-    let (charset, bytes) = if let Some(rest) = bytes.strip_prefix(b"\xEF\xBB\xBF") {
-        ("UTF-8", rest)
-    } else if bytes.starts_with(b"\xFE\xFF") || bytes.starts_with(b"\xFF\xFE") {
-        return None;
-    } else {
-        (default_encoding, bytes)
-    };
-    if charset != "UTF-8" {
-        return None;
+    let charset = Charset::for_name(default_encoding).ok()?;
+    if charset.may_yield_unpaired_surrogates() {
+        return String::from_utf16(&text::decode_source_utf16(bytes, charset)).ok();
     }
-    // Invalid input would need the JVM's replacement rules.
-    String::from_utf8(bytes.to_vec()).ok()
+    Some(text::decode_source(bytes, charset))
 }
 
 /// Writes the TRAP of `file` with contents `source`: the path-dependent prelude, the facts of the
@@ -236,15 +230,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn decodes_utf8_only() {
+    fn decodes_like_java() {
         assert_eq!(
             decode(b"\xEF\xBB\xBF{}", "windows-1252").as_deref(),
             Some("{}")
         );
         assert_eq!(decode("é".as_bytes(), "UTF-8").as_deref(), Some("é"));
-        assert_eq!(decode(b"{}", "windows-1252"), None);
-        assert_eq!(decode(b"\xFF\xFE{\0}\0", "UTF-8"), None);
-        assert_eq!(decode(b"\xE9", "UTF-8"), None);
+        assert_eq!(decode(b"\xE9", "windows-1252").as_deref(), Some("é"));
+        assert_eq!(decode(b"\xFF\xFE{\0}\0", "UTF-8").as_deref(), Some("{}"));
+        assert_eq!(decode(b"\xE9", "UTF-8").as_deref(), Some("\u{FFFD}"));
+        assert_eq!(decode(b"\xED\xA0\x80", "CESU-8"), None);
+        assert_eq!(decode(b"{}", "no-such-charset"), None);
     }
 
     #[test]
