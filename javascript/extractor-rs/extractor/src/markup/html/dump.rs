@@ -4,7 +4,7 @@
 use std::fmt::Write;
 
 use super::parser::{Document, Quote};
-use super::positions::LineTable;
+use crate::extract::source_map::LineTable;
 
 /// Dumps the parse of `text` (UTF-16) as `#source <path> length=… allElements=…` followed by the
 /// element tree and the elements outside it.
@@ -19,8 +19,8 @@ pub fn dump(path: &str, text: &[u16], doc: &Document) -> String {
     );
     let mut visited = vec![false; doc.elements.len()];
     let rc = |pos: usize| {
-        let (r, c) = lines.position(pos);
-        format!("{r}:{c}")
+        let p = lines.position_from_offset(pos as i32);
+        format!("{}:{}", p.line, p.column)
     };
     let emit = |out: &mut String, visited: &mut [bool], root: usize| {
         let mut stack = vec![(root, 0usize)];

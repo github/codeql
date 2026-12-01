@@ -6,12 +6,13 @@
 //! TypeScript extraction of the snippets themselves is delegated to a [`SnippetExtractor`].
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::parser::{Document, Element, TagKind, parse};
-use super::positions::{LineTable, SourceMap};
-use super::template::{find_template_tags, is_expression_tag};
+use super::template::{find_template_tags, is_expression_tag, make_location};
+use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::markup::xml_trap;
 
 /// What to extract from HTML. Port of `com.semmle.extractor.html.HtmlPopulator.Config`.
@@ -89,8 +90,6 @@ pub struct Snippet {
     pub kind: SnippetKind,
     pub source_type: SnippetSourceType,
     pub scope: SnippetScope,
-    /// A TypeScript `<script>` (only passed to [`SnippetExtractor::record_typescript`]).
-    pub typescript: bool,
     /// The source text (decoded attribute value, script content with CDATA markers blanked out,
     /// or template tag body). UTF-16, like Java strings: it may contain lone surrogates.
     pub source: Vec<u16>,
@@ -168,28 +167,44 @@ enum Node {
 /// Extracts the HTML in `text` (UTF-16) into `tw`.
 ///
 /// `location_manager` is the file's location manager (labels and template tag locations).
-/// `source_map` maps offsets in `text` to file positions; `None` means `text` is the whole file
-/// and `location_manager` starts at 1:1.
+/// `source_map` maps offsets in `text` to file positions if `text` is not the file's text, e.g.
+/// for HTML in a string literal (`TextualExtractor`'s explicit source map).
 ///
 /// Port of `HTMLExtractor#extractEx` and `HtmlPopulator#doit`.
 pub fn extract<X: SnippetExtractor>(
     tw: &mut TrapWriter,
     location_manager: &mut LocationManager,
     text: &[u16],
-    source_map: Option<&dyn SourceMap>,
+    source_map: Option<&SourceMap>,
     options: HtmlOptions,
     snippets: &mut X,
 ) -> Result<HtmlOutcome, X::Error> {
     snippets.start(tw)?;
     let doc = parse(text);
-    let line_table = LineTable::new(text);
+    // Port of `TextualExtractor#getSourceMap` and `#hasNonTrivialSourceMap`: HTML node locations
+    // use the parser's rows and columns unless positions need translating.
+    let (source_map, line_table) = if let Some(map) = source_map {
+        (map.clone(), None)
+    } else {
+        let lines = Arc::new(LineTable::new(text));
+        let start = Position::new(
+            location_manager.start_line(),
+            location_manager.start_column(),
+            0,
+        );
+        let trivial = (start.line, start.column) == (1, 1);
+        (
+            SourceMap::Text(Arc::clone(&lines)).with_start_pos(start),
+            trivial.then_some(lines),
+        )
+    };
     let mut extractor = HtmlExtractor {
         tw,
         location_manager,
         text,
         doc: &doc,
-        line_table: &line_table,
-        source_map,
+        line_table: line_table.as_deref(),
+        source_map: &source_map,
         options,
         snippets,
         labels: HashMap::new(),
@@ -210,8 +225,9 @@ struct HtmlExtractor<'a, X> {
     location_manager: &'a mut LocationManager,
     text: &'a [u16],
     doc: &'a Document,
-    line_table: &'a LineTable,
-    source_map: Option<&'a dyn SourceMap>,
+    /// The parser's rows and columns, for HTML node locations in a file's own text.
+    line_table: Option<&'a LineTable>,
+    source_map: &'a SourceMap,
     options: HtmlOptions,
     snippets: &'a mut X,
     /// Labels of the nodes whose label was requested before they were extracted.
@@ -239,14 +255,6 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         match self.labels.get(&node) {
             Some(&label) => label,
             None => self.tw.fresh_label(),
-        }
-    }
-
-    /// The file position of a text offset (the source map's start position).
-    fn start_position(&self, offset: usize) -> (i32, i32) {
-        match self.source_map {
-            Some(map) => map.start(offset),
-            None => self.line_table.position(offset),
         }
     }
 
@@ -323,7 +331,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 )?;
             } else if is_angular_template_attribute_name(name) {
                 // For `*ngFor="let var of EXPR"`, only EXPR is parsed.
-                let (source, offset) = if name == utf16("*ngFor").as_slice() {
+                let (source, offset) = if eq_ascii(name, b"*ngFor") {
                     match angular_for_loop_expression(value) {
                         Some(start) => (value[start..].to_vec(), start),
                         None => (value.clone(), 0),
@@ -341,7 +349,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                     false,
                     parent,
                 )?;
-            } else if value.starts_with(&utf16("javascript:")) {
+            } else if starts_with_ascii(value, b"javascript:") {
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
                     SnippetKind::JavascriptUrl,
@@ -447,13 +455,12 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         typescript: bool,
         parent: Label,
     ) -> Result<(), X::Error> {
-        let (line, column) = self.start_position(offset);
+        let Position { line, column, .. } = self.source_map.get_start(offset as i32);
         let script_location_manager = self.location_manager.starting_at(line, column);
         let snippet = Snippet {
             kind,
             source_type,
             scope,
-            typescript,
             source,
             offset,
             line,
@@ -520,15 +527,13 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 "template_placeholder_tag_info",
                 &[label.into(), parent_label.into(), raw.as_str().into()],
             );
-            // Port of `TemplateEngines#makeLocation`.
-            let (sl, sc) = self.start_position(tag.begin);
-            let (el, ec) = match self.source_map {
-                Some(map) => map.end(tag.end - 1),
-                None => self.line_table.position(tag.end),
-            };
-            let location =
-                self.location_manager
-                    .emit_locations_default(self.tw, sl, sc, el, ec - 1);
+            let location = make_location(
+                self.tw,
+                self.location_manager,
+                self.source_map,
+                tag.begin,
+                tag.end,
+            );
             self.tw
                 .add_tuple("hasLocation", &[label.into(), location.into()]);
             if is_expression_tag(self.text, &tag) {
@@ -694,15 +699,16 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
     /// The location of the node `text[begin..end]`. Port of `HtmlPopulator#emitLocation`.
     fn emit_location(&mut self, label: Label, begin: usize, end: usize) {
         let last = end - 1;
-        let (sl, sc, el, ec) = if let Some(map) = self.source_map {
-            let (sl, sc) = map.start(begin);
-            let (el, ec) = map.end(last);
-            (sl, sc, el, ec - 1)
+        let (start, end) = if let Some(lines) = self.line_table {
+            let start = lines.position_from_offset(begin as i32);
+            let end = lines.position_from_offset(last as i32);
+            (start, (end.line, end.column))
         } else {
-            let (sl, sc) = self.line_table.position(begin);
-            let (el, ec) = self.line_table.position(last);
-            (sl, sc, el, ec)
+            let start = self.source_map.get_start(begin as i32);
+            let end = self.source_map.get_end(last as i32);
+            (start, (end.line, end.column - 1))
         };
+        let (sl, sc, el, ec) = (start.line, start.column, end.0, end.1);
         let file = self.file_label();
         xml_trap::insert_location(self.tw, label, file, sl, sc, el, ec);
     }
@@ -717,6 +723,14 @@ enum Parent {
 
 fn utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
+}
+
+fn starts_with_ascii(s: &[u16], prefix: &[u8]) -> bool {
+    s.len() >= prefix.len() && eq_ascii(&s[..prefix.len()], prefix)
+}
+
+fn eq_ascii(s: &[u16], ascii: &[u8]) -> bool {
+    s.len() == ascii.len() && s.iter().zip(ascii).all(|(&c, &b)| c == u16::from(b))
 }
 
 /// Java's `String#trim`: strips characters up to U+0020 at both ends.
@@ -789,7 +803,7 @@ fn is_angular_template_attribute_name(s: &[u16]) -> bool {
     let bracketed = |open: u8, close: u8| {
         s.first() == Some(&u16::from(open)) && s.last() == Some(&u16::from(close))
     };
-    bracketed(b'[', b']') || bracketed(b'(', b')') || s.starts_with(&utf16("*ng"))
+    bracketed(b'[', b']') || bracketed(b'(', b')') || starts_with_ascii(s, b"*ng")
 }
 
 fn is_word_char(c: u16) -> bool {
@@ -823,7 +837,7 @@ fn is_valid_attribute_name(s: &[u16]) -> bool {
 fn angular_for_loop_expression(s: &[u16]) -> Option<usize> {
     let spaces = |from: usize| s[from..].iter().take_while(|&&c| c == 0x20).count();
     let mut pos = spaces(0);
-    if !s[pos..].starts_with(&utf16("let")) {
+    if !starts_with_ascii(&s[pos..], b"let") {
         return None;
     }
     pos += 3;
@@ -838,7 +852,7 @@ fn angular_for_loop_expression(s: &[u16]) -> Option<usize> {
     }
     pos += word;
     let n = spaces(pos);
-    if n == 0 || !s[pos + n..].starts_with(&utf16("of")) {
+    if n == 0 || !starts_with_ascii(&s[pos + n..], b"of") {
         return None;
     }
     pos += n + 2;
@@ -860,23 +874,36 @@ mod tests {
 
     use super::{
         HtmlOptions, Snippet, SnippetExtractor, SnippetKind, SnippetOutcome, SnippetScope,
-        angular_for_loop_expression, extract, is_event_handler_name, is_valid_attribute_name,
-        utf16,
+        SnippetSourceType, angular_for_loop_expression, extract, is_event_handler_name,
+        is_valid_attribute_name, utf16,
     };
+
+    /// A recorded snippet: kind, source, line, column, scope, source type, and whether it was
+    /// recorded as TypeScript.
+    type Recorded = (
+        SnippetKind,
+        String,
+        i32,
+        i32,
+        SnippetScope,
+        SnippetSourceType,
+        bool,
+    );
 
     /// Records the snippets; JavaScript snippets get no toplevel.
     #[derive(Default)]
-    struct Recorder(Vec<(SnippetKind, String, i32, i32, SnippetScope, bool)>);
+    struct Recorder(Vec<Recorded>);
 
     impl Recorder {
-        fn record(&mut self, s: &Snippet) {
+        fn record(&mut self, s: &Snippet, typescript: bool) {
             self.0.push((
                 s.kind,
                 s.source_string(),
                 s.line,
                 s.column,
                 s.scope,
-                s.typescript,
+                s.source_type,
+                typescript,
             ));
         }
     }
@@ -894,33 +921,25 @@ mod tests {
             _: LocationManager,
             snippet: &Snippet,
         ) -> Result<SnippetOutcome, ()> {
-            self.record(snippet);
+            self.record(snippet, false);
             Ok(SnippetOutcome::default())
         }
 
         fn record_typescript(&mut self, snippet: &Snippet) -> Result<(), ()> {
-            self.record(snippet);
+            self.record(snippet, true);
             Ok(())
         }
     }
 
     /// Extracts `html` after a minimal prelude (file `#10000`), returning the TRAP from `#20000`.
-    fn run(html: &str, recorder: &mut Recorder) -> String {
+    fn run(html: &str, options: HtmlOptions, recorder: &mut Recorder) -> String {
         let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
         tw.bump_id_count(10_000);
         let file = tw.fresh_label();
         tw.bump_id_count(20_000);
         let mut lm = LocationManager::new(PathBuf::from("/a.html"), file);
         let text = utf16(html);
-        extract(
-            &mut tw,
-            &mut lm,
-            &text,
-            None,
-            HtmlOptions::default(),
-            recorder,
-        )
-        .unwrap();
+        extract(&mut tw, &mut lm, &text, None, options, recorder).unwrap();
         let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
         trap.strip_prefix("#10000=*\n").unwrap().to_owned()
     }
@@ -930,6 +949,7 @@ mod tests {
         // Expected output from the Java extractor.
         let trap = run(
             "<!-- c --><div a=\"1\" b>{% t %}<p>x</div>\r\n<ul><li>one<li>two</ul>\n",
+            HtmlOptions::default(),
             &mut Recorder::default(),
         );
         assert_eq!(
@@ -987,6 +1007,7 @@ xmllocations(#20016,#20017)
     fn snippets() {
         use SnippetKind::{AngularStyleTemplate, EventHandler, InlineScript, JavascriptUrl};
         use SnippetScope::{FreshEcma2020, Shared};
+        use SnippetSourceType::{AngularStyleTemplate as Angular, Configured};
         // Positions as in the Java extractor's TRAP (`script;{file},line,column` toplevels).
         let mut recorder = Recorder::default();
         run(
@@ -995,25 +1016,107 @@ xmllocations(#20016,#20017)
                 "<script type=\"text/template\">no</script>\n",
                 "<a onclick=\"g(&quot;x&quot;)\" href=\"javascript:h()\">{{ y }}</a>\n",
                 "<b [x]=\"z\" *ngFor=\"let i of items\" title=\"{{ t }}\">\n",
-                "<script lang=\"ts\">let n: number;</script><script src=a.js/>\n",
+                "<script lang=\"ts\">let n: number;</script><script src=a.js/>x()</script>\n",
             ),
+            HtmlOptions::default(),
             &mut recorder,
         );
-        let snippet = |kind, source: &str, line, column, scope, typescript| {
-            (kind, source.to_owned(), line, column, scope, typescript)
+        let snippet = |kind, source: &str, line, column, scope, source_type, typescript| {
+            (
+                kind,
+                source.to_owned(),
+                line,
+                column,
+                scope,
+                source_type,
+                typescript,
+            )
         };
         assert_eq!(
             recorder.0,
             [
-                snippet(InlineScript, "\n          f();    \n", 1, 9, Shared, false),
-                snippet(EventHandler, "g(\"x\")", 5, 13, Shared, false),
-                snippet(JavascriptUrl, "h()", 5, 48, Shared, false),
-                snippet(AngularStyleTemplate, "z", 6, 9, Shared, false),
-                snippet(AngularStyleTemplate, "items", 6, 29, Shared, false),
-                snippet(AngularStyleTemplate, " t ", 6, 45, FreshEcma2020, false),
-                snippet(InlineScript, "let n: number;", 7, 19, Shared, true),
-                snippet(AngularStyleTemplate, " y ", 5, 55, FreshEcma2020, false),
+                snippet(
+                    InlineScript,
+                    "\n          f();    \n",
+                    1,
+                    9,
+                    Shared,
+                    Configured,
+                    false
+                ),
+                snippet(EventHandler, "g(\"x\")", 5, 13, Shared, Configured, false),
+                snippet(JavascriptUrl, "h()", 5, 48, Shared, Configured, false),
+                snippet(AngularStyleTemplate, "z", 6, 9, Shared, Angular, false),
+                snippet(AngularStyleTemplate, "items", 6, 29, Shared, Angular, false),
+                snippet(
+                    AngularStyleTemplate,
+                    " t ",
+                    6,
+                    45,
+                    FreshEcma2020,
+                    Angular,
+                    false
+                ),
+                snippet(
+                    InlineScript,
+                    "let n: number;",
+                    7,
+                    19,
+                    Shared,
+                    Configured,
+                    true
+                ),
+                snippet(
+                    AngularStyleTemplate,
+                    " y ",
+                    5,
+                    55,
+                    FreshEcma2020,
+                    Angular,
+                    false
+                ),
             ]
+        );
+    }
+
+    #[test]
+    fn script_source_types() {
+        use SnippetSourceType::{Configured, Module};
+        let source_types = |html: &str, vue_file: bool| {
+            let mut recorder = Recorder::default();
+            let options = HtmlOptions {
+                vue_file,
+                ..HtmlOptions::default()
+            };
+            run(html, options, &mut recorder);
+            (recorder.0.into_iter())
+                .map(|r| (r.1, r.5, r.6))
+                .collect::<Vec<_>>()
+        };
+        let html = concat!(
+            "<script>a</script>",
+            "<script TYPE=\"Module\">b</script>",
+            "<script type=\"text/babel\" data-plugins=\"transform-es2015-modules-umd\">c</script>",
+            "<script type=\"text/babel\">d</script>",
+            "<script type=\" text/javascript \" language=\"JavaScript1.2\">e</script>",
+            "<script language=\"vbscript\">f</script>",
+            "<script type=\"text/typescript\">g</script>",
+        );
+        let script = |s: &str, source_type, typescript| (s.to_owned(), source_type, typescript);
+        assert_eq!(
+            source_types(html, false),
+            [
+                script("a", Configured, false),
+                script("b", Module, false),
+                script("c", Module, false),
+                script("d", Configured, false),
+                script("e", Configured, false),
+                script("g", Configured, true),
+            ]
+        );
+        assert_eq!(
+            source_types("<script>a</script><script lang=\"ts\">b</script>", true),
+            [script("a", Module, false), script("b", Module, true)]
         );
     }
 
@@ -1022,7 +1125,7 @@ xmllocations(#20016,#20017)
         // Neither parsing nor extraction recurses per nesting level.
         let depth = 50_000;
         let html = format!("{}{}", "<div a=1>".repeat(depth), "</div>".repeat(depth));
-        let trap = run(&html, &mut Recorder::default());
+        let trap = run(&html, HtmlOptions::default(), &mut Recorder::default());
         assert_eq!(trap.matches("xmlElements(").count(), depth);
     }
 

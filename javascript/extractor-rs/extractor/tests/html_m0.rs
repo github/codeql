@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use codeql_js_extractor::extract::source_map::{SourceMap, make_string_literal_offsets};
 use codeql_js_extractor::markup::html::{
     self, HtmlHandling, HtmlOptions, Snippet, SnippetExtractor, SnippetOutcome,
 };
@@ -59,6 +60,14 @@ fn read_units(path: &Path) -> Vec<u16> {
     String::from_utf8_lossy(&data).encode_utf16().collect()
 }
 
+/// The known misses of the parser: an attribute error-count quirk beyond 100 errors (M0 SPEC
+/// section 3.5, ambiguity A1).
+fn is_known_miss(path: &Path) -> bool {
+    ["0081", "0082", "0083", "0084"]
+        .iter()
+        .any(|n| path.ends_with(format!("probes/attr-errors/{n}.html")))
+}
+
 fn strip_header(s: &str) -> String {
     let (first, rest) = s.split_once('\n').unwrap_or((s, ""));
     let first = first.rsplit_once(" length=").map_or(first, |(_, l)| l);
@@ -88,7 +97,7 @@ fn parse_dumps_match_java() {
         let expected = strip_header(&String::from_utf8_lossy(
             &std::fs::read(&expected_path).unwrap(),
         ));
-        if got != expected {
+        if got != expected && !is_known_miss(f) {
             let line = got
                 .lines()
                 .zip(expected.lines())
@@ -119,13 +128,7 @@ fn parse_dumps_match_java() {
     }
     eprintln!("{}/{total} parse dumps differ", bad.len());
     assert!(total > 0);
-    // The known misses: an attribute error-count quirk beyond 100 errors (SPEC section 3.5).
-    let known: Vec<&str> = bad
-        .iter()
-        .filter(|b| b.contains("/probes/attr-errors/"))
-        .map(String::as_str)
-        .collect();
-    assert_eq!(bad.len(), known.len(), "unexpected parse differences");
+    assert_eq!(bad.len(), 0, "unexpected parse differences");
 }
 
 /// A TRAP statement: a label definition or a tuple.
@@ -237,7 +240,6 @@ struct Replay {
     stmts: Vec<Stmt>,
     cursor: usize,
     errors: Vec<String>,
-    typescript: usize,
 }
 
 impl Replay {
@@ -382,6 +384,12 @@ impl SnippetExtractor for Replay {
                 _ => None,
             });
             let (lines_of_code, lines_of_comments) = loc.unwrap_or_default();
+            let kind = i64::from(snippet.kind.toplevel_kind());
+            if !self.stmts[start..end].iter().any(|s| {
+                matches!(s, Stmt::Tuple(t, a) if t == "toplevels" && a == &[Arg::Label(toplevel), Arg::Int(kind)])
+            }) {
+                self.errors.push(format!("{key}: no toplevel of kind {kind}"));
+            }
             self.apply(tw, start, end);
             Ok(SnippetOutcome {
                 toplevel: Some(label(toplevel)),
@@ -389,38 +397,41 @@ impl SnippetExtractor for Replay {
                 lines_of_comments,
             })
         } else {
-            // JSON: definitions followed by their `json` tuple, location definitions followed by
-            // `locations_default` and `json_locations`, and the other `json_*` tuples.
-            let stmts = &self.stmts;
-            let mut end = start;
-            loop {
-                let is_json = match stmts.get(end) {
-                    Some(Stmt::Def(_, None)) => is_json_start(stmts, end),
-                    Some(Stmt::Def(l, Some(k))) => {
-                        k.starts_with("loc,")
-                            && matches!(stmts.get(end + 1), Some(Stmt::Tuple(t, a)) if t == "locations_default" && a[0] == Arg::Label(*l))
-                            && matches!(stmts.get(end + 2), Some(Stmt::Tuple(t, _)) if t == "json_locations")
-                    }
-                    Some(Stmt::Tuple(t, _)) => {
-                        t.starts_with("json")
-                            || t == "locations_default"
-                                && matches!(stmts.get(end + 1), Some(Stmt::Tuple(t, _)) if t == "json_locations")
-                    }
-                    None => false,
-                };
-                if !is_json {
-                    break;
-                }
-                end += 1;
-            }
+            let end = json_end(&self.stmts, start);
             self.apply(tw, start, end);
             Ok(SnippetOutcome::default())
         }
     }
 
     fn record_typescript(&mut self, _snippet: &Snippet) -> Result<(), ()> {
-        self.typescript += 1;
         Ok(())
+    }
+}
+
+/// The end of the JSON facts starting at `start`: definitions followed by their `json` tuple,
+/// location definitions followed by `locations_default` and `json_locations`, and the other
+/// `json_*` tuples.
+fn json_end(stmts: &[Stmt], start: usize) -> usize {
+    let mut end = start;
+    loop {
+        let is_json = match stmts.get(end) {
+            Some(Stmt::Def(_, None)) => is_json_start(stmts, end),
+            Some(Stmt::Def(l, Some(k))) => {
+                k.starts_with("loc,")
+                    && matches!(stmts.get(end + 1), Some(Stmt::Tuple(t, a)) if t == "locations_default" && a[0] == Arg::Label(*l))
+                    && matches!(stmts.get(end + 2), Some(Stmt::Tuple(t, _)) if t == "json_locations")
+            }
+            Some(Stmt::Tuple(t, _)) => {
+                t.starts_with("json")
+                    || t == "locations_default"
+                        && matches!(stmts.get(end + 1), Some(Stmt::Tuple(t, _)) if t == "json_locations")
+            }
+            None => false,
+        };
+        if !is_json {
+            return end;
+        }
+        end += 1;
     }
 }
 
@@ -495,7 +506,6 @@ fn extract_html_file(
         stmts,
         cursor,
         errors: Vec::new(),
-        typescript: 0,
     };
     let options = HtmlOptions {
         vue_file: path.to_string_lossy().ends_with(".vue"),
@@ -542,14 +552,12 @@ fn check_html_traps(
         let Ok(expected) = std::fs::read_to_string(expected(&name)) else {
             continue;
         };
+        if is_known_miss(f) {
+            continue;
+        }
         total += 1;
         let (got, errors) = extract_html_file(f, &expected, handling);
         let got = String::from_utf8_lossy(&got);
-        // The known misses of the parser: an attribute error-count quirk beyond 100 errors
-        // (SPEC section 3.5).
-        if name.contains("/probes/attr-errors/") {
-            continue;
-        }
         if got != expected || !errors.is_empty() {
             let line = got
                 .lines()
@@ -611,30 +619,17 @@ fn html_trap_with_text_matches_java() {
     });
 }
 
-/// Port of `com.semmle.util.locations.OffsetTranslation` (test-only stand-in for the JavaScript
-/// side of embedded HTML).
-struct OffsetTranslation(Vec<(usize, i64)>);
-
-impl OffsetTranslation {
-    fn get(&self, x: usize) -> usize {
-        let i = self.0.partition_point(|&(a, _)| a <= x).max(1) - 1;
-        (x as i64 + self.0[i].1) as usize
-    }
-}
-
-/// The cooked value of a string or template literal (`raw` includes the quotes) and the offset
-/// translation of `ASTExtractor#makeStringLiteralOffsets`. Test-only, for simple literals.
-fn cook(raw: &[u16]) -> (Vec<u16>, OffsetTranslation) {
-    let mut offsets = vec![(0usize, 1i64)];
+/// The cooked value of a string or template literal (`raw` includes the quotes). Test-only, for
+/// simple literals.
+fn cook(raw: &[u16]) -> Vec<u16> {
     let mut out = Vec::new();
     let mut pos = 1;
-    let mut delta: i64 = 1;
     let template = raw[0] == u16::from(b'`');
     while pos < raw.len() - 1 {
         let c = raw[pos];
         if c != u16::from(b'\\') {
             if template && c == 0x0D && raw.get(pos + 1) == Some(&0x0A) {
-                // Cooked template strings normalise CRLF (the offsets do not know about it).
+                // Cooked template strings normalise CRLF.
                 out.push(0x0A);
                 pos += 2;
                 continue;
@@ -645,7 +640,6 @@ fn cook(raw: &[u16]) -> (Vec<u16>, OffsetTranslation) {
         }
         let ch = raw[pos + 1];
         let hex = |s: &[u16]| u32::from_str_radix(&String::from_utf16_lossy(s), 16).unwrap_or(0);
-        let mut output_length = 1;
         let length = match char::from_u32(u32::from(ch)).unwrap_or('?') {
             '0'..='7' => {
                 let first = pos + 1;
@@ -672,20 +666,16 @@ fn cook(raw: &[u16]) -> (Vec<u16>, OffsetTranslation) {
                         .unwrap();
                 let v = hex(&raw[pos + 3..close]);
                 let mut buf = [0; 2];
-                let units = char::from_u32(v).unwrap().encode_utf16(&mut buf);
-                output_length = units.len();
-                out.extend_from_slice(units);
+                out.extend_from_slice(char::from_u32(v).unwrap().encode_utf16(&mut buf));
                 close + 1 - pos
             }
             'u' => {
                 out.push(hex(&raw[pos + 2..pos + 6]) as u16);
                 6
             }
-            '\n' | '\r' | '\u{2028}' | '\u{2029}' => {
-                // Line continuation: nothing in the value, but the offsets (like Java's) count it
-                // as a simple escape.
-                2
-            }
+            // Line continuation: nothing in the value.
+            '\r' if raw.get(pos + 2) == Some(&0x0A) => 3,
+            '\n' | '\r' | '\u{2028}' | '\u{2029}' => 2,
             other => {
                 out.push(match other {
                     'n' => 0x0A,
@@ -699,34 +689,9 @@ fn cook(raw: &[u16]) -> (Vec<u16>, OffsetTranslation) {
                 2
             }
         };
-        let end = (pos + length).min(raw.len());
-        let output_pos = pos as i64 - delta;
-        offsets.push((
-            (output_pos + output_length as i64) as usize,
-            end as i64 - (output_pos + output_length as i64),
-        ));
-        delta += length as i64 - output_length as i64;
-        pos = end;
+        pos = (pos + length).min(raw.len());
     }
-    (out, OffsetTranslation(offsets))
-}
-
-/// `SourceMap#offsetBy(start, offsets)` over a file's line table.
-struct LiteralMap<'a> {
-    lines: &'a html::LineTable,
-    start: usize,
-    offsets: OffsetTranslation,
-}
-
-impl html::SourceMap for LiteralMap<'_> {
-    fn start(&self, offset: usize) -> (i32, i32) {
-        self.lines.position(self.start + self.offsets.get(offset))
-    }
-
-    fn end(&self, offset: usize) -> (i32, i32) {
-        self.lines
-            .position(self.start + self.offsets.get(offset + 1))
-    }
+    out
 }
 
 /// Gives every JavaScript snippet a toplevel keyed by its position, like the JavaScript extractor.
@@ -906,19 +871,19 @@ fn embedded_html_matches_java() {
         total += 1;
         let source = std::fs::read_to_string(f).unwrap();
         let text: Vec<u16> = source.encode_utf16().collect();
-        let lines = html::LineTable::new(&text);
+        let file_map = SourceMap::from_text(&text);
         let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
         tw.bump_id_count(10_000);
         let file = tw.fresh_label();
         tw.bump_id_count(20_000);
         let mut lm = LocationManager::new(f.clone(), file);
         for (start, end) in template_literals(&text) {
-            let (cooked, offsets) = cook(&text[start..end]);
-            let map = LiteralMap {
-                lines: &lines,
-                start,
-                offsets,
-            };
+            // Port of the source map of `ASTExtractor#extractStringValueAsHtml`.
+            let raw = &text[start..end];
+            let map = file_map
+                .clone()
+                .offset_by(start as i32, make_string_literal_offsets(raw));
+            let cooked = cook(raw);
             let options = HtmlOptions {
                 embedded: true,
                 ..HtmlOptions::default()

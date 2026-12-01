@@ -385,7 +385,9 @@ mod tests {
         assert_eq!(decode("&#;&#x;&#"), "&#;&#x;&#");
         assert_eq!(decode("&#160;&#x1F600;"), " \u{1F600}");
         assert_eq!(decode("&#1114112;&#99999999999"), "\u{FFFF}&#99999999999");
-        assert_eq!(decode("&#xD800;"), "\u{FFFD}");
+        // Surrogate code points stay single units.
+        let units: Vec<u16> = "&#xD800;".encode_utf16().collect();
+        assert_eq!(decode_attribute_value(&units), [0xD800]);
     }
 
     #[test]

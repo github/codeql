@@ -6,7 +6,6 @@ pub mod dump;
 mod entities;
 pub mod extract;
 pub mod parser;
-pub mod positions;
 pub mod template;
 
 pub use extract::{
@@ -14,4 +13,3 @@ pub use extract::{
     SnippetScope, SnippetSourceType, extract,
 };
 pub use parser::{Attribute, Document, Element, Quote, TagKind, parse};
-pub use positions::{LineTable, SourceMap};

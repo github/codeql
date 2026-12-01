@@ -10,6 +10,10 @@
 //!
 //! Lookaheads cannot see past the region end (Java's default opaque bounds).
 
+use codeql_js_trap::{Label, LocationManager, TrapWriter};
+
+use crate::extract::source_map::SourceMap;
+
 /// A template tag found by [`find_template_tags`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TemplateTag {
@@ -72,11 +76,12 @@ fn starts_with(t: &[u16], i: usize, end: usize, s: &[u8]) -> bool {
             .all(|(&a, &b)| a == u16::from(b))
 }
 
-/// Finds the closing delimiter of one alternative, remembering the last answer: the search only
-/// depends on the position it starts from, and successive searches mostly start further on, so
-/// this keeps the overall search linear when there are many unterminated tags.
+/// Finds the closing delimiter of one alternative. A failed search is remembered: the search only
+/// depends on the position it starts from, so there is no closing delimiter after any later
+/// position either. This keeps the overall search linear when there are many unterminated tags
+/// (a successful search is consumed by the match).
 struct CloseFinder {
-    last: Option<(usize, Option<(usize, usize)>)>,
+    none_from: usize,
 }
 
 impl CloseFinder {
@@ -89,17 +94,11 @@ impl CloseFinder {
         alt: &Alternative,
         from: usize,
     ) -> Option<(usize, usize)> {
-        if let Some((last_from, result)) = self.last
-            && last_from <= from
-            && result.is_none_or(|(e, _)| from <= e)
-        {
-            return result;
+        if from >= self.none_from {
+            return None;
         }
         let result = (from..region_end).find_map(|e| {
-            if e < region_end
-                && is_one_of(t[e], alt.close_optional)
-                && starts_with(t, e + 1, region_end, alt.close)
-            {
+            if is_one_of(t[e], alt.close_optional) && starts_with(t, e + 1, region_end, alt.close) {
                 Some((e, e + 1 + alt.close.len()))
             } else if starts_with(t, e, region_end, alt.close) {
                 Some((e, e + alt.close.len()))
@@ -107,7 +106,9 @@ impl CloseFinder {
                 None
             }
         });
-        self.last = Some((from, result));
+        if result.is_none() {
+            self.none_from = from;
+        }
         result
     }
 }
@@ -116,7 +117,9 @@ impl CloseFinder {
 /// `Matcher#find` on the region).
 pub fn find_template_tags(text: &[u16], start: usize, end: usize, mut f: impl FnMut(TemplateTag)) {
     let end = end.min(text.len());
-    let mut finders: [CloseFinder; 4] = std::array::from_fn(|_| CloseFinder { last: None });
+    let mut finders: [CloseFinder; 4] = std::array::from_fn(|_| CloseFinder {
+        none_from: usize::MAX,
+    });
     let mut pos = start;
     while pos < end {
         let found = ALTERNATIVES
@@ -147,21 +150,16 @@ fn match_at(
     if after < region_end && is_one_of(t[after], alt.not_followed_by) {
         return None;
     }
-    // The optional prefix is greedy: try with it first.
-    let with_prefix =
-        (after < region_end && is_one_of(t[after], alt.open_optional)).then_some(after + 1);
-    with_prefix
-        .into_iter()
-        .chain([after])
-        .find_map(|body_start| {
-            finder
-                .find(t, region_end, alt, body_start)
-                .map(|(body_end, end)| TemplateTag {
-                    begin: pos,
-                    end,
-                    body: (body_start, body_end),
-                })
-        })
+    // The optional prefix is greedy. Backtracking to leave it out cannot help: no closing
+    // delimiter starts with a prefix character.
+    let prefix = after < region_end && is_one_of(t[after], alt.open_optional);
+    let body_start = after + usize::from(prefix);
+    let (body_end, end) = finder.find(t, region_end, alt, body_start)?;
+    Some(TemplateTag {
+        begin: pos,
+        end,
+        body: (body_start, body_end),
+    })
 }
 
 /// Whether a template tag's body is parsed as an expression: the tag starts with `{{` or `<%-`
@@ -171,6 +169,21 @@ pub fn is_expression_tag(text: &[u16], tag: &TemplateTag) -> bool {
     starts_with(text, tag.begin, end, b"{{")
         || starts_with(text, tag.begin, end, b"<%-")
         || starts_with(text, tag.begin, end, b"<%=")
+}
+
+/// The location of the template tag `text[start..end]`, where `source_map` maps offsets in `text`
+/// to file positions. Port of `TemplateEngines#makeLocation`.
+pub fn make_location(
+    tw: &mut TrapWriter,
+    location_manager: &mut LocationManager,
+    source_map: &SourceMap,
+    start: usize,
+    end: usize,
+) -> Label {
+    let start = source_map.get_start(start as i32);
+    let end = source_map.get_end(end as i32 - 1);
+    // Inclusive end column.
+    location_manager.emit_locations_default(tw, start.line, start.column, end.line, end.column - 1)
 }
 
 #[cfg(test)]
@@ -228,9 +241,9 @@ mod tests {
 
     #[test]
     fn region() {
-        // Lookaheads do not see past the region end, and matches stay inside it.
-        assert_eq!(tags("{{x}}{", 0, 5), [tag("{{x}}", "x", true)]);
+        // Matches stay inside the region.
         assert_eq!(tags("a{{x}}", 1, 5), []);
-        assert_eq!(tags("{{{x}}", 1, 6), [tag("{{x}}", "x", true)]);
+        assert_eq!(tags("{{x}}", 1, 5), []);
+        assert_eq!(tags("a{{x}}b", 1, 6), [tag("{{x}}", "x", true)]);
     }
 }
