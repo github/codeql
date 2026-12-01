@@ -73,17 +73,22 @@ edges
 | testCoreData2.swift:37:16:37:28 | bankAccountNo | testCoreData2.swift:37:2:37:12 | ... .myValue | provenance |  |
 | testCoreData2.swift:79:18:79:40 | ... .bankAccountNo | testCoreData2.swift:79:2:79:14 | ... .myValue | provenance |  |
 | testCoreData2.swift:80:18:80:41 | ... .bankAccountNo2 | testCoreData2.swift:80:2:80:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:82:18:82:30 | bankAccountNo | testCoreData2.swift:82:18:82:36 | ... .value | provenance |  |
 | testCoreData2.swift:82:18:82:30 | bankAccountNo | testCoreData2.swift:82:18:82:36 | ... .value | provenance | Config |
 | testCoreData2.swift:82:18:82:36 | ... .value | testCoreData2.swift:82:2:82:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:83:18:83:30 | bankAccountNo | testCoreData2.swift:83:18:83:37 | ... .value2 | provenance |  |
 | testCoreData2.swift:83:18:83:30 | bankAccountNo | testCoreData2.swift:83:18:83:37 | ... .value2 | provenance | Config |
 | testCoreData2.swift:83:18:83:37 | ... .value2 | testCoreData2.swift:83:2:83:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:84:18:84:31 | bankAccountNo2 | testCoreData2.swift:84:18:84:37 | ... .value | provenance |  |
 | testCoreData2.swift:84:18:84:31 | bankAccountNo2 | testCoreData2.swift:84:18:84:37 | ... .value | provenance | Config |
 | testCoreData2.swift:84:18:84:37 | ... .value | testCoreData2.swift:84:2:84:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:85:18:85:31 | bankAccountNo2 | testCoreData2.swift:85:18:85:38 | ... .value2 | provenance |  |
 | testCoreData2.swift:85:18:85:31 | bankAccountNo2 | testCoreData2.swift:85:18:85:38 | ... .value2 | provenance | Config |
 | testCoreData2.swift:85:18:85:38 | ... .value2 | testCoreData2.swift:85:2:85:14 | ... .myValue | provenance |  |
 | testCoreData2.swift:91:6:91:6 | a | testCoreData2.swift:92:10:92:10 | a | provenance |  |
 | testCoreData2.swift:91:10:91:22 | bankAccountNo | testCoreData2.swift:91:6:91:6 | a | provenance |  |
 | testCoreData2.swift:92:6:92:6 | b | testCoreData2.swift:93:18:93:18 | b | provenance |  |
+| testCoreData2.swift:92:10:92:10 | a | testCoreData2.swift:92:10:92:16 | ... .value | provenance |  |
 | testCoreData2.swift:92:10:92:10 | a | testCoreData2.swift:92:10:92:16 | ... .value | provenance | Config |
 | testCoreData2.swift:92:10:92:16 | ... .value | testCoreData2.swift:92:6:92:6 | b | provenance |  |
 | testCoreData2.swift:93:18:93:18 | b | testCoreData2.swift:93:2:93:14 | ... .myValue | provenance |  |
@@ -91,6 +96,7 @@ edges
 | testCoreData2.swift:95:10:95:22 | bankAccountNo | testCoreData2.swift:95:6:95:6 | c | provenance |  |
 | testCoreData2.swift:97:2:97:2 | [post] d [value] | testCoreData2.swift:98:18:98:18 | d [value] | provenance |  |
 | testCoreData2.swift:97:2:97:8 | ... .value | testCoreData2.swift:97:2:97:2 | [post] d [value] | provenance |  |
+| testCoreData2.swift:97:12:97:12 | c | testCoreData2.swift:97:12:97:18 | ... .value | provenance |  |
 | testCoreData2.swift:97:12:97:12 | c | testCoreData2.swift:97:12:97:18 | ... .value | provenance | Config |
 | testCoreData2.swift:97:12:97:18 | ... .value | testCoreData2.swift:97:2:97:8 | ... .value | provenance |  |
 | testCoreData2.swift:98:18:98:18 | d [value] | testCoreData2.swift:98:18:98:24 | ... .value | provenance |  |
@@ -98,8 +104,10 @@ edges
 | testCoreData2.swift:101:6:101:6 | e | testCoreData2.swift:104:18:104:18 | e | provenance |  |
 | testCoreData2.swift:101:6:101:6 | e | testCoreData2.swift:105:18:105:18 | e | provenance |  |
 | testCoreData2.swift:101:10:101:22 | bankAccountNo | testCoreData2.swift:101:6:101:6 | e | provenance |  |
+| testCoreData2.swift:104:18:104:18 | e | testCoreData2.swift:104:18:104:24 | ... .value | provenance |  |
 | testCoreData2.swift:104:18:104:18 | e | testCoreData2.swift:104:18:104:24 | ... .value | provenance | Config |
 | testCoreData2.swift:104:18:104:24 | ... .value | testCoreData2.swift:104:2:104:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:105:18:105:18 | e | testCoreData2.swift:105:18:105:25 | ... .value2 | provenance |  |
 | testCoreData2.swift:105:18:105:18 | e | testCoreData2.swift:105:18:105:25 | ... .value2 | provenance | Config |
 | testCoreData2.swift:105:18:105:25 | ... .value2 | testCoreData2.swift:105:2:105:14 | ... .myValue | provenance |  |
 | testCoreData.swift:18:19:18:23 | value | testCoreData.swift:19:12:19:16 | value | provenance |  |
