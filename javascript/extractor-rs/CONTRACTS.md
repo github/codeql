@@ -63,6 +63,9 @@ touching another task's module needs the orchestrator's agreement.
 and recoverable errors collected; a failed retry keeps its partial tokens and comments, like Java).
 `Config` holds the `ExtractorConfig` fields the parser reads (`Config::new(experimental)` gives its
 defaults); `SourceType` and `EcmaVersion` are the `ExtractorConfig` enums, shared with the extractor.
+Angular template expressions (HTML attributes and `{{ }}` tags) use the same entry point with
+`SourceType::AngularStyleTemplate`, which selects `AngularExpressionParser` like Java's
+`SourceType#createParser`.
 `Crash::StackOverflow` is Java's `StackOverflowError` (fail the file); Java runtime exceptions on
 pathological input are panics carrying the exception's `toString()`.
 
