@@ -6,16 +6,16 @@
 //! ([`extract_parsed`]) so that the AST extraction can call back into the HTML extractor for
 //! templates in the script.
 
-use std::path::Path;
-
 use codeql_js_ast::ParseResult;
+use codeql_js_parser::jsdoc::Error as JsdocError;
 use codeql_js_trap::{Label, Value};
 
 use crate::data::json;
 use crate::driver::filetype::json_object_start;
+use crate::driver::java;
 use crate::extract::ast::{
     AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
-    TopLevelKind, add_default_constructors, resolve_platform,
+    TopLevelKind, add_default_constructors,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
@@ -76,7 +76,7 @@ pub(super) fn prepare(
         })?;
         return Ok(Prepared::Json);
     }
-    let extension = file_extension(tx.lm.source_file());
+    let extension = java::extension(&java::file_name(tx.lm.source_file())).to_owned();
     let (source_type, result) = parser.parse(source, source_type, &extension)?;
     Ok(Prepared::Parsed(source_type, result))
 }
@@ -101,8 +101,6 @@ pub(super) fn extract_parsed(
     depth: u32,
 ) -> Result<(Label, ParseResultInfo), ExtractError> {
     let source = tx.source();
-    let mut platform = Platform::Web;
-    let mut source_type = source_type;
     let mut errors = std::mem::take(&mut result.errors);
     let (tokens, comments) = if result.root.is_some() {
         (
@@ -112,8 +110,9 @@ pub(super) fn extract_parsed(
     } else {
         (Vec::new(), Vec::new())
     };
-    if let Some(root) = result.root {
-        (platform, source_type) = resolve_platform(&result.ast, root, platform, source_type);
+    // HTML scripts run in a browser (`HTMLExtractor` configures platform `WEB`), so they are
+    // never Node.js modules.
+    if result.root.is_some() {
         add_default_constructors(&mut result.ast);
     }
     let ast = &result.ast;
@@ -126,7 +125,11 @@ pub(super) fn extract_parsed(
         lex.extract_comments(toplevel);
         loc = lex.extract_lines(source, toplevel);
         lex.extract_tokens(toplevel);
-        jsdoc::extract(&mut lex).map_err(|e| ExtractError::Exception(e.to_string()))?;
+        jsdoc::extract(&mut lex).map_err(|e| match e {
+            JsdocError::StackOverflow => ExtractError::StackOverflow,
+            JsdocError::OutOfMemory => ExtractError::OutOfMemory,
+            e @ JsdocError::StringIndexOutOfBounds(_) => ExtractError::Exception(e.to_string()),
+        })?;
         lex.purge();
         let mut out = AstOutput {
             tx: lex.textual(),
@@ -134,7 +137,7 @@ pub(super) fn extract_parsed(
             hooks,
             depth,
         };
-        errors.extend(extractor.extract(&mut out, ast, root, platform, source_type, kind)?);
+        errors.extend(extractor.extract(&mut out, ast, root, Platform::Web, source_type, kind)?);
         CfgExtractor::new(lex.textual(), toplevel, parse).extract(ast, root);
     } else {
         let tx = lex.textual();
@@ -188,18 +191,5 @@ pub(super) fn extract_parsed(
     if config.externs {
         tx.tw.add_tuple("is_externs", &[toplevel.into()]);
     }
-    if platform == Platform::Node && source_type == SourceType::CommonJsModule {
-        tx.tw.add_tuple("is_nodejs", &[toplevel.into()]);
-    }
     Ok((toplevel, loc))
-}
-
-/// The extension of a file name, from its last `.` (Java `FileUtil.extension`, which only
-/// differs for compression suffixes such as `.gz`; the parser only looks for `.jsx`).
-fn file_extension(file: &Path) -> String {
-    let name = file
-        .file_name()
-        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    name.rfind('.')
-        .map_or_else(String::new, |i| name[i..].to_owned())
 }

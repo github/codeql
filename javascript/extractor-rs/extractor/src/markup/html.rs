@@ -7,7 +7,7 @@ mod entities;
 pub mod extract;
 mod html_extractor;
 pub mod parser;
-pub mod script;
+mod script;
 pub mod template;
 
 pub use extract::{

@@ -11,7 +11,7 @@ use super::context::SyntacticContextManager;
 use super::kinds::{self, expr_kind, stmt_kind, type_expr_kind};
 use super::{
     AstOutput, ExtractError, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform,
-    SourceType, make_template_location, node_span, template_tags,
+    SourceType, make_template_location, node_span,
 };
 use crate::extract::regexp;
 use crate::extract::scope::{DeclKind, ScopeKind};
@@ -19,6 +19,7 @@ use crate::extract::source_map::{
     OffsetTranslation, Position as MapPosition, SourceMap, make_string_literal_offsets,
 };
 use crate::extract::textual::{TextualExtractor, sanitise_to_string};
+use crate::markup::html::template::find_template_tags;
 
 /// The context a node is visited in. Port of `ASTExtractor.Context`.
 #[derive(Clone, Copy, Debug)]
@@ -598,8 +599,14 @@ impl V<'_, '_, '_> {
             // Template tags, if they are relevant here.
             if self.out.scopes.is_in_template_file() {
                 let offset = start.offset;
-                for (s, e) in template_tags(raw) {
-                    let loc = make_template_location(self.out.tx, offset + s, offset + e);
+                let mut tags = Vec::new();
+                find_template_tags(&raw16, 0, raw16.len(), |tag| tags.push(tag));
+                for tag in tags {
+                    let loc = make_template_location(
+                        self.out.tx,
+                        offset + tag.begin as i32,
+                        offset + tag.end as i32,
+                    );
                     self.tuple(
                         "expr_contains_template_tag_location",
                         &[key.into(), loc.into()],
@@ -855,8 +862,10 @@ impl V<'_, '_, '_> {
         expr: Option<NodeId>,
         expr_label: Option<Label>,
     ) {
-        if self.out.tx.is_snippet() {
-            return; // No nested snippets.
+        // No nested snippets, and nothing after an error (Java's exception would have ended the
+        // walk).
+        if self.out.tx.is_snippet() || self.error.is_some() {
+            return;
         }
         let Some(expr) = expr else { return };
         // Port of ASTExtractor.V#tryGetStringValueFromExpression

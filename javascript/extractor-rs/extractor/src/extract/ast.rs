@@ -30,7 +30,7 @@ use super::textual::TextualExtractor;
 
 pub use default_ctor::add_default_constructors;
 pub use nodejs::{looks_like_nodejs, resolve_platform};
-pub use template::{make_template_location, template_tags};
+pub use template::make_template_location;
 
 /// How deeply [`AstExtractor::extract`] descends into the AST (in nodes below the root) before it
 /// fails like Java's `StackOverflowError` (deviation D5).
@@ -230,6 +230,9 @@ pub enum ExtractError {
     Exception(String),
     /// A `UserError`, with its message: a syntax error when parse errors are not tolerated.
     User(String),
+    /// Java's `OutOfMemoryError` (heap space), which the extractor reports like running out of
+    /// memory (exit status 137).
+    OutOfMemory,
 }
 
 impl fmt::Display for ExtractError {
@@ -237,6 +240,7 @@ impl fmt::Display for ExtractError {
         match self {
             ExtractError::StackOverflow => f.write_str("java.lang.StackOverflowError"),
             ExtractError::Exception(s) | ExtractError::User(s) => f.write_str(s),
+            ExtractError::OutOfMemory => f.write_str("java.lang.OutOfMemoryError: Java heap space"),
         }
     }
 }

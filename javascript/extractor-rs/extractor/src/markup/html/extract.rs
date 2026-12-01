@@ -12,7 +12,7 @@ use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::parser::{AttributeValue, Document, Element, TagKind, parse};
 use super::template::{find_template_tags, is_expression_tag, make_location};
-use crate::extract::ast::{SourceType, TopLevelKind};
+use crate::extract::ast::{SourceType, TopLevelKind, make_toplevel_label};
 use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::markup::xml_trap;
 
@@ -457,13 +457,12 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 return Ok(());
             }
             self.snippets.record_typescript(&snippet)?;
-            // Port of `ASTExtractor#makeTopLevelLabel`.
-            let toplevel = self.tw.global_id_fmt(format_args!(
-                "script;{{{}}},{},{}",
+            let toplevel = make_toplevel_label(
+                self.tw,
                 script_location_manager.file_label(),
                 script_location_manager.start_line(),
-                script_location_manager.start_column()
-            ));
+                script_location_manager.start_column(),
+            );
             self.tw.add_tuple(
                 "toplevel_parent_xml_node",
                 &[toplevel.into(), parent.into()],
