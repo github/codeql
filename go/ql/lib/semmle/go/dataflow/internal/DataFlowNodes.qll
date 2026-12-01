@@ -811,12 +811,17 @@ module Public {
     predicate isReceiverOf(MethodDecl m) { parm.isReceiverOf(m) }
   }
 
+  /**
+   * Gets an instruction from which `insn` is read in a single `readStep`
+   * (pointer dereference, field or element read, or channel receive).
+   */
   private IR::Instruction getAccessPathPredecessorInsn(IR::Instruction insn) {
     exists(Expr e1, Expr e2 |
       insn = IR::evalExprInstruction(e1) and result = IR::evalExprInstruction(e2.stripParens())
     |
       e2 = e1.(DerefExpr).getOperand() or
-      e2 = e1.(StarExpr).getBase()
+      e2 = e1.(StarExpr).getBase() or
+      e2 = e1.(RecvExpr).getOperand()
     )
     or
     exists(Expr e |
@@ -881,24 +886,27 @@ module Public {
       // Receiver of a method call
       exists(CallExpr call, IR::MethodReadInstruction methodRead |
         methodRead = IR::evalExprInstruction(call.getCalleeExpr().stripParens()) and
-        insn = IR::lookThroughImplicitFieldRead*(methodRead.getReceiver())
+        insn = methodRead.getReceiver()
       )
     ) and
     mutableType(insn.getResultType())
     or
-    exists(IR::Instruction written |
-      exists(Write w | w.writesComponentInstruction(written, _))
-      or
-      written = any(Write w).getLhs().(IR::PointerTarget).getBase()
-      or
-      written = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
-    |
-      insn = getAccessPathPredecessorInsn*(written)
-    )
+    exists(Write w | w.writesComponentInstruction(insn, _))
+    or
+    insn = any(Write w).getLhs().(IR::PointerTarget).getBase()
+    or
+    insn = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
   }
 
   /** Holds if the node corresponding to `insn` has a post-update node. */
-  predicate insnHasPostUpdateNode(IR::Instruction insn) { insnDirectlyHasPostUpdateNode(insn) }
+  predicate insnHasPostUpdateNode(IR::Instruction insn) {
+    insnDirectlyHasPostUpdateNode(insn)
+    or
+    exists(IR::Instruction succ |
+      insnHasPostUpdateNode(succ) and
+      insn = getAccessPathPredecessorInsn(succ)
+    )
+  }
 
   private class DefaultPostUpdateNode extends PostUpdateNode, MkDefaultPostUpdateNode {
     Node preupd;

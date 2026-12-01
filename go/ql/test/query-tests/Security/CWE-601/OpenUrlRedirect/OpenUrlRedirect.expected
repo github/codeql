@@ -32,7 +32,16 @@ edges
 | stdlib.go:93:13:93:32 | call to Get | stdlib.go:94:3:94:8 | target | provenance |  |
 | stdlib.go:94:3:94:8 | target | stdlib.go:94:3:94:25 | ... += ... | provenance | Config |
 | stdlib.go:94:3:94:25 | ... += ... | stdlib.go:96:23:96:28 | target | provenance | Sink:MaD:1 |
+| stdlib.go:115:6:115:6 | implicit-deref r [postupdate] [URL] | stdlib.go:115:6:115:6 | r [postupdate] [pointer, URL] | provenance |  |
+| stdlib.go:115:6:115:6 | r [postupdate] [pointer, URL] | stdlib.go:116:4:116:4 | r [pointer, URL] | provenance |  |
+| stdlib.go:115:6:115:10 | implicit-deref selection of URL | stdlib.go:115:6:115:10 | selection of URL [postupdate] | provenance | Config |
+| stdlib.go:115:6:115:10 | selection of URL | stdlib.go:115:6:115:10 | implicit-deref selection of URL | provenance | Src:MaD:4 Config |
+| stdlib.go:115:6:115:10 | selection of URL [postupdate] | stdlib.go:115:6:115:6 | implicit-deref r [postupdate] [URL] | provenance |  |
+| stdlib.go:115:6:115:10 | selection of URL [postupdate] | stdlib.go:115:6:115:10 | implicit-deref selection of URL | provenance | Config |
+| stdlib.go:116:4:116:4 | implicit-deref r [URL] | stdlib.go:116:4:116:8 | selection of URL | provenance |  |
 | stdlib.go:116:4:116:4 | implicit-deref r [postupdate] [URL] | stdlib.go:116:4:116:4 | r [postupdate] [pointer, URL] | provenance |  |
+| stdlib.go:116:4:116:4 | r [pointer, URL] | stdlib.go:116:4:116:4 | implicit-deref r [URL] | provenance |  |
+| stdlib.go:116:4:116:4 | r [pointer, URL] | stdlib.go:117:24:117:24 | r [pointer, URL] | provenance |  |
 | stdlib.go:116:4:116:4 | r [postupdate] [pointer, URL] | stdlib.go:117:24:117:24 | r [pointer, URL] | provenance |  |
 | stdlib.go:116:4:116:8 | implicit-deref selection of URL | stdlib.go:116:4:116:8 | selection of URL [postupdate] | provenance | Config |
 | stdlib.go:116:4:116:8 | selection of URL | stdlib.go:116:4:116:8 | implicit-deref selection of URL | provenance | Src:MaD:4 Config |
@@ -48,6 +57,14 @@ edges
 | stdlib.go:163:11:163:15 | selection of URL | stdlib.go:163:10:163:15 | star expression | provenance | Src:MaD:4 Config |
 | stdlib.go:163:11:163:15 | selection of URL [postupdate] | stdlib.go:163:10:163:15 | star expression | provenance | Config |
 | stdlib.go:166:24:166:26 | url | stdlib.go:166:24:166:35 | call to String | provenance | Config Sink:MaD:1 |
+| stdlib.go:176:6:176:6 | implicit-deref r [postupdate] [URL] | stdlib.go:176:6:176:6 | r [postupdate] [pointer, URL] | provenance |  |
+| stdlib.go:176:6:176:6 | r [postupdate] [pointer, URL] | stdlib.go:177:35:177:35 | r [pointer, URL] | provenance |  |
+| stdlib.go:176:6:176:10 | implicit-deref selection of URL | stdlib.go:176:6:176:10 | selection of URL [postupdate] | provenance | Config |
+| stdlib.go:176:6:176:10 | selection of URL | stdlib.go:176:6:176:10 | implicit-deref selection of URL | provenance | Src:MaD:4 Config |
+| stdlib.go:176:6:176:10 | selection of URL [postupdate] | stdlib.go:176:6:176:6 | implicit-deref r [postupdate] [URL] | provenance |  |
+| stdlib.go:176:6:176:10 | selection of URL [postupdate] | stdlib.go:176:6:176:10 | implicit-deref selection of URL | provenance | Config |
+| stdlib.go:177:35:177:35 | implicit-deref r [URL] | stdlib.go:177:35:177:39 | selection of URL | provenance |  |
+| stdlib.go:177:35:177:35 | r [pointer, URL] | stdlib.go:177:35:177:35 | implicit-deref r [URL] | provenance |  |
 | stdlib.go:177:35:177:39 | selection of URL | stdlib.go:177:35:177:52 | call to RequestURI | provenance | Src:MaD:4 Config |
 | stdlib.go:177:35:177:52 | call to RequestURI | stdlib.go:177:24:177:52 | ...+... | provenance | Config Sink:MaD:1 |
 | stdlib.go:186:13:186:33 | call to FormValue | stdlib.go:188:23:188:28 | target | provenance | Src:MaD:3 Sink:MaD:1 |
@@ -120,7 +137,14 @@ nodes
 | stdlib.go:94:3:94:8 | target | semmle.label | target |
 | stdlib.go:94:3:94:25 | ... += ... | semmle.label | ... += ... |
 | stdlib.go:96:23:96:28 | target | semmle.label | target |
+| stdlib.go:115:6:115:6 | implicit-deref r [postupdate] [URL] | semmle.label | implicit-deref r [postupdate] [URL] |
+| stdlib.go:115:6:115:6 | r [postupdate] [pointer, URL] | semmle.label | r [postupdate] [pointer, URL] |
+| stdlib.go:115:6:115:10 | implicit-deref selection of URL | semmle.label | implicit-deref selection of URL |
+| stdlib.go:115:6:115:10 | selection of URL | semmle.label | selection of URL |
+| stdlib.go:115:6:115:10 | selection of URL [postupdate] | semmle.label | selection of URL [postupdate] |
+| stdlib.go:116:4:116:4 | implicit-deref r [URL] | semmle.label | implicit-deref r [URL] |
 | stdlib.go:116:4:116:4 | implicit-deref r [postupdate] [URL] | semmle.label | implicit-deref r [postupdate] [URL] |
+| stdlib.go:116:4:116:4 | r [pointer, URL] | semmle.label | r [pointer, URL] |
 | stdlib.go:116:4:116:4 | r [postupdate] [pointer, URL] | semmle.label | r [postupdate] [pointer, URL] |
 | stdlib.go:116:4:116:8 | implicit-deref selection of URL | semmle.label | implicit-deref selection of URL |
 | stdlib.go:116:4:116:8 | selection of URL | semmle.label | selection of URL |
@@ -137,7 +161,14 @@ nodes
 | stdlib.go:163:11:163:15 | selection of URL [postupdate] | semmle.label | selection of URL [postupdate] |
 | stdlib.go:166:24:166:26 | url | semmle.label | url |
 | stdlib.go:166:24:166:35 | call to String | semmle.label | call to String |
+| stdlib.go:176:6:176:6 | implicit-deref r [postupdate] [URL] | semmle.label | implicit-deref r [postupdate] [URL] |
+| stdlib.go:176:6:176:6 | r [postupdate] [pointer, URL] | semmle.label | r [postupdate] [pointer, URL] |
+| stdlib.go:176:6:176:10 | implicit-deref selection of URL | semmle.label | implicit-deref selection of URL |
+| stdlib.go:176:6:176:10 | selection of URL | semmle.label | selection of URL |
+| stdlib.go:176:6:176:10 | selection of URL [postupdate] | semmle.label | selection of URL [postupdate] |
 | stdlib.go:177:24:177:52 | ...+... | semmle.label | ...+... |
+| stdlib.go:177:35:177:35 | implicit-deref r [URL] | semmle.label | implicit-deref r [URL] |
+| stdlib.go:177:35:177:35 | r [pointer, URL] | semmle.label | r [pointer, URL] |
 | stdlib.go:177:35:177:39 | selection of URL | semmle.label | selection of URL |
 | stdlib.go:177:35:177:52 | call to RequestURI | semmle.label | call to RequestURI |
 | stdlib.go:186:13:186:33 | call to FormValue | semmle.label | call to FormValue |
