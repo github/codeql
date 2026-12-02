@@ -1353,7 +1353,7 @@ impl StreamReader {
 
     /// Port of `BasicStreamReader#finishToken` (not coalescing).
     ///
-    /// Only the populator's `text()` calls and `next()` finish tokens, which they only do for
+    /// Only the populator's `text()` calls finish tokens, which it only does for
     /// CDATA, CHARACTERS, SPACE and COMMENT. A DTD or a processing instruction is always skipped
     /// (`skip_token`), so their text is never built.
     fn finish_token(&mut self, defer_errors: bool) -> Res<()> {
