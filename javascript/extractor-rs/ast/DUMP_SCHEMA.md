@@ -4,11 +4,13 @@ A canonical JSON rendering of one parse result, emitted by two independent dumpe
 be compared byte for byte:
 
 - the Rust dumper in this crate (`codeql_js_ast::dump::to_json`, used only by tests), and
-- the Java reflection dumper (JDUMP) that walks the objects of the Java extractor
-  (`com.semmle.js.parser.JSParser.Result` and everything reachable from it).
+- a Java reflection dumper that walked the objects of the Java extractor
+  (`com.semmle.js.parser.JSParser.Result` and everything reachable from it). It is not in the
+  repository; its output is checked in as frozen expected results (`parser/tests/jcorn/expected*.jsonl`,
+  `ts/tests/convert/*.json`), and a deliberate change to the AST updates them by hand.
 
-The schema is defined in terms of the Java classes and their **declared instance fields**, so JDUMP can be
-written generically with reflection. The Rust dumper reproduces the same names and values.
+The schema is defined in terms of the Java classes and their **declared instance fields**, so the Java dumper
+could be written generically with reflection. The Rust dumper reproduces the same names and values.
 
 ## Document
 
@@ -59,7 +61,7 @@ Tagged values make the runtime type of `Object` fields visible:
 
 `Integer` and `BigInteger` do not currently occur (jcorn produces `Double`, normalised to `Long` by the
 `Literal` constructor, and the TypeScript converter uses `String` for bigint values); they are listed so that
-JDUMP never has to fail on them. Any other runtime type is an error in both dumpers.
+the Java dumper never has to fail on them. Any other runtime type is an error in both dumpers.
 
 ## Strings
 
@@ -91,9 +93,9 @@ An `INode` that is dumped for the first time is rendered as
 - The remaining keys are all declared non-static instance fields of the class and its superclasses up to
   `Node`, keyed by Java field name and sorted by `String.compareTo`, except:
   - `Node.type` (rendered as `$type`) and `SourceElement.loc` (rendered as `loc`);
-  - the TypeScript symbol/type-id fields, which are never set because the TypeScript wrapper does not emit
-    `$symbol`, `$type`, `$resolvedSignature`, `$declaredSignature` or `$overloadIndex`. JDUMP must check that
-    each is `-1` and fail otherwise, so that the omission cannot hide a difference:
+  - the TypeScript symbol/type-id fields, which are never set because the extractor runs no type checker
+    (the Rust AST does not model them). The Java dumper checked that each was `-1` and failed otherwise, so
+    that the omission could not hide a difference:
 
     | Class | Omitted fields |
     |---|---|
