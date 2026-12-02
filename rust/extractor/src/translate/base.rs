@@ -403,6 +403,11 @@ impl<'db> Translator<'db> {
         }
     }
 
+    /// Runs `f`, which emits macro-expanded syntax.
+    ///
+    /// All emission of syntax obtained from `Semantics::expand_*` (or any other expansion API) must
+    /// go through this: `text_range_for_node` trusts nodes emitted outside of it to belong to the
+    /// extracted file, so an expansion emitted outside of it silently gets wrong locations.
     fn in_expansion<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         self.expansion_depth += 1;
         let ret = f(self);
