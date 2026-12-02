@@ -4,8 +4,7 @@
 //! in `driver::pipeline`.
 
 use crate::data::{json, yaml};
-use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
-use crate::extract::textual::{num_lines, utf16_len};
+use crate::extract::textual::num_lines;
 use codeql_js_parser::json::Crash;
 use codeql_js_trap::{LocationManager, TrapWriter};
 use std::fmt;
@@ -128,37 +127,6 @@ fn nested_error_message(message: &str, (class, root_message): (&str, String)) ->
     } else {
         format!("{message}\n({banner})")
     }
-}
-
-/// Writes the TRAP of `file` with contents `source`: the path-dependent prelude, the facts of the
-/// file and the per-file metrics.
-///
-/// Port of `FileExtractor#extract` (after archiving) and `FileExtractor#extractContents` without
-/// a TRAP cache.
-pub fn write_trap(
-    tw: &mut TrapWriter,
-    file: &Path,
-    source: &str,
-    file_type: FileType,
-) -> Result<ParseResultInfo, Fatal> {
-    let file_label = tw.populate_file(file);
-    let mut lm = LocationManager::new(file.to_owned(), file_label);
-    lm.emit_file_location(tw, file_label, 0, 0, 0, 0);
-
-    let mut metrics = ExtractionMetrics::new();
-    metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
-    metrics.set_length(utf16_len(source));
-    metrics.set_file_label(file_label);
-    tw.bump_id_count(20_000);
-    metrics.write_data_to_trap(tw);
-    // As in `AutoBuild`, parse errors are tolerated.
-    let info = write_contents(tw, &mut lm, file, source, file_type, true).map_err(|e| match e {
-        DataError::Fatal(fatal) => fatal,
-        DataError::User(message) => Fatal(message),
-    })?;
-    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-    metrics.write_timings_to_trap(tw);
-    Ok(info)
 }
 
 /// Writes the location-independent part of the TRAP of `file`.

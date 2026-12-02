@@ -21,7 +21,7 @@ use crate::driver::java;
 use crate::extract::ast::{AstHooks, ExtractError, Platform, SourceType};
 use crate::extract::js_file::{
     FileError, FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, extract_js,
-    user_error, write_file_trap,
+    user_error,
 };
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
@@ -193,22 +193,6 @@ fn write_file(file: &Path, contents: &str) -> Result<(), ExtractError> {
                 Some(&message)
             )
         ))
-    })
-}
-
-/// Writes the TRAP of the HTML file `file` with contents `source` (see
-/// [`crate::extract::js_file::write_trap`]).
-///
-/// Port of `FileExtractor#extract` and `#extractContents` for `FileType.HTML`.
-pub fn write_trap(
-    tw: &mut TrapWriter,
-    file: &Path,
-    source: &str,
-    html: &mut HtmlExtractor<'_>,
-) -> Result<ParseResultInfo, FileError> {
-    let extract_lines = html.config.js.extract_lines;
-    write_file_trap(tw, file, source, None, "html", extract_lines, |tx| {
-        html.extract(tx).map_err(FileError::from)
     })
 }
 
