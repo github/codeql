@@ -22,6 +22,10 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
 
   class Expr = CS::Expr;
 
+  predicate nodeIsAfterValue(ControlFlowNode node, Expr e, ConditionalSuccessor s) {
+    node.isAfterValue(e, s)
+  }
+
   private newtype TConstantValue =
     TStringValue(string value) { any(StringLiteral s).getValue() = value }
 
@@ -81,17 +85,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
 
     predicate isDefaultCase() { this instanceof DefaultCase }
 
-    ConstantExpr asConstantCase() { super.getPattern() = result }
-
-    predicate matchEdge(BasicBlock bb1, BasicBlock bb2) {
-      bb1.getASuccessor(any(MatchingSuccessor s | s.getValue() = true)) = bb2 and
-      bb1.getLastNode() = super.getPattern().getControlFlowNode()
-    }
-
-    predicate nonMatchEdge(BasicBlock bb1, BasicBlock bb2) {
-      bb1.getASuccessor(any(MatchingSuccessor s | s.getValue() = false)) = bb2 and
-      bb1.getLastNode() = super.getPattern().getControlFlowNode()
-    }
+    AstNode getAPattern() { super.getPattern() = result }
   }
 
   abstract private class BinExpr extends BinaryOperation { }
@@ -217,6 +211,7 @@ private module LogicInput implements GuardsImpl::LogicInputSig {
       isNull = false
     )
     or
+    // TODO: Remove this superfluous case once CFG changes for IsExpr lands.
     guard =
       any(PatternMatch pm |
         e instanceof DereferenceableExpr and
@@ -233,6 +228,22 @@ private module LogicInput implements GuardsImpl::LogicInputSig {
           )
         )
       )
+    or
+    exists(PatternMatch pm |
+      guard = pm.getPattern() and
+      e instanceof DereferenceableExpr and
+      e = pm.getExpr()
+    |
+      val.isMatch(patternMatchesNull(pm.getPattern()).booleanNot()) and
+      isNull = false
+      or
+      exists(TypePatternExpr tpe |
+        // E.g. `x is string` where `x` has type `string`
+        typePattern(pm, tpe, tpe.getCheckedType()) and
+        val.isMatch(false) and
+        isNull = true
+      )
+    )
     or
     e.(DereferenceableExpr).hasNullableType() and
     guard =

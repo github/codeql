@@ -2,6 +2,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{OutputId, TreeId};
 
+/// If `values` contains exactly one element, return it. Otherwise, return `None`.
+fn single_id<T: Copy>(values: &[T]) -> Option<T> {
+    match values {
+        [value] => Some(*value),
+        _ => None,
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Captures<Id: TreeId = crate::Id> {
     captures: BTreeMap<&'static str, Vec<Id>>,
@@ -21,20 +29,16 @@ impl<Id: TreeId> Captures<Id> {
     }
 
     pub fn get_var(&self, key: &str) -> Result<Id, String> {
-        let ids = self.captures.get(key);
-        if let Some(ids) = ids {
-            if ids.len() == 1 {
-                Ok(ids[0])
-            } else {
-                Err(format!(
-                    "Variable {} has {} matches, use * to allow repetition",
-                    key,
-                    ids.len()
-                ))
-            }
-        } else {
-            Err(format!("No variable named {key}"))
-        }
+        let ids = self
+            .captures
+            .get(key)
+            .ok_or_else(|| format!("No variable named {key}"))?;
+        single_id(ids).ok_or_else(|| {
+            format!(
+                "Variable {key} has {} matches, use * to allow repetition",
+                ids.len()
+            )
+        })
     }
 
     /// Get all values of a capture variable (for repeated captures).
@@ -42,12 +46,10 @@ impl<Id: TreeId> Captures<Id> {
         self.captures.get(key).cloned().unwrap_or_default()
     }
 
-    /// Get an optional capture variable. Returns None if unmatched,
-    /// Some(id) if matched exactly once.
+    /// Get an optional capture variable. Returns `None` if unmatched,
+    /// `Some(id)` if matched exactly once.
     pub fn get_opt(&self, key: &str) -> Option<Id> {
-        self.captures
-            .get(key)
-            .and_then(|ids| (ids.len() == 1).then(|| ids[0]))
+        self.captures.get(key).and_then(|ids| single_id(ids))
     }
 
     pub fn insert(&mut self, key: &'static str, id: Id) {

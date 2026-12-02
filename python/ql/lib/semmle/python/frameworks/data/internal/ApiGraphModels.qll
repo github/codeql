@@ -83,95 +83,6 @@ private import codeql.dataflow.internal.AccessPathSyntax
 /** Module containing hooks for providing input data to be interpreted as a model. */
 module ModelInput {
   /**
-   * DEPRECATED: Use the extensible predicate `sourceModel` instead.
-   *
-   * A unit class for adding additional source model rows.
-   *
-   * Extend this class to add additional source definitions.
-   */
-  deprecated class SourceModelCsv extends Unit {
-    /**
-     * Holds if `row` specifies a source definition.
-     *
-     * A row of form
-     * ```
-     * type;path;kind
-     * ```
-     * indicates that the value at `(type, path)` should be seen as a flow
-     * source of the given `kind`.
-     *
-     * The kind `remote` represents a general remote flow source.
-     */
-    abstract deprecated predicate row(string row);
-  }
-
-  /**
-   * A unit class for adding additional sink model rows.
-   *
-   * Extend this class to add additional sink definitions.
-   *
-   * DEPRECATED: Use the extensible predicate `sinkModel` instead.
-   */
-  deprecated class SinkModelCsv extends Unit {
-    /**
-     * Holds if `row` specifies a sink definition.
-     *
-     * A row of form
-     * ```
-     * type;path;kind
-     * ```
-     * indicates that the value at `(type, path)` should be seen as a sink
-     * of the given `kind`.
-     */
-    abstract deprecated predicate row(string row);
-  }
-
-  /**
-   * A unit class for adding additional summary model rows.
-   *
-   * Extend this class to add additional flow summary definitions.
-   *
-   * DEPRECATED: Use the extensible predicate `summaryModel` instead.
-   */
-  deprecated class SummaryModelCsv extends Unit {
-    /**
-     * Holds if `row` specifies a summary definition.
-     *
-     * A row of form
-     * ```
-     * type;path;input;output;kind
-     * ```
-     * indicates that for each call to `(type, path)`, the value referred to by `input`
-     * can flow to the value referred to by `output`.
-     *
-     * `kind` should be either `value` or `taint`, for value-preserving or taint-preserving steps,
-     * respectively.
-     */
-    abstract deprecated predicate row(string row);
-  }
-
-  /**
-   * A unit class for adding additional type model rows.
-   *
-   * Extend this class to add additional type definitions.
-   *
-   * DEPRECATED: Use the extensible predicate `typeModel` or the class
-   * `TypeModel` instead.
-   */
-  deprecated class TypeModelCsv extends Unit {
-    /**
-     * Holds if `row` specifies a type definition.
-     *
-     * A row of form,
-     * ```
-     * type1;type2;path
-     * ```
-     * indicates that `(type2, path)` should be seen as an instance of `type1`.
-     */
-    abstract deprecated predicate row(string row);
-  }
-
-  /**
    * A unit class for adding additional type model rows from CodeQL models.
    */
   class TypeModel extends Unit {
@@ -214,24 +125,6 @@ module ModelInput {
      */
     API::Node getAnApiNode(string type) { none() }
   }
-
-  /**
-   * A unit class for adding additional type variable model rows.
-   *
-   * DEPRECATED: Use the extensible predicate `typeVariableModel` instead.
-   */
-  deprecated class TypeVariableModelCsv extends Unit {
-    /**
-     * Holds if `row` specifies a path through a type variable.
-     *
-     * A row of form,
-     * ```
-     * name;path
-     * ```
-     * means `path` can be substituted for a token `TypeVar[name]`.
-     */
-    abstract deprecated predicate row(string row);
-  }
 }
 
 private import ModelInput
@@ -244,94 +137,8 @@ private import ModelInput
  */
 abstract class TestAllModels extends Unit { }
 
-/**
- * Append `;dummy` to the value of `s` to work around the fact that `string.split(delim,n)`
- * does not preserve empty trailing substrings.
- */
-bindingset[result]
-deprecated private string inversePad(string s) { s = result + ";dummy" }
-
-deprecated private predicate sourceModel(string row) { any(SourceModelCsv s).row(inversePad(row)) }
-
-deprecated private predicate sinkModel(string row) { any(SinkModelCsv s).row(inversePad(row)) }
-
-deprecated private predicate summaryModel(string row) {
-  any(SummaryModelCsv s).row(inversePad(row))
-}
-
-deprecated private predicate typeModel(string row) { any(TypeModelCsv s).row(inversePad(row)) }
-
-deprecated private predicate typeVariableModel(string row) {
-  any(TypeVariableModelCsv s).row(inversePad(row))
-}
-
-private class DeprecationAdapter extends Unit {
-  abstract predicate sourceModel(string type, string path, string kind);
-
-  abstract predicate sinkModel(string type, string path, string kind);
-
-  abstract predicate summaryModel(string type, string path, string input, string output, string kind);
-
-  abstract predicate typeModel(string type1, string type2, string path);
-
-  abstract predicate typeVariableModel(string name, string path);
-}
-
-private class DeprecationAdapterImpl extends DeprecationAdapter {
-  deprecated override predicate sourceModel(string type, string path, string kind) {
-    exists(string row |
-      sourceModel(row) and
-      row.splitAt(";", 0) = type and
-      row.splitAt(";", 1) = path and
-      row.splitAt(";", 2) = kind
-    )
-  }
-
-  deprecated override predicate sinkModel(string type, string path, string kind) {
-    exists(string row |
-      sinkModel(row) and
-      row.splitAt(";", 0) = type and
-      row.splitAt(";", 1) = path and
-      row.splitAt(";", 2) = kind
-    )
-  }
-
-  deprecated override predicate summaryModel(
-    string type, string path, string input, string output, string kind
-  ) {
-    exists(string row |
-      summaryModel(row) and
-      row.splitAt(";", 0) = type and
-      row.splitAt(";", 1) = path and
-      row.splitAt(";", 2) = input and
-      row.splitAt(";", 3) = output and
-      row.splitAt(";", 4) = kind
-    )
-  }
-
-  deprecated override predicate typeModel(string type1, string type2, string path) {
-    exists(string row |
-      typeModel(row) and
-      row.splitAt(";", 0) = type1 and
-      row.splitAt(";", 1) = type2 and
-      row.splitAt(";", 2) = path
-    )
-  }
-
-  deprecated override predicate typeVariableModel(string name, string path) {
-    exists(string row |
-      typeVariableModel(row) and
-      row.splitAt(";", 0) = name and
-      row.splitAt(";", 1) = path
-    )
-  }
-}
-
 /** Holds if a source model exists for the given parameters. */
 predicate sourceModel(string type, string path, string kind, string model) {
-  any(DeprecationAdapter a).sourceModel(type, path, kind) and
-  model = "SourceModelCsv"
-  or
   exists(QlBuiltins::ExtensionId madId |
     Extensions::sourceModel(type, path, kind, madId) and
     model = "MaD:" + madId.toString()
@@ -340,9 +147,6 @@ predicate sourceModel(string type, string path, string kind, string model) {
 
 /** Holds if a sink model exists for the given parameters. */
 private predicate sinkModel(string type, string path, string kind, string model) {
-  any(DeprecationAdapter a).sinkModel(type, path, kind) and
-  model = "SinkModelCsv"
-  or
   exists(QlBuiltins::ExtensionId madId |
     Extensions::sinkModel(type, path, kind, madId) and
     model = "MaD:" + madId.toString()
@@ -351,7 +155,6 @@ private predicate sinkModel(string type, string path, string kind, string model)
 
 /** Holds if a barrier model exists for the given parameters. */
 private predicate barrierModel(string type, string path, string kind, string model) {
-  // No deprecation adapter for barrier models, they were not around back then.
   exists(QlBuiltins::ExtensionId madId |
     Extensions::barrierModel(type, path, kind, madId) and
     model = "MaD:" + madId.toString()
@@ -362,7 +165,6 @@ private predicate barrierModel(string type, string path, string kind, string mod
 private predicate barrierGuardModel(
   string type, string path, string acceptingValue, string kind, string model
 ) {
-  // No deprecation adapter for barrier models, they were not around back then.
   exists(QlBuiltins::ExtensionId madId |
     Extensions::barrierGuardModel(type, path, acceptingValue, kind, madId) and
     model = "MaD:" + madId.toString()
@@ -373,9 +175,6 @@ private predicate barrierGuardModel(
 private predicate summaryModel(
   string type, string path, string input, string output, string kind, string model
 ) {
-  any(DeprecationAdapter a).summaryModel(type, path, input, output, kind) and
-  model = "SummaryModelCsv"
-  or
   exists(QlBuiltins::ExtensionId madId |
     Extensions::summaryModel(type, path, input, output, kind, madId) and
     model = "MaD:" + madId.toString()
@@ -384,15 +183,11 @@ private predicate summaryModel(
 
 /** Holds if a type model exists for the given parameters. */
 predicate typeModel(string type1, string type2, string path) {
-  any(DeprecationAdapter a).typeModel(type1, type2, path)
-  or
   Extensions::typeModel(type1, type2, path)
 }
 
 /** Holds if a type variable model exists for the given parameters. */
 private predicate typeVariableModel(string name, string path) {
-  any(DeprecationAdapter a).typeVariableModel(name, path)
-  or
   Extensions::typeVariableModel(name, path)
 }
 

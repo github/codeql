@@ -321,16 +321,16 @@ func test4(harmless: String, password: String) {
 	print(myString1) // safe
 
 	print(password, to: &myString2) // $ MISSING: Source[unified/swift/cleartext-logging] SPURIOUS: Alert[unified/swift/cleartext-logging]
-	print(myString2) // $ MISSING: Alert[unified/swift/cleartext-logging]
+	print(myString2) // $ Sink[unified/swift/cleartext-logging]
 
 	print("log: " + password, to: &myString3) // $ MISSING: Source[unified/swift/cleartext-logging] SPURIOUS: Alert[unified/swift/cleartext-logging]
-	print(myString3) // $ MISSING: Alert[unified/swift/cleartext-logging]
+	print(myString3) // $ Sink[unified/swift/cleartext-logging]
 
 	debugPrint(harmless, to: &myString4)
 	debugPrint(myString4) // safe
 
-	debugPrint(password, to: &myString5) // $ MISSING: Source[unified/swift/cleartext-logging]
-	debugPrint(myString5) // $ MISSING: Alert[unified/swift/cleartext-logging]
+	debugPrint(password, to: &myString5) // $ Alert[unified/swift/cleartext-logging] $ MISSING: Source[unified/swift/cleartext-logging]
+	debugPrint(myString5) // $ Sink[unified/swift/cleartext-logging]
 
 	dump(harmless, to: &myString6)
 	dump(myString6) // safe
@@ -462,8 +462,8 @@ func testEnums(p: Password, i: Info) {
 
     // print the values from the Info enum
     switch i {
-    case .password(let contents):
-        print(contents) // $ MISSING: Alert[unified/swift/cleartext-logging]
+    case .password(let contents): // $ Alert[unified/swift/cleartext-logging]
+        print(contents) // $ Sink[unified/swift/cleartext-logging]
     case .message(let contents):
         print(contents) // safe
     }
