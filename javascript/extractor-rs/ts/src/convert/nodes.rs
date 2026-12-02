@@ -32,6 +32,7 @@ use codeql_js_ast::{
     WithStatement, YieldExpression,
 };
 use codeql_js_java::fmt::double_to_string;
+use codeql_js_java::string::trim;
 use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList};
 use tsrs_core::P;
 
@@ -133,9 +134,9 @@ fn required(id: Option<NodeId>) -> NodeId {
     id.unwrap_or_else(|| panic!("java.lang.NullPointerException"))
 }
 
-/// Parses a numeric literal's text like Java's `Double.valueOf`.
+/// Parses a numeric literal's text like Java's `Double.valueOf`, which trims it with `String#trim`.
 fn java_double(text: &str) -> f64 {
-    text.trim()
+    trim(text)
         .parse()
         .unwrap_or_else(|_| panic!("java.lang.NumberFormatException: For input string: \"{text}\""))
 }

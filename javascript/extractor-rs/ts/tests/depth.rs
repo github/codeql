@@ -22,10 +22,7 @@ fn on_parser_stack<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) ->
 
 fn convert_text(name: &str, text: String) -> Result<ParseResult, NestingTooDeep> {
     let name = name.to_string();
-    on_parser_stack(move || {
-        let source: Arc<str> = text.as_str().into();
-        parse(&name, text, source)
-    })
+    on_parser_stack(move || parse(&name, Arc::from(text)))
 }
 
 /// Chains of 300,000 terms (files of 2 to 4 MB), which the parser handles in loops.
@@ -78,9 +75,9 @@ fn long_chains_pass_the_nesting_guard() {
     }
 }
 
-/// The deepest trees Java converted (with `-Xss16m`, fed by the Rust parser wrapper, after warming
-/// up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member
-/// accesses and 65,067 comma operators.
+/// The deepest trees Java converted (with `-Xss16m`, fed by the former Rust parser wrapper, after
+/// warming up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member accesses
+/// and 65,067 comma operators.
 #[test]
 fn converts_trees_as_deep_as_java_could() {
     for (name, text) in [

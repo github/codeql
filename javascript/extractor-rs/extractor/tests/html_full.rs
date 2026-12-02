@@ -192,7 +192,7 @@ fn extract_js_file(file: &Path) -> Result<Vec<u8>, FileError> {
     let source = std::fs::read_to_string(file).unwrap();
     let typescript = file.extension().is_some_and(|e| e == "ts");
     let ts_parser = |file: &Path, src: &str| -> Result<ParseResult, FileError> {
-        codeql_js_ts::convert::parse(&file.to_string_lossy(), src.to_owned(), src.into())
+        codeql_js_ts::convert::parse(&file.to_string_lossy(), src.into())
             .map_err(|e| FileError::Fatal(e.to_string()))
     };
     let jcorn = Jcorn(jcorn::Config::new(true));

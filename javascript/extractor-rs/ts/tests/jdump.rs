@@ -1,17 +1,19 @@
 //! Differential test of the TypeScript converter against the Java one: compares the AST dumps of
 //! TypeScript files with JDUMP output (see `ast/DUMP_SCHEMA.md`) taken with an extractor whose Java
-//! `TypeScriptASTConverter` reads the Rust parser wrapper's JSON.
+//! `TypeScriptASTConverter` reads the former Rust parser wrapper's JSON.
 //!
 //! `JDUMP_JSONL=<jsonl file or dir>[:...] cargo test -p codeql-js-ts --release --test jdump --
 //! --ignored --nocapture`; `JDUMP_DIFF_OUT=<dir>` writes one report per differing file there.
+
+mod support;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use codeql_js_ast::dump::to_json;
-use codeql_js_ast::load::jdump_document;
 use codeql_js_ts::convert::parse;
-use codeql_js_ts::parse::{PARSER_STACK_SIZE, read_source};
+use codeql_js_ts::parse::PARSER_STACK_SIZE;
+use support::read_source;
 
 #[derive(Default, Debug)]
 struct Counts {
@@ -21,6 +23,13 @@ struct Counts {
     rust_panic: usize,
     java_exception: usize,
     not_typescript: usize,
+}
+
+/// The dump document of a JDUMP line, as written by JDUMP: the text after the first `,"dump":`
+/// without the line's final `}`.
+fn jdump_document(line: &str) -> Option<&str> {
+    let start = line.find(",\"dump\":")? + ",\"dump\":".len();
+    line.strip_suffix('}')?.get(start..)
 }
 
 /// The value of the leading `"file"` key of a JDUMP line.
@@ -59,9 +68,8 @@ fn check(line: &str, counts: &Mutex<Counts>, diff_out: Option<&Path>) {
         return;
     }
     let expected = jdump_document(line).expect("dump document");
-    let text = read_source(Path::new(&file)).unwrap_or_else(|e| panic!("{file}: {e}"));
-    let source: Arc<str> = text.as_str().into();
-    let result = std::panic::catch_unwind(|| parse(&file, text, source));
+    let source = Arc::from(read_source(Path::new(&file)).unwrap_or_else(|e| panic!("{file}: {e}")));
+    let result = std::panic::catch_unwind(|| parse(&file, source));
     let actual = match result {
         Ok(Ok(r)) => to_json(&r),
         Ok(Err(_)) => {

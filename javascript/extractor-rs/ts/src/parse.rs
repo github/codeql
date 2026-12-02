@@ -8,8 +8,6 @@
 //! input. Callers therefore run [`with_source_file`] on a thread with [`PARSER_STACK_SIZE`] bytes of
 //! stack, and files whose estimated nesting exceeds [`MAX_NESTING`] are rejected before parsing.
 
-use std::path::Path;
-
 use tsrs_core::arena::Region;
 use tsrs_core::tspath;
 
@@ -30,10 +28,11 @@ pub const MAX_NESTING: usize = PARSER_STACK_SIZE / STACK_BYTES_PER_LEVEL;
 /// The depth of syntax trees beyond which walking them fails like Java's `StackOverflowError`
 /// instead of recursing further (deviation D5).
 ///
-/// Java's `TypeScriptASTConverter` (fed by the Rust parser wrapper, with `-Xss16m`) converted up to
-/// about 51,200 levels with a cold JIT and up to 74,335 (nested parentheses) once its JIT was warm;
-/// the guard leaves a generous margin (more than twice that). The walks take at most about 1.1 KiB per level
-/// in release builds (about 3.3 KiB unoptimised), so 200,000 levels fit in [`PARSER_STACK_SIZE`].
+/// Java's `TypeScriptASTConverter` (fed by the former Rust parser wrapper, with `-Xss16m`)
+/// converted up to about 51,200 levels with a cold JIT and up to 74,335 (nested parentheses) once
+/// its JIT was warm; the guard leaves a generous margin (more than twice that). The walks take at
+/// most about 1.1 KiB per level in release builds (about 3.3 KiB unoptimised), so 200,000 levels
+/// fit in [`PARSER_STACK_SIZE`].
 pub const MAX_DEPTH: usize = 200_000;
 
 /// A file is nested too deeply to parse or walk without risking a stack overflow.
@@ -66,30 +65,6 @@ impl std::fmt::Display for NestingTooDeep {
 }
 
 impl std::error::Error for NestingTooDeep {}
-
-/// Reads a source file like TypeScript's `ts.sys.readFile`.
-///
-/// A UTF-16 (LE or BE) or UTF-8 byte order mark selects and is stripped from the decoding,
-/// otherwise the file is UTF-8. Invalid sequences become U+FFFD.
-// Port of `ts.sys.readFile` (TypeScript 5.9 `sys.ts#readFileWorker`), as used by
-// javascript/extractor/lib/typescript/src/main.ts#parseSingleFile.
-pub fn read_source(path: &Path) -> std::io::Result<String> {
-    let bytes = std::fs::read(path)?;
-    Ok(decode_source(&bytes))
-}
-
-fn decode_source(bytes: &[u8]) -> String {
-    let utf16 = |rest: &[u8], from: fn([u8; 2]) -> u16| {
-        let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|&c| from(c)).collect();
-        String::from_utf16_lossy(&units)
-    };
-    match bytes {
-        [0xfe, 0xff, rest @ ..] => utf16(rest, u16::from_be_bytes),
-        [0xff, 0xfe, rest @ ..] => utf16(rest, u16::from_le_bytes),
-        [0xef, 0xbb, 0xbf, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
-    }
-}
 
 /// Parses `text` as the file `file_name` (whose extension selects TS, TSX, JS or JSX like
 /// `ts.createSourceFile`) and passes the tree to `f`. The tree is freed when `f` returns.
@@ -579,17 +554,6 @@ fn next_word_is_else(rest: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn decodes_like_typescript() {
-        assert_eq!(decode_source(b"\xef\xbb\xbfa\xff"), "a\u{fffd}");
-        assert_eq!(
-            decode_source(b"\xff\xfea\0\x3d\xd8\x00\xde\0"),
-            "a\u{1f600}"
-        );
-        assert_eq!(decode_source(b"\xfe\xff\0a\0"), "a");
-        assert_eq!(decode_source(b"\xfeb"), "\u{fffd}b");
-    }
 
     #[test]
     fn nesting_estimate_counts_brackets_and_recursive_constructs() {
