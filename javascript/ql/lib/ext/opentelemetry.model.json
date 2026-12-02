@@ -28,7 +28,7 @@
         "extensible": "sinkModel"
       },
       "data": [
-        ["@opentelemetry/api-logs.Logger", "Member[emit].Argument[0].Member[body,attributes,exception]", "log-injection"],
+        ["@opentelemetry/api-logs.Logger", "Member[emit].Argument[0].Member[body,exception]", "log-injection"],
         ["@opentelemetry/api.DiagLogger", "Member[error,warn,info,debug,verbose].Argument[0..]", "log-injection"]
       ]
     }

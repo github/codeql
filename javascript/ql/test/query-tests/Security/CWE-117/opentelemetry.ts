@@ -56,3 +56,10 @@ http.createServer((req, res) => {
 
   res.end("ok");
 });
+
+const express = require("express");
+express().get("/request", (req, res) => {
+  const logger = apiLogsPkg.getLogger("express");
+  logger.emit({ body: "request", attributes: req.query });
+  res.end("ok");
+});
