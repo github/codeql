@@ -163,29 +163,8 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
   class Case extends ExprParent instanceof J::SwitchCase {
     Expr getSwitchExpr() { result = super.getSelectorExpr() }
 
-    predicate isDefaultCase() { this instanceof DefaultCase }
-
-    ConstantExpr asConstantCase() {
-      exists(ConstCase cc | this = cc |
-        cc.getValue() = result and
-        strictcount(cc.getValue(_)) = 1
-      )
-    }
-
-    private ControlFlowNode getPatternNode() {
-      result = this.(J::PatternCase).getUniquePattern().getControlFlowNode()
-      or
-      result = unique(Expr e | this.(J::ConstCase).getValue(_) = e).getControlFlowNode()
-    }
-
-    predicate matchEdge(BasicBlock bb1, BasicBlock bb2) {
-      bb1.getASuccessor(any(MatchingSuccessor s | s.getValue() = true)) = bb2 and
-      bb1.getLastNode() = this.getPatternNode()
-    }
-
-    predicate nonMatchEdge(BasicBlock bb1, BasicBlock bb2) {
-      bb1.getASuccessor(any(MatchingSuccessor s | s.getValue() = false)) = bb2 and
-      bb1.getLastNode() = this.getPatternNode()
+    AstNode getAPattern() {
+      result = this.(ConstCase).getValue(_) or result = this.(J::PatternCase).getAPattern()
     }
   }
 
@@ -391,7 +370,15 @@ final class Guard extends Guards_v3::Guard {
   }
 
   /**
-   * Holds if this guard tests whether `testedExpr` has type `testedType`.
+   * DEPRECATED: Use `appliesTypeTest(Expr testedExpr, Type testedType, boolean restricted, GuardValue val)` instead.
+   */
+  deprecated predicate appliesTypeTest(Expr testedExpr, Type testedType, boolean restricted) {
+    this.appliesTypeTest(testedExpr, testedType, restricted,
+      any(GuardValue gv | gv.asBooleanValue() = true))
+  }
+
+  /**
+   * Holds if this guard tests whether `testedExpr` has type `testedType` upon evaluating to `val`.
    *
    * `restricted` is true if the test applies additional restrictions on top of just `testedType`, and so
    * this guard failing does not guarantee `testedExpr` is *not* a `testedType`-- for example,
@@ -399,22 +386,25 @@ final class Guard extends Guards_v3::Guard {
    * type of field `o`, so the guard passing guarantees `testedExpr` is an `R`, but it failing does not
    * guarantee `testedExpr` is not an `R`.
    */
-  predicate appliesTypeTest(Expr testedExpr, Type testedType, boolean restricted) {
+  predicate appliesTypeTest(Expr testedExpr, Type testedType, boolean restricted, GuardValue val) {
     (
       exists(InstanceOfExpr ioe | this = ioe |
         testedExpr = ioe.getExpr() and
-        testedType = ioe.getSyntacticCheckedType()
+        testedType = ioe.getSyntacticCheckedType() and
+        val.asBooleanValue() = true
       )
       or
-      exists(PatternCase pc | this = pc |
+      exists(PatternCase pc, PatternExpr pat | this = pat |
         pc.getSelectorExpr() = testedExpr and
-        testedType = pc.getUniquePattern().getType()
+        pc.getAPattern() = pat and
+        testedType = pat.getType() and
+        val.isMatch()
       )
     ) and
     (
       if
         exists(RecordPatternExpr rpe |
-          rpe = [this.(InstanceOfExpr).getPattern(), this.(PatternCase).getAPattern()]
+          rpe = [this.(InstanceOfExpr).getPattern(), this.(PatternExpr)]
         |
           not rpe.isUnrestricted()
         )
@@ -425,11 +415,11 @@ final class Guard extends Guards_v3::Guard {
 }
 
 /**
- * INTERNAL: Use `Guard.controls` instead.
+ * INTERNAL: Use `Guard.valueControls` instead.
  *
- * Holds if `guard.controls(controlled, branch)`, except this only relies on
+ * Holds if `guard.valueControls(controlled, v)`, except this only relies on
  * BaseSSA-based reasoning.
  */
-predicate guardControls_v1(Guards_v1::Guard guard, BasicBlock controlled, boolean branch) {
-  guard.controls(controlled, branch)
+predicate guardControls_v1(Guards_v1::Guard guard, BasicBlock controlled, GuardValue v) {
+  guard.valueControls(controlled, v)
 }
