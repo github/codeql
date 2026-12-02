@@ -17,8 +17,8 @@ GLOBAL_INPUTS = (
     "clippy.toml",
     ".clippy.toml",
     ".cargo/",
-    ".github/workflows/cargo-clippy.yml",
-    "misc/scripts/cargo-clippy/",
+    ".github/workflows/rust-checks.yml",
+    "misc/scripts/rust-checks/",
 )
 
 # Inputs read by build scripts outside their package's directory.

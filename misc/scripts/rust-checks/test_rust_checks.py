@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from cargo_clippy import changed_files, select, workspace
+from rust_checks import changed_files, select, workspace
 
 
 ROOT = Path(__file__).resolve().parents[3]
