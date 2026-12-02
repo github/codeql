@@ -198,7 +198,6 @@ pub fn expr_kind(ast: &Ast, id: NodeId, idcontext: IdContext) -> i32 {
         NodeKind::XMLAnyName(_) => Some(108),
         NodeKind::XMLAttributeSelector(x) => Some(if x.computed { 110 } else { 109 }),
         NodeKind::XMLFilterExpression(_) => Some(111),
-        NodeKind::XMLQualifiedIdentifier(x) => Some(if x.computed { 113 } else { 112 }),
         NodeKind::XMLDotDotExpression(_) => Some(114),
         // `DefaultVisitor#visit(AssignmentPattern)` visits the left operand as an `Expression`.
         NodeKind::AssignmentPattern(p) => expr_kind_by_type(ast.node_type(p.left).java_type()),

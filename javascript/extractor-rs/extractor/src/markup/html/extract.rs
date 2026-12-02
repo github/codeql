@@ -44,9 +44,9 @@ pub struct HtmlOptions {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnippetScope {
     /// The scope manager shared by all scripts, handlers and URLs of the file (created by
-    /// [`SnippetExtractor::start`], with the configured ECMAScript version).
+    /// [`SnippetExtractor::start`]).
     Shared,
-    /// A fresh scope manager for ECMAScript 2020 (template tag bodies).
+    /// A fresh scope manager (template tag bodies; Java's is for ECMAScript 2020).
     FreshEcma2020,
 }
 
@@ -90,7 +90,7 @@ pub trait SnippetExtractor {
     type Error;
 
     /// Called before anything else is written: creates the shared scope manager
-    /// (`ScopeManager.FileKind.TEMPLATE`, configured ECMAScript version).
+    /// (`ScopeManager.FileKind.TEMPLATE`).
     fn start(&mut self, tw: &mut TrapWriter) -> Result<(), Self::Error>;
 
     /// Extracts a JavaScript snippet as a toplevel of kind [`Snippet::kind`], with locations

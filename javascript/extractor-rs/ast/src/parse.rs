@@ -82,13 +82,6 @@ pub struct ParseResult {
     pub errors: Vec<ParseError>,
 }
 
-impl ParseResult {
-    /// The parsed text.
-    pub fn source(&self) -> &str {
-        self.ast.source()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -107,6 +107,9 @@ concrete {
     ArrayPattern => visit_array_pattern, super_array_pattern |v, ast, id, c, nd: ArrayPattern| v.visit_expression(ast, id, c);
     ArrowFunctionExpression => visit_arrow_function_expression, super_arrow_function_expression |v, ast, id, c, nd: AFunctionExpression| v.visit_a_function_expression(ast, id, nd, c);
     AssignmentExpression => visit_assignment_expression, super_assignment_expression |v, ast, id, c, nd: ABinaryExpression| v.visit_expression(ast, id, c);
+    // Assignment patterns only reach visitors in malformed programs (defaults in parameters and
+    // destructuring patterns are split off beforehand); the AST extractor reports a parse error
+    // for them, and other visitors just visit the left operand.
     AssignmentPattern => visit_assignment_pattern, super_assignment_pattern |v, ast, id, c, nd: ABinaryExpression| v.visit_expression(ast, nd.left, c);
     AwaitExpression => visit_await_expression, super_await_expression |v, ast, id, c, nd: AwaitExpression| v.visit_expression(ast, id, c);
     BinaryExpression => visit_binary_expression, super_binary_expression |v, ast, id, c, nd: ABinaryExpression| v.visit_expression(ast, id, c);
@@ -191,7 +194,6 @@ concrete {
     XMLAttributeSelector => visit_xml_attribute_selector, super_xml_attribute_selector |v, ast, id, c, nd: XMLAttributeSelector| v.visit_expression(ast, id, c);
     XMLDotDotExpression => visit_xml_dot_dot_expression, super_xml_dot_dot_expression |v, ast, id, c, nd: XMLDotDotExpression| v.visit_expression(ast, id, c);
     XMLFilterExpression => visit_xml_filter_expression, super_xml_filter_expression |v, ast, id, c, nd: XMLFilterExpression| v.visit_expression(ast, id, c);
-    XMLQualifiedIdentifier => visit_xml_qualified_identifier, super_xml_qualified_identifier |v, ast, id, c, nd: XMLQualifiedIdentifier| v.visit_expression(ast, id, c);
     YieldExpression => visit_yield_expression, super_yield_expression |v, ast, id, c, nd: YieldExpression| v.visit_expression(ast, id, c);
     JSXAttribute => visit_jsx_attribute, super_jsx_attribute |v, ast, id, c, nd: JSXAttribute| v.visit_ijsx_attribute(ast, id, c);
     JSXClosingElement => visit_jsx_closing_element, super_jsx_closing_element |v, ast, id, c, nd: JSXClosingElement| v.visit_jsx_boundary_element(ast, id, c);

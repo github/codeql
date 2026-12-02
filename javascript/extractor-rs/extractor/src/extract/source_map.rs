@@ -178,6 +178,12 @@ impl OffsetTranslation {
 
 /// A mapping from the offsets of a string to their positions in the file it was derived from.
 ///
+/// For a nested language, such as HTML in a JavaScript string literal, one inner character may
+/// stand for several outer ones, and line breaks need not match: an inner one may come from a `\n`
+/// escape, an outer one may be a backslash continuation. So a source map should map all the way
+/// out to the positions of its base map (a [`LineTable`] with translations layered on top), not
+/// reason about line breaks in the inner text.
+///
 /// Port of `com.semmle.util.locations.SourceMap`, a Java interface whose implementations are the
 /// variants here.
 #[derive(Clone, Debug)]

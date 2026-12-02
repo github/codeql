@@ -354,6 +354,9 @@ node_struct! {
     pub struct MethodDefinition {
         base base: MemberDefinition,
         "kind" => kind: MethodKind,
+        /// The fields synthesised to initialise a constructor's parameter properties (empty for
+        /// other methods). The index here is not the parameter index: ordinary parameters can be
+        /// interleaved with them.
         "parameterFields" => parameter_fields: Vec<NodeId>,
     }
 }
@@ -550,7 +553,8 @@ node_struct! {
     /// Port of `com.semmle.js.ast.Program`.
     pub struct Program {
         "body" => body: Vec<NodeId>,
-        /// `script` or `module`; `None` for ECMAScript 5 and earlier.
+        /// jcorn's source type (`script`, `module`, ...), or `module` from the TypeScript converter;
+        /// both parsers set it. (Java's is `null` before ECMAScript 2015, which is never used.)
         "sourceType" => source_type: Option<Text>,
     }
 }
@@ -771,15 +775,6 @@ node_struct! {
     pub struct XMLFilterExpression {
         "left" => left: Option<NodeId>,
         "right" => right: Option<NodeId>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.XMLQualifiedIdentifier`.
-    pub struct XMLQualifiedIdentifier {
-        "left" => left: Option<NodeId>,
-        "right" => right: Option<NodeId>,
-        "computed" => computed: bool,
     }
 }
 

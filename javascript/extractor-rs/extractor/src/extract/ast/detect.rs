@@ -15,9 +15,11 @@ enum Detector {
 
 /// Does the program look like Node.js code?
 ///
-/// That is, does it contain a top-level `require('...')` or an assignment to `exports.x`,
-/// `module.exports` or `module.exports.x` (also inside top-level blocks, `if`s, `try` blocks and
-/// immediately invoked functions)?
+/// That is, does a top-level expression statement or variable initialiser call `require` with one
+/// argument or assign to `exports.x`, `module.exports` or `module.exports.x`, also as the callee,
+/// object or assigned value of a call, member access or assignment? Statements in top-level blocks,
+/// `if`s, `try` blocks (not their handlers or finalizers) count as top-level, and so do the block
+/// bodies of functions immediately invoked without arguments in an expression statement.
 ///
 /// Port of `com.semmle.js.extractor.NodeJSDetector#looksLikeNodeJS`.
 pub fn looks_like_nodejs(ast: &Ast, root: NodeId) -> bool {

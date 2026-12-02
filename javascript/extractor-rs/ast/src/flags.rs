@@ -19,20 +19,6 @@ impl DeclarationFlags {
     pub const NONE: i32 = 0;
     pub const NUMBER_OF_FLAGS: usize = 10;
 
-    /// The name of each flag, by bit index.
-    pub const NAMES: [&'static str; Self::NUMBER_OF_FLAGS] = [
-        "computed",
-        "abstract",
-        "static",
-        "readonly",
-        "public",
-        "private",
-        "protected",
-        "optional",
-        "definiteAssignmentAssertion",
-        "declare",
-    ];
-
     /// The database relation of each flag, by bit index.
     pub const RELATION_NAMES: [&'static str; Self::NUMBER_OF_FLAGS] = [
         "is_computed",
@@ -55,14 +41,5 @@ impl DeclarationFlags {
     // Port of com.semmle.js.ast.DeclarationFlags#hasNthFlag.
     pub fn has_nth_flag(flags: i32, n: usize) -> bool {
         flags & (1 << n) != 0
-    }
-
-    // Port of com.semmle.js.ast.DeclarationFlags#getFlagNames.
-    pub fn flag_names(flags: i32) -> String {
-        let names: Vec<_> = (0..Self::NUMBER_OF_FLAGS)
-            .filter(|&i| Self::has_nth_flag(flags, i))
-            .map(|i| Self::NAMES[i])
-            .collect();
-        names.join(", ")
     }
 }
