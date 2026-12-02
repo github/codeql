@@ -281,16 +281,13 @@ impl<'a> Pipeline<'a> {
             metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
             metrics.write_timings_to_trap(&mut tw);
             tw.finish().map_err(|e| io_exception(&e))?;
-            return Ok(outcome(&info));
+            return Ok(FileOutcome::Extracted(info));
         };
         tw.finish().map_err(|e| io_exception(&e))?;
         if can_reuse {
             codeql_js_trap::output::append_file(&cache_file, &result_file)
                 .map_err(|e| io_exception(&e))?;
-            return Ok(FileOutcome {
-                lines_of_code: None,
-                parse_errors: Vec::new(),
-            });
+            return Ok(FileOutcome::Cached);
         }
         // Not in the cache yet: write the contents to a new cache entry, which is then appended
         // to the result file.
@@ -314,7 +311,7 @@ impl<'a> Pipeline<'a> {
         metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
         metrics.write_timings_to_trap(&mut cw.writer);
         cw.commit().map_err(|e| io_exception(&e))?;
-        Ok(outcome(&info))
+        Ok(FileOutcome::Extracted(info))
     }
 
     /// Runs the extractor of `file_type` and writes the location-independent part of the TRAP of
@@ -495,21 +492,6 @@ fn nested_error_message(message: &str, (class, root_message): (&str, String)) ->
         message.to_owned()
     } else {
         format!("{message}\n({banner})")
-    }
-}
-
-fn outcome(info: &ParseResultInfo) -> FileOutcome {
-    FileOutcome {
-        lines_of_code: Some(u32::try_from(info.lines_of_code).unwrap_or(0)),
-        parse_errors: info
-            .parse_errors
-            .iter()
-            .map(|e| runner::ParseError {
-                message: e.message.utf16_units(),
-                line: e.position.line,
-                column: e.position.column,
-            })
-            .collect(),
     }
 }
 

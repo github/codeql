@@ -19,7 +19,10 @@ use codeql_js_trap::paths::java_file_path;
 use super::filetype::FileType;
 use super::java;
 use super::output::Output;
+use codeql_js_ast::ParseError;
+
 use crate::extract::FileError;
+use crate::extract::lexical::ParseResultInfo;
 
 /// The stack size of the threads that extract files.
 ///
@@ -85,24 +88,12 @@ pub struct FileJob<'a> {
     pub externs: bool,
 }
 
-/// A syntax error reported for an extracted file. Port of the parts of
-/// `com.semmle.js.parser.ParseError` the driver uses.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParseError {
-    /// The message as a Java string (UTF-16 code units, possibly with unpaired surrogates).
-    pub message: Vec<u16>,
-    /// 1-based line.
-    pub line: i32,
-    /// 0-based column.
-    pub column: i32,
-}
-
-/// The result of extracting a file. Port of `ParseResultInfo` as the driver sees it.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct FileOutcome {
-    /// The lines of code, or `None` if the output was taken from the TRAP cache.
-    pub lines_of_code: Option<u32>,
-    pub parse_errors: Vec<ParseError>,
+/// The result of extracting a file (Java: the `ParseResultInfo` of `FileExtractor#extract`,
+/// which is `null` if the output was taken from the TRAP cache).
+#[derive(Debug, Clone)]
+pub enum FileOutcome {
+    Extracted(ParseResultInfo),
+    Cached,
 }
 
 /// Extracts single files; implemented by the extraction pipeline.
@@ -350,13 +341,17 @@ impl<'a> Runner<'a> {
 
     /// Notes what was seen and reports the syntax errors of an extracted file.
     fn record(&self, path: &Path, externs: bool, outcome: &FileOutcome) -> Result<(), FileError> {
+        let info = match outcome {
+            FileOutcome::Extracted(info) => Some(info),
+            FileOutcome::Cached => None,
+        };
         if !externs {
-            if outcome.lines_of_code != Some(0) {
+            if info.is_none_or(|info| info.lines_of_code != 0) {
                 self.seen_code.store(true, Ordering::Relaxed);
             }
             self.seen_files.store(true, Ordering::Relaxed);
         }
-        for error in &outcome.parse_errors {
+        for error in info.map_or(&[][..], |info| &info.parse_errors) {
             let (message, location) = self.parse_error_diagnostic(path, error);
             self.diagnostics
                 .write(
@@ -377,15 +372,18 @@ impl<'a> Runner<'a> {
         error: &ParseError,
     ) -> (Vec<u16>, Option<DiagnosticLocation>) {
         let mut message: Vec<u16> = "A parse error occurred: ".encode_utf16().collect();
-        message.extend(java::quote_with_backticks(trim_units(&error.message)));
+        message.extend(java::quote_with_backticks(trim_units(
+            &error.message.utf16_units(),
+        )));
         message.push(u16::from(b'.'));
+        let (line, column) = (error.position.line, error.position.column);
         let location = path.strip_prefix(self.src).ok().and_then(|relative| {
             DiagnosticLocation {
                 file: relative.to_string_lossy().into_owned(),
-                start_line: Some(error.line),
-                start_column: Some(error.column + 1),
-                end_line: Some(error.line),
-                end_column: Some(error.column + 1),
+                start_line: Some(line),
+                start_column: Some(column + 1),
+                end_line: Some(line),
+                end_column: Some(column + 1),
             }
             .validate()
             .ok()
@@ -476,18 +474,19 @@ mod tests {
     impl FileExtractor for Fake {
         fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
             let name = job.file.file_name().unwrap().to_string_lossy();
-            Ok(FileOutcome {
-                lines_of_code: Some(u32::from(!name.contains("empty"))),
-                parse_errors: if name.contains("bad") {
-                    vec![ParseError {
-                        message: " Unexpected `token` ".encode_utf16().collect(),
-                        line: 3,
-                        column: 4,
-                    }]
-                } else {
-                    vec![]
-                },
-            })
+            let parse_errors = if name.contains("bad") {
+                vec![ParseError::new(
+                    " Unexpected `token` ",
+                    codeql_js_ast::Position::new(3, 4, 0),
+                )]
+            } else {
+                vec![]
+            };
+            Ok(FileOutcome::Extracted(ParseResultInfo::new(
+                i32::from(!name.contains("empty")),
+                0,
+                parse_errors,
+            )))
         }
     }
 
@@ -679,7 +678,7 @@ mod tests {
                     ")".repeat(JAVA_MAX_PARENS)
                 );
                 jsdoc::parse(&text, codeql_js_ast::Position::new(1, 0, 0))
-                    .map(|_| FileOutcome::default())
+                    .map(|_| FileOutcome::Extracted(ParseResultInfo::default()))
                     .map_err(|e| FileError::Exception(e.to_string()))
             }
         }

@@ -625,7 +625,7 @@ mod tests {
                 }
                 let mut extracted = self.extracted.lock().unwrap();
                 extracted.push((job.file.to_owned(), job.file_type));
-                Ok(FileOutcome::default())
+                Ok(FileOutcome::Cached)
             }
 
             fn typescript_snippets(&self) -> Vec<PathBuf> {
