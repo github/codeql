@@ -15,7 +15,7 @@ use super::chars::{
     java_decode_utf8, java_parse_int, number_format_message,
 };
 use super::error::{Mark, YamlError};
-use super::events::{CommentType, ScalarStyle};
+use super::events::ScalarStyle;
 use super::reader::StreamReader;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
 
@@ -91,7 +91,6 @@ pub(super) struct Scanner<'a> {
     /// Number of unclosed '{' and '['; can become negative on unbalanced closing brackets.
     flow_level: i32,
     tokens: VecDeque<Token>,
-    last_token: Option<TokenId>,
     tokens_taken: usize,
     indent: isize,
     indents: Vec<isize>,
@@ -107,7 +106,6 @@ impl<'a> Scanner<'a> {
             done: false,
             flow_level: 0,
             tokens: VecDeque::new(),
-            last_token: None,
             tokens_taken: 0,
             indent: -1,
             indents: Vec::new(),
@@ -143,11 +141,6 @@ impl<'a> Scanner<'a> {
             .ok_or_else(|| YamlError::empty_list(0))
     }
 
-    fn add_token(&mut self, token: Token) {
-        self.last_token = Some(token.id());
-        self.tokens.push_back(token);
-    }
-
     fn insert_token(&mut self, index: usize, token: Token) -> Result<()> {
         if index > self.tokens.len() {
             return Err(YamlError::other(
@@ -155,17 +148,8 @@ impl<'a> Scanner<'a> {
                 format!("Index: {index}, Size: {}", self.tokens.len()),
             ));
         }
-        if index == self.tokens.len() {
-            self.last_token = Some(token.id());
-        }
         self.tokens.insert(index, token);
         Ok(())
-    }
-
-    fn add_all_tokens(&mut self, tokens: Vec<Token>) {
-        for token in tokens {
-            self.add_token(token);
-        }
     }
 
     fn need_more_tokens(&mut self) -> Result<bool> {
@@ -201,7 +185,8 @@ impl<'a> Scanner<'a> {
             '}' => return self.fetch_flow_collection_end(true),
             ',' => return self.fetch_flow_entry(),
             '?' if self.check_key()? => return self.fetch_key(),
-            ':' if self.check_value()? => return self.fetch_value(),
+            // `checkValue` is the same test as `checkKey`.
+            ':' if self.check_key()? => return self.fetch_value(),
             '*' => return self.fetch_anchor_or_alias(false),
             '&' => return self.fetch_anchor_or_alias(true),
             '!' => return self.fetch_tag(),
@@ -301,7 +286,8 @@ impl<'a> Scanner<'a> {
         while self.indent > column {
             let mark = self.reader.mark();
             self.indent = self.indents.pop().unwrap_or(-1);
-            self.add_token(Token::new(TokenKind::BlockEnd, mark, mark));
+            self.tokens
+                .push_back(Token::new(TokenKind::BlockEnd, mark, mark));
         }
     }
 
@@ -320,7 +306,8 @@ impl<'a> Scanner<'a> {
 
     fn fetch_stream_start(&mut self) {
         let mark = self.reader.mark();
-        self.add_token(Token::new(TokenKind::StreamStart, mark, mark));
+        self.tokens
+            .push_back(Token::new(TokenKind::StreamStart, mark, mark));
     }
 
     fn fetch_stream_end(&mut self) -> Result<()> {
@@ -329,7 +316,8 @@ impl<'a> Scanner<'a> {
         self.allow_simple_key = false;
         self.possible_simple_keys.clear();
         let mark = self.reader.mark();
-        self.add_token(Token::new(TokenKind::StreamEnd, mark, mark));
+        self.tokens
+            .push_back(Token::new(TokenKind::StreamEnd, mark, mark));
         self.done = true;
         Ok(())
     }
@@ -339,7 +327,7 @@ impl<'a> Scanner<'a> {
         self.remove_possible_simple_key()?;
         self.allow_simple_key = false;
         let tokens = self.scan_directive()?;
-        self.add_all_tokens(tokens);
+        self.tokens.extend(tokens);
         Ok(())
     }
 
@@ -355,7 +343,8 @@ impl<'a> Scanner<'a> {
         } else {
             TokenKind::DocumentEnd
         };
-        self.add_token(Token::new(kind, start_mark, end_mark));
+        self.tokens
+            .push_back(Token::new(kind, start_mark, end_mark));
         Ok(())
     }
 
@@ -371,7 +360,8 @@ impl<'a> Scanner<'a> {
         } else {
             TokenKind::FlowSequenceStart
         };
-        self.add_token(Token::new(kind, start_mark, end_mark));
+        self.tokens
+            .push_back(Token::new(kind, start_mark, end_mark));
         Ok(())
     }
 
@@ -387,7 +377,8 @@ impl<'a> Scanner<'a> {
         } else {
             TokenKind::FlowSequenceEnd
         };
-        self.add_token(Token::new(kind, start_mark, end_mark));
+        self.tokens
+            .push_back(Token::new(kind, start_mark, end_mark));
         Ok(())
     }
 
@@ -402,7 +393,8 @@ impl<'a> Scanner<'a> {
         let start_mark = self.reader.mark();
         self.reader.forward(1)?;
         let end_mark = self.reader.mark();
-        self.add_token(Token::new(kind, start_mark, end_mark));
+        self.tokens
+            .push_back(Token::new(kind, start_mark, end_mark));
         Ok(())
     }
 
@@ -416,7 +408,8 @@ impl<'a> Scanner<'a> {
             }
             if self.add_indent(self.reader.column()) {
                 let mark = self.reader.mark();
-                self.add_token(Token::new(TokenKind::BlockSequenceStart, mark, mark));
+                self.tokens
+                    .push_back(Token::new(TokenKind::BlockSequenceStart, mark, mark));
             }
         }
         self.allow_simple_key = true;
@@ -434,7 +427,8 @@ impl<'a> Scanner<'a> {
             }
             if self.add_indent(self.reader.column()) {
                 let mark = self.reader.mark();
-                self.add_token(Token::new(TokenKind::BlockMappingStart, mark, mark));
+                self.tokens
+                    .push_back(Token::new(TokenKind::BlockMappingStart, mark, mark));
             }
         }
         self.allow_simple_key = self.flow_level == 0;
@@ -463,7 +457,8 @@ impl<'a> Scanner<'a> {
             }
             if self.flow_level == 0 && self.add_indent(self.reader.column()) {
                 let mark = self.reader.mark();
-                self.add_token(Token::new(TokenKind::BlockMappingStart, mark, mark));
+                self.tokens
+                    .push_back(Token::new(TokenKind::BlockMappingStart, mark, mark));
             }
             self.allow_simple_key = self.flow_level == 0;
             self.remove_possible_simple_key()?;
@@ -476,7 +471,7 @@ impl<'a> Scanner<'a> {
         self.save_possible_simple_key()?;
         self.allow_simple_key = false;
         let token = self.scan_anchor(is_anchor)?;
-        self.add_token(token);
+        self.tokens.push_back(token);
         Ok(())
     }
 
@@ -484,7 +479,7 @@ impl<'a> Scanner<'a> {
         self.save_possible_simple_key()?;
         self.allow_simple_key = false;
         let token = self.scan_tag()?;
-        self.add_token(token);
+        self.tokens.push_back(token);
         Ok(())
     }
 
@@ -492,7 +487,7 @@ impl<'a> Scanner<'a> {
         self.allow_simple_key = true;
         self.remove_possible_simple_key()?;
         let tokens = self.scan_block_scalar(style)?;
-        self.add_all_tokens(tokens);
+        self.tokens.extend(tokens);
         Ok(())
     }
 
@@ -500,7 +495,7 @@ impl<'a> Scanner<'a> {
         self.save_possible_simple_key()?;
         self.allow_simple_key = false;
         let token = self.scan_flow_scalar(style)?;
-        self.add_token(token);
+        self.tokens.push_back(token);
         Ok(())
     }
 
@@ -508,7 +503,7 @@ impl<'a> Scanner<'a> {
         self.save_possible_simple_key()?;
         self.allow_simple_key = false;
         let token = self.scan_plain()?;
-        self.add_token(token);
+        self.tokens.push_back(token);
         Ok(())
     }
 
@@ -541,10 +536,6 @@ impl<'a> Scanner<'a> {
         Ok(self.flow_level != 0 || NULL_BL_T_LINEBR.has(self.reader.peek(1)?))
     }
 
-    fn check_value(&mut self) -> Result<bool> {
-        self.check_key()
-    }
-
     fn check_plain(&mut self) -> Result<bool> {
         let c = self.reader.peek(0)?;
         Ok(NULL_BL_T_LINEBR.has_no_or(c, "-?:,[]{}#&*!|>'\"%@`")
@@ -558,7 +549,6 @@ impl<'a> Scanner<'a> {
         if self.reader.index() == 0 && self.reader.peek(0)? == '\u{FEFF}' {
             self.reader.forward(1)?;
         }
-        let mut inline_start_column: isize = -1;
         loop {
             let start_mark = self.reader.mark();
             let column_before_comment = self.reader.column();
@@ -573,32 +563,19 @@ impl<'a> Scanner<'a> {
             if ff > 0 {
                 self.reader.forward(ff)?;
             }
+            // Java also classifies a comment as in-line or block, which the extractor ignores.
             if self.reader.peek(0)? == '#' {
                 comment_seen = true;
-                let column = self.reader.column() as isize;
-                let comment_type =
-                    if column_before_comment != 0 && self.last_token != Some(TokenId::BlockEntry) {
-                        inline_start_column = column;
-                        CommentType::InLine
-                    } else if inline_start_column == column {
-                        CommentType::InLine
-                    } else {
-                        inline_start_column = -1;
-                        CommentType::Block
-                    };
-                let token = self.scan_comment(comment_type)?;
-                self.add_token(token);
+                let token = self.scan_comment()?;
+                self.tokens.push_back(token);
             }
-            let Some(line_break) = self.scan_line_break()? else {
+            if self.scan_line_break()?.is_none() {
                 return Ok(());
-            };
+            }
             if !comment_seen && column_before_comment == 0 {
                 let end_mark = self.reader.mark();
-                let kind = TokenKind::Comment {
-                    comment_type: CommentType::BlankLine,
-                    value: line_break.to_string(),
-                };
-                self.add_token(Token::new(kind, start_mark, end_mark));
+                self.tokens
+                    .push_back(Token::new(TokenKind::Comment(None), start_mark, end_mark));
             }
             if self.flow_level == 0 {
                 self.allow_simple_key = true;
@@ -606,7 +583,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    fn scan_comment(&mut self, comment_type: CommentType) -> Result<Token> {
+    fn scan_comment(&mut self) -> Result<Token> {
         let start_mark = self.reader.mark();
         self.reader.forward(1)?;
         let mut length = 0;
@@ -616,10 +593,7 @@ impl<'a> Scanner<'a> {
         let value = self.reader.prefix_forward(length)?;
         let end_mark = self.reader.mark();
         Ok(Token::new(
-            TokenKind::Comment {
-                comment_type,
-                value,
-            },
+            TokenKind::Comment(Some(value)),
             start_mark,
             end_mark,
         ))
@@ -648,7 +622,7 @@ impl<'a> Scanner<'a> {
                 self.reader.forward(ff)?;
             }
         }
-        let comment = self.scan_directive_ignored_line()?;
+        let comment = self.scan_ignored_line()?;
         let token = Token::new(TokenKind::Directive(value), start_mark, end_mark);
         Ok(std::iter::once(token).chain(comment).collect())
     }
@@ -746,7 +720,7 @@ impl<'a> Scanner<'a> {
     fn scan_ignored_line(&mut self) -> Result<Option<Token>> {
         self.skip_spaces()?;
         let comment = if self.reader.peek(0)? == '#' {
-            Some(self.scan_comment(CommentType::InLine)?)
+            Some(self.scan_comment()?)
         } else {
             None
         };
@@ -755,10 +729,6 @@ impl<'a> Scanner<'a> {
             return Err(self.error_found("expected a comment or a line break", c));
         }
         Ok(comment)
-    }
-
-    fn scan_directive_ignored_line(&mut self) -> Result<Option<Token>> {
-        self.scan_ignored_line()
     }
 
     fn scan_anchor(&mut self, is_anchor: bool) -> Result<Token> {
@@ -855,7 +825,7 @@ impl<'a> Scanner<'a> {
         let start_mark = self.reader.mark();
         self.reader.forward(1)?;
         let chomping = self.scan_block_scalar_indicators()?;
-        let comment = self.scan_block_scalar_ignored_line()?;
+        let comment = self.scan_ignored_line()?;
 
         let min_indent = (self.indent + 1).max(1);
         let mut breaks;
@@ -906,7 +876,6 @@ impl<'a> Scanner<'a> {
         let scalar = Token::new(
             TokenKind::Scalar {
                 value: chunks,
-                plain: false,
                 style: ScalarStyle::from_indicator(style),
             },
             start_mark,
@@ -958,10 +927,6 @@ impl<'a> Scanner<'a> {
                 number_format_message(&digit, 10),
             )),
         }
-    }
-
-    fn scan_block_scalar_ignored_line(&mut self) -> Result<Option<Token>> {
-        self.scan_ignored_line()
     }
 
     fn scan_block_scalar_indentation(&mut self) -> Result<(String, isize, Mark)> {
@@ -1021,7 +986,6 @@ impl<'a> Scanner<'a> {
         Ok(Token::new(
             TokenKind::Scalar {
                 value: chunks.finish(),
-                plain: false,
                 style: ScalarStyle::from_indicator(style),
             },
             start_mark,
@@ -1184,7 +1148,6 @@ impl<'a> Scanner<'a> {
         Ok(Token::new(
             TokenKind::Scalar {
                 value: chunks,
-                plain: true,
                 style: ScalarStyle::Plain,
             },
             start_mark,

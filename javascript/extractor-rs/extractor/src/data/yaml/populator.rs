@@ -187,12 +187,7 @@ impl Populator<'_> {
     fn consume_comments(&mut self) -> Result<(), YamlError> {
         while self.parser.check_event(EventId::Comment)? {
             let event = self.get_event()?;
-            if let EventKind::Comment {
-                comment_type,
-                value,
-            } = &event.kind
-                && *comment_type != super::snakeyaml::CommentType::BlankLine
-            {
+            if let EventKind::Comment(Some(value)) = &event.kind {
                 let label = self.tw.fresh_label();
                 let to_string = self.mk_to_string(event.start_mark, event.end_mark);
                 self.tw.add_tuple(
@@ -307,22 +302,15 @@ impl Populator<'_> {
                 );
                 (YamlNodeKind::Scalar, tag)
             }
-            EventKind::SequenceStart {
-                anchor,
-                tag,
-                implicit,
-            } => {
+            // `resolve` ignores the implicit flag of a collection.
+            EventKind::SequenceStart { anchor, tag } => {
                 self.emit_anchor(label, anchor.as_deref());
-                let tag = get_tag(tag.as_deref(), NodeKind::Sequence, "", *implicit);
+                let tag = get_tag(tag.as_deref(), NodeKind::Sequence, "", false);
                 (YamlNodeKind::Sequence, tag)
             }
-            EventKind::MappingStart {
-                anchor,
-                tag,
-                implicit,
-            } => {
+            EventKind::MappingStart { anchor, tag } => {
                 self.emit_anchor(label, anchor.as_deref());
-                let tag = get_tag(tag.as_deref(), NodeKind::Mapping, "", *implicit);
+                let tag = get_tag(tag.as_deref(), NodeKind::Mapping, "", false);
                 (YamlNodeKind::Mapping, tag)
             }
             // Unreachable: the parser only produces node events here.

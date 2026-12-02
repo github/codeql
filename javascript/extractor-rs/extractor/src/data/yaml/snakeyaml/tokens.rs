@@ -6,7 +6,7 @@
 use std::fmt;
 
 use super::error::Mark;
-use super::events::{CommentType, ScalarStyle};
+use super::events::ScalarStyle;
 
 /// Port of `org.yaml.snakeyaml.tokens.Token.ID`; `Display` gives the description used in error
 /// messages.
@@ -94,7 +94,6 @@ pub(super) enum TokenKind {
     Key,
     Scalar {
         value: String,
-        plain: bool,
         style: ScalarStyle,
     },
     StreamEnd,
@@ -105,10 +104,8 @@ pub(super) enum TokenKind {
         suffix: String,
     },
     Value,
-    Comment {
-        comment_type: CommentType,
-        value: String,
-    },
+    /// A comment's text, or `None` for a blank line (`CommentType.BLANK_LINE`).
+    Comment(Option<String>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -149,7 +146,7 @@ impl Token {
             TokenKind::StreamStart => TokenId::StreamStart,
             TokenKind::Tag { .. } => TokenId::Tag,
             TokenKind::Value => TokenId::Value,
-            TokenKind::Comment { .. } => TokenId::Comment,
+            TokenKind::Comment(_) => TokenId::Comment,
         }
     }
 }

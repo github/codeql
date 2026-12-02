@@ -1,17 +1,9 @@
-// Derived from SnakeYAML 2.6, org/yaml/snakeyaml/events/*.java, comments/CommentType.java and DumperOptions.java (ScalarStyle),
+// Derived from SnakeYAML 2.6, org/yaml/snakeyaml/events/*.java and DumperOptions.java (ScalarStyle),
 // Copyright (c) 2008, SnakeYAML, licensed under the Apache License, Version 2.0; see NOTICE.
 
-//! Port of `org.yaml.snakeyaml.events` (and `comments.CommentType`, `DumperOptions.ScalarStyle`).
+//! Port of `org.yaml.snakeyaml.events` (and `DumperOptions.ScalarStyle`).
 
 use super::error::Mark;
-
-/// Port of `org.yaml.snakeyaml.comments.CommentType`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CommentType {
-    BlankLine,
-    Block,
-    InLine,
-}
 
 /// Port of `org.yaml.snakeyaml.DumperOptions.ScalarStyle` (without the dumper-only JSON style).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,24 +55,24 @@ pub enum EventId {
     StreamStart,
 }
 
-/// The event-specific data of a `SnakeYAML` event (directive data of `DocumentStartEvent` and
-/// flow styles of collections are not kept, since the extractor does not use them).
+/// The event-specific data of a `SnakeYAML` event.
+///
+/// The extractor does not use, so this does not keep, a `DocumentStartEvent`'s directives, a
+/// collection's flow style and implicit flag, or a comment's type beyond whether it is a blank
+/// line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EventKind {
     Alias {
         anchor: String,
     },
-    Comment {
-        comment_type: CommentType,
-        value: String,
-    },
+    /// A comment's text, or `None` for a blank line.
+    Comment(Option<String>),
     DocumentEnd,
     DocumentStart,
     MappingEnd,
     MappingStart {
         anchor: Option<String>,
         tag: Option<String>,
-        implicit: bool,
     },
     Scalar {
         anchor: Option<String>,
@@ -94,7 +86,6 @@ pub enum EventKind {
     SequenceStart {
         anchor: Option<String>,
         tag: Option<String>,
-        implicit: bool,
     },
     StreamEnd,
     StreamStart,
@@ -120,7 +111,7 @@ impl Event {
     pub fn id(&self) -> EventId {
         match self.kind {
             EventKind::Alias { .. } => EventId::Alias,
-            EventKind::Comment { .. } => EventId::Comment,
+            EventKind::Comment(_) => EventId::Comment,
             EventKind::DocumentEnd => EventId::DocumentEnd,
             EventKind::DocumentStart => EventId::DocumentStart,
             EventKind::MappingEnd => EventId::MappingEnd,
