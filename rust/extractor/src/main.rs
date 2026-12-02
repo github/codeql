@@ -10,9 +10,8 @@ use itertools::Itertools;
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_ide_db::line_index::{LineCol, LineIndex};
-use ra_ap_load_cargo::LoadCargoConfig;
 use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
-use ra_ap_project_model::{CargoConfig, ProjectManifest};
+use ra_ap_project_model::ProjectManifest;
 use ra_ap_vfs::Vfs;
 use rust_analyzer::{ParseResult, RustAnalyzer};
 use std::collections::{BTreeMap, HashSet};
@@ -24,6 +23,7 @@ use std::{env, fs};
 use tracing::{error, info, warn};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
+use workspaces::LoadedWorkspaces;
 
 mod archive;
 mod config;
@@ -38,6 +38,10 @@ mod toolchain;
 mod translate;
 pub mod trap;
 mod util;
+mod workspaces;
+
+/// How many loaded workspaces are kept for reuse, besides the one loading in the background.
+const MAX_LOADED_WORKSPACES: usize = 2;
 
 struct Extractor<'a> {
     archiver: &'a Archiver,
@@ -126,19 +130,6 @@ impl<'a> Extractor<'a> {
         err: RustAnalyzerNoSemantics,
     ) {
         self.extract(&RustAnalyzer::from(err), file, source_kind);
-    }
-
-    pub fn load_manifest(
-        &mut self,
-        project: &ProjectManifest,
-        config: &CargoConfig,
-        load_config: &LoadCargoConfig,
-    ) -> Option<(RootDatabase, Vfs)> {
-        let before = Instant::now();
-        let ret = RustAnalyzer::load_workspace(project, config, load_config);
-        self.steps
-            .push(ExtractionStep::load_manifest(before, project));
-        ret
     }
 
     pub fn load_source(
@@ -422,25 +413,29 @@ fn main() -> anyhow::Result<()> {
     // workspace a dependency file should be extracted.
     let dependency_extraction_ambiguity = workspaces.len() == 1;
 
-    for (manifest, files) in workspaces.values() {
-        if let Some((db, vfs)) =
-            extractor.load_manifest(manifest, &cargo_config, &load_cargo_config)
-        {
+    // loading in the background needs a thread beyond the sequential extraction one
+    let mut loaded = LoadedWorkspaces::new(MAX_LOADED_WORKSPACES, threads > 1, move |manifest| {
+        RustAnalyzer::load_workspace(manifest, &cargo_config, &load_cargo_config)
+    });
+    let mut workspaces = workspaces.values().peekable();
+    while let Some((manifest, files)) = workspaces.next() {
+        let next = workspaces.peek().map(|(next, _)| *next);
+        if let Some((db, vfs)) = loaded.get(manifest, next, &mut extractor.steps) {
             let before_crate_graph = Instant::now();
-            crate_graph::extract_crate_graph(extractor.traps, &db, &vfs);
+            crate_graph::extract_crate_graph(extractor.traps, db, vfs);
             extractor
                 .steps
                 .push(ExtractionStep::crate_graph(before_crate_graph));
             let mut items: Vec<(&Path, bool)> = files.iter().map(|f| (*f, true)).collect();
             // Fast path when there is no ambiguity in dependency extraction.
             if dependency_extraction_ambiguity {
-                items.extend(dependency_files(&db, &vfs, &source_files).map(|(_, f)| (f, false)));
+                items.extend(dependency_files(db, vfs, &source_files).map(|(_, f)| (f, false)));
             }
-            prime_def_maps(&db, &vfs, items.iter().map(|(f, _)| *f), threads);
+            prime_def_maps(db, vfs, items.iter().map(|(f, _)| *f), threads);
             debug_assert!(items.iter().map(|(f, _)| f).all_unique());
             extractor.run_parallel(
-                &db,
-                &vfs,
+                db,
+                vfs,
                 threads,
                 &items,
                 |extractor, semantics, vfs, &(file, is_source)| {
@@ -457,8 +452,8 @@ fn main() -> anyhow::Result<()> {
                 },
             );
             if !dependency_extraction_ambiguity {
-                let semantics = Semantics::new(&db);
-                dependencies.add_manifest(manifest, &semantics, &vfs, &source_files);
+                let semantics = Semantics::new(db);
+                dependencies.add_manifest(manifest, &semantics, vfs, &source_files);
             }
         } else {
             extractor.extract_without_semantics_parallel(
@@ -474,14 +469,17 @@ fn main() -> anyhow::Result<()> {
     // preferred. Note that when `dependency_extraction_ambiguity` is true then
     // `selected` below is empty.
     loop {
-        let selected = dependencies.by_manifests();
+        let mut selected = dependencies.by_manifests().into_iter().collect_vec();
         if selected.is_empty() {
             break;
         }
-        for (manifest, files) in selected {
-            if let Some((db, vfs)) =
-                extractor.load_manifest(manifest, &cargo_config, &load_cargo_config)
-            {
+        // The order does not affect what is extracted: start with the workspaces still loaded.
+        selected
+            .sort_by_key(|&(manifest, _)| (!loaded.contains(manifest), manifest_parent(manifest)));
+        let mut selected = selected.into_iter().peekable();
+        while let Some((manifest, files)) = selected.next() {
+            let next = selected.peek().map(|(next, _)| *next);
+            if let Some((db, vfs)) = loaded.get(manifest, next, &mut extractor.steps) {
                 // `has_alternative` is evaluated upfront, which is equivalent to evaluating it
                 // just before each extraction as each file occurs at most once in `selected`.
                 let items: Vec<_> = files
@@ -493,8 +491,8 @@ fn main() -> anyhow::Result<()> {
                     .collect();
                 debug_assert!(items.iter().map(|(f, _)| f).all_unique());
                 let extracted = extractor.run_parallel(
-                    &db,
-                    &vfs,
+                    db,
+                    vfs,
                     threads,
                     &items,
                     |extractor, semantics, vfs, (file, has_alternative)| {
@@ -532,6 +530,7 @@ fn main() -> anyhow::Result<()> {
             }
         }
     }
+    drop(loaded);
 
     let builtins_dir = env::var("CODEQL_EXTRACTOR_RUST_ROOT")
         .map(|path| Path::new(&path).join("tools").join("builtins"))?;
