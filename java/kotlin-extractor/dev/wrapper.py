@@ -27,7 +27,7 @@ import shutil
 import io
 import os
 
-DEFAULT_VERSION = "2.4.21"
+DEFAULT_VERSION = "2.5.0-RC2"
 
 
 def options():
