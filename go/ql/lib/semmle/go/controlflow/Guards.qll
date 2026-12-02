@@ -101,8 +101,6 @@ private module GuardsInput implements
 
     Expr getSwitchExpr() { result = switch.getExpr() }
 
-    predicate isDefaultCase() { this = switch.getDefault() }
-
     AstNode getAPattern() { result = this.(G::CaseClause).getAnExpr() }
   }
 
