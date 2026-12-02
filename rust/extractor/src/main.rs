@@ -40,9 +40,6 @@ pub mod trap;
 mod util;
 mod workspaces;
 
-/// How many loaded workspaces are kept for reuse, besides the one loading in the background.
-const MAX_LOADED_WORKSPACES: usize = 2;
-
 struct Extractor<'a> {
     archiver: &'a Archiver,
     traps: &'a trap::TrapFileProvider,
@@ -378,7 +375,7 @@ fn main() -> anyhow::Result<()> {
     let dependency_extraction_ambiguity = workspaces.len() == 1;
 
     // loading in the background needs a thread beyond the sequential extraction one
-    let mut loaded = LoadedWorkspaces::new(MAX_LOADED_WORKSPACES, threads > 1, move |manifest| {
+    let mut loaded = LoadedWorkspaces::new(threads > 1, move |manifest| {
         RustAnalyzer::load_workspace(manifest, &cargo_config, &load_cargo_config)
     });
     let mut workspaces = workspaces.values().peekable();

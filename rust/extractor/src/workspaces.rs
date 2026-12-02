@@ -8,16 +8,13 @@ use tracing::{error, warn};
 
 type Loaded<W> = (Option<W>, ExtractionStep);
 
-/// Workspaces loaded from manifests, keeping the `capacity` most recently used ones so that they
-/// need not be reloaded when extracting dependencies. Optionally, the manifest that is going to be
-/// requested next is loaded in the background meanwhile. At most `capacity + 1` workspaces are
-/// held at any time.
+/// The workspace loaded from the last requested manifest, kept so that it need not be reloaded
+/// if requested again. Optionally, the manifest that is going to be requested next is loaded in
+/// the background meanwhile, so at most two workspaces are held at any time.
 pub struct LoadedWorkspaces<'m, W, L> {
-    /// Most recently used last.
-    loaded: Vec<(&'m ProjectManifest, W)>,
+    current: Option<(&'m ProjectManifest, W)>,
     prefetched: Option<(&'m ProjectManifest, JoinHandle<Loaded<W>>)>,
     load: Arc<L>,
-    capacity: usize,
     prefetch: bool,
 }
 
@@ -26,19 +23,17 @@ where
     W: Send + 'static,
     L: Fn(&ProjectManifest) -> Option<W> + Send + Sync + 'static,
 {
-    pub fn new(capacity: usize, prefetch: bool, load: L) -> Self {
-        assert!(capacity > 0);
+    pub fn new(prefetch: bool, load: L) -> Self {
         Self {
-            loaded: Vec::with_capacity(capacity),
+            current: None,
             prefetched: None,
             load: Arc::new(load),
-            capacity,
             prefetch,
         }
     }
 
     pub fn contains(&self, manifest: &ProjectManifest) -> bool {
-        self.loaded.iter().any(|(m, _)| *m == manifest)
+        self.current.as_ref().is_some_and(|(m, _)| *m == manifest)
     }
 
     /// Returns the workspace of `manifest`, loading it unless still loaded, or `None` if it cannot
@@ -49,27 +44,17 @@ where
         next: Option<&'m ProjectManifest>,
         steps: &mut Vec<ExtractionStep>,
     ) -> Option<&W> {
-        let found = if let Some(index) = self.loaded.iter().position(|(m, _)| *m == manifest) {
-            let entry = self.loaded.remove(index);
-            self.loaded.push(entry);
-            true
-        } else {
+        if !self.contains(manifest) {
             let prefetched = self.take_prefetched(manifest, steps);
+            self.current = None;
             let (workspace, step) = prefetched.unwrap_or_else(|| load_timed(&*self.load, manifest));
             steps.push(step);
-            workspace.is_some_and(|workspace| {
-                // evict before starting the next prefetch to bound the number of workspaces held
-                if self.loaded.len() == self.capacity {
-                    self.loaded.remove(0);
-                }
-                self.loaded.push((manifest, workspace));
-                true
-            })
-        };
+            self.current = workspace.map(|workspace| (manifest, workspace));
+        }
         if let Some(next) = next {
             self.start_prefetch(next);
         }
-        let (_, workspace) = self.loaded.last().filter(|_| found)?;
+        let (_, workspace) = self.current.as_ref()?;
         Some(workspace)
     }
 
@@ -132,29 +117,42 @@ mod tests {
     use super::*;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::mpsc::{Receiver, Sender, channel};
+    use std::time::Duration;
 
-    #[derive(Default)]
     struct Stats {
         loads: Mutex<Vec<String>>,
         live: AtomicUsize,
         peak: AtomicUsize,
+        /// Background loads wait for a message on this, so that tests can check that `get`
+        /// returns while the next workspace is still loading.
+        gate: Mutex<Receiver<()>>,
     }
 
-    struct Workspace(String, Arc<Stats>);
+    struct Workspace(Arc<Stats>);
 
     impl Drop for Workspace {
         fn drop(&mut self) {
-            self.1.live.fetch_sub(1, Ordering::SeqCst);
+            self.0.live.fetch_sub(1, Ordering::SeqCst);
         }
     }
 
-    fn manifests(names: &[&str]) -> Vec<ProjectManifest> {
+    fn stats() -> (Arc<Stats>, Sender<()>) {
+        let (sender, receiver) = channel();
+        let stats = Stats {
+            loads: Mutex::default(),
+            live: AtomicUsize::default(),
+            peak: AtomicUsize::default(),
+            gate: Mutex::new(receiver),
+        };
+        (Arc::new(stats), sender)
+    }
+
+    fn manifests<const N: usize>(names: [&str; N]) -> [ProjectManifest; N] {
         let root = crate::cwd().unwrap();
-        names
-            .iter()
-            .map(|name| ProjectManifest::from_manifest_file(root.join(name).join("Cargo.toml")))
-            .collect::<Result<_, _>>()
-            .unwrap()
+        names.map(|name| {
+            ProjectManifest::from_manifest_file(root.join(name).join("Cargo.toml")).unwrap()
+        })
     }
 
     /// Loads workspaces named after their directory, failing for `broken`.
@@ -164,6 +162,11 @@ mod tests {
             let name = manifest.manifest_path().parent().file_name()?.to_owned();
             // test threads are named, background loading ones are not
             let background = std::thread::current().name().is_none();
+            if background {
+                let gate = stats.gate.lock().unwrap();
+                gate.recv_timeout(Duration::from_secs(10))
+                    .expect("background load not released");
+            }
             let entry = format!("{name}{}", if background { " (background)" } else { "" });
             stats.loads.lock().unwrap().push(entry);
             if name == "broken" {
@@ -171,38 +174,43 @@ mod tests {
             }
             let live = stats.live.fetch_add(1, Ordering::SeqCst) + 1;
             stats.peak.fetch_max(live, Ordering::SeqCst);
-            Some(Workspace(name, Arc::clone(&stats)))
+            Some(Workspace(Arc::clone(&stats)))
         }
     }
 
     #[test]
-    fn reuses_most_recently_used_workspaces() {
-        let stats = Arc::default();
-        let [a, b, c, broken]: &[_; 4] = &manifests(&["a", "b", "c", "broken"]).try_into().unwrap();
-        let mut loaded = LoadedWorkspaces::new(2, false, loader(&stats));
+    fn reuses_last_workspace() {
+        let (stats, _) = stats();
+        let [a, b, broken] = &manifests(["a", "b", "broken"]);
+        let mut loaded = LoadedWorkspaces::new(false, loader(&stats));
         let mut steps = Vec::new();
-        for manifest in [a, b, a, c, b, broken, broken] {
-            let got = loaded.get(manifest, None, &mut steps).map(|w| w.0.clone());
+        for manifest in [a, a, b, a, broken, broken] {
+            let got = loaded.get(manifest, None, &mut steps);
             assert_eq!(got.is_some(), manifest != broken);
         }
-        // `c` evicts `b`, the least recently used; failed loads are not kept
+        // failed loads are not kept
         assert_eq!(
             *stats.loads.lock().unwrap(),
-            ["a", "b", "c", "b", "broken", "broken"]
+            ["a", "b", "a", "broken", "broken"]
         );
-        assert_eq!(steps.len(), 6);
-        assert!(loaded.contains(c) && loaded.contains(b) && !loaded.contains(a));
+        assert_eq!(steps.len(), 5);
+        assert!(!loaded.contains(a));
+        assert_eq!(stats.peak.load(Ordering::SeqCst), 1);
     }
 
     #[test]
-    fn prefetches_next_workspace_within_bound() {
-        let stats = Arc::default();
-        let all = manifests(&["a", "b", "broken", "c", "d"]);
-        let mut loaded = LoadedWorkspaces::new(2, true, loader(&stats));
+    fn loads_next_workspace_in_background() {
+        let (stats, release) = stats();
+        let all = manifests(["a", "b", "broken", "c", "d"]);
+        let mut loaded = LoadedWorkspaces::new(true, loader(&stats));
         let mut steps = Vec::new();
         for (i, manifest) in all.iter().enumerate() {
-            let got = loaded.get(manifest, all.get(i + 1), &mut steps);
+            let next = all.get(i + 1);
+            let got = loaded.get(manifest, next, &mut steps);
             assert_eq!(got.is_some(), i != 2);
+            if next.is_some() {
+                release.send(()).unwrap();
+            }
         }
         assert_eq!(
             *stats.loads.lock().unwrap(),
@@ -215,7 +223,7 @@ mod tests {
             ]
         );
         assert_eq!(steps.len(), 5);
-        assert!(stats.peak.load(Ordering::SeqCst) <= 3);
+        assert_eq!(stats.peak.load(Ordering::SeqCst), 2);
         drop(loaded);
         assert_eq!(stats.live.load(Ordering::SeqCst), 0);
     }
