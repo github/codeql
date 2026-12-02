@@ -28,6 +28,7 @@ latin1.xml
 mismatched.xml
 multiple-roots.xml
 namespaces.xml
+pi-internal-dtd.xml
 pi-xml.xml
 spaces-only.xml
 unbalanced.xml

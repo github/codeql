@@ -12,10 +12,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::dtd::reader::DtdReader;
-use super::dtd::{
-    CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_VALIDATABLE_TEXT, CONTENT_ALLOW_WS,
-    DtdSubset, DtdValidator,
-};
+use super::dtd::{CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_WS, DtdSubset, DtdValidator};
 use super::elem_stack::{Builder, ElemStack};
 use super::error::{
     ERR_BRACKET_IN_TEXT, ERR_CDATA_IN_EPILOG, ERR_DTD_DUP, ERR_DTD_IN_EPILOG,
@@ -23,7 +20,7 @@ use super::error::{
     ERR_WF_PI_XML_MISSING_SPACE, ERR_WF_PI_XML_TARGET, Exc, Location, Res, SUFFIX_EOF_EXP_NAME,
     SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT,
     SUFFIX_IN_DOC, SUFFIX_IN_DTD, SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG,
-    SUFFIX_IN_PROC_INSTR, SUFFIX_IN_PROLOG, StreamClass, message_format, token_type_desc,
+    SUFFIX_IN_PROC_INSTR, SUFFIX_IN_PROLOG, message_format, token_type_desc,
 };
 use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
@@ -56,12 +53,9 @@ const DOC_STANDALONE_NO: i32 = 2;
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
-const MASK_GET_TEXT: i32 = (1 << CHARACTERS)
-    | (1 << CDATA)
-    | (1 << SPACE)
-    | (1 << COMMENT)
-    | (1 << DTD)
-    | (1 << ENTITY_REFERENCE);
+/// The events whose text the populator asks for (Java's mask also has `DTD` and
+/// `ENTITY_REFERENCE`).
+const MASK_GET_TEXT: i32 = (1 << CHARACTERS) | (1 << CDATA) | (1 << SPACE) | (1 << COMMENT);
 
 /// The document reader's part of the scanner hooks.
 struct DocState {
@@ -140,8 +134,11 @@ pub struct StreamReader {
     parse_state: i32,
     curr_token: i32,
     secondary_token: i32,
-    validate_text: bool,
     pending_exception: Option<Exc>,
+    /// What the current element allows: `CONTENT_ALLOW_WS` (element-only content, so white
+    /// space is reported as SPACE) or `CONTENT_ALLOW_ANY_TEXT`. The non-validating typing
+    /// validator never returns anything else, so Woodstox's checks for content that an element
+    /// does not allow, and its text validation, cannot fire.
     vld_content: i32,
     doc_input_encoding: Option<String>,
 }
@@ -189,7 +186,6 @@ impl StreamReader {
             parse_state: STATE_PROLOG,
             curr_token: START_DOCUMENT,
             secondary_token: START_DOCUMENT,
-            validate_text: false,
             pending_exception: None,
             vld_content: CONTENT_ALLOW_ANY_TEXT,
             doc_input_encoding: bs.input_encoding.clone(),
@@ -313,10 +309,6 @@ impl StreamReader {
         if self.token_state < TEXT_THRESHOLD {
             self.safe_finish_token()?;
         }
-        if self.curr_token == ENTITY_REFERENCE || self.curr_token == DTD {
-            // The populator never asks for these.
-            return Ok(Vec::new());
-        }
         Ok(self.text.contents(&self.sc.io.bufs))
     }
 
@@ -370,16 +362,8 @@ impl StreamReader {
 
     fn next_inner(&mut self) -> Res<i32> {
         if self.parse_state == STATE_TREE {
-            let t = self.next_from_tree()?;
-            self.curr_token = t;
-            if t == CDATA {
-                if self.validate_text && self.token_state < TEXT_THRESHOLD {
-                    self.finish_token(false)?;
-                }
-            } else if t == CHARACTERS && self.validate_text && self.token_state < TEXT_THRESHOLD {
-                self.finish_token(false)?;
-            }
-            return Ok(t);
+            self.curr_token = self.next_from_tree()?;
+            return Ok(self.curr_token);
         }
         if self.parse_state == STATE_PROLOG {
             self.next_from_prolog(true)?;
@@ -650,10 +634,7 @@ impl StreamReader {
                         ));
                     }
                     self.dtd_public_id =
-                        Some(
-                            self.sc
-                                .parse_public_id(&mut self.st, c, false, SUFFIX_IN_DTD)?,
-                        );
+                        Some(self.sc.parse_public_id(&mut self.st, c, SUFFIX_IN_DTD)?);
                     let n = self.get_next_char(SUFFIX_IN_DTD)?;
                     if !self.skip_ws(n)? {
                         return Err(self.sc.unexpected_char(
@@ -670,10 +651,7 @@ impl StreamReader {
                         )));
                     }
                     self.dtd_system_id =
-                        Some(
-                            self.sc
-                                .parse_system_id(&mut self.st, c, false, SUFFIX_IN_DTD)?,
-                        );
+                        Some(self.sc.parse_system_id(&mut self.st, c, SUFFIX_IN_DTD)?);
                 }
             } else if c == ch(b'S') {
                 self.dtd_public_id = None;
@@ -687,9 +665,7 @@ impl StreamReader {
                             &format!("{SUFFIX_IN_DTD}; expected a system identifier."),
                         ));
                     }
-                    let id = self
-                        .sc
-                        .parse_system_id(&mut self.st, c, false, SUFFIX_IN_DTD)?;
+                    let id = self.sc.parse_system_id(&mut self.st, c, SUFFIX_IN_DTD)?;
                     self.dtd_system_id = if id.is_empty() { None } else { Some(id) };
                 }
             } else if !self.sc.is_name_start_char(c) {
@@ -806,13 +782,6 @@ impl StreamReader {
     #[allow(clippy::too_many_lines)] // a port of one Java method
     fn next_from_tree(&mut self) -> Res<i32> {
         let i = if self.token_state < TEXT_THRESHOLD {
-            if self.vld_content == CONTENT_ALLOW_VALIDATABLE_TEXT
-                && (self.curr_token == CHARACTERS || self.curr_token == CDATA)
-            {
-                return Err(self
-                    .sc
-                    .parse_error("Internal error: skipping validatable text"));
-            }
             self.skip_token()?
         } else {
             if self.curr_token == START_ELEMENT {
@@ -821,9 +790,7 @@ impl StreamReader {
                     return Ok(END_ELEMENT);
                 }
             } else if self.curr_token == END_ELEMENT {
-                let vld = self.st.elem.pop()?;
-                self.vld_content = vld;
-                self.validate_text = vld == CONTENT_ALLOW_VALIDATABLE_TEXT;
+                self.vld_content = self.st.elem.pop()?;
                 if self.st.elem.is_empty() {
                     self.parse_state = STATE_EPILOG;
                     if self.next_from_prolog(false)? {
@@ -863,17 +830,8 @@ impl StreamReader {
         }
         // Java loops here, but without entity replacement every iteration returns.
         if i == i32::from(b'&') {
-            if self.vld_content == CONTENT_ALLOW_NONE {
-                return Err(self.report_invalid_content(ENTITY_REFERENCE)?);
-            }
             let c = self.sc.resolve_char_only_entity(&mut self.st, true)?;
             if c != 0 {
-                if self.vld_content <= CONTENT_ALLOW_WS
-                    && c > CHAR_SPACE
-                    && self.vld_content < CONTENT_ALLOW_WS
-                {
-                    return Err(self.report_invalid_content(CHARACTERS)?);
-                }
                 self.text.reset_initialized(&mut self.sc.io.recycler);
                 self.text
                     .append_char(c, &self.sc.io.bufs, &mut self.sc.io.recycler);
@@ -888,17 +846,10 @@ impl StreamReader {
         if i == i32::from(b'<') {
             let c = self.get_next_char(SUFFIX_IN_ELEMENT)?;
             if c == ch(b'?') {
-                if self.vld_content == CONTENT_ALLOW_NONE {
-                    return Err(self.report_invalid_content(PROCESSING_INSTRUCTION)?);
-                }
                 return self.read_pi_primary();
             }
             if c == ch(b'!') {
-                let t = self.next_from_tree_comment_or_cdata()?;
-                if self.vld_content == CONTENT_ALLOW_NONE {
-                    return Err(self.report_invalid_content(t)?);
-                }
-                return Ok(t);
+                return self.next_from_tree_comment_or_cdata();
             }
             if c == ch(b'/') {
                 self.read_end_elem()?;
@@ -950,35 +901,6 @@ impl StreamReader {
         Ok(CHARACTERS)
     }
 
-    /// Port of `ValidatingStreamReader#reportInvalidContent` (always an error).
-    fn report_invalid_content(&self, evt_type: i32) -> Res<Exc> {
-        let desc = self.st.elem.top_element_desc()?;
-        let msg = match self.vld_content {
-            CONTENT_ALLOW_NONE => message_format(
-                "Element <{0}> has EMPTY content specification; can not contain {1}",
-                &[&desc, &token_type_desc(evt_type)],
-            ),
-            CONTENT_ALLOW_WS => message_format(
-                "Element <{0}> has non-mixed content specification; can not contain non-white space text, or any CDATA sections",
-                &[&desc],
-            ),
-            CONTENT_ALLOW_VALIDATABLE_TEXT | CONTENT_ALLOW_ANY_TEXT => message_format(
-                "Element <{0}> has ANY content specification; can not contain {1}",
-                &[&desc, &token_type_desc(evt_type)],
-            ),
-            _ => {
-                return Ok(self.sc.parse_error(format!(
-                    "Internal error: trying to report invalid content for {evt_type}"
-                )));
-            }
-        };
-        Ok(Exc::stream(
-            StreamClass::Validation,
-            msg,
-            Some(self.sc.last_char_location()),
-        ))
-    }
-
     /// Port of `BasicStreamReader#handleStartElem` (namespace-aware).
     fn handle_start_elem(&mut self, c: u16) -> Res<()> {
         self.token_state = TOKEN_FULL_COALESCED;
@@ -1001,9 +923,7 @@ impl StreamReader {
             self.sc.curr_depth += 1;
         }
         self.st_empty_elem = empty;
-        let vld = self.st.elem.resolve_and_validate_element(&self.sc)?;
-        self.vld_content = vld;
-        self.validate_text = vld == CONTENT_ALLOW_VALIDATABLE_TEXT;
+        self.vld_content = self.st.elem.resolve_and_validate_element(&self.sc)?;
         Ok(())
     }
 
@@ -1432,6 +1352,10 @@ impl StreamReader {
     }
 
     /// Port of `BasicStreamReader#finishToken` (not coalescing).
+    ///
+    /// Only the populator's `text()` calls finish tokens, which it only does for
+    /// CDATA, CHARACTERS, SPACE and COMMENT. A DTD or a processing instruction is always skipped
+    /// (`skip_token`), so their text is never built.
     fn finish_token(&mut self, defer_errors: bool) -> Res<()> {
         match self.curr_token {
             CDATA => {
@@ -1461,25 +1385,8 @@ impl StreamReader {
                 self.token_state = TOKEN_FULL_COALESCED;
                 Ok(())
             }
-            DTD => {
-                let r = self.finish_dtd();
-                self.token_state = TOKEN_FULL_COALESCED;
-                r
-            }
-            PROCESSING_INSTRUCTION => {
-                self.read_pi()?;
-                self.token_state = TOKEN_FULL_COALESCED;
-                Ok(())
-            }
-            t
-            @ (START_ELEMENT | END_ELEMENT | ENTITY_REFERENCE | START_DOCUMENT | END_DOCUMENT) => {
-                Err(Exc::illegal_state(format!(
-                    "finishToken() called when current token is {}",
-                    token_type_desc(t)
-                )))
-            }
             t => Err(Exc::illegal_state(format!(
-                "Internal error: unexpected token {}",
+                "finishToken() called when current token is {}",
                 token_type_desc(t)
             ))),
         }
@@ -1625,106 +1532,6 @@ impl StreamReader {
             }
         }
         Ok(PROCESSING_INSTRUCTION)
-    }
-
-    /// Port of `BasicStreamReader#readPI`.
-    fn read_pi(&mut self) -> Res<()> {
-        let mut ptr = self.sc.d.ptr;
-        let start = ptr;
-        let input_len = self.sc.d.len;
-        'outer: while ptr < input_len {
-            let mut c = self.sc.at(ptr);
-            ptr += 1;
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(ptr);
-                } else if c == ch(b'\r') {
-                    if ptr < input_len {
-                        if self.sc.at(ptr) == ch(b'\n') {
-                            ptr += 1;
-                        }
-                        self.sc.mark_lf_at(ptr);
-                    } else {
-                        ptr -= 1;
-                        break;
-                    }
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            } else if c == ch(b'?') {
-                loop {
-                    if ptr >= input_len {
-                        ptr -= 1;
-                        break 'outer;
-                    }
-                    c = self.sc.at(ptr);
-                    ptr += 1;
-                    if c == ch(b'>') {
-                        self.sc.d.ptr = ptr;
-                        self.text
-                            .reset_with_shared(self.sc.d.buf, start, ptr - start - 2);
-                        return Ok(());
-                    }
-                    if c != ch(b'?') {
-                        ptr -= 1;
-                        break;
-                    }
-                }
-            }
-        }
-        self.sc.d.ptr = ptr;
-        let chars = self.sc.io.bufs.get(self.sc.d.buf)[start..ptr].to_vec();
-        self.text.reset_with_copy(&chars, &mut self.sc.io.recycler);
-        self.read_pi2()
-    }
-
-    /// Port of `BasicStreamReader#readPI2` (with Java's local input pointer).
-    fn read_pi2(&mut self) -> Res<()> {
-        let mut in_ptr = self.sc.d.ptr;
-        let mut in_len = self.sc.d.len;
-        let mut out_ptr = self.current_segment();
-        loop {
-            if in_ptr >= in_len {
-                self.sc.load_more_from_current_err(SUFFIX_IN_PROC_INSTR)?;
-                in_ptr = self.sc.d.ptr;
-                in_len = self.sc.d.len;
-            }
-            let mut c = self.sc.at(in_ptr);
-            in_ptr += 1;
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(in_ptr);
-                } else if c == ch(b'\r') {
-                    self.sc.d.ptr = in_ptr;
-                    if self.sc.skip_crlf(c)? {
-                        self.put_before(&mut out_ptr, c);
-                        c = ch(b'\n');
-                    }
-                    in_ptr = self.sc.d.ptr;
-                    in_len = self.sc.d.len;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            } else if c == ch(b'?') {
-                self.sc.d.ptr = in_ptr;
-                loop {
-                    c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
-                    if c == ch(b'>') {
-                        self.text.set_current_length(out_ptr);
-                        return Ok(());
-                    } else if c == ch(b'?') {
-                        self.put_before(&mut out_ptr, c);
-                    } else {
-                        self.sc.d.ptr -= 1;
-                        in_ptr = self.sc.d.ptr;
-                        in_len = self.sc.d.len;
-                        c = ch(b'?');
-                        break;
-                    }
-                }
-            }
-            self.put_before(&mut out_ptr, c);
-        }
     }
 
     /// Port of `BasicStreamReader#readCDataPrimary`: whether the whole section was read.

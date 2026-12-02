@@ -6,7 +6,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use super::error::{Mark, YamlError};
-use super::events::{CommentType, Event, EventId, EventKind, ScalarStyle};
+use super::events::{Event, EventId, EventKind, ScalarStyle};
 use super::reader::StreamReader;
 use super::scanner::Scanner;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
@@ -82,21 +82,12 @@ fn default_tags() -> HashMap<String, String> {
 }
 
 fn comment_event(token: Token) -> Event {
-    let kind = match token.kind {
-        TokenKind::Comment {
-            comment_type,
-            value,
-        } => EventKind::Comment {
-            comment_type,
-            value,
-        },
+    let text = match token.kind {
+        TokenKind::Comment(text) => text,
         // Callers only pass tokens they checked to be comments.
-        _ => EventKind::Comment {
-            comment_type: CommentType::BlankLine,
-            value: String::new(),
-        },
+        _ => None,
     };
-    Event::new(kind, token.start_mark, token.end_mark)
+    Event::new(EventKind::Comment(text), token.start_mark, token.end_mark)
 }
 
 /// A token of another kind than the parser checked for; cannot happen.
@@ -447,22 +438,17 @@ impl<'a> Parser<'a> {
             let start = self.peek_token_start()?;
             (start, start)
         };
-        let implicit = tag.as_deref().is_none_or(|t| t == "!");
         // A collection start: whether it is a mapping, its end mark and the next state.
         let collection = if indentless_sequence && self.check(&[TokenId::BlockEntry])? {
             let end_mark = self.scanner.peek_token()?.end_mark;
             Some((false, end_mark, State::IndentlessSequenceEntryKey))
         } else if self.check(&[TokenId::Scalar])? {
             let token = self.scanner.get_token()?;
-            let TokenKind::Scalar {
-                value,
-                plain,
-                style,
-            } = token.kind
-            else {
+            let TokenKind::Scalar { value, style } = token.kind else {
                 return Err(unexpected_token());
             };
-            let plain_implicit = (plain && tag.is_none()) || tag.as_deref() == Some("!");
+            let plain_implicit =
+                (style == ScalarStyle::Plain && tag.is_none()) || tag.as_deref() == Some("!");
             self.state = Some(self.pop_state()?);
             return Ok(Event::new(
                 EventKind::Scalar {
@@ -494,28 +480,21 @@ impl<'a> Parser<'a> {
         };
         if let Some((is_mapping, end_mark, next)) = collection {
             let kind = if is_mapping {
-                EventKind::MappingStart {
-                    anchor,
-                    tag,
-                    implicit,
-                }
+                EventKind::MappingStart { anchor, tag }
             } else {
-                EventKind::SequenceStart {
-                    anchor,
-                    tag,
-                    implicit,
-                }
+                EventKind::SequenceStart { anchor, tag }
             };
             self.state = Some(next);
             return Ok(Event::new(kind, start_mark, end_mark));
         }
         if anchor.is_some() || tag.is_some() {
             // Empty scalars are allowed even if a tag or an anchor is specified.
+            let plain_implicit = tag.as_deref().is_none_or(|t| t == "!");
             let event = Event::new(
                 EventKind::Scalar {
                     anchor,
                     tag,
-                    plain_implicit: implicit,
+                    plain_implicit,
                     value: String::new(),
                     style: ScalarStyle::Plain,
                 },
@@ -751,7 +730,6 @@ impl<'a> Parser<'a> {
                     EventKind::MappingStart {
                         anchor: None,
                         tag: None,
-                        implicit: true,
                     },
                     token.start_mark,
                     token.end_mark,

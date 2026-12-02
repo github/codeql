@@ -8,6 +8,7 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
 
 public class GenJavaCharTables {
   public static void main(String[] args) {
@@ -27,20 +28,56 @@ public class GenJavaCharTables {
         c -> Character.isLetter((char) c));
     decimalDigits(sb);
     nonSpacingMarks(sb);
-    sb.append("fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {\n")
-        .append("    table\n")
-        .append("        .binary_search_by(|&(lo, hi)| {\n")
-        .append("            if hi < c {\n")
-        .append("                std::cmp::Ordering::Less\n")
-        .append("            } else if lo > c {\n")
-        .append("                std::cmp::Ordering::Greater\n")
-        .append("            } else {\n")
-        .append("                std::cmp::Ordering::Equal\n")
-        .append("            }\n")
-        .append("        })\n")
-        .append("        .is_ok()\n")
+    caseMaps(sb);
+    sb.append("/// Whether `c` is in one of the sorted, disjoint, inclusive ranges of `table`.\n")
+        .append("pub fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {\n")
+        .append("    let i = table.partition_point(|&(_, hi)| hi < c);\n")
+        .append("    table.get(i).is_some_and(|&(lo, _)| lo <= c)\n")
         .append("}\n");
     System.out.print(sb);
+  }
+
+  // Character.toUpperCase(char) and Character.toLowerCase(char) as runs (lo, hi, step, delta):
+  // every step-th character from lo to hi maps to itself plus delta (mod 2^16), so that
+  // alternating upper/lower-case pairs take one run.
+  private static void caseMaps(StringBuilder sb) {
+    sb.append("/// Java's `Character.toUpperCase(char)`.\n")
+        .append("pub fn to_upper_case(c: u16) -> u16 {\n")
+        .append("    map_case(UPPER_CASE, c)\n}\n\n")
+        .append("/// Java's `Character.toLowerCase(char)`.\n")
+        .append("pub fn to_lower_case(c: u16) -> u16 {\n")
+        .append("    map_case(LOWER_CASE, c)\n}\n\n")
+        .append("fn map_case(table: &[(u16, u16, u16, i16)], c: u16) -> u16 {\n")
+        .append("    let i = table.partition_point(|&(_, hi, _, _)| hi < c);\n")
+        .append("    match table.get(i) {\n")
+        .append("        Some(&(lo, _, step, delta)) if lo <= c && (c - lo).is_multiple_of(step) => {\n")
+        .append("            c.wrapping_add_signed(delta)\n")
+        .append("        }\n")
+        .append("        _ => c,\n")
+        .append("    }\n")
+        .append("}\n\n");
+    caseRuns(sb, "UPPER_CASE", c -> Character.toUpperCase((char) c));
+    caseRuns(sb, "LOWER_CASE", c -> Character.toLowerCase((char) c));
+  }
+
+  private static void caseRuns(StringBuilder sb, String table, IntUnaryOperator map) {
+    List<String> runs = new ArrayList<>();
+    int lo = -1, last = -1, step = 0, delta = 0;
+    for (int c = 0; c <= 0xFFFF; c++) {
+      int d = (short) (map.applyAsInt(c) - c);
+      if (d == 0) continue;
+      if (lo >= 0 && d == delta && (step == 0 ? c - last <= 2 : c - last == step)) {
+        step = c - last;
+      } else {
+        if (lo >= 0) runs.add(String.format("(0x%04X, 0x%04X, %d, %d)", lo, last, Math.max(step, 1), delta));
+        lo = c;
+        step = 0;
+        delta = d;
+      }
+      last = c;
+    }
+    if (lo >= 0) runs.add(String.format("(0x%04X, 0x%04X, %d, %d)", lo, last, Math.max(step, 1), delta));
+    table(sb, table + ": &[(u16, u16, u16, i16)]", runs);
   }
 
   // Character.isDigit(int) holds for the code points of category Nd, which come in runs of ten

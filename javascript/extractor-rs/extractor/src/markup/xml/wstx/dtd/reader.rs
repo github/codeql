@@ -997,7 +997,7 @@ impl DtdReader {
             .elements
             .get_or_insert_with(HashMap::new)
             .entry(elem_name.clone())
-            .or_insert_with(|| DtdElement::placeholder(loc.clone(), elem_name.clone()));
+            .or_insert_with(DtdElement::placeholder);
         loop {
             let mut c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
@@ -1016,7 +1016,9 @@ impl DtdReader {
     fn handle_element_decl(&mut self) -> Res<()> {
         let mut c = self.skip_obligatory_dtd_ws()?;
         let elem_name = self.read_dtd_qname(c)?;
-        let loc = self.sc.start_location().checked()?;
+        // Java keeps the declaration's location, which only an error would report; building it
+        // can still fail.
+        self.sc.start_location().checked()?;
         c = self.skip_obligatory_dtd_ws()?;
         let mut vld_content = CONTENT_ALLOW_ANY_TEXT;
         if c == ch(b'(') {
@@ -1068,13 +1070,10 @@ impl DtdReader {
                 m.insert(elem_name, old);
             }
             Some(old) => {
-                m.insert(elem_name, old.define(loc, vld_content));
+                m.insert(elem_name, old.define(vld_content));
             }
             None => {
-                m.insert(
-                    elem_name.clone(),
-                    DtdElement::defined(loc, elem_name, vld_content),
-                );
+                m.insert(elem_name, DtdElement::defined(vld_content));
             }
         }
         Ok(())
@@ -1236,7 +1235,9 @@ impl DtdReader {
             c = self.skip_dtd_ws(true)?;
         }
         let id = self.read_dtd_name(c)?;
-        let evt_loc = self.sc.start_location().checked()?;
+        // Java keeps the declaration's location, which only an error would report; building it
+        // can still fail.
+        self.sc.start_location().checked()?;
         c = self.skip_obligatory_dtd_ws()?;
         let kind = if c == ch(b'\'') || c == ch(b'"') {
             self.dtd_next_from_curr()?;
@@ -1261,7 +1262,6 @@ impl DtdReader {
         };
         let ent = Rc::new(EntityDecl {
             name: Rc::clone(&id),
-            location: evt_loc,
             declared_externally: self.st.is_external,
             kind,
         });
@@ -1290,11 +1290,11 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, false, err)?;
+            self.sc.parse_public_id(&mut self.st, c, err)?;
             c = self.skip_dtd_ws(true)?;
         }
         if c == ch(b'"') || c == ch(b'\'') {
-            self.sc.parse_system_id(&mut self.st, c, false, err)?;
+            self.sc.parse_system_id(&mut self.st, c, err)?;
             c = self.skip_dtd_ws(true)?;
         } else if !is_public {
             return Err(self.dtd_unexpected_char(
@@ -1337,7 +1337,7 @@ impl DtdReader {
             ));
         }
         self.sc
-            .parse_system_id(&mut self.st, c, false, "in namespace URI")?;
+            .parse_system_id(&mut self.st, c, "in namespace URI")?;
         c = self.skip_dtd_ws(true)?;
         if c != ch(b'>') {
             return Err(
@@ -1480,7 +1480,7 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, false, err)?;
+            self.sc.parse_public_id(&mut self.st, c, err)?;
             c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
                 c = self.skip_dtd_ws(true)?;
@@ -1500,7 +1500,7 @@ impl DtdReader {
                 "; expected a quote to start the system identifier",
             ));
         }
-        self.sc.parse_system_id(&mut self.st, c, false, err)?;
+        self.sc.parse_system_id(&mut self.st, c, err)?;
         let mut unparsed = false;
         if is_param {
             c = self.skip_dtd_ws(true)?;

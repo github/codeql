@@ -147,11 +147,6 @@ impl TextBuffer {
         String::from_utf16_lossy(&self.contents(bufs))
     }
 
-    /// Port of `TextBuffer#equalsString`.
-    pub fn equals_str(&self, bufs: &Bufs, s: &str) -> bool {
-        self.contents(bufs).iter().copied().eq(s.encode_utf16())
-    }
-
     /// Port of `TextBuffer#append(char)`.
     pub fn append_char(&mut self, c: u16, bufs: &Bufs, recycler: &mut Recycler) {
         if self.shared.is_some() {
@@ -185,22 +180,6 @@ impl TextBuffer {
             self.cur_mut()[..rest.len()].copy_from_slice(rest);
             self.current_size = rest.len();
         }
-    }
-
-    /// Appends units from another buffer of the arena (Java appends from the shared array).
-    pub fn append_from(
-        &mut self,
-        bufs: &Bufs,
-        id: BufId,
-        start: usize,
-        len: usize,
-        recycler: &mut Recycler,
-    ) {
-        if self.shared.is_some() {
-            self.unshare(len, bufs, recycler);
-        }
-        let chars = bufs.get(id)[start..start + len].to_vec();
-        self.append_slice(&chars, recycler);
     }
 
     /// Port of `TextBuffer#getCurrentSegment`: makes the current segment writable and returns
@@ -239,13 +218,6 @@ impl TextBuffer {
         self.segments.push(cur);
         self.current = Some(vec![0; old_len + (old_len >> 1)]);
         self.current_size = 0;
-    }
-
-    /// Port of `TextBuffer#ensureNotShared`.
-    pub fn ensure_not_shared(&mut self, bufs: &Bufs, recycler: &mut Recycler) {
-        if self.shared.is_some() {
-            self.unshare(16, bufs, recycler);
-        }
     }
 
     fn unshare(&mut self, need_extra: usize, bufs: &Bufs, recycler: &mut Recycler) {

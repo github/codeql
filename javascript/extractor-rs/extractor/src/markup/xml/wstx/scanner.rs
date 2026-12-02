@@ -7,9 +7,7 @@
 use std::rc::Rc;
 
 use super::chars;
-use super::error::{
-    Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ENTITY_REF, StreamClass, char_desc,
-};
+use super::error::{Exc, Location, Res, SUFFIX_IN_ENTITY_REF, StreamClass, char_desc};
 use super::input::{BufId, InputData, Inputs, SourceId};
 
 /// An interned name (Java compares these by identity, which equals value equality here).
@@ -19,7 +17,6 @@ pub type Name = Rc<str>;
 #[derive(Debug)]
 pub struct EntityDecl {
     pub name: Name,
-    pub location: Location,
     pub declared_externally: bool,
     pub kind: EntityKind,
 }
@@ -177,16 +174,6 @@ impl Scanner {
             self.token_total,
             self.token_row,
             self.token_col + 1,
-        )
-    }
-
-    /// Port of `StreamScanner#getCurrentLocation`.
-    pub fn current_location(&self) -> Location {
-        self.io.location(
-            self.input,
-            self.d.processed + self.d.ptr as i64,
-            self.d.row,
-            self.d.ptr as i64 - self.d.row_start + 1,
         )
     }
 
@@ -908,31 +895,28 @@ impl Scanner {
         Ok(id)
     }
 
-    /// Port of `StreamScanner#skipFullName`.
-    pub fn skip_full_name(&mut self, h: &mut impl Hooks, c: u16) -> Res<usize> {
-        if !self.is_name_start_char(c) {
-            self.d.ptr -= 1;
-            return Ok(0);
-        }
-        let mut count = 1;
+    /// Port of `StreamScanner#parseSystemId` (no caller asks it to convert line feeds).
+    pub fn parse_system_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
+        let mut buf = Vec::new();
         loop {
-            let c = self.next_char(h, SUFFIX_EOF_EXP_NAME)?;
-            if c != ch(b':') && !self.is_name_char(c) {
+            let mut c = self.next_char(h, err)?;
+            if c == quote {
                 break;
             }
-            count += 1;
+            if c == ch(b'\n') {
+                self.mark_lf();
+            } else if c == ch(b'\r') && self.peek_next()? == i32::from(b'\n') {
+                self.d.ptr += 1;
+                buf.push(c);
+                c = ch(b'\n');
+            }
+            buf.push(c);
         }
-        Ok(count)
+        Ok(String::from_utf16_lossy(&buf))
     }
 
-    /// Port of `StreamScanner#parseSystemId`.
-    pub fn parse_system_id(
-        &mut self,
-        h: &mut impl Hooks,
-        quote: u16,
-        convert_lfs: bool,
-        err: &str,
-    ) -> Res<String> {
+    /// Port of `StreamScanner#parsePublicId` (no caller asks it to normalise white space).
+    pub fn parse_public_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
         let mut buf = Vec::new();
         loop {
             let mut c = self.next_char(h, err)?;
@@ -944,69 +928,11 @@ impl Scanner {
             } else if c == ch(b'\r') {
                 if self.peek_next()? == i32::from(b'\n') {
                     self.d.ptr += 1;
-                    if !convert_lfs {
-                        buf.push(ch(b'\r'));
-                    }
-                    c = ch(b'\n');
-                } else if convert_lfs {
+                    buf.push(c);
                     c = ch(b'\n');
                 }
-            }
-            buf.push(c);
-        }
-        Ok(String::from_utf16_lossy(&buf))
-    }
-
-    /// Port of `StreamScanner#parsePublicId`.
-    pub fn parse_public_id(
-        &mut self,
-        h: &mut impl Hooks,
-        quote: u16,
-        normalize: bool,
-        err: &str,
-    ) -> Res<String> {
-        let mut buf: Vec<u16> = Vec::new();
-        let mut space_to_add = false;
-        loop {
-            let mut c = self.next_char(h, err)?;
-            if c == quote {
-                break;
-            }
-            if c == ch(b'\n') {
-                self.mark_lf();
-                if normalize {
-                    space_to_add = true;
-                    continue;
-                }
-            } else if c == ch(b'\r') {
-                if self.peek_next()? == i32::from(b'\n') {
-                    self.d.ptr += 1;
-                    if normalize {
-                        space_to_add = true;
-                        continue;
-                    }
-                    buf.push(ch(b'\r'));
-                    c = ch(b'\n');
-                } else if normalize {
-                    space_to_add = true;
-                    continue;
-                }
-            } else if c == CHAR_SPACE {
-                if normalize {
-                    space_to_add = true;
-                    continue;
-                }
-            } else if !is_pubid_char(c) {
+            } else if c != CHAR_SPACE && !is_pubid_char(c) {
                 return Err(self.unexpected_char(i32::from(c), " in public identifier"));
-            }
-            if space_to_add {
-                if c == CHAR_SPACE {
-                    continue;
-                }
-                space_to_add = false;
-                if !buf.is_empty() {
-                    buf.push(CHAR_SPACE);
-                }
             }
             buf.push(c);
         }
@@ -1089,26 +1015,5 @@ impl Scanner {
 
     fn illegal_char(&self, value: i32) -> Exc {
         self.parse_error(format!("Illegal character entity: expansion character (code 0x{value:x}) not a valid XML character"))
-    }
-}
-
-/// Hooks for code paths that cannot reach them (no entity lookups or input switches).
-pub struct NoHooks;
-
-impl Hooks for NoHooks {
-    fn find_entity(&mut self, _: &mut Scanner, _: &str, _: EntArg) -> Res<Option<Rc<EntityDecl>>> {
-        Ok(None)
-    }
-
-    fn handle_undeclared_entity(&mut self, _: &mut Scanner, _: &str) -> Res<()> {
-        Ok(())
-    }
-
-    fn handle_incomplete_entity_problem(&mut self, _: &mut Scanner, _: SourceId) -> Res<()> {
-        Ok(())
-    }
-
-    fn handle_expanded_surrogate(&mut self, _: &mut Scanner, first: u16, _: u16) -> u16 {
-        first
     }
 }
