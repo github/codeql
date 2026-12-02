@@ -36,6 +36,22 @@ pub struct VirtualSourceRoot {
     virtual_source_root: Option<PathBuf>,
 }
 
+impl std::fmt::Display for VirtualSourceRoot {
+    /// Port of `VirtualSourceRoot#toString`; a missing root is `null`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let path = |p: &Option<PathBuf>| {
+            p.as_ref()
+                .map_or_else(|| "null".to_owned(), |p| p.to_string_lossy().into_owned())
+        };
+        write!(
+            f,
+            "[sourceRoot={}, virtualSourceRoot={}]",
+            path(&self.source_root),
+            path(&self.virtual_source_root)
+        )
+    }
+}
+
 impl VirtualSourceRoot {
     pub fn new(source_root: Option<PathBuf>, virtual_source_root: Option<PathBuf>) -> Self {
         VirtualSourceRoot {
@@ -92,22 +108,13 @@ impl VirtualSourceRoot {
 
 /// The TypeScript scripts of HTML files, written to virtual files for the TypeScript phase.
 ///
-/// Port of `ExtractorConfig#getVirtualSourceRoot` and `ExtractorState#getSnippets` as
-/// `HTMLExtractor` uses them.
+/// Port of `ExtractorState#getSnippets` as `HTMLExtractor` uses it.
 #[derive(Debug, Default)]
 pub struct TypeScriptSnippets {
-    root: VirtualSourceRoot,
     snippets: Mutex<HashMap<PathBuf, FileSnippet>>,
 }
 
 impl TypeScriptSnippets {
-    pub fn new(root: VirtualSourceRoot) -> Self {
-        TypeScriptSnippets {
-            root,
-            snippets: Mutex::default(),
-        }
-    }
-
     /// Where the virtual file `file` comes from, if it is one.
     pub fn get(&self, file: &Path) -> Option<FileSnippet> {
         self.lock().get(file).cloned()
@@ -128,12 +135,17 @@ impl TypeScriptSnippets {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Writes a TypeScript script of `file` to its virtual file: `<name>.ts` next to the virtual
-    /// file of a `.vue` file (every script of the file writes the same file), otherwise
-    /// `<name>.snippet.<line>.<column>.ts`.
+    /// Writes a TypeScript script of `file` to its virtual file under `root`: `<name>.ts` next to
+    /// the virtual file of a `.vue` file (every script of the file writes the same file),
+    /// otherwise `<name>.snippet.<line>.<column>.ts`.
     ///
     /// Port of the TypeScript part of `HTMLExtractor#extractSnippet`.
-    fn record(&self, file: &Path, snippet: &Snippet) -> Result<(), FileError> {
+    fn record(
+        &self,
+        root: &VirtualSourceRoot,
+        file: &Path,
+        snippet: &Snippet,
+    ) -> Result<(), FileError> {
         let name = java::file_name(file);
         // Java compares the file name case-sensitively.
         #[allow(clippy::case_sensitive_file_extension_comparisons)]
@@ -143,7 +155,7 @@ impl TypeScriptSnippets {
         } else {
             format!("{name}.snippet.{}.{}.ts", snippet.line, snippet.column)
         };
-        let Some(virtual_file) = self.root.to_virtual_file(&file.with_file_name(sibling))? else {
+        let Some(virtual_file) = root.to_virtual_file(&file.with_file_name(sibling))? else {
             return Ok(());
         };
         let virtual_file = simplify_path(&virtual_file);
@@ -369,7 +381,8 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
-        typescript.record(self.extracted_file, snippet)
+        let root = &self.html.config.virtual_source_root;
+        typescript.record(root, self.extracted_file, snippet)
     }
 }
 

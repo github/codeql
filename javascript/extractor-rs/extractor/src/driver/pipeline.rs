@@ -57,6 +57,11 @@ impl<'a> Pipeline<'a> {
             source_type: config.source_type()?,
             allow_minified: config.allow_minified,
             default_encoding: config.default_encoding()?,
+            // Port of `AutoBuild#makeVirtualSourceRoot`.
+            virtual_source_root: VirtualSourceRoot::new(
+                Some(config.src.clone()),
+                Some(config.scratch_dir.clone()),
+            ),
             ..ExtractorConfig::new(true)
         };
         // `new ExtractorConfig(false).withExterns(true)` in `AutoBuild#extractExterns`.
@@ -64,25 +69,20 @@ impl<'a> Pipeline<'a> {
             externs: true,
             ..ExtractorConfig::new(false)
         };
-        // Port of `AutoBuild#makeVirtualSourceRoot`.
-        let root =
-            VirtualSourceRoot::new(Some(config.src.clone()), Some(config.scratch_dir.clone()));
-        let mut pipeline =
-            Pipeline::with_config(out, output, config.trap_cache.as_ref(), sources, root);
+        let mut pipeline = Pipeline::with_config(out, output, config.trap_cache.as_ref(), sources);
         pipeline.externs = Some(externs);
         pipeline.dist = Some(&config.dist);
         Ok(pipeline)
     }
 
     /// A pipeline that extracts all files with `config`, writing to `output`, with TypeScript
-    /// scripts of HTML files set aside under `root`. Port of `new FileExtractor(config,
+    /// scripts of HTML files set aside under its virtual source root. Port of `new FileExtractor(config,
     /// outputConfig, trapCache)` with a fresh `ExtractorState`.
     pub fn with_config(
         out: &'a dyn Output,
         output: &'a ExtractorOutputConfig,
         trap_cache: Option<&'a TrapCache>,
         config: ExtractorConfig,
-        root: VirtualSourceRoot,
     ) -> Self {
         Pipeline {
             out,
@@ -93,7 +93,7 @@ impl<'a> Pipeline<'a> {
             sources: config,
             externs: None,
             package_types: PackageTypes::default(),
-            snippets: TypeScriptSnippets::new(root),
+            snippets: TypeScriptSnippets::default(),
         }
     }
 

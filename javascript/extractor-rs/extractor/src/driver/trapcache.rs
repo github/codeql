@@ -32,7 +32,7 @@ use super::output::Output;
 /// that stale entries are not reused.
 ///
 /// [`ExtractorConfig::cache_key`]: crate::extract::config::ExtractorConfig::cache_key
-pub const CACHE_VERSION: &str = "rust-zstd-2/2026-12-02";
+pub const CACHE_VERSION: &str = "rust-zstd-3/2026-12-02";
 
 /// The extension of cache files.
 const EXTENSION: &str = ".trap.zst";

@@ -3,12 +3,11 @@
 use codeql_js_parser::jcorn::{self, SourceType};
 
 use crate::extract::ast::Platform;
-use crate::markup::html::HtmlHandling;
+use crate::markup::html::{HtmlHandling, VirtualSourceRoot};
 use crate::text::Charset;
 
 /// The settings files are extracted with: `AutoBuild` has one for the source files and one for
-/// the bundled externs, `Main` one from its flags. Java's `fileType` and `virtualSourceRoot` are
-/// kept by the driver.
+/// the bundled externs, `Main` one from its flags. Java's `fileType` is kept by the driver.
 ///
 /// Port of `com.semmle.js.extractor.ExtractorConfig`.
 #[derive(Clone, Debug)]
@@ -25,6 +24,8 @@ pub struct ExtractorConfig {
     pub extract_lines: bool,
     pub html_handling: HtmlHandling,
     pub default_encoding: Charset,
+    /// Where the TypeScript scripts of HTML files are set aside; none for the externs.
+    pub virtual_source_root: VirtualSourceRoot,
 }
 
 impl ExtractorConfig {
@@ -40,15 +41,18 @@ impl ExtractorConfig {
             extract_lines: false,
             html_handling: HtmlHandling::Elements,
             default_encoding: Charset::UTF_8,
+            virtual_source_root: VirtualSourceRoot::default(),
         }
     }
 
     /// The configuration as part of TRAP cache keys: every setting, written out in the style of
     /// Java's `ExtractorConfig#toString` (which Java hashes).
     ///
-    /// Every setting can change the TRAP of a file, so a new setting must be added here. Changing
-    /// the text only makes cache lookups miss, but a change to the TRAP of a configuration must
-    /// bump [`crate::driver::trapcache::CACHE_VERSION`].
+    /// Every setting can change the output of a file, so a new setting must be added here. That
+    /// includes the virtual source root: a cache hit replays an HTML file's TRAP but does not
+    /// write its TypeScript scripts to virtual files, so the root they were written to must be
+    /// the same. Changing the text only makes cache lookups miss, but a change to the TRAP of a
+    /// configuration must bump [`crate::driver::trapcache::CACHE_VERSION`].
     pub fn cache_key(&self) -> String {
         let ExtractorConfig {
             parser:
@@ -69,6 +73,7 @@ impl ExtractorConfig {
             extract_lines,
             html_handling,
             default_encoding,
+            virtual_source_root,
         } = self;
         let platform = match platform {
             Platform::Web => "web",
@@ -86,7 +91,7 @@ impl ExtractorConfig {
              v8Extensions={v8_extensions}, e4x={e4x}, \
              tolerateParseErrors={tolerate_parse_errors}, allowMinified={allow_minified}, \
              htmlHandling={html_handling}, sourceType={}, extractLines={extract_lines}, \
-             defaultEncoding={}]",
+             defaultEncoding={}, virtualSourceRoot={virtual_source_root}]",
             ecma_version.version(),
             source_type.as_str(),
             default_encoding.name(),
@@ -105,7 +110,8 @@ mod tests {
             "ExtractorConfig [ecmaVersion=2024, externs=false, platform=auto, \
              mozExtensions=true, jscript=true, jsx=true, esnext=true, v8Extensions=true, \
              e4x=true, tolerateParseErrors=true, allowMinified=false, htmlHandling=ELEMENTS, \
-             sourceType=auto, extractLines=false, defaultEncoding=UTF-8]"
+             sourceType=auto, extractLines=false, defaultEncoding=UTF-8, \
+             virtualSourceRoot=[sourceRoot=null, virtualSourceRoot=null]]"
         );
         let config = ExtractorConfig {
             source_type: SourceType::CommonjsModule,
@@ -113,6 +119,10 @@ mod tests {
             externs: true,
             html_handling: HtmlHandling::All,
             default_encoding: Charset::for_name("ISO-8859-1").unwrap(),
+            virtual_source_root: VirtualSourceRoot::new(
+                Some("/src".into()),
+                Some("/db/working".into()),
+            ),
             ..ExtractorConfig::new(false)
         };
         assert_eq!(
@@ -120,7 +130,8 @@ mod tests {
             "ExtractorConfig [ecmaVersion=2019, externs=true, platform=node, \
              mozExtensions=false, jscript=false, jsx=true, esnext=false, v8Extensions=false, \
              e4x=false, tolerateParseErrors=true, allowMinified=false, htmlHandling=ALL, \
-             sourceType=commonjs_module, extractLines=false, defaultEncoding=ISO-8859-1]"
+             sourceType=commonjs_module, extractLines=false, defaultEncoding=ISO-8859-1, \
+             virtualSourceRoot=[sourceRoot=/src, virtualSourceRoot=/db/working]]"
         );
     }
 }
