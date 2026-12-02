@@ -260,13 +260,15 @@ impl Drop for PendingEntry {
 }
 
 impl CachingTrapWriter {
-    /// Completes the entry: appends it to the result file and moves it into the cache. A failure
-    /// to write the entry is returned; failures to append or move are ignored, as in Java.
-    pub fn commit(self) -> std::io::Result<()> {
+    /// Completes the entry: appends it to the result file and, if `cache`, moves it into the
+    /// cache. A failure to write the entry is returned; failures to append or move are ignored,
+    /// as in Java.
+    pub fn commit(self, cache: bool) -> std::io::Result<()> {
         let CachingTrapWriter { writer, entry } = self;
         let result = writer.finish();
         if result.is_ok()
             && codeql_js_trap::output::append_file(&entry.tmp_file, &entry.result_file).is_ok()
+            && cache
         {
             let _ = fs::rename(&entry.tmp_file, &entry.cache_file);
         }
@@ -397,9 +399,14 @@ mod tests {
         w.writer.write_comment("discarded");
         drop(w);
         assert!(!entry.exists() && !result.exists());
+        let mut w = cache.writer(&entry, &result, Arc::clone(&paths)).unwrap();
+        w.writer.write_comment("not cached");
+        w.commit(false).unwrap();
+        assert!(!entry.exists() && result.exists());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
         let mut w = cache.writer(&entry, &result, paths).unwrap();
         w.writer.write_comment("kept");
-        w.commit().unwrap();
+        w.commit(true).unwrap();
         assert!(entry.exists() && result.exists());
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
         fs::remove_dir_all(&dir).unwrap();

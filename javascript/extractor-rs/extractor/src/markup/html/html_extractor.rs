@@ -208,6 +208,7 @@ fn write_file(file: &Path, contents: &str) -> Result<(), FileError> {
 pub struct HtmlExtractor<'a> {
     config: ExtractorConfig,
     typescript: Option<&'a TypeScriptSnippets>,
+    recorded_typescript: bool,
     next_parse: u32,
 }
 
@@ -221,8 +222,14 @@ impl<'a> HtmlExtractor<'a> {
                 ..config.clone()
             },
             typescript,
+            recorded_typescript: false,
             next_parse: 1,
         }
+    }
+
+    /// Whether a TypeScript script has been set aside.
+    pub fn recorded_typescript(&self) -> bool {
+        self.recorded_typescript
     }
 
     /// Extracts the HTML file `tx`, returning the lines of code and comments of its scripts.
@@ -381,6 +388,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
+        self.html.recorded_typescript = true;
         let root = &self.html.config.virtual_source_root;
         typescript.record(root, self.extracted_file, snippet)
     }

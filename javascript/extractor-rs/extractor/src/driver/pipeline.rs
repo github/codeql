@@ -225,7 +225,7 @@ impl<'a> Pipeline<'a> {
 
         let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
         else {
-            let info = self.write_contents(
+            let (info, _) = self.write_contents(
                 &mut tw,
                 &mut lm,
                 &mut metrics,
@@ -255,7 +255,7 @@ impl<'a> Pipeline<'a> {
         // Java makes a new location manager for the caching writer.
         let mut lm = LocationManager::new(file.to_owned(), file_label);
         // On failure, dropping `cw` abandons the entry.
-        let info = self.write_contents(
+        let (info, cacheable) = self.write_contents(
             &mut cw.writer,
             &mut lm,
             &mut metrics,
@@ -267,7 +267,7 @@ impl<'a> Pipeline<'a> {
         )?;
         metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
         metrics.write_timings_to_trap(&mut cw.writer);
-        cw.commit().map_err(|e| io_exception(&e))?;
+        cw.commit(cacheable).map_err(|e| io_exception(&e))?;
         Ok(FileOutcome::Extracted(info))
     }
 
@@ -275,7 +275,7 @@ impl<'a> Pipeline<'a> {
     /// `file`, which is what the TRAP cache holds: the part from label `#20000` on, after the
     /// prelude and the `extraction_data` tuple. That is the facts of the file and, unless it is
     /// skipped, its `numlines` and `filetype`; a skipped file is reported instead. `lm` locates the
-    /// file (or snippet).
+    /// file (or snippet). Also returns whether that TRAP may be cached.
     ///
     /// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
     #[allow(clippy::too_many_arguments)]
@@ -289,8 +289,9 @@ impl<'a> Pipeline<'a> {
         file_type: FileType,
         snippet: Option<&FileSnippet>,
         externs: bool,
-    ) -> Result<ParseResultInfo, FileError> {
+    ) -> Result<(ParseResultInfo, bool), FileError> {
         let config = self.config(externs);
+        let mut cacheable = true;
         let file_label = lm.file_label();
         let mut tx = TextualExtractor::new(tw, lm, source, config.extract_lines, metrics, file);
         let info = match file_type {
@@ -309,7 +310,15 @@ impl<'a> Pipeline<'a> {
                     js_file::extract_typescript(&mut tx, snippet, &mut cx)?
                 }
             }
-            FileType::Html => HtmlExtractor::new(config, Some(&self.snippets)).extract(&mut tx)?,
+            FileType::Html => {
+                let mut html = HtmlExtractor::new(config, Some(&self.snippets));
+                let info = html.extract(&mut tx)?;
+                // A cache hit replays the TRAP without running the HTML extractor, so it would not
+                // set aside the file's TypeScript scripts, and the TypeScript phase would silently
+                // skip them, as Java's did (deviation D9). Such files are extracted afresh instead.
+                cacheable = !html.recorded_typescript();
+                info
+            }
             // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
             FileType::Json => {
                 // JSON files always tolerate syntax errors.
@@ -340,7 +349,7 @@ impl<'a> Pipeline<'a> {
             tx.tw
                 .add_tuple("filetype", &[file_label.into(), file_type.as_str().into()]);
         }
-        Ok(info)
+        Ok((info, cacheable))
     }
 }
 
