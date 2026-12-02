@@ -4,7 +4,9 @@
 //
 //   <codeql>/tools/<platform>/java/bin/java GenJavaCharTables.java > ../src/chars.rs
 //
-// The output is rustfmt-clean as generated.
+// The output is rustfmt-clean as generated; the tables are packed densely under `#[rustfmt::skip]`.
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntPredicate;
 
 public class GenJavaCharTables {
@@ -52,10 +54,8 @@ public class GenJavaCharTables {
         .append("pub(crate) fn decimal_digit(c: u32) -> Option<u32> {\n")
         .append("    let i = DECIMAL_DIGIT_ZEROS.partition_point(|&zero| zero <= c);\n")
         .append("    let zero = DECIMAL_DIGIT_ZEROS[i.checked_sub(1)?];\n")
-        .append("    (c - zero < 10).then_some(c - zero)\n}\n\n")
-        .append("static DECIMAL_DIGIT_ZEROS: &[u32] = &[\n");
-    // Packed into lines of at most 100 characters, like rustfmt.
-    StringBuilder line = new StringBuilder("   ");
+        .append("    (c - zero < 10).then_some(c - zero)\n}\n\n");
+    List<String> zeros = new ArrayList<>();
     int c = 0;
     while (c <= Character.MAX_CODE_POINT) {
       if (!Character.isDigit(c)) {
@@ -68,15 +68,10 @@ public class GenJavaCharTables {
       }
       if (Character.isDigit(c + 10) && Character.digit(c + 10, 10) != 0)
         throw new IllegalStateException(String.format("Unexpected digit run at U+%04X", c));
-      String item = String.format(" 0x%04X,", c);
-      if (line.length() + item.length() > 100) {
-        sb.append(line).append('\n');
-        line = new StringBuilder("   ");
-      }
-      line.append(item);
+      zeros.add(String.format("0x%04X", c));
       c += 10;
     }
-    sb.append(line).append("\n];\n\n");
+    table(sb, "DECIMAL_DIGIT_ZEROS: &[u32]", zeros);
   }
 
   // The code points whose Character.getType is NON_SPACING_MARK (Unicode category Mn), which
@@ -84,18 +79,18 @@ public class GenJavaCharTables {
   private static void nonSpacingMarks(StringBuilder sb) {
     sb.append("/// Java's `Character.getType(c) == Character.NON_SPACING_MARK` (Unicode category Mn).\n")
         .append("pub fn is_non_spacing_mark(c: u32) -> bool {\n")
-        .append("    in_table(NON_SPACING_MARKS, c)\n}\n\n")
-        .append("static NON_SPACING_MARKS: &[(u32, u32)] = &[\n");
+        .append("    in_table(NON_SPACING_MARKS, c)\n}\n\n");
+    List<String> ranges = new ArrayList<>();
     int start = -1;
     for (int c = 0; c <= Character.MAX_CODE_POINT + 1; c++) {
       boolean mn = c <= Character.MAX_CODE_POINT && Character.getType(c) == Character.NON_SPACING_MARK;
       if (mn && start < 0) start = c;
       if (!mn && start >= 0) {
-        sb.append(String.format("    (0x%04X, 0x%04X),%n", start, c - 1));
+        ranges.add(String.format("(0x%04X, 0x%04X)", start, c - 1));
         start = -1;
       }
     }
-    sb.append("];\n\n");
+    table(sb, "NON_SPACING_MARKS: &[(u32, u32)]", ranges);
   }
 
   private static void predicate(
@@ -103,7 +98,7 @@ public class GenJavaCharTables {
     sb.append("/// Java's `").append(doc).append("`.\n");
     sb.append("pub fn ").append(fn).append("(c: u16) -> bool {\n");
     sb.append("    in_table(").append(table).append(", c)\n}\n\n");
-    sb.append("static ").append(table).append(": &[(u16, u16)] = &[\n");
+    List<String> ranges = new ArrayList<>();
     int c = 0;
     while (c <= 0xFFFF) {
       if (!p.test(c)) {
@@ -112,9 +107,23 @@ public class GenJavaCharTables {
       }
       int start = c;
       while (c + 1 <= 0xFFFF && p.test(c + 1)) c++;
-      sb.append(String.format("    (0x%04X, 0x%04X),%n", start, c));
+      ranges.add(String.format("(0x%04X, 0x%04X)", start, c));
       c++;
     }
-    sb.append("];\n\n");
+    table(sb, table + ": &[(u16, u16)]", ranges);
+  }
+
+  // The items are packed into lines of at most 100 characters.
+  private static void table(StringBuilder sb, String decl, List<String> items) {
+    sb.append("#[rustfmt::skip]\nstatic ").append(decl).append(" = &[\n");
+    StringBuilder line = new StringBuilder("   ");
+    for (String item : items) {
+      if (line.length() > 3 && line.length() + item.length() + 2 > 100) {
+        sb.append(line).append('\n');
+        line.setLength(3);
+      }
+      line.append(' ').append(item).append(',');
+    }
+    sb.append(line).append("\n];\n\n");
   }
 }

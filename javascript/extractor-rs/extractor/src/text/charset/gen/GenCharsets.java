@@ -452,11 +452,10 @@ public final class GenCharsets {
     // linear runs of index -> code point.
     Prober p = new Prober(cs);
     byte[] none = new byte[0];
-    StringBuilder runs = new StringBuilder();
+    List<String> runs = new ArrayList<>();
     int runStart = -1;
     int runCp = -1;
     int runLen = 0;
-    int count = 0;
     for (int b1 = 0x81; b1 <= 0xfe; b1++) {
       for (int b2 = 0x30; b2 <= 0x39; b2++) {
         expect(p.finish(none, bytes(b1, b2)), "\uFFFD", b1, b2);
@@ -498,8 +497,7 @@ public final class GenCharsets {
               runLen++;
             } else {
               if (runStart >= 0) {
-                runs.append("    (").append(runStart).append(", ").append(runCp).append(", ").append(runLen).append("),\n");
-                count++;
+                runs.add("(" + runStart + ", " + runCp + ", " + runLen + ")");
               }
               runStart = index;
               runCp = cp;
@@ -509,8 +507,7 @@ public final class GenCharsets {
         }
       }
     }
-    runs.append("    (").append(runStart).append(", ").append(runCp).append(", ").append(runLen).append("),\n");
-    count++;
+    runs.add("(" + runStart + ", " + runCp + ", " + runLen + ")");
     // The decoder is stateless after a four-byte sequence.
     Machine m = new Machine(cs);
     String fp0 = m.fingerprint(none);
@@ -520,7 +517,7 @@ public final class GenCharsets {
     }
     return "/// GB18030 four-byte sequences: (linear index, first code point, length) runs; other\n"
         + "/// indices decode to U+FFFD.\n"
-        + "pub(super) static GB18030_RANGES: [(u32, u32, u32); " + count + "] = [\n" + runs + "];\n";
+        + "pub(super) static GB18030_RANGES: [(u32, u32, u32); " + runs.size() + "] = [\n" + rows(runs) + "];\n";
   }
 
   private static void expect(Object actual, Object expected, int... bs) {
@@ -740,6 +737,20 @@ public final class GenCharsets {
     return sb.toString();
   }
 
+  /** The items of an array literal, packed into lines of at most 100 characters. */
+  private static String rows(List<String> items) {
+    StringBuilder sb = new StringBuilder();
+    StringBuilder line = new StringBuilder("   ");
+    for (String item : items) {
+      if (line.length() > 3 && line.length() + item.length() + 2 > 100) {
+        sb.append(line).append('\n');
+        line.setLength(3);
+      }
+      line.append(' ').append(item).append(',');
+    }
+    return sb.append(line).append('\n').toString();
+  }
+
   private static String rustString(String s, int width) {
     StringBuilder sb = new StringBuilder("\"");
     int col = 0;
@@ -818,7 +829,7 @@ public final class GenCharsets {
     out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T};");
     out.println();
 
-    List<String> kinds = new ArrayList<>();
+    List<String> charsets = new ArrayList<>();
     List<String> names = new ArrayList<>();
     TreeMap<String, Integer> aliases = new TreeMap<>();
     List<String> sbcs = new ArrayList<>();
@@ -869,7 +880,7 @@ public final class GenCharsets {
       System.err.printf("%-20s %s (%d ms)%n", name, how, (System.nanoTime() - t0) / 1_000_000);
       int id = names.size();
       names.add(name);
-      kinds.add(kind + ", " + foldsNonAsciiCase(cs));
+      charsets.add("(\"" + name + "\", " + kind + ", " + foldsNonAsciiCase(cs) + ")");
       aliases.put(name.toLowerCase(Locale.ROOT), id);
       for (String alias : cs.aliases()) {
         aliases.put(alias.toLowerCase(Locale.ROOT), id);
@@ -886,16 +897,12 @@ public final class GenCharsets {
     out.println("/// Canonical charset names (as `Charset.name()`), how to decode them, and whether their names");
     out.println("/// also match with U+0130 or U+0131 for `i`, U+017F for `s` and U+212A for `k`.");
     out.println("pub(super) static CHARSETS: [(&str, Kind, bool); " + names.size() + "] = [");
-    for (int i = 0; i < names.size(); i++) {
-      out.println("    (\"" + names.get(i) + "\", " + kinds.get(i) + "),");
-    }
+    out.print(rows(charsets));
     out.println("];");
     out.println();
     out.println("/// Lower-cased canonical names and aliases, sorted, with their index in `CHARSETS`.");
     out.println("pub(super) static NAMES: [(&str, u8); " + aliases.size() + "] = [");
-    for (Map.Entry<String, Integer> e : aliases.entrySet()) {
-      out.println("    (\"" + e.getKey() + "\", " + e.getValue() + "),");
-    }
+    out.print(rows(aliases.entrySet().stream().map(e -> "(\"" + e.getKey() + "\", " + e.getValue() + ")").toList()));
     out.println("];");
     out.println();
     out.println("/// Single-byte charsets: the character each byte decodes to.");
@@ -913,16 +920,12 @@ public final class GenCharsets {
     out.println();
     out.println("/// Trie nodes of all machines.");
     out.println("pub(super) static NODES: [N; " + NODE_LITERALS.size() + "] = [");
-    for (String n : NODE_LITERALS) {
-      out.println("    " + n + ",");
-    }
+    out.print(rows(NODE_LITERALS));
     out.println("];");
     out.println();
     out.println("/// Trie entries that are not plain cells, referenced by `N`.");
     out.println("pub(super) static SPECIALS: [S; " + SPECIAL_LITERALS.size() + "] = [");
-    for (String s : SPECIAL_LITERALS) {
-      out.println("    " + s + ",");
-    }
+    out.print(rows(SPECIAL_LITERALS));
     out.println("];");
     out.println();
     out.println("/// Code points referenced by `T` (text) and `N` (row) offsets.");
