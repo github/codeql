@@ -15,7 +15,7 @@ use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
 use ra_ap_project_model::{CargoConfig, ProjectManifest};
 use ra_ap_vfs::Vfs;
 use rust_analyzer::{ParseResult, RustAnalyzer};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -274,28 +274,14 @@ fn prime_def_maps<'a>(
         return;
     }
     let before = Instant::now();
-    let mut crates: Vec<ra_ap_hir::Crate> = files
+    let roots = files
         .into_iter()
         .filter_map(|file| path_to_file_id(file, vfs))
         .flat_map(|file_id| ra_ap_base_db::relevant_crates(db, file_id))
-        .map(|&krate| krate.into())
-        .unique()
-        .collect();
-    let mut index: HashMap<_, _> = crates.iter().enumerate().map(|(i, c)| (*c, i)).collect();
-    let mut deps: Vec<Vec<usize>> = Vec::new();
-    while deps.len() < crates.len() {
-        let krate_deps = crates[deps.len()]
-            .dependencies(db)
-            .into_iter()
-            .map(|dep| {
-                *index.entry(dep.krate).or_insert_with(|| {
-                    crates.push(dep.krate);
-                    crates.len() - 1
-                })
-            })
-            .collect();
-        deps.push(krate_deps);
-    }
+        .map(|&krate| ra_ap_hir::Crate::from(krate));
+    let (crates, deps) = parallel::dependency_closure(roots, |krate| {
+        krate.dependencies(db).into_iter().map(|dep| dep.krate)
+    });
     parallel::for_each_in_dependency_order(
         threads,
         &deps,
