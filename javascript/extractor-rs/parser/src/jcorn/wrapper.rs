@@ -117,7 +117,6 @@ pub struct Config {
     pub esnext: bool,
     pub moz_extensions: bool,
     pub jscript: bool,
-    pub jsx: bool,
     pub v8_extensions: bool,
     pub e4x: bool,
     pub tolerate_parse_errors: bool,
@@ -136,7 +135,6 @@ impl Config {
             esnext: experimental,
             moz_extensions: experimental,
             jscript: experimental,
-            jsx: true,
             v8_extensions: experimental,
             e4x: experimental,
             tolerate_parse_errors: true,
@@ -205,9 +203,8 @@ pub fn parse(
     if config.jscript {
         options.jscript = true;
     }
-    if config.jsx {
-        options.jsx = true;
-    }
+    // `ExtractorConfig#isJsx` is always true: nothing calls `withJsx`.
+    options.jsx = true;
     if config.v8_extensions {
         options.v8_extensions = true;
     }
