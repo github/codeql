@@ -403,7 +403,7 @@ fn file_types(spec: Option<&str>) -> Result<(Vec<(String, FileType)>, Vec<String
 }
 
 /// Java `LinkedHashSet#add`.
-fn add_unique<T: PartialEq>(set: &mut Vec<T>, value: T) {
+pub(super) fn add_unique<T: PartialEq>(set: &mut Vec<T>, value: T) {
     if !set.contains(&value) {
         set.push(value);
     }

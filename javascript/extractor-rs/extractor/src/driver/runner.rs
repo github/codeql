@@ -119,24 +119,19 @@ pub enum DiagnosticKind {
 }
 
 impl DiagnosticKind {
-    fn id(self) -> &'static str {
+    /// The source id, the source name and the level.
+    fn parts(self) -> (&'static str, &'static str, DiagnosticLevel) {
         match self {
-            DiagnosticKind::ParseError => "js/parse-error",
-            DiagnosticKind::InternalError => "js/internal-error",
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            DiagnosticKind::ParseError => "Could not process some files due to syntax errors",
-            DiagnosticKind::InternalError => "Internal error",
-        }
-    }
-
-    fn level(self) -> DiagnosticLevel {
-        match self {
-            DiagnosticKind::ParseError => DiagnosticLevel::Warning,
-            DiagnosticKind::InternalError => DiagnosticLevel::Debug,
+            DiagnosticKind::ParseError => (
+                "js/parse-error",
+                "Could not process some files due to syntax errors",
+                DiagnosticLevel::Warning,
+            ),
+            DiagnosticKind::InternalError => (
+                "js/internal-error",
+                "Internal error",
+                DiagnosticLevel::Debug,
+            ),
         }
     }
 }
@@ -182,14 +177,10 @@ impl Diagnostics {
                 ));
                 Ok(())
             }
-            Some(writer) => writer.write_markdown(
-                kind.level(),
-                "javascript",
-                kind.id(),
-                kind.name(),
-                message,
-                location,
-            ),
+            Some(writer) => {
+                let (id, name, level) = kind.parts();
+                writer.write_markdown(level, "javascript", id, name, message, location)
+            }
         }
     }
 

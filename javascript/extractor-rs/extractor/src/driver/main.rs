@@ -17,7 +17,7 @@ use codeql_js_trap::paths::lexically_normalise;
 
 use super::args::{ArgsError, ArgsParser};
 use super::autobuild::path_ordering;
-use super::config::{self, ConfigError, Env};
+use super::config::{self, ConfigError, Env, add_unique};
 use super::filetype::FileType;
 use super::java;
 use super::output::Output;
@@ -571,13 +571,6 @@ impl Matcher {
             }
         }
         self.patterns.matches(path)
-    }
-}
-
-/// Java `LinkedHashSet#add`.
-fn add_unique(patterns: &mut Vec<String>, pattern: String) {
-    if !patterns.contains(&pattern) {
-        patterns.push(pattern);
     }
 }
 

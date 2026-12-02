@@ -120,12 +120,10 @@ impl TypeScriptSnippets {
         self.lock().get(file).cloned()
     }
 
-    /// All virtual files and where they come from.
-    pub fn snippets(&self) -> Vec<(PathBuf, FileSnippet)> {
-        let mut all: Vec<_> = (self.lock().iter())
-            .map(|(f, s)| (f.clone(), s.clone()))
-            .collect();
-        all.sort_by(|a, b| a.0.cmp(&b.0));
+    /// All virtual files, sorted.
+    pub fn files(&self) -> Vec<PathBuf> {
+        let mut all: Vec<_> = self.lock().keys().cloned().collect();
+        all.sort();
         all
     }
 

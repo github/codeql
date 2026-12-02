@@ -359,11 +359,7 @@ impl runner::FileExtractor for Pipeline<'_> {
     }
 
     fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
-        self.snippets
-            .snippets()
-            .into_iter()
-            .map(|(f, _)| f)
-            .collect()
+        self.snippets.files()
     }
 
     /// Sets up the TRAP cache for the externs: the configured one, or else the distribution's
