@@ -120,12 +120,10 @@ impl TypeScriptSnippets {
         self.lock().get(file).cloned()
     }
 
-    /// All virtual files and where they come from.
-    pub fn snippets(&self) -> Vec<(PathBuf, FileSnippet)> {
-        let mut all: Vec<_> = (self.lock().iter())
-            .map(|(f, s)| (f.clone(), s.clone()))
-            .collect();
-        all.sort_by(|a, b| a.0.cmp(&b.0));
+    /// All virtual files, sorted.
+    pub fn files(&self) -> Vec<PathBuf> {
+        let mut all: Vec<_> = self.lock().keys().cloned().collect();
+        all.sort();
         all
     }
 
@@ -137,7 +135,8 @@ impl TypeScriptSnippets {
 
     /// Writes a TypeScript script of `file` to its virtual file under `root`: `<name>.ts` next to
     /// the virtual file of a `.vue` file (every script of the file writes the same file),
-    /// otherwise `<name>.snippet.<line>.<column>.ts`.
+    /// otherwise `<name>.snippet.<line>.<column>.ts`. Vue files can be imported as modules, and
+    /// the undecorated name lets module resolution find the script.
     ///
     /// Port of the TypeScript part of `HTMLExtractor#extractSnippet`.
     fn record(
@@ -208,6 +207,7 @@ fn write_file(file: &Path, contents: &str) -> Result<(), FileError> {
 pub struct HtmlExtractor<'a> {
     config: ExtractorConfig,
     typescript: Option<&'a TypeScriptSnippets>,
+    recorded_typescript: bool,
     next_parse: u32,
 }
 
@@ -221,8 +221,14 @@ impl<'a> HtmlExtractor<'a> {
                 ..config.clone()
             },
             typescript,
+            recorded_typescript: false,
             next_parse: 1,
         }
+    }
+
+    /// Whether a TypeScript script has been set aside.
+    pub fn recorded_typescript(&self) -> bool {
+        self.recorded_typescript
     }
 
     /// Extracts the HTML file `tx`, returning the lines of code and comments of its scripts.
@@ -381,6 +387,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
+        self.html.recorded_typescript = true;
         let root = &self.html.config.virtual_source_root;
         typescript.record(root, self.extracted_file, snippet)
     }

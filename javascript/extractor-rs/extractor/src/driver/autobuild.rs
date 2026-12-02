@@ -103,6 +103,8 @@ impl<'a> AutoBuild<'a> {
                 }
             })
             .collect();
+        // Port of `AutoBuild#hasTypeScriptFiles`: by extension only, as files with a bad header
+        // are already left out.
         let has_typescript = planned
             .iter()
             .any(|f| FileType::for_file_extension(&f.path) == Some(FileType::TypeScript));
@@ -201,8 +203,8 @@ impl<'a> AutoBuild<'a> {
                 &pipeline as &dyn FileExtractor
             };
             runner.extract_concurrently(&plan.html, false, extractor);
-            // Java extracts TypeScript on its main thread, one file at a time, because it had a
-            // single TypeScript parser process; files are independent, so they run on the pool.
+            // Java extracts TypeScript on its main thread, one file at a time, for its single
+            // Node.js parser process; the files are independent, so here they run on the pool.
             runner.extract_concurrently(
                 &self.typescript_phase(plan.typescript, extractor),
                 false,
@@ -236,7 +238,8 @@ impl<'a> AutoBuild<'a> {
             } else {
                 "No JavaScript or TypeScript code found."
             });
-            // Deleting the source archive makes finalization detect that no code was seen.
+            // Deleting the source archive makes finalization detect that no code was seen, so that
+            // no overlay-base database without externs is produced.
             let Some(wip) = &config.wip_database else {
                 self.out
                     .err("Exception in thread \"main\" java.lang.NullPointerException");
@@ -308,7 +311,8 @@ impl<'a> AutoBuild<'a> {
             walk(root, &mut |path, file_type| {
                 let is_root = path == root.as_path();
                 if file_type.is_dir() {
-                    // Port of `preVisitDirectory`.
+                    // Port of `preVisitDirectory`. An include that is also excluded is walked:
+                    // the more specific path wins, and an include wins a tie.
                     if !is_root
                         && (config.excludes.contains(path) || is_skipped_hidden_directory(path))
                     {
@@ -391,6 +395,8 @@ impl<'a> AutoBuild<'a> {
         }
         let dir = lexically_normalise(&tsconfig.parent()?.join(java_path(&out_dir)));
         let src = &self.config.src;
+        // Only proper subdirectories of the source root: an `outDir` at or above it would
+        // exclude all code.
         (dir.starts_with(src) && dir != *src).then_some(dir)
     }
 }
@@ -410,8 +416,10 @@ pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
 /// Plans the extraction and prints the plan instead of extracting.
 ///
 /// Prints one `phase<TAB>type<TAB>path` line per file, in extraction order (with a single
-/// thread), and the messages and errors Java prints around it. Externs are listed if any source
-/// file was found, as Java extracts them if it saw code. Nothing is written to the database.
+/// thread), and the messages and errors Java prints around it. The plan is static: it lacks the
+/// TypeScript scripts of HTML files, which only extraction finds, and lists the externs if any
+/// source file is planned, whereas extraction extracts them only if it saw code. Nothing is
+/// written to the database.
 ///
 /// Returns the exit status.
 pub fn discover_only(env: &Env, out: &dyn Output) -> i32 {

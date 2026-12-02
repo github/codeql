@@ -37,7 +37,7 @@ pub const WORKER_STACK_SIZE: usize = if cfg!(debug_assertions) {
     1 << 30
 };
 
-// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly, and
+// Workers call the TypeScript parser (`codeql_js_ts::convert::parse`) directly, and
 // parse JavaScript with jcorn before extracting its AST.
 const _: () = assert!(WORKER_STACK_SIZE >= codeql_js_ts::parse::PARSER_STACK_SIZE);
 const _: () = assert!(
@@ -82,8 +82,6 @@ pub struct FileJob<'a> {
     /// The type to extract the file as (Java: `FileExtractor#getFileType`; `None` if the file is
     /// no longer recognised).
     pub file_type: Option<FileType>,
-    /// Whether the type was set with `LGTM_INDEX_FILETYPES` (Java: `ExtractorConfig#hasFileType`).
-    pub forced_type: bool,
     /// Whether the file is one of the bundled externs (Java: `ExtractorConfig#isExterns`).
     pub externs: bool,
 }
@@ -121,24 +119,19 @@ pub enum DiagnosticKind {
 }
 
 impl DiagnosticKind {
-    fn id(self) -> &'static str {
+    /// The source id, the source name and the level.
+    fn parts(self) -> (&'static str, &'static str, DiagnosticLevel) {
         match self {
-            DiagnosticKind::ParseError => "js/parse-error",
-            DiagnosticKind::InternalError => "js/internal-error",
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            DiagnosticKind::ParseError => "Could not process some files due to syntax errors",
-            DiagnosticKind::InternalError => "Internal error",
-        }
-    }
-
-    fn level(self) -> DiagnosticLevel {
-        match self {
-            DiagnosticKind::ParseError => DiagnosticLevel::Warning,
-            DiagnosticKind::InternalError => DiagnosticLevel::Debug,
+            DiagnosticKind::ParseError => (
+                "js/parse-error",
+                "Could not process some files due to syntax errors",
+                DiagnosticLevel::Warning,
+            ),
+            DiagnosticKind::InternalError => (
+                "js/internal-error",
+                "Internal error",
+                DiagnosticLevel::Debug,
+            ),
         }
     }
 }
@@ -184,14 +177,10 @@ impl Diagnostics {
                 ));
                 Ok(())
             }
-            Some(writer) => writer.write_markdown(
-                kind.level(),
-                "javascript",
-                kind.id(),
-                kind.name(),
-                message,
-                location,
-            ),
+            Some(writer) => {
+                let (id, name, level) = kind.parts();
+                writer.write_markdown(level, "javascript", id, name, message, location)
+            }
         }
     }
 
@@ -323,7 +312,6 @@ impl<'a> Runner<'a> {
         let job = FileJob {
             file: path,
             file_type: file.file_type,
-            forced_type: file.forced_type,
             externs,
         };
         let result = panic::catch_unwind(AssertUnwindSafe(|| extractor.extract(&job)))

@@ -209,43 +209,35 @@ fn reuses_the_trap_cache() {
     );
 }
 
-/// A cache hit replays the TRAP of an HTML or Vue file but does not set aside its TypeScript
-/// scripts, so the key covers the virtual source root: with another one (here, another scratch
-/// directory, as with another database), the file misses and its script is extracted.
+/// A cache hit replays a file's TRAP without running its extractor, so an HTML or Vue file with a
+/// TypeScript script is not cached: its script is set aside for the TypeScript phase on every run,
+/// also when the database is recreated at the same path (deviation D9; Java lost the script).
 #[test]
-fn the_trap_cache_key_covers_the_virtual_source_root() {
-    let f = Fixture::new(&[(
-        "b.vue",
-        "<template><p/></template>\n<script lang=\"ts\">let y = 1;</script>\n",
-    )]);
+fn html_with_typescript_scripts_is_not_cached() {
+    let f = Fixture::new(&[
+        (
+            "b.vue",
+            "<template><p/></template>\n<script lang=\"ts\">let y = 1;</script>\n",
+        ),
+        ("c.html", "<p>x</p>"),
+    ]);
     let cache = f.root.join("cache");
-    let cache_var = (
+    let vars = [(
         "CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_TRAP_CACHE_DIR",
         cache.to_str().unwrap(),
-    );
-    let other_scratch = f.root.join("other-scratch");
-    fs::create_dir_all(&other_scratch).unwrap();
-    let first = f.run("first", &[cache_var]);
-    assert_eq!(first.status.code(), Some(0), "{}", stderr(&first));
-    let second = f.run(
-        "second",
-        &[
-            cache_var,
-            (
-                "CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR",
-                other_scratch.to_str().unwrap(),
-            ),
-        ],
-    );
-    assert_eq!(second.status.code(), Some(0), "{}", stderr(&second));
-    for (out, scratch) in [("first", f.root.join("scratch")), ("second", other_scratch)] {
-        let snippet = scratch.join("b.vue.ts");
-        assert!(snippet.is_file(), "{}", snippet.display());
-        let trap = under(&f.root.join(out).join("trap"), &snippet, ".trap.zst");
-        assert!(trap.is_file(), "{}", trap.display());
+    )];
+    let snippet = f.root.join("scratch/b.vue.ts");
+    for run in ["cold", "warm"] {
+        let _ = fs::remove_dir_all(f.root.join("out"));
+        let _ = fs::remove_file(&snippet);
+        let out = f.run("out", &vars);
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+        assert!(snippet.is_file(), "{run}");
+        let trap = under(&f.root.join("out/trap"), &snippet, ".trap.zst");
+        assert!(trap.is_file(), "{run}: {}", trap.display());
     }
-    // One entry for `b.vue` per virtual source root, and one for the externs, which have none.
-    assert_eq!(fs::read_dir(&cache).unwrap().count(), 3);
+    // Only `c.html` and the externs are cached.
+    assert_eq!(fs::read_dir(&cache).unwrap().count(), 2);
 }
 
 #[test]

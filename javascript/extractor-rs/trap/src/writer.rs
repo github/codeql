@@ -10,8 +10,6 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Arc;
 
-use flate2::write::GzEncoder;
-
 use crate::lru::{FxHasher, LruMap};
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
 use codeql_js_java::fmt as java_fmt;
@@ -155,37 +153,6 @@ impl From<f64> for Value<'_> {
     }
 }
 
-/// How a TRAP file is compressed. The extension is appended to `.trap`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Compression {
-    None,
-    /// What the Java extractor writes (`.trap.gz`).
-    Gzip,
-    /// Approved deviation D2 (`.trap.zst`); the CLI's TRAP importer reads it.
-    Zstd,
-}
-
-impl Compression {
-    /// Port of `Compression#getExtension`.
-    pub fn extension(self) -> &'static str {
-        match self {
-            Compression::None => "",
-            Compression::Gzip => ".gz",
-            Compression::Zstd => ".zst",
-        }
-    }
-
-    /// Wraps `file` in the encoder for this compression.
-    fn encoder(self, file: File) -> io::Result<Sink> {
-        Ok(match self {
-            Compression::None => Sink::Plain(file),
-            // Java's `GZIPOutputStream` uses the default deflate level (6).
-            Compression::Gzip => Sink::Gzip(GzEncoder::new(file, flate2::Compression::default())),
-            Compression::Zstd => Sink::Zstd(zstd::Encoder::new(file, ZSTD_LEVEL)?),
-        })
-    }
-}
-
 /// zstd level for TRAP. On a sample of 1.1 GB of vscode TRAP, level 1 was about 14 times faster
 /// than gzip (level 6, as in Java) and 10% smaller; level 3 was slower and not smaller.
 const ZSTD_LEVEL: i32 = 1;
@@ -193,8 +160,6 @@ const ZSTD_LEVEL: i32 = 1;
 enum Sink {
     /// Keep the TRAP text in the writer's buffer.
     Memory,
-    Plain(File),
-    Gzip(GzEncoder<File>),
     Zstd(zstd::Encoder<'static, File>),
 }
 
@@ -202,8 +167,6 @@ impl Sink {
     fn write_all(&mut self, data: &[u8]) -> io::Result<()> {
         match self {
             Sink::Memory => Ok(()),
-            Sink::Plain(w) => w.write_all(data),
-            Sink::Gzip(w) => w.write_all(data),
             Sink::Zstd(w) => w.write_all(data),
         }
     }
@@ -211,8 +174,6 @@ impl Sink {
     fn finish(self) -> io::Result<()> {
         match self {
             Sink::Memory => Ok(()),
-            Sink::Plain(mut w) => w.flush(),
-            Sink::Gzip(w) => w.finish()?.flush(),
             Sink::Zstd(w) => w.finish()?.flush(),
         }
     }
@@ -259,18 +220,18 @@ impl TrapWriter {
         Self::with_sink(Sink::Memory, paths)
     }
 
-    /// Creates (or truncates) `trap_file` and writes compressed TRAP to it. The file name must
-    /// end in `.trap` plus the compression's extension.
+    /// Creates (or truncates) `trap_file` and writes zstd-compressed TRAP to it, which the CLI's
+    /// TRAP importer reads (Java writes gzip, deviation D2). The file name must end in
+    /// `.trap.zst`.
     ///
     /// Port of `TrapWriter(File, Compression, boolean, Logger, Marker)` without concurrent
     /// creation.
-    pub fn create(
-        trap_file: &Path,
-        compression: Compression,
-        paths: Arc<PathTransformer>,
-    ) -> io::Result<Self> {
+    pub fn create(trap_file: &Path, paths: Arc<PathTransformer>) -> io::Result<Self> {
         let file = File::create(trap_file)?;
-        Ok(Self::with_sink(compression.encoder(file)?, paths))
+        Ok(Self::with_sink(
+            Sink::Zstd(zstd::Encoder::new(file, ZSTD_LEVEL)?),
+            paths,
+        ))
     }
 
     /// Completes the TRAP output. Returns the TRAP text for in-memory writers and an empty
@@ -405,11 +366,6 @@ impl TrapWriter {
         label
     }
 
-    /// Forgets all local labels. Port of `TrapWriter#clearLocalIDs`.
-    pub fn clear_local_ids(&mut self) {
-        self.local_labels.clear();
-    }
-
     /// Writes a tuple `table(v1,v2,...)`.
     ///
     /// Port of `TrapWriter#addTuple(String, Object...)`.
@@ -490,23 +446,6 @@ impl TrapWriter {
         label
     }
 
-    /// The label of a folder, emitting `folders` and `containerparent` tuples for it and its
-    /// ancestors on first use.
-    ///
-    /// Port of `TrapWriter#populateFolder`.
-    pub fn populate_folder(&mut self, folder: &Path) -> Label {
-        let key = java_file_path(&folder.to_string_lossy());
-        if let Some(label) = self.file_and_folder_labels.get(key.as_str()) {
-            return label;
-        }
-        let database_path = self.paths.file_as_database_string(folder);
-        let label = self.add_folder_tuple(&database_path);
-        self.populate_parents(&java_file_path(&database_path), label);
-        self.file_and_folder_labels
-            .insert_new(Arc::from(key), label);
-        label
-    }
-
     fn add_folder_tuple(&mut self, database_path: &str) -> Label {
         let label = self.global_id_fmt(format_args!("{};folder", escape_key(database_path)));
         self.add_tuple("folders", &[label.into(), database_path.into()]);
@@ -528,11 +467,6 @@ impl TrapWriter {
             parent_label
         };
         self.add_tuple("containerparent", &[parent_label.into(), label.into()]);
-    }
-
-    /// The path transformer used for `files` and `folders` tuples.
-    pub fn paths(&self) -> &Arc<PathTransformer> {
-        &self.paths
     }
 }
 

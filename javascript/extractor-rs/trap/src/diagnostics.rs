@@ -11,12 +11,10 @@ use std::path::Path;
 
 use chrono::{DateTime, FixedOffset, Local};
 
-/// Port of `DiagnosticLevel`.
+/// Port of `DiagnosticLevel`, with the levels the extractor reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagnosticLevel {
-    Error,
     Warning,
-    Info,
     Debug,
 }
 
@@ -136,9 +134,7 @@ fn markdown_message(
     location: Option<&DiagnosticLocation>,
 ) -> String {
     let (status_page, severity) = match level {
-        DiagnosticLevel::Error => (true, "error"),
         DiagnosticLevel::Warning => (true, "warning"),
-        DiagnosticLevel::Info => (true, "note"),
         DiagnosticLevel::Debug => (false, "unknown"),
     };
     let mut json = String::with_capacity(512);

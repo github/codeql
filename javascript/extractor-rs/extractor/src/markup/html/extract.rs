@@ -164,7 +164,7 @@ pub fn extract<X: SnippetExtractor>(
         fallback = SourceMap::Text(Arc::clone(&lines)).with_start_pos(start);
         (&fallback, trivial.then_some(lines))
     };
-    let mut extractor = HtmlExtractor {
+    let mut extractor = DocumentExtractor {
         tw,
         location_manager,
         text,
@@ -188,7 +188,9 @@ pub fn extract<X: SnippetExtractor>(
     Ok(outcome)
 }
 
-struct HtmlExtractor<'a, X> {
+/// The extraction of one parsed HTML document: its facts and its snippets. (The file extractor is
+/// [`super::HtmlExtractor`].)
+struct DocumentExtractor<'a, X> {
     tw: &'a mut TrapWriter,
     location_manager: &'a mut LocationManager,
     text: &'a [u16],
@@ -206,7 +208,7 @@ struct HtmlExtractor<'a, X> {
     outcome: HtmlOutcome,
 }
 
-impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
+impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
     fn file_label(&self) -> Label {
         self.location_manager.file_label()
     }
@@ -251,7 +253,9 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 return Ok(());
             }
             let (begin, end) = element.content();
-            // CDATA markers in XHTML scripts are blanked out, preserving positions.
+            // Scripts in XHTML files may wrap their code in CDATA sections, which would confuse
+            // the JavaScript parser. Sections do not nest, so their markers are blanked out,
+            // preserving positions; this also blanks them in string literals, which is rare.
             let source = replace(
                 &replace(&self.text[begin..end], "<![CDATA[", "         "),
                 "]]>",
@@ -430,6 +434,8 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         typescript: bool,
         parent: Label,
     ) -> Result<(), X::Error> {
+        // JavaScript AST extraction does not support source maps, so the snippet only gets the
+        // line and column at which it starts.
         let Position { line, column, .. } = self.source_map.get_start(offset as i32);
         let script_location_manager = self.location_manager.starting_at(line, column);
         let snippet = Snippet {
@@ -440,34 +446,32 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
             line,
             column,
         };
-        if typescript {
+        let toplevel = if typescript {
+            // HTML embedded in other files does not set aside TypeScript scripts.
             if self.options.embedded {
                 return Ok(());
             }
             self.snippets.record_typescript(&snippet)?;
-            let toplevel = make_toplevel_label(
+            Some(make_toplevel_label(
                 self.tw,
                 script_location_manager.file_label(),
                 script_location_manager.start_line(),
                 script_location_manager.start_column(),
-            );
+            ))
+        } else {
+            let outcome = self
+                .snippets
+                .extract(self.tw, script_location_manager, &snippet)?;
+            self.outcome.lines_of_code += outcome.lines_of_code;
+            self.outcome.lines_of_comments += outcome.lines_of_comments;
+            outcome.toplevel
+        };
+        if let Some(toplevel) = toplevel {
             self.tw.add_tuple(
                 "toplevel_parent_xml_node",
                 &[toplevel.into(), parent.into()],
             );
-            return Ok(());
         }
-        let outcome = self
-            .snippets
-            .extract(self.tw, script_location_manager, &snippet)?;
-        if let Some(toplevel) = outcome.toplevel {
-            self.tw.add_tuple(
-                "toplevel_parent_xml_node",
-                &[toplevel.into(), parent.into()],
-            );
-        }
-        self.outcome.lines_of_code += outcome.lines_of_code;
-        self.outcome.lines_of_comments += outcome.lines_of_comments;
         Ok(())
     }
 

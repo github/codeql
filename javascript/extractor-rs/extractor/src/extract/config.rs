@@ -48,11 +48,10 @@ impl ExtractorConfig {
     /// The configuration as part of TRAP cache keys: every setting, written out in the style of
     /// Java's `ExtractorConfig#toString` (which Java hashes).
     ///
-    /// Every setting can change the output of a file, so a new setting must be added here. That
-    /// includes the virtual source root: a cache hit replays an HTML file's TRAP but does not
-    /// write its TypeScript scripts to virtual files, so the root they were written to must be
-    /// the same. Changing the text only makes cache lookups miss, but a change to the TRAP of a
-    /// configuration must bump [`crate::driver::trapcache::CACHE_VERSION`].
+    /// Every setting can change the output of a file, so a new setting must be added here (Java's
+    /// key includes the virtual source root too). Changing the text only makes cache lookups miss,
+    /// but a change to the TRAP of a configuration must bump
+    /// [`crate::driver::trapcache::CACHE_VERSION`].
     pub fn cache_key(&self) -> String {
         let ExtractorConfig {
             parser:

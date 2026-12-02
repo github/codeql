@@ -1,10 +1,11 @@
-//! Extractor configuration read from the environment.
+//! Extractor configuration read from the environment. (The configuration of the extraction of a
+//! file, Java's `ExtractorConfig`, is [`crate::extract::config`].)
 //!
 //! Port of the configuration half of `com.semmle.js.extractor.AutoBuild` (its constructor and the
-//! settings read by `run`), the parts of `EnvironmentVariables` it uses, and the mapping that
-//! `tools/autobuild.sh` applies before starting the extractor (`CODEQL_THREADS` →
-//! `LGTM_THREADS`). `CODEQL_RAM`, which `autobuild.sh` split between the JVM heap and the Node.js
-//! TypeScript parser, is not read: the Rust extractor does not bound its memory (deviation D8).
+//! settings read by `run`), the parts of `EnvironmentVariables` it uses, and the mapping of
+//! `CODEQL_THREADS` to `LGTM_THREADS` that the Java extractor's `tools/autobuild.sh` made.
+//! `CODEQL_RAM`, which that script split between the JVM heap and the Node.js TypeScript parser,
+//! is not read: the Rust extractor does not bound its memory (deviation D8).
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -19,7 +20,7 @@ use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
-use codeql_js_trap::{Compression, ExtractorOutputConfig, PathTransformer};
+use codeql_js_trap::{ExtractorOutputConfig, PathTransformer};
 
 use super::filetype::FileType;
 use super::java;
@@ -134,7 +135,7 @@ pub struct Config {
     pub filters: ProjectLayout,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES`.
     pub allow_minified: bool,
-    /// `LGTM_THREADS` (overridden by `CODEQL_THREADS`, as `autobuild.sh` does), unparsed.
+    /// `LGTM_THREADS` (overridden by `CODEQL_THREADS`, as Java's `autobuild.sh` did), unparsed.
     pub threads: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES`: the overlay change list (overlay change
     /// run).
@@ -143,7 +144,8 @@ pub struct Config {
     pub overlay_base_metadata_out: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE`.
     pub wip_database: Option<String>,
-    /// `CODEQL_DIST`: the CLI that runs the XML extractor.
+    /// `CODEQL_DIST`: with a CLI, XML files are extracted in-process as its XML extractor would;
+    /// without one, by the legacy `odasa` ([`super::xml`]).
     pub codeql_dist: Option<String>,
     /// `CODEQL_EXTRACTOR_JAVASCRIPT_DIAGNOSTIC_DIR` (possibly empty).
     pub diagnostic_dir: Option<String>,
@@ -234,7 +236,7 @@ impl Config {
             excludes,
             filters,
             allow_minified,
-            // `autobuild.sh` exports a non-empty `CODEQL_THREADS` as `LGTM_THREADS`.
+            // Java's `autobuild.sh` exported a non-empty `CODEQL_THREADS` as `LGTM_THREADS`.
             threads: get("CODEQL_THREADS").or_else(|| env.get("LGTM_THREADS")),
             overlay_changes: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES"),
             overlay_base_metadata_out: get("CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_BASE_METADATA_OUT"),
@@ -313,15 +315,13 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
 /// D2), with the path transformer, which Java loads on first use.
 pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
     let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
-    ExtractorOutputConfig::from_env("javascript", Compression::Zstd, Arc::new(paths)).map_err(|e| {
-        match e {
-            OutputError::User(message) => ConfigError::User(message),
-            OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
-                &message,
-                "java.io.IOException",
-                Some(&java::os_error_text(&source)),
-            )),
-        }
+    ExtractorOutputConfig::from_env("javascript", Arc::new(paths)).map_err(|e| match e {
+        OutputError::User(message) => ConfigError::User(message),
+        OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
+            &message,
+            "java.io.IOException",
+            Some(&java::os_error_text(&source)),
+        )),
     })
 }
 
@@ -405,7 +405,7 @@ fn file_types(spec: Option<&str>) -> Result<(Vec<(String, FileType)>, Vec<String
 }
 
 /// Java `LinkedHashSet#add`.
-fn add_unique<T: PartialEq>(set: &mut Vec<T>, value: T) {
+pub(super) fn add_unique<T: PartialEq>(set: &mut Vec<T>, value: T) {
     if !set.contains(&value) {
         set.push(value);
     }
@@ -420,6 +420,7 @@ fn includes_and_excludes(
     let get = |name: &str| env.get_non_empty(name).unwrap_or_default();
     let mut includes = Vec::new();
     let mut seen_include = false;
+    // The includes replace (rather than extend) the source root.
     for pattern in java::split(&get("LGTM_INDEX_INCLUDE"), '\n') {
         seen_include |= add_path_pattern(&mut includes, src, pattern, out);
     }
@@ -697,6 +698,7 @@ fn filters(
     patterns.push("-**/node_modules".to_owned());
     patterns.push("-**/bower_components".to_owned());
 
+    // The user's filters come last, so they take precedence over the built-in ones.
     let base = src.to_string_lossy().replace('\\', "/");
     for pattern in java::split(user_filters.unwrap_or(""), '\n') {
         let pattern = trim(pattern);

@@ -32,7 +32,8 @@ fn main() -> ExitCode {
             println!("codeql-extractor-javascript {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        // Hidden: prints the files a database extraction would extract, in order (for testing).
+        // Hidden: prints the static plan of a database extraction (for testing; see
+        // `discover_only`).
         [Some("autobuild"), Some("--discover-only"), ..] => {
             let status = discover_only(&Env::system(), &StdOutput);
             ExitCode::from(u8::try_from(status).unwrap_or(1))

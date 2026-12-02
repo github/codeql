@@ -195,7 +195,8 @@ impl<'a> Pipeline<'a> {
         metrics.set_file_label(file_label);
 
         // Labels from #20000 on do not depend on the file's location, so they can be cached,
-        // unless the prelude needed more labels (very deep folders).
+        // unless the prelude needed more labels (very deep folders). Locations in the cached
+        // part refer to the file by its label, which is always #10000.
         let result_file = if tw.bump_id_count(20_000) {
             Some(
                 self.output
@@ -225,7 +226,7 @@ impl<'a> Pipeline<'a> {
 
         let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
         else {
-            let info = self.write_contents(
+            let (info, _) = self.write_contents(
                 &mut tw,
                 &mut lm,
                 &mut metrics,
@@ -255,7 +256,7 @@ impl<'a> Pipeline<'a> {
         // Java makes a new location manager for the caching writer.
         let mut lm = LocationManager::new(file.to_owned(), file_label);
         // On failure, dropping `cw` abandons the entry.
-        let info = self.write_contents(
+        let (info, cacheable) = self.write_contents(
             &mut cw.writer,
             &mut lm,
             &mut metrics,
@@ -267,7 +268,7 @@ impl<'a> Pipeline<'a> {
         )?;
         metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
         metrics.write_timings_to_trap(&mut cw.writer);
-        cw.commit().map_err(|e| io_exception(&e))?;
+        cw.commit(cacheable).map_err(|e| io_exception(&e))?;
         Ok(FileOutcome::Extracted(info))
     }
 
@@ -275,7 +276,7 @@ impl<'a> Pipeline<'a> {
     /// `file`, which is what the TRAP cache holds: the part from label `#20000` on, after the
     /// prelude and the `extraction_data` tuple. That is the facts of the file and, unless it is
     /// skipped, its `numlines` and `filetype`; a skipped file is reported instead. `lm` locates the
-    /// file (or snippet).
+    /// file (or snippet). Also returns whether that TRAP may be cached.
     ///
     /// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
     #[allow(clippy::too_many_arguments)]
@@ -289,8 +290,9 @@ impl<'a> Pipeline<'a> {
         file_type: FileType,
         snippet: Option<&FileSnippet>,
         externs: bool,
-    ) -> Result<ParseResultInfo, FileError> {
+    ) -> Result<(ParseResultInfo, bool), FileError> {
         let config = self.config(externs);
+        let mut cacheable = true;
         let file_label = lm.file_label();
         let mut tx = TextualExtractor::new(tw, lm, source, config.extract_lines, metrics, file);
         let info = match file_type {
@@ -309,7 +311,15 @@ impl<'a> Pipeline<'a> {
                     js_file::extract_typescript(&mut tx, snippet, &mut cx)?
                 }
             }
-            FileType::Html => HtmlExtractor::new(config, Some(&self.snippets)).extract(&mut tx)?,
+            FileType::Html => {
+                let mut html = HtmlExtractor::new(config, Some(&self.snippets));
+                let info = html.extract(&mut tx)?;
+                // A cache hit replays the TRAP without running the HTML extractor, so it would not
+                // set aside the file's TypeScript scripts, and the TypeScript phase would silently
+                // skip them, as Java's did (deviation D9). Such files are extracted afresh instead.
+                cacheable = !html.recorded_typescript();
+                info
+            }
             // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
             FileType::Json => {
                 // JSON files always tolerate syntax errors.
@@ -340,7 +350,7 @@ impl<'a> Pipeline<'a> {
             tx.tw
                 .add_tuple("filetype", &[file_label.into(), file_type.as_str().into()]);
         }
-        Ok(info)
+        Ok((info, cacheable))
     }
 }
 
@@ -350,11 +360,7 @@ impl runner::FileExtractor for Pipeline<'_> {
     }
 
     fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
-        self.snippets
-            .snippets()
-            .into_iter()
-            .map(|(f, _)| f)
-            .collect()
+        self.snippets.files()
     }
 
     /// Sets up the TRAP cache for the externs: the configured one, or else the distribution's
@@ -391,7 +397,7 @@ fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileE
 pub(super) fn read(file: &Path) -> Result<Vec<u8>, FileError> {
     let mut contents = Vec::new();
     // Java's `FileInputStream` reports a failure to open with a `FileNotFoundException`.
-    let cause = match std::fs::File::open(file) {
+    let (class, root) = match std::fs::File::open(file) {
         Err(e) => (
             "FileNotFoundException",
             format!("{} ({})", file.display(), super::java::os_error_text(&e)),
@@ -401,34 +407,13 @@ pub(super) fn read(file: &Path) -> Result<Vec<u8>, FileError> {
             Err(e) => ("IOException", super::java::os_error_text(&e)),
         },
     };
-    Err(FileError::Exception(nested_error_message(
+    // A cause cut through a surrogate pair ends in U+FFFD, as in Java's output of this path.
+    Err(FileError::Exception(super::java::nested_message_with(
         &format!("Failed to read file {}", file.display()),
-        cause,
+        class,
+        Some(&root),
+        Some('\u{FFFD}'),
     )))
-}
-
-/// Port of `com.semmle.util.exception.NestedError#buildMessage`: the message of a `NestedError`
-/// with the given root cause (simple class name and message).
-///
-/// Unlike [`super::java::nested_message`], a cause cut through a surrogate pair ends in U+FFFD,
-/// as in Java's output of this path.
-fn nested_error_message(message: &str, (class, root_message): (&str, String)) -> String {
-    let mut root_message = root_message;
-    if let Some(p) = root_message.find('\n') {
-        root_message.truncate(p);
-        root_message.push_str("...");
-    }
-    // Java counts UTF-16 code units.
-    let units: Vec<u16> = root_message.encode_utf16().collect();
-    if units.len() > 100 {
-        root_message = String::from_utf16_lossy(&units[..80]) + "...";
-    }
-    let banner = format!("eventual cause: {class} \"{root_message}\"");
-    if message.contains(&banner) {
-        message.to_owned()
-    } else {
-        format!("{message}\n({banner})")
-    }
 }
 
 /// Output errors are `ResourceError`s, whose text is their message.
@@ -472,11 +457,6 @@ mod tests {
                  \"/nonexistent/a.json (No such file or directory)\")"
                     .to_owned()
             ))
-        );
-        let long = format!("{}\nsecond line", "x".repeat(120));
-        assert_eq!(
-            nested_error_message("m", ("IOException", long)),
-            format!("m\n(eventual cause: IOException \"{}...\")", "x".repeat(80))
         );
     }
 }
