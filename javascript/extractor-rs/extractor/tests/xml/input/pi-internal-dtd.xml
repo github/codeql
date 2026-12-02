@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<?prolog-pi first line
+second? line ?? still data??>
+<?empty?>
+<!DOCTYPE doc [
+  <?subset-pi data <with> 'markup'?>
+  <!-- a comment in the subset -->
+  <!ENTITY greeting "hello">
+  <!ENTITY % decls "<!ELEMENT note (#PCDATA)> <?pe-pi in a parameter entity?>">
+  %decls;
+  <!ELEMENT doc (note|item)*>
+  <!ELEMENT item EMPTY>
+  <!ATTLIST item kind NMTOKEN #FIXED "x">
+  <?another-pi?>
+]>
+<doc>
+  <?tree-pi	tab separated
+    over lines?>
+  <note>&greeting;<?inline-pi?>world</note>
+  <item/>
+  <?pi-before-end ? > ?>
+</doc>
+<?epilog-pi data?>
+<!-- after -->
+<?last?>

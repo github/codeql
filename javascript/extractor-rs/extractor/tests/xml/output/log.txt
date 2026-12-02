@@ -47,4 +47,4 @@
                                              (eventual cause: WstxIOException "Unsupported encoding: no-such-charset")
 [WARN] Parsing error in file <input>/utf8-pairs-at-chunk-boundary.xml: String ']]>' not allowed in textual content, except as the end marker of CDATA section
                               at [row,col {unknown-source}]: [1,8104]
-[XMLExtractor] Processed 44 files in T ms; produced B bytes of compressed TRAP
+[XMLExtractor] Processed 45 files in T ms; produced B bytes of compressed TRAP
