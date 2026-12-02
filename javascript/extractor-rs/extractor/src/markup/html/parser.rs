@@ -291,33 +291,9 @@ pub enum TagKind {
 }
 
 impl TagKind {
-    /// The description used in parse dumps.
-    pub fn description(self) -> &'static str {
-        match self {
-            TagKind::Normal => "normal",
-            TagKind::End => "end",
-            TagKind::Comment => "comment",
-            TagKind::CData => "CDATA section",
-            TagKind::Doctype => "document type declaration",
-            TagKind::MarkupDeclaration => "markup declaration",
-            TagKind::XmlDeclaration => "XML declaration",
-            TagKind::ProcessingInstruction => "XML processing instruction",
-            TagKind::Server => "common server tag",
-            TagKind::ServerComment => "common server comment tag",
-        }
-    }
-
     fn is_server(self) -> bool {
         matches!(self, TagKind::Server | TagKind::ServerComment)
     }
-}
-
-/// How an attribute value is quoted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Quote {
-    None,
-    Single,
-    Double,
 }
 
 /// An attribute of a start tag or XML declaration.
@@ -332,7 +308,6 @@ pub struct Attribute {
     pub name: (usize, usize),
     /// The value; `None` without `=`.
     pub value: Option<AttributeValue>,
-    pub quote: Quote,
 }
 
 /// The value of an [`Attribute`].
@@ -875,7 +850,7 @@ impl<'a> Scanner<'a> {
                     look += 1;
                 }
                 match self.attribute_value(look, n, slash_ends) {
-                    Ok((value_segment, end, quote)) => {
+                    Ok((value_segment, end)) => {
                         attributes.push(Attribute {
                             begin: name_begin,
                             end,
@@ -886,7 +861,6 @@ impl<'a> Scanner<'a> {
                                 ),
                                 segment: value_segment,
                             }),
-                            quote,
                         });
                         pos = end;
                     }
@@ -898,7 +872,6 @@ impl<'a> Scanner<'a> {
                     end: name_end,
                     name: (name_begin, name_end),
                     value: None,
-                    quote: Quote::None,
                 });
                 pos = name_end;
                 // Quirk: after a valueless attribute, whitespace, server tag(s) and optional
@@ -937,14 +910,14 @@ impl<'a> Scanner<'a> {
     }
 
     /// Parses an attribute value at `pos` (after the `=` and whitespace), returning the raw
-    /// value's range, the end of the attribute and the quote, or (as an error) where parsing
-    /// gave up, rejecting the tag.
+    /// value's range and the end of the attribute, or (as an error) where parsing gave up,
+    /// rejecting the tag.
     fn attribute_value(
         &self,
         pos: usize,
         n: usize,
         slash_ends: bool,
-    ) -> Result<((usize, usize), usize, Quote), usize> {
+    ) -> Result<((usize, usize), usize), usize> {
         let t = self.t;
         if pos >= n {
             return Err(pos);
@@ -970,12 +943,7 @@ impl<'a> Scanner<'a> {
                     _ => return Err(n),
                 }
             }
-            let quote = if quote == u(b'"') {
-                Quote::Double
-            } else {
-                Quote::Single
-            };
-            Ok(((pos + 1, end), end + 1, quote))
+            Ok(((pos + 1, end), end + 1))
         } else {
             let mut end = pos;
             while end < n && !is_ws(t[end]) && t[end] != u(b'>') {
@@ -992,7 +960,7 @@ impl<'a> Scanner<'a> {
                 end += 1;
             }
             let end = end.min(self.n);
-            Ok(((pos, end), end, Quote::None))
+            Ok(((pos, end), end))
         }
     }
 }
