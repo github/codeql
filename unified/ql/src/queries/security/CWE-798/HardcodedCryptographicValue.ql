@@ -4,12 +4,11 @@
  *              vectors is not secure.
  * @kind path-problem
  * @problem.severity warning
- * @security-severity 9.8
+ * @security-severity 7.5
  * @precision high
  * @id unified/swift/hard-coded-cryptographic-value
  * @tags security
  *       external/cwe/cwe-760
- *       external/cwe/cwe-798
  *       external/cwe/cwe-1204
  */
 
