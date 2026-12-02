@@ -63,11 +63,7 @@ module Ast implements AstSig<Location> {
   class Parameter extends U::Parameter {
     Expr getDefaultValue() { result = super.getDefault() }
 
-    AstNode getPattern() {
-      result = super.getPattern()
-      or
-      not exists(super.getPattern()) and result = this
-    }
+    AstNode getPattern() { result = super.getPattern() }
   }
 
   Parameter callableGetParameter(Callable c, int index) {

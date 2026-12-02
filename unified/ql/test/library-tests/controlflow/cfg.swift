@@ -9,7 +9,7 @@ Double(topLevelDecl)
 
 enum MyError: Error {
     case error1, error2
-    case error3(withParam: Int) // $ nonSimple='withParam -? Block'
+    case error3(withParam: Int) // $ nonSimple='Parameter -V withParam -? Block'
 }
 
 func isZero(x : Int) -> Bool {
@@ -206,7 +206,7 @@ func m1(x : Int) {
   }
 }
 
-func m2(b : Bool = false) -> Int { // $ bbStep='b : match -> Block(+0)' bbStep='b : no-match -> false(+0)' bbStep='false : successor -> Block(+0)'
+func m2(b : Bool = false) -> Int { // $ bbStep='Parameter : no-match -> false(+0)' bbStep='Parameter : successor -> b(+0)' bbStep='false : successor -> b(+0)'
   if b { // $ bbStep='b : false -> 1(+3)' bbStep='b : true -> Block(+0)'
     return 0
   }
