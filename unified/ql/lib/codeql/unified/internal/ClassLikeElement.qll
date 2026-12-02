@@ -38,7 +38,7 @@ class ClassLikeElement extends TClassLikeElement {
   ClassLikeDeclaration asClassLikeDeclaration() { this = TClassLikeDeclarationElement(result) }
 
   /** Gets the type selector of this class, if it is only known from a model. */
-  MaD::TypeSelector asTypeSelector() { this = TTypeSelectorElement(result) }
+  private MaD::TypeSelector asTypeSelector() { this = TTypeSelectorElement(result) }
 
   /**
    * Gets a declaration of this class, that is, either its primary declaration or an extension of it.

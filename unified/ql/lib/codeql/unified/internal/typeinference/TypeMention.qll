@@ -4,6 +4,7 @@ private import TypeInference
 private import TypeInferencePlugin as Plugin
 private import codeql.unified.internal.StaticNameBinding
 private import codeql.unified.internal.ExprPositions
+private import codeql.unified.internal.mad.LegacyMaD as MaD
 
 final class TypeMention = TypeMentionImpl;
 
@@ -281,7 +282,7 @@ class ExprTypeMention extends TypeMentionImpl, Expr {
     or
     result.(Plugin::TupleType).getArity() = this.(TupleExpr).getNumberOfElements()
     or
-    result.(ClassLikeType).getTypeSelector().getAStaticRef() = this
+    MaD::getTypeSelector(result.(ClassLikeType).getClassLikeElement()).getAStaticRef() = this
   }
 
   override Type getUnexpandedType() {

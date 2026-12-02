@@ -448,11 +448,7 @@ class TypeSelector extends string {
   }
 
   /** Gets the class-like element corresponding to this type. */
-  ClassLikeElement getClassLikeElement() {
-    result.asTypeSelector() = this
-    or
-    result.asClassLikeDeclaration() = this.getDeclaration()
-  }
+  ClassLikeElement getClassLikeElement() { result.getQualifiedName() = this }
 
   /** Gets the declaration of a proper subtype of this type (not the type itself). */
   ClassLikeDeclaration getASubtypeDeclaration() {
@@ -474,6 +470,12 @@ class TypeSelector extends string {
    * Used as a seed for type inference for when the constructor itself is not in the database.
    */
   CallExpr getAConstructorCall() { constructorCallSelector(result, this, _, _) }
+}
+
+/** Gets the type selector of `element`, if it is only known from a model. */
+TypeSelector getTypeSelector(ClassLikeElement element) {
+  result.getClassLikeElement() = element and
+  not exists(element.asClassLikeDeclaration())
 }
 
 private predicate isAccessPath(string path) {

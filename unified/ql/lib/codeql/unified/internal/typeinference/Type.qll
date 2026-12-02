@@ -8,7 +8,6 @@ private import TypeMention
 private import TypeInference
 private import codeql.unified.internal.StaticNameBinding
 private import codeql.unified.internal.ParameterEx
-private import codeql.unified.internal.mad.LegacyMaD as MaD
 
 /**
  * Holds if `a` is an associated type of `c`, in which case we model it
@@ -60,7 +59,7 @@ newtype TType =
     (
       exists(e.asClassLikeDeclaration().getNameNode())
       or
-      exists(e.asTypeSelector())
+      not exists(e.asClassLikeDeclaration())
     )
   } or
   TAliasType(TypeAliasDeclaration alias) or
@@ -139,9 +138,6 @@ class ClassLikeType extends TypeImpl, TClassLikeType {
 
   /** Gets the primary declaration of this type, if any. */
   ClassLikeDeclaration getClassLikeDeclaration() { result = e.asClassLikeDeclaration() }
-
-  /** Gets the type selector describing this type, if it is only known from a model. */
-  MaD::TypeSelector getTypeSelector() { result = e.asTypeSelector() }
 
   string getName() { result = e.getName() }
 

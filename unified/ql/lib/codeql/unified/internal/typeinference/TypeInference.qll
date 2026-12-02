@@ -21,6 +21,7 @@ private import codeql.typeinference.internal.TypeInference
 private import codeql.unified.internal.ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
+private import codeql.unified.internal.mad.LegacyMaD as MaD
 private import utils.test.InlineExpectationsTest
 private import Type
 private import Type as T
@@ -895,7 +896,7 @@ module Input3 implements InputSig3 {
       result instanceof UnknownType
       or
       path.isEmpty() and
-      n = result.(ClassLikeType).getTypeSelector().getAConstructorCall()
+      n = MaD::getTypeSelector(result.(ClassLikeType).getClassLikeElement()).getAConstructorCall()
     }
 
     predicate allowContextualInference(TypeMention tm, TypePath path) {
