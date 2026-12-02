@@ -1,8 +1,7 @@
 //! Extraction of JavaScript and TypeScript files and snippets.
 //!
 //! Port of `com.semmle.js.extractor.ScriptExtractor`, `TypeScriptExtractor` and `JSExtractor`
-//! (with `ES2015Detector`), and of `FileExtractor#extractContents` for these two file types
-//! ([`write_file_contents`]).
+//! (with `ES2015Detector`).
 //!
 //! A file goes through the extractors in Java's order, which fixes the TRAP labels: the scope
 //! manager (global scope), the top-level label, comments, lines, tokens, `JSDoc`, the AST, the
@@ -14,21 +13,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use codeql_js_ast::{ParseError, ParseResult};
-use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
+use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::is_regex_space;
 use codeql_js_parser::jcorn;
-use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
+use codeql_js_trap::{Label, LocationManager, Value};
 
 use crate::data::json;
 use crate::driver::{gson, java};
+use crate::extract::FileError;
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
-    TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
+    AstExtractor, AstHooks, AstOutput, NodeLabels, Platform, SourceType, TopLevelKind,
+    add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
 use crate::extract::lexical::{LexicalExtractor, ParseResultInfo};
-use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
+use crate::extract::metrics::ExtractionPhase;
 use crate::extract::scope::{FileKind, ScopeManager};
 use crate::extract::textual::{TextualExtractor, utf16_len};
 use codeql_js_java::chars::is_non_spacing_mark;
@@ -110,8 +110,12 @@ impl JsParser for Jcorn {
             SourceType::AngularStyleTemplate => jcorn::SourceType::AngularStyleTemplate,
             SourceType::Auto => jcorn::SourceType::Auto,
         };
-        jcorn::parse(&self.0, source_type, extension, source.into())
-            .map_err(|crash| FileError::Fatal(crash.to_string()))
+        Ok(jcorn::parse(
+            &self.0,
+            source_type,
+            extension,
+            source.into(),
+        )?)
     }
 }
 
@@ -179,7 +183,7 @@ impl PackageTypes {
                 Ok(result)
             }
             Err(e) if e.is_syntax_exception() => Ok(None),
-            Err(e) => Err(FileError::Fatal(e.to_string())),
+            Err(e) => Err(FileError::Exception(e.to_string())),
         }
     }
 
@@ -187,39 +191,6 @@ impl PackageTypes {
         self.cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-}
-
-/// An exception that escapes the extraction of a file.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum FileError {
-    /// A Java exception other than a `UserError`, as its `Throwable#toString`: the extraction ends
-    /// with an internal error (`AutoBuild` exits with status 1).
-    Fatal(String),
-    /// A parse error that is not tolerated (`ParseError#asUserError`), with its message.
-    User(String),
-    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6): `AutoBuild` ends the run
-    /// with status 137.
-    OutOfMemory,
-}
-
-impl From<ExtractError> for FileError {
-    fn from(e: ExtractError) -> Self {
-        match e {
-            // A syntax error in an embedded HTML template's script.
-            ExtractError::User(message) => FileError::User(message),
-            ExtractError::OutOfMemory => FileError::OutOfMemory,
-            e => FileError::Fatal(e.to_string()),
-        }
-    }
-}
-
-impl std::fmt::Display for FileError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            FileError::Fatal(message) | FileError::User(message) => f.write_str(message),
-            FileError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
-        }
     }
 }
 
@@ -234,60 +205,6 @@ pub struct JsContext<'c> {
     /// The AST depth at which the extracted text is embedded (see [`AstOutput::depth`]): 0, except
     /// for the scripts of HTML in a JavaScript string.
     pub depth: u32,
-}
-
-/// The two file types extracted here. Port of `FileExtractor.FileType.JS` and `TYPESCRIPT`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum JsFileType {
-    JavaScript,
-    TypeScript,
-}
-
-impl JsFileType {
-    /// Port of `FileType#toString`, the value of the `filetype` relation.
-    pub fn name(self) -> &'static str {
-        match self {
-            JsFileType::JavaScript => "javascript",
-            JsFileType::TypeScript => "typescript",
-        }
-    }
-}
-
-/// Writes the location-independent part of the TRAP of `file`, which is what the TRAP cache holds.
-///
-/// That is the part from label `#20000` on, after the prelude and the `extraction_data` tuple:
-/// the facts of the file and, unless it is skipped, its `numlines` and `filetype`. `lm` locates
-/// the file (or snippet).
-///
-/// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
-#[allow(clippy::too_many_arguments)]
-pub fn write_file_contents(
-    tw: &mut TrapWriter,
-    lm: &mut LocationManager,
-    metrics: &mut ExtractionMetrics,
-    file: &Path,
-    source: &str,
-    file_type: &str,
-    extract_lines: bool,
-    extract: impl FnOnce(&mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError>,
-) -> Result<ParseResultInfo, FileError> {
-    let file_label = lm.file_label();
-    let mut tx = TextualExtractor::new(tw, lm, source, extract_lines, metrics, file);
-    let info = extract(&mut tx)?;
-    if info.skip_reason.is_none() {
-        let num_lines = if tx.is_snippet() { 0 } else { tx.num_lines() };
-        tw.add_tuple(
-            "numlines",
-            &[
-                file_label.into(),
-                num_lines.into(),
-                info.lines_of_code.into(),
-                info.lines_of_comments.into(),
-            ],
-        );
-        tw.add_tuple("filetype", &[file_label.into(), file_type.into()]);
-    }
-    Ok(info)
 }
 
 /// Extracts a stand-alone JavaScript file.
@@ -446,7 +363,7 @@ pub fn extract_js(
     // all errors.
     if looks_like_json_object(tx.source())? {
         let src: Vec<u16> = tx.source().encode_utf16().collect();
-        json::extract(&src, tx.tw, tx.lm).map_err(|c| FileError::Fatal(c.to_string()))?;
+        json::extract(&src, tx.tw, tx.lm).map_err(FileError::from)?;
         return Ok((None, ParseResultInfo::new(0, 0, Vec::new())));
     }
 
@@ -532,10 +449,7 @@ pub fn extract_parsed(
         lex.extract_comments(toplevel);
         info = lex.extract_lines(ast.source(), toplevel);
         lex.extract_tokens(toplevel);
-        jsdoc::extract(&mut lex).map_err(|e| match e {
-            codeql_js_parser::jsdoc::Error::OutOfMemory => FileError::OutOfMemory,
-            e => FileError::Fatal(e.to_string()),
-        })?;
+        jsdoc::extract(&mut lex).map_err(FileError::from)?;
         lex.purge();
         let mut out = AstOutput {
             tx: lex.textual(),
@@ -544,11 +458,10 @@ pub fn extract_parsed(
             config_source_type: cx.config.source_type,
             depth: cx.depth,
         };
-        let additional = ast_extractor
-            .extract(&mut out, ast, root, platform, source_type, toplevel_kind)
-            .map_err(FileError::from)?;
+        let additional =
+            ast_extractor.extract(&mut out, ast, root, platform, source_type, toplevel_kind)?;
         errors.extend(additional);
-        CfgExtractor::new(lex.textual(), toplevel, parse).extract(ast, root);
+        CfgExtractor::new(lex.textual(), toplevel, NodeLabels { parse }).extract(ast, root);
     } else {
         let tx = lex.textual();
         tx.tw.add_tuple(
@@ -747,7 +660,7 @@ pub fn looks_like_json_object(source: &str) -> Result<bool, FileError> {
     for (j, c) in source[content..].char_indices() {
         units += c.len_utf16();
         if units > JSON_OBJECT_START_MAX_LENGTH {
-            return Err(FileError::Fatal(STACK_OVERFLOW.to_owned()));
+            return Err(FileError::Exception(STACK_OVERFLOW.to_owned()));
         }
         if c != '"' {
             continue;
@@ -789,7 +702,9 @@ mod tests {
         assert!(looks_like_json_object(&long(JSON_OBJECT_START_MAX_LENGTH - 1, "\":")).unwrap());
         assert_eq!(
             looks_like_json_object(&long(JSON_OBJECT_START_MAX_LENGTH, "\":")),
-            Err(FileError::Fatal("java.lang.StackOverflowError".to_owned()))
+            Err(FileError::Exception(
+                "java.lang.StackOverflowError".to_owned()
+            ))
         );
     }
 

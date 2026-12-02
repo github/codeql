@@ -155,7 +155,9 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
   `CatastrophicError`/`RuntimeException` that Java only catches per file; the panic message is the
   exception's `toString()`, e.g. `com.semmle.util.exception.CatastrophicError: <message>`. Only the
   driver decides whether an error is a per-file diagnostic, a user error or fatal, matching the Java
-  exception handling it ports.
+  exception handling it ports. In `extractor`, every extractor reports the exception that escapes a
+  file as the one `extract::FileError` (`Exception` with Java's `toString`, `User`, `OutOfMemory`);
+  the other crates' error types convert into it with `From`.
 - Per-file failures: Java catches any `Throwable` while extracting a file, prints `Exception while
   extracting <file>.` with the stack trace, writes an internal-error diagnostic (`Internal error:
   <throwable>`) and exits immediately with status 1, abandoning the other files; `OutOfMemoryError`

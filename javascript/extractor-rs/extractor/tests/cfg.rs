@@ -21,8 +21,8 @@ use std::sync::Arc;
 
 use codeql_js_ast::dump::Value;
 use codeql_js_ast::{Ast, NodeId, NodeType, ParseResult};
-use codeql_js_extractor::extract::ast::add_default_constructors;
-use codeql_js_extractor::extract::cfg::{CfgExtractor, NULL_KEY, node_key};
+use codeql_js_extractor::extract::ast::{NULL_OBJECT_KEY, NodeLabels, add_default_constructors};
+use codeql_js_extractor::extract::cfg::CfgExtractor;
 use codeql_js_extractor::extract::metrics::ExtractionMetrics;
 use codeql_js_extractor::extract::textual::TextualExtractor;
 use codeql_js_parser::jcorn;
@@ -278,12 +278,12 @@ fn rust_cfg(mut result: ParseResult) -> Vec<String> {
     names.insert(file.id(), "file".into());
     let toplevel = tw.fresh_label();
     names.insert(toplevel.id(), "toplevel".into());
-    let null = tw.local_id(NULL_KEY);
+    let null = tw.local_id(NULL_OBJECT_KEY);
     names.insert(null.id(), "null".into());
     let mut by_index: Vec<(usize, NodeId)> = order.iter().map(|(&id, &i)| (i, id)).collect();
     by_index.sort_unstable();
     for (i, id) in by_index {
-        let key = node_key(0, id);
+        let key = NodeLabels { parse: 0 }.key(id);
         names.insert(tw.local_id(key).id(), format!("n{i}"));
         if ast.node_type(id) == NodeType::JSXSpreadAttribute {
             let l = tw.local_id(key.with_kind("JSXSpreadAttribute"));
@@ -301,7 +301,7 @@ fn rust_cfg(mut result: ParseResult) -> Vec<String> {
         &mut metrics,
         &path,
     );
-    CfgExtractor::new(&mut textual, toplevel, 0).extract(ast, root);
+    CfgExtractor::new(&mut textual, toplevel, NodeLabels { parse: 0 }).extract(ast, root);
     let text = String::from_utf8(tw.finish().unwrap()).unwrap();
     normalise(&parse_trap(&text), &names)
 }

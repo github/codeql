@@ -11,7 +11,6 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
-use codeql_js_java::exception::OUT_OF_MEMORY;
 use codeql_js_java::string::trim;
 use codeql_js_trap::paths::lexically_normalise;
 
@@ -23,8 +22,9 @@ use super::java;
 use super::output::Output;
 use super::path_matcher::PathMatcher;
 use super::pipeline::{Pipeline, Settings};
-use super::runner::{self, FileError, FileExtractor, FileJob};
+use super::runner::{self, FileExtractor, FileJob};
 use super::trapcache::TrapCache;
+use crate::extract::FileError;
 use crate::extract::ast::{Platform, SourceType};
 use crate::extract::js_file::JsConfig;
 use crate::markup::html::{HtmlHandling, VirtualSourceRoot};
@@ -442,7 +442,8 @@ impl Main<'_> {
         for file in ap.get_zero_or_more(P_EXCLUDE_PATH) {
             let file = absolute(Path::new(file));
             let base = file.parent().map(|p| p.to_string_lossy().into_owned());
-            let bytes = crate::file_extractor::read(&file).map_err(|e| Failure::Uncaught(e.0))?;
+            let bytes =
+                super::pipeline::read(&file).map_err(|e| Failure::Uncaught(e.to_string()))?;
             for pattern in String::from_utf8_lossy(&bytes).split('\n') {
                 add_path_pattern(&mut excludes, base.as_deref(), pattern);
             }
@@ -542,8 +543,7 @@ impl Main<'_> {
         match result {
             Ok(_) => {}
             Err(FileError::User(message)) => return Err(user(message)),
-            Err(FileError::Exception(text)) => return Err(Failure::Uncaught(text)),
-            Err(FileError::OutOfMemory) => return Err(Failure::Uncaught(OUT_OF_MEMORY.to_owned())),
+            Err(e) => return Err(Failure::Uncaught(e.to_string())),
         }
         if !self.quiet {
             self.out

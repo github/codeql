@@ -8,6 +8,5 @@
 pub mod data;
 pub mod driver;
 pub mod extract;
-pub mod file_extractor;
 pub mod markup;
 pub mod text;

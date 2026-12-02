@@ -609,7 +609,8 @@ mod tests {
     fn extracts_typescript_snippets_after_html_files() {
         use std::sync::Mutex;
 
-        use super::super::runner::{FileError, FileJob, FileOutcome};
+        use super::super::runner::{FileJob, FileOutcome};
+        use crate::extract::FileError;
 
         /// Records the files it extracts; extracting an HTML file sets aside a snippet.
         struct Recorder {
@@ -624,7 +625,7 @@ mod tests {
                 }
                 let mut extracted = self.extracted.lock().unwrap();
                 extracted.push((job.file.to_owned(), job.file_type));
-                Ok(FileOutcome::default())
+                Ok(FileOutcome::Cached)
             }
 
             fn typescript_snippets(&self) -> Vec<PathBuf> {

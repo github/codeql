@@ -8,9 +8,10 @@ use codeql_js_ast::{
     AFunctionExpression, Ast, ExpressionStatement, Identifier, LocId, MemberExpression, NodeId,
     NodeKind, Position, Program, SourceLocation, Text,
 };
+use codeql_js_extractor::extract::FileError;
 use codeql_js_extractor::extract::ast::{
-    AST_STACK_SIZE, AstExtractor, AstHooks, AstOutput, ExtractError, MAX_DEPTH, NodeLabels,
-    Platform, SourceType, TopLevelKind, add_default_constructors,
+    AST_STACK_SIZE, AstExtractor, AstHooks, AstOutput, MAX_DEPTH, NodeLabels, Platform, SourceType,
+    TopLevelKind, add_default_constructors,
 };
 use codeql_js_extractor::extract::metrics::ExtractionMetrics;
 use codeql_js_extractor::extract::scope::{FileKind, ScopeManager};
@@ -26,7 +27,7 @@ impl AstHooks for NoHtml {
         _tx: &mut TextualExtractor<'_>,
         _source_type: SourceType,
         _depth: u32,
-    ) -> Result<Vec<Label>, ExtractError> {
+    ) -> Result<Vec<Label>, FileError> {
         Ok(Vec::new())
     }
 }
@@ -111,17 +112,17 @@ fn wrap_in_program(ast: &mut Ast, expr: NodeId, end: usize) -> NodeId {
     )
 }
 
-fn extract(depth: usize) -> Result<(), ExtractError> {
+fn extract(depth: usize) -> Result<(), FileError> {
     extract_at(depth, 0)
 }
 
 /// Extracts a member chain embedded at AST depth `base` (as in an HTML snippet).
-fn extract_at(depth: usize, base: u32) -> Result<(), ExtractError> {
+fn extract_at(depth: usize, base: u32) -> Result<(), FileError> {
     let (ast, root) = member_chain(depth);
     extract_ast(ast, root, base)
 }
 
-fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), ExtractError> {
+fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), FileError> {
     let file = Path::new("/deep.js");
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let file_label = tw.populate_file(file);
@@ -236,7 +237,9 @@ fn embedded_extraction_shares_the_guard() {
     assert_eq!(extract_at(10, MAX_DEPTH - 12), Ok(()));
     assert_eq!(
         extract_at(10, MAX_DEPTH - 11),
-        Err(ExtractError::StackOverflow)
+        Err(FileError::Exception(
+            "java.lang.StackOverflowError".to_owned()
+        ))
     );
 }
 
