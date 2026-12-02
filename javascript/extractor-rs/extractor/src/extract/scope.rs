@@ -69,8 +69,6 @@ pub enum FileKind {
     Plain,
     /// A file potentially containing template tags.
     Template,
-    /// A `.d.ts` file, containing TypeScript ambient declarations.
-    TypeScriptDeclaration,
 }
 
 /// The declaration spaces a name is declared in. Port of `ScopeManager.DeclKind`.
@@ -178,10 +176,6 @@ impl ScopeManager {
         self.file_kind == FileKind::Template
     }
 
-    pub fn is_in_typescript_declaration_file(&self) -> bool {
-        self.file_kind == FileKind::TypeScriptDeclaration
-    }
-
     /// Sets the scope in which variables that are referenced without being declared are declared.
     pub fn set_implicit_variable_scope(&mut self, scope: ScopeId) {
         self.implicit_variable_scope = scope;
@@ -282,10 +276,6 @@ impl ScopeManager {
     /// The current scope.
     pub fn current_scope(&self) -> ScopeId {
         self.cur
-    }
-
-    pub fn toplevel_scope(&self) -> ScopeId {
-        self.toplevel
     }
 
     fn scope(&self, id: ScopeId) -> &Scope {

@@ -191,7 +191,6 @@ concrete {
     XMLAttributeSelector => visit_xml_attribute_selector, super_xml_attribute_selector |v, ast, id, c, nd: XMLAttributeSelector| v.visit_expression(ast, id, c);
     XMLDotDotExpression => visit_xml_dot_dot_expression, super_xml_dot_dot_expression |v, ast, id, c, nd: XMLDotDotExpression| v.visit_expression(ast, id, c);
     XMLFilterExpression => visit_xml_filter_expression, super_xml_filter_expression |v, ast, id, c, nd: XMLFilterExpression| v.visit_expression(ast, id, c);
-    XMLQualifiedIdentifier => visit_xml_qualified_identifier, super_xml_qualified_identifier |v, ast, id, c, nd: XMLQualifiedIdentifier| v.visit_expression(ast, id, c);
     YieldExpression => visit_yield_expression, super_yield_expression |v, ast, id, c, nd: YieldExpression| v.visit_expression(ast, id, c);
     JSXAttribute => visit_jsx_attribute, super_jsx_attribute |v, ast, id, c, nd: JSXAttribute| v.visit_ijsx_attribute(ast, id, c);
     JSXClosingElement => visit_jsx_closing_element, super_jsx_closing_element |v, ast, id, c, nd: JSXClosingElement| v.visit_jsx_boundary_element(ast, id, c);

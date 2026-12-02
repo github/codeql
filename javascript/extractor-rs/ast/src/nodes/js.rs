@@ -775,15 +775,6 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.js.ast.XMLQualifiedIdentifier`.
-    pub struct XMLQualifiedIdentifier {
-        "left" => left: Option<NodeId>,
-        "right" => right: Option<NodeId>,
-        "computed" => computed: bool,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.js.ast.YieldExpression`.
     pub struct YieldExpression {
         "argument" => argument: Option<NodeId>,

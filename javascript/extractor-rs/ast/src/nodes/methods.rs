@@ -53,11 +53,6 @@ impl Literal {
             LiteralValue::String(s) => ast.js_str(s).is_empty(),
         }
     }
-
-    // Port of com.semmle.js.ast.Literal#isTruthy.
-    pub fn is_truthy(&self, ast: &Ast) -> bool {
-        !self.is_falsy(ast)
-    }
 }
 
 impl Property {
@@ -209,18 +204,6 @@ impl Ast {
             NodeKind::FunctionExpression(f) | NodeKind::ArrowFunctionExpression(f) => {
                 Some(&f.function)
             }
-            _ => None,
-        }
-    }
-
-    /// The body of a loop (Java `Loop#getBody`).
-    pub fn loop_body(&self, id: NodeId) -> Option<NodeId> {
-        match self.kind(id) {
-            NodeKind::DoWhileStatement(s) => s.body,
-            NodeKind::WhileStatement(s) => s.body,
-            NodeKind::ForStatement(s) => s.body,
-            NodeKind::ForInStatement(s) => s.base.body,
-            NodeKind::ForOfStatement(s) => s.base.body,
             _ => None,
         }
     }

@@ -299,7 +299,6 @@ node_kinds! {
     XMLAttributeSelector(XMLAttributeSelector) "XMLAttributeSelector" [Expression],
     XMLDotDotExpression(XMLDotDotExpression) "XMLDotDotExpression" [Expression],
     XMLFilterExpression(XMLFilterExpression) "XMLFilterExpression" [Expression],
-    XMLQualifiedIdentifier(XMLQualifiedIdentifier) "XMLQualifiedIdentifier" [Expression],
     YieldExpression(YieldExpression) "YieldExpression" [Expression],
 
     // com.semmle.js.ast.jsx
@@ -498,7 +497,6 @@ node_data! {
     XMLAttributeSelector: XMLAttributeSelector;
     XMLDotDotExpression: XMLDotDotExpression;
     XMLFilterExpression: XMLFilterExpression;
-    XMLQualifiedIdentifier: XMLQualifiedIdentifier;
     YieldExpression: YieldExpression;
     JSXAttribute: JSXAttribute;
     JSXClosingElement: JSXClosingElement;

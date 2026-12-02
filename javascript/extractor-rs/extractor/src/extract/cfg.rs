@@ -2050,16 +2050,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.visit_after_children(id, &[nd.left, nd.right], &c.all());
     }
 
-    fn visit_xml_qualified_identifier(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a XMLQualifiedIdentifier,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_after_children(id, &[nd.left, nd.right], &c.all());
-    }
-
     fn visit_xml_dot_dot_expression(
         &mut self,
         _: &'a Ast,

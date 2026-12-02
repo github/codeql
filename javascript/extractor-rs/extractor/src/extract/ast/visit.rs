@@ -2902,20 +2902,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_xml_qualified_identifier(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a XMLQualifiedIdentifier,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_xml_qualified_identifier(self, ast, id, nd, c)?;
-        self.child(ast, nd.left, key, 0);
-        let right = if nd.computed { VarBind } else { LabelCtx };
-        self.child_ctx(ast, nd.right, key, 1, right);
-        Some(key)
-    }
-
     fn visit_xml_dot_dot_expression(
         &mut self,
         ast: &'a Ast,

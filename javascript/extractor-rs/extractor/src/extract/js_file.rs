@@ -189,12 +189,7 @@ pub fn extract_typescript(
     let source = tx.source();
     let file = tx.extracted_file();
     let result = parse_typescript(file, source)?;
-    let file_kind = if java::file_name(file).ends_with(".d.ts") {
-        FileKind::TypeScriptDeclaration
-    } else {
-        FileKind::Plain
-    };
-    let mut scopes = ScopeManager::new(tx.tw, file_kind);
+    let mut scopes = ScopeManager::new(tx.tw, FileKind::Plain);
     let (source_type, toplevel_kind) = match snippet {
         Some(s) => (s.source_type, s.toplevel_kind),
         None => (

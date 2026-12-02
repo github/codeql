@@ -121,7 +121,6 @@ pub(super) fn first(ast: &Ast, mut id: NodeId) -> Option<NodeId> {
             NodeKind::ForOfStatement(s) => req(s.base.right),
             NodeKind::XMLAttributeSelector(e) => req(e.attribute),
             NodeKind::XMLFilterExpression(e) => req(e.left),
-            NodeKind::XMLQualifiedIdentifier(e) => req(e.left),
             NodeKind::XMLDotDotExpression(e) => req(e.left),
             // DefaultVisitor#visit(AssignmentPattern) visits the left operand as an Expression,
             // which First does not override.

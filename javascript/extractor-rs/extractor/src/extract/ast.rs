@@ -265,10 +265,6 @@ impl AstExtractor {
         self.toplevel
     }
 
-    pub fn node_labels(&self) -> NodeLabels {
-        self.keys
-    }
-
     /// Extracts the AST rooted at `root`, returning further parse errors found while extracting.
     ///
     /// The caller must have run [`add_default_constructors`] on `ast` (before creating the

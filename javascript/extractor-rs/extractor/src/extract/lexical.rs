@@ -39,12 +39,6 @@ impl ParseResultInfo {
             ..ParseResultInfo::default()
         }
     }
-
-    /// Adds the line counts (not the parse errors) of `that`. Port of `ParseResultInfo#add`.
-    pub fn add(&mut self, that: &ParseResultInfo) {
-        self.lines_of_code += that.lines_of_code;
-        self.lines_of_comments += that.lines_of_comments;
-    }
 }
 
 /// Extracts the tokens and comments of one parse result and counts lines of code and comments.
