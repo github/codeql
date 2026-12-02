@@ -2700,10 +2700,8 @@ fn converter(kind: Kind) -> Convert {
         Kind::ImportAttributes => |cx, node, loc| cx.import_attributes(node, loc).map(Some),
         Kind::ImportAttribute => |cx, _, loc| {
             // Java reads `key` and `value`, which the wrapper never serialized.
-            let property = cx
-                .ast
-                .make_property(None, None, PropertyKind::Init, false, false);
-            Ok(Some(cx.alloc(loc, NodeKind::Property(Box::new(property)))))
+            let property = cx.property(loc, None, None, PropertyKind::Init, false, false);
+            Ok(Some(property))
         },
         Kind::SatisfiesExpression => {
             |cx, node, loc| cx.convert_satisfies_expression(node, loc).map(Some)
