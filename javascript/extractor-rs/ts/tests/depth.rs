@@ -1,13 +1,13 @@
-//! Deeply nested and very long TypeScript files: the parser's nesting guard only rejects files that
-//! the parser would recurse on too deeply, and walks of deep trees fail cleanly at the depth guard
-//! (deviation D5) instead of overflowing the stack.
+//! Deeply nested and very long TypeScript files: long chains pass the parser's nesting guard and
+//! deeply nested files fail it, and walks of deep trees fail cleanly at the depth guard, like
+//! Java's `StackOverflowError`, instead of overflowing the stack.
 
 use std::sync::Arc;
 
 use codeql_js_ast::ParseResult;
 use codeql_js_ts::convert::parse;
 use codeql_js_ts::parse::{
-    MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate, with_source_file,
+    MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate,
 };
 
 /// Runs `f` on a thread with the stack the extractor gives the parser.
@@ -75,9 +75,8 @@ fn long_chains_pass_the_nesting_guard() {
     }
 }
 
-/// The deepest trees Java converted (with `-Xss16m`, fed by the former Rust parser wrapper, after
-/// warming up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member accesses
-/// and 65,067 comma operators.
+/// The deepest trees Java converted (with `-Xss16m`, after warming up its JIT) convert: 74,335
+/// parentheses, 69,452 `!` operators, 69,285 member accesses and 65,067 comma operators.
 #[test]
 fn converts_trees_as_deep_as_java_could() {
     for (name, text) in [
@@ -100,8 +99,8 @@ fn converts_trees_as_deep_as_java_could() {
 fn parses_long_chains_before_import_meta() {
     let text = format!("x = {} + import.meta;\n", vec!["a"; 1_000_000].join(" + "));
     assert!(nesting_estimate(text.as_bytes()) < MAX_NESTING);
-    let parsed = on_parser_stack(move || with_source_file("/meta.ts", text, |_| ()));
-    assert!(parsed.is_ok());
+    // The tree parses, then is too deep to convert.
+    assert_eq!(convert_text("/meta.ts", text).unwrap_err().limit, MAX_DEPTH);
     let text = format!("x = {} + import.meta;\n", vec!["a"; 3_000_000].join(" + "));
     assert!(nesting_estimate(text.as_bytes()) > MAX_NESTING);
 }

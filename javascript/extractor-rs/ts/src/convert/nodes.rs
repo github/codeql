@@ -708,6 +708,8 @@ impl Converter {
         ))
     }
 
+    /// As in the TypeScript AST, the `K in C` of `{ [K in C]: T }` is a type parameter with `C` as
+    /// its upper bound.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertMappedType
     fn convert_mapped_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let m = node.as_mapped_type_node();
@@ -1158,6 +1160,8 @@ impl Converter {
         self.alloc(loc, NodeKind::Literal(literal))
     }
 
+    /// tsrs gives the name as written, without the extra underscore that TypeScript 5.9 put in
+    /// front of names starting with two underscores, which Java removed again.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIdentifier
     fn identifier(&mut self, node: P<Node>, loc: LocId) -> NodeId {
         let source = self.ast.loc(loc).source;
@@ -1793,7 +1797,9 @@ impl Converter {
         Ok(self.method_definition(loc, flags, kind, key, value, parameter_fields))
     }
 
-    /// The fields declared by the parameters of a constructor.
+    /// The fields declared by the parameters of a constructor. They are synthetic and contain none
+    /// of the parameter's nodes: the QL library takes their name and type annotation from the
+    /// parameter.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertParameterFields
     fn parameter_fields(&mut self, function: P<Node>) -> Vec<NodeId> {
         let mut result = Vec::new();
@@ -2076,7 +2082,9 @@ impl Converter {
         ))
     }
 
-    /// The module specifier of an import or export declaration, which must be a literal.
+    /// The module specifier of an import or export declaration, which must be a literal. The
+    /// TypeScript parser accepts any expression; a later compiler stage, which the extractor does
+    /// not run, reports the error.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#tryConvertChild
     fn module_specifier(
         &mut self,
@@ -2411,6 +2419,9 @@ impl Converter {
         Ok(self.fix_exports(loc, decl))
     }
 
+    /// Whether `stmt` makes its namespace instantiated. Non-instantiated namespaces only contain
+    /// interfaces, type aliases and other non-instantiated namespaces; TypeScript emits no code for
+    /// them.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#isInstantiatingNamespaceMember
     fn is_instantiating(&self, stmt: Option<NodeId>) -> bool {
         let mut stmt = stmt;
@@ -2559,6 +2570,7 @@ impl Converter {
         let kind = match t.operator() {
             Kind::KeyOfKeyword => UnaryTypeKind::Keyof,
             Kind::ReadonlyKeyword => UnaryTypeKind::Readonly,
+            // `unique symbol` is two keywords, but one keyword type.
             Kind::UniqueKeyword => {
                 let keyword = self.constant("unique symbol");
                 return Ok(self.alloc(loc, NodeKind::KeywordTypeExpr(KeywordTypeExpr { keyword })));
@@ -2699,11 +2711,9 @@ fn converter(kind: Kind) -> Convert {
         }
         Kind::ImportAttributes => |cx, node, loc| cx.import_attributes(node, loc).map(Some),
         Kind::ImportAttribute => |cx, _, loc| {
-            // Java reads `key` and `value`, which the wrapper never serialized.
-            let property = cx
-                .ast
-                .make_property(None, None, PropertyKind::Init, false, false);
-            Ok(Some(cx.alloc(loc, NodeKind::Property(Box::new(property)))))
+            // Java reads `key` and `value`, which the Node.js wrapper never serialized.
+            let property = cx.property(loc, None, None, PropertyKind::Init, false, false);
+            Ok(Some(property))
         },
         Kind::SatisfiesExpression => {
             |cx, node, loc| cx.convert_satisfies_expression(node, loc).map(Some)
@@ -2807,6 +2817,7 @@ fn converter(kind: Kind) -> Convert {
                 LiteralValue::Boolean(true),
             )))
         },
+        // Also the `null` type: the TypeScript AST does not tell the two uses apart.
         Kind::NullKeyword => {
             |cx, _, loc| Ok(Some(cx.literal(loc, LiteralKind::Null, LiteralValue::Null)))
         }
@@ -2977,6 +2988,7 @@ fn converter(kind: Kind) -> Convert {
         },
         Kind::TryStatement => |cx, node, loc| cx.convert_try_statement(node, loc).map(Some),
         Kind::TupleType => |cx, node, loc| cx.tuple_type(node, loc).map(Some),
+        // `tuple_type` has already taken the name.
         Kind::NamedTupleMember => |cx, node, _| cx.child(node.as_named_tuple_member().type_()),
         Kind::TypeAliasDeclaration => {
             |cx, node, loc| cx.convert_type_alias_declaration(node, loc).map(Some)

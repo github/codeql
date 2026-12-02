@@ -44,8 +44,10 @@ Name lookup ignores case like `Charset.forName`: ASCII only for some charsets, a
 also U+0130 and U+0131 for `i`, U+017F for `s` and U+212A for `k`; the generator records which,
 and checks that no other non-ASCII character matches.
 
-Tries of all machines share one node pool, and rows of output characters and texts share one
-string pool in which runs of equal or consecutive code points are shortened.
+Tries of all machines share one node pool and one pool of specials (trie entries that are not
+plain cells), in which a node reuses an earlier occurrence of its run of specials. Rows of output
+characters and texts share one string pool in which runs of equal or consecutive code points are
+shortened.
 
 `GenTestVectors.java` writes inputs and expected outputs for a representative subset of
 charsets, checked by `tests/charset.rs`.

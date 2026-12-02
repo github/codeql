@@ -5,7 +5,6 @@
 
 #![forbid(unsafe_code)]
 
-mod children;
 pub mod convert;
 pub mod parse;
 mod source;
