@@ -4,6 +4,10 @@ mod autobuilder;
 mod extractor;
 mod generator;
 
+#[cfg(not(windows))]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
 #[derive(Parser)]
 #[command(author, version, about)]
 enum Cli {

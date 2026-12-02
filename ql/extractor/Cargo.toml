@@ -21,3 +21,6 @@ tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 rayon = "1.9.0"
 regex = "1.10.4"
 codeql-extractor = { path = "../../shared/tree-sitter-extractor" }
+
+[target.'cfg(not(windows))'.dependencies]
+tikv-jemallocator = "0.7.0"
