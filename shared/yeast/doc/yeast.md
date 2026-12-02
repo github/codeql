@@ -156,10 +156,8 @@ Query arms are tried in order. The result is the expression from the first
 matching arm, and the macro panics when none match. Add a catch-all arm such as
 `_ => { None }` when an unmatched node is expected. Captures are bound as raw
 input ids: a required capture is an `Id`, an optional capture is an
-`Option<Id>`, and a repeated capture is a `Vec<Id>`. `@` and `@@` are
-equivalent in `query_match!`; neither form eagerly translates the capture.
-Like `tree!` and `trees!`, `query_match!` uses the ambient `BuildCtx` binding
-named `ctx`.
+`Option<Id>`, and a repeated capture is a `Vec<Id>`. Like `tree!` and `trees!`,
+`query_match!` uses the ambient `BuildCtx` binding named `ctx`.
 
 An arm may include a rule-style `where` guard:
 
@@ -493,7 +491,7 @@ alternative, Yeast evaluates its optional `if {guard}` and preflights every
 nodes. The first alternative that can be constructed is emitted:
 
 ```rust
-rule!((breakStmt label: _? @@lbl) => (break_expr label: [(identifier #{lbl})]))
+rule!((breakStmt label: _? @lbl) => (break_expr label: [(identifier #{lbl})]))
 ```
 
 Here an optional capture is being wrapped in a leaf. A multi-way choice can
@@ -541,9 +539,10 @@ choice is a separate dependency boundary.
 enclosing field (or to the rule body's id list). Dispatch happens via
 the [`IntoFieldIds`] trait, which is implemented for:
 
-- `Id` — pushes the single id.
-- Any `IntoIterator<Item: Into<Id>>` — extends with all yielded ids
-  (covers `Vec<Id>`, `Option<Id>`, iterator chains, etc.).
+- `OutputId` — appends the output node directly.
+- `Id` — recursively translates the input node before appending its results.
+- Any `IntoIterator` of either type — appends or translates every yielded id
+  (covering `Vec`, `Option`, iterator chains, etc.).
 
 So the same `{expr}` syntax handles single ids, splices, and zero-or-many
 options uniformly:
@@ -589,35 +588,27 @@ rule!(
 )
 ```
 
-### Raw captures (`@@name`)
+### Capture translation
 
-The default `@name` capture marker is *auto-translated*: the macro recursively
-translates the captured node before binding it, so `{name}` in the output
-template splices a node that already conforms to the output schema.
+Every capture binds the original input-schema `Id`. Captures are recursively
+translated when returned from a transform or structurally interpolated into an
+output template. This allows each interpolation to apply its own user context.
 
-For rules that need the raw (input-schema) capture — typically to read
-its source text or to translate it explicitly with mutable context
-state between calls — use `@@name` instead. The body sees the original
-input-schema `Id`. Because these rules always have a Rust block body,
-they use the annotation form (see [the `rule!` macro
-section](#the-rule-macro) for the full grammar):
+Imperative transforms can inspect a capture before translating it or call
+`ctx.translate(...)` explicitly:
 
 ```rust
 yeast::rule!(
-    (assignment left: (_) @@raw_lhs right: (_) @rhs)
+    (assignment left: (_) @lhs right: (_) @rhs)
     =>
     call {
-        // raw_lhs is untranslated: read its original source text.
-        let text = ctx.ast.source_text(raw_lhs);
-        // rhs is already translated by the auto-translate prefix.
+        let text = ctx.source_text(lhs);
         tree!((call
             method: (identifier #{text.as_str()})
             receiver: {rhs}))
     }
 );
 ```
-
-Mix `@` and `@@` freely in the same rule.
 
 ## The `rule!` macro
 
@@ -635,14 +626,14 @@ yeast::rule!(
 
 // 2. Annotation form — a Rust block body preceded by the output kind.
 yeast::rule!(
-    (query_pattern child: (_)+ @@children)
+    (query_pattern child: (_)+ @children)
     =>
     output_kind* {
         // arbitrary Rust; must evaluate to a value compatible with the
         // declared multiplicity (see below).
         let mut result = Vec::new();
         for child in children {
-            result.extend(ctx.translate(child)?);
+            result.extend(ctx.translate(child));
         }
         result
     }
@@ -652,8 +643,8 @@ yeast::rule!(
 ### Guards
 
 A rule may include a Rust guard between its query and `=>`. The guard runs
-after the query matches but before any captures are translated. If it returns
-`false`, the rule is treated as a non-match and the driver tries the next rule.
+after the query matches and before the transform. If it returns `false`, the
+rule is treated as a non-match and the driver tries the next rule.
 Omitting the guard is equivalent to writing `where true`:
 
 ```rust
@@ -669,12 +660,9 @@ rule!(
 )
 ```
 
-Every capture is a raw input-schema id in the guard, regardless of whether it
-uses `@` or `@@`, because the guard runs before translation. The marker controls
-the transform binding only: `@inner` is translated after the guard accepts the
-rule, while a capture marked `@@` would remain raw in the transform as well.
-In this example `label` and `rest` are empty whenever the guard succeeds, so
-there is nothing to translate for those captures.
+Every capture is a raw input-schema id in both the guard and transform. In this
+example `label` and `rest` are empty whenever the guard succeeds, so only
+`inner` is translated when the transform returns it.
 
 Guards receive the user context as read-only `ctx` and the raw AST as `ast`.
 The transform receives a private clone of the context after the guard succeeds:

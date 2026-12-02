@@ -202,8 +202,7 @@ pub fn tree_schema(input: TokenStream) -> TokenStream {
 ///     (output_template field: {name} {repeated})
 /// )
 ///
-/// // A guard filters a successful query match. Every capture is raw in the
-/// // guard because guards run before capture translation.
+/// // A guard filters a successful query match.
 /// rule!(
 ///     (query_pattern field: _? @value)
 ///     where value.is_none()
@@ -214,21 +213,18 @@ pub fn tree_schema(input: TokenStream) -> TokenStream {
 /// ```
 ///
 /// Captures become Rust variables automatically:
-/// - `@name` (no quantifier) → `name: OutputId`
-/// - `@name` (after `*`/`+`) → `name: Vec<OutputId>`
-/// - `@name` (after `?`) → `name: Option<OutputId>`
-///
-/// Raw `@@name` captures use the corresponding input `Id` types instead.
+/// - `@name` (no quantifier) → `name: Id`
+/// - `@name` (after `*`/`+`) → `name: Vec<Id>`
+/// - `@name` (after `?`) → `name: Option<Id>`
 ///
 /// A guard is an optional Rust condition between the query and `=>`. It is
-/// evaluated after the query matches and before any `@` captures are
-/// translated. Returning false makes the driver try the next rule. All
-/// captures are therefore raw in the guard; `@` versus `@@` controls only
-/// whether the capture is translated for the transform. Both `ctx` and `ast`
-/// provide read-only access. Omitting the guard is equivalent to writing
-/// `where true`.
+/// evaluated after the query matches and before the transform. Returning false
+/// makes the driver try the next rule. Both `ctx` and `ast` provide read-only
+/// access. Omitting the guard is equivalent to writing `where true`.
 ///
-/// `tree!` and `trees!` use the rule transform's `ctx` binding inside `{...}`.
+/// Captures are translated when returned from the transform or structurally
+/// interpolated with `{...}`. `tree!` and `trees!` use the rule transform's
+/// `ctx` binding inside interpolations.
 #[proc_macro]
 pub fn rule(input: TokenStream) -> TokenStream {
     let input2: TokenStream2 = input.into();
@@ -257,8 +253,8 @@ pub fn rule(input: TokenStream) -> TokenStream {
 ///     output: "ast_types.yml",
 ///     [
 ///         (source_file (_)* @cs) => (top_level body: {..cs}),
-///         (simple_identifier) @@id => (name_expr identifier: (identifier #{id})),
-///         rule!((integer_literal) @@lit => (int_literal #{lit})),
+///         (simple_identifier) @id => (name_expr identifier: (identifier #{id})),
+///         rule!((integer_literal) @lit => (int_literal #{lit})),
 ///         helper_fn(),
 ///     ]
 /// };
