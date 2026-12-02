@@ -32,11 +32,13 @@ crates_vendor(
 )
 
 # jemalloc built hermetically by Bazel, replacing `tikv-jemalloc-sys`'s configure/make build script.
-# Configured like that build script does by default (`_rjem_` prefix, matching `--cfg=prefixed`).
+# Configured like that build script does by default (`_rjem_` prefix, matching `--cfg=prefixed`), and without
+# registering as the macOS default malloc zone, so only Rust allocations go through jemalloc.
 jemalloc(
     name = "jemalloc",
     cxx = "False",
     jemalloc_prefix = "_rjem_",
     stats = "False",
     visibility = ["//visibility:public"],
+    zone_allocator = "no",
 )
