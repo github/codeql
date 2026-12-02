@@ -9,34 +9,24 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use codeql_js_ast::ParseResult;
+use codeql_js_parser::jcorn::{EcmaVersion, SourceType};
 use codeql_js_trap::paths::{lexically_normalise, simplify_path};
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::extract::{
-    HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetOutcome,
-    SnippetScope, extract,
+    HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetOutcome, SnippetScope, extract,
 };
 use crate::driver::java;
 use crate::extract::FileError;
-use crate::extract::ast::{AstHooks, Platform, SourceType};
+use crate::extract::ast::{AstHooks, Platform};
+use crate::extract::config::ExtractorConfig;
 use crate::extract::js_file::{
-    FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, extract_js, user_error,
+    FileSnippet, JsContext, PackageTypes, Thrown, extract_js, user_error,
 };
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
 use crate::extract::scope::{FileKind, ScopeManager};
 use crate::extract::textual::TextualExtractor;
-
-/// The parts of the extractor configuration (`ExtractorConfig`) that HTML extraction uses.
-#[derive(Clone, Debug)]
-pub struct HtmlConfig {
-    /// The configuration of the scripts (its platform is ignored: scripts in HTML are always
-    /// extracted for the web).
-    pub js: JsConfig,
-    /// `ExtractorConfig#getHtmlHandling`.
-    pub handling: HtmlHandling,
-}
 
 /// A source file and the directory that mirrors it for files derived from the sources, such as
 /// the TypeScript scripts of HTML files. Port of `com.semmle.js.extractor.VirtualSourceRoot`.
@@ -199,29 +189,25 @@ fn write_file(file: &Path, contents: &str) -> Result<(), FileError> {
 /// Extracts HTML: an HTML file, or (as the AST extractor's [`AstHooks`]) HTML in a JavaScript
 /// string.
 ///
-/// Scripts are parsed with the given [`JsParser`] and extracted into the same TRAP file; their
-/// ASTs are numbered ([`crate::extract::ast::NodeLabels`]) consecutively from 1, as 0 is the
+/// Scripts are extracted into the same TRAP file; their ASTs are numbered ([`crate::extract::ast::NodeLabels`]) consecutively from 1, as 0 is the
 /// number of the AST of a JavaScript file.
 ///
 /// Port of `com.semmle.js.extractor.HTMLExtractor`.
 pub struct HtmlExtractor<'a> {
-    config: HtmlConfig,
-    js_parser: &'a dyn JsParser,
+    config: ExtractorConfig,
     typescript: Option<&'a TypeScriptSnippets>,
     next_parse: u32,
 }
 
 impl<'a> HtmlExtractor<'a> {
+    /// Extracts with `config`, for the web (Java: `config.withPlatform(Platform.WEB)`).
     /// `typescript` receives the TypeScript scripts of HTML files (Java: the extractor state).
-    pub fn new(
-        mut config: HtmlConfig,
-        js_parser: &'a dyn JsParser,
-        typescript: Option<&'a TypeScriptSnippets>,
-    ) -> Self {
-        config.js.platform = Platform::Web;
+    pub fn new(config: &ExtractorConfig, typescript: Option<&'a TypeScriptSnippets>) -> Self {
         HtmlExtractor {
-            config,
-            js_parser,
+            config: ExtractorConfig {
+                platform: Platform::Web,
+                ..config.clone()
+            },
             typescript,
             next_parse: 1,
         }
@@ -231,7 +217,7 @@ impl<'a> HtmlExtractor<'a> {
     ///
     /// Port of `HTMLExtractor#extract`.
     pub fn extract(&mut self, tx: &mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError> {
-        let outcome = self.extract_ex(tx, self.config.js.source_type, false, 0)?;
+        let outcome = self.extract_ex(tx, self.config.source_type, false, 0)?;
         Ok(ParseResultInfo::new(
             outcome.lines_of_code,
             outcome.lines_of_comments,
@@ -253,13 +239,15 @@ impl<'a> HtmlExtractor<'a> {
             .has_non_trivial_source_map()
             .then(|| tx.source_map().clone());
         let extracted_file = tx.extracted_file();
+        let config = ExtractorConfig {
+            source_type,
+            ..self.config.clone()
+        };
         let options = HtmlOptions {
-            handling: self.config.handling,
             embedded,
             vue_file: extracted_file
                 .file_name()
                 .is_some_and(|n| n.as_encoded_bytes().ends_with(b".vue")),
-            source_type,
         };
         let mut snippets = Snippets {
             html: self,
@@ -273,6 +261,7 @@ impl<'a> HtmlExtractor<'a> {
             &mut *tx.lm,
             &text,
             source_map.as_ref(),
+            &config,
             options,
             &mut snippets,
         )
@@ -309,7 +298,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
     fn start(&mut self, tw: &mut TrapWriter) -> Result<(), FileError> {
         self.shared_scopes = Some(ScopeManager::new(
             tw,
-            self.html.config.js.ecma_version,
+            self.html.config.parser.ecma_version,
             FileKind::Template,
         ));
         Ok(())
@@ -325,7 +314,11 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         // Template tags get a scope manager of their own (created before the extraction).
         let mut fresh = match snippet.scope {
             SnippetScope::Shared => None,
-            SnippetScope::FreshEcma2020 => Some(ScopeManager::new(tw, 2020, FileKind::Template)),
+            SnippetScope::FreshEcma2020 => Some(ScopeManager::new(
+                tw,
+                EcmaVersion::Ecma2020,
+                FileKind::Template,
+            )),
         };
         let scopes = match &mut fresh {
             Some(fresh) => fresh,
@@ -335,9 +328,9 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         let source = snippet.source_string();
         let parse = self.html.next_parse;
         self.html.next_parse += 1;
-        let config = JsConfig {
+        let config = ExtractorConfig {
             source_type: snippet.source_type,
-            ..self.html.config.js.clone()
+            ..self.html.config.clone()
         };
         let mut tx = TextualExtractor::new(
             tw,
@@ -347,16 +340,11 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             self.metrics,
             self.extracted_file,
         );
-        // `JSExtractor` reads no `package.json` files (`ScriptExtractor` does), and scripts in
-        // HTML are never TypeScript.
+        // `JSExtractor` reads no `package.json` files (`ScriptExtractor` does).
         let package_types = PackageTypes::default();
         let mut cx = JsContext {
             config: &config,
             package_types: &package_types,
-            js_parser: self.html.js_parser,
-            ts_parser: &|_: &Path, _: &str| -> Result<ParseResult, FileError> {
-                unreachable!("scripts in HTML are not TypeScript")
-            },
             hooks: &mut *self.html,
             depth: self.depth,
         };
@@ -365,7 +353,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, as a
             // user error.
             Thrown::Parse(e) => user_error(tx.lm, &e),
-            Thrown::Fatal(e) => e,
+            Thrown::Other(e) => e,
         })?;
         Ok(SnippetOutcome {
             toplevel,

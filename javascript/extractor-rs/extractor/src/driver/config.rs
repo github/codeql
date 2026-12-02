@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use codeql_js_java::number::parse_int;
 use codeql_js_java::string::trim;
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
@@ -25,8 +26,6 @@ use super::java;
 use super::output::Output;
 use super::trapcache::TrapCache;
 use crate::text::Charset;
-
-pub use crate::extract::ast::SourceType;
 
 type Lookup = dyn Fn(&str) -> Option<String> + Send + Sync;
 

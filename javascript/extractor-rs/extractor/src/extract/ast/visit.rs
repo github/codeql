@@ -7,13 +7,14 @@ use codeql_js_ast::visitor::{self, Visitor};
 use codeql_js_ast::*;
 use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::trim;
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, Value};
 
 use super::context::SyntacticContextManager;
 use super::kinds::{self, expr_kind, stmt_kind, type_expr_kind};
 use super::{
-    AstOutput, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform, SourceType,
-    make_template_location, node_span,
+    AstOutput, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform, make_template_location,
+    node_span, predefined_locals,
 };
 use crate::extract::scope::{DeclKind, ScopeKind};
 use crate::extract::source_map::{
@@ -514,7 +515,7 @@ impl V<'_, '_, '_> {
             } else {
                 ""
             };
-            let locals = self.source_type.predefined_locals(self.platform, extension);
+            let locals = predefined_locals(self.source_type, self.platform, extension);
             self.out
                 .scopes
                 .add_variables(self.out.tx.tw, locals.iter().copied());

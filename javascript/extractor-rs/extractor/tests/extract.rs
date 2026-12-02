@@ -99,6 +99,35 @@ fn syntax_errors_are_user_errors_when_aborting_on_them() {
     }
 }
 
+/// With `--abort-on-parse-errors`, the parser does not tolerate recoverable errors either (Java has
+/// one `tolerateParseErrors`): the file's TRAP ends at its top-level, without an AST.
+#[test]
+fn aborting_on_parse_errors_extracts_no_ast() {
+    let f = Fixture::new(&[("a.js", "var o = {__proto__: 1, __proto__: 2};\n")]);
+    let trap = |out: &Output| {
+        assert!(out.status.code().is_some(), "{}", stderr(out));
+        let trap = codeql_js_trap::output::read_trap(&f.trap(&f.root.join("src/a.js"))).unwrap();
+        String::from_utf8(trap).unwrap()
+    };
+    let out = f.run(&["--quiet", "--abort-on-parse-errors", "a.js"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(stderr(&out), "Redefinition of __proto__ property: 1:23\n");
+    let aborted = trap(&out);
+    assert!(aborted.contains("toplevels(#20001,0)\n"), "{aborted}");
+    assert!(
+        aborted.ends_with(
+            "#20002=@\"loc,{#10000},1,1,1,1\"\nlocations_default(#20002,#10000,1,1,1,1)\n\
+             hasLocation(#20001,#20002)\n"
+        ),
+        "{aborted}"
+    );
+    assert!(!aborted.contains("\nexprs(") && !aborted.contains("\nstmts("));
+    // The error is tolerated otherwise, and the whole AST is extracted.
+    let out = f.run(&["--quiet", "a.js"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(trap(&out).contains("\nexprs("));
+}
+
 #[test]
 fn reports_progress_and_usage_like_java() {
     let f = Fixture::new(&[("a.js", "var x = 1;")]);

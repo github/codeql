@@ -12,6 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
 use codeql_js_java::string::trim;
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::paths::lexically_normalise;
 
 use super::args::{ArgsError, ArgsParser};
@@ -21,12 +22,12 @@ use super::filetype::FileType;
 use super::java;
 use super::output::Output;
 use super::path_matcher::PathMatcher;
-use super::pipeline::{Pipeline, Settings};
+use super::pipeline::Pipeline;
 use super::runner::{self, FileExtractor, FileJob};
 use super::trapcache::TrapCache;
 use crate::extract::FileError;
-use crate::extract::ast::{Platform, SourceType};
-use crate::extract::js_file::JsConfig;
+use crate::extract::ast::Platform;
+use crate::extract::config::ExtractorConfig;
 use crate::markup::html::{HtmlHandling, VirtualSourceRoot};
 use crate::text::Charset;
 
@@ -125,10 +126,10 @@ fn run(args: Vec<String>, env: &Env, out: &dyn Output) -> Result<(), Failure> {
     }
     parsed?;
 
-    let (settings, forced_type, root) = parse_js_options(&ap, env)?;
+    let (config, forced_type, root) = parse_js_options(&ap, env)?;
     let trap_cache = TrapCache::from_options(env)?;
-    let utf8 = settings.encoding() == Charset::UTF_8;
-    let pipeline = Pipeline::with_settings(out, &output, trap_cache.as_ref(), settings, root);
+    let utf8 = config.default_encoding == Charset::UTF_8;
+    let pipeline = Pipeline::with_config(out, &output, trap_cache.as_ref(), config, root);
     let main = Main {
         out,
         pipeline: &pipeline,
@@ -284,18 +285,19 @@ fn add_args(ap: &mut ArgsParser) {
 fn parse_js_options(
     ap: &ArgsParser,
     env: &Env,
-) -> Result<(Settings, Option<FileType>, VirtualSourceRoot), Failure> {
+) -> Result<(ExtractorConfig, Option<FileType>, VirtualSourceRoot), Failure> {
     let experimental = ap.has(P_EXPERIMENTAL) || ap.has(P_JSCRIPT) || ap.has(P_MOZ_EXTENSIONS);
-    let mut js = JsConfig::new(experimental);
-    js.externs = ap.has(P_EXTERNS);
-    js.platform = platform(ap)?;
-    js.tolerate_parse_errors = ap.has(P_TOLERATE_PARSE_ERRORS) || !ap.has(P_ABORT_ON_PARSE_ERRORS);
+    let mut config = ExtractorConfig::new(experimental);
+    config.externs = ap.has(P_EXTERNS);
+    config.platform = platform(ap)?;
+    config.parser.tolerate_parse_errors =
+        ap.has(P_TOLERATE_PARSE_ERRORS) || !ap.has(P_ABORT_ON_PARSE_ERRORS);
     let default_handling = if ap.has(P_EXPERIMENTAL) {
         HtmlHandling::All
     } else {
         HtmlHandling::Elements
     };
-    let handling = ap.get_enum(P_HTML, default_handling, |name| match name {
+    config.html_handling = ap.get_enum(P_HTML, default_handling, |name| match name {
         "NONE" => Some(HtmlHandling::None),
         "ELEMENTS" => Some(HtmlHandling::Elements),
         "ALL" => Some(HtmlHandling::All),
@@ -309,13 +311,12 @@ fn parse_js_options(
     } else {
         None
     };
-    js.source_type = ap.get_enum(P_SOURCE_TYPE, SourceType::Auto, SourceType::from_name)?;
-    js.extract_lines = ap.has(P_EXTRACT_PROGRAM_TEXT);
-    let encoding = if ap.has(P_DEFAULT_ENCODING) {
-        config::charset(ap.get_string(P_DEFAULT_ENCODING)?).map_err(user)?
-    } else {
-        Charset::UTF_8
-    };
+    config.source_type = ap.get_enum(P_SOURCE_TYPE, SourceType::Auto, SourceType::from_name)?;
+    config.extract_lines = ap.has(P_EXTRACT_PROGRAM_TEXT);
+    if ap.has(P_DEFAULT_ENCODING) {
+        config.default_encoding =
+            config::charset(ap.get_string(P_DEFAULT_ENCODING)?).map_err(user)?;
+    }
     // The legacy extractor has no source root or scratch directory; the source root is inferred
     // from the files to extract and the scratch directory is in the database.
     let root = match env.get_non_empty("ODASA_DB") {
@@ -325,8 +326,7 @@ fn parse_js_options(
             Some(PathBuf::from(codeql_js_trap::paths::java_file_path(&db)).join("working")),
         ),
     };
-    let settings = Settings::new(js, handling, experimental, encoding);
-    Ok((settings, forced_type, root))
+    Ok((config, forced_type, root))
 }
 
 /// Port of `Main#getPlatform`.

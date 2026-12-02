@@ -10,13 +10,13 @@ use codeql_js_ast::{
 };
 use codeql_js_extractor::extract::FileError;
 use codeql_js_extractor::extract::ast::{
-    AST_STACK_SIZE, AstExtractor, AstHooks, AstOutput, MAX_DEPTH, NodeLabels, Platform, SourceType,
+    AST_STACK_SIZE, AstExtractor, AstHooks, AstOutput, MAX_DEPTH, NodeLabels, Platform,
     TopLevelKind, add_default_constructors,
 };
 use codeql_js_extractor::extract::metrics::ExtractionMetrics;
 use codeql_js_extractor::extract::scope::{FileKind, ScopeManager};
 use codeql_js_extractor::extract::textual::TextualExtractor;
-use codeql_js_parser::jcorn;
+use codeql_js_parser::jcorn::{self, SourceType};
 use codeql_js_trap::{Label, LocationManager, PathTransformer, TrapWriter};
 
 struct NoHtml;
@@ -127,7 +127,7 @@ fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), FileError> {
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let file_label = tw.populate_file(file);
     let mut lm = LocationManager::new(file.to_owned(), file_label);
-    let mut scopes = ScopeManager::new(&mut tw, 2024, FileKind::Plain);
+    let mut scopes = ScopeManager::new(&mut tw, jcorn::EcmaVersion::Ecma2024, FileKind::Plain);
     let extractor = AstExtractor::new(&mut tw, &lm, NodeLabels { parse: 0 });
     add_default_constructors(&mut ast);
     let source = Arc::clone(ast.source_arc());
@@ -189,7 +189,7 @@ fn parse(source: String) -> (Ast, NodeId) {
     on_jcorn_stack(move || {
         // AutoBuild's configuration (`new ExtractorConfig(true)`).
         let config = jcorn::Config::new(true);
-        let res = jcorn::parse(&config, jcorn::SourceType::Script, ".js", source.into()).unwrap();
+        let res = jcorn::parse(&config, SourceType::Script, ".js", source.into()).unwrap();
         (res.ast, res.root.unwrap())
     })
 }

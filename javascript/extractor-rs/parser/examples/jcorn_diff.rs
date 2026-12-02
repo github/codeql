@@ -288,7 +288,7 @@ fn read_case(line: &str) -> Option<Case> {
     }
     let file = decode_json_string(line, "{\"file\":".len())?;
     let st = line.split(",\"sourceType\":\"").nth(1)?.split('"').next()?;
-    let source_type = SourceType::from_java_name(st)?;
+    let source_type = SourceType::from_name(st)?;
     let dump_start = line.find(",\"dump\":")? + ",\"dump\":".len();
     let java = line[dump_start..line.len() - 1].to_owned();
     Some(Case {

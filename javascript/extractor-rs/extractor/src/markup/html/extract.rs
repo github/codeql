@@ -9,49 +9,35 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use codeql_js_java::string::trim_units;
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::parser::{AttributeValue, Document, Element, TagKind, parse};
 use super::template::{find_template_tags, is_expression_tag, make_location};
-use crate::extract::ast::{SourceType, TopLevelKind, make_toplevel_label};
+use crate::extract::ast::{TopLevelKind, make_toplevel_label};
+use crate::extract::config::ExtractorConfig;
 use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::markup::xml_trap;
 
 /// What to extract from HTML. Port of `com.semmle.extractor.html.HtmlPopulator.Config`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HtmlHandling {
     /// Elements and attributes, but not comments.
     None,
     /// Elements, attributes and comments (the default).
-    #[default]
     Elements,
     /// Elements, attributes, comments and text.
     All,
 }
 
-/// Options of one HTML extraction.
-#[derive(Debug, Clone, Copy)]
+/// Options of one HTML extraction, besides the configuration.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct HtmlOptions {
-    pub handling: HtmlHandling,
     /// HTML embedded in a JavaScript string (`template: '...'`): no template tags and no
     /// TypeScript snippets. Port of `HTMLExtractor#isEmbedded`.
     pub embedded: bool,
     /// The extracted file's name ends in `.vue`: scripts default to modules.
     pub vue_file: bool,
-    /// The configured source type (`ExtractorConfig#getSourceType`), the default for scripts,
-    /// event handlers and `javascript:` URLs.
-    pub source_type: SourceType,
-}
-
-impl Default for HtmlOptions {
-    fn default() -> Self {
-        HtmlOptions {
-            handling: HtmlHandling::default(),
-            embedded: false,
-            vue_file: false,
-            source_type: SourceType::Auto,
-        }
-    }
 }
 
 /// The scope manager a snippet is extracted with.
@@ -145,6 +131,8 @@ enum Node {
 /// Extracts the HTML in `text` (UTF-16) into `tw`.
 ///
 /// `location_manager` is the file's location manager (labels and template tag locations).
+/// `config` gives the HTML handling and the configured source type, the default for scripts,
+/// event handlers and `javascript:` URLs.
 /// `source_map` maps offsets in `text` to file positions if `text` is not the file's text, e.g.
 /// for HTML in a string literal (`TextualExtractor`'s explicit source map).
 ///
@@ -154,6 +142,7 @@ pub fn extract<X: SnippetExtractor>(
     location_manager: &mut LocationManager,
     text: &[u16],
     source_map: Option<&SourceMap>,
+    config: &ExtractorConfig,
     options: HtmlOptions,
     snippets: &mut X,
 ) -> Result<HtmlOutcome, X::Error> {
@@ -182,6 +171,8 @@ pub fn extract<X: SnippetExtractor>(
         doc: &doc,
         line_table: line_table.as_deref(),
         source_map,
+        handling: config.html_handling,
+        source_type: config.source_type,
         options,
         snippets,
         labels: HashMap::new(),
@@ -205,6 +196,9 @@ struct HtmlExtractor<'a, X> {
     /// The parser's rows and columns, for HTML node locations in a file's own text.
     line_table: Option<&'a LineTable>,
     source_map: &'a SourceMap,
+    handling: HtmlHandling,
+    /// The configured source type.
+    source_type: SourceType,
     options: HtmlOptions,
     snippets: &'a mut X,
     /// Labels of the nodes whose label was requested before they were extracted.
@@ -303,7 +297,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
                     TopLevelKind::EventHandler,
-                    self.options.source_type,
+                    self.source_type,
                     SnippetScope::Shared,
                     value.clone(),
                     value_start,
@@ -334,7 +328,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
                     TopLevelKind::JavascriptUrl,
-                    self.options.source_type,
+                    self.source_type,
                     SnippetScope::Shared,
                     value[11..].to_vec(),
                     value_start + 11,
@@ -396,7 +390,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         let fallback = if self.options.vue_file {
             SourceType::Module
         } else {
-            self.options.source_type
+            self.source_type
         };
         if self.is_typescript_tag(script) {
             return Some(fallback);
@@ -541,7 +535,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
         cdata: bool,
     ) -> Result<bool, X::Error> {
         self.extract_template_tags(begin, end, Parent::Label(parent))?;
-        if self.options.handling != HtmlHandling::All || begin > end || (begin == end && !cdata) {
+        if self.handling != HtmlHandling::All || begin > end || (begin == end && !cdata) {
             return Ok(false);
         }
         let raw = &self.text[begin..end];
@@ -606,7 +600,7 @@ impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
                         &mut stack,
                     )?;
                 }
-                TagKind::Comment if self.options.handling != HtmlHandling::None => {
+                TagKind::Comment if self.handling != HtmlHandling::None => {
                     let text = String::from_utf16_lossy(&self.text[element.begin..element.end]);
                     let label = xml_trap::insert_comment(self.tw, &text, parent, file);
                     self.emit_location(label, element.begin, element.end);
@@ -843,8 +837,8 @@ mod tests {
     use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
     use super::{
-        HtmlOptions, Snippet, SnippetExtractor, SnippetOutcome, SnippetScope, SourceType,
-        TopLevelKind, angular_for_loop_expression, extract, is_event_handler_name,
+        ExtractorConfig, HtmlOptions, Snippet, SnippetExtractor, SnippetOutcome, SnippetScope,
+        SourceType, TopLevelKind, angular_for_loop_expression, extract, is_event_handler_name,
         is_valid_attribute_name, utf16,
     };
 
@@ -909,7 +903,8 @@ mod tests {
         tw.bump_id_count(20_000);
         let mut lm = LocationManager::new(PathBuf::from("/a.html"), file);
         let text = utf16(html);
-        extract(&mut tw, &mut lm, &text, None, options, recorder).unwrap();
+        let config = ExtractorConfig::new(false);
+        extract(&mut tw, &mut lm, &text, None, &config, options, recorder).unwrap();
         let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
         trap.strip_prefix("#10000=*\n").unwrap().to_owned()
     }

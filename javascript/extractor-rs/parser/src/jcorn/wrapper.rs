@@ -122,8 +122,10 @@ impl SourceType {
         }
     }
 
-    /// The source type with the given Java constant name.
-    pub fn from_java_name(name: &str) -> Option<Self> {
+    /// The source type with the given name in any case, as in `LGTM_INDEX_SOURCE_TYPE` (Java
+    /// `SourceType.valueOf(StringUtil.uc(name))`).
+    pub fn from_name(name: &str) -> Option<Self> {
+        let name = name.to_uppercase();
         [
             SourceType::Script,
             SourceType::Module,
@@ -134,6 +136,22 @@ impl SourceType {
         ]
         .into_iter()
         .find(|t| t.java_name() == name)
+    }
+
+    /// Whether the source has its own local scope. Port of `SourceType#hasLocalScope`.
+    pub fn has_local_scope(self) -> bool {
+        self != SourceType::Script
+    }
+
+    /// Whether undeclared variables are declared in the local scope.
+    /// Port of `SourceType#hasNoGlobalScope`.
+    pub fn has_no_global_scope(self) -> bool {
+        self == SourceType::AngularStyleTemplate
+    }
+
+    /// Port of `SourceType#isStrictMode`.
+    pub fn is_strict_mode(self) -> bool {
+        self == SourceType::Module
     }
 }
 
@@ -262,7 +280,7 @@ pub fn parse(
 fn first_attempt_options(config: &Config, source_type: SourceType, extension: &str) -> Options {
     let mut options = Options::default();
     options.set_ecma_version(config.ecma_version.legacy_version());
-    options.source_type = source_type.as_str();
+    options.source_type = source_type;
     options.preserve_parens = true;
     options.allow_return_outside_function = true;
     if config.esnext {

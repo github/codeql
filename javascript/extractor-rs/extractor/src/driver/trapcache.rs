@@ -27,11 +27,12 @@ use super::output::Output;
 /// extractor writes zstd and keys with its own configuration text, so it gets a namespace of its
 /// own.
 ///
-/// The configuration part of the key is the `Debug` rendering of the parser settings
-/// (`pipeline::Settings::cache_key`), and the key does not cover the extractor's code: bump this
-/// by hand whenever the TRAP produced for some input changes, or when the `Debug` output of the
-/// settings changes, so that stale entries are not reused.
-pub const CACHE_VERSION: &str = "rust-zstd-1/2025-04-10";
+/// The configuration part of the key is [`ExtractorConfig::cache_key`], and the key does not cover
+/// the extractor's code: bump this by hand whenever the TRAP produced for some input changes, so
+/// that stale entries are not reused.
+///
+/// [`ExtractorConfig::cache_key`]: crate::extract::config::ExtractorConfig::cache_key
+pub const CACHE_VERSION: &str = "rust-zstd-2/2026-12-02";
 
 /// The extension of cache files.
 const EXTENSION: &str = ".trap.zst";

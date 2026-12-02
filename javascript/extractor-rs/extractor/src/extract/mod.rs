@@ -11,6 +11,7 @@ use crate::data::yaml;
 
 pub mod ast;
 pub mod cfg;
+pub mod config;
 pub mod js_file;
 pub mod jsdoc;
 pub mod lexical;

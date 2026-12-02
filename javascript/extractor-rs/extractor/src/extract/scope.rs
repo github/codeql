@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use codeql_js_ast::{Ast, Identifier, NodeId, NodeKind, NodeType};
+use codeql_js_parser::jcorn::EcmaVersion;
 use codeql_js_trap::{Label, LocalKey, TrapWriter, Value};
 
 /// A kind of scope, the `@scope` type in the dbscheme. Port of `com.semmle.js.extractor.ScopeKind`.
@@ -160,16 +161,14 @@ pub struct ScopeManager {
 
 impl ScopeManager {
     /// Creates a manager whose current scope is the global scope, emitting it.
-    ///
-    /// `ecma_version` is the `ExtractorConfig.ECMAVersion` year or edition (3, 5, 2015, ...).
-    pub fn new(tw: &mut TrapWriter, ecma_version: u32, file_kind: FileKind) -> Self {
+    pub fn new(tw: &mut TrapWriter, ecma_version: EcmaVersion, file_kind: FileKind) -> Self {
         let label = tw.global_id("global_scope");
         let toplevel = ScopeId(0);
         let mut sm = ScopeManager {
             scopes: Vec::new(),
             cur: toplevel,
             toplevel,
-            ecma2015: ecma_version >= 2015,
+            ecma2015: ecma_version >= EcmaVersion::Ecma2015,
             implicit_globals: HashSet::new(),
             implicit_variable_scope: toplevel,
             file_kind,

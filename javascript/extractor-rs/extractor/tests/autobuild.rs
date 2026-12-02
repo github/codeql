@@ -202,13 +202,19 @@ fn reuses_the_trap_cache() {
     // Each TRAP file is its prelude followed by the cache entry (zstd frames concatenate).
     let cold_trap = fs::read(f.trap("cold", "a.js")).unwrap();
     let warm_trap = fs::read(f.trap("warm", "a.js")).unwrap();
-    let entry = entries
+    let (entry_file, entry) = entries
         .iter()
-        .map(|e| fs::read(e).unwrap())
-        .find(|e| cold_trap.ends_with(e))
+        .map(|e| (e, fs::read(e).unwrap()))
+        .find(|(_, e)| cold_trap.ends_with(e))
         .expect("the TRAP file ends with a cache entry");
     assert!(warm_trap.ends_with(&entry));
     assert!(warm_trap.len() > entry.len());
+    // The name hashes `CACHE_VERSION`, the file type, the configuration
+    // (`ExtractorConfig::cache_key`) and the source, so it changes only when one of them does.
+    assert_eq!(
+        entry_file.file_name().unwrap(),
+        "ecbfb126953b563a8d6bca6a6f81953b33cd80da.trap.zst"
+    );
 }
 
 #[test]

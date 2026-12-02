@@ -31,8 +31,8 @@ impl Parser {
             body.extend(stmt);
         }
         self.next()?;
-        let source_type =
-            (self.options.ecma_version >= 6).then(|| self.static_text(self.options.source_type));
+        let source_type = (self.options.ecma_version >= 6)
+            .then(|| self.static_text(self.options.source_type.as_str()));
         Ok(self.finish(
             start_loc,
             NodeKind::Program(Box::new(Program { body, source_type })),
