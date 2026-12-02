@@ -388,6 +388,9 @@ _NORMAL_DEPENDENCIES = {
             "tree-sitter-ql": Label("@vendor_rs//tree-sitter-ql-0.23.1"),
             "tree-sitter-ql-dbscheme": Label("@vendor_rs//tree-sitter-ql-dbscheme-0.23.0"),
         },
+        "cfg(not(windows))": {
+            "tikv-jemallocator": Label("@vendor_rs//tikv-jemallocator-0.7.0"),
+        },
     },
     "ruby/extractor": {
         _COMMON_CONDITION: {
@@ -401,6 +404,9 @@ _NORMAL_DEPENDENCIES = {
             "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
             "tree-sitter-embedded-template": Label("@vendor_rs//tree-sitter-embedded-template-0.25.0"),
             "tree-sitter-ruby": Label("@vendor_rs//tree-sitter-ruby-0.23.1"),
+        },
+        "cfg(not(windows))": {
+            "tikv-jemallocator": Label("@vendor_rs//tikv-jemallocator-0.7.0"),
         },
     },
     "rust/ast-generator": {
@@ -511,6 +517,9 @@ _NORMAL_DEPENDENCIES = {
             "tracing": Label("@vendor_rs//tracing-0.1.44"),
             "tracing-subscriber": Label("@vendor_rs//tracing-subscriber-0.3.23"),
         },
+        "cfg(not(windows))": {
+            "tikv-jemallocator": Label("@vendor_rs//tikv-jemallocator-0.7.0"),
+        },
     },
     "unified/extractor-unsupported-os": {
     },
@@ -538,9 +547,13 @@ _NORMAL_ALIASES = {
     "ql/extractor": {
         _COMMON_CONDITION: {
         },
+        "cfg(not(windows))": {
+        },
     },
     "ruby/extractor": {
         _COMMON_CONDITION: {
+        },
+        "cfg(not(windows))": {
         },
     },
     "rust/ast-generator": {
@@ -576,6 +589,8 @@ _NORMAL_ALIASES = {
     },
     "unified/extractor": {
         _COMMON_CONDITION: {
+        },
+        "cfg(not(windows))": {
         },
     },
     "unified/extractor-unsupported-os": {

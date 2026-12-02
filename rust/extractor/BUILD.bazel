@@ -1,4 +1,3 @@
-load("//misc/bazel:os.bzl", "os_select")
 load("//misc/bazel:rust.bzl", "codeql_rust_binary")
 load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
 
@@ -8,15 +7,11 @@ codeql_rust_binary(
     name = "extractor",
     srcs = glob(["src/**/*.rs"]),
     aliases = aliases(),
-    # matches the `cfg(not(windows))` jemalloc `#[global_allocator]`
-    allocator_libraries = os_select(
-        posix = "//misc/bazel/global_allocator",
-        windows = "@rules_rust//ffi/rs:default_allocator_libraries",
-    ),
     compile_data = [
         "src/qltest_cargo.mustache",
         "src/nightly-toolchain/rust-toolchain.toml",
     ],
+    global_allocator = True,
     proc_macro_deps = all_crate_deps(
         proc_macro = True,
     ),
