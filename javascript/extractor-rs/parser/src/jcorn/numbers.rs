@@ -61,7 +61,8 @@ fn string_to_number(s: &[u8], mut start: usize, radix: u32) -> f64 {
     if sum >= 9_007_199_254_740_992.0 {
         if radix == 10 {
             // If we're accumulating a decimal number and the number is >= 2^53, then the result from
-            // the repeated multiply-add above may be inaccurate. Call Java to get the correct answer.
+            // the repeated multiply-add above may be inaccurate, so parse the digits as a decimal
+            // number instead (Java's `Double.parseDouble`).
             return std::str::from_utf8(&s[start..end])
                 .ok()
                 .and_then(|d| d.parse().ok())

@@ -227,7 +227,10 @@ impl Parser {
             input: Input::new(source),
             ast,
             expr_allowed: true,
-            // jcorn hardcodes non-strict mode, see the Java constructor.
+            // We don't care to report syntax errors in code that might be using strict mode. In
+            // the end, we don't know whether that code is put through additional build steps
+            // causing our alleged syntax errors to disappear. Therefore, we hardcode
+            // `strict` to false.
             strict: false,
             in_module,
             in_function: false,

@@ -83,8 +83,8 @@ impl Parser {
     }
 }
 
-// The differential tests are in `tests/jcorn/expected-angular.jsonl`: JDUMP output for the
-// requests in `tests/jcorn/angular-snippets.ndjson` (`jdump --snippets=...`).
+// The differential tests are in `tests/jcorn/expected-angular.jsonl`: the frozen output of the
+// Java parser for the requests in `tests/jcorn/angular-snippets.ndjson`.
 #[cfg(test)]
 mod tests {
     use super::super::SourceType;

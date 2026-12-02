@@ -426,7 +426,9 @@ impl Parser {
     }
 
     /// Parses binary operators with operator precedence parsing; `left` is the left-hand side.
-    /// Java recurses for the tail call that continues with the combined node; this loops.
+    /// `min_prec` lets the function stop at an operator with a precedence at or below it and
+    /// defer it to one of its callers. Java recurses for the tail call that continues with the
+    /// combined node; this loops.
     ///
     /// Port of com.semmle.jcorn.Parser#parseExprOp.
     pub(crate) fn parse_expr_op(
@@ -962,6 +964,10 @@ impl Parser {
     }
 
     /// Parses a `new` expression.
+    ///
+    /// `new`'s precedence is slightly tricky. It must allow its argument to be a `[]` or dot
+    /// subscript expression, but not a call (at least, not without wrapping it in parentheses),
+    /// so `parse_subscripts` is told not to consume the argument list.
     ///
     /// Port of com.semmle.jcorn.Parser#parseNew.
     pub(crate) fn base_parse_new(&mut self) -> PResult<NodeId> {

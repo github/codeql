@@ -957,6 +957,9 @@ impl Parser {
 
     /// Reads an identifier, which may contain `\u` escapes.
     ///
+    /// Only the escaped characters are decoded one by one; the chunks between them are copied
+    /// as they are, as a micro-optimisation.
+    ///
     /// Port of com.semmle.jcorn.Parser#readWord1.
     pub(crate) fn read_word1(&mut self) -> PResult<TokVal> {
         let mut contains_esc = false;

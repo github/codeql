@@ -794,7 +794,8 @@ impl Parser {
         params: &[Option<NodeId>],
         is_arrow_function: bool,
     ) -> PResult<NodeId> {
-        // plain function return types: `function name(): string {}`
+        // plain function return types: `function name(): string {}`; an arrow function's return
+        // type has been handled elsewhere
         if self.flow() && self.ty == TokenType::Colon {
             self.flow_parse_type_annotation()?;
             self.flow_parse_checks_annotation()?;

@@ -339,6 +339,12 @@ impl Parser {
 
     /// Parses a `for` statement after its keyword.
     ///
+    /// Disambiguating between a `for` and a `for`/`in` or `for`/`of` loop is non-trivial.
+    /// Basically, we have to parse the init `var` statement or expression, disallowing the `in`
+    /// operator (see the argument to `parse_expression`), and then check whether the next token
+    /// is `in` or `of`. When there is no init part (semicolon immediately after the opening
+    /// parenthesis), it is a regular `for` loop.
+    ///
     /// Port of com.semmle.jcorn.Parser#parseForStatement.
     pub(crate) fn base_parse_for_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
         self.labels.push(LabelInfo::loop_label());

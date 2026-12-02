@@ -1,6 +1,6 @@
 //! Differential tests of the jcorn port: the AST dumps of the inputs in `tests/jcorn/` must equal
-//! the Java extractor's (`expected*.jsonl`, produced by the JDUMP harness with the default
-//! configuration of `AutoBuild`, from the directory `tests/jcorn`).
+//! the Java extractor's (`expected*.jsonl`: frozen output of the out-of-tree JDUMP harness, with
+//! the default configuration of `AutoBuild`, from the directory `tests/jcorn`).
 //!
 //! Two of them replace the Java extractor's parser unit tests:
 //! - `expected-parser-tests.jsonl`: the inputs of `javascript/extractor/parser-tests` (Babylon and

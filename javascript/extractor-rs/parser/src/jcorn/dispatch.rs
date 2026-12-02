@@ -4,8 +4,7 @@
 //! ESNextParser -> JSXParser -> Parser`. Every method that a subclass overrides is called through
 //! the entry point below, which calls the most-derived override: `<layer>_<method>` in the layer's
 //! module (`angular`, `custom`, `flow`, `esnext`, `jsx`), or `base_<method>` in the core. An override
-//! calls the next lower layer's function where Java calls `super`, so the chain is fixed here and in
-//! the layer modules once, and porting an override only changes its own function body.
+//! calls the next lower layer's function where Java calls `super`.
 //!
 //! The entry points of recursive constructs also apply the nesting guard ([`Parser::guarded`]).
 

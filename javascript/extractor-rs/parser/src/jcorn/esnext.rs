@@ -143,6 +143,7 @@ impl Parser {
     }
 
     // Generator function.sent Meta Property
+    // (https://github.com/allenwb/ESideas/blob/master/Generator%20metaproperty.md)
 
     /// Port of com.semmle.jcorn.ESNextParser#parseFunction.
     pub(crate) fn esnext_parse_function(
@@ -456,7 +457,7 @@ impl Parser {
         Ok(())
     }
 
-    // Function Bind Syntax
+    // Function Bind Syntax (https://github.com/tc39/proposal-bind-operator)
 
     /// Port of com.semmle.jcorn.ESNextParser#parseSubscript.
     pub(crate) fn esnext_parse_subscript(
