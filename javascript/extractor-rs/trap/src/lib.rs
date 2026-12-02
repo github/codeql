@@ -5,9 +5,6 @@
 
 #![forbid(unsafe_code)]
 
-// No longer used; the dependency is dropped from `Cargo.toml` separately.
-use flate2 as _;
-
 pub mod diagnostics;
 pub mod layout;
 pub mod location;
