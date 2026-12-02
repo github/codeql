@@ -19,6 +19,13 @@ yeast::query_match_schema! {
 
 use swift_output_query::query_match as output_query_match;
 
+yeast::query_match_schema! {
+    swift_input_query,
+    "swift_node_types.yml",
+}
+
+use swift_input_query::query_match as input_query_match;
+
 const STRING_VALUE_TABLE: &str = "unified_string_literal_interpreted";
 
 /// User context propagated from outer rules down to the inner rules that
@@ -1218,15 +1225,24 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // `ifConfigClause` for each branch.
 
         // When a conditional compilation block is not in a context where it
-        // should be translated into an if expression we simply extract the
-        // first branch (for now).
+        // should be translated into an if expression (e.g., switch cases,
+        // members, or attributes) the elements of all branches are inserted
+        // directly into the parent.
         rule!(
-            (ifConfigDecl
-                clauses: (ifConfigClause elements: _* @items)
-                clauses: _* @@rest)
+            (ifConfigDecl clauses: _* @@clauses)
             where !ctx.conditional_compilation_as_expr
             =>
-            _* { items }
+            _* {
+                clauses
+                    .into_iter()
+                    .flat_map(|clause| {
+                        input_query_match!(
+                            clause,
+                            (ifConfigClause elements: _* @elements) => { elements },
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            }
         ),
         // A conditional compilation block is translated into `if_expr` nodes
         // with branches occurring nested within the else branch.
