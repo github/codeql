@@ -2,9 +2,13 @@
 //! trees into TRAP, source archive and diagnostics, configured by the environment as
 //! `codeql database create` does.
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+
+use common::{stderr, stdout};
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -13,14 +17,7 @@ struct Fixture {
 
 impl Fixture {
     fn new(files: &[(&str, &str)]) -> Fixture {
-        let dir = tempfile::tempdir().unwrap();
-        let root = fs::canonicalize(dir.path()).unwrap();
-        for (path, contents) in files {
-            let path = root.join("src").join(path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, contents).unwrap();
-        }
-        fs::create_dir_all(root.join("src")).unwrap();
+        let (dir, root) = common::source_tree(files);
         let externs = root.join("dist/tools/data/externs/web");
         fs::create_dir_all(&externs).unwrap();
         fs::write(externs.join("dom.js"), "/** @externs */ var window;").unwrap();
@@ -90,14 +87,6 @@ fn under(root: &Path, file: &Path, extension: &str) -> PathBuf {
         "{}{extension}",
         file.strip_prefix("/").unwrap().display()
     ))
-}
-
-fn stdout(out: &Output) -> String {
-    String::from_utf8_lossy(&out.stdout).into_owned()
-}
-
-fn stderr(out: &Output) -> String {
-    String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
 #[test]
