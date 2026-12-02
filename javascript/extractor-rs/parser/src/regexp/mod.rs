@@ -48,17 +48,13 @@ pub struct ParseResult {
     pub errors: Vec<Error>,
 }
 
-/// Parses `src` as a regular expression with the given flags (e.g. `"gu"`, or `"/gu"` as the
-/// extractor passes them; only `u` and `v` matter).
+/// Parses `src` as a regular expression with the given flags.
+///
+/// `src` is given as UTF-16 code units, which may include unpaired surrogates (e.g. from the value
+/// of a string literal). Only the `u` and `v` flags matter, so they may be given as `"gu"` or as
+/// `"/gu"`, as the extractor passes them.
 ///
 /// Port of `com.semmle.js.parser.RegExpParser#parse(String, String)`.
-pub fn parse(src: &str, flags: &str) -> Result<ParseResult, StackOverflow> {
-    let src: Vec<u16> = src.encode_utf16().collect();
-    parse_utf16(&src, flags)
-}
-
-/// Like [`parse`], for a pattern given as UTF-16 code units (which may include unpaired
-/// surrogates, e.g. from the value of a string literal).
 pub fn parse_utf16(src: &[u16], flags: &str) -> Result<ParseResult, StackOverflow> {
     let mut parser = Parser {
         src,
@@ -944,7 +940,7 @@ fn to_number(digits: &[u16]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        MAX_CLASS_DEPTH, MAX_DEPTH, StackOverflow, long_to_int, parse, parse_long_or_zero,
+        MAX_CLASS_DEPTH, MAX_DEPTH, StackOverflow, long_to_int, parse_long_or_zero, parse_utf16,
     };
 
     fn utf16(s: &str) -> Vec<u16> {
@@ -970,10 +966,12 @@ mod tests {
         ];
         let run = move || {
             for (open, close, flags, java_depth, guard) in cases {
-                let nest = |depth: usize| open.repeat(depth) + &close.repeat(depth);
-                assert!(parse(&nest(java_depth), flags).is_ok(), "{open}");
-                assert!(parse(&nest(guard), flags).is_ok(), "{open}");
-                let too_deep = parse(&nest(guard + 1), flags);
+                let parse = |depth: usize| {
+                    parse_utf16(&utf16(&(open.repeat(depth) + &close.repeat(depth))), flags)
+                };
+                assert!(parse(java_depth).is_ok(), "{open}");
+                assert!(parse(guard).is_ok(), "{open}");
+                let too_deep = parse(guard + 1);
                 assert!(matches!(too_deep, Err(StackOverflow)), "{open}");
             }
         };
