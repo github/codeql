@@ -1,5 +1,5 @@
 //! Deep nesting: AST extraction handles the deepest ASTs the Java extractor extracts and fails like
-//! its `StackOverflowError` beyond (deviation D5).
+//! its `StackOverflowError` beyond.
 
 use std::path::Path;
 use std::sync::Arc;

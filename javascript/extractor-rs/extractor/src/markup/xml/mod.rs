@@ -1,6 +1,6 @@
 //! XML extraction (`LGTM_INDEX_XML_MODE=ALL`, or XML file types in `LGTM_INDEX_FILETYPES`).
 //!
-//! It is done in-process (deviation D3) instead of `AutoBuild#extractXml`'s `codeql database
+//! It is done in-process instead of `AutoBuild#extractXml`'s `codeql database
 //! index-files --language xml --size-limit 10m --include-extension <ext>... -- <db>` child
 //! process, and reproduces what that command and the XML extractor it runs write: one TRAP file
 //! per XML file and a byte copy of the file in the source archive.

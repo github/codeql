@@ -1,5 +1,5 @@
 //! The converter's AST dumps of the inputs in `convert/` equal the Java converter's for the same
-//! TypeScript 7 trees, recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`); for
+//! TypeScript 7 trees, frozen in `<input>.json` (see `ast/DUMP_SCHEMA.md`); for
 //! `import-assertions.ts`, Java's for the TypeScript 5.9 tree of its Node.js wrapper.
 
 mod support;

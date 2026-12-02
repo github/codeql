@@ -5,7 +5,7 @@
 //! settings read by `run`), the parts of `EnvironmentVariables` it uses, and the mapping of
 //! `CODEQL_THREADS` to `LGTM_THREADS` that the Java extractor's `tools/autobuild.sh` made.
 //! `CODEQL_RAM`, which that script split between the JVM heap and the Node.js TypeScript parser,
-//! is not read: the Rust extractor does not bound its memory (deviation D8).
+//! is not read: the Rust extractor does not bound its memory.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -186,7 +186,7 @@ impl Config {
             Setup::Extract => (Some(output_config()?), TrapCache::from_options(env)?),
         };
         let default_encoding_name = get("LGTM_INDEX_DEFAULT_ENCODING");
-        // `LGTM_INDEX_TYPESCRIPT_INSTALL_DEPS` is accepted and ignored (deviation D4).
+        // `LGTM_INDEX_TYPESCRIPT_INSTALL_DEPS` is accepted and ignored: TypeScript is only parsed.
         // Port of `EnvironmentVariables#getScratchDir`.
         let scratch_dir = get("CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR")
             .or_else(|| get("LGTM_WORKSPACE"))
@@ -311,8 +311,8 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
 }
 
 /// The TRAP and source archive output configured by the environment. Port of
-/// `new ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)` (the TRAP is zstd-compressed, deviation
-/// D2), with the path transformer, which Java loads on first use.
+/// `new ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)` (but the TRAP is zstd-compressed), with
+/// the path transformer, which Java loads on first use.
 pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
     let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
     ExtractorOutputConfig::from_env("javascript", Arc::new(paths)).map_err(|e| match e {

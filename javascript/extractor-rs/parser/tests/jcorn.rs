@@ -1,12 +1,14 @@
-//! Differential tests of the jcorn port: the AST dumps of the inputs in `tests/jcorn/` must equal
-//! the Java extractor's (`expected*.jsonl`: frozen output of the out-of-tree JDUMP harness, with
-//! the default configuration of `AutoBuild`, from the directory `tests/jcorn`).
+//! Differential tests of the jcorn port: each line of `tests/jcorn/expected*.jsonl` holds the Java
+//! extractor's AST dump of a source (frozen output of a Java dumper that is not in the repository,
+//! see `ast/DUMP_SCHEMA.md`, with the default configuration of `AutoBuild`), and the Rust parse of
+//! the source embedded in that dump must equal it. The input files next to them are kept for
+//! reference only: the test reads just the dumps, so a changed input needs its line updated.
 //!
 //! Two of them replace the Java extractor's parser unit tests:
-//! - `expected-parser-tests.jsonl`: the inputs of `javascript/extractor/parser-tests` (Babylon and
+//! - `expected-parser-tests.jsonl`: the inputs of the Java extractor's `parser-tests` (Babylon and
 //!   acorn-jsx test suites, MIT, see `NOTICE`), which the Java tests matched against Acorn-style
 //!   AST templates (`ASTMatchingTests` and its subclasses, `JSXTests`, `RobustnessTests`);
-//! - `expected-java-unit.jsonl`, from `java-unit-snippets.ndjson` (JDUMP `--snippets`): the inline
+//! - `expected-java-unit.jsonl`, from the snippets in `java-unit-snippets.ndjson`: the inline
 //!   sources of `RobustnessTests`, `NumericSeparatorTests` and `ObjectRestSpreadTests`.
 
 use std::path::Path;
@@ -14,7 +16,7 @@ use std::path::Path;
 use codeql_js_ast::dump::to_json;
 use codeql_js_parser::jcorn::{Config, SourceType, parse};
 
-/// The value of a string field at the start of a JDUMP line or dump (`{"<key>":"..."`).
+/// The value of a string field at the start of an expected line or dump (`{"<key>":"..."`).
 fn string_field(json: &str, key: &str) -> String {
     let prefix = format!("{{\"{key}\":\"");
     assert!(json.starts_with(&prefix), "no {key} in {json:.100}");

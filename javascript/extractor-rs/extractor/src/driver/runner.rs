@@ -28,7 +28,7 @@ use crate::extract::lexical::ParseResultInfo;
 ///
 /// Java runs with `-Xss16m`; Rust frames are larger, so the threads get a much larger stack, of
 /// which only the used part is committed. It is sized from the stack budget in `CONTRACTS.md`:
-/// the parsers' nesting guards fail like Java's `StackOverflowError` within it (deviation D5). The
+/// the parsers' nesting guards fail like Java's `StackOverflowError` within it. The
 /// largest budget in release builds is the TypeScript parser's; unoptimised builds need about four
 /// times as much stack for jcorn and the AST extractor.
 pub const WORKER_STACK_SIZE: usize = if cfg!(debug_assertions) {

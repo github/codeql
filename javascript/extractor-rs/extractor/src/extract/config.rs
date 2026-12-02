@@ -12,8 +12,8 @@ use crate::text::Charset;
 /// Port of `com.semmle.js.extractor.ExtractorConfig`.
 #[derive(Clone, Debug)]
 pub struct ExtractorConfig {
-    /// The settings the parser reads, including the ECMAScript version and whether parse errors
-    /// are tolerated, which the extractor reads as well.
+    /// The settings the parser reads. The extractor also reads whether parse errors are tolerated;
+    /// the ECMAScript version only matters to jcorn (and the TRAP cache key).
     pub parser: jcorn::Config,
     /// The configured source type; `Auto` lets the extractor decide per file.
     pub source_type: SourceType,

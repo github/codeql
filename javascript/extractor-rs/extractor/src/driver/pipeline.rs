@@ -316,7 +316,7 @@ impl<'a> Pipeline<'a> {
                 let info = html.extract(&mut tx)?;
                 // A cache hit replays the TRAP without running the HTML extractor, so it would not
                 // set aside the file's TypeScript scripts, and the TypeScript phase would silently
-                // skip them, as Java's did (deviation D9). Such files are extracted afresh instead.
+                // skip them, as Java's did. Such files are extracted afresh instead.
                 cacheable = !html.recorded_typescript();
                 info
             }

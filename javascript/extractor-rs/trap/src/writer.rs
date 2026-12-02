@@ -221,7 +221,7 @@ impl TrapWriter {
     }
 
     /// Creates (or truncates) `trap_file` and writes zstd-compressed TRAP to it, which the CLI's
-    /// TRAP importer reads (Java writes gzip, deviation D2). The file name must end in
+    /// TRAP importer reads (Java wrote gzip). The file name must end in
     /// `.trap.zst`.
     ///
     /// Port of `TrapWriter(File, Compression, boolean, Logger, Marker)` without concurrent

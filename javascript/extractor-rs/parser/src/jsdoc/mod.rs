@@ -59,7 +59,7 @@ type Result<T> = std::result::Result<T, Error>;
 /// do not count (see [`MAX_QUALIFIED_NAME_TEXT`]). Java's parser recurses on its 16 MiB stack
 /// (`-Xss16m`); with the bundled JDK 25 and a warm JIT it handles at most about 148,800 levels, reached with nested parenthesised types, its cheapest
 /// construct. Other constructs fail earlier, or exhaust the heap first because every node copies
-/// its source text. This limit sits just above that (deviation D5).
+/// its source text. This limit sits just above that.
 ///
 /// This parser recurses too. Release builds use about 0.75 to 1.6 KiB of stack per level,
 /// depending on the construct (debug builds 4 to 6 KiB), so a type expression at this limit needs
@@ -74,7 +74,7 @@ pub const MAX_TYPE_NESTING: u32 = 150_000;
 /// extractor's pretty-printed names are just as long. With its default heap (a quarter of the RAM
 /// when `CODEQL_RAM` is not set: 27 GiB on the 108 GiB machine measured), Java's parser handles up
 /// to about 169,600 links of `a.a.a…` and then runs out of memory. This limit is the total for
-/// 170,000 such links, just above that (deviation D6).
+/// 170,000 such links, just above that.
 pub const MAX_QUALIFIED_NAME_TEXT: u64 = 170_000 * 170_000 + 2 * 170_000;
 
 /// Parses a documentation comment.

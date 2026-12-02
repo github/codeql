@@ -1127,7 +1127,7 @@ impl DtdReader {
 
     /// Port of `FullDTDReader#readContentSpec` with `construct` false. Java recurses for each
     /// parenthesised group; this keeps the groups on a stack instead and fails like Java's
-    /// `StackOverflowError` beyond [`MAX_CONTENT_SPEC_DEPTH`] (deviation D5).
+    /// `StackOverflowError` beyond [`MAX_CONTENT_SPEC_DEPTH`].
     fn read_content_spec(&mut self, elem_name: &NameKey) -> Res<()> {
         struct Group {
             count: usize,

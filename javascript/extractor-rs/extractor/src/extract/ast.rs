@@ -33,7 +33,7 @@ pub use detect::{looks_like_es2015, looks_like_nodejs, resolve_platform};
 pub use template::make_template_location;
 
 /// How deeply [`AstExtractor::extract`] descends into the AST (in nodes below the root) before it
-/// fails like Java's `StackOverflowError` (deviation D5).
+/// fails like Java's `StackOverflowError`.
 ///
 /// Java's limit depends on its stack size (`-Xss16m`) and JIT state. With a cold JIT, it overflows
 /// at about 104,000 levels of member expressions (`a.b.b...`, which jcorn parses without
