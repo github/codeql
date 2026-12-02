@@ -164,7 +164,7 @@ pub fn extract<X: SnippetExtractor>(
         fallback = SourceMap::Text(Arc::clone(&lines)).with_start_pos(start);
         (&fallback, trivial.then_some(lines))
     };
-    let mut extractor = HtmlExtractor {
+    let mut extractor = DocumentExtractor {
         tw,
         location_manager,
         text,
@@ -188,7 +188,9 @@ pub fn extract<X: SnippetExtractor>(
     Ok(outcome)
 }
 
-struct HtmlExtractor<'a, X> {
+/// The extraction of one parsed HTML document: its facts and its snippets. (The file extractor is
+/// [`super::HtmlExtractor`].)
+struct DocumentExtractor<'a, X> {
     tw: &'a mut TrapWriter,
     location_manager: &'a mut LocationManager,
     text: &'a [u16],
@@ -206,7 +208,7 @@ struct HtmlExtractor<'a, X> {
     outcome: HtmlOutcome,
 }
 
-impl<X: SnippetExtractor> HtmlExtractor<'_, X> {
+impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
     fn file_label(&self) -> Label {
         self.location_manager.file_label()
     }
