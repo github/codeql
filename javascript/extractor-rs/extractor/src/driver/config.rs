@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_java::number::parse_int;
+use codeql_js_java::string::trim;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
@@ -200,7 +201,7 @@ impl Config {
         let (file_types, mut xml_extensions) = file_types(get("LGTM_INDEX_FILETYPES").as_deref())?;
         // Port of `AutoBuild#setupXmlMode`.
         let xml_mode = get("LGTM_INDEX_XML_MODE").unwrap_or_else(|| "DISABLED".to_owned());
-        let xml_mode = java::trim(&xml_mode).to_uppercase();
+        let xml_mode = trim(&xml_mode).to_uppercase();
         if xml_mode == "ALL" {
             add_unique(&mut xml_extensions, "xml".to_owned());
         } else if xml_mode != "DISABLED" {
@@ -372,7 +373,7 @@ fn file_types(spec: Option<&str>) -> Result<(Vec<(String, FileType)>, Vec<String
     let mut file_types: Vec<(String, FileType)> = Vec::new();
     let mut xml_extensions = Vec::new();
     for spec in java::split(spec.unwrap_or(""), '\n') {
-        let spec = java::trim(spec);
+        let spec = trim(spec);
         if spec.is_empty() {
             continue;
         }
@@ -380,8 +381,8 @@ fn file_types(spec: Option<&str>) -> Result<(Vec<(String, FileType)>, Vec<String
         let [extension, file_type] = fields[..] else {
             continue;
         };
-        let extension = java::trim(extension);
-        let file_type = java::trim(file_type).to_uppercase();
+        let extension = trim(extension);
+        let file_type = trim(file_type).to_uppercase();
         if file_type == "XML" {
             if extension.encode_utf16().count() < 2 {
                 return Err(ConfigError::User(format!(
@@ -444,7 +445,7 @@ fn add_path_pattern(
     pattern: &str,
     out: &dyn Output,
 ) -> bool {
-    let pattern = java::trim(pattern);
+    let pattern = trim(pattern);
     if pattern.is_empty() {
         return false;
     }
@@ -699,7 +700,7 @@ fn filters(
 
     let base = src.to_string_lossy().replace('\\', "/");
     for pattern in java::split(user_filters.unwrap_or(""), '\n') {
-        let pattern = java::trim(pattern);
+        let pattern = trim(pattern);
         if pattern.is_empty() {
             continue;
         }
@@ -707,8 +708,8 @@ fn filters(
         let [kind, pattern] = fields[..] else {
             continue;
         };
-        let pattern = format!("{base}/{}", java::trim(pattern));
-        patterns.push(if java::trim(kind) == "exclude" {
+        let pattern = format!("{base}/{}", trim(pattern));
+        patterns.push(if trim(kind) == "exclude" {
             format!("-{pattern}")
         } else {
             pattern

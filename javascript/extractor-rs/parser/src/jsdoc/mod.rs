@@ -18,6 +18,8 @@ use codeql_js_ast::jsdoc::{
 };
 
 use codeql_js_java::chars::{is_java_identifier_part, is_java_identifier_start, is_whitespace};
+use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
+use codeql_js_java::string::{is_regex_space, trim_units};
 use type_parser::{Failure, TypeExpressionParser};
 
 /// An unchecked Java exception that escapes `JSDocParser#parse` for some comments.
@@ -42,8 +44,8 @@ impl fmt::Display for Error {
             Error::StringIndexOutOfBounds(message) => {
                 write!(f, "java.lang.StringIndexOutOfBoundsException: {message}")
             }
-            Error::StackOverflow => f.write_str("java.lang.StackOverflowError"),
-            Error::OutOfMemory => f.write_str("java.lang.OutOfMemoryError: Java heap space"),
+            Error::StackOverflow => f.write_str(STACK_OVERFLOW),
+            Error::OutOfMemory => f.write_str(OUT_OF_MEMORY),
         }
     }
 }
@@ -234,18 +236,6 @@ fn slice_source(source: &[u16], index: usize, last: usize) -> Result<&[u16]> {
             source.len()
         ))
     })
-}
-
-/// Java's `String#trim`: strips code units up to U+0020 from both ends.
-fn java_trim(s: &[u16]) -> &[u16] {
-    let start = s.iter().position(|&c| c > 0x20).unwrap_or(s.len());
-    let end = s.iter().rposition(|&c| c > 0x20).map_or(start, |i| i + 1);
-    &s[start..end]
-}
-
-/// The `\s` character class of `java.util.regex`: `[ \t\n\x0B\f\r]`.
-fn is_regex_space(c: u16) -> bool {
-    matches!(c, 0x20 | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D)
 }
 
 /// Java's `s.replaceAll("(?m)^\\s*\\*+\\s*", "")`.
@@ -621,7 +611,7 @@ impl JSDocTagParser<'_> {
 
             description.push(self.advance());
         }
-        utf16_to_string(java_trim(&description))
+        utf16_to_string(trim_units(&description))
     }
 }
 
@@ -765,7 +755,7 @@ impl TagParser {
     }
 
     fn remaining_text<'a>(&self, p: &JSDocTagParser<'a>) -> Result<&'a [u16]> {
-        Ok(java_trim(slice_source(p.source, p.index, self.last)?))
+        Ok(trim_units(slice_source(p.source, p.index, self.last)?))
     }
 
     fn parse_description(&mut self, p: &JSDocTagParser<'_>) -> Result<()> {

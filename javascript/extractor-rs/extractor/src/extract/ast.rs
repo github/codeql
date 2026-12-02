@@ -22,6 +22,7 @@ mod visit;
 use std::fmt;
 
 use codeql_js_ast::{Ast, NodeId, ParseError};
+use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
 use codeql_js_trap::{Label, LocalKey, LocationManager, TrapWriter, Value};
 
 use super::metrics::ExtractionPhase;
@@ -254,13 +255,10 @@ pub enum ExtractError {
     OutOfMemory,
 }
 
-/// Java's `OutOfMemoryError#toString` for an exhausted heap.
-pub const OUT_OF_MEMORY: &str = "java.lang.OutOfMemoryError: Java heap space";
-
 impl fmt::Display for ExtractError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ExtractError::StackOverflow => f.write_str("java.lang.StackOverflowError"),
+            ExtractError::StackOverflow => f.write_str(STACK_OVERFLOW),
             ExtractError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
             ExtractError::Exception(s) | ExtractError::User(s) => f.write_str(s),
         }

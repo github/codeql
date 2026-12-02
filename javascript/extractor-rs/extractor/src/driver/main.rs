@@ -11,8 +11,12 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
+use codeql_js_java::exception::OUT_OF_MEMORY;
+use codeql_js_java::string::trim;
+use codeql_js_trap::paths::lexically_normalise;
+
 use super::args::{ArgsError, ArgsParser};
-use super::autobuild::{normalize, path_ordering};
+use super::autobuild::path_ordering;
 use super::config::{self, ConfigError, Env};
 use super::filetype::FileType;
 use super::java;
@@ -21,7 +25,7 @@ use super::path_matcher::PathMatcher;
 use super::pipeline::{Pipeline, Settings};
 use super::runner::{self, FileError, FileExtractor, FileJob};
 use super::trapcache::TrapCache;
-use crate::extract::ast::{OUT_OF_MEMORY, Platform, SourceType};
+use crate::extract::ast::{Platform, SourceType};
 use crate::extract::js_file::JsConfig;
 use crate::markup::html::{HtmlHandling, VirtualSourceRoot};
 use crate::text::Charset;
@@ -494,7 +498,7 @@ impl Main<'_> {
         }
         let included = explicit || include.matches(&path_str) && !exclude.matches(&path_str);
         if included && self.file_type(root).is_some() {
-            let file = normalize(&path);
+            let file = lexically_normalise(&path);
             if files.seen_files.insert(file.clone()) {
                 files.files.push(file);
             }
@@ -580,7 +584,7 @@ fn add_unique(patterns: &mut Vec<String>, pattern: String) {
 
 /// Port of `Main#addPathPattern`: relative patterns are relative to `base`.
 fn add_path_pattern(patterns: &mut Vec<String>, base: Option<&str>, pattern: &str) {
-    let pattern = pattern.trim();
+    let pattern = trim(pattern);
     if pattern.is_empty() {
         return;
     }
@@ -619,7 +623,9 @@ mod tests {
         add_path_pattern(&mut patterns, Some("/w"), "/abs");
         add_path_pattern(&mut patterns, Some("/w"), "  ");
         add_path_pattern(&mut patterns, None, "rel");
-        assert_eq!(patterns, ["/w/a/b", "/abs", "rel"]);
+        // Java's `String#trim`: control characters go, Unicode spaces stay.
+        add_path_pattern(&mut patterns, None, "\u{1}\u{A0}x\u{3000}\u{1F}");
+        assert_eq!(patterns, ["/w/a/b", "/abs", "rel", "\u{A0}x\u{3000}"]);
     }
 
     #[test]

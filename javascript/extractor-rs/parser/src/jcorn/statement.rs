@@ -12,6 +12,7 @@ use codeql_js_ast::{
     ReturnStatement, StaticInitializer, SwitchCase, SwitchStatement, ThrowStatement,
     VariableDeclaration, VariableDeclarator, WhileStatement, WithStatement,
 };
+use codeql_js_java::string::is_regex_space;
 
 use super::expression::PropertyInfo;
 use super::identifiers::{is_identifier_char, is_identifier_start};
@@ -127,7 +128,7 @@ impl Parser {
             return false;
         }
         let u = |i: usize| self.input.char_at(i);
-        let is_ws = |c: i32| matches!(c, 0x20 | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D);
+        let is_ws = |c: i32| u32::try_from(c).is_ok_and(is_regex_space);
         let is_start = |c: i32| {
             (0..0x80).contains(&c)
                 && ((c as u8).is_ascii_alphabetic() || c == '_' as i32 || c == '$' as i32)

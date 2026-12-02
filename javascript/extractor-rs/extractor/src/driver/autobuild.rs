@@ -9,7 +9,9 @@
 use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
+
+use codeql_js_trap::paths::lexically_normalise;
 
 use super::config::{Config, ConfigError, Env, Setup};
 use super::filetype::FileType;
@@ -387,7 +389,7 @@ impl<'a> AutoBuild<'a> {
         if out_dir.contains('\0') {
             return None; // Java: `InvalidPathException`
         }
-        let dir = normalize(&tsconfig.parent()?.join(java_path(&out_dir)));
+        let dir = lexically_normalise(&tsconfig.parent()?.join(java_path(&out_dir)));
         let src = &self.config.src;
         (dir.starts_with(src) && dir != *src).then_some(dir)
     }
@@ -585,23 +587,6 @@ fn java_path(s: &str) -> PathBuf {
     PathBuf::from(codeql_js_trap::paths::java_file_path(s))
 }
 
-/// Java `Path#normalize`: removes `.` and resolves `..` lexically.
-pub(crate) fn normalize(path: &Path) -> PathBuf {
-    let mut result = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !result.pop() && !path.has_root() {
-                    result.push("..");
-                }
-            }
-            c => result.push(c),
-        }
-    }
-    result
-}
-
 /// Deletes a file or directory tree; a missing one is fine. Port of
 /// `FileUtil8#recursiveDelete` as used by `AutoBuild#run`.
 fn remove_tree(path: &Path) -> std::io::Result<()> {
@@ -727,12 +712,6 @@ mod tests {
             Path::new("/s/a.JS"),
             &extracted
         ));
-    }
-
-    #[test]
-    fn normalizes_like_java() {
-        assert_eq!(normalize(Path::new("/a/./b/../c")), PathBuf::from("/a/c"));
-        assert_eq!(normalize(Path::new("/../a")), PathBuf::from("/a"));
     }
 
     #[test]

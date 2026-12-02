@@ -19,6 +19,7 @@ use codeql_js_ast::json::{
     JsonArray, JsonLiteral, JsonObject, JsonValue, LiteralValue, SourceLocation,
 };
 use codeql_js_ast::{ParseError, Position};
+use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::number::parse_int;
 use std::fmt;
 
@@ -59,7 +60,7 @@ impl fmt::Display for Crash {
             Self::EscapeTableOverrun => {
                 "java.lang.StringIndexOutOfBoundsException: Index 16 out of bounds for length 16"
             }
-            Self::StackOverflow => "java.lang.StackOverflowError",
+            Self::StackOverflow => STACK_OVERFLOW,
         })
     }
 }
