@@ -15,10 +15,8 @@
 //! duplicate keys and Java's number and `\u` escape parsing. It works on UTF-16 code units so that
 //! positions, error messages and node source texts match Java exactly.
 
-use codeql_js_ast::json::{
-    JsonArray, JsonLiteral, JsonObject, JsonValue, LiteralValue, SourceLocation,
-};
-use codeql_js_ast::{ParseError, Position};
+use codeql_js_ast::json::{JsonArray, JsonLiteral, JsonObject, JsonValue, LiteralValue};
+use codeql_js_ast::{ParseError, Position, Span};
 use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::number::parse_int;
 use std::fmt;
@@ -204,11 +202,8 @@ impl Parser<'_> {
         i32::try_from(self.offset).unwrap_or(i32::MAX)
     }
 
-    fn loc_from(&self, start: Position) -> SourceLocation {
-        SourceLocation {
-            start,
-            end: self.cur_pos(),
-        }
+    fn loc_from(&self, start: Position) -> Span {
+        Span::new(start, self.cur_pos())
     }
 
     /// Port of `com.semmle.js.parser.JSONParser#readValue`, `#readObject` and `#readArray`.

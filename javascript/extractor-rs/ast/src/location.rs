@@ -67,6 +67,22 @@ impl fmt::Display for Position {
     }
 }
 
+/// A range of characters without its source text: a start position and an exclusive end position.
+///
+/// Port of `com.semmle.js.ast.SourceLocation` for the models without an [`crate::Ast`], which slice
+/// the source text from their input by offset or never read it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Span {
+    pub start: Position,
+    pub end: Position,
+}
+
+impl Span {
+    pub fn new(start: Position, end: Position) -> Self {
+        Span { start, end }
+    }
+}
+
 /// A source location: a range of characters and the source text it covers.
 ///
 /// Nodes refer to locations through a [`crate::LocId`], so that two nodes can share one location

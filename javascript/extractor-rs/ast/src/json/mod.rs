@@ -9,15 +9,7 @@
 //! hold unpaired surrogates in Java; they are stored with each unpaired surrogate replaced by
 //! U+FFFD, which is what the Java TRAP writer outputs for them.
 
-use crate::Position;
-
-/// Port of `com.semmle.js.ast.SourceLocation`, without the source text (see the module docs).
-/// The end position is exclusive.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SourceLocation {
-    pub start: Position,
-    pub end: Position,
-}
+use crate::Span;
 
 // The recursive types below deliberately do not derive `Clone`, `PartialEq` or `Debug`: derived
 // implementations recurse and would overflow the stack on deeply nested input.
@@ -30,7 +22,7 @@ pub enum JsonValue {
 }
 
 impl JsonValue {
-    pub fn loc(&self) -> &SourceLocation {
+    pub fn loc(&self) -> &Span {
         match self {
             Self::Object(o) => &o.loc,
             Self::Array(a) => &a.loc,
@@ -41,20 +33,20 @@ impl JsonValue {
 
 /// Port of `com.semmle.js.ast.json.JSONObject`. Properties keep source order and duplicates.
 pub struct JsonObject {
-    pub loc: SourceLocation,
+    pub loc: Span,
     pub properties: Vec<(String, JsonValue)>,
 }
 
 /// Port of `com.semmle.js.ast.json.JSONArray`.
 pub struct JsonArray {
-    pub loc: SourceLocation,
+    pub loc: Span,
     pub elements: Vec<JsonValue>,
 }
 
 /// Port of `com.semmle.js.ast.json.JSONLiteral`. Its raw text is the source text of `loc`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct JsonLiteral {
-    pub loc: SourceLocation,
+    pub loc: Span,
     pub value: LiteralValue,
 }
 
