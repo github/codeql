@@ -481,10 +481,11 @@ pragma[inline]
 predicate guardEnsures(Expr e, boolean b, BasicBlock bb) { e.(Guard).controls(bb, b) }
 
 /**
+ * DEPRECATED: Use `guardValueEnsuresEq` with a `GuardValue` and `Guard.valueControls` instead.
+ *
  * Holds if `guard` evaluating to `branch` ensures that `i = j` holds.
- * Use `guardValueEnsuresEq` to also support switch match outcomes.
  */
-predicate guardEnsuresEq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
+deprecated predicate guardEnsuresEq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
   guardValueEnsuresEq(guard, any(GuardValue value | value.asBooleanValue() = branch), i, j)
 }
 
@@ -494,10 +495,11 @@ predicate guardValueEnsuresEq(Guard guard, GuardValue value, DataFlow::Node i, D
 }
 
 /**
+ * DEPRECATED: Use `guardValueEnsuresNeq` with a `GuardValue` and `Guard.valueControls` instead.
+ *
  * Holds if `guard` evaluating to `branch` ensures that `i != j` holds.
- * Use `guardValueEnsuresNeq` to also support switch match outcomes.
  */
-predicate guardEnsuresNeq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
+deprecated predicate guardEnsuresNeq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
   guardValueEnsuresNeq(guard, any(GuardValue value | value.asBooleanValue() = branch), i, j)
 }
 
@@ -510,11 +512,12 @@ predicate guardValueEnsuresNeq(Guard guard, GuardValue value, DataFlow::Node i, 
 }
 
 /**
+ * DEPRECATED: Use `guardValueEnsuresLeq` with a `GuardValue` and `Guard.valueControls` instead.
+ *
  * Holds if `guard` evaluating to `branch` ensures that `lesser <= greater + bias`
  * holds.
- * Use `guardValueEnsuresLeq` to also support switch match outcomes.
  */
-predicate guardEnsuresLeq(
+deprecated predicate guardEnsuresLeq(
   Guard guard, boolean branch, DataFlow::Node lesser, DataFlow::Node greater, int bias
 ) {
   guardValueEnsuresLeq(guard, any(GuardValue value | value.asBooleanValue() = branch), lesser,

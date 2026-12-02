@@ -24,10 +24,10 @@ query predicate valueControlsResult(Guard guard, string label, string outcome) {
 }
 
 query predicate ensuresEqResult(Guard guard, string label, string outcome) {
-  exists(boolean branch, DataFlow::Node left, DataFlow::Node right |
-    guardEnsuresEq(guard, branch, left, right) and
+  exists(GuardValue value, DataFlow::Node left, DataFlow::Node right |
+    guardValueEnsuresEq(guard, value, left, right) and
     label = left.toString() + " = " + right.toString() and
-    outcome = branch.toString()
+    outcome = value.toString()
   )
 }
 
