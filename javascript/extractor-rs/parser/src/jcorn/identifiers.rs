@@ -2,6 +2,8 @@
 //!
 //! Port of `com.semmle.jcorn.Identifiers` (Acorn's `identifier.js`).
 
+use codeql_js_java::chars::in_table;
+
 use super::identifier_tables::{
     ASTRAL_IDENTIFIER_CODES, ASTRAL_IDENTIFIER_START_CODES, NON_ASCII_IDENTIFIER,
     NON_ASCII_IDENTIFIER_START,
@@ -154,23 +156,6 @@ fn is_in_astral_set(code: i32, set: &[u32]) -> bool {
     false
 }
 
-fn in_ranges(code: i32, ranges: &[(u16, u16)]) -> bool {
-    let Ok(c) = u16::try_from(code) else {
-        return false;
-    };
-    ranges
-        .binary_search_by(|&(lo, hi)| {
-            if hi < c {
-                std::cmp::Ordering::Less
-            } else if lo > c {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-        .is_ok()
-}
-
 /// Whether the code point (or `-1` for the end of the input) starts an identifier.
 ///
 /// Port of com.semmle.jcorn.Identifiers#isIdentifierStart.
@@ -187,8 +172,8 @@ pub(crate) fn is_identifier_start(code: i32, astral: bool) -> bool {
     if code < 123 {
         return true;
     }
-    if code <= 0xffff {
-        return code >= 0xaa && in_ranges(code, NON_ASCII_IDENTIFIER_START);
+    if let Ok(c) = u16::try_from(code) {
+        return c >= 0xaa && in_table(NON_ASCII_IDENTIFIER_START, c);
     }
     if !astral {
         return false;
@@ -216,8 +201,8 @@ pub(crate) fn is_identifier_char(code: i32, astral: bool) -> bool {
     if code < 123 {
         return true;
     }
-    if code <= 0xffff {
-        return code >= 0xaa && in_ranges(code, NON_ASCII_IDENTIFIER);
+    if let Ok(c) = u16::try_from(code) {
+        return c >= 0xaa && in_table(NON_ASCII_IDENTIFIER, c);
     }
     if !astral {
         return false;
