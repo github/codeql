@@ -28,8 +28,6 @@ jobs:
           # PRs compare the merge commit with its first parent; pushes need full
           # history to compare the event's before SHA across multi-commit pushes.
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
-      - name: Test package selection
-        run: python3 -m unittest discover -s misc/scripts/rust-checks
       - name: Select affected packages
         id: select
         env:

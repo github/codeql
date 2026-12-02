@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Select root-workspace packages affected by a PR or push, runs Rust checks on them."""
+"""Select root-workspace packages affected by a PR or push, then run Rust checks.
+
+When changing this script, run its tests with:
+    python3 -m unittest discover -s misc/scripts/rust-checks
+"""
 
 import argparse
 import json

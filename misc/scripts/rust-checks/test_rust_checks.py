@@ -1,3 +1,8 @@
+"""Tests for rust_checks.py. Run from the repository root with:
+
+    python3 -m unittest discover -s misc/scripts/rust-checks
+"""
+
 import unittest
 from pathlib import Path
 from unittest.mock import patch
