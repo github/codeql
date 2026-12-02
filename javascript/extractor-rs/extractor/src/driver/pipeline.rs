@@ -54,7 +54,11 @@ impl Settings {
         experimental: bool,
         encoding: Charset,
     ) -> Self {
-        let jcorn = jcorn::Config::new(experimental);
+        // Java has one `tolerateParseErrors`, which the parser reads as well.
+        let jcorn = jcorn::Config {
+            tolerate_parse_errors: js.tolerate_parse_errors,
+            ..jcorn::Config::new(experimental)
+        };
         let html = HtmlConfig {
             js: js.clone(),
             handling,
