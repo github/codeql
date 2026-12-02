@@ -49,10 +49,9 @@ touching another task's module needs the orchestrator's agreement.
   one exists, and reuse a `LocId` exactly where Java reuses a `SourceLocation` object.
 - `Position` (Java's UTF-16 columns and offsets), `ParseError` and `JavaString` (Java string values,
   which may hold unpaired surrogates) are shared by all models. `SourceLocation` refers to an `Ast`'s
-  text; the JSON model uses `Span`, a `SourceLocation` without text, and slices the text from its
-  input by offset. The other models without an `Ast` (JSDoc, regexp) keep their own source
-  representation, such as UTF-16 ranges of their input (a regexp term's source can be half a
-  surrogate pair).
+  text; the JSON and JSDoc models use `Span`, a `SourceLocation` without text (JSON slices the text
+  from its input by offset). The regexp model keeps its own representation, UTF-16 ranges of its
+  input (a regexp term's source can be half a surrogate pair).
 - Consumers port Java visitors to `ast::visitor::Visitor` (Java `super.visit(nd, c)` becomes the matching
   `super_*` function) or match on `NodeKind`.
 - Visitors borrow the `Ast` immutably. The one change Java makes while visiting, `ASTExtractor`'s

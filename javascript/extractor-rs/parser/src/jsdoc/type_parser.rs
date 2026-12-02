@@ -2,9 +2,8 @@
 //! between the braces of a block tag, e.g. the `{Array.<string>=}` in `@param {Array.<string>=} x`.
 //! Derived from doctrine (BSD 2-Clause, later Apache-2.0); see `../../NOTICE`.
 
-use codeql_js_ast::jsdoc::{
-    FieldType, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
-};
+use codeql_js_ast::jsdoc::{FieldType, JSDocTypeExpression, TypeExprKind};
+use codeql_js_ast::{Position, Span};
 use codeql_js_java::fmt::double_to_string;
 
 use super::{
@@ -150,6 +149,7 @@ impl<'a> TypeExpressionParser<'a> {
         Position::new(
             self.line_number + 1,
             (self.start_of_cur_token as isize - self.line_start) as i32,
+            -1,
         )
     }
 
@@ -159,11 +159,12 @@ impl<'a> TypeExpressionParser<'a> {
         Position::new(
             self.line_number + 1,
             (self.end_of_prev_token as isize - self.line_start) as i32,
+            -1,
         )
     }
 
     fn finish_node(&self, start: Position, kind: TypeExprKind) -> JSDocTypeExpression {
-        JSDocTypeExpression::new(SourceLocation::new(start, self.end_pos()), kind)
+        JSDocTypeExpression::new(Span::new(start, self.end_pos()), kind)
     }
 
     /// Returns the consumed code unit, or `None` at the end of the source (Java's -1).
@@ -554,7 +555,7 @@ impl<'a> TypeExpressionParser<'a> {
             None
         };
         Ok(FieldType {
-            loc: SourceLocation::new(start, self.end_pos()),
+            loc: Span::new(start, self.end_pos()),
             key,
             value,
         })

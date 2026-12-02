@@ -15,7 +15,7 @@
 /// are on line 1, and their column equals their offset. Java also stores the source text of each
 /// location; [`Location::source`] computes it from the pattern instead, which avoids Java's memory
 /// use quadratic in the nesting depth.
-// TODO: unify with the source location type of the JavaScript syntax model.
+// Not an `ast::Span`: offsets into the pattern, which can split a surrogate pair or end past it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Location {
     /// The UTF-16 offset of the first code unit.
