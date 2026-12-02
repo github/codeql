@@ -123,10 +123,23 @@ pub fn os_error_text(error: &io::Error) -> String {
 
 /// The message of a `com.semmle.util.exception.NestedError` (e.g. `UserError`, `ResourceError`)
 /// constructed with a cause: the message, then a banner naming the root cause's class (simple
-/// name) and the first line of its message.
+/// name) and the first line of its message. A cut through a surrogate pair drops the half (see
+/// [`nested_message_with`]).
+pub fn nested_message(message: &str, cause_class: &str, cause_message: Option<&str>) -> String {
+    nested_message_with(message, cause_class, cause_message, None)
+}
+
+/// [`nested_message`], where a root message longer than 100 UTF-16 code units is cut to 80. Java
+/// cuts with `String#substring`, which may leave a lone high surrogate: it is written as
+/// `lone_surrogate`, as Java's output of the message renders it, or dropped if `None`.
 ///
 /// Port of `NestedError#buildMessage`.
-pub fn nested_message(message: &str, cause_class: &str, cause_message: Option<&str>) -> String {
+pub fn nested_message_with(
+    message: &str,
+    cause_class: &str,
+    cause_message: Option<&str>,
+    lone_surrogate: Option<char>,
+) -> String {
     let simple_name = cause_class.rsplit('.').next().unwrap_or(cause_class);
     let mut banner = format!("eventual cause: {simple_name}");
     if let Some(root) = cause_message {
@@ -135,8 +148,10 @@ pub fn nested_message(message: &str, cause_class: &str, cause_message: Option<&s
             None => root.to_owned(),
         };
         if root.encode_utf16().count() > 100 {
-            let cut = utf16_prefix(&root, 80);
-            root = format!("{cut}...");
+            root = char::decode_utf16(root.encode_utf16().take(80))
+                .filter_map(|c| c.ok().or(lone_surrogate))
+                .chain("...".chars())
+                .collect();
         }
         banner = format!("{banner} \"{root}\"");
     }
@@ -145,17 +160,6 @@ pub fn nested_message(message: &str, cause_class: &str, cause_message: Option<&s
     } else {
         format!("{message}\n({banner})")
     }
-}
-
-/// The first `n` UTF-16 code units of `s` (rounded down to a whole character).
-fn utf16_prefix(s: &str, n: usize) -> String {
-    let mut units = 0;
-    s.chars()
-        .take_while(|c| {
-            units += c.len_utf16();
-            units <= n
-        })
-        .collect()
 }
 
 /// `Path#getNameCount` for an absolute, normalised path.
@@ -247,6 +251,20 @@ mod tests {
             nested_message("Bad.", "E", None),
             "Bad.\n(eventual cause: E)"
         );
+        // Longer than 100 UTF-16 code units: cut to 80, here through a surrogate pair.
+        let root = format!("{}\u{1F600}{}", "x".repeat(79), "y".repeat(30));
+        let cut = |lone_surrogate| {
+            nested_message_with("m", "E", Some(&root), lone_surrogate)
+                .strip_prefix(&format!("m\n(eventual cause: E \"{}", "x".repeat(79)))
+                .unwrap()
+                .to_owned()
+        };
+        assert_eq!(cut(None), "...\")");
+        assert_eq!(cut(Some('\u{FFFD}')), "\u{FFFD}...\")");
+        assert_eq!(cut(Some('?')), "?...\")");
+        // Exactly 100 are kept.
+        let root = "x".repeat(100);
+        assert!(nested_message("m", "E", Some(&root)).contains(&root));
     }
 
     #[test]

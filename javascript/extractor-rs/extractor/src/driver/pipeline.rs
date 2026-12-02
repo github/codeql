@@ -400,7 +400,7 @@ fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileE
 pub(super) fn read(file: &Path) -> Result<Vec<u8>, FileError> {
     let mut contents = Vec::new();
     // Java's `FileInputStream` reports a failure to open with a `FileNotFoundException`.
-    let cause = match std::fs::File::open(file) {
+    let (class, root) = match std::fs::File::open(file) {
         Err(e) => (
             "FileNotFoundException",
             format!("{} ({})", file.display(), super::java::os_error_text(&e)),
@@ -410,34 +410,13 @@ pub(super) fn read(file: &Path) -> Result<Vec<u8>, FileError> {
             Err(e) => ("IOException", super::java::os_error_text(&e)),
         },
     };
-    Err(FileError::Exception(nested_error_message(
+    // A cause cut through a surrogate pair ends in U+FFFD, as in Java's output of this path.
+    Err(FileError::Exception(super::java::nested_message_with(
         &format!("Failed to read file {}", file.display()),
-        cause,
+        class,
+        Some(&root),
+        Some('\u{FFFD}'),
     )))
-}
-
-/// Port of `com.semmle.util.exception.NestedError#buildMessage`: the message of a `NestedError`
-/// with the given root cause (simple class name and message).
-///
-/// Unlike [`super::java::nested_message`], a cause cut through a surrogate pair ends in U+FFFD,
-/// as in Java's output of this path.
-fn nested_error_message(message: &str, (class, root_message): (&str, String)) -> String {
-    let mut root_message = root_message;
-    if let Some(p) = root_message.find('\n') {
-        root_message.truncate(p);
-        root_message.push_str("...");
-    }
-    // Java counts UTF-16 code units.
-    let units: Vec<u16> = root_message.encode_utf16().collect();
-    if units.len() > 100 {
-        root_message = String::from_utf16_lossy(&units[..80]) + "...";
-    }
-    let banner = format!("eventual cause: {class} \"{root_message}\"");
-    if message.contains(&banner) {
-        message.to_owned()
-    } else {
-        format!("{message}\n({banner})")
-    }
 }
 
 /// Output errors are `ResourceError`s, whose text is their message.
@@ -481,11 +460,6 @@ mod tests {
                  \"/nonexistent/a.json (No such file or directory)\")"
                     .to_owned()
             ))
-        );
-        let long = format!("{}\nsecond line", "x".repeat(120));
-        assert_eq!(
-            nested_error_message("m", ("IOException", long)),
-            format!("m\n(eventual cause: IOException \"{}...\")", "x".repeat(80))
         );
     }
 }
