@@ -1,5 +1,6 @@
 use std::num::NonZero;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Condvar, Mutex};
 use tracing::warn;
 
 /// Number of extraction threads, from `CODEQL_THREADS` (set by the CLI from `--threads`).
@@ -39,6 +40,42 @@ impl Drop for AbortOnPanic<'_> {
     }
 }
 
+/// Calls `run` on `threads` threads, each with its own result of `init` (called on the current
+/// thread), returning the results. If `inline`, a single state runs on the current thread instead.
+/// If a thread panics, the panic is propagated once all threads have finished. If a thread cannot
+/// be spawned, `stop` is called to make the already spawned ones finish early before panicking.
+fn run_on_threads<I: Send, O: Send>(
+    inline: bool,
+    threads: usize,
+    mut init: impl FnMut() -> I,
+    run: impl Fn(I) -> O + Sync,
+    stop: impl Fn(),
+) -> Vec<O> {
+    if inline {
+        return vec![run(init())];
+    }
+    let states: Vec<_> = (0..threads).map(|_| init()).collect();
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = states
+            .into_iter()
+            .map(|state| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK_SIZE)
+                    .spawn_scoped(scope, || run(state))
+                    .unwrap_or_else(|e| {
+                        stop();
+                        panic!("spawning extraction thread: {e}")
+                    })
+            })
+            .collect();
+        let joined: Vec<_> = handles.into_iter().map(|h| h.join()).collect();
+        joined
+            .into_iter()
+            .map(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    })
+}
+
 /// Processes `items` on up to `threads` threads pulling from a shared queue.
 ///
 /// For each thread, `init` is called on the current thread and its result is moved to that
@@ -52,7 +89,7 @@ impl Drop for AbortOnPanic<'_> {
 pub fn parallel_map<T, I, S, R>(
     threads: usize,
     items: &[T],
-    mut init: impl FnMut() -> I,
+    init: impl FnMut() -> I,
     worker: impl Fn(I, &mut dyn FnMut(&mut dyn FnMut(&T) -> R)) -> S + Sync,
 ) -> (Vec<S>, Vec<R>)
 where
@@ -77,30 +114,9 @@ where
         });
         (ret, results)
     };
-    let outputs = if inline {
-        vec![run(init())]
-    } else {
-        let states: Vec<_> = (0..threads).map(|_| init()).collect();
-        std::thread::scope(|scope| {
-            let handles: Vec<_> = states
-                .into_iter()
-                .map(|state| {
-                    std::thread::Builder::new()
-                        .stack_size(WORKER_STACK_SIZE)
-                        .spawn_scoped(scope, || run(state))
-                        .unwrap_or_else(|e| {
-                            abort.store(true, Ordering::Relaxed);
-                            panic!("spawning extraction thread: {e}")
-                        })
-                })
-                .collect();
-            let joined: Vec<_> = handles.into_iter().map(|h| h.join()).collect();
-            joined
-                .into_iter()
-                .map(|r| r.unwrap_or_else(|e| std::panic::resume_unwind(e)))
-                .collect::<Vec<_>>()
-        })
-    };
+    let outputs = run_on_threads(inline, threads, init, run, || {
+        abort.store(true, Ordering::Relaxed);
+    });
     let mut states = Vec::with_capacity(outputs.len());
     let mut results = Vec::with_capacity(items.len());
     for (state, worker_results) in outputs {
@@ -110,6 +126,105 @@ where
     results.sort_unstable_by_key(|(i, _)| *i);
     debug_assert_eq!(results.len(), items.len());
     (states, results.into_iter().map(|(_, r)| r).collect())
+}
+
+struct Schedule {
+    ready: Vec<usize>,
+    missing_deps: Vec<usize>,
+    running: usize,
+    abort: bool,
+}
+
+/// Marks a node as finished when dropped, releasing its dependents unless unwinding.
+struct Finish<'a> {
+    node: usize,
+    schedule: &'a Mutex<Schedule>,
+    wakeup: &'a Condvar,
+    dependents: &'a [Vec<usize>],
+}
+
+impl Drop for Finish<'_> {
+    fn drop(&mut self) {
+        let mut schedule = self.schedule.lock().unwrap();
+        schedule.running -= 1;
+        if std::thread::panicking() {
+            schedule.abort = true;
+        } else {
+            for &dependent in &self.dependents[self.node] {
+                schedule.missing_deps[dependent] -= 1;
+                if schedule.missing_deps[dependent] == 0 {
+                    schedule.ready.push(dependent);
+                }
+            }
+        }
+        self.wakeup.notify_all();
+    }
+}
+
+/// Calls `work` on each node of a dependency graph on up to `threads` threads, only once all
+/// dependencies of that node have completed. `deps[i]` lists the nodes `i` depends on, and nodes
+/// on or depending on a cycle are skipped. `init` is called on the current thread for each thread.
+///
+/// If `work` panics, the other threads stop starting nodes and the panic is propagated once they
+/// finish.
+pub fn for_each_in_dependency_order<I: Send>(
+    threads: usize,
+    deps: &[Vec<usize>],
+    init: impl FnMut() -> I,
+    work: impl Fn(&mut I, usize) + Sync,
+) {
+    let mut dependents = vec![Vec::new(); deps.len()];
+    for (node, node_deps) in deps.iter().enumerate() {
+        for &dep in node_deps {
+            dependents[dep].push(node);
+        }
+    }
+    let missing_deps: Vec<_> = deps.iter().map(Vec::len).collect();
+    let ready = (0..deps.len()).filter(|&i| missing_deps[i] == 0).collect();
+    let schedule = Mutex::new(Schedule {
+        ready,
+        missing_deps,
+        running: 0,
+        abort: false,
+    });
+    let wakeup = Condvar::new();
+    let run = |mut state: I| {
+        loop {
+            let node = {
+                let mut schedule = schedule.lock().unwrap();
+                loop {
+                    if schedule.abort {
+                        return;
+                    }
+                    if let Some(node) = schedule.ready.pop() {
+                        schedule.running += 1;
+                        break node;
+                    }
+                    if schedule.running == 0 {
+                        return;
+                    }
+                    schedule = wakeup.wait(schedule).unwrap();
+                }
+            };
+            let _finish = Finish {
+                node,
+                schedule: &schedule,
+                wakeup: &wakeup,
+                dependents: &dependents,
+            };
+            work(&mut state, node);
+        }
+    };
+    run_on_threads(
+        threads <= 1,
+        threads.clamp(1, deps.len().max(1)),
+        init,
+        run,
+        || {
+            schedule.lock().unwrap().abort = true;
+            wakeup.notify_all();
+        },
+    );
 }
 
 #[cfg(test)]
@@ -252,5 +367,109 @@ mod tests {
             );
             assert_eq!(results.len(), items.len());
         }
+    }
+
+    fn run_graph(threads: usize, deps: &[Vec<usize>]) -> Vec<usize> {
+        let done: Vec<_> = deps.iter().map(|_| AtomicBool::new(false)).collect();
+        let order = Mutex::new(Vec::new());
+        let (running, max_running) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        for_each_in_dependency_order(
+            threads,
+            deps,
+            || (),
+            |(), node| {
+                let now = running.fetch_add(1, Ordering::SeqCst) + 1;
+                max_running.fetch_max(now, Ordering::SeqCst);
+                assert!(deps[node].iter().all(|&d| done[d].load(Ordering::SeqCst)));
+                std::thread::sleep(std::time::Duration::from_millis(1));
+                done[node].store(true, Ordering::SeqCst);
+                order.lock().unwrap().push(node);
+                running.fetch_sub(1, Ordering::SeqCst);
+            },
+        );
+        assert!(max_running.into_inner() <= threads.max(1));
+        order.into_inner().unwrap()
+    }
+
+    #[test]
+    fn dependency_order_is_respected() {
+        // a diamond on top of independent chains
+        let mut deps = vec![vec![], vec![0], vec![0], vec![1, 2]];
+        for i in 4..40 {
+            deps.push(if i % 4 == 0 { vec![] } else { vec![i - 1, 3] });
+        }
+        for threads in [1, 2, 8] {
+            let mut order = run_graph(threads, &deps);
+            order.sort_unstable();
+            assert_eq!(order, (0..deps.len()).collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn empty_graph_terminates() {
+        assert_eq!(run_graph(4, &[]), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn cycles_are_skipped() {
+        let deps = [vec![1], vec![0], vec![1], vec![], vec![3], vec![5]];
+        for threads in [1, 4] {
+            let mut order = run_graph(threads, &deps);
+            order.sort_unstable();
+            assert_eq!(order, [3, 4]);
+        }
+    }
+
+    #[test]
+    fn dependency_order_panic_propagates() {
+        // `49` is started first, and the other ready nodes are queued behind it
+        let deps: Vec<_> = (0..100)
+            .map(|i| if i < 50 { vec![] } else { vec![49] })
+            .collect();
+        let started = AtomicUsize::new(0);
+        let panicking = AtomicBool::new(false);
+        let result = std::panic::catch_unwind(|| {
+            for_each_in_dependency_order(
+                2,
+                &deps,
+                || (),
+                |(), node| {
+                    started.fetch_add(1, Ordering::SeqCst);
+                    if node == 49 {
+                        panicking.store(true, Ordering::SeqCst);
+                        std::panic::panic_any(node);
+                    }
+                    // give the panic time to reach the scheduler
+                    while !panicking.load(Ordering::SeqCst) {
+                        std::thread::yield_now();
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                },
+            );
+        });
+        assert_eq!(*result.unwrap_err().downcast::<usize>().unwrap(), 49);
+        // after the panic no queued node or dependent is started
+        assert!(started.into_inner() <= 2);
+    }
+
+    #[test]
+    fn dependency_order_runs_in_parallel() {
+        let arrived = AtomicUsize::new(0);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        for_each_in_dependency_order(
+            2,
+            &[vec![], vec![]],
+            || (),
+            |(), _| {
+                arrived.fetch_add(1, Ordering::SeqCst);
+                while arrived.load(Ordering::SeqCst) < 2 {
+                    assert!(
+                        std::time::Instant::now() < deadline,
+                        "nodes did not overlap"
+                    );
+                    std::thread::yield_now();
+                }
+            },
+        );
     }
 }

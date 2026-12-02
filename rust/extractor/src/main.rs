@@ -15,7 +15,7 @@ use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
 use ra_ap_project_model::{CargoConfig, ProjectManifest};
 use ra_ap_vfs::Vfs;
 use rust_analyzer::{ParseResult, RustAnalyzer};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -284,6 +284,45 @@ impl<'a> Extractor<'a> {
     }
 }
 
+/// Computes the def maps of all crates in dependency order on `threads` threads.
+///
+/// Otherwise extraction workers compute them lazily, recursively including dependencies, which
+/// mostly serializes the workers on them.
+fn prime_def_maps(db: &RootDatabase, threads: usize) {
+    if threads <= 1 {
+        return;
+    }
+    let before = Instant::now();
+    let crates = ra_ap_hir::Crate::all(db);
+    let index: HashMap<_, _> = crates.iter().enumerate().map(|(i, c)| (*c, i)).collect();
+    let deps: Vec<Vec<usize>> = crates
+        .iter()
+        .map(|krate| {
+            krate
+                .dependencies(db)
+                .iter()
+                .filter_map(|dep| index.get(&dep.krate).copied())
+                .collect()
+        })
+        .collect();
+    parallel::for_each_in_dependency_order(
+        threads,
+        &deps,
+        || db.clone(),
+        |db, i| {
+            // a failure resurfaces (and is handled) when extraction needs the same def map
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                crates[i].root_module(db);
+            }));
+        },
+    );
+    info!(
+        "computed def maps of {} crates in {:?}",
+        crates.len(),
+        before.elapsed()
+    );
+}
+
 fn cwd() -> anyhow::Result<AbsPathBuf> {
     let path = std::env::current_dir().context("current directory")?;
     let utf8_path = Utf8PathBuf::from_path_buf(path)
@@ -390,6 +429,7 @@ fn main() -> anyhow::Result<()> {
             extractor
                 .steps
                 .push(ExtractionStep::crate_graph(before_crate_graph));
+            prime_def_maps(&db, threads);
             let mut items: Vec<(&Path, bool)> = files.iter().map(|f| (*f, true)).collect();
             // Fast path when there is no ambiguity in dependency extraction.
             if dependency_extraction_ambiguity {
