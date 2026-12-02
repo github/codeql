@@ -1,14 +1,37 @@
-//! Helpers shared by the golden tests.
+//! Helpers shared by the integration tests.
 
 // Each test crate uses only some of the helpers.
 #![allow(dead_code)]
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::read_trap;
+
+/// A temporary directory, by its canonical path, with `files` written under its `src`.
+pub fn source_tree<C: AsRef<[u8]>>(files: &[(&str, C)]) -> (tempfile::TempDir, PathBuf) {
+    // Not tempfile's default `.tmp` prefix: AutoBuild's default filter `-**/*.*` also matches a
+    // dotted directory, which would exclude the extensionless files below it.
+    let dir = tempfile::Builder::new().prefix("tree").tempdir().unwrap();
+    let root = std::fs::canonicalize(dir.path()).unwrap();
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    for (path, contents) in files {
+        let path = root.join("src").join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, contents).unwrap();
+    }
+    (dir, root)
+}
+
+pub fn stdout(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+pub fn stderr(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
 
 /// The directory of the Java extractor's golden tests, `javascript/extractor/tests`.
 pub fn golden_tests_dir() -> PathBuf {

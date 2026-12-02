@@ -1,6 +1,8 @@
 //! File discovery of the database extraction driver (`autobuild --discover-only`), on synthetic
 //! source trees. The expected plans were checked against the Java `AutoBuild` on the same trees.
 
+mod common;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,27 +12,19 @@ use codeql_js_extractor::driver::config::Env;
 use codeql_js_extractor::driver::output::CapturedOutput;
 
 struct Fixture {
+    _dir: tempfile::TempDir,
     dir: PathBuf,
 }
 
 impl Fixture {
-    fn new(name: &str, files: &[(&str, &[u8])]) -> Fixture {
-        let dir =
-            std::env::temp_dir().join(format!("codeql-js-discovery-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        for (path, contents) in files {
-            let path = dir.join("src").join(path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, contents).unwrap();
-        }
+    fn new(files: &[(&str, &[u8])]) -> Fixture {
+        let (temp, dir) = common::source_tree(files);
         let externs = dir.join("dist/tools/data/externs");
         fs::create_dir_all(externs.join("web")).unwrap();
         fs::write(externs.join("web/dom.js"), "").unwrap();
         fs::write(externs.join("README"), "").unwrap();
         fs::create_dir_all(dir.join("scratch")).unwrap();
-        Fixture {
-            dir: fs::canonicalize(dir).unwrap(),
-        }
+        Fixture { _dir: temp, dir }
     }
 
     fn src(&self) -> PathBuf {
@@ -61,70 +55,61 @@ impl Fixture {
     }
 }
 
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.dir);
-    }
-}
-
 const BINARY: &[u8] = b"\x00\x01binary";
 
-fn tree(name: &str) -> Fixture {
-    Fixture::new(
-        name,
-        &[
-            ("a.js", b""),
-            ("a.ts", b""),
-            ("b.js", b""),
-            ("c.mjs", b""),
-            ("c.tsx", b""),
-            ("Z.js", b""),
-            ("_.js", b""),
-            ("\u{e9}.js", b""),
-            ("x.min.js", b""),
-            ("node_modules/m.js", b""),
-            (".hidden/h.js", b""),
-            (".hidden.js", b""),
-            (".github/workflows/w.yml", b""),
-            ("sub/deep/d.js", b""),
-            ("sub/s.ts", b""),
-            ("index.html", b""),
-            ("t.erb", b""),
-            ("t.html.erb", b""),
-            ("data.json", b""),
-            ("package.json", b"{}"),
-            (
-                "tsconfig.json",
-                br#"{"compilerOptions": {"outDir": "out"}}"#,
-            ),
-            ("out/gen.js", b""),
-            (
-                "trail/tsconfig.json",
-                br#"{"compilerOptions": {"outDir": "dist",}}"#,
-            ),
-            ("trail/dist/x.js", b""),
-            (".babelrc", b"\n  {\n \"presets\": []"),
-            (".foorc", b"not json"),
-            ("yarn.lock", b""),
-            ("a.yml", b""),
-            ("Makefile", b""),
-            ("script", b"#!/usr/bin/env node\n"),
-            ("script2", b"#!/usr/bin/env python\n"),
-            ("bin.js", BINARY),
-            ("bin.json", BINARY),
-            ("xml.ts", b"<?xml?>"),
-            ("sb.ts", b"#!/usr/bin/python\nx"),
-            ("db/codeql-database.yml", b""),
-            ("db/x.js", b""),
-            ("a.txt", b""),
-            ("big.js", &[b' '; 3000]),
-        ],
-    )
+fn tree() -> Fixture {
+    Fixture::new(&[
+        ("a.js", b""),
+        ("a.ts", b""),
+        ("b.js", b""),
+        ("c.mjs", b""),
+        ("c.tsx", b""),
+        ("Z.js", b""),
+        ("_.js", b""),
+        ("\u{e9}.js", b""),
+        ("x.min.js", b""),
+        ("node_modules/m.js", b""),
+        (".hidden/h.js", b""),
+        (".hidden.js", b""),
+        (".github/workflows/w.yml", b""),
+        ("sub/deep/d.js", b""),
+        ("sub/s.ts", b""),
+        ("index.html", b""),
+        ("t.erb", b""),
+        ("t.html.erb", b""),
+        ("data.json", b""),
+        ("package.json", b"{}"),
+        (
+            "tsconfig.json",
+            br#"{"compilerOptions": {"outDir": "out"}}"#,
+        ),
+        ("out/gen.js", b""),
+        (
+            "trail/tsconfig.json",
+            br#"{"compilerOptions": {"outDir": "dist",}}"#,
+        ),
+        ("trail/dist/x.js", b""),
+        (".babelrc", b"\n  {\n \"presets\": []"),
+        (".foorc", b"not json"),
+        ("yarn.lock", b""),
+        ("a.yml", b""),
+        ("Makefile", b""),
+        ("script", b"#!/usr/bin/env node\n"),
+        ("script2", b"#!/usr/bin/env python\n"),
+        ("bin.js", BINARY),
+        ("bin.json", BINARY),
+        ("xml.ts", b"<?xml?>"),
+        ("sb.ts", b"#!/usr/bin/python\nx"),
+        ("db/codeql-database.yml", b""),
+        ("db/x.js", b""),
+        ("a.txt", b""),
+        ("big.js", &[b' '; 3000]),
+    ])
 }
 
 #[test]
 fn plans_like_autobuild() {
-    let fixture = tree("plans_like_autobuild");
+    let fixture = tree();
     #[cfg(unix)]
     std::os::unix::fs::symlink("a.js", fixture.src().join("link.js")).unwrap();
     let (status, out) = fixture.discover(&[]);
@@ -157,7 +142,7 @@ externs\tjavascript\t$/dist/tools/data/externs/web/dom.js"
 
 #[test]
 fn applies_environment_options() {
-    let fixture = tree("applies_environment_options");
+    let fixture = tree();
     let (status, out) = fixture.discover(&[
         ("LGTM_INDEX_INCLUDE", "sub\nmissing\n.hidden\n"),
         ("LGTM_INDEX_EXCLUDE", "sub/deep"),
@@ -195,7 +180,7 @@ externs\tjavascript\t$/dist/tools/data/externs/web/dom.js"
 
 #[test]
 fn filters_overlay_changes() {
-    let fixture = tree("filters_overlay_changes");
+    let fixture = tree();
     let changes = fixture.dir.join("changes.json");
     let src = fixture.src();
     fs::write(
@@ -225,7 +210,7 @@ rest\tjavascript\t$/src/b.js"
 
 #[test]
 fn reports_errors_like_java() {
-    let fixture = tree("reports_errors_like_java");
+    let fixture = tree();
     let check = |vars: &[(&str, &str)], expected: &str| {
         let (status, out) = fixture.discover(vars);
         assert_eq!((status, out.as_str()), (1, expected), "{vars:?}");
@@ -284,7 +269,7 @@ err: Unsupported encoding bad name.
 
 #[test]
 fn finds_no_code() {
-    let fixture = Fixture::new("empty", &[("README.md", b"")]);
+    let fixture = Fixture::new(&[("README.md", b"")]);
     let (status, out) = fixture.discover(&[("CODEQL_EXTRACTOR_JAVASCRIPT_WIP_DATABASE", "$/db")]);
     assert_eq!(status, 0);
     assert_eq!(

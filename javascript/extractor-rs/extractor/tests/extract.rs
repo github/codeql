@@ -1,9 +1,12 @@
 //! The `extract` mode of the `codeql-extractor-javascript` binary: the standalone extractor that
 //! `codeql test run` runs. Expected outputs were checked against the Java `Main`.
 
-use std::fs;
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+
+use common::{stderr, stdout};
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -12,13 +15,7 @@ struct Fixture {
 
 impl Fixture {
     fn new(files: &[(&str, &str)]) -> Fixture {
-        let dir = tempfile::tempdir().unwrap();
-        let root = fs::canonicalize(dir.path()).unwrap();
-        for (path, contents) in files {
-            let path = root.join("src").join(path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, contents).unwrap();
-        }
+        let (dir, root) = common::source_tree(files);
         Fixture { _dir: dir, root }
     }
 
@@ -43,14 +40,6 @@ impl Fixture {
             .join("trap")
             .join(format!("{}.trap.zst", relative.display()))
     }
-}
-
-fn stderr(out: &Output) -> String {
-    String::from_utf8_lossy(&out.stderr).into_owned()
-}
-
-fn stdout(out: &Output) -> String {
-    String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
 #[test]
