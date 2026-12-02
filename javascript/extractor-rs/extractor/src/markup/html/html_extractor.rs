@@ -18,10 +18,10 @@ use super::extract::{
     SnippetScope, extract,
 };
 use crate::driver::java;
-use crate::extract::ast::{AstHooks, ExtractError, Platform, SourceType};
+use crate::extract::FileError;
+use crate::extract::ast::{AstHooks, Platform, SourceType};
 use crate::extract::js_file::{
-    FileError, FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, extract_js,
-    user_error,
+    FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, extract_js, user_error,
 };
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
@@ -60,12 +60,12 @@ impl VirtualSourceRoot {
         old_root: Option<&Path>,
         new_root: Option<&Path>,
         file: &Path,
-    ) -> Result<Option<PathBuf>, ExtractError> {
+    ) -> Result<Option<PathBuf>, FileError> {
         let (Some(old_root), Some(new_root)) = (old_root, new_root) else {
             return Ok(None);
         };
         if old_root.has_root() != file.has_root() {
-            return Err(ExtractError::Exception(
+            return Err(FileError::Exception(
                 "java.lang.IllegalArgumentException: 'other' is different type of Path".to_owned(),
             ));
         }
@@ -85,9 +85,9 @@ impl VirtualSourceRoot {
     /// `NullPointerException`).
     ///
     /// Port of `VirtualSourceRoot#toVirtualFile`.
-    pub fn to_virtual_file(&self, file: &Path) -> Result<Option<PathBuf>, ExtractError> {
+    pub fn to_virtual_file(&self, file: &Path) -> Result<Option<PathBuf>, FileError> {
         let Some(virtual_root) = &self.virtual_source_root else {
-            return Err(ExtractError::Exception(
+            return Err(FileError::Exception(
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
@@ -143,7 +143,7 @@ impl TypeScriptSnippets {
     /// `<name>.snippet.<line>.<column>.ts`.
     ///
     /// Port of the TypeScript part of `HTMLExtractor#extractSnippet`.
-    fn record(&self, file: &Path, snippet: &Snippet) -> Result<(), ExtractError> {
+    fn record(&self, file: &Path, snippet: &Snippet) -> Result<(), FileError> {
         let name = java::file_name(file);
         // Java compares the file name case-sensitively.
         #[allow(clippy::case_sensitive_file_extension_comparisons)]
@@ -177,7 +177,7 @@ impl TypeScriptSnippets {
 /// Writes `contents` to `file` in UTF-8, creating its directory.
 ///
 /// Port of `WholeIO#strictwrite(Path, String)`.
-fn write_file(file: &Path, contents: &str) -> Result<(), ExtractError> {
+fn write_file(file: &Path, contents: &str) -> Result<(), FileError> {
     let written = match file.parent() {
         Some(parent) => std::fs::create_dir_all(parent).map_err(|e| (parent, e)),
         None => Ok(()),
@@ -185,7 +185,7 @@ fn write_file(file: &Path, contents: &str) -> Result<(), ExtractError> {
     .and_then(|()| std::fs::write(file, contents).map_err(|e| (file, e)));
     written.map_err(|(path, e)| {
         let (class, message) = java::io_exception_parts(path, &e);
-        ExtractError::Exception(format!(
+        FileError::Exception(format!(
             "com.semmle.util.exception.ResourceError: {}",
             java::nested_message(
                 &format!("Failed to write path {}", file.display()),
@@ -230,10 +230,7 @@ impl<'a> HtmlExtractor<'a> {
     /// Extracts the HTML file `tx`, returning the lines of code and comments of its scripts.
     ///
     /// Port of `HTMLExtractor#extract`.
-    pub fn extract(
-        &mut self,
-        tx: &mut TextualExtractor<'_>,
-    ) -> Result<ParseResultInfo, ExtractError> {
+    pub fn extract(&mut self, tx: &mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError> {
         let outcome = self.extract_ex(tx, self.config.js.source_type, false, 0)?;
         Ok(ParseResultInfo::new(
             outcome.lines_of_code,
@@ -249,7 +246,7 @@ impl<'a> HtmlExtractor<'a> {
         source_type: SourceType,
         embedded: bool,
         depth: u32,
-    ) -> Result<HtmlOutcome, ExtractError> {
+    ) -> Result<HtmlOutcome, FileError> {
         let text: Vec<u16> = tx.source().encode_utf16().collect();
         // Locations only go through the source map if it is not trivial.
         let source_map = tx
@@ -290,7 +287,7 @@ impl AstHooks for HtmlExtractor<'_> {
         tx: &mut TextualExtractor<'_>,
         source_type: SourceType,
         depth: u32,
-    ) -> Result<Vec<Label>, ExtractError> {
+    ) -> Result<Vec<Label>, FileError> {
         Ok(self.extract_ex(tx, source_type, true, depth)?.root_elements)
     }
 }
@@ -307,9 +304,9 @@ struct Snippets<'h, 'a, 'm> {
 }
 
 impl SnippetExtractor for Snippets<'_, '_, '_> {
-    type Error = ExtractError;
+    type Error = FileError;
 
-    fn start(&mut self, tw: &mut TrapWriter) -> Result<(), ExtractError> {
+    fn start(&mut self, tw: &mut TrapWriter) -> Result<(), FileError> {
         self.shared_scopes = Some(ScopeManager::new(
             tw,
             self.html.config.js.ecma_version,
@@ -324,7 +321,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         tw: &mut TrapWriter,
         mut location_manager: LocationManager,
         snippet: &Snippet,
-    ) -> Result<SnippetOutcome, ExtractError> {
+    ) -> Result<SnippetOutcome, FileError> {
         // Template tags get a scope manager of their own (created before the extraction).
         let mut fresh = match snippet.scope {
             SnippetScope::Shared => None,
@@ -364,18 +361,11 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             depth: self.depth,
         };
         let extracted = extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse);
-        let (toplevel, info) = extracted.map_err(|e| {
+        let (toplevel, info) = extracted.map_err(|e| match e {
             // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, as a
             // user error.
-            let e = match e {
-                Thrown::Parse(e) => user_error(tx.lm, &e),
-                Thrown::Fatal(e) => e,
-            };
-            match e {
-                FileError::User(message) => ExtractError::User(message),
-                FileError::Fatal(message) => ExtractError::Exception(message),
-                FileError::OutOfMemory => ExtractError::OutOfMemory,
-            }
+            Thrown::Parse(e) => user_error(tx.lm, &e),
+            Thrown::Fatal(e) => e,
         })?;
         Ok(SnippetOutcome {
             toplevel,
@@ -384,10 +374,10 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         })
     }
 
-    fn record_typescript(&mut self, snippet: &Snippet) -> Result<(), ExtractError> {
+    fn record_typescript(&mut self, snippet: &Snippet) -> Result<(), FileError> {
         // Java's extractor state is only missing for HTML in strings, which has no TypeScript.
         let Some(typescript) = self.html.typescript else {
-            return Err(ExtractError::Exception(
+            return Err(FileError::Exception(
                 "java.lang.NullPointerException".to_owned(),
             ));
         };

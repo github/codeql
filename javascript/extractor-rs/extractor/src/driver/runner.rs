@@ -19,6 +19,7 @@ use codeql_js_trap::paths::java_file_path;
 use super::filetype::FileType;
 use super::java;
 use super::output::Output;
+use crate::extract::FileError;
 
 /// The stack size of the threads that extract files.
 ///
@@ -102,18 +103,6 @@ pub struct FileOutcome {
     /// The lines of code, or `None` if the output was taken from the TRAP cache.
     pub lines_of_code: Option<u32>,
     pub parse_errors: Vec<ParseError>,
-}
-
-/// A failure to extract a file, which ends the extraction.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FileError {
-    /// Java: any other `Throwable`; the text is its `toString`.
-    Exception(String),
-    /// Java: a `UserError` (e.g. a syntax error that is not tolerated), with its message, which
-    /// is also its `toString`.
-    User(String),
-    /// Java: `OutOfMemoryError`.
-    OutOfMemory,
 }
 
 /// Extracts single files; implemented by the extraction pipeline.

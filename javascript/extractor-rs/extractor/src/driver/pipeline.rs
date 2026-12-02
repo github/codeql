@@ -15,14 +15,14 @@ use codeql_js_trap::{ExtractorOutputConfig, LocationManager, PathTransformer, Tr
 use super::config::Config;
 use super::filetype::FileType;
 use super::output::Output;
-use super::runner::{self, FileError, FileJob, FileOutcome};
+use super::runner::{self, FileJob, FileOutcome};
 use super::trapcache::TrapCache;
 use crate::extract::js_file::{
     self, FileSnippet, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes,
 };
-use crate::extract::lexical;
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
 use crate::extract::textual::utf16_len;
+use crate::extract::{FileError, lexical};
 use crate::file_extractor;
 use crate::markup::html::{
     HtmlConfig, HtmlExtractor, HtmlHandling, TypeScriptSnippets, VirtualSourceRoot,
@@ -362,8 +362,7 @@ impl<'a> Pipeline<'a> {
                         JsFileType::JavaScript => js_file::extract_script(tx, &mut cx),
                         JsFileType::TypeScript => js_file::extract_typescript(tx, snippet, &mut cx),
                     },
-                )
-                .map_err(js_error)?
+                )?
             }
             Kind::Html => {
                 let mut html = HtmlExtractor::new(
@@ -379,20 +378,13 @@ impl<'a> Pipeline<'a> {
                     source,
                     "html",
                     extract_lines,
-                    |tx| html.extract(tx).map_err(js_file::FileError::from),
-                )
-                .map_err(js_error)?
+                    |tx| html.extract(tx),
+                )?
             }
             Kind::Data(data_type) => {
                 let tolerate = settings.js.tolerate_parse_errors;
                 let info =
-                    file_extractor::write_contents(tw, lm, file, source, data_type, tolerate)
-                        .map_err(|e| match e {
-                            file_extractor::DataError::User(message) => FileError::User(message),
-                            file_extractor::DataError::Fatal(fatal) => {
-                                FileError::Exception(fatal.0)
-                            }
-                        })?;
+                    file_extractor::write_contents(tw, lm, file, source, data_type, tolerate)?;
                 lexical::ParseResultInfo::new(
                     info.lines_of_code,
                     info.lines_of_comments,
@@ -477,18 +469,18 @@ impl Kind {
 /// source as the extractor decoded it instead (deviation D7).
 ///
 /// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
-fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, js_file::FileError> {
-    codeql_js_ts::convert::parse(&file.to_string_lossy(), Arc::from(source))
-        // Nesting beyond the parser's guards made Java's parser or converter overflow its stack
-        // (deviation D5).
-        .map_err(|_| js_file::FileError::Fatal("java.lang.StackOverflowError".to_owned()))
+fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, FileError> {
+    Ok(codeql_js_ts::convert::parse(
+        &file.to_string_lossy(),
+        Arc::from(source),
+    )?)
 }
 
 /// Reads `file` like `new WholeIO(defaultEncoding).strictread(f)`: the text for the source
 /// archive and the text to extract. They differ only if the encoding yields unpaired surrogates,
 /// which Java's archive writes as `?` and its TRAP writer as U+FFFD.
 fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileError> {
-    let bytes = file_extractor::read(file).map_err(|e| FileError::Exception(e.0))?;
+    let bytes = file_extractor::read(file)?;
     if !encoding.may_yield_unpaired_surrogates() {
         let text = text::decode_source(&bytes, encoding);
         return Ok((text.clone(), text));
@@ -512,16 +504,6 @@ fn outcome(info: &lexical::ParseResultInfo) -> FileOutcome {
                 column: e.position.column,
             })
             .collect(),
-    }
-}
-
-/// The driver's view of a JavaScript, TypeScript or HTML extraction failure.
-fn js_error(e: js_file::FileError) -> FileError {
-    match e {
-        js_file::FileError::Fatal(text) => FileError::Exception(text),
-        js_file::FileError::User(message) => FileError::User(message),
-        // Java's `OutOfMemoryError` ends the run like a JVM out of memory (deviation D6).
-        js_file::FileError::OutOfMemory => FileError::OutOfMemory,
     }
 }
 

@@ -4,10 +4,9 @@
 //! in `driver::pipeline`.
 
 use crate::data::{json, yaml};
+use crate::extract::FileError;
 use crate::extract::textual::num_lines;
-use codeql_js_parser::json::Crash;
 use codeql_js_trap::{LocationManager, TrapWriter};
-use std::fmt;
 use std::io::Read;
 use std::path::Path;
 
@@ -46,41 +45,8 @@ pub struct ParseResultInfo {
     pub lines_of_comments: i32,
 }
 
-/// An exception that ends the whole extraction, as Java's text (`Throwable#toString`).
-///
-/// `AutoBuild` reports "Exception while extracting" and an "Internal error" diagnostic for it and
-/// exits with status 1.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Fatal(pub String);
-
-/// An exception that escapes the extraction of a JSON or YAML file.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DataError {
-    /// A `UserError`, with its message: a YAML syntax error when parse errors are not tolerated.
-    User(String),
-    Fatal(Fatal),
-}
-
-impl fmt::Display for Fatal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl From<yaml::JavaException> for Fatal {
-    fn from(e: yaml::JavaException) -> Self {
-        Fatal(e.to_string())
-    }
-}
-
-impl From<Crash> for Fatal {
-    fn from(crash: Crash) -> Self {
-        Fatal(crash.to_string())
-    }
-}
-
 /// Reads `file`, failing like `com.semmle.util.io.WholeIO#strictread(File)`.
-pub fn read(file: &Path) -> Result<Vec<u8>, Fatal> {
+pub fn read(file: &Path) -> Result<Vec<u8>, FileError> {
     let mut contents = Vec::new();
     // Java's `FileInputStream` reports a failure to open with a `FileNotFoundException`.
     let cause = match std::fs::File::open(file) {
@@ -93,7 +59,7 @@ pub fn read(file: &Path) -> Result<Vec<u8>, Fatal> {
             Err(e) => ("IOException", strerror(&e)),
         },
     };
-    Err(Fatal(nested_error_message(
+    Err(FileError::Exception(nested_error_message(
         &format!("Failed to read file {}", file.display()),
         cause,
     )))
@@ -144,21 +110,15 @@ pub fn write_contents(
     source: &str,
     file_type: FileType,
     tolerate_parse_errors: bool,
-) -> Result<ParseResultInfo, DataError> {
+) -> Result<ParseResultInfo, FileError> {
     let file_label = lm.file_label();
     match file_type {
         FileType::Json => {
             let src: Vec<u16> = source.encode_utf16().collect();
-            json::extract(&src, tw, lm).map_err(|c| DataError::Fatal(c.into()))?;
+            json::extract(&src, tw, lm)?;
         }
         FileType::Yaml => {
-            yaml::extract(source, tw, file, tolerate_parse_errors).map_err(|e| {
-                if e.class == yaml::USER_ERROR {
-                    DataError::User(e.to_string())
-                } else {
-                    DataError::Fatal(e.into())
-                }
-            })?;
+            yaml::extract(source, tw, file, tolerate_parse_errors)?;
         }
     }
     // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
@@ -188,7 +148,7 @@ mod tests {
         let missing = Path::new("/nonexistent/a.json");
         assert_eq!(
             read(missing),
-            Err(Fatal(
+            Err(FileError::Exception(
                 "Failed to read file /nonexistent/a.json\n(eventual cause: FileNotFoundException \
                  \"/nonexistent/a.json (No such file or directory)\")"
                     .to_owned()

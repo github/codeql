@@ -14,16 +14,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use codeql_js_ast::{ParseError, ParseResult};
-use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
+use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::is_regex_space;
 use codeql_js_parser::jcorn;
 use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
 
 use crate::data::json;
 use crate::driver::{gson, java};
+use crate::extract::FileError;
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, ExtractError, NodeLabels, Platform, SourceType,
-    TopLevelKind, add_default_constructors, looks_like_es2015, resolve_platform,
+    AstExtractor, AstHooks, AstOutput, NodeLabels, Platform, SourceType, TopLevelKind,
+    add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
@@ -110,8 +111,12 @@ impl JsParser for Jcorn {
             SourceType::AngularStyleTemplate => jcorn::SourceType::AngularStyleTemplate,
             SourceType::Auto => jcorn::SourceType::Auto,
         };
-        jcorn::parse(&self.0, source_type, extension, source.into())
-            .map_err(|crash| FileError::Fatal(crash.to_string()))
+        Ok(jcorn::parse(
+            &self.0,
+            source_type,
+            extension,
+            source.into(),
+        )?)
     }
 }
 
@@ -179,7 +184,7 @@ impl PackageTypes {
                 Ok(result)
             }
             Err(e) if e.is_syntax_exception() => Ok(None),
-            Err(e) => Err(FileError::Fatal(e.to_string())),
+            Err(e) => Err(FileError::Exception(e.to_string())),
         }
     }
 
@@ -187,39 +192,6 @@ impl PackageTypes {
         self.cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-}
-
-/// An exception that escapes the extraction of a file.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum FileError {
-    /// A Java exception other than a `UserError`, as its `Throwable#toString`: the extraction ends
-    /// with an internal error (`AutoBuild` exits with status 1).
-    Fatal(String),
-    /// A parse error that is not tolerated (`ParseError#asUserError`), with its message.
-    User(String),
-    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6): `AutoBuild` ends the run
-    /// with status 137.
-    OutOfMemory,
-}
-
-impl From<ExtractError> for FileError {
-    fn from(e: ExtractError) -> Self {
-        match e {
-            // A syntax error in an embedded HTML template's script.
-            ExtractError::User(message) => FileError::User(message),
-            ExtractError::OutOfMemory => FileError::OutOfMemory,
-            e => FileError::Fatal(e.to_string()),
-        }
-    }
-}
-
-impl std::fmt::Display for FileError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            FileError::Fatal(message) | FileError::User(message) => f.write_str(message),
-            FileError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
-        }
     }
 }
 
@@ -446,7 +418,7 @@ pub fn extract_js(
     // all errors.
     if looks_like_json_object(tx.source())? {
         let src: Vec<u16> = tx.source().encode_utf16().collect();
-        json::extract(&src, tx.tw, tx.lm).map_err(|c| FileError::Fatal(c.to_string()))?;
+        json::extract(&src, tx.tw, tx.lm).map_err(FileError::from)?;
         return Ok((None, ParseResultInfo::new(0, 0, Vec::new())));
     }
 
@@ -532,10 +504,7 @@ pub fn extract_parsed(
         lex.extract_comments(toplevel);
         info = lex.extract_lines(ast.source(), toplevel);
         lex.extract_tokens(toplevel);
-        jsdoc::extract(&mut lex).map_err(|e| match e {
-            codeql_js_parser::jsdoc::Error::OutOfMemory => FileError::OutOfMemory,
-            e => FileError::Fatal(e.to_string()),
-        })?;
+        jsdoc::extract(&mut lex).map_err(FileError::from)?;
         lex.purge();
         let mut out = AstOutput {
             tx: lex.textual(),
@@ -544,9 +513,8 @@ pub fn extract_parsed(
             config_source_type: cx.config.source_type,
             depth: cx.depth,
         };
-        let additional = ast_extractor
-            .extract(&mut out, ast, root, platform, source_type, toplevel_kind)
-            .map_err(FileError::from)?;
+        let additional =
+            ast_extractor.extract(&mut out, ast, root, platform, source_type, toplevel_kind)?;
         errors.extend(additional);
         CfgExtractor::new(lex.textual(), toplevel, parse).extract(ast, root);
     } else {
@@ -747,7 +715,7 @@ pub fn looks_like_json_object(source: &str) -> Result<bool, FileError> {
     for (j, c) in source[content..].char_indices() {
         units += c.len_utf16();
         if units > JSON_OBJECT_START_MAX_LENGTH {
-            return Err(FileError::Fatal(STACK_OVERFLOW.to_owned()));
+            return Err(FileError::Exception(STACK_OVERFLOW.to_owned()));
         }
         if c != '"' {
             continue;
@@ -789,7 +757,9 @@ mod tests {
         assert!(looks_like_json_object(&long(JSON_OBJECT_START_MAX_LENGTH - 1, "\":")).unwrap());
         assert_eq!(
             looks_like_json_object(&long(JSON_OBJECT_START_MAX_LENGTH, "\":")),
-            Err(FileError::Fatal("java.lang.StackOverflowError".to_owned()))
+            Err(FileError::Exception(
+                "java.lang.StackOverflowError".to_owned()
+            ))
         );
     }
 

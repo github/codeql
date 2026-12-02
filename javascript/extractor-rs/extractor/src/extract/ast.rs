@@ -19,12 +19,10 @@ mod kinds;
 mod template;
 mod visit;
 
-use std::fmt;
-
 use codeql_js_ast::{Ast, NodeId, ParseError};
-use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
 use codeql_js_trap::{Label, LocalKey, LocationManager, TrapWriter, Value};
 
+use super::FileError;
 use super::metrics::ExtractionPhase;
 use super::scope::ScopeManager;
 use super::textual::TextualExtractor;
@@ -241,32 +239,6 @@ impl NodeLabels {
     }
 }
 
-/// An error that ends the extraction of the file, as the Java exception it stands for does.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ExtractError {
-    /// Java's `StackOverflowError`: the AST (or a regular expression in it) is nested too deeply.
-    StackOverflow,
-    /// Another unchecked Java exception, by its `toString`.
-    Exception(String),
-    /// A `UserError`, with its message: a syntax error when parse errors are not tolerated.
-    User(String),
-    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6), e.g. in the scripts of an
-    /// inline HTML template.
-    OutOfMemory,
-}
-
-impl fmt::Display for ExtractError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            ExtractError::StackOverflow => f.write_str(STACK_OVERFLOW),
-            ExtractError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
-            ExtractError::Exception(s) | ExtractError::User(s) => f.write_str(s),
-        }
-    }
-}
-
-impl std::error::Error for ExtractError {}
-
 /// The part of AST extraction that belongs to the HTML extractor.
 pub trait AstHooks {
     /// Extracts the HTML snippet `tx` (the string value of a property `template`, an Angular
@@ -284,7 +256,7 @@ pub trait AstHooks {
         tx: &mut TextualExtractor<'_>,
         source_type: SourceType,
         depth: u32,
-    ) -> Result<Vec<Label>, ExtractError>;
+    ) -> Result<Vec<Label>, FileError>;
 }
 
 /// Where AST extraction writes to: the textual extractor of the parsed text (Java reaches it through
@@ -353,7 +325,7 @@ impl AstExtractor {
         platform: Platform,
         source_type: SourceType,
         toplevel_kind: TopLevelKind,
-    ) -> Result<Vec<ParseError>, ExtractError> {
+    ) -> Result<Vec<ParseError>, FileError> {
         out.tx
             .metrics
             .start_phase(ExtractionPhase::AstExtractorExtract);

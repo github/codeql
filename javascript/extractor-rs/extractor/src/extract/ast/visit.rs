@@ -5,21 +5,22 @@ use std::borrow::Cow;
 use codeql_js_ast::visitor::{self, Visitor};
 #[allow(clippy::wildcard_imports)]
 use codeql_js_ast::*;
+use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::trim;
 use codeql_js_trap::{Label, Value};
 
 use super::context::SyntacticContextManager;
 use super::kinds::{self, expr_kind, stmt_kind, type_expr_kind};
 use super::{
-    AstOutput, ExtractError, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform,
-    SourceType, make_template_location, node_span,
+    AstOutput, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform, SourceType,
+    make_template_location, node_span,
 };
-use crate::extract::regexp;
 use crate::extract::scope::{DeclKind, ScopeKind};
 use crate::extract::source_map::{
     OffsetTranslation, Position as MapPosition, SourceMap, make_string_literal_offsets,
 };
 use crate::extract::textual::{TextualExtractor, sanitise_to_string};
+use crate::extract::{FileError, regexp};
 use crate::markup::html::template::find_template_tags;
 
 /// The context a node is visited in. Port of `ASTExtractor.Context`.
@@ -61,7 +62,7 @@ pub(super) struct V<'o, 'p, 'a> {
     /// The constructors of the enclosing classes.
     ctors: Vec<Option<NodeId>>,
     depth: u32,
-    error: Option<ExtractError>,
+    error: Option<FileError>,
 }
 
 /// The name of an identifier node.
@@ -216,7 +217,7 @@ impl<'o, 'p, 'a> V<'o, 'p, 'a> {
         visitor::accept(self, ast, root, c);
     }
 
-    pub(super) fn finish(self) -> Result<Vec<ParseError>, ExtractError> {
+    pub(super) fn finish(self) -> Result<Vec<ParseError>, FileError> {
         match self.error {
             Some(e) => Err(e),
             None => Ok(self.additional_errors),
@@ -239,7 +240,7 @@ impl<'o, 'p, 'a> V<'o, 'p, 'a> {
             .emit_node_location(self.out.tx.tw, label, start, end);
     }
 
-    fn fail(&mut self, e: ExtractError) {
+    fn fail(&mut self, e: FileError) {
         self.error.get_or_insert(e);
     }
 
@@ -258,7 +259,7 @@ impl<'o, 'p, 'a> V<'o, 'p, 'a> {
             return None;
         }
         if self.depth >= MAX_DEPTH {
-            self.fail(ExtractError::StackOverflow);
+            self.fail(FileError::Exception(STACK_OVERFLOW.to_owned()));
             return None;
         }
         self.depth += 1;
@@ -459,8 +460,8 @@ impl<'o, 'p, 'a> V<'o, 'p, 'a> {
             speculative,
             flags,
         );
-        if res.is_err() {
-            self.fail(ExtractError::StackOverflow);
+        if let Err(e) = res {
+            self.fail(e.into());
         }
     }
 }
