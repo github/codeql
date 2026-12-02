@@ -83,8 +83,6 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
   class Case extends AstNode instanceof CS::Case {
     Expr getSwitchExpr() { super.getExpr() = result }
 
-    predicate isDefaultCase() { this instanceof DefaultCase }
-
     AstNode getAPattern() { super.getPattern() = result }
   }
 

@@ -166,11 +166,6 @@ module GuardsInput implements SharedGuards::InputSig<Cpp::Location, Instruction,
     Expr getSwitchExpr() { result = switch.getExpression() }
 
     /**
-     * Holds if this case is the default case.
-     */
-    predicate isDefaultCase() { edge.isDefault() }
-
-    /**
      * Gets the expression matched by this case.
      */
     AstNode getAPattern() {
@@ -180,6 +175,9 @@ module GuardsInput implements SharedGuards::InputSig<Cpp::Location, Instruction,
       result = this and exists(this.getEdge().getValue())
     }
   }
+
+  /** Holds if `c` is the default case. */
+  predicate isDefaultCase(Case c) { c.getEdge().isDefault() }
 
   /**
    * Holds if the case `c` takes control-flow from `bb1` to `bb2` when
