@@ -1,40 +1,14 @@
 //! `JSDoc` comment model: a port of `com.semmle.js.ast.jsdoc`, itself a Java version of the
 //! [Doctrine](https://github.com/Constellation/doctrine) AST format.
 //!
-//! Unlike the Java model, locations have no character offset or covered source text, which
-//! `JSDocExtractor` never reads, and a [`JSDocComment`] does not hold its underlying comment,
-//! which the caller owns.
+//! Unlike the Java model, locations are [`Span`]s without the covered source text, their positions'
+//! offsets are not computed (they are -1, or 0 where Java uses an unset position), and a
+//! [`JSDocComment`] does not hold its underlying comment, which the caller owns; `JSDocExtractor`
+//! reads none of these.
+//! Lines are 1-based and columns 0-based, counted in UTF-16 code units. The Java parser can produce
+//! negative columns (and line 0 for some synthesised nodes), which end up in the TRAP unchanged.
 
-/// A position in a `JSDoc` comment, as computed by the Java `JSDocParser`.
-///
-/// Port of `com.semmle.js.ast.Position` without the offset. Lines are 1-based and columns 0-based,
-/// counted in UTF-16 code units. Both are signed because the Java parser can produce negative
-/// columns (and line 0 for some synthesised nodes), which end up in the TRAP unchanged.
-// TODO: unify with the `ast` crate's general location types once they exist.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Position {
-    pub line: i32,
-    pub column: i32,
-}
-
-impl Position {
-    pub fn new(line: i32, column: i32) -> Self {
-        Self { line, column }
-    }
-}
-
-/// Port of `com.semmle.js.ast.SourceLocation` (start and exclusive end) without the source text.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct SourceLocation {
-    pub start: Position,
-    pub end: Position,
-}
-
-impl SourceLocation {
-    pub fn new(start: Position, end: Position) -> Self {
-        Self { start, end }
-    }
-}
+use crate::Span;
 
 /// Port of `com.semmle.js.ast.jsdoc.JSDocComment`: a parsed `/** ... */` comment.
 #[derive(Default)]
@@ -47,7 +21,7 @@ pub struct JSDocComment {
 
 /// Port of `com.semmle.js.ast.jsdoc.JSDocTag`: a block tag such as `@param {T} x desc`.
 pub struct JSDocTag {
-    pub loc: SourceLocation,
+    pub loc: Span,
     /// The tag name without `@`, e.g. `param`.
     pub title: String,
     pub description: Option<String>,
@@ -62,7 +36,7 @@ pub struct JSDocTag {
 /// Type expressions can nest very deeply, so the tree is dropped and pretty-printed iteratively,
 /// and it has no recursive `Clone`, `PartialEq` or `Debug` implementations.
 pub struct JSDocTypeExpression {
-    pub loc: SourceLocation,
+    pub loc: Span,
     pub kind: TypeExprKind,
 }
 
@@ -138,7 +112,7 @@ pub enum TypeExprKind {
 
 /// Port of `com.semmle.js.ast.jsdoc.FieldType`: a field of a record type.
 pub struct FieldType {
-    pub loc: SourceLocation,
+    pub loc: Span,
     pub key: String,
     pub value: Option<JSDocTypeExpression>,
 }
@@ -151,7 +125,7 @@ impl FieldType {
 }
 
 impl JSDocTypeExpression {
-    pub fn new(loc: SourceLocation, kind: TypeExprKind) -> Self {
+    pub fn new(loc: Span, kind: TypeExprKind) -> Self {
         Self { loc, kind }
     }
 
@@ -406,12 +380,12 @@ mod tests {
         let kind = TypeExprKind::Identifier {
             name: name.to_owned(),
         };
-        JSDocTypeExpression::new(SourceLocation::default(), kind)
+        JSDocTypeExpression::new(Span::default(), kind)
     }
 
     #[test]
     fn pp_matches_java() {
-        let ty = |kind| JSDocTypeExpression::new(SourceLocation::default(), kind);
+        let ty = |kind| JSDocTypeExpression::new(Span::default(), kind);
         let union = ty(TypeExprKind::UnionType {
             elements: vec![leaf("a"), leaf("b")],
         });
@@ -429,12 +403,12 @@ mod tests {
         let record = ty(TypeExprKind::RecordType {
             fields: vec![
                 FieldType {
-                    loc: SourceLocation::default(),
+                    loc: Span::default(),
                     key: "k".to_owned(),
                     value: Some(function),
                 },
                 FieldType {
-                    loc: SourceLocation::default(),
+                    loc: Span::default(),
                     key: "l".to_owned(),
                     value: None,
                 },
@@ -467,7 +441,7 @@ mod tests {
         let mut ty = leaf("x");
         for _ in 0..1_000_000 {
             ty = JSDocTypeExpression::new(
-                SourceLocation::default(),
+                Span::default(),
                 TypeExprKind::NonNullableType {
                     expression: Box::new(ty),
                     prefix: true,

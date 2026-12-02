@@ -4,6 +4,7 @@ use std::path::Path;
 
 use codeql_js_trap::{Label, TrapWriter, Value};
 
+use crate::extract::source_map::LineTable;
 use crate::extract::textual::sanitise_to_string_utf16;
 
 use super::snakeyaml::{
@@ -74,9 +75,9 @@ pub fn extract(
             code_point,
         }) => {
             // SnakeYAML reports a code point offset, which the line table takes as a UTF-16 one.
-            let (line, column) = populator
-                .line_table()
-                .end_position_from_offset(position as i64);
+            let (_, line_table) = populator.line_table();
+            let end = line_table.end_position_from_offset(position as i32);
+            let (line, column) = (i64::from(end.line), i64::from(end.column));
             if !tolerate_parse_errors {
                 return Err(user_error(reader_exception_string(position, code_point)));
             }
@@ -123,13 +124,17 @@ struct Populator<'a> {
     line_breaks: Vec<usize>,
     parser: Parser<'a>,
     file: Label,
-    line_table: Option<LineTable>,
+    /// The source as UTF-16 and its line table, built on first use.
+    line_table: Option<(Vec<u16>, LineTable)>,
 }
 
 impl Populator<'_> {
-    fn line_table(&mut self) -> &LineTable {
-        self.line_table
-            .get_or_insert_with(|| LineTable::new(self.source))
+    fn line_table(&mut self) -> &(Vec<u16>, LineTable) {
+        self.line_table.get_or_insert_with(|| {
+            let utf16: Vec<u16> = self.source.encode_utf16().collect();
+            let line_table = LineTable::new(&utf16);
+            (utf16, line_table)
+        })
     }
 
     fn emit_error(&mut self, message: &str, line: i64, column: i64) {
@@ -418,12 +423,15 @@ impl Populator<'_> {
         let mut end_column = end.column as i64;
         // Avoid emitting column zero for non-empty locations.
         if end_column == 0 && !(start_line == end_line && start_column == end_column) {
-            let line_table = self.line_table();
-            let mut offset = line_table.offset_from_point(end.line, end.column) - 1;
-            while offset > 0 && is_new_line(u32::from(line_table.char_at(offset))) {
+            let (utf16, line_table) = self.line_table();
+            let mut offset = line_table.offset_from_point(end.line as i32, end.column as i32) - 1;
+            // `source.charAt(offset)`; the offset is within the text.
+            let char_at = |offset: i32| utf16.get(offset as usize).copied().unwrap_or(0);
+            while offset > 0 && is_new_line(u32::from(char_at(offset))) {
                 offset -= 1;
             }
-            (end_line, end_column) = line_table.end_position_from_offset(offset);
+            let end = line_table.end_position_from_offset(offset);
+            (end_line, end_column) = (i64::from(end.line), i64::from(end.column));
         }
         self.emit_location(label, start_line, start_column, end_line, end_column);
     }
@@ -474,73 +482,4 @@ fn get_tag(explicit_tag: Option<&str>, kind: NodeKind, value: &str, implicit: bo
 /// Port of `YamlPopulator#isNewLine`.
 fn is_new_line(c: u32) -> bool {
     matches!(c, 0x0A | 0x0D | 0x85 | 0x2028 | 0x2029)
-}
-
-/// Port of `com.semmle.util.locations.LineTable`, which works on UTF-16 offsets and only breaks
-/// lines at `\n`, `\r\n` and `\r`.
-struct LineTable {
-    utf16: Vec<u16>,
-    line_starts: Vec<i64>,
-}
-
-impl LineTable {
-    fn new(text: &str) -> Self {
-        let utf16: Vec<u16> = text.encode_utf16().collect();
-        let mut line_starts = vec![0];
-        let mut i = 0;
-        while i < utf16.len() {
-            if utf16[i] == u16::from(b'\n') {
-                line_starts.push(i as i64 + 1);
-            } else if utf16[i] == u16::from(b'\r') {
-                if utf16.get(i + 1) == Some(&u16::from(b'\n')) {
-                    i += 1;
-                }
-                line_starts.push(i as i64 + 1);
-            }
-            i += 1;
-        }
-        LineTable { utf16, line_starts }
-    }
-
-    /// `source.charAt(offset)` for an offset within the text.
-    fn char_at(&self, offset: i64) -> u16 {
-        usize::try_from(offset)
-            .ok()
-            .and_then(|i| self.utf16.get(i))
-            .copied()
-            .unwrap_or(0)
-    }
-
-    /// `LineTable#getOffsetFromPoint` (0-based line and column).
-    fn offset_from_point(&self, line: usize, column: usize) -> i64 {
-        match self.line_starts.get(line) {
-            Some(start) => start + column as i64,
-            None => self.line_starts.last().copied().unwrap_or(0),
-        }
-    }
-
-    /// `LineTable#getEndPositionFromOffset`: the 1-based line and column just after `offset`.
-    fn end_position_from_offset(&self, offset: i64) -> (i64, i64) {
-        let line = match self.line_starts.binary_search(&offset) {
-            Ok(line) => line,
-            Err(insertion_point) => insertion_point.saturating_sub(1),
-        };
-        let column = offset - self.line_starts[line];
-        (line as i64 + 1, column + 2)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn line_table() {
-        let table = LineTable::new("a\r\nb\rc\n");
-        assert_eq!(table.line_starts, [0, 3, 5, 7]);
-        assert_eq!(table.offset_from_point(1, 1), 4);
-        assert_eq!(table.offset_from_point(9, 0), 7);
-        assert_eq!(table.end_position_from_offset(2), (1, 4));
-        assert_eq!(table.end_position_from_offset(-1), (1, 1));
-    }
 }

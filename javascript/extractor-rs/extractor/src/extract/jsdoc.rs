@@ -3,9 +3,8 @@
 //! The comments are parsed with [`codeql_js_parser::jsdoc`]; the resulting tags and type
 //! expressions become `jsdoc`, `jsdoc_tags`, `jsdoc_type_exprs` and related tuples.
 
-use codeql_js_ast::jsdoc::{
-    self as model, JSDocTag, JSDocTypeExpression, SourceLocation, TypeExprKind,
-};
+use codeql_js_ast::Span;
+use codeql_js_ast::jsdoc::{JSDocTag, JSDocTypeExpression, TypeExprKind};
 use codeql_js_parser::jsdoc::{self, Error};
 use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
 
@@ -27,8 +26,7 @@ pub fn extract(lex: &mut LexicalExtractor<'_, '_>) -> Result<(), Error> {
         if !comment.is_doc_comment(ast) {
             continue;
         }
-        let start = model::Position::new(comment.loc.start.line, comment.loc.start.column);
-        let doc = jsdoc::parse(ast.text(comment.text), start)?;
+        let doc = jsdoc::parse(ast.text(comment.text), comment.loc.start)?;
         // Port of JSDocExtractor.V#visit(JSDocComment)
         let comment_label = lex.comment_label(i);
         let tx = lex.textual();
@@ -104,7 +102,7 @@ struct Visitor<'w, 'd> {
 }
 
 impl<'d> Visitor<'_, 'd> {
-    fn emit_location(&mut self, label: Label, loc: SourceLocation) {
+    fn emit_location(&mut self, label: Label, loc: Span) {
         self.lm.emit_node_location(
             self.tw,
             label,

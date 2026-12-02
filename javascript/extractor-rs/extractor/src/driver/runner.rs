@@ -689,7 +689,7 @@ mod tests {
                     "(".repeat(JAVA_MAX_PARENS),
                     ")".repeat(JAVA_MAX_PARENS)
                 );
-                jsdoc::parse(&text, codeql_js_ast::jsdoc::Position::new(1, 0))
+                jsdoc::parse(&text, codeql_js_ast::Position::new(1, 0, 0))
                     .map(|_| FileOutcome::default())
                     .map_err(|e| FileError::Exception(e.to_string()))
             }

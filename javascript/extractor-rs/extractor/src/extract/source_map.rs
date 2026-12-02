@@ -105,6 +105,30 @@ impl LineTable {
         let column = offset - self.line_starts[line];
         Position::new(line as i32 + 1, column + 1, offset)
     }
+
+    /// The position just after the character at `offset`, on its line: unlike
+    /// `position_from_offset(offset + 1)`, a line terminator ends its own line.
+    ///
+    /// Port of `LineTable#getEndPositionFromOffset`.
+    pub fn end_position_from_offset(&self, offset: i32) -> Position {
+        let line = floor_index(&self.line_starts, offset);
+        let column = offset - self.line_starts[line];
+        Position::new(line as i32 + 1, column + 2, offset)
+    }
+
+    /// The offset of the 0-based `line` and `column`; lines before the first map to 0 and lines
+    /// after the last to the start of the last.
+    ///
+    /// Port of `LineTable#getOffsetFromPoint`.
+    pub fn offset_from_point(&self, line: i32, column: i32) -> i32 {
+        let Ok(line) = usize::try_from(line) else {
+            return 0;
+        };
+        match self.line_starts.get(line) {
+            Some(start) => start + column,
+            None => self.line_starts.last().copied().unwrap_or(0),
+        }
+    }
 }
 
 /// A mapping from offsets in a derived string to offsets in the string it was derived from: the
@@ -338,5 +362,15 @@ mod tests {
                 .line,
             1
         );
+    }
+
+    #[test]
+    fn line_table_points_and_end_positions() {
+        let table = LineTable::new(&utf16("a\r\nb\rc\n"));
+        assert_eq!(table.offset_from_point(1, 1), 4);
+        assert_eq!(table.offset_from_point(9, 0), 7);
+        assert_eq!(table.offset_from_point(-1, 5), 0);
+        assert_eq!(table.end_position_from_offset(2), Position::new(1, 4, 2));
+        assert_eq!(table.end_position_from_offset(-1), Position::new(1, 1, -1));
     }
 }

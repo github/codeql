@@ -13,9 +13,8 @@ mod type_parser;
 
 use std::fmt;
 
-use codeql_js_ast::jsdoc::{
-    JSDocComment, JSDocTag, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
-};
+use codeql_js_ast::jsdoc::{JSDocComment, JSDocTag, JSDocTypeExpression, TypeExprKind};
+use codeql_js_ast::{Position, Span};
 
 use codeql_js_java::chars::{is_java_identifier_part, is_java_identifier_start, is_whitespace};
 use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
@@ -82,7 +81,7 @@ pub const MAX_QUALIFIED_NAME_TEXT: u64 = 170_000 * 170_000 + 2 * 170_000;
 ///
 /// `text` is the comment text without the `/*` and `*/` delimiters (so it starts with the second
 /// `*` of `/**`), and `start` is the position of the comment's opening `/` (1-based line,
-/// 0-based UTF-16 column).
+/// 0-based UTF-16 column; the offset is not used).
 ///
 /// Run this on a thread with at least 256 MiB of (lazily committed) stack, so that type expressions
 /// nested up to [`MAX_TYPE_NESTING`] levels parse without overflowing it; unoptimised builds need
@@ -583,9 +582,9 @@ impl JSDocTagParser<'_> {
         // Port of com.semmle.js.parser.JSDocParser#parse: the location covers `@` and the title.
         let line_number = start_line + 1; // convert to 1-based
         let title_len = title.len() as i32; // titles are ASCII
-        let loc = SourceLocation::new(
-            Position::new(line_number, start_column),
-            Position::new(line_number, start_column + 1 + title_len),
+        let loc = Span::new(
+            Position::new(line_number, start_column, -1),
+            Position::new(line_number, start_column + 1 + title_len, -1),
         );
 
         // construct tag parser
@@ -637,7 +636,7 @@ const KINDS: &[&str] = &[
 ];
 
 impl TagParser {
-    fn new(title: String, loc: SourceLocation) -> Self {
+    fn new(title: String, loc: Span) -> Self {
         TagParser {
             tag: JSDocTag {
                 loc,
@@ -741,7 +740,7 @@ impl TagParser {
                             } else {
                                 // Java uses the tag's start position here, which is not set yet.
                                 JSDocTypeExpression::new(
-                                    SourceLocation::default(),
+                                    Span::default(),
                                     TypeExprKind::OptionalType {
                                         expression: Box::new(t),
                                     },
@@ -825,7 +824,7 @@ impl TagParser {
             if let Some(extra_name) = &self.extra_name {
                 // Java uses the tag's start position here, which is not set yet.
                 self.tag.type_ = Some(JSDocTypeExpression::new(
-                    SourceLocation::default(),
+                    Span::default(),
                     TypeExprKind::Identifier {
                         name: extra_name.clone(),
                     },

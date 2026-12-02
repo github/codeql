@@ -9,7 +9,7 @@
 #[path = "jsdoc/dump.rs"]
 mod dump;
 
-use codeql_js_ast::jsdoc::Position;
+use codeql_js_ast::Position;
 use codeql_js_parser::jsdoc::{Error, MAX_TYPE_NESTING, parse};
 
 #[test]
@@ -66,7 +66,7 @@ fn deep_nesting_and_long_names_fail_like_java() {
         };
         std::thread::Builder::new()
             .stack_size(stack)
-            .spawn(move || parse(&text, Position::new(1, 0)).map(|_| ()))
+            .spawn(move || parse(&text, Position::new(1, 0, 0)).map(|_| ()))
             .expect("spawn")
             .join()
             .expect("join")
@@ -83,7 +83,7 @@ fn deep_nesting_and_long_names_fail_like_java() {
             format!(".{segment}").repeat(links)
         );
         let small_stack = std::thread::Builder::new().stack_size(256 << 10);
-        let parse = move || parse(&text, Position::new(1, 0)).map(|_| ());
+        let parse = move || parse(&text, Position::new(1, 0, 0)).map(|_| ());
         small_stack
             .spawn(parse)
             .expect("spawn")

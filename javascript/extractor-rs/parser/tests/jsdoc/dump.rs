@@ -3,9 +3,8 @@
 
 use std::fmt::Write as _;
 
-use codeql_js_ast::jsdoc::{
-    FieldType, JSDocComment, JSDocTypeExpression, Position, SourceLocation, TypeExprKind,
-};
+use codeql_js_ast::jsdoc::{FieldType, JSDocComment, JSDocTypeExpression, TypeExprKind};
+use codeql_js_ast::{Position, Span};
 use codeql_js_parser::jsdoc::Error;
 
 pub fn dump(result: &Result<JSDocComment, Error>) -> String {
@@ -75,7 +74,7 @@ fn pos(out: &mut String, p: Position) {
     let _ = write!(out, "{},{}", p.line, p.column);
 }
 
-fn loc(out: &mut String, l: SourceLocation) {
+fn loc(out: &mut String, l: Span) {
     out.push('[');
     pos(out, l.start);
     out.push(',');
@@ -206,7 +205,11 @@ pub fn read_input(line: &str) -> Input {
     let col = rest.strip_suffix('}').expect("end of object");
     Input {
         text,
-        start: Position::new(line_no.parse().expect("line"), col.parse().expect("col")),
+        start: Position::new(
+            line_no.parse().expect("line"),
+            col.parse().expect("col"),
+            -1,
+        ),
     }
 }
 
