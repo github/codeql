@@ -17,21 +17,15 @@ use super::{Error, Parser, SyntaxError};
 /// extractor uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EcmaVersion {
-    Ecma2015,
-    Ecma2017,
     Ecma2019,
-    Ecma2020,
     Ecma2024,
 }
 
 impl EcmaVersion {
-    /// The version number (`2015`, `2017`, ...).
+    /// The version number (`2019` or `2024`).
     pub fn version(self) -> i32 {
         match self {
-            EcmaVersion::Ecma2015 => 2015,
-            EcmaVersion::Ecma2017 => 2017,
             EcmaVersion::Ecma2019 => 2019,
-            EcmaVersion::Ecma2020 => 2020,
             EcmaVersion::Ecma2024 => 2024,
         }
     }

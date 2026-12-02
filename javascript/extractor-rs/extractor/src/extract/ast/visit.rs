@@ -16,7 +16,7 @@ use super::{
     AstOutput, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform, make_template_location,
     node_span, predefined_locals,
 };
-use crate::extract::scope::{DeclKind, ScopeKind};
+use crate::extract::scope::{DeclKind, ScopeKind, ScopeManager};
 use crate::extract::source_map::{
     OffsetTranslation, Position as MapPosition, SourceMap, make_string_literal_offsets,
 };
@@ -409,16 +409,13 @@ impl<'o, 'p, 'a> V<'o, 'p, 'a> {
     }
 
     fn collect(
-        &self,
         ast: &Ast,
         roots: impl IntoIterator<Item = Option<NodeId>>,
         is_strict: bool,
         blockscope: bool,
         decl_kind: u8,
     ) -> crate::extract::scope::DeclaredNames {
-        self.out
-            .scopes
-            .collect_declared_names(ast, roots, is_strict, blockscope, decl_kind)
+        ScopeManager::collect_declared_names(ast, roots, is_strict, blockscope, decl_kind)
     }
 
     fn add_names(&mut self, names: &crate::extract::scope::DeclaredNames) {
@@ -530,9 +527,9 @@ impl V<'_, '_, '_> {
 
         // All declared global (or module-scoped) names, non-lexical and lexical.
         let roots = nd.body.iter().map(|&s| Some(s));
-        let hoisted = self.collect(ast, roots.clone(), self.is_strict, false, DeclKind::NONE);
+        let hoisted = Self::collect(ast, roots.clone(), self.is_strict, false, DeclKind::NONE);
         self.add_names(&hoisted);
-        let lexical = self.collect(ast, roots, self.is_strict, true, DeclKind::NONE);
+        let lexical = Self::collect(ast, roots, self.is_strict, true, DeclKind::NONE);
         self.add_names(&lexical);
         self.add_variable("this");
 
@@ -643,7 +640,7 @@ impl V<'_, '_, '_> {
         head: &[NodeId],
         body: Option<NodeId>,
     ) -> Option<Label> {
-        let lexicals = self.collect(
+        let lexicals = Self::collect(
             ast,
             head.iter().map(|&h| Some(h)),
             self.is_strict,
@@ -677,7 +674,7 @@ impl V<'_, '_, '_> {
             self.child_ctx(ast, f.id, key, -1, IdContext::VarDecl);
         }
 
-        let locals = self.collect(ast, [f.body], body_is_strict, false, DeclKind::NONE);
+        let locals = Self::collect(ast, [f.body], body_is_strict, false, DeclKind::NONE);
         self.enter_scope(ast, id);
         self.add_names(&locals);
         if !is_arrow {
@@ -696,7 +693,7 @@ impl V<'_, '_, '_> {
 
         let mut i = 0;
         for &param in &f.all_params {
-            let names = self.collect(ast, [Some(param)], self.is_strict, false, DeclKind::VAR);
+            let names = Self::collect(ast, [Some(param)], self.is_strict, false, DeclKind::VAR);
             self.add_names(&names);
             let param_key = self.child_ctx(ast, Some(param), key, i, IdContext::VarDecl);
             if f.optional_parameter_indices.contains(&i)
@@ -839,14 +836,14 @@ impl V<'_, '_, '_> {
         body: &[Option<NodeId>],
     ) -> [crate::extract::scope::DeclaredNames; 2] {
         [
-            self.collect(
+            Self::collect(
                 ast,
                 body.iter().copied(),
                 self.is_strict,
                 false,
                 DeclKind::NONE,
             ),
-            self.collect(
+            Self::collect(
                 ast,
                 body.iter().copied(),
                 self.is_strict,
@@ -1180,7 +1177,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_comprehension_block(self, ast, id, nd, c)?;
-        let lexicals = self.collect(ast, [nd.left], self.is_strict, true, DeclKind::VAR);
+        let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::VAR);
         self.enter_scope(ast, id);
         self.add_names(&lexicals);
         self.child_ctx(ast, nd.left, key, 0, IdContext::VarDecl);
@@ -1330,7 +1327,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_block_statement(self, ast, id, nd, c)?;
-        let lexicals = self.collect(
+        let lexicals = Self::collect(
             ast,
             nd.body.iter().map(|&s| Some(s)),
             self.is_strict,
@@ -1383,7 +1380,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_switch_statement(self, ast, id, nd, c)?;
-        let lexicals = self.collect(
+        let lexicals = Self::collect(
             ast,
             nd.cases.iter().map(|&s| Some(s)),
             self.is_strict,
@@ -1425,7 +1422,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_for_statement(self, ast, id, nd, c)?;
-        let lexicals = self.collect(ast, [nd.init], self.is_strict, true, DeclKind::NONE);
+        let lexicals = Self::collect(ast, [nd.init], self.is_strict, true, DeclKind::NONE);
         let mut scope = None;
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1491,7 +1488,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_enhanced_for_statement(self, ast, id, nd, c)?;
-        let lexicals = self.collect(ast, [nd.left], self.is_strict, true, DeclKind::NONE);
+        let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::NONE);
         self.child(ast, nd.right, key, 1);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1695,7 +1692,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         let key = visitor::super_catch_clause(self, ast, id, nd, c)?;
         self.enter_scope(ast, id);
         if nd.param.is_some() {
-            let names = self.collect(ast, [nd.param], self.is_strict, false, DeclKind::VAR);
+            let names = Self::collect(ast, [nd.param], self.is_strict, false, DeclKind::VAR);
             self.add_names(&names);
             self.child_ctx(ast, nd.param, key, 0, IdContext::VarDecl);
         }
@@ -2814,7 +2811,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         let key = visitor::super_conditional_type_expr(self, ast, id, nd, c)?;
         self.child_ctx(ast, nd.check_type, key, 0, TypeBind);
         let bound_types = match nd.extends_type {
-            Some(extends) => self.out.scopes.collect_declared_infer_types(ast, extends),
+            Some(extends) => ScopeManager::collect_declared_infer_types(ast, extends),
             None => panic!("java.lang.NullPointerException: conditional type without extends type"),
         };
         if !bound_types.is_empty() {

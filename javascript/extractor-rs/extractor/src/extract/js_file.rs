@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use codeql_js_ast::{ParseError, ParseResult};
 use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::is_regex_space;
-use codeql_js_parser::jcorn::{self, EcmaVersion, SourceType};
+use codeql_js_parser::jcorn::{self, SourceType};
 use codeql_js_trap::{Label, LocationManager, Value};
 
 use crate::data::json;
@@ -158,7 +158,7 @@ pub fn extract_script(
         }
     }
 
-    let mut scopes = ScopeManager::new(tx.tw, config.parser.ecma_version, FileKind::Plain);
+    let mut scopes = ScopeManager::new(tx.tw, FileKind::Plain);
     let cx = &mut JsContext {
         config: &config,
         package_types: cx.package_types,
@@ -194,11 +194,11 @@ pub fn extract_typescript(
     } else {
         FileKind::Plain
     };
-    let mut scopes = ScopeManager::new(tx.tw, EcmaVersion::Ecma2017, file_kind);
+    let mut scopes = ScopeManager::new(tx.tw, file_kind);
     let (source_type, toplevel_kind) = match snippet {
         Some(s) => (s.source_type, s.toplevel_kind),
         None => (
-            establish_source_type(cx.config, source, false),
+            establish_source_type(cx.config.source_type, source, false),
             TopLevelKind::Script,
         ),
     };
@@ -267,7 +267,7 @@ pub fn extract_js(
         return Ok((None, ParseResultInfo::new(0, 0, Vec::new())));
     }
 
-    let mut source_type = establish_source_type(cx.config, source, true);
+    let mut source_type = establish_source_type(cx.config.source_type, source, true);
     let extension = java::extension(&java::file_name(tx.lm.source_file())).to_owned();
     let mut result = parse_js(tx, cx, source, source_type, &extension)?;
 
@@ -476,22 +476,21 @@ pub fn is_minified(source: &str) -> bool {
 
 /// The source type of `source`.
 ///
-/// This is the configured one, unless that is `Auto`; then, from ECMAScript 2015 on, a module or
-/// Closure module if a line starts with `import`, `export` or `goog.module` (after spaces and tabs
-/// only if `allow_leading_ws`, which Java checks for the first such line only); otherwise a
-/// script.
+/// This is `configured`, unless that is `Auto`; then a module or Closure module if a line
+/// starts with `import`, `export` or `goog.module` (after spaces and tabs only if
+/// `allow_leading_ws`, which Java checks for the first such line only); otherwise a script. (Java
+/// also requires ECMAScript 2015 or later, which every version the extractor uses is.)
 ///
 /// Port of `JSExtractor#establishSourceType`.
 pub fn establish_source_type(
-    config: &ExtractorConfig,
+    configured: SourceType,
     source: &str,
     allow_leading_ws: bool,
 ) -> SourceType {
-    if config.source_type != SourceType::Auto {
-        return config.source_type;
+    if configured != SourceType::Auto {
+        return configured;
     }
-    if config.parser.ecma_version >= EcmaVersion::Ecma2015
-        && let Some((leading_ws, goog)) = module_indicator(source)
+    if let Some((leading_ws, goog)) = module_indicator(source)
         && (allow_leading_ws || !leading_ws)
     {
         return if goog {
@@ -628,8 +627,7 @@ mod tests {
 
     #[test]
     fn module_indicators_like_java() {
-        let config = ExtractorConfig::new(true);
-        let st = |s| establish_source_type(&config, s, true);
+        let st = |s| establish_source_type(SourceType::Auto, s, true);
         assert_eq!(st("import x from 'y';"), SourceType::Module);
         assert_eq!(st("a;\r\n  export default 1;"), SourceType::Module);
         assert_eq!(st("a;\u{2028}goog.module('x');"), SourceType::ClosureModule);
@@ -640,18 +638,14 @@ mod tests {
         // A combining mark continues the word.
         assert_eq!(st("import\u{301} x\n  export y"), SourceType::Module);
         assert_eq!(
-            establish_source_type(&config, "export\u{301} x\n  export y", false),
+            establish_source_type(SourceType::Auto, "export\u{301} x\n  export y", false),
             SourceType::Script
         );
         assert_eq!(st("import\u{301} x"), SourceType::Script);
         // Only the first match counts for the leading whitespace check.
         assert_eq!(
-            establish_source_type(&config, "  import a;\nimport b;", false),
+            establish_source_type(SourceType::Auto, "  import a;\nimport b;", false),
             SourceType::Script
-        );
-        assert_eq!(
-            establish_source_type(&ExtractorConfig::new(false), "import a;", true),
-            SourceType::Module
         );
     }
 

@@ -157,12 +157,12 @@ impl ClassBody {
 }
 
 impl VariableDeclaration {
-    /// Whether the declaration is block-scoped; `const` only is from ECMAScript 2015 on.
+    /// Whether the declaration is block-scoped. Java treats `const` as block-scoped from
+    /// ECMAScript 2015 on, which every version the extractor uses is.
     ///
     /// Port of com.semmle.js.ast.VariableDeclaration#isBlockScoped.
-    pub fn is_block_scoped(&self, ast: &Ast, ecma2015_or_later: bool) -> bool {
-        let kind = ast.text(self.kind);
-        kind == "let" || kind == "using" || ecma2015_or_later && kind == "const"
+    pub fn is_block_scoped(&self, ast: &Ast) -> bool {
+        matches!(ast.text(self.kind), "let" | "const" | "using")
     }
 }
 
