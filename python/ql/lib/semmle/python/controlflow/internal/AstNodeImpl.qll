@@ -191,7 +191,7 @@ module Ast implements AstSig<Py::Location> {
      * Gets the pattern for this parameter. In Python, there is no destructuring
      * pattern syntax for parameters, so the pattern is the parameter itself.
      */
-    AstNode getPattern() { result = this }
+    AstNode getPattern() { none() }
   }
 
   /**
