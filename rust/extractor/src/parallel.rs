@@ -82,7 +82,10 @@ where
                     std::thread::Builder::new()
                         .stack_size(WORKER_STACK_SIZE)
                         .spawn_scoped(scope, || run(state))
-                        .expect("spawning extraction thread")
+                        .unwrap_or_else(|e| {
+                            abort.store(true, Ordering::Relaxed);
+                            panic!("spawning extraction thread: {e}")
+                        })
                 })
                 .collect();
             let joined: Vec<_> = handles.into_iter().map(|h| h.join()).collect();
