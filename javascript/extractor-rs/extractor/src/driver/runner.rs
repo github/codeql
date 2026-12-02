@@ -37,7 +37,7 @@ pub const WORKER_STACK_SIZE: usize = if cfg!(debug_assertions) {
     1 << 30
 };
 
-// Workers call the TypeScript parser (`codeql_js_ts::parse::with_source_file`) directly, and
+// Workers call the TypeScript parser (`codeql_js_ts::convert::parse`) directly, and
 // parse JavaScript with jcorn before extracting its AST.
 const _: () = assert!(WORKER_STACK_SIZE >= codeql_js_ts::parse::PARSER_STACK_SIZE);
 const _: () = assert!(
