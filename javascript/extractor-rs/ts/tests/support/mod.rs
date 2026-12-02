@@ -1,9 +1,9 @@
-//! Reading TypeScript inputs the way the JDUMP reference did.
+//! Reading TypeScript inputs the way the Java extractor's parser wrapper did.
 
 use std::path::Path;
 
-/// Reads a source file like TypeScript's `ts.sys.readFile`, as the parser wrapper behind the JDUMP
-/// reference did.
+/// Reads a source file like TypeScript's `ts.sys.readFile`, as the Java extractor's parser wrapper
+/// did.
 ///
 /// A UTF-16 (LE or BE) or UTF-8 byte order mark selects and is stripped from the decoding,
 /// otherwise the file is UTF-8. Invalid sequences become U+FFFD.

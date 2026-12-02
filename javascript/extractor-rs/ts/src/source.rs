@@ -1,12 +1,11 @@
-//! Positions and tokens of a parsed TypeScript source text, as the former Node.js parser wrapper
-//! (`javascript/extractor/lib/typescript`) reported them: UTF-16 offsets, line starts, node start
-//! positions after leading trivia, and the token list rescanned like `ast_extractor.ts`.
+//! Positions and tokens of a parsed TypeScript source text, as the Java extractor's Node.js parser
+//! wrapper (`javascript/extractor/lib/typescript`) reported them: UTF-16 offsets, line starts, node
+//! start positions after leading trivia, and the token list rescanned like `ast_extractor.ts`.
 
-use tsrs_ast::{Diagnostic, Kind, ModifierList, Node, NodeList, SourceFile};
+use tsrs_ast::{Diagnostic, FunctionLikeBase, Kind, Node, SourceFile};
 use tsrs_core::{LanguageVariant, P, ScriptTarget, TextPos};
 use tsrs_scanner::Scanner;
 
-use crate::children::for_each_child;
 use crate::parse::{MAX_DEPTH, NestingTooDeep};
 
 /// Conversions between the UTF-8 offsets of a text, by which tsrs addresses it, and its UTF-16
@@ -157,55 +156,6 @@ pub(crate) enum Rescan {
     GreaterThan,
 }
 
-/// The values of child properties (a node, a list or a modifier list, each possibly absent), as
-/// [`for_each_child`] visits them.
-pub(crate) trait Children {
-    /// Calls `f` with each present node, in order.
-    fn each(self, f: &mut dyn FnMut(P<Node>));
-}
-
-impl Children for P<Node> {
-    fn each(self, f: &mut dyn FnMut(P<Node>)) {
-        f(self);
-    }
-}
-
-impl Children for Option<P<Node>> {
-    fn each(self, f: &mut dyn FnMut(P<Node>)) {
-        if let Some(n) = self {
-            f(n);
-        }
-    }
-}
-
-impl Children for &'static [P<Node>] {
-    fn each(self, f: &mut dyn FnMut(P<Node>)) {
-        self.iter().copied().for_each(f);
-    }
-}
-
-impl Children for P<NodeList> {
-    fn each(self, f: &mut dyn FnMut(P<Node>)) {
-        self.nodes().each(f);
-    }
-}
-
-impl Children for Option<P<NodeList>> {
-    fn each(self, f: &mut dyn FnMut(P<Node>)) {
-        if let Some(l) = self {
-            l.each(f);
-        }
-    }
-}
-
-impl Children for Option<P<ModifierList>> {
-    fn each(self, f: &mut dyn FnMut(P<Node>)) {
-        if let Some(m) = self {
-            m.nodes().each(f);
-        }
-    }
-}
-
 /// The tokens that `ast_extractor.ts` rescans: their UTF-8 starts in the order its post-order walk
 /// over the statements and all their descendants met them.
 ///
@@ -245,7 +195,17 @@ impl RescanWalk<'_> {
             return;
         }
         self.depth += 1;
-        for_each_child(node, &mut |n| self.node(n));
+        // tsrs also visits the signature that the JSDoc of a function in a JavaScript file gives
+        // it (`@type`), which TypeScript's `forEachChild` does not: its tokens are in a comment.
+        let full_signature = node
+            .function_like_data()
+            .and_then(FunctionLikeBase::full_signature);
+        node.for_each_child_static(&mut |n| {
+            if Some(n) != full_signature {
+                self.node(n);
+            }
+            false
+        });
         self.depth -= 1;
         self.record(node);
     }
@@ -335,4 +295,23 @@ pub(crate) fn parse_diagnostics(file: &SourceFile) -> Vec<P<Diagnostic>> {
         .copied()
         .filter(|d| d.code() != IMPORT_ASSERTIONS_REPLACED)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::parse::with_source_file;
+
+    #[test]
+    fn rescans_skip_the_jsdoc_signature_of_a_function() {
+        // Template literal types in the `@type` comment would be rescan events that the token
+        // loop never meets, and that would block the one for the regular expression.
+        let text = "/** @type {(x: `a${string}b`) => void} */\nfunction f(x) { return /=/; }\n";
+        let rescans = with_source_file("/a.js", text.to_string(), |file| {
+            collect_rescans(file.text(), file.statements().nodes()).unwrap()
+        })
+        .unwrap();
+        let regexp = offset(text.find("/=/").unwrap());
+        assert!(matches!(rescans[..], [(pos, Rescan::Slash)] if pos == regexp));
+    }
 }
