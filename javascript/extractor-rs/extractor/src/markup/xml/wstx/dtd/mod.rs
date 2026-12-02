@@ -45,11 +45,6 @@ impl NameKey {
             Some(p) => &**p == "xmlns",
         }
     }
-
-    /// Port of `NameKey#isXmlReservedAttr` (namespace-aware).
-    pub fn is_xml_reserved_attr(&self, local: &str) -> bool {
-        self.prefix.as_deref() == Some("xml") && &*self.local == local
-    }
 }
 
 impl std::fmt::Display for NameKey {
@@ -124,10 +119,6 @@ impl DefaultAttrValue {
     pub fn is_special(&self) -> bool {
         self.def_type != DEF_IMPLIED
     }
-
-    pub fn is_fixed(&self) -> bool {
-        self.def_type == DEF_FIXED
-    }
 }
 
 /// Port of `com.ctc.wstx.dtd.DTDAttribute` (the subclasses only differ in their type here).
@@ -175,33 +166,25 @@ impl DtdAttr {
 /// Port of `com.ctc.wstx.dtd.DTDElement`.
 #[derive(Debug)]
 pub struct DtdElement {
-    pub name: NameKey,
-    pub location: Location,
     pub allowed_content: i32,
     pub attrs: Option<HashMap<NameKey, Rc<DtdAttr>>>,
     pub special_attrs: Vec<Rc<DtdAttr>>,
-    any_fixed: bool,
     any_defaults: bool,
-    validate_attrs: bool,
     /// `mNsDefaults`, in Java `HashMap` iteration order once the DTD is complete.
     pub ns_defaults: Option<Vec<(String, Rc<DtdAttr>)>>,
 }
 
 impl DtdElement {
-    pub fn placeholder(location: Location, name: NameKey) -> Self {
-        Self::defined(location, name, CONTENT_ALLOW_UNDEFINED)
+    pub fn placeholder() -> Self {
+        Self::defined(CONTENT_ALLOW_UNDEFINED)
     }
 
-    pub fn defined(location: Location, name: NameKey, allowed_content: i32) -> Self {
+    pub fn defined(allowed_content: i32) -> Self {
         DtdElement {
-            name,
-            location,
             allowed_content,
             attrs: None,
             special_attrs: Vec::new(),
-            any_fixed: false,
             any_defaults: false,
-            validate_attrs: false,
             ns_defaults: None,
         }
     }
@@ -212,9 +195,8 @@ impl DtdElement {
 
     /// Port of `DTDElement#define`: the declared element keeps the placeholder's attributes.
     #[must_use]
-    pub fn define(self, location: Location, allowed_content: i32) -> Self {
+    pub fn define(self, allowed_content: i32) -> Self {
         DtdElement {
-            location,
             allowed_content,
             ..self
         }
@@ -247,17 +229,9 @@ impl DtdElement {
         if special {
             self.special_attrs.push(Rc::clone(&attr));
         }
-        let def = attr.def.borrow();
-        if !self.any_fixed {
-            self.any_fixed = def.is_fixed();
-        }
-        if !self.validate_attrs {
-            self.validate_attrs = value_type != TYPE_CDATA;
-        }
         if !self.any_defaults {
-            self.any_defaults = def.has_default_value();
+            self.any_defaults = attr.def.borrow().has_default_value();
         }
-        drop(def);
         Some(attr)
     }
 
@@ -407,8 +381,6 @@ pub struct DtdValidator {
     elems: Vec<Option<Rc<DtdElement>>>,
     elem_count: i32,
     curr_attr_defs: Option<Rc<DtdElement>>,
-    attr_specs: Vec<Option<Rc<DtdAttr>>>,
-    attr_count: usize,
     has_attr_defaults: bool,
     curr_default_attrs: Vec<bool>,
     has_normalizable_attrs: bool,
@@ -418,14 +390,14 @@ pub struct DtdValidator {
 pub trait ValidationContext {
     /// `getNamespaceURI(prefix)`.
     fn namespace_uri(&self, prefix: &str) -> Option<Name>;
-    /// `addDefaultAttribute`: the attribute's index, or -1 for a duplicate.
+    /// `addDefaultAttribute` (which ignores a duplicate).
     fn add_default_attribute(
         &mut self,
         local: &Name,
         uri: &str,
         prefix: Option<&Name>,
         value: String,
-    ) -> i32;
+    );
     /// `getValidationLocation()`: the reader's location.
     fn validation_location(&self) -> Location;
 }
@@ -440,8 +412,6 @@ impl DtdValidator {
             elems: vec![None; 16],
             elem_count: 0,
             curr_attr_defs: None,
-            attr_specs: vec![None; 16],
-            attr_count: 0,
             has_attr_defaults: false,
             curr_default_attrs: Vec::new(),
             has_normalizable_attrs: false,
@@ -484,7 +454,6 @@ impl DtdValidator {
         }
         self.elems[ix].clone_from(&elem);
         self.curr_elem.clone_from(&elem);
-        self.attr_count = 0;
         match elem.filter(|e| e.attrs.is_some()) {
             None => {
                 self.curr_attr_defs = None;
@@ -514,13 +483,6 @@ impl DtdValidator {
             let key = NameKey::new(prefix.cloned(), Rc::clone(local));
             e.attrs.as_ref().and_then(|m| m.get(&key).cloned())
         });
-        let index = self.attr_count;
-        self.attr_count += 1;
-        if index >= self.attr_specs.len() {
-            let len = self.attr_specs.len();
-            self.attr_specs.resize(len + (len >> 1), None);
-        }
-        self.attr_specs[index].clone_from(&attr);
         let attr = attr?;
         if self.has_attr_defaults && attr.special_index >= 0 {
             self.curr_default_attrs[attr.special_index as usize] = true;
@@ -544,7 +506,7 @@ impl DtdValidator {
                 if !self.curr_default_attrs.get(ix).copied().unwrap_or(false)
                     && attr.def.borrow().has_default_value()
                 {
-                    self.add_default_value(attr, ctx)?;
+                    Self::add_default_value(attr, ctx)?;
                 }
             }
         }
@@ -552,11 +514,7 @@ impl DtdValidator {
     }
 
     /// Port of `DTDValidatorBase#doAddDefaultValue`.
-    fn add_default_value(
-        &mut self,
-        attr: &Rc<DtdAttr>,
-        ctx: &mut impl ValidationContext,
-    ) -> Res<()> {
+    fn add_default_value(attr: &DtdAttr, ctx: &mut impl ValidationContext) -> Res<()> {
         let def = attr.default_value()?;
         let prefix = attr.name.prefix.as_ref();
         let mut uri = String::new();
@@ -575,20 +533,7 @@ impl DtdValidator {
                 }
             }
         }
-        let def_ix = ctx.add_default_attribute(&attr.name.local, &uri, prefix, def);
-        if def_ix >= 0 {
-            let def_ix = def_ix as usize;
-            while def_ix >= self.attr_specs.len() {
-                let len = self.attr_specs.len();
-                self.attr_specs.resize(len + (len >> 1), None);
-            }
-            while self.attr_count < def_ix {
-                self.attr_specs[self.attr_count] = None;
-                self.attr_count += 1;
-            }
-            self.attr_specs[def_ix] = Some(Rc::clone(attr));
-            self.attr_count = def_ix + 1;
-        }
+        ctx.add_default_attribute(&attr.name.local, &uri, prefix, def);
         Ok(())
     }
 

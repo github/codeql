@@ -274,15 +274,14 @@ impl AttrCollector {
         self.overrides[i] = Some(value);
     }
 
-    /// Port of `NsAttributeCollector#addDefaultAttribute`: the new index, or -1 for a
-    /// duplicate.
+    /// Port of `NsAttributeCollector#addDefaultAttribute` (a duplicate is not added).
     fn add_default_attribute(
         &mut self,
         local: &Name,
         uri: &str,
         prefix: Option<&Name>,
         value: String,
-    ) -> i32 {
+    ) {
         let attr_index = self.names.len();
         if attr_index < 1 {
             // `initHashArea`.
@@ -315,13 +314,12 @@ impl AttrCollector {
             ) {
                 self.names.pop();
                 self.uris.pop();
-                return -1;
+                return;
             }
             self.attr_map[spill_index + 1] = attr_index as i32;
             self.attr_spill_end = spill_index + 2;
         }
         self.set_normalized_value(attr_index, value);
-        attr_index as i32
     }
 }
 
@@ -380,8 +378,8 @@ impl ValidationContext for Ctx<'_> {
         uri: &str,
         prefix: Option<&Name>,
         value: String,
-    ) -> i32 {
-        self.attrs.add_default_attribute(local, uri, prefix, value)
+    ) {
+        self.attrs.add_default_attribute(local, uri, prefix, value);
     }
 
     fn validation_location(&self) -> Location {

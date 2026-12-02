@@ -997,7 +997,7 @@ impl DtdReader {
             .elements
             .get_or_insert_with(HashMap::new)
             .entry(elem_name.clone())
-            .or_insert_with(|| DtdElement::placeholder(loc.clone(), elem_name.clone()));
+            .or_insert_with(DtdElement::placeholder);
         loop {
             let mut c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
@@ -1016,7 +1016,9 @@ impl DtdReader {
     fn handle_element_decl(&mut self) -> Res<()> {
         let mut c = self.skip_obligatory_dtd_ws()?;
         let elem_name = self.read_dtd_qname(c)?;
-        let loc = self.sc.start_location().checked()?;
+        // Java keeps the declaration's location, which only an error would report; building it
+        // can still fail.
+        self.sc.start_location().checked()?;
         c = self.skip_obligatory_dtd_ws()?;
         let mut vld_content = CONTENT_ALLOW_ANY_TEXT;
         if c == ch(b'(') {
@@ -1068,13 +1070,10 @@ impl DtdReader {
                 m.insert(elem_name, old);
             }
             Some(old) => {
-                m.insert(elem_name, old.define(loc, vld_content));
+                m.insert(elem_name, old.define(vld_content));
             }
             None => {
-                m.insert(
-                    elem_name.clone(),
-                    DtdElement::defined(loc, elem_name, vld_content),
-                );
+                m.insert(elem_name, DtdElement::defined(vld_content));
             }
         }
         Ok(())
