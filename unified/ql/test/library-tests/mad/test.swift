@@ -298,3 +298,13 @@ func testStaticAndInstanceProperties(obj: StaticTest) {
     _ = StaticTest.instanceProp  // not a source: instance property accessed on the type
     _ = obj.staticProp  // not a source: static property accessed on an instance
 }
+
+class StaticModelBase {}
+
+class StaticModelSubtype: StaticModelBase {
+    static func modeledSource(_ x: String) {}  // $ isSource=static-subtype-source
+}
+
+class InstanceModelSubtype: StaticModelBase {
+    func modeledSource(_ x: String) {}  // not a source: instance method
+}

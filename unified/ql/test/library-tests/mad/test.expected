@@ -66,3 +66,4 @@ isSource
 | test.swift:232:13:232:13 | v | subscript-setter-source |
 | test.swift:253:11:253:11 | x | optional-source |
 | test.swift:295:9:295:24 | ... .instanceProp | instance-prop-source |
+| test.swift:305:33:305:33 | x | static-subtype-source |
