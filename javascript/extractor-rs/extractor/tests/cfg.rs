@@ -3,10 +3,10 @@
 //! Each fixture `tests/cfg/<name>` is parsed with jcorn (or, for TypeScript, tsrs), whose ASTs
 //! equal the Java parsers'. AST nodes are identified across the two sides by their index in the
 //! rendering order of `codeql_js_ast::dump` (pre-order, fields sorted by name, shared nodes once),
-//! in which the Java oracle `jcfg` (`$BENCH/experiments/x2/jcfg`) named the AST node of every local
-//! label of its TRAP. Nodes that `ASTExtractor` adds (default constructors) are numbered after the
-//! original ones, in the order of the mutated tree; the default-constructor pre-pass, which belongs
-//! to the AST extractor, is reproduced here.
+//! in which the Java oracle that produced the expected files (frozen; it is not in the repository)
+//! named the AST node of every local label of its TRAP. Nodes that `ASTExtractor` adds (default
+//! constructors) are numbered after the original ones, in the order of the mutated tree; the
+//! default-constructor pre-pass, which belongs to the AST extractor, is reproduced here.
 //!
 //! Both sides' CFG relations (`successor`, `guard_node`, `entry_cfg_node`, `exit_cfg_node` and the
 //! locations of the synthetic nodes) are normalised to text, with AST labels named `n<index>`,
