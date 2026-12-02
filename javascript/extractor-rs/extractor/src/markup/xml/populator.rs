@@ -1,4 +1,4 @@
-//! Port of `com.semmle.extractor.xml.StAXXmlPopulator` (semmle-code) with the parts of
+//! Port of `com.semmle.extractor.xml.StAXXmlPopulator` (the CodeQL XML extractor) with the parts of
 //! `XmlTrapWriter` it uses: walks the Woodstox event stream and writes the XML facts.
 
 use std::path::Path;

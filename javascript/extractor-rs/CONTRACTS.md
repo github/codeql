@@ -288,8 +288,9 @@ cached (README difference 9).
   bazel build //javascript/extractor-rs/...
   ```
 
-  and, for packaging changes, `./build target/intree/codeql-javascript` from the semmle-code root,
-  which ships the binary as `javascript/tools/{CODEQL_PLATFORM}/extractor`.
+  and, for packaging changes, `bazel run //javascript:install`, which installs the JavaScript pack
+  (with the binary as `tools/{CODEQL_PLATFORM}/extractor`) into `javascript/extractor-pack` for use
+  with a CodeQL CLI (`--search-path`).
 
 ## Dependencies
 
