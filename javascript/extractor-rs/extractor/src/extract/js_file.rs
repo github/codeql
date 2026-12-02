@@ -267,7 +267,8 @@ pub fn extract_js(
     let mut result = parse_js(tx, cx, source, source_type, &extension)?;
 
     // The guess of `establish_source_type` may be wrong, e.g. for a block comment line starting
-    // with `  import`: a module must have an import or export declaration.
+    // with `  import`: a guessed module must have an import or export declaration or a dynamic
+    // `import()` (see `looks_like_es2015`). Java does not check guessed Closure modules.
     if cx.config.source_type == SourceType::Auto && source_type == SourceType::Module {
         let es2015 = result
             .root
@@ -292,7 +293,7 @@ pub fn extract_js(
 }
 
 /// Parses JavaScript with jcorn, which must run on a thread with at least [`jcorn::STACK_SIZE`]
-/// bytes of stack. A syntax error is a result without an AST.
+/// bytes of stack. If a syntax error aborts jcorn's second attempt, the result has no AST.
 ///
 /// Port of `JSParser#parse`.
 fn parse_js(
@@ -311,9 +312,9 @@ fn parse_js(
 /// Parses a TypeScript file with tsrs and converts the tree into an AST of `source`. Runs on the
 /// worker's stack, which fits the parser's [`codeql_js_ts::parse::PARSER_STACK_SIZE`].
 ///
-/// The Node.js parser wrapper read the file again as UTF-8 (`ts.sys.readFile`), and Java failed
-/// the whole run if that text and its own decoding had different lengths; the parser gets the
-/// source as the extractor decoded it instead (deviation D7).
+/// Java's TypeScript parser (a Node.js process) read the file again as UTF-8 (`ts.sys.readFile`),
+/// and Java failed the whole run if that text and its own decoding had different lengths; tsrs
+/// gets the source as the extractor decoded it instead (deviation D7).
 ///
 /// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
 fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, FileError> {

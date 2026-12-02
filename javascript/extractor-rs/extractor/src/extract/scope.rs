@@ -623,7 +623,9 @@ impl ScopeManager {
                     push(&mut stack, &mut [(i.lhs, DeclKind::ALL)].into_iter());
                 }
                 NodeKind::EnumDeclaration(e) => {
-                    // Enums occupy all three declaration spaces.
+                    // Enums always occupy all three declaration spaces. Referencing the enum name
+                    // is an error in some contexts (such as a const enum used as a namespace), but
+                    // the scope analysis need not model that.
                     if blockscope {
                         push(&mut stack, &mut [(e.id, DeclKind::ALL)].into_iter());
                     }

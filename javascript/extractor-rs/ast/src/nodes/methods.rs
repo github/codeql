@@ -20,8 +20,8 @@ impl Literal {
         self.token_type == LiteralKind::String
     }
 
-    /// The value as Java's `String.valueOf` renders it (the raw text for regular expressions; Java
-    /// `null` if a regular expression has no raw text).
+    /// The value as Java's `String.valueOf` renders it. Regular expressions may have no value (Java
+    /// `null`), so their raw text is used instead, which is Java `null` if absent too.
     ///
     /// Port of com.semmle.js.ast.Literal#getStringValue.
     pub fn string_value<'a>(&self, ast: &'a Ast) -> Option<JavaString<'a>> {

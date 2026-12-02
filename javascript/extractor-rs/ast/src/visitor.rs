@@ -107,6 +107,9 @@ concrete {
     ArrayPattern => visit_array_pattern, super_array_pattern |v, ast, id, c, nd: ArrayPattern| v.visit_expression(ast, id, c);
     ArrowFunctionExpression => visit_arrow_function_expression, super_arrow_function_expression |v, ast, id, c, nd: AFunctionExpression| v.visit_a_function_expression(ast, id, nd, c);
     AssignmentExpression => visit_assignment_expression, super_assignment_expression |v, ast, id, c, nd: ABinaryExpression| v.visit_expression(ast, id, c);
+    // Assignment patterns only reach visitors in malformed programs (defaults in parameters and
+    // destructuring patterns are split off beforehand); the AST extractor reports a parse error
+    // for them, and other visitors just visit the left operand.
     AssignmentPattern => visit_assignment_pattern, super_assignment_pattern |v, ast, id, c, nd: ABinaryExpression| v.visit_expression(ast, nd.left, c);
     AwaitExpression => visit_await_expression, super_await_expression |v, ast, id, c, nd: AwaitExpression| v.visit_expression(ast, id, c);
     BinaryExpression => visit_binary_expression, super_binary_expression |v, ast, id, c, nd: ABinaryExpression| v.visit_expression(ast, id, c);

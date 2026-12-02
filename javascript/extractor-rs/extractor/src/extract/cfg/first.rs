@@ -8,6 +8,8 @@ use super::{npe, out_of_bounds};
 /// The first sub-expression or sub-statement of `id` in control-flow order (Java `null` for class
 /// declarations without a name and class bodies without methods).
 ///
+/// Keep this in sync with the QL predicate `AstNode.getFirstControlFlowNode()` and its overrides.
+///
 /// Port of com.semmle.js.extractor.CFGExtractor.First. Java visits the node recursively; every
 /// method either returns or visits one child as its last step, so this loops instead, except for
 /// class expressions and bodies, which need the result of a nested call.

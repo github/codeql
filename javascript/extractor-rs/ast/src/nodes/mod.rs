@@ -14,7 +14,8 @@
 //! values that can contain unpaired surrogates.
 //!
 //! The TypeScript symbol and type-id fields (`symbol`, `typeSymbol`, `staticTypeId`, ...) are not
-//! ported: the TypeScript parser wrapper never provides them, so they are always `-1` in Java.
+//! ported: the extractor runs no type checker, so there are no checker symbols or types (Java's
+//! fields are always `-1`).
 
 use std::borrow::{Borrow, BorrowMut};
 

@@ -758,8 +758,8 @@ impl V<'_, '_, '_> {
         if f.is_async {
             self.tuple("is_async", &[key.into()]);
         }
-        // Java also emits the symbol and declared signature here, which the TypeScript parser
-        // wrapper never provides.
+        // Java also emits the symbol and declared signature here; there are none without a type
+        // checker.
 
         let old_is_strict = self.is_strict;
         self.is_strict = body_is_strict;
@@ -943,7 +943,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         } else {
             expr_kind(ast, id, c.idcontext)
         };
-        // Java also emits the static type, which the TypeScript parser wrapper never provides.
+        // Java also emits the static type here; there is none without a type checker.
         Some(self.emit_expr_kind(ast, id, kind, c))
     }
 
@@ -991,8 +991,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
             -1,
         );
         self.all(ast, nd.arguments.iter().copied(), key, VarBind, 0, 1);
-        // Java also emits the resolved signature and overload index, which the TypeScript parser
-        // wrapper never provides.
+        // Java also emits the resolved signature and overload index here; there are none without a
+        // type checker.
         if nd.optional {
             self.tuple("isOptionalChaining", &[key.into()]);
         }
@@ -1067,7 +1067,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
                     resolved |= self.add_type_binding("typebind", key, name);
                 }
                 resolved |= self.add_namespace_binding("namespacebind", key, name);
-                // Implicit globals are only referenced if nothing else is in scope.
+                // Implicit globals are only referenced if nothing else is in scope (see
+                // `IdContext::Export`).
                 if self.out.scopes.is_strictly_in_scope(name) || !resolved {
                     self.add_variable_binding("bind", key, name);
                 }
@@ -1103,8 +1104,9 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
                 IdContext::NamespaceBind
             };
             self.child_ctx(ast, nd.object, key, 0, base);
-            // The property name is not a type access, so that a qualified type access is not
-            // also a type access of its last name.
+            // The property name is not a type access: two type accesses for one type use would
+            // easily lead to duplicate query results, and the qualified access is the one to
+            // select.
             self.child_ctx(ast, nd.property, key, 1, IdContext::TypeLabel);
         } else {
             let base = if matches!(c.idcontext, IdContext::Export | IdContext::ExportBase) {

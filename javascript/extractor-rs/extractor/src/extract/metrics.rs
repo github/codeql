@@ -20,6 +20,8 @@ pub enum ExtractionPhase {
     JsParserParse = 4,
     LexicalExtractorExtractLines = 5,
     LexicalExtractorExtractTokens = 6,
+    // Java timed its TypeScript parser and converter in these two phases. Nothing measures them
+    // now, but their slots are still written (as 0), like every phase's.
     TypeScriptAstConverterConvertAst = 7,
     TypeScriptParserTalkToParserWrapper = 8,
 }
