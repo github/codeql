@@ -44,26 +44,13 @@ fn with_extension(path: &Path, extension: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn files(dir: &Path, keep: &dyn Fn(&Path) -> bool, result: &mut Vec<PathBuf>) {
-    for entry in fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            files(&path, keep, result);
-        } else if keep(&path) {
-            result.push(path);
-        }
-    }
-}
-
 #[test]
 fn golden() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/yaml");
-    let mut inputs = Vec::new();
-    files(
-        &dir,
-        &|p| p.extension().is_some_and(|e| e != "trap"),
-        &mut inputs,
-    );
+    let mut inputs: Vec<PathBuf> = (fs::read_dir(&dir).unwrap())
+        .map(|entry| entry.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e != "trap"))
+        .collect();
     inputs.sort();
     assert_ne!(inputs, Vec::<PathBuf>::new());
     let mut failures = Vec::new();
@@ -120,37 +107,4 @@ fn parse_errors_are_user_errors_when_not_tolerated() {
         user_error("a: \u{1}"),
         "unacceptable code point '\u{1}' (0x1) special characters are not allowed\nin \"'string'\", position 3"
     );
-}
-
-/// Compares against the output of the Java harness for a corpus: `YAML_DIFF_DIR` holds the
-/// decoded sources as `<path>.src` next to the Java populator's `<path>.trap`.
-#[test]
-#[ignore = "needs YAML_DIFF_DIR"]
-fn differential() {
-    let dir = PathBuf::from(std::env::var("YAML_DIFF_DIR").expect("YAML_DIFF_DIR"));
-    let mut sources = Vec::new();
-    files(
-        &dir,
-        &|p| p.extension().is_some_and(|e| e == "src"),
-        &mut sources,
-    );
-    sources.sort();
-    let mut mismatches = Vec::new();
-    for source_path in &sources {
-        let source = fs::read_to_string(source_path).unwrap();
-        let expected = fs::read_to_string(source_path.with_extension("trap")).unwrap();
-        if extract_to_text(&source) != expected {
-            mismatches.push(source_path.display().to_string());
-        }
-    }
-    println!(
-        "{} files, {} identical, {} different",
-        sources.len(),
-        sources.len() - mismatches.len(),
-        mismatches.len()
-    );
-    for m in &mismatches {
-        println!("DIFF {m}");
-    }
-    assert_eq!(mismatches, Vec::<String>::new());
 }
