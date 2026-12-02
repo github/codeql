@@ -5,7 +5,7 @@
 
 //! Decoding the input bytes: encoding detection, the XML declaration and Woodstox's readers.
 
-use codeql_js_java::chars::{is_digit, is_letter, to_upper_case};
+use codeql_js_java::chars::{is_digit, is_letter, to_lower_case, to_upper_case};
 
 use crate::text::charset::Charset;
 
@@ -786,14 +786,9 @@ fn chars_of(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
 
+/// `Character#toLowerCase(char)` of a UTF-16 unit.
 fn java_lower(c: i32) -> i32 {
-    char::from_u32(c as u32).map_or(c, |ch| {
-        let mut l = ch.to_lowercase();
-        match (l.next(), l.next()) {
-            (Some(x), None) if (x as u32) <= 0xFFFF => x as i32,
-            _ => c,
-        }
-    })
+    u16::try_from(c).map_or(c, |u| i32::from(to_lower_case(u)))
 }
 
 /// Port of `StringUtil#equalEncodings`.
@@ -1919,6 +1914,8 @@ mod tests {
             normalize("cp\u{966}\u{1D7D8}"),
             CsName::Other("IBM\u{966}".into())
         );
+        // Compared per character, as by Java's `Character#toLowerCase(char)`: `İ` is `i`.
+        assert_eq!(normalize("asc\u{130}i"), CsName::UsAscii);
         // Upper-cased per character, as by Java's `Character#toUpperCase(char)`: `ß` stays.
         assert_eq!(
             normalize("cp-a\u{DF}b"),
