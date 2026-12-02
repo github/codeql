@@ -1,44 +1,39 @@
-//! Differential tests of the CFG extractor against the Java `CFGExtractor`.
+//! Tests of the CFG extractor against the Java `CFGExtractor`.
 //!
-//! The ASTs come from the Java parser via JDUMP dumps (`codeql_js_ast::load`). Since the Rust AST
-//! extractor is not available yet, AST nodes are identified across the two sides by their index in
-//! the dump's rendering order (pre-order, fields sorted by name, shared nodes once): the Java
-//! oracle `jcfg` (`$BENCH/experiments/x2/jcfg`) reports the AST node of every local label of its
-//! TRAP, and here every node is labelled up front in that order. Nodes that `ASTExtractor` adds
-//! (default constructors) are numbered after the original ones, in the order of the mutated tree;
-//! the default-constructor pre-pass, which belongs to the AST extractor, is reproduced here.
+//! Each fixture `tests/cfg/<name>` is parsed with jcorn (or, for TypeScript, tsrs), whose ASTs
+//! equal the Java parsers'. AST nodes are identified across the two sides by their index in the
+//! rendering order of `codeql_js_ast::dump` (pre-order, fields sorted by name, shared nodes once),
+//! in which the Java oracle `jcfg` (`$BENCH/experiments/x2/jcfg`) named the AST node of every local
+//! label of its TRAP. Nodes that `ASTExtractor` adds (default constructors) are numbered after the
+//! original ones, in the order of the mutated tree; the default-constructor pre-pass, which belongs
+//! to the AST extractor, is reproduced here.
 //!
 //! Both sides' CFG relations (`successor`, `guard_node`, `entry_cfg_node`, `exit_cfg_node` and the
 //! locations of the synthetic nodes) are normalised to text, with AST labels named `n<index>`,
 //! synthetic nodes named by their attributes, and location labels by their keys, and compared as
 //! sorted lists, so that the comparison holds up to the numbering of labels.
-//!
-//! - `fixtures`: hermetic; `tests/cfg/<name>.jdump.json` (a JDUMP line) against
-//!   `tests/cfg/<name>.cfg.expected` (the normalised CFG of the Java extractor).
-//! - `oracle` (ignored): `JCFG_JDUMP=<jdump.jsonl> JCFG_CFG=<cfg.jsonl>`, as written by `jcfg`;
-//!   reports agreement per file. With `CFG_BLESS=<dir>`, also writes fixtures from the Java side.
+//! `tests/cfg/<name>.cfg.expected` is the normalised CFG of the Java extractor.
 
 use std::collections::{HashMap, HashSet};
-use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_ast::dump::Value;
-use codeql_js_ast::load::{JdumpOutcome, from_jdump_line};
 use codeql_js_ast::{Ast, NodeId, NodeType, ParseResult};
 use codeql_js_extractor::extract::ast::add_default_constructors;
 use codeql_js_extractor::extract::cfg::{CfgExtractor, NULL_KEY, node_key};
 use codeql_js_extractor::extract::metrics::ExtractionMetrics;
 use codeql_js_extractor::extract::textual::TextualExtractor;
+use codeql_js_parser::jcorn;
 use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
 // ---------------------------------------------------------------------------------------------
 // Dump order
 
-/// Numbers the nodes reachable from `root` in the dump's rendering order (continuing after the
-/// nodes numbered already) and returns the class names of all of them in that order.
-fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) -> Vec<&'static str> {
+/// Numbers the nodes reachable from `root` in the dump's rendering order, continuing after the
+/// nodes numbered already.
+fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) {
     enum Work<'a> {
         Node(NodeId),
         Value(Value<'a>),
@@ -48,7 +43,6 @@ fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) -> 
         stack.extend(fields.into_iter().rev().map(|(_, v)| Work::Value(v)));
     }
     let mut seen = HashSet::new();
-    let mut names = Vec::new();
     let mut stack = vec![Work::Node(root)];
     while let Some(w) = stack.pop() {
         match w {
@@ -58,7 +52,6 @@ fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) -> 
                 }
                 let next = order.len();
                 order.entry(id).or_insert(next);
-                names.push(ast.node_type(id).class_name());
                 push_fields(ast.kind(id).fields(), &mut stack);
             }
             Work::Value(Value::Node(Some(id))) => stack.push(Work::Node(id)),
@@ -72,7 +65,6 @@ fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) -> 
             Work::Value(_) => {}
         }
     }
-    names
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -271,14 +263,14 @@ fn normalise(trap: &Trap, names: &HashMap<u32, String>) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------
 // Running both sides
 
-/// The Rust side: the normalised CFG and the class names of the mutated tree in dump order.
-fn rust_cfg((mut result, start_line): (ParseResult, i32)) -> (Vec<String>, Vec<&'static str>) {
+/// The normalised CFG of the Rust extractor.
+fn rust_cfg(mut result: ParseResult) -> Vec<String> {
     let root = result.root.expect("an AST");
     let mut order = HashMap::new();
     number_nodes(&result.ast, root, &mut order);
     add_default_constructors(&mut result.ast);
     let ast = &result.ast;
-    let classes = number_nodes(ast, root, &mut order);
+    number_nodes(ast, root, &mut order);
 
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let mut names: HashMap<u32, String> = HashMap::new();
@@ -299,8 +291,6 @@ fn rust_cfg((mut result, start_line): (ParseResult, i32)) -> (Vec<String>, Vec<&
         }
     }
     let mut locations = LocationManager::new(PathBuf::from("file"), file);
-    // ScriptExtractor: positions after a removed shebang line are relative to line 2
-    locations.set_start(start_line, 1);
     let mut metrics = ExtractionMetrics::new();
     let path = PathBuf::from("file");
     let mut textual = TextualExtractor::new(
@@ -313,43 +303,7 @@ fn rust_cfg((mut result, start_line): (ParseResult, i32)) -> (Vec<String>, Vec<&
     );
     CfgExtractor::new(&mut textual, toplevel, 0).extract(ast, root);
     let text = String::from_utf8(tw.finish().unwrap()).unwrap();
-    (normalise(&parse_trap(&text), &names), classes)
-}
-
-/// The Java side, from a `jcfg` line: the normalised CFG, the class names of the mutated tree, and
-/// whether there are other toplevels than the file's (e.g. Angular templates), whose CFG tuples are
-/// left out since their ASTs are not in the dump.
-fn java_cfg(line: &serde_json::Value) -> (Vec<String>, String, bool) {
-    let trap = parse_trap(line["trap"].as_str().unwrap());
-    let mut names: HashMap<u32, String> = HashMap::new();
-    for (l, n) in line["labels"].as_object().unwrap() {
-        names.insert(l[1..].parse().unwrap(), n.as_str().unwrap().to_string());
-    }
-    let mut toplevels = 0;
-    for (rel, args) in &trap.tuples {
-        let name = match rel.as_str() {
-            "files" => "file",
-            // the file's toplevel comes first
-            "toplevels" if toplevels == 0 => {
-                toplevels += 1;
-                "toplevel"
-            }
-            "toplevels" => {
-                toplevels += 1;
-                continue;
-            }
-            _ => continue,
-        };
-        if let Arg::Label(l) = args[0] {
-            names.insert(l, name.into());
-        }
-    }
-    let mut cfg = normalise(&trap, &names);
-    if toplevels > 1 {
-        cfg.retain(|l| !l.contains('?') && !l.contains("script;"));
-    }
-    let order = line["order"].as_str().unwrap().to_string();
-    (cfg, order, toplevels > 1)
+    normalise(&parse_trap(&text), &names)
 }
 
 /// Lines only in `a` (`-`) and only in `b` (`+`).
@@ -372,51 +326,27 @@ fn diff(a: &[String], b: &[String]) -> Vec<String> {
     out
 }
 
-fn parse_dump(line: &str) -> Option<(ParseResult, i32)> {
-    match from_jdump_line(line).unwrap().outcome {
-        JdumpOutcome::Parsed {
-            result, start_line, ..
-        } if result.root.is_some() => Some((*result, start_line)),
-        _ => None,
-    }
-}
-
-/// Replaces JSON escapes of unpaired UTF-16 surrogates (which `serde_json` rejects) by U+FFFD.
-fn without_lone_surrogates(json: &str) -> String {
-    let surrogate = |s: &str, at: usize| {
-        s.get(at..at + 6)
-            .filter(|e| e.starts_with("\\u"))
-            .and_then(|e| u16::from_str_radix(&e[2..], 16).ok())
-            .filter(|u| (0xD800..0xE000).contains(u))
-    };
-    let mut out = String::with_capacity(json.len());
-    let mut i = 0;
-    while let Some(p) = json[i..].find("\\u") {
-        let at = i + p;
-        out.push_str(&json[i..at]);
-        // an escaped backslash before `u` is not an escape
-        let backslashes = json[..at].bytes().rev().take_while(|&b| b == b'\\').count();
-        match surrogate(json, at) {
-            Some(hi)
-                if backslashes % 2 == 0
-                    && hi < 0xDC00
-                    && surrogate(json, at + 6).is_some_and(|lo| lo >= 0xDC00) =>
-            {
-                out.push_str(&json[at..at + 12]);
-                i = at + 12;
-            }
-            Some(_) if backslashes % 2 == 0 => {
-                out.push_str("\\ufffd");
-                i = at + 6;
-            }
-            _ => {
-                out.push_str(&json[at..at + 2]);
-                i = at + 2;
-            }
-        }
-    }
-    out.push_str(&json[i..]);
-    out
+/// Parses `file` like the extractor: jcorn with `AutoBuild`'s parser configuration, or tsrs for
+/// TypeScript.
+fn parse(file: &Path, source_type: jcorn::SourceType) -> ParseResult {
+    let source: Arc<str> = fs::read_to_string(file).unwrap().into();
+    let name = file.to_string_lossy().into_owned();
+    let extension = format!(".{}", file.extension().unwrap().to_string_lossy());
+    std::thread::scope(|s| {
+        std::thread::Builder::new()
+            .stack_size(jcorn::STACK_SIZE.max(codeql_js_ts::parse::PARSER_STACK_SIZE))
+            .spawn_scoped(s, || {
+                if extension == ".ts" {
+                    codeql_js_ts::convert::parse(&name, source).unwrap()
+                } else {
+                    let config = jcorn::Config::new(true);
+                    jcorn::parse(&config, source_type, &extension, source).unwrap()
+                }
+            })
+            .unwrap()
+            .join()
+            .unwrap()
+    })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -426,42 +356,40 @@ fn fixture_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cfg")
 }
 
+/// The fixtures and the source types Java's `AutoBuild` chose for them (TypeScript files are
+/// modules).
+const FIXTURES: &[(&str, jcorn::SourceType)] = &[
+    ("classes.js", jcorn::SourceType::Module),
+    ("jsx.jsx", jcorn::SourceType::Script),
+    ("legacy.js", jcorn::SourceType::Script),
+    ("statements.js", jcorn::SourceType::Module),
+    ("types.ts", jcorn::SourceType::Module),
+];
+
 #[test]
 fn fixtures() {
-    let mut count = 0;
-    for entry in fs::read_dir(fixture_dir()).unwrap() {
-        let path = entry.unwrap().path();
-        let Some(name) = path
-            .file_name()
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .strip_suffix(".jdump.json")
-        else {
-            continue;
-        };
-        let dump = fs::read_to_string(&path).unwrap();
+    for &(name, source_type) in FIXTURES {
         let expected =
             fs::read_to_string(fixture_dir().join(format!("{name}.cfg.expected"))).unwrap();
         let expected: Vec<String> = expected.lines().map(str::to_string).collect();
-        let (actual, _) = rust_cfg(parse_dump(&dump).expect("an AST"));
+        let actual = rust_cfg(parse(&fixture_dir().join(name), source_type));
         let d = diff(&expected, &actual);
         assert!(
             d.is_empty(),
             "{name}: CFG differs from Java:\n{}",
             d.join("\n")
         );
-        count += 1;
     }
-    assert!(count > 0);
 }
 
 #[test]
 fn missing_if_body_fails_like_java() {
     // jcorn drops the `export` of `if (true) export type {};`, leaving the consequent `null`, on
     // which Java's First.of throws.
-    let dump = fs::read_to_string(fixture_dir().join("null-if-body.js.jdump.npe")).unwrap();
-    let parsed = parse_dump(dump.trim_end()).expect("an AST");
+    let parsed = parse(
+        &fixture_dir().join("null-if-body.js"),
+        jcorn::SourceType::Script,
+    );
     let err = std::panic::catch_unwind(|| rust_cfg(parsed)).unwrap_err();
     assert_eq!(
         err.downcast_ref::<&str>(),
@@ -473,85 +401,14 @@ fn missing_if_body_fails_like_java() {
 }
 
 #[test]
-#[ignore = "needs jcfg output: JCFG_JDUMP=<jdump.jsonl> JCFG_CFG=<cfg.jsonl>"]
-fn oracle() {
-    let jdump = fs::read_to_string(std::env::var("JCFG_JDUMP").unwrap()).unwrap();
-    let cfg = fs::read_to_string(std::env::var("JCFG_CFG").unwrap()).unwrap();
-    let bless = std::env::var("CFG_BLESS").ok().map(PathBuf::from);
-    let show: usize = std::env::var("CFG_SHOW").map_or(5, |s| s.parse().unwrap());
-    let (mut same, mut different, mut skipped, mut misaligned, mut several, mut tuples) =
-        (0, 0, 0, 0, 0, 0);
-    let mut report = String::new();
-    for (dline, cline) in jdump.lines().zip(cfg.lines()) {
-        let c: serde_json::Value = serde_json::from_str(&without_lone_surrogates(cline)).unwrap();
-        let file = c["file"].as_str().unwrap().to_string();
-        if c.get("trap").is_none() {
-            skipped += 1;
-            continue;
-        }
-        let Some(result) = parse_dump(dline) else {
-            skipped += 1;
-            continue;
-        };
-        let (java, java_order, other_toplevels) = java_cfg(&c);
-        if other_toplevels {
-            several += 1;
-        }
-        let rust = std::panic::catch_unwind(|| rust_cfg(result));
-        let Ok((rust, rust_order)) = rust else {
-            different += 1;
-            writeln!(report, "=== {file}: Rust panicked").unwrap();
-            continue;
-        };
-        if rust_order.join(" ") != java_order {
-            misaligned += 1;
-            writeln!(
-                report,
-                "=== {file}: node order differs (default constructors?)"
-            )
-            .unwrap();
-            continue;
-        }
-        tuples += java.len();
-        let d = diff(&java, &rust);
-        if d.is_empty() {
-            same += 1;
-        } else {
-            different += 1;
-            if different <= show {
-                writeln!(report, "=== {file}: {} differences", d.len()).unwrap();
-                for l in d.iter().take(40) {
-                    writeln!(report, "  {l}").unwrap();
-                }
-            }
-        }
-        if let Some(dir) = &bless {
-            let name = Path::new(&file).file_name().unwrap().to_str().unwrap();
-            fs::write(dir.join(format!("{name}.jdump.json")), format!("{dline}\n")).unwrap();
-            fs::write(
-                dir.join(format!("{name}.cfg.expected")),
-                java.join("\n") + "\n",
-            )
-            .unwrap();
-        }
-    }
-    println!("{report}");
-    println!(
-        "cfg oracle: {same} identical, {different} different, {misaligned} misaligned, \
-         {skipped} skipped, {several} with other toplevels; {tuples} Java CFG tuples in compared files"
-    );
-    assert_eq!(different + misaligned, 0);
-}
-
-#[test]
-#[ignore = "stack measurement: CFG_PROBE_DUMP=<jdump line file> CFG_PROBE_STACK=<bytes>"]
+#[ignore = "stack measurement: CFG_PROBE_FILE=<script> CFG_PROBE_STACK=<bytes>"]
 fn stack_probe() {
-    let dump = fs::read_to_string(std::env::var("CFG_PROBE_DUMP").unwrap()).unwrap();
+    let file = PathBuf::from(std::env::var("CFG_PROBE_FILE").unwrap());
     let stack: usize = std::env::var("CFG_PROBE_STACK").unwrap().parse().unwrap();
-    let parsed = parse_dump(dump.lines().next().unwrap()).expect("an AST");
+    let parsed = parse(&file, jcorn::SourceType::Script);
     let n = std::thread::Builder::new()
         .stack_size(stack)
-        .spawn(move || rust_cfg(parsed).0.len())
+        .spawn(move || rust_cfg(parsed).len())
         .unwrap()
         .join()
         .unwrap();
