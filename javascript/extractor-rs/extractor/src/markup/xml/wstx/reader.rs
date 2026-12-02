@@ -56,12 +56,9 @@ const DOC_STANDALONE_NO: i32 = 2;
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
-const MASK_GET_TEXT: i32 = (1 << CHARACTERS)
-    | (1 << CDATA)
-    | (1 << SPACE)
-    | (1 << COMMENT)
-    | (1 << DTD)
-    | (1 << ENTITY_REFERENCE);
+/// The events whose text the populator asks for (Java's mask also has `DTD` and
+/// `ENTITY_REFERENCE`).
+const MASK_GET_TEXT: i32 = (1 << CHARACTERS) | (1 << CDATA) | (1 << SPACE) | (1 << COMMENT);
 
 /// The document reader's part of the scanner hooks.
 struct DocState {
@@ -312,10 +309,6 @@ impl StreamReader {
         }
         if self.token_state < TEXT_THRESHOLD {
             self.safe_finish_token()?;
-        }
-        if self.curr_token == ENTITY_REFERENCE || self.curr_token == DTD {
-            // The populator never asks for these.
-            return Ok(Vec::new());
         }
         Ok(self.text.contents(&self.sc.io.bufs))
     }
@@ -1432,6 +1425,10 @@ impl StreamReader {
     }
 
     /// Port of `BasicStreamReader#finishToken` (not coalescing).
+    ///
+    /// Only the populator's `text()` calls and `next()` finish tokens, which they only do for
+    /// CDATA, CHARACTERS, SPACE and COMMENT. A DTD or a processing instruction is always skipped
+    /// (`skip_token`), so their text is never built.
     fn finish_token(&mut self, defer_errors: bool) -> Res<()> {
         match self.curr_token {
             CDATA => {
@@ -1461,25 +1458,8 @@ impl StreamReader {
                 self.token_state = TOKEN_FULL_COALESCED;
                 Ok(())
             }
-            DTD => {
-                let r = self.finish_dtd();
-                self.token_state = TOKEN_FULL_COALESCED;
-                r
-            }
-            PROCESSING_INSTRUCTION => {
-                self.read_pi()?;
-                self.token_state = TOKEN_FULL_COALESCED;
-                Ok(())
-            }
-            t
-            @ (START_ELEMENT | END_ELEMENT | ENTITY_REFERENCE | START_DOCUMENT | END_DOCUMENT) => {
-                Err(Exc::illegal_state(format!(
-                    "finishToken() called when current token is {}",
-                    token_type_desc(t)
-                )))
-            }
             t => Err(Exc::illegal_state(format!(
-                "Internal error: unexpected token {}",
+                "finishToken() called when current token is {}",
                 token_type_desc(t)
             ))),
         }
@@ -1625,106 +1605,6 @@ impl StreamReader {
             }
         }
         Ok(PROCESSING_INSTRUCTION)
-    }
-
-    /// Port of `BasicStreamReader#readPI`.
-    fn read_pi(&mut self) -> Res<()> {
-        let mut ptr = self.sc.d.ptr;
-        let start = ptr;
-        let input_len = self.sc.d.len;
-        'outer: while ptr < input_len {
-            let mut c = self.sc.at(ptr);
-            ptr += 1;
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(ptr);
-                } else if c == ch(b'\r') {
-                    if ptr < input_len {
-                        if self.sc.at(ptr) == ch(b'\n') {
-                            ptr += 1;
-                        }
-                        self.sc.mark_lf_at(ptr);
-                    } else {
-                        ptr -= 1;
-                        break;
-                    }
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            } else if c == ch(b'?') {
-                loop {
-                    if ptr >= input_len {
-                        ptr -= 1;
-                        break 'outer;
-                    }
-                    c = self.sc.at(ptr);
-                    ptr += 1;
-                    if c == ch(b'>') {
-                        self.sc.d.ptr = ptr;
-                        self.text
-                            .reset_with_shared(self.sc.d.buf, start, ptr - start - 2);
-                        return Ok(());
-                    }
-                    if c != ch(b'?') {
-                        ptr -= 1;
-                        break;
-                    }
-                }
-            }
-        }
-        self.sc.d.ptr = ptr;
-        let chars = self.sc.io.bufs.get(self.sc.d.buf)[start..ptr].to_vec();
-        self.text.reset_with_copy(&chars, &mut self.sc.io.recycler);
-        self.read_pi2()
-    }
-
-    /// Port of `BasicStreamReader#readPI2` (with Java's local input pointer).
-    fn read_pi2(&mut self) -> Res<()> {
-        let mut in_ptr = self.sc.d.ptr;
-        let mut in_len = self.sc.d.len;
-        let mut out_ptr = self.current_segment();
-        loop {
-            if in_ptr >= in_len {
-                self.sc.load_more_from_current_err(SUFFIX_IN_PROC_INSTR)?;
-                in_ptr = self.sc.d.ptr;
-                in_len = self.sc.d.len;
-            }
-            let mut c = self.sc.at(in_ptr);
-            in_ptr += 1;
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(in_ptr);
-                } else if c == ch(b'\r') {
-                    self.sc.d.ptr = in_ptr;
-                    if self.sc.skip_crlf(c)? {
-                        self.put_before(&mut out_ptr, c);
-                        c = ch(b'\n');
-                    }
-                    in_ptr = self.sc.d.ptr;
-                    in_len = self.sc.d.len;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            } else if c == ch(b'?') {
-                self.sc.d.ptr = in_ptr;
-                loop {
-                    c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
-                    if c == ch(b'>') {
-                        self.text.set_current_length(out_ptr);
-                        return Ok(());
-                    } else if c == ch(b'?') {
-                        self.put_before(&mut out_ptr, c);
-                    } else {
-                        self.sc.d.ptr -= 1;
-                        in_ptr = self.sc.d.ptr;
-                        in_len = self.sc.d.len;
-                        c = ch(b'?');
-                        break;
-                    }
-                }
-            }
-            self.put_before(&mut out_ptr, c);
-        }
     }
 
     /// Port of `BasicStreamReader#readCDataPrimary`: whether the whole section was read.
