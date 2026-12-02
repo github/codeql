@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -431,8 +432,12 @@ public final class GenCharsets {
     String key = lo + "," + hi + "," + consume + "," + next + "," + nextsRef + "," + row + "," + raw.eof + "," + nodeSpecials;
     Integer existing = NODE_INDEX.get(key);
     if (existing == null) {
-      int sbase = SPECIAL_LITERALS.size();
-      SPECIAL_LITERALS.addAll(nodeSpecials);
+      // Reuse an earlier occurrence of the same run of specials.
+      int sbase = Collections.indexOfSubList(SPECIAL_LITERALS, nodeSpecials);
+      if (sbase < 0) {
+        sbase = SPECIAL_LITERALS.size();
+        SPECIAL_LITERALS.addAll(nodeSpecials);
+      }
       String rowRef = hi >= lo ? Integer.toString(pool(row.toString())) : "0";
       existing = NODE_LITERALS.size();
       NODE_LITERALS.add(
