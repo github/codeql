@@ -2,7 +2,7 @@
 //! and the discovery of the JavaScript snippets embedded in HTML.
 //!
 //! Port of `com.semmle.js.extractor.HTMLExtractor` and of `com.semmle.extractor.html.HtmlPopulator`
-//! (semmle-code), driving the clean-room HTML parser in [`super::parser`]. The JavaScript and
+//! (the CodeQL CLI's shared extractor library), driving the clean-room HTML parser in [`super::parser`]. The JavaScript and
 //! TypeScript extraction of the snippets themselves is delegated to a [`SnippetExtractor`].
 
 use std::collections::HashMap;

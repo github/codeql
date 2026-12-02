@@ -1,7 +1,8 @@
 //! TRAP tuples for XML-like documents (elements, attributes, comments, text and locations), as
 //! the HTML and XML extraction write them.
 //!
-//! Port of the parts of `com.semmle.extractor.xml.XmlTrapWriter` (semmle-code) that they use.
+//! Port of the parts of `com.semmle.extractor.xml.XmlTrapWriter` (the CodeQL CLI's shared
+//! extractor library) that they use.
 
 use codeql_js_trap::{Label, TrapWriter};
 

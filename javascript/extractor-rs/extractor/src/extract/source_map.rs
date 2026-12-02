@@ -1,8 +1,8 @@
 //! Mapping offsets in a string derived from source text (e.g. the value of a string literal) back
 //! to positions in the file.
 //!
-//! Port of `com.semmle.util.locations.{SourceMap, LineTable, OffsetTranslation, Position}` (in
-//! semmle-code's `util-java8`), plus `ASTExtractor#makeStringLiteralOffsets`, which builds the
+//! Port of `com.semmle.util.locations.{SourceMap, LineTable, OffsetTranslation, Position}` (the
+//! CodeQL CLI's shared extractor library), plus `ASTExtractor#makeStringLiteralOffsets`, which builds the
 //! translation for string literals. Offsets are UTF-16 code unit offsets, as in Java.
 
 use std::sync::Arc;
