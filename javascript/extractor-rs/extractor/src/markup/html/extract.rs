@@ -253,7 +253,9 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 return Ok(());
             }
             let (begin, end) = element.content();
-            // CDATA markers in XHTML scripts are blanked out, preserving positions.
+            // Scripts in XHTML files may wrap their code in CDATA sections, which would confuse
+            // the JavaScript parser. Sections do not nest, so their markers are blanked out,
+            // preserving positions; this also blanks them in string literals, which is rare.
             let source = replace(
                 &replace(&self.text[begin..end], "<![CDATA[", "         "),
                 "]]>",

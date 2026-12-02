@@ -37,8 +37,8 @@ impl PathMatcher {
 
     fn compile(original: String, regex_text: String) -> Self {
         PathMatcher {
-            // Java's syntax errors (e.g. a pattern with an unbalanced `|` group) would throw when
-            // the matcher is made; matching nothing is the closest safe behaviour.
+            // Java's syntax errors would throw when the matcher is made; matching nothing is the
+            // closest safe behaviour.
             regex: Regex::new(&format!("^(?:{regex_text})$")).ok(),
             original,
             regex_text,

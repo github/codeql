@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(l.artificial_path("/a/b").as_deref(), Some("/v/b"));
     }
 
-    // Expected values from Java's `ProjectLayout` (`files/FX1-tools/LayoutOracle.java`).
+    // Expected values from Java's `ProjectLayout`.
     #[test]
     fn alternation_and_line_terminators() {
         type Paths<'a> = &'a [(&'a str, Option<&'a str>)];

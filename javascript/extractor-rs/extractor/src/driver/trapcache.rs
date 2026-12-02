@@ -137,7 +137,8 @@ impl TrapCache {
     }
 
     /// Deletes cache files if their total size exceeds `high`, keeping the first ones (in
-    /// directory order) up to `low`. Port of `DefaultTrapCache#trimCacheToSize`.
+    /// directory order) up to `low`. This is best effort: failures are ignored, so the cache may
+    /// stay larger. Port of `DefaultTrapCache#trimCacheToSize`.
     fn trim(&self, low: u64, high: u64) {
         let Ok(entries) = fs::read_dir(&self.dir) else {
             return;
@@ -266,6 +267,7 @@ impl CachingTrapWriter {
     pub fn commit(self, cache: bool) -> std::io::Result<()> {
         let CachingTrapWriter { writer, entry } = self;
         let result = writer.finish();
+        // Appended first, in case the move fails: a failed move is better than a corrupt cache.
         if result.is_ok()
             && codeql_js_trap::output::append_file(&entry.tmp_file, &entry.result_file).is_ok()
             && cache

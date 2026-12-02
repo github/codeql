@@ -1,9 +1,8 @@
 //! Tag-soup HTML parser.
 //!
 //! Clean-room reimplementation of the parse structure that the Java extractor's HTML parser hands
-//! to `HtmlPopulator` and `HTMLExtractor`, derived only from black-box observations (task M0:
-//! `html-char/SPEC.md` section 3 and its executable model `model.py`). Positions are UTF-16 code
-//! unit offsets into the decoded file text, as in Java.
+//! to `HtmlPopulator` and `HTMLExtractor`, derived only from black-box observations of its output.
+//! Positions are UTF-16 code unit offsets into the decoded file text, as in Java.
 //!
 //! Nothing here recurses per nesting level: the element and hierarchy computations are iterative,
 //! so arbitrarily deep markup only costs heap memory.

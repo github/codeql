@@ -195,7 +195,8 @@ impl<'a> Pipeline<'a> {
         metrics.set_file_label(file_label);
 
         // Labels from #20000 on do not depend on the file's location, so they can be cached,
-        // unless the prelude needed more labels (very deep folders).
+        // unless the prelude needed more labels (very deep folders). Locations in the cached
+        // part refer to the file by its label, which is always #10000.
         let result_file = if tw.bump_id_count(20_000) {
             Some(
                 self.output

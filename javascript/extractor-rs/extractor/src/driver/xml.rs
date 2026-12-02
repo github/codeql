@@ -1,9 +1,10 @@
 //! XML extraction (`LGTM_INDEX_XML_MODE=ALL` and XML file types).
 //!
-//! Port of `AutoBuild#extractXml`, which runs the CLI's XML extractor
-//! (`codeql database index-files --language xml`) on the database being created. With a CLI
-//! (`CODEQL_DIST`), that child process is replaced by in-process extraction
-//! ([`crate::markup::xml`], deviation D3).
+//! Port of `AutoBuild#extractXml`. With a CLI (`CODEQL_DIST`), Java ran its XML extractor
+//! (`codeql database index-files --language xml`) on the database being created; the files are
+//! extracted in-process instead ([`crate::markup::xml`], deviation D3). Without a CLI, the legacy
+//! `odasa index --xml` is run, as in Java. Either way the include and exclude paths and filters do
+//! not apply, which Java documented as a bug to fix eventually.
 
 use std::path::Path;
 use std::process::Command;
@@ -18,8 +19,8 @@ use super::java;
 use super::output::Output;
 use crate::markup::xml::{self, XmlLog, XmlOutput};
 
-/// Runs the XML extractor for the configured extensions, if any, and waits for it. Its exit
-/// status is ignored, as in Java.
+/// Extracts the files with the configured XML extensions, if any. As in Java, a failure of the
+/// XML extraction does not fail the database extraction.
 pub fn extract_xml(config: &Config, out: &dyn Output) -> Result<(), RunError> {
     if config.xml_extensions.is_empty() {
         return Ok(());
@@ -49,10 +50,10 @@ pub fn extract_xml(config: &Config, out: &dyn Output) -> Result<(), RunError> {
     Ok(())
 }
 
-/// `codeql database index-files --language xml --size-limit 10m --include-extension <ext>...
-/// -- <database>`, with the console output the child process would print: the XML extractor's
-/// lines as `[build-stdout]`, and fatal errors on standard error. Logback's duplicates of the
-/// extractor's lines and the CLI's progress messages are not reproduced.
+/// In-process `codeql database index-files --language xml --size-limit 10m --include-extension
+/// <ext>... -- <database>`, with the console output that child process printed: the XML
+/// extractor's lines as `[build-stdout]`, and fatal errors on standard error. Logback's
+/// duplicates of the extractor's lines and the CLI's progress messages are not reproduced.
 fn index_files(config: &Config, database: &Path, out: &dyn Output) {
     let database = std::path::absolute(database).unwrap_or_else(|_| database.to_owned());
     if !database.exists() {

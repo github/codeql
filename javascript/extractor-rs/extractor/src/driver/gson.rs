@@ -1,6 +1,6 @@
-//! The lenient JSON reading of Gson 2.9.1, for the two files the driver reads with
-//! `new Gson().fromJson(...)`: `tsconfig.json` (for `compilerOptions.outDir`) and the overlay
-//! change list.
+//! The lenient JSON reading of Gson 2.9.1, for the files the extractor reads with
+//! `new Gson().fromJson(...)`: `tsconfig.json` (for `compilerOptions.outDir`), `package.json`
+//! (for `type`) and the overlay change list.
 //!
 //! Derived from Gson's `com.google.gson.stream.JsonReader` and the `fromJson` / type adapter
 //! logic of `com.google.gson.Gson` (Gson 2.9.1, Copyright (C) 2010 Google Inc., Apache License

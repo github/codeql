@@ -135,7 +135,8 @@ impl TypeScriptSnippets {
 
     /// Writes a TypeScript script of `file` to its virtual file under `root`: `<name>.ts` next to
     /// the virtual file of a `.vue` file (every script of the file writes the same file),
-    /// otherwise `<name>.snippet.<line>.<column>.ts`.
+    /// otherwise `<name>.snippet.<line>.<column>.ts`. Vue files can be imported as modules, and
+    /// the undecorated name lets module resolution find the script.
     ///
     /// Port of the TypeScript part of `HTMLExtractor#extractSnippet`.
     fn record(

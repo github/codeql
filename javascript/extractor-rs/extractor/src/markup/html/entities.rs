@@ -1,7 +1,7 @@
 //! Character references in attribute values.
 //!
 //! Clean-room reimplementation of the attribute value decoding observed in the Java extractor's
-//! HTML parser (black-box specification `html-char/SPEC.md` section 3.9, produced by task M0).
+//! HTML parser (derived only from black-box observations of its output).
 
 /// Decodes the character references in a raw attribute value.
 pub(super) fn decode_attribute_value(raw: &[u16]) -> Vec<u16> {

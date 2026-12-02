@@ -219,6 +219,8 @@ fn has_bad_typescript_header(bytes: &[u8], utf8_default: bool) -> bool {
     let start = skip_bom(bytes);
     let is_xml = bytes.get(start) == Some(&b'<')
         || bytes.get(start) == Some(&0) && bytes.get(start + 1) == Some(&b'<');
+    // A shebang after a byte order mark is not recognised on Unix, but the build may strip the
+    // mark, so it is skipped.
     let has_unrecognized_shebang = || {
         if start + 2 >= bytes.len() || !bytes[start..].starts_with(b"#!") {
             return false;
@@ -272,7 +274,8 @@ fn first_line(file: &Path) -> Option<Vec<u8>> {
 }
 
 /// Port of the JSON sniffing in `FileType.JSON#contains`: whether the first two non-blank lines
-/// (trimmed and concatenated) look like the start of a JSON object, `{ "...":`.
+/// (trimmed and concatenated) look like the start of a JSON object, `{ "...":`. Two lines,
+/// because the opening brace is usually on a line of its own.
 fn looks_like_json_object(file: &Path) -> bool {
     let Ok(f) = File::open(file) else {
         return false;
