@@ -653,16 +653,21 @@ namespace Semmle.Autobuild.CSharp.Tests
         [InlineData("build.sh\nmsbuild.sh\ncibuild.sh")]
         public void TestLinuxBuildScriptSelectionIndependentOfFileOrder(string files)
         {
-            actions.EnumerateFiles[@"C:\Project"] = files;
-            actions.EnumerateDirectories[@"C:\Project"] = "";
+            actions.EnumerateFiles[@"/project"] = files;
+            actions.EnumerateDirectories[@"/project"] = "";
             actions.GetEnvironmentVariable["CODEQL_EXTRACTOR_CSHARP_SCRATCH_DIR"] = "scratch";
-            actions.RunProcess[@"/bin/chmod u+x C:\Project/build.sh"] = 0;
-            actions.RunProcess[@"C:\Project/build.sh"] = 0;
-            actions.RunProcessWorkingDirectory[@"C:\Project/build.sh"] = @"C:\Project";
+            // Setting these RunProcess commands implicitly checks that build.sh is selected.
+            actions.RunProcess[@"/bin/chmod u+x /project/build.sh"] = 0;
+            actions.RunProcess[@"/project/build.sh"] = 0;
+            actions.RunProcessWorkingDirectory[@"/project/build.sh"] = @"/project";
             actions.FileExists["csharp.log"] = true;
 
-            var autobuilder = CreateAutoBuilder(false);
+            var autobuilder = CreateAutoBuilder(false, null, null, "/project");
             TestAutobuilderScript(autobuilder, 0, 2);
+
+            var rule = new BuildCommandAutoRule((_, build) => build(null));
+            rule.Analyse(autobuilder, true);
+            Assert.Equal(@"/project/build.sh", rule.ScriptPath);
         }
 
         [Theory]
@@ -670,25 +675,25 @@ namespace Semmle.Autobuild.CSharp.Tests
         [InlineData("a\nz")]
         public void TestBuildScriptSelectionUsesDepthThenPath(string directories)
         {
-            actions.EnumerateFiles[@"C:\Project"] = "foo.cs";
-            actions.EnumerateDirectories[@"C:\Project"] = directories;
-            actions.EnumerateFiles[@"C:\Project/a"] = "zbuild.sh";
-            actions.EnumerateDirectories[@"C:\Project/a"] = "a";
-            actions.EnumerateFiles[@"C:\Project/a/a"] = "build.sh";
-            actions.EnumerateDirectories[@"C:\Project/a/a"] = "";
-            actions.EnumerateFiles[@"C:\Project/z"] = "abuild.sh";
-            actions.EnumerateDirectories[@"C:\Project/z"] = "";
+            actions.EnumerateFiles[@"/project"] = "foo.cs";
+            actions.EnumerateDirectories[@"/project"] = directories;
+            actions.EnumerateFiles[@"/project/a"] = "zbuild.sh";
+            actions.EnumerateDirectories[@"/project/a"] = "a";
+            actions.EnumerateFiles[@"/project/a/a"] = "build.sh";
+            actions.EnumerateDirectories[@"/project/a/a"] = "";
+            actions.EnumerateFiles[@"/project/z"] = "abuild.sh";
+            actions.EnumerateDirectories[@"/project/z"] = "";
 
-            var autobuilder = CreateAutoBuilder(false);
+            var autobuilder = CreateAutoBuilder(false, null, null, "/project");
             var rule = new BuildCommandAutoRule((_, build) => build(null));
             rule.Analyse(autobuilder, true);
 
-            Assert.Equal(@"C:\Project/a/zbuild.sh", rule.ScriptPath);
+            Assert.Equal(@"/project/a/zbuild.sh", rule.ScriptPath);
             Assert.Equal(new[]
             {
-                @"C:\Project/a/zbuild.sh",
-                @"C:\Project/z/abuild.sh",
-                @"C:\Project/a/a/build.sh"
+                @"/project/a/zbuild.sh",
+                @"/project/z/abuild.sh",
+                @"/project/a/a/build.sh"
             }.OrderBy(p => p, StringComparer.Ordinal), rule.CandidatePaths.OrderBy(p => p, StringComparer.Ordinal));
         }
 
@@ -715,10 +720,10 @@ namespace Semmle.Autobuild.CSharp.Tests
         [Fact]
         public void TestBuildScriptSelectionWithNoCandidates()
         {
-            actions.EnumerateFiles[@"C:\Project"] = "foo.cs";
-            actions.EnumerateDirectories[@"C:\Project"] = "";
+            actions.EnumerateFiles[@"/project"] = "foo.cs";
+            actions.EnumerateDirectories[@"/project"] = "";
 
-            var autobuilder = CreateAutoBuilder(false);
+            var autobuilder = CreateAutoBuilder(false, null, null, "/project");
             var rule = new BuildCommandAutoRule((_, build) => build(null));
             var script = rule.Analyse(autobuilder, true);
 
