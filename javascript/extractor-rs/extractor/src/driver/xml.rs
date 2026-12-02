@@ -2,7 +2,7 @@
 //!
 //! Port of `AutoBuild#extractXml`. With a CLI (`CODEQL_DIST`), Java ran its XML extractor
 //! (`codeql database index-files --language xml`) on the database being created; the files are
-//! extracted in-process instead ([`crate::markup::xml`], deviation D3). Without a CLI, the legacy
+//! extracted in-process instead ([`crate::markup::xml`]). Without a CLI, the legacy
 //! `odasa index --xml` is run, as in Java. Either way the include and exclude paths and filters do
 //! not apply, which Java documented as a bug to fix eventually.
 

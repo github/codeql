@@ -62,7 +62,7 @@ use succ::{CfgNode, Nodes, SuccessorInfo, one, union, union_node_nodes, union_no
 ///
 /// The guard is one above the AST extractor's ([`ast::MAX_DEPTH`]), so the CFG extractor never
 /// fails on an AST that AST extraction accepted; that is well above every depth Java's CFG
-/// extractor was seen to handle, as D5 asks.
+/// extractor was seen to handle.
 pub const MAX_DEPTH: usize = ast::MAX_DEPTH as usize + 1;
 
 /// A stack on which [`CfgExtractor::extract`] handles ASTs [`MAX_DEPTH`] deep, with room to spare.

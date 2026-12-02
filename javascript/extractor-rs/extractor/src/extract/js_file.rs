@@ -314,7 +314,7 @@ fn parse_js(
 ///
 /// Java's TypeScript parser (a Node.js process) read the file again as UTF-8 (`ts.sys.readFile`),
 /// and Java failed the whole run if that text and its own decoding had different lengths; tsrs
-/// gets the source as the extractor decoded it instead (deviation D7).
+/// gets the source as the extractor decoded it instead, so such files extract.
 ///
 /// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
 fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, FileError> {
@@ -546,7 +546,7 @@ fn module_indicator(source: &str) -> Option<(bool, bool)> {
 ///
 /// Java's regex recurses once per character of the string and overflows its stack after 80,000 to
 /// 120,000 characters, depending on the JIT; beyond this limit the file fails like Java's
-/// `StackOverflowError` (deviation D5).
+/// `StackOverflowError`.
 pub const JSON_OBJECT_START_MAX_LENGTH: usize = 125_000;
 
 /// Whether `source` starts like a JSON object, `{ "<string>":` (Java's

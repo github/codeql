@@ -14,7 +14,7 @@ use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
 type Result<T> = std::result::Result<T, YamlError>;
 
 /// Number of consecutive comments after a block mapping's `:` beyond which parsing fails like
-/// Java's `StackOverflowError` (deviation D5): `ParseBlockMappingValueComment#produce` recurses
+/// Java's `StackOverflowError`: `ParseBlockMappingValueComment#produce` recurses
 /// once per comment. With `-Xss16m`, Java handled up to 311,000 with a cold JIT and up to 415,643
 /// with a JIT warmed up by a long extraction run. This port uses a loop, so the guard leaves a
 /// generous margin (more than twice Java's deepest run) for the JIT's run-to-run variation.

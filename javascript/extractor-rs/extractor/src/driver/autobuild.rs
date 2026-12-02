@@ -67,7 +67,7 @@ impl<'a> AutoBuild<'a> {
     /// Finds, filters, orders and classifies the source files.
     ///
     /// Port of `AutoBuild#extractSource` up to the extraction of the first file. The TypeScript
-    /// dependency installation and its package scan are not ported (deviation D4).
+    /// dependency installation and its package scan are not ported: TypeScript is only parsed.
     pub fn plan(&self) -> Result<Plan, RunError> {
         let config = &self.config;
         // Port of `AutoBuild#mkExtractorConfig`, which validates these settings.

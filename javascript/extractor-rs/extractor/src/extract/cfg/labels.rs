@@ -10,7 +10,7 @@ use codeql_js_ast::{JavaString, NodeId};
 /// Java copies the labels of a labeled statement into the set of its body, so `n` directly nested
 /// labels take O(n²) time and memory. Here a set is a chain of entries that shares its tail with
 /// the set of the enclosing labeled statement, so both are linear, and a lookup walks one chain per
-/// jump, as Java's `findTarget` walks the context. So no heap guard (deviation D6) is needed: with
+/// jump, as Java's `findTarget` walks the context. So no heap guard is needed: with
 /// its default heap (27 GiB on a 108 GiB host), Java extracts 30,375 nested labels and fails from
 /// 30,750 with a `StackOverflowError` in the CFG extractor (and an `OutOfMemoryError` from 33,000);
 /// here nesting is bounded only by [`super::MAX_DEPTH`] (about 200,000 labels), beyond which

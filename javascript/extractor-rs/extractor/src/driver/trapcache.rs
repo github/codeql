@@ -8,7 +8,7 @@
 //!
 //! The cache files are zstd-compressed `.trap.zst` files in a namespace of their own
 //! ([`CACHE_VERSION`]), so a cache shared with the Java extractor (gzip-compressed `.trap.gz`
-//! files, deviation D2) is neither read nor trimmed.
+//! files) is neither read nor trimmed.
 
 use std::fs;
 use std::io::{BufRead, BufReader};

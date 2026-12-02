@@ -211,7 +211,7 @@ fn reuses_the_trap_cache() {
 
 /// A cache hit replays a file's TRAP without running its extractor, so an HTML or Vue file with a
 /// TypeScript script is not cached: its script is set aside for the TypeScript phase on every run,
-/// also when the database is recreated at the same path (deviation D9; Java lost the script).
+/// also when the database is recreated at the same path (where Java lost the script).
 #[test]
 fn html_with_typescript_scripts_is_not_cached() {
     let f = Fixture::new(&[
@@ -315,7 +315,7 @@ fn an_exception_ends_the_run() {
 fn typescript_is_parsed_as_the_extractor_decoded_it() {
     // A CESU-8 style surrogate (`ED A0 80`) decodes to a different number of characters in Java
     // and in TypeScript's UTF-8 reader, which made Java fail the run; the Rust extractor decodes
-    // the file once (deviation D7).
+    // the file once.
     let f = Fixture::new(&[]);
     fs::write(f.src().join("a.ts"), b"let s: string = '\xED\xA0\x80';\n").unwrap();
     for encoding in ["UTF-8", "ISO-8859-1"] {

@@ -21,7 +21,7 @@ use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::number::parse_int;
 use std::fmt;
 
-/// Nesting depth beyond which parsing fails like Java's `StackOverflowError` (deviation D5).
+/// Nesting depth beyond which parsing fails like Java's `StackOverflowError`.
 ///
 /// Java's limit depends on its stack size (`-Xss16m`) and JIT state. With a cold JIT it extracts
 /// about 35,300 nested arrays or 33,100 nested objects; warmed up by a long extraction run, it

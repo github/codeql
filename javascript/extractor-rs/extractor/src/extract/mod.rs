@@ -32,8 +32,8 @@ pub enum FileError {
     /// A `UserError` (e.g. a syntax error that is not tolerated), with its message, which is also
     /// its `toString`.
     User(String),
-    /// Java's `OutOfMemoryError` from a heap-bound guard (deviation D6): `AutoBuild` exits with
-    /// status 137.
+    /// Java's `OutOfMemoryError`, from a guard on input that would exhaust Java's heap: `AutoBuild`
+    /// exits with status 137.
     OutOfMemory,
 }
 
@@ -75,7 +75,7 @@ impl From<codeql_js_parser::regexp::StackOverflow> for FileError {
 }
 
 /// Nesting beyond the TypeScript parser's guards made Java's parser or converter overflow its
-/// stack (deviation D5).
+/// stack.
 impl From<NestingTooDeep> for FileError {
     fn from(_: NestingTooDeep) -> Self {
         FileError::Exception(STACK_OVERFLOW.to_owned())

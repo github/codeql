@@ -71,7 +71,7 @@ fn golden() {
 }
 
 /// Extraction succeeds at the depths Java handles and fails like its `StackOverflowError` just
-/// beyond (deviation D5).
+/// beyond.
 #[test]
 fn deep_nesting_fails_like_java_beyond_its_depth() {
     let stack_overflow = |source: &str| match extract_with_writer(source, true).1 {
