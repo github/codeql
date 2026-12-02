@@ -855,7 +855,8 @@ module Internal {
     or
     e instanceof ArrayCreation
     or
-    e.hasNotNullFlowState()
+    e.hasNotNullFlowState() and
+    not nullValueImplied(e)
     or
     e.hasValue() and
     exists(Expr stripped | stripped = e.stripCasts() |
