@@ -27,12 +27,46 @@ public class GenJavaCharTables {
         c -> Character.isLetter((char) c));
     decimalDigits(sb);
     nonSpacingMarks(sb);
+    upperCase(sb);
     sb.append("/// Whether `c` is in one of the sorted, disjoint, inclusive ranges of `table`.\n")
         .append("pub fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {\n")
         .append("    let i = table.partition_point(|&(_, hi)| hi < c);\n")
         .append("    table.get(i).is_some_and(|&(lo, _)| lo <= c)\n")
         .append("}\n");
     System.out.print(sb);
+  }
+
+  // Character.toUpperCase(char) as runs (lo, hi, step, delta): every step-th character from lo to
+  // hi maps to itself plus delta (mod 2^16), so that alternating upper/lower-case pairs take one
+  // run.
+  private static void upperCase(StringBuilder sb) {
+    sb.append("/// Java's `Character.toUpperCase(char)`.\n")
+        .append("pub fn to_upper_case(c: u16) -> u16 {\n")
+        .append("    let i = UPPER_CASE.partition_point(|&(_, hi, _, _)| hi < c);\n")
+        .append("    match UPPER_CASE.get(i) {\n")
+        .append("        Some(&(lo, _, step, delta)) if lo <= c && (c - lo).is_multiple_of(step) => {\n")
+        .append("            c.wrapping_add_signed(delta)\n")
+        .append("        }\n")
+        .append("        _ => c,\n")
+        .append("    }\n")
+        .append("}\n\n");
+    List<String> runs = new ArrayList<>();
+    int lo = -1, last = -1, step = 0, delta = 0;
+    for (int c = 0; c <= 0xFFFF; c++) {
+      int d = (short) (Character.toUpperCase((char) c) - c);
+      if (d == 0) continue;
+      if (lo >= 0 && d == delta && (step == 0 ? c - last <= 2 : c - last == step)) {
+        step = c - last;
+      } else {
+        if (lo >= 0) runs.add(String.format("(0x%04X, 0x%04X, %d, %d)", lo, last, Math.max(step, 1), delta));
+        lo = c;
+        step = 0;
+        delta = d;
+      }
+      last = c;
+    }
+    if (lo >= 0) runs.add(String.format("(0x%04X, 0x%04X, %d, %d)", lo, last, Math.max(step, 1), delta));
+    table(sb, "UPPER_CASE: &[(u16, u16, u16, i16)]", runs);
   }
 
   // Character.isDigit(int) holds for the code points of category Nd, which come in runs of ten

@@ -5,7 +5,7 @@
 
 //! Decoding the input bytes: encoding detection, the XML declaration and Woodstox's readers.
 
-use codeql_js_java::chars::{is_digit, is_letter};
+use codeql_js_java::chars::{is_digit, is_letter, to_upper_case};
 
 use crate::text::charset::Charset;
 
@@ -900,7 +900,10 @@ fn trim_encoding_upper(s: &str) -> String {
     let mut sb = String::from(&s[..i]);
     for c in s[i..].chars() {
         if c > ' ' && is_letter_or_digit(c) {
-            sb.extend(c.to_uppercase());
+            // `Character#toUpperCase(char)`: `ß` stays `ß` (it is not `SS`).
+            let upper = u16::try_from(c)
+                .map_or(c, |u| char::from_u32(to_upper_case(u).into()).unwrap_or(c));
+            sb.push(upper);
         }
     }
     sb
@@ -1915,6 +1918,11 @@ mod tests {
         assert_eq!(
             normalize("cp\u{966}\u{1D7D8}"),
             CsName::Other("IBM\u{966}".into())
+        );
+        // Upper-cased per character, as by Java's `Character#toUpperCase(char)`: `ß` stays.
+        assert_eq!(
+            normalize("cp-a\u{DF}b"),
+            CsName::Other("IBMA\u{DF}B".into())
         );
     }
 
