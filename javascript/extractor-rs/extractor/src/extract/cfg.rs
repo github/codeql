@@ -3,8 +3,8 @@
 //! The nodes of the intra-procedural CFG are the expressions and statements, plus synthetic entry
 //! and exit nodes for every function and toplevel and guard nodes recording the outcome of a
 //! condition. Extraction runs after AST extraction and refers to the AST nodes by the labels the AST
-//! extractor gave them (see [`node_key`]); see the Java class comment for how each construct is
-//! modelled.
+//! extractor gave them (see [`ast::NodeLabels`]); see the Java class comment for how each construct
+//! is modelled.
 
 mod first;
 mod labels;
@@ -16,7 +16,7 @@ use codeql_js_ast::visitor::{self, Visitor};
 #[allow(clippy::wildcard_imports)]
 use codeql_js_ast::*;
 use codeql_js_java::exception::STACK_OVERFLOW;
-use codeql_js_trap::{Label, LocalKey};
+use codeql_js_trap::Label;
 
 use crate::extract::ast;
 use crate::extract::metrics::ExtractionPhase;
@@ -28,20 +28,6 @@ use first::{
 };
 use labels::LabelSets;
 use succ::{CfgNode, Nodes, SuccessorInfo, one, union, union_node_nodes, union_nodes_node};
-
-/// The key of the file-local label of AST node `id` of parse number `parse`.
-///
-/// This is Java's `trapwriter.localID(node)`: the label exists once the AST extractor has visited
-/// the node, and is created on first use otherwise, as in Java. Every parse extracted into one TRAP
-/// file (e.g. the scripts of an HTML file) needs its own number, since node ids are per parse. The
-/// AST extractor's keys ([`ast::NodeLabels`]).
-pub fn node_key(parse: u32, id: NodeId) -> LocalKey {
-    ast::NodeLabels { parse }.key(id)
-}
-
-/// Java `trapwriter.localID(null)`, shared with the AST extractor: Java labels a `null` successor
-/// like any other object.
-pub const NULL_KEY: LocalKey = ast::NULL_OBJECT_KEY;
 
 /// The nesting depth (of `accept` calls) beyond which extraction fails like Java's
 /// `StackOverflowError`.
@@ -76,19 +62,26 @@ const _: () =
 ///
 /// Port of com.semmle.js.extractor.CFGExtractor; Java's constructor takes the trap writer, location
 /// manager, metrics and toplevel label from the `ASTExtractor`, here they come from the AST
-/// extraction's [`TextualExtractor`], toplevel label and parse number (see [`node_key`]).
+/// extraction's [`TextualExtractor`], toplevel label and node keys.
+///
+/// AST nodes have the AST extractor's labels (Java's `trapwriter.localID(node)`): a label exists
+/// once the AST extractor has visited the node, and is created on first use otherwise, as in Java.
 pub struct CfgExtractor<'t, 'a> {
     textual: &'t mut TextualExtractor<'a>,
     toplevel: Label,
-    parse: u32,
+    keys: ast::NodeLabels,
 }
 
 impl<'t, 'a> CfgExtractor<'t, 'a> {
-    pub fn new(textual: &'t mut TextualExtractor<'a>, toplevel: Label, parse: u32) -> Self {
+    pub fn new(
+        textual: &'t mut TextualExtractor<'a>,
+        toplevel: Label,
+        keys: ast::NodeLabels,
+    ) -> Self {
         CfgExtractor {
             textual,
             toplevel,
-            parse,
+            keys,
         }
     }
 
@@ -253,8 +246,9 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
 
     fn label(&mut self, n: CfgNode) -> Label {
         match n {
-            CfgNode::Null => self.out.textual.tw.local_id(NULL_KEY),
-            CfgNode::Ast(id) => self.out.textual.tw.local_id(node_key(self.out.parse, id)),
+            // Java labels a `null` successor like any other object.
+            CfgNode::Null => self.out.textual.tw.local_id(ast::NULL_OBJECT_KEY),
+            CfgNode::Ast(id) => self.out.keys.label(self.out.textual.tw, id),
             CfgNode::Synthetic(label) => label,
         }
     }
@@ -1882,7 +1876,7 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         c: &'i SuccessorInfo,
     ) {
         self.visit_with(nd.argument, one(id.into()));
-        let key = node_key(self.out.parse, id);
+        let key = self.out.keys.key(id);
         let prop = self
             .out
             .textual
@@ -2090,6 +2084,7 @@ mod tests {
     use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
     use super::{CFG_STACK_SIZE, CfgExtractor, MAX_DEPTH};
+    use crate::extract::ast::NodeLabels;
     use crate::extract::metrics::ExtractionMetrics;
     use crate::extract::textual::TextualExtractor;
 
@@ -2115,7 +2110,7 @@ mod tests {
         let toplevel = tw.fresh_label();
         let watched = watch
             .iter()
-            .map(|&id| tw.local_id(super::node_key(0, id)).to_string())
+            .map(|&id| NodeLabels { parse: 0 }.label(&mut tw, id).to_string())
             .collect();
         let mut lm = LocationManager::new("f.js".into(), file);
         let mut metrics = ExtractionMetrics::new();
@@ -2127,7 +2122,7 @@ mod tests {
             &mut metrics,
             Path::new("f.js"),
         );
-        CfgExtractor::new(&mut textual, toplevel, 0).extract(&ast, program);
+        CfgExtractor::new(&mut textual, toplevel, NodeLabels { parse: 0 }).extract(&ast, program);
         let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
         let succs = trap
             .lines()

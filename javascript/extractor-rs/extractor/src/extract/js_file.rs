@@ -461,7 +461,7 @@ pub fn extract_parsed(
         let additional =
             ast_extractor.extract(&mut out, ast, root, platform, source_type, toplevel_kind)?;
         errors.extend(additional);
-        CfgExtractor::new(lex.textual(), toplevel, parse).extract(ast, root);
+        CfgExtractor::new(lex.textual(), toplevel, NodeLabels { parse }).extract(ast, root);
     } else {
         let tx = lex.textual();
         tx.tw.add_tuple(
