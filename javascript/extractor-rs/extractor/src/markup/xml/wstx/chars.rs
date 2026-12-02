@@ -8,6 +8,8 @@
 //! `#is10NameChar`, `#is11NameStartChar` and `#is11NameChar` hold; they were dumped from the
 //! Woodstox 3.2.4 jar with `tools/GenXmlNameCharTables.java`.
 
+use codeql_js_java::chars::in_table;
+
 /// Port of `WstxInputData#isNameStartChar(char)`.
 pub fn is_name_start_char(c: u16, xml11: bool) -> bool {
     if c <= 0x7A {
@@ -44,11 +46,6 @@ pub fn is_name_char(c: u16, xml11: bool) -> bool {
         return c == 0x5F;
     }
     in_table(if xml11 { XML11_NAME } else { XML10_NAME }, c)
-}
-
-fn in_table(table: &[(u16, u16)], c: u16) -> bool {
-    let i = table.partition_point(|&(_, hi)| hi < c);
-    table.get(i).is_some_and(|&(lo, _)| lo <= c)
 }
 
 #[rustfmt::skip]

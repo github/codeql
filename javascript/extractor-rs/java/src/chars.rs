@@ -400,16 +400,8 @@ static NON_SPACING_MARKS: &[(u32, u32)] = &[
     (0x1E944, 0x1E94A), (0xE0100, 0xE01EF),
 ];
 
-fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {
-    table
-        .binary_search_by(|&(lo, hi)| {
-            if hi < c {
-                std::cmp::Ordering::Less
-            } else if lo > c {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-        .is_ok()
+/// Whether `c` is in one of the sorted, disjoint, inclusive ranges of `table`.
+pub fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {
+    let i = table.partition_point(|&(_, hi)| hi < c);
+    table.get(i).is_some_and(|&(lo, _)| lo <= c)
 }

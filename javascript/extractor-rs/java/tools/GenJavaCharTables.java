@@ -27,18 +27,10 @@ public class GenJavaCharTables {
         c -> Character.isLetter((char) c));
     decimalDigits(sb);
     nonSpacingMarks(sb);
-    sb.append("fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {\n")
-        .append("    table\n")
-        .append("        .binary_search_by(|&(lo, hi)| {\n")
-        .append("            if hi < c {\n")
-        .append("                std::cmp::Ordering::Less\n")
-        .append("            } else if lo > c {\n")
-        .append("                std::cmp::Ordering::Greater\n")
-        .append("            } else {\n")
-        .append("                std::cmp::Ordering::Equal\n")
-        .append("            }\n")
-        .append("        })\n")
-        .append("        .is_ok()\n")
+    sb.append("/// Whether `c` is in one of the sorted, disjoint, inclusive ranges of `table`.\n")
+        .append("pub fn in_table<T: Ord + Copy>(table: &[(T, T)], c: T) -> bool {\n")
+        .append("    let i = table.partition_point(|&(_, hi)| hi < c);\n")
+        .append("    table.get(i).is_some_and(|&(lo, _)| lo <= c)\n")
         .append("}\n");
     System.out.print(sb);
   }
