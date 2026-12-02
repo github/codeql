@@ -493,7 +493,7 @@ impl Parser {
             self.expect(TokenType::ParenR)?;
             param = Some(p);
         }
-        let body = self.parse_block(false)?;
+        let body = self.parse_block()?;
         Ok(self.finish(
             start_loc,
             NodeKind::CatchClause(CatchClause {

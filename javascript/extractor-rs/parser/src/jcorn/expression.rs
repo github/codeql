@@ -1449,7 +1449,7 @@ impl Parser {
             let old_in_func = self.in_function;
             let old_labels = std::mem::take(&mut self.labels);
             self.in_function = true;
-            let body = self.parse_block(true);
+            let body = self.parse_block();
             self.in_function = old_in_func;
             self.labels = old_labels;
             body?
@@ -1539,12 +1539,6 @@ impl Parser {
             elts.push(elt);
         }
         Ok(elts)
-    }
-
-    /// Port of com.semmle.jcorn.Parser#processExprListItem.
-    #[allow(clippy::unused_self, clippy::needless_pass_by_ref_mut)] // overridable hook
-    pub(crate) fn base_process_expr_list_item(&mut self, e: NodeId) -> PResult<NodeId> {
-        Ok(e)
     }
 
     /// Parses an identifier; if `liberal`, keywords are accepted (property names).

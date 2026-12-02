@@ -227,12 +227,6 @@ impl Parser {
         Ok(result)
     }
 
-    /// Port of com.semmle.jcorn.Parser#processBindingListItem.
-    #[allow(clippy::unused_self, clippy::needless_pass_by_ref_mut)] // overridable hook
-    pub(crate) fn base_process_binding_list_item(&mut self, e: NodeId) -> PResult<NodeId> {
-        Ok(e)
-    }
-
     /// Parses an assignment pattern around the given atom, if possible.
     ///
     /// Port of com.semmle.jcorn.Parser#parseMaybeDefault.

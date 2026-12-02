@@ -1005,8 +1005,8 @@ impl Parser {
     /// extend the parameter's location.
     pub(crate) fn flow_process_binding_list_item(&mut self, param: NodeId) -> PResult<NodeId> {
         self.flow_parse_optional_type_annotation(param)?;
-        // Java returns `param` without calling `super`, which returns it unchanged.
-        self.base_process_binding_list_item(param)
+        // Java returns `param` without calling `super` (which returns it unchanged).
+        Ok(param)
     }
 
     /// The body shared by the `processBindingListItem`, `parseBindingAtom` and
@@ -1124,8 +1124,8 @@ impl Parser {
     /// lists.
     pub(crate) fn flow_process_expr_list_item(&mut self, item: NodeId) -> PResult<NodeId> {
         self.flow_parse_optional_type_annotation(item)?;
-        // Java returns `item` without calling `super`, which returns it unchanged.
-        self.base_process_expr_list_item(item)
+        // Java returns `item` without calling `super` (which returns it unchanged).
+        Ok(item)
     }
 
     /// Port of com.semmle.jcorn.flow.FlowParser#parseConditionalRest: `(x?: T)` and `(x?)` in

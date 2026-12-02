@@ -27,7 +27,7 @@ impl Parser {
             return self.base_parse_try_statement(start_loc);
         }
         self.next()?;
-        let block = self.parse_block(false)?;
+        let block = self.parse_block()?;
         let mut handler = None;
         let mut guarded_handlers = Vec::new();
         while self.ty == TokenType::Catch {
@@ -47,7 +47,7 @@ impl Parser {
             }
         }
         let finalizer = if self.eat(TokenType::Finally)? {
-            Some(self.parse_block(false)?)
+            Some(self.parse_block()?)
         } else {
             None
         };
@@ -80,7 +80,7 @@ impl Parser {
         } else if !self.options.esnext {
             self.unexpected()?;
         }
-        let body = self.parse_block(false)?;
+        let body = self.parse_block()?;
         Ok(self.finish(
             start_loc,
             NodeKind::CatchClause(CatchClause {
@@ -249,7 +249,7 @@ impl Parser {
                     }),
                 ));
             }
-            let body = self.parse_block(false)?;
+            let body = self.parse_block()?;
             Ok(self.finish(
                 start_loc,
                 NodeKind::LetStatement(LetStatement {

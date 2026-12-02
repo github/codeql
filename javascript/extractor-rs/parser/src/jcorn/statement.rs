@@ -233,7 +233,7 @@ impl Parser {
             }
             T::While => self.parse_while_statement(start_loc)?,
             T::With => self.parse_with_statement(start_loc)?,
-            T::BraceL => self.parse_block(false)?,
+            T::BraceL => self.parse_block()?,
             T::Semi => {
                 self.next()?;
                 self.finish(start_loc, NodeKind::EmptyStatement(EmptyStatement))
@@ -541,14 +541,14 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#parseTryStatement.
     pub(crate) fn base_parse_try_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
         self.next()?;
-        let block = self.parse_block(false)?;
+        let block = self.parse_block()?;
         let handler = if self.ty == TokenType::Catch {
             Some(self.parse_catch_clause(self.start_loc)?)
         } else {
             None
         };
         let finalizer = if self.eat(TokenType::Finally)? {
-            Some(self.parse_block(false)?)
+            Some(self.parse_block()?)
         } else {
             None
         };
@@ -676,7 +676,7 @@ impl Parser {
     /// Parses a block of statements.
     ///
     /// Port of com.semmle.jcorn.Parser#parseBlock.
-    pub(crate) fn parse_block(&mut self, _allow_strict: bool) -> PResult<NodeId> {
+    pub(crate) fn parse_block(&mut self) -> PResult<NodeId> {
         let start_loc = self.start_loc;
         let mut body = Vec::new();
         self.expect(TokenType::BraceL)?;
@@ -684,7 +684,8 @@ impl Parser {
             let stmt = self.parse_statement(true, false, false)?;
             body.extend(stmt);
         }
-        // `setStrict` is a no-op: jcorn never enters strict mode.
+        // Java's `allowStrict` parameter only lets a leading `"use strict"` call `setStrict`, which
+        // is a no-op, so it is left out.
         Ok(self.finish(start_loc, NodeKind::BlockStatement(BlockStatement { body })))
     }
 
@@ -970,7 +971,7 @@ impl Parser {
         self.parse_property_name(&mut pi)?;
         let is_static = is_maybe_static && self.ty != TokenType::ParenL;
         if is_static && self.ty == TokenType::BraceL {
-            let block = self.parse_block(false)?;
+            let block = self.parse_block()?;
             let loc = self.ast.node(block).loc;
             return Ok(self.ast.alloc(
                 loc,

@@ -458,17 +458,13 @@ impl<'a> TypeExpressionParser<'a> {
         token
     }
 
+    // Also Java's `expect`, which only differs in the (discarded) error message.
     fn consume(&mut self, target: Token) -> Result<()> {
         if self.token != target {
             return throw_error();
         }
         self.next()?;
         Ok(())
-    }
-
-    // Java's `expect` only differs from `consume` in the (discarded) error message.
-    fn expect(&mut self, target: Token) -> Result<()> {
-        self.consume(target)
     }
 
     // UnionType := '(' TypeUnionList ')'
@@ -490,7 +486,7 @@ impl<'a> TypeExpressionParser<'a> {
                 if self.token == Token::RParen {
                     break;
                 }
-                self.expect(Token::Pipe)?;
+                self.consume(Token::Pipe)?;
             }
         }
         self.consume(Token::RParen)?;
@@ -518,10 +514,10 @@ impl<'a> TypeExpressionParser<'a> {
             }
             elements.push(self.parse_type_expression()?);
             if self.token != Token::RBrack {
-                self.expect(Token::Comma)?;
+                self.consume(Token::Comma)?;
             }
         }
-        self.expect(Token::RBrack)?;
+        self.consume(Token::RBrack)?;
         Ok(self.finish_node(start, TypeExprKind::ArrayType { elements }))
     }
 
@@ -577,18 +573,18 @@ impl<'a> TypeExpressionParser<'a> {
             while self.token != Token::RBrace {
                 fields.push(self.parse_field_type()?);
                 if self.token != Token::RBrace {
-                    self.expect(Token::Comma)?;
+                    self.consume(Token::Comma)?;
                 }
             }
         }
-        self.expect(Token::RBrace)?;
+        self.consume(Token::RBrace)?;
         Ok(self.finish_node(start, TypeExprKind::RecordType { fields }))
     }
 
     fn parse_identifier(&mut self) -> Result<JSDocTypeExpression> {
         let start = self.start_pos();
         let name = std::mem::take(&mut self.value);
-        self.expect(Token::Name)?;
+        self.consume(Token::Name)?;
         Ok(self.finish_node(start, TypeExprKind::Identifier { name }))
     }
 
@@ -641,7 +637,7 @@ impl<'a> TypeExpressionParser<'a> {
         if self.token == Token::DotLt || self.token == Token::Lt {
             self.next()?;
             let applications = self.parse_type_expression_list()?;
-            self.expect(Token::Gt)?;
+            self.consume(Token::Gt)?;
             return Ok(self.finish_node(
                 start,
                 TypeExprKind::TypeApplication {
@@ -738,7 +734,7 @@ impl<'a> TypeExpressionParser<'a> {
             }
             params.push(expr);
             if self.token != Token::RParen {
-                self.expect(Token::Comma)?;
+                self.consume(Token::Comma)?;
             }
         }
         Ok(params)
@@ -757,7 +753,7 @@ impl<'a> TypeExpressionParser<'a> {
 
         // Google Closure Compiler is not implementing TypeParameters.
         // So we do not. if we don't get '(', we see it as error.
-        self.expect(Token::LParen)?;
+        self.consume(Token::LParen)?;
 
         let mut is_new = false;
         let mut params = Vec::new();
@@ -769,7 +765,7 @@ impl<'a> TypeExpressionParser<'a> {
                 // 'new' is Closure Compiler extension
                 is_new = self.value == "new";
                 self.consume(Token::Name)?;
-                self.expect(Token::Colon)?;
+                self.consume(Token::Colon)?;
                 this = Some(Box::new(self.parse_type_name()?));
                 if self.token == Token::Comma {
                     self.consume(Token::Comma)?;
@@ -780,7 +776,7 @@ impl<'a> TypeExpressionParser<'a> {
             }
         }
 
-        self.expect(Token::RParen)?;
+        self.consume(Token::RParen)?;
 
         let result = if self.token == Token::Colon {
             Some(Box::new(self.parse_result_type()?))
