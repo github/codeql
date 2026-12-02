@@ -17,21 +17,15 @@ use super::{Error, Parser, SyntaxError};
 /// extractor uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EcmaVersion {
-    Ecma2015,
-    Ecma2017,
     Ecma2019,
-    Ecma2020,
     Ecma2024,
 }
 
 impl EcmaVersion {
-    /// The version number (`2015`, `2017`, ...).
+    /// The version number (`2019` or `2024`).
     pub fn version(self) -> i32 {
         match self {
-            EcmaVersion::Ecma2015 => 2015,
-            EcmaVersion::Ecma2017 => 2017,
             EcmaVersion::Ecma2019 => 2019,
-            EcmaVersion::Ecma2020 => 2020,
             EcmaVersion::Ecma2024 => 2024,
         }
     }
@@ -123,7 +117,6 @@ pub struct Config {
     pub esnext: bool,
     pub moz_extensions: bool,
     pub jscript: bool,
-    pub jsx: bool,
     pub v8_extensions: bool,
     pub e4x: bool,
     pub tolerate_parse_errors: bool,
@@ -142,7 +135,6 @@ impl Config {
             esnext: experimental,
             moz_extensions: experimental,
             jscript: experimental,
-            jsx: true,
             v8_extensions: experimental,
             e4x: experimental,
             tolerate_parse_errors: true,
@@ -211,9 +203,8 @@ pub fn parse(
     if config.jscript {
         options.jscript = true;
     }
-    if config.jsx {
-        options.jsx = true;
-    }
+    // `ExtractorConfig#isJsx` is always true: nothing calls `withJsx`.
+    options.jsx = true;
     if config.v8_extensions {
         options.v8_extensions = true;
     }

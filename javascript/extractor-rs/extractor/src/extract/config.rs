@@ -60,7 +60,6 @@ impl ExtractorConfig {
                     esnext,
                     moz_extensions,
                     jscript,
-                    jsx,
                     v8_extensions,
                     e4x,
                     tolerate_parse_errors,
@@ -86,7 +85,7 @@ impl ExtractorConfig {
         };
         format!(
             "ExtractorConfig [ecmaVersion={}, externs={externs}, platform={platform}, \
-             mozExtensions={moz_extensions}, jscript={jscript}, jsx={jsx}, esnext={esnext}, \
+             mozExtensions={moz_extensions}, jscript={jscript}, jsx=true, esnext={esnext}, \
              v8Extensions={v8_extensions}, e4x={e4x}, \
              tolerateParseErrors={tolerate_parse_errors}, allowMinified={allow_minified}, \
              htmlHandling={html_handling}, sourceType={}, extractLines={extract_lines}, \

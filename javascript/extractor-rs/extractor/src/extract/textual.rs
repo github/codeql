@@ -57,7 +57,8 @@ impl<'a> TextualExtractor<'a> {
     }
 
     /// The source map from the characters of [`TextualExtractor::source`] to locations in the
-    /// original file, created on first use. Only its lines and columns are meaningful.
+    /// original file. Only its lines and columns are meaningful. It is created on first use, since
+    /// most code does not need it.
     ///
     /// Port of `TextualExtractor#getSourceMap`.
     pub fn source_map(&mut self) -> &SourceMap {

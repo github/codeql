@@ -3,8 +3,28 @@
 //! The nodes of the intra-procedural CFG are the expressions and statements, plus synthetic entry
 //! and exit nodes for every function and toplevel and guard nodes recording the outcome of a
 //! condition. Extraction runs after AST extraction and refers to the AST nodes by the labels the AST
-//! extractor gave them (see [`ast::NodeLabels`]); see the Java class comment for how each construct
-//! is modelled.
+//! extractor gave them (see [`ast::NodeLabels`]).
+//!
+//! The model, as described by the Java class:
+//!
+//! - Exceptional control flow is modelled (mostly) conservatively inside `try`-`catch`: most
+//!   constructs that can throw get an edge to the enclosing `catch`, but not accesses to undeclared
+//!   globals or implicitly invoked conversion methods. A `throw` that no `catch` handles has no
+//!   successor, unless it passes through a `finally` (the Java class comment claims an edge to the
+//!   exit node, but Java emits none either).
+//! - There is a single copy of each `finally` block, so different paths through it merge there.
+//! - Compound constructs follow runtime evaluation order. Most statements come before the
+//!   expressions they contain; `return` and `throw` come after their operand, since they happen once
+//!   it is evaluated.
+//! - An assignment node is the store itself: `lhs = rhs` flows `lhs -> rhs -> lhs = rhs`. In
+//!   `var x = 23`, the declarator is the store: `var x = 23 -> x -> 23 -> x = 23`. Most binary
+//!   operators likewise come after their operands; short-circuiting operators come first and act
+//!   like an `if`.
+//! - In a function, the parameters and their defaults (after the name of a named function
+//!   expression) come before the names of the function declarations hoisted to the top of its
+//!   body: they are hoisted, but initialised after the parameters are assigned. A toplevel starts
+//!   with the import specifiers (imports are resolved before the module is evaluated), then the
+//!   names of its hoisted function declarations.
 
 mod first;
 mod labels;
@@ -311,8 +331,15 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
     }
 
     /// Creates a guard node stating that `test` evaluates to `outcome`, with `succs` as its
-    /// successors, simplifying parentheses, negations, sequences and the logical operators as the
-    /// Java comment describes.
+    /// successors.
+    ///
+    /// The guard is simplified by the shape of `test`: `(a)` guards `a`, `!a` guards `a` with the
+    /// opposite outcome, and `a, b` guards `b`. `a && b` being true becomes guards that `a` and `b`
+    /// are true, and `a || b` being false guards that both are false; `a && b` being false and
+    /// `a || b` being true get no guard, as they are not useful on their own. Guards are placed
+    /// bottom-up, but this is still needed: the CFG of `!a` is `a -> !a`, so `a` has a single
+    /// successor and gets no guard of its own; only the guard of `!a` can recover a condition on
+    /// `a`.
     ///
     /// Port of CFGExtractor#addGuard. Java recurses into the right operand of `a && b` (when
     /// `true`) and `a || b` (when `false`) and then continues with the left one; `pending` holds
@@ -479,6 +506,7 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
                 }
             }
         }
+        // There is one copy of each `finally` block, so every jump through it merges there.
         for &finalizer in finallies.iter().rev() {
             let following = self.following.remove(&finalizer).unwrap_or_default();
             self.following.insert(finalizer, union(following, result));
@@ -607,6 +635,8 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
         } else {
             f.id
         };
+        // The body's hoisted function declarations come after the parameters (see the module
+        // documentation).
         fst = self.visit_sequence(&seq![id, &params_and_defaults], fst);
         self.write_successors(entry, &fst);
 
@@ -636,6 +666,9 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
         self.write_successors(nd.into(), &succs);
     }
 
+    /// The assignment node is the store, so it comes after both sides; a destructuring pattern is
+    /// visited after the value it destructures.
+    ///
     /// Port of WriteSuccessorsVisitor#visitAssign.
     fn visit_assign(&mut self, assign: NodeId, lhs: Option<NodeId>, rhs: Option<NodeId>) {
         if is_destructuring_pattern(self.ast, lhs) {
@@ -825,8 +858,10 @@ fn member_decorators(ast: &Ast, m: NodeId, out: &mut Vec<Option<NodeId>>) {
     }
 }
 
-/// The decorators of a class and its members, in evaluation order. Port of
-/// WriteSuccessorsVisitor#getDecoratorsOfClass.
+/// The decorators of a class and its members, in evaluation order. Only the evaluation of each
+/// decorator is modelled, not its call.
+///
+/// Port of WriteSuccessorsVisitor#getDecoratorsOfClass.
 fn decorators_of_class(ast: &Ast, ac: &AClass, body: &ClassBody) -> Vec<Option<NodeId>> {
     let mut instance = Vec::new();
     let mut statics = Vec::new();
@@ -864,7 +899,8 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.ctxt.push(Ctxt::Node(id));
         let entry = self.entry_node(id);
 
-        // import declarations can only appear at the toplevel
+        // Only toplevel import declarations are hoisted. jcorn also accepts nested ones, which
+        // stay where they are.
         let imports: Vec<NodeId> = nd
             .body
             .iter()
@@ -1190,6 +1226,7 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         nd: &'a ReturnStatement,
         _: &'i SuccessorInfo,
     ) {
+        // `return` comes after its operand: it happens once the operand is evaluated.
         self.visit_with(nd.argument, one(id.into()));
         let succs = self.find_target(JumpType::Return, None);
         self.write_successors(id.into(), &succs);
@@ -1571,7 +1608,8 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.write_successors(id.into(), &c.all());
     }
 
-    // special treatment of short-circuiting operators as explained above
+    // A short-circuiting operator acts like an `if`: it comes before its operands, and the left
+    // operand's outcome decides whether the right one is evaluated.
     fn visit_logical_expression(
         &mut self,
         ast: &'a Ast,
@@ -2045,16 +2083,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         _: &'a Ast,
         id: NodeId,
         nd: &'a XMLFilterExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_after_children(id, &[nd.left, nd.right], &c.all());
-    }
-
-    fn visit_xml_qualified_identifier(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a XMLQualifiedIdentifier,
         c: &'i SuccessorInfo,
     ) {
         self.visit_after_children(id, &[nd.left, nd.right], &c.all());

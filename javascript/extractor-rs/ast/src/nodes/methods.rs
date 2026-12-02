@@ -20,8 +20,8 @@ impl Literal {
         self.token_type == LiteralKind::String
     }
 
-    /// The value as Java's `String.valueOf` renders it (the raw text for regular expressions; Java
-    /// `null` if a regular expression has no raw text).
+    /// The value as Java's `String.valueOf` renders it. Regular expressions may have no value (Java
+    /// `null`), so their raw text is used instead, which is Java `null` if absent too.
     ///
     /// Port of com.semmle.js.ast.Literal#getStringValue.
     pub fn string_value<'a>(&self, ast: &'a Ast) -> Option<JavaString<'a>> {
@@ -52,11 +52,6 @@ impl Literal {
             LiteralValue::Double(d) => d as i32 == 0,
             LiteralValue::String(s) => ast.js_str(s).is_empty(),
         }
-    }
-
-    // Port of com.semmle.js.ast.Literal#isTruthy.
-    pub fn is_truthy(&self, ast: &Ast) -> bool {
-        !self.is_falsy(ast)
     }
 }
 
@@ -157,12 +152,12 @@ impl ClassBody {
 }
 
 impl VariableDeclaration {
-    /// Whether the declaration is block-scoped; `const` only is from ECMAScript 2015 on.
+    /// Whether the declaration is block-scoped. Java treats `const` as block-scoped from
+    /// ECMAScript 2015 on, which every version the extractor uses is.
     ///
     /// Port of com.semmle.js.ast.VariableDeclaration#isBlockScoped.
-    pub fn is_block_scoped(&self, ast: &Ast, ecma2015_or_later: bool) -> bool {
-        let kind = ast.text(self.kind);
-        kind == "let" || kind == "using" || ecma2015_or_later && kind == "const"
+    pub fn is_block_scoped(&self, ast: &Ast) -> bool {
+        matches!(ast.text(self.kind), "let" | "const" | "using")
     }
 }
 
@@ -209,18 +204,6 @@ impl Ast {
             NodeKind::FunctionExpression(f) | NodeKind::ArrowFunctionExpression(f) => {
                 Some(&f.function)
             }
-            _ => None,
-        }
-    }
-
-    /// The body of a loop (Java `Loop#getBody`).
-    pub fn loop_body(&self, id: NodeId) -> Option<NodeId> {
-        match self.kind(id) {
-            NodeKind::DoWhileStatement(s) => s.body,
-            NodeKind::WhileStatement(s) => s.body,
-            NodeKind::ForStatement(s) => s.body,
-            NodeKind::ForInStatement(s) => s.base.body,
-            NodeKind::ForOfStatement(s) => s.base.body,
             _ => None,
         }
     }

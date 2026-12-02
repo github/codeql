@@ -8,7 +8,6 @@
 use std::collections::{HashMap, HashSet};
 
 use codeql_js_ast::{Ast, Identifier, NodeId, NodeKind, NodeType};
-use codeql_js_parser::jcorn::EcmaVersion;
 use codeql_js_trap::{Label, LocalKey, TrapWriter, Value};
 
 /// A kind of scope, the `@scope` type in the dbscheme. Port of `com.semmle.js.extractor.ScopeKind`.
@@ -70,8 +69,6 @@ pub enum FileKind {
     Plain,
     /// A file potentially containing template tags.
     Template,
-    /// A `.d.ts` file, containing TypeScript ambient declarations.
-    TypeScriptDeclaration,
 }
 
 /// The declaration spaces a name is declared in. Port of `ScopeManager.DeclKind`.
@@ -152,8 +149,6 @@ pub struct ScopeManager {
     scopes: Vec<Scope>,
     cur: ScopeId,
     toplevel: ScopeId,
-    /// Whether the ECMAScript version is 2015 or later, so that `const` is block-scoped.
-    ecma2015: bool,
     implicit_globals: HashSet<String>,
     implicit_variable_scope: ScopeId,
     file_kind: FileKind,
@@ -161,14 +156,13 @@ pub struct ScopeManager {
 
 impl ScopeManager {
     /// Creates a manager whose current scope is the global scope, emitting it.
-    pub fn new(tw: &mut TrapWriter, ecma_version: EcmaVersion, file_kind: FileKind) -> Self {
+    pub fn new(tw: &mut TrapWriter, file_kind: FileKind) -> Self {
         let label = tw.global_id("global_scope");
         let toplevel = ScopeId(0);
         let mut sm = ScopeManager {
             scopes: Vec::new(),
             cur: toplevel,
             toplevel,
-            ecma2015: ecma_version >= EcmaVersion::Ecma2015,
             implicit_globals: HashSet::new(),
             implicit_variable_scope: toplevel,
             file_kind,
@@ -180,10 +174,6 @@ impl ScopeManager {
     /// Whether the file may contain template tags.
     pub fn is_in_template_file(&self) -> bool {
         self.file_kind == FileKind::Template
-    }
-
-    pub fn is_in_typescript_declaration_file(&self) -> bool {
-        self.file_kind == FileKind::TypeScriptDeclaration
     }
 
     /// Sets the scope in which variables that are referenced without being declared are declared.
@@ -286,10 +276,6 @@ impl ScopeManager {
     /// The current scope.
     pub fn current_scope(&self) -> ScopeId {
         self.cur
-    }
-
-    pub fn toplevel_scope(&self) -> ScopeId {
-        self.toplevel
     }
 
     fn scope(&self, id: ScopeId) -> &Scope {
@@ -445,7 +431,6 @@ impl ScopeManager {
     // One match arm per method of Java's visitor.
     #[allow(clippy::too_many_lines)]
     pub fn collect_declared_names(
-        &self,
         ast: &Ast,
         roots: impl IntoIterator<Item = Option<NodeId>>,
         is_strict: bool,
@@ -534,7 +519,7 @@ impl ScopeManager {
                 }
                 NodeKind::VariableDeclaration(d) => {
                     // In block scoping mode, only process `let` and friends; otherwise only `var`.
-                    if blockscope == d.is_block_scoped(ast, self.ecma2015) {
+                    if blockscope == d.is_block_scoped(ast) {
                         push(
                             &mut stack,
                             &mut d.declarations.iter().map(|&d| (Some(d), NONE)),
@@ -638,7 +623,9 @@ impl ScopeManager {
                     push(&mut stack, &mut [(i.lhs, DeclKind::ALL)].into_iter());
                 }
                 NodeKind::EnumDeclaration(e) => {
-                    // Enums occupy all three declaration spaces.
+                    // Enums always occupy all three declaration spaces. Referencing the enum name
+                    // is an error in some contexts (such as a const enum used as a namespace), but
+                    // the scope analysis need not model that.
                     if blockscope {
                         push(&mut stack, &mut [(e.id, DeclKind::ALL)].into_iter());
                     }
@@ -656,7 +643,7 @@ impl ScopeManager {
     /// condition of nested conditional types (they bind there).
     ///
     /// Port of `ScopeManager#collectDeclaredInferTypes`, with an explicit stack.
-    pub fn collect_declared_infer_types(&self, ast: &Ast, expr: NodeId) -> NameSet {
+    pub fn collect_declared_infer_types(ast: &Ast, expr: NodeId) -> NameSet {
         let mut result = NameSet::default();
         let mut stack = vec![expr];
         let push = |stack: &mut Vec<NodeId>, children: &mut dyn Iterator<Item = Option<NodeId>>| {

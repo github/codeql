@@ -127,7 +127,7 @@ fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), FileError> {
     let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
     let file_label = tw.populate_file(file);
     let mut lm = LocationManager::new(file.to_owned(), file_label);
-    let mut scopes = ScopeManager::new(&mut tw, jcorn::EcmaVersion::Ecma2024, FileKind::Plain);
+    let mut scopes = ScopeManager::new(&mut tw, FileKind::Plain);
     let extractor = AstExtractor::new(&mut tw, &lm, NodeLabels { parse: 0 });
     add_default_constructors(&mut ast);
     let source = Arc::clone(ast.source_arc());

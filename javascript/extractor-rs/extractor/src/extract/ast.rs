@@ -90,7 +90,10 @@ pub enum IdContext {
     TypeOnlyExport,
     /// Declares a variable, a type and a namespace.
     VarAndTypeAndNamespaceDecl,
-    /// An identifier in a named export such as `export { A }`.
+    /// An identifier in a named export such as `export { A }`, exporting whichever of a variable,
+    /// type and namespace it resolves to. It binds a variable only if one is declared or it
+    /// resolves to nothing else, since TypeScript only emits the export code when it refers to a
+    /// declared variable.
     Export,
     /// The qualifier in a default export such as `A` in `export default A.B`.
     ExportBase,
@@ -263,10 +266,6 @@ impl AstExtractor {
 
     pub fn toplevel_label(&self) -> Label {
         self.toplevel
-    }
-
-    pub fn node_labels(&self) -> NodeLabels {
-        self.keys
     }
 
     /// Extracts the AST rooted at `root`, returning further parse errors found while extracting.

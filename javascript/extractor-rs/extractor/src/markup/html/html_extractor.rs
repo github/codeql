@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use codeql_js_parser::jcorn::{EcmaVersion, SourceType};
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::paths::{lexically_normalise, simplify_path};
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
@@ -314,11 +314,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
     type Error = FileError;
 
     fn start(&mut self, tw: &mut TrapWriter) -> Result<(), FileError> {
-        self.shared_scopes = Some(ScopeManager::new(
-            tw,
-            self.html.config.parser.ecma_version,
-            FileKind::Template,
-        ));
+        self.shared_scopes = Some(ScopeManager::new(tw, FileKind::Template));
         Ok(())
     }
 
@@ -332,11 +328,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         // Template tags get a scope manager of their own (created before the extraction).
         let mut fresh = match snippet.scope {
             SnippetScope::Shared => None,
-            SnippetScope::FreshEcma2020 => Some(ScopeManager::new(
-                tw,
-                EcmaVersion::Ecma2020,
-                FileKind::Template,
-            )),
+            SnippetScope::FreshEcma2020 => Some(ScopeManager::new(tw, FileKind::Template)),
         };
         let scopes = match &mut fresh {
             Some(fresh) => fresh,
