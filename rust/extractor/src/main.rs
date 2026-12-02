@@ -259,27 +259,43 @@ impl<'a> Extractor<'a> {
     }
 }
 
-/// Computes the def maps of all crates in dependency order on `threads` threads.
+/// Computes the def maps of the crates of `files` and their dependencies in dependency order on
+/// `threads` threads.
 ///
 /// Otherwise extraction workers compute them lazily, recursively including dependencies, which
 /// mostly serializes the workers on them.
-fn prime_def_maps(db: &RootDatabase, threads: usize) {
+fn prime_def_maps<'a>(
+    db: &RootDatabase,
+    vfs: &Vfs,
+    files: impl IntoIterator<Item = &'a Path>,
+    threads: usize,
+) {
     if threads <= 1 {
         return;
     }
     let before = Instant::now();
-    let crates = ra_ap_hir::Crate::all(db);
-    let index: HashMap<_, _> = crates.iter().enumerate().map(|(i, c)| (*c, i)).collect();
-    let deps: Vec<Vec<usize>> = crates
-        .iter()
-        .map(|krate| {
-            krate
-                .dependencies(db)
-                .iter()
-                .filter_map(|dep| index.get(&dep.krate).copied())
-                .collect()
-        })
+    let mut crates: Vec<ra_ap_hir::Crate> = files
+        .into_iter()
+        .filter_map(|file| path_to_file_id(file, vfs))
+        .flat_map(|file_id| ra_ap_base_db::relevant_crates(db, file_id))
+        .map(|&krate| krate.into())
+        .unique()
         .collect();
+    let mut index: HashMap<_, _> = crates.iter().enumerate().map(|(i, c)| (*c, i)).collect();
+    let mut deps: Vec<Vec<usize>> = Vec::new();
+    while deps.len() < crates.len() {
+        let krate_deps = crates[deps.len()]
+            .dependencies(db)
+            .into_iter()
+            .map(|dep| {
+                *index.entry(dep.krate).or_insert_with(|| {
+                    crates.push(dep.krate);
+                    crates.len() - 1
+                })
+            })
+            .collect();
+        deps.push(krate_deps);
+    }
     parallel::for_each_in_dependency_order(
         threads,
         &deps,
@@ -393,12 +409,12 @@ fn main() -> anyhow::Result<()> {
             extractor
                 .steps
                 .push(ExtractionStep::crate_graph(before_crate_graph));
-            prime_def_maps(&db, threads);
             let mut items: Vec<(&Path, bool)> = files.iter().map(|f| (*f, true)).collect();
             // Fast path when there is no ambiguity in dependency extraction.
             if dependency_extraction_ambiguity {
                 items.extend(dependency_files(&db, &vfs, &source_files).map(|(_, f)| (f, false)));
             }
+            prime_def_maps(&db, &vfs, items.iter().map(|(f, _)| *f), threads);
             debug_assert!(items.iter().map(|(f, _)| f).all_unique());
             extractor.run_parallel(
                 &db,

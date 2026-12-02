@@ -394,28 +394,35 @@ mod tests {
 
     #[test]
     fn dependency_order_panic_propagates() {
+        /// Flags when a worker's state is dropped by unwinding, which happens after the
+        /// scheduler has recorded the panic.
+        struct OnUnwind<'a>(&'a AtomicBool);
+        impl Drop for OnUnwind<'_> {
+            fn drop(&mut self) {
+                if std::thread::panicking() {
+                    self.0.store(true, Ordering::SeqCst);
+                }
+            }
+        }
         // `49` is started first, and the other ready nodes are queued behind it
         let deps: Vec<_> = (0..100)
             .map(|i| if i < 50 { vec![] } else { vec![49] })
             .collect();
         let started = AtomicUsize::new(0);
-        let panicking = AtomicBool::new(false);
+        let unwound = AtomicBool::new(false);
         let result = std::panic::catch_unwind(|| {
             for_each_in_dependency_order(
                 2,
                 &deps,
-                || (),
-                |(), node| {
+                || OnUnwind(&unwound),
+                |_, node| {
                     started.fetch_add(1, Ordering::SeqCst);
                     if node == 49 {
-                        panicking.store(true, Ordering::SeqCst);
                         std::panic::panic_any(node);
                     }
-                    // give the panic time to reach the scheduler
-                    while !panicking.load(Ordering::SeqCst) {
+                    while !unwound.load(Ordering::SeqCst) {
                         std::thread::yield_now();
                     }
-                    std::thread::sleep(std::time::Duration::from_millis(200));
                 },
             );
         });
