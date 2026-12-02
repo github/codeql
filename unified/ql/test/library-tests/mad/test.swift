@@ -280,3 +280,20 @@ func testOptionalParameters(obj: OptionalTest, string: String) {
     _ = OptionalInit(value: string, flag: true)  // $ isSink=optional-init-sink
     _ = OptionalInit(flag: true)  // not a sink: missing required argument
 }
+
+func testOptionalChainingProperties(
+    textField: UITextField?,
+    process: Process?,
+    notATextField: NotATextField?,
+    string: String
+) {
+    _ = textField?.text  // $ isSource=local
+    process?.arguments = [string]  // $ isSink=command-injection
+    process?.arguments.append(string)  // $ isSink=command-injection
+
+    textField?.text = string  // writing a source property is not a source
+    _ = process?.arguments  // reading a sink property is not a sink
+    _ = notATextField?.text  // not a source: unrelated type
+    notATextField?.arguments = [string]  // not a sink: unrelated type
+    notATextField?.arguments.append(string)  // not a sink: unrelated type
+}
