@@ -367,8 +367,6 @@ _NORMAL_DEPENDENCIES = {
             "cpu-time": Label("@vendor_rs//cpu-time-1.0.0"),
             "rayon": Label("@vendor_rs//rayon-1.12.0"),
             "regex": Label("@vendor_rs//regex-1.13.1"),
-            "serde": Label("@vendor_rs//serde-1.0.229"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "sha1": Label("@vendor_rs//sha1-0.11.0"),
         },
     },
@@ -642,6 +640,7 @@ _NORMAL_DEV_DEPENDENCIES = {
     },
     "javascript/extractor-rs/extractor": {
         _COMMON_CONDITION: {
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "tempfile": Label("@vendor_rs//tempfile-3.27.0"),
         },
     },
@@ -650,9 +649,6 @@ _NORMAL_DEV_DEPENDENCIES = {
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
-        _COMMON_CONDITION: {
-            "tempfile": Label("@vendor_rs//tempfile-3.27.0"),
-        },
     },
     "javascript/extractor-rs/ts": {
     },
@@ -709,8 +705,6 @@ _NORMAL_DEV_ALIASES = {
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
-        _COMMON_CONDITION: {
-        },
     },
     "javascript/extractor-rs/ts": {
     },
@@ -911,8 +905,6 @@ _PROC_MACRO_DEV_ALIASES = {
     "javascript/extractor-rs/parser": {
     },
     "javascript/extractor-rs/trap": {
-        _COMMON_CONDITION: {
-        },
     },
     "javascript/extractor-rs/ts": {
     },
