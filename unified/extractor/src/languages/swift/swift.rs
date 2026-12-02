@@ -1239,7 +1239,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // members, or attributes) the elements of all branches are inserted
         // directly into the parent.
         rule!(
-            (ifConfigDecl clauses: _* @@clauses)
+            (ifConfigDecl clauses: _* @clauses)
             where !ctx.conditional_compilation_as_expr
             =>
             _* {
