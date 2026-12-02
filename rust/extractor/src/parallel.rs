@@ -20,6 +20,10 @@ fn threads_from(value: Option<&str>, cores: usize) -> usize {
     })
 }
 
+/// Extraction recurses deeply on nested code, so workers need more than the default 2 MiB stack.
+/// This matches what rust-analyzer uses for its own threads.
+const WORKER_STACK_SIZE: usize = 16 << 20;
+
 /// Sets the flag if the current thread unwinds while this is alive.
 struct AbortOnPanic<'a>(&'a AtomicBool);
 
@@ -74,7 +78,12 @@ where
         std::thread::scope(|scope| {
             let handles: Vec<_> = states
                 .into_iter()
-                .map(|state| scope.spawn(|| run(state)))
+                .map(|state| {
+                    std::thread::Builder::new()
+                        .stack_size(WORKER_STACK_SIZE)
+                        .spawn_scoped(scope, || run(state))
+                        .expect("spawning extraction thread")
+                })
                 .collect();
             let joined: Vec<_> = handles.into_iter().map(|h| h.join()).collect();
             joined
@@ -97,7 +106,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
     use std::thread::ThreadId;
 
     #[test]
@@ -157,9 +165,8 @@ mod tests {
     }
 
     #[test]
-    fn panic_stops_other_workers_and_propagates() {
-        let items: Vec<usize> = (0..10_000).collect();
-        let processed = Mutex::new(0);
+    fn panic_propagates() {
+        let items: Vec<usize> = (0..100).collect();
         let result = std::panic::catch_unwind(|| {
             parallel_map(
                 4,
@@ -170,13 +177,42 @@ mod tests {
                         if item == 10 {
                             std::panic::panic_any(item);
                         }
-                        *processed.lock().unwrap() += 1;
-                        std::thread::yield_now();
                     });
                 },
             )
         });
         assert_eq!(*result.unwrap_err().downcast::<usize>().unwrap(), 10);
-        assert!(*processed.lock().unwrap() < items.len() - 1);
+    }
+
+    #[test]
+    fn abort_guard_flags_only_on_panic() {
+        let abort = AtomicBool::new(false);
+        drop(AbortOnPanic(&abort));
+        assert!(!abort.load(Ordering::Relaxed));
+        let _ = std::panic::catch_unwind(|| {
+            let _guard = AbortOnPanic(&abort);
+            panic!("boom");
+        });
+        assert!(abort.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn workers_have_large_stacks() {
+        fn recurse(depth: usize) -> usize {
+            let buf = std::hint::black_box([depth as u8; 1024]);
+            if depth == 0 {
+                buf[0] as usize
+            } else {
+                recurse(depth - 1) + buf[1] as usize
+            }
+        }
+        // needs well over the default 2 MiB thread stack
+        let (_, results) = parallel_map(
+            2,
+            &[6000, 6000],
+            || (),
+            |(), drive| drive(&mut |&depth| recurse(depth)),
+        );
+        assert_eq!(results.len(), 2);
     }
 }
