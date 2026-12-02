@@ -246,7 +246,7 @@ mod tests {
     fn relativize_under_source_root() {
         let path = Path::new("/home/runner/work/repo/src/foo.rb");
         let result = relativize_for_diagnostic(path, Some(Path::new("/home/runner/work/repo")));
-        assert_eq!(result, "src/foo.rb");
+        assert_eq!(result, "src/incorrect.rb");
     }
 
     #[test]
