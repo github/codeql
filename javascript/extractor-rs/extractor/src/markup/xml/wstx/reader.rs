@@ -12,10 +12,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::dtd::reader::DtdReader;
-use super::dtd::{
-    CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_VALIDATABLE_TEXT, CONTENT_ALLOW_WS,
-    DtdSubset, DtdValidator,
-};
+use super::dtd::{CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_WS, DtdSubset, DtdValidator};
 use super::elem_stack::{Builder, ElemStack};
 use super::error::{
     ERR_BRACKET_IN_TEXT, ERR_CDATA_IN_EPILOG, ERR_DTD_DUP, ERR_DTD_IN_EPILOG,
@@ -23,7 +20,7 @@ use super::error::{
     ERR_WF_PI_XML_MISSING_SPACE, ERR_WF_PI_XML_TARGET, Exc, Location, Res, SUFFIX_EOF_EXP_NAME,
     SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT,
     SUFFIX_IN_DOC, SUFFIX_IN_DTD, SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG,
-    SUFFIX_IN_PROC_INSTR, SUFFIX_IN_PROLOG, StreamClass, message_format, token_type_desc,
+    SUFFIX_IN_PROC_INSTR, SUFFIX_IN_PROLOG, message_format, token_type_desc,
 };
 use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
@@ -137,8 +134,11 @@ pub struct StreamReader {
     parse_state: i32,
     curr_token: i32,
     secondary_token: i32,
-    validate_text: bool,
     pending_exception: Option<Exc>,
+    /// What the current element allows: `CONTENT_ALLOW_WS` (element-only content, so white
+    /// space is reported as SPACE) or `CONTENT_ALLOW_ANY_TEXT`. The non-validating typing
+    /// validator never returns anything else, so Woodstox's checks for content that an element
+    /// does not allow, and its text validation, cannot fire.
     vld_content: i32,
     doc_input_encoding: Option<String>,
 }
@@ -186,7 +186,6 @@ impl StreamReader {
             parse_state: STATE_PROLOG,
             curr_token: START_DOCUMENT,
             secondary_token: START_DOCUMENT,
-            validate_text: false,
             pending_exception: None,
             vld_content: CONTENT_ALLOW_ANY_TEXT,
             doc_input_encoding: bs.input_encoding.clone(),
@@ -363,16 +362,8 @@ impl StreamReader {
 
     fn next_inner(&mut self) -> Res<i32> {
         if self.parse_state == STATE_TREE {
-            let t = self.next_from_tree()?;
-            self.curr_token = t;
-            if t == CDATA {
-                if self.validate_text && self.token_state < TEXT_THRESHOLD {
-                    self.finish_token(false)?;
-                }
-            } else if t == CHARACTERS && self.validate_text && self.token_state < TEXT_THRESHOLD {
-                self.finish_token(false)?;
-            }
-            return Ok(t);
+            self.curr_token = self.next_from_tree()?;
+            return Ok(self.curr_token);
         }
         if self.parse_state == STATE_PROLOG {
             self.next_from_prolog(true)?;
@@ -799,13 +790,6 @@ impl StreamReader {
     #[allow(clippy::too_many_lines)] // a port of one Java method
     fn next_from_tree(&mut self) -> Res<i32> {
         let i = if self.token_state < TEXT_THRESHOLD {
-            if self.vld_content == CONTENT_ALLOW_VALIDATABLE_TEXT
-                && (self.curr_token == CHARACTERS || self.curr_token == CDATA)
-            {
-                return Err(self
-                    .sc
-                    .parse_error("Internal error: skipping validatable text"));
-            }
             self.skip_token()?
         } else {
             if self.curr_token == START_ELEMENT {
@@ -814,9 +798,7 @@ impl StreamReader {
                     return Ok(END_ELEMENT);
                 }
             } else if self.curr_token == END_ELEMENT {
-                let vld = self.st.elem.pop()?;
-                self.vld_content = vld;
-                self.validate_text = vld == CONTENT_ALLOW_VALIDATABLE_TEXT;
+                self.vld_content = self.st.elem.pop()?;
                 if self.st.elem.is_empty() {
                     self.parse_state = STATE_EPILOG;
                     if self.next_from_prolog(false)? {
@@ -856,17 +838,8 @@ impl StreamReader {
         }
         // Java loops here, but without entity replacement every iteration returns.
         if i == i32::from(b'&') {
-            if self.vld_content == CONTENT_ALLOW_NONE {
-                return Err(self.report_invalid_content(ENTITY_REFERENCE)?);
-            }
             let c = self.sc.resolve_char_only_entity(&mut self.st, true)?;
             if c != 0 {
-                if self.vld_content <= CONTENT_ALLOW_WS
-                    && c > CHAR_SPACE
-                    && self.vld_content < CONTENT_ALLOW_WS
-                {
-                    return Err(self.report_invalid_content(CHARACTERS)?);
-                }
                 self.text.reset_initialized(&mut self.sc.io.recycler);
                 self.text
                     .append_char(c, &self.sc.io.bufs, &mut self.sc.io.recycler);
@@ -881,17 +854,10 @@ impl StreamReader {
         if i == i32::from(b'<') {
             let c = self.get_next_char(SUFFIX_IN_ELEMENT)?;
             if c == ch(b'?') {
-                if self.vld_content == CONTENT_ALLOW_NONE {
-                    return Err(self.report_invalid_content(PROCESSING_INSTRUCTION)?);
-                }
                 return self.read_pi_primary();
             }
             if c == ch(b'!') {
-                let t = self.next_from_tree_comment_or_cdata()?;
-                if self.vld_content == CONTENT_ALLOW_NONE {
-                    return Err(self.report_invalid_content(t)?);
-                }
-                return Ok(t);
+                return self.next_from_tree_comment_or_cdata();
             }
             if c == ch(b'/') {
                 self.read_end_elem()?;
@@ -943,35 +909,6 @@ impl StreamReader {
         Ok(CHARACTERS)
     }
 
-    /// Port of `ValidatingStreamReader#reportInvalidContent` (always an error).
-    fn report_invalid_content(&self, evt_type: i32) -> Res<Exc> {
-        let desc = self.st.elem.top_element_desc()?;
-        let msg = match self.vld_content {
-            CONTENT_ALLOW_NONE => message_format(
-                "Element <{0}> has EMPTY content specification; can not contain {1}",
-                &[&desc, &token_type_desc(evt_type)],
-            ),
-            CONTENT_ALLOW_WS => message_format(
-                "Element <{0}> has non-mixed content specification; can not contain non-white space text, or any CDATA sections",
-                &[&desc],
-            ),
-            CONTENT_ALLOW_VALIDATABLE_TEXT | CONTENT_ALLOW_ANY_TEXT => message_format(
-                "Element <{0}> has ANY content specification; can not contain {1}",
-                &[&desc, &token_type_desc(evt_type)],
-            ),
-            _ => {
-                return Ok(self.sc.parse_error(format!(
-                    "Internal error: trying to report invalid content for {evt_type}"
-                )));
-            }
-        };
-        Ok(Exc::stream(
-            StreamClass::Validation,
-            msg,
-            Some(self.sc.last_char_location()),
-        ))
-    }
-
     /// Port of `BasicStreamReader#handleStartElem` (namespace-aware).
     fn handle_start_elem(&mut self, c: u16) -> Res<()> {
         self.token_state = TOKEN_FULL_COALESCED;
@@ -994,9 +931,7 @@ impl StreamReader {
             self.sc.curr_depth += 1;
         }
         self.st_empty_elem = empty;
-        let vld = self.st.elem.resolve_and_validate_element(&self.sc)?;
-        self.vld_content = vld;
-        self.validate_text = vld == CONTENT_ALLOW_VALIDATABLE_TEXT;
+        self.vld_content = self.st.elem.resolve_and_validate_element(&self.sc)?;
         Ok(())
     }
 

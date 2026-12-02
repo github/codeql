@@ -20,7 +20,6 @@ use super::scanner::{EntityDecl, Name};
 /// `XMLValidator.CONTENT_ALLOW_*`.
 pub const CONTENT_ALLOW_NONE: i32 = 0;
 pub const CONTENT_ALLOW_WS: i32 = 1;
-pub const CONTENT_ALLOW_VALIDATABLE_TEXT: i32 = 2;
 pub const CONTENT_ALLOW_ANY_TEXT: i32 = 3;
 pub const CONTENT_ALLOW_UNDEFINED: i32 = 4;
 
