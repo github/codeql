@@ -50,9 +50,7 @@ use codeql_js_ast::{
     Ast, Comment, JavaString, JsStr, LocId, NodeId, NodeKind, Position, SourceLocation, Text, Token,
 };
 
-pub use wrapper::{
-    Config, Crash, EcmaVersion, SourceType, always_parse_with_jsx, first_attempt, parse,
-};
+pub use wrapper::{Config, Crash, EcmaVersion, SourceType, always_parse_with_jsx, parse};
 
 use context::TokContext;
 use identifiers::WordSet;

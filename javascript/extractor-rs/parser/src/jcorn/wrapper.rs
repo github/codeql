@@ -182,7 +182,21 @@ pub fn parse(
     extension: &str,
     source: Arc<str>,
 ) -> Result<ParseResult, Crash> {
-    let mut options = first_attempt_options(config, source_type, extension);
+    let mut options = Options {
+        moz_extensions: false,
+        jscript: false,
+        esnext: config.esnext,
+        v8_extensions: false,
+        e4x: false,
+        allow_flow_types: false,
+        ecma_version: config.ecma_version,
+        source_type,
+        collect_recoverable_errors: false,
+        // If the file extension implies JSX syntax, use that in the first parsing attempt. This
+        // enables us to parse JSX files that the Flow parser cannot handle due to ambiguous
+        // syntax.
+        jsx: always_parse_with_jsx(extension),
+    };
     let angular = source_type == SourceType::AngularStyleTemplate;
 
     // First try to parse as a regular JavaScript program.
@@ -223,45 +237,6 @@ pub fn parse(
         Err(Error::InvalidTemplateEscape) => {
             unreachable!("invalid template escapes are caught by the tokenizer")
         }
-    }
-}
-
-/// The options of [`parse`]'s first attempt.
-fn first_attempt_options(config: &Config, source_type: SourceType, extension: &str) -> Options {
-    Options {
-        moz_extensions: false,
-        jscript: false,
-        esnext: config.esnext,
-        v8_extensions: false,
-        e4x: false,
-        allow_flow_types: false,
-        ecma_version: config.ecma_version,
-        source_type,
-        collect_recoverable_errors: false,
-        // If the file extension implies JSX syntax, use that in the first parsing attempt. This
-        // enables us to parse JSX files that the Flow parser cannot handle due to ambiguous
-        // syntax.
-        jsx: always_parse_with_jsx(extension),
-    }
-}
-
-/// The outcome of [`parse`]'s first attempt only, for differential tests of the core parser.
-///
-/// `Err` holds the syntax error's message, including its position suffix.
-#[doc(hidden)]
-pub fn first_attempt(
-    config: &Config,
-    source_type: SourceType,
-    extension: &str,
-    source: Arc<str>,
-) -> Result<(), String> {
-    let options = first_attempt_options(config, source_type, extension);
-    let angular = source_type == SourceType::AngularStyleTemplate;
-    match Parser::new(options, source, angular).parse() {
-        Ok(_) => Ok(()),
-        Err(Error::Syntax(e)) => Err(e.message.to_string()),
-        Err(Error::StackOverflow) => Err(Crash::StackOverflow.to_string()),
-        Err(Error::InvalidTemplateEscape) => Err("invalid template escape".into()),
     }
 }
 

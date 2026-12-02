@@ -46,8 +46,8 @@ pub enum SnippetScope {
     /// The scope manager shared by all scripts, handlers and URLs of the file (created by
     /// [`SnippetExtractor::start`]).
     Shared,
-    /// A fresh scope manager (template tag bodies; Java's is for ECMAScript 2020).
-    FreshEcma2020,
+    /// A fresh scope manager (template tag bodies).
+    Fresh,
 }
 
 /// A JavaScript or TypeScript snippet embedded in HTML.
@@ -517,7 +517,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 self.extract_snippet(
                     TopLevelKind::AngularStyleTemplate,
                     SourceType::AngularStyleTemplate,
-                    SnippetScope::FreshEcma2020,
+                    SnippetScope::Fresh,
                     self.text[b..e].to_vec(),
                     b,
                     false,
@@ -974,7 +974,7 @@ xmllocations(#20016,#20017)
 
     #[test]
     fn snippets() {
-        use SnippetScope::{FreshEcma2020, Shared};
+        use SnippetScope::{Fresh, Shared};
         use SourceType::{AngularStyleTemplate as Angular, Auto as Configured};
         use TopLevelKind::{AngularStyleTemplate, EventHandler, InlineScript, JavascriptUrl};
         // Positions as in the Java extractor's TRAP (`script;{file},line,column` toplevels).
@@ -1017,15 +1017,7 @@ xmllocations(#20016,#20017)
                 snippet(JavascriptUrl, "h()", 5, 48, Shared, Configured, false),
                 snippet(AngularStyleTemplate, "z", 6, 9, Shared, Angular, false),
                 snippet(AngularStyleTemplate, "items", 6, 29, Shared, Angular, false),
-                snippet(
-                    AngularStyleTemplate,
-                    " t ",
-                    6,
-                    45,
-                    FreshEcma2020,
-                    Angular,
-                    false
-                ),
+                snippet(AngularStyleTemplate, " t ", 6, 45, Fresh, Angular, false),
                 snippet(
                     InlineScript,
                     "let n: number;",
@@ -1035,15 +1027,7 @@ xmllocations(#20016,#20017)
                     Configured,
                     true
                 ),
-                snippet(
-                    AngularStyleTemplate,
-                    " y ",
-                    5,
-                    55,
-                    FreshEcma2020,
-                    Angular,
-                    false
-                ),
+                snippet(AngularStyleTemplate, " y ", 5, 55, Fresh, Angular, false),
             ]
         );
     }
