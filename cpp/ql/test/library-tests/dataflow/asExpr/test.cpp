@@ -89,6 +89,6 @@ HasDestructor get_has_destructor();
 
 void test_temporaries() {
   get_no_destructor().f(); // $ asExpr="call to get_no_destructor" asIndirectExpr="call to get_no_destructor"
-  get_has_destructor().f(); // $ asExpr="call to get_has_destructor" asExpr="reuse of temporary object" asIndirectExpr="reuse of temporary object" SPURIOUS: numberOfNodes="call to get_has_destructor: 2" asExpr="call to get_has_destructor(reuse of temporary object)" asIndirectExpr="call to get_has_destructor(reuse of temporary object)" MISSING: asIndirectExpr="call to get_has_destructor"
+  get_has_destructor().f(); // $ asExpr="call to get_has_destructor" asExpr="reuse of temporary object" asIndirectExpr="call to get_has_destructor" asIndirectExpr="reuse of temporary object"
   get_has_destructor(); // $ asExpr="call to get_has_destructor(reuse of temporary object)" asExpr="reuse of temporary object" asIndirectExpr="call to get_has_destructor(reuse of temporary object)" asIndirectExpr="reuse of temporary object"
 }
