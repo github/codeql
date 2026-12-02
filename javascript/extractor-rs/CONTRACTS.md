@@ -217,6 +217,8 @@ overflows are fast-forwarded to the same end state (`populator::RetryShift`).
   `<crate>/tests/*.rs` with data under `<crate>/tests/<suite>/`; the TRAP goldens inherited from the
   Java extractor stay in `javascript/extractor/tests/` (run by `extractor/tests/trap_goldens.rs`).
 - Tests are hermetic: no network, no Java/Node, temporary files only under the test's own temp dir.
+- Extractor tests parse their inputs with the Rust parsers or run the `extract` binary; Java's output
+  is only ever an expected result (dumps, TRAP), never an input to an extractor stage.
 - Run from `ql/`:
 
   ```

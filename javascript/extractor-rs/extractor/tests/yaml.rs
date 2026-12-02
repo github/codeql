@@ -4,15 +4,12 @@
 //! wrote for it (after the file prelude, with the file label `#10000` and fresh labels from
 //! `#20000`), followed by a `// EXCEPTION` line if extraction threw.
 
-mod common;
-
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_extractor::data::yaml::{JavaException, USER_ERROR, extract};
-use codeql_js_extractor::file_extractor::{FileType, write_trap};
 use codeql_js_trap::{PathTransformer, TrapWriter};
 
 /// Extracts `source` with an in-memory TRAP writer set up like the Java harness's: file label
@@ -84,36 +81,6 @@ fn golden() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// The Java extractor's goldens in `javascript/extractor/tests/yaml`: the whole TRAP file as
-/// `FileExtractor` writes it, without the non-deterministic tuples the Java tests ignore.
-#[test]
-fn java_extractor_goldens() {
-    let tests = common::golden_tests_dir();
-    let layout = common::golden_layout();
-    let paths = Arc::new(PathTransformer::new(Some(layout), false));
-    let mut inputs = Vec::new();
-    files(&tests.join("yaml/input"), &|_| true, &mut inputs);
-    inputs.sort();
-    assert_ne!(inputs, Vec::<PathBuf>::new());
-    for input in &inputs {
-        let name = input.file_name().unwrap().to_str().unwrap();
-        let golden =
-            fs::read_to_string(tests.join("yaml/output/trap").join(format!("{name}.trap")))
-                .unwrap();
-        let source = fs::read_to_string(input).unwrap();
-        let source = source.strip_prefix('\u{FEFF}').unwrap_or(&source);
-        let mut tw = TrapWriter::in_memory(Arc::clone(&paths));
-        write_trap(&mut tw, input, source, FileType::Yaml).unwrap();
-        let trap = String::from_utf8(tw.finish().unwrap()).unwrap();
-        let actual: String = trap
-            .lines()
-            .filter(|l| !l.starts_with("extraction_data(") && !l.starts_with("extraction_time("))
-            .flat_map(|l| [l, "\n"])
-            .collect();
-        assert_eq!(actual, golden, "{name}");
-    }
 }
 
 /// Extraction succeeds at the depths Java handles and fails like its `StackOverflowError` just

@@ -2,7 +2,7 @@
 //!
 //! Port of `com.semmle.js.extractor.ScriptExtractor`, `TypeScriptExtractor` and `JSExtractor`
 //! (with `ES2015Detector`), and of `FileExtractor#extractContents` for these two file types
-//! ([`write_trap`]).
+//! ([`write_file_contents`]).
 //!
 //! A file goes through the extractors in Java's order, which fixes the TRAP labels: the scope
 //! manager (global scope), the top-level label, comments, lines, tokens, `JSDoc`, the AST, the
@@ -251,84 +251,6 @@ impl JsFileType {
             JsFileType::TypeScript => "typescript",
         }
     }
-}
-
-/// Writes the TRAP of the JavaScript or TypeScript file `file` with contents `source`: the
-/// path-dependent prelude, the facts of the file and the per-file metrics.
-///
-/// For a snippet (a TypeScript file written for a `<script>` of an HTML or Vue file), `file` is
-/// the snippet's file, and labels and locations refer to the original file.
-///
-/// Port of `FileExtractor#extract`/`#extractSnippet` (after archiving) and
-/// `FileExtractor#extractContents` without a TRAP cache. A skipped file (see
-/// [`ParseResultInfo::skip_reason`]) gets no `numlines` and `filetype`; Java prints `Skipping file
-/// <file>: <reason>` to stderr for it, which is left to the caller.
-pub fn write_trap(
-    tw: &mut TrapWriter,
-    file: &Path,
-    source: &str,
-    file_type: JsFileType,
-    snippet: Option<&FileSnippet>,
-    cx: &mut JsContext<'_>,
-) -> Result<ParseResultInfo, FileError> {
-    let extract_lines = cx.config.extract_lines;
-    write_file_trap(
-        tw,
-        file,
-        source,
-        snippet,
-        file_type.name(),
-        extract_lines,
-        |tx| match file_type {
-            JsFileType::JavaScript => extract_script(tx, cx),
-            JsFileType::TypeScript => extract_typescript(tx, snippet, cx),
-        },
-    )
-}
-
-/// Writes the TRAP of the file `file` with contents `source`, as [`write_trap`] does.
-///
-/// `file_type` is the value of the `filetype` relation, and `extract` (Java: the `IExtractor` of
-/// the file type) extracts the facts of the file, emitting `lines` if `extract_lines`.
-///
-/// Port of `FileExtractor#extract`/`#extractSnippet` (after archiving) and
-/// `FileExtractor#extractContents` without a TRAP cache.
-pub fn write_file_trap(
-    tw: &mut TrapWriter,
-    file: &Path,
-    source: &str,
-    snippet: Option<&FileSnippet>,
-    file_type: &str,
-    extract_lines: bool,
-    extract: impl FnOnce(&mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError>,
-) -> Result<ParseResultInfo, FileError> {
-    let location_file = snippet.map_or(file, |s| &s.original_file);
-    let file_label = tw.populate_file(location_file);
-    let mut lm = LocationManager::new(location_file.to_owned(), file_label);
-    match snippet {
-        Some(s) => lm.set_start(s.line, s.column),
-        None => lm.emit_file_location(tw, file_label, 0, 0, 0, 0),
-    }
-
-    let mut metrics = ExtractionMetrics::new();
-    metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
-    metrics.set_length(utf16_len(source));
-    metrics.set_file_label(file_label);
-    tw.bump_id_count(20_000);
-    metrics.write_data_to_trap(tw);
-    let info = write_file_contents(
-        tw,
-        &mut lm,
-        &mut metrics,
-        file,
-        source,
-        file_type,
-        extract_lines,
-        extract,
-    )?;
-    metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-    metrics.write_timings_to_trap(tw);
-    Ok(info)
 }
 
 /// Writes the location-independent part of the TRAP of `file`, which is what the TRAP cache holds.

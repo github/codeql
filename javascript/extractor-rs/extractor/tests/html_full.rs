@@ -1,232 +1,42 @@
-//! Whole-file differential checks of HTML extraction, with the scripts parsed by the Rust jcorn
-//! port, against the Java extractor's TRAP.
+//! Whole-file checks of HTML extraction, and of JavaScript and TypeScript files with inline HTML
+//! templates, by the extractor binary against the Java extractor's TRAP.
 //!
-//! The hermetic [`fixtures_match_java`] extracts the synthetic inputs in `tests/html/` (an HTML
-//! page, a module script, a Vue component with a TypeScript script, an EJS template, and
-//! JavaScript files (a script, an ES2015 module and a `CommonJS` module by `package.json`) and a
-//! TypeScript file with Angular inline templates) and compares the TRAP after the
-//! path-dependent prelude with the TRAP the Java extractor wrote for them. `tests/js_file.rs`
+//! [`fixtures_match_java`] extracts the synthetic inputs in `tests/html/` (an HTML page, a module
+//! script, a Vue component with a TypeScript script, an EJS template, JavaScript files (a script,
+//! an ES2015 module and a `CommonJS` module by `package.json`) and a TypeScript file with Angular
+//! inline templates) with `AutoBuild`'s configuration and compares the TRAP after the
+//! path-dependent prelude with the TRAP the Java extractor wrote for them. `tests/trap_goldens.rs`
 //! checks the Java extractor's HTML goldens.
-//!
-//! The ignored [`html_files_match_java`] compares the HTML files of a corpus with the TRAP of the
-//! Java extractor (`AutoBuild`'s configuration), except for `extraction_data` and
-//! `extraction_time`. Paths must be absolute (tests run in the package directory):
-//!
-//! ```text
-//! HTML_FULL_INPUTS=<dir>[:<dir>...]   inputs with the expected TRAP next to them (`<file>.trap`)
-//! HTML_FULL_LIST=<file>               or: a list of input files, one per line
-//! HTML_FULL_EXPECTED=<dir>            the expected TRAP is `<dir>/<absolute input path>.trap`
-//! cargo test -p codeql-js-extractor --release --test html_full -- --ignored --nocapture
-//! ```
-//!
-//! JavaScript and TypeScript files with inline templates are extracted by `tests/js_file.rs`'s
-//! `extract_jdump_output`. The corpora are not part of the repository (third-party code).
 
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+mod common;
 
-use codeql_js_ast::ParseResult;
-use codeql_js_extractor::extract::ast::{SourceType, TopLevelKind};
-use codeql_js_extractor::extract::js_file::{
-    FileError, FileSnippet, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes, write_trap,
-};
-use codeql_js_extractor::markup::html::{
-    self, HtmlConfig, HtmlExtractor, HtmlHandling, TypeScriptSnippets, VirtualSourceRoot,
-};
-use codeql_js_extractor::text::{Charset, decode_source};
-use codeql_js_parser::jcorn;
-use codeql_js_trap::{PathTransformer, TrapWriter};
-
-const HTML_EXTENSIONS: &[&str] = &[
-    ".htm",
-    ".html",
-    ".xhtm",
-    ".xhtml",
-    ".vue",
-    ".hbs",
-    ".ejs",
-    ".njk",
-    ".jsp",
-    ".html.erb",
-    ".html.dot",
-];
-
-/// `AutoBuild`'s configuration of HTML extraction.
-fn html_config() -> HtmlConfig {
-    HtmlConfig {
-        js: JsConfig::new(true),
-        handling: HtmlHandling::Elements,
-    }
-}
-
-/// Runs `f` on a thread with the stack size of jcorn and of the TypeScript parser.
-fn on_parser_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
-    std::thread::scope(|s| {
-        std::thread::Builder::new()
-            .stack_size(jcorn::STACK_SIZE.max(codeql_js_ts::parse::PARSER_STACK_SIZE))
-            .spawn_scoped(s, f)
-            .unwrap()
-            .join()
-            .unwrap()
-    })
-}
-
-/// Extracts an HTML file the way `FileExtractor` does.
-fn extract_html_file(path: &Path, typescript: &TypeScriptSnippets) -> Result<Vec<u8>, FileError> {
-    let source = decode_source(&std::fs::read(path).unwrap(), Charset::UTF_8);
-    let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
-    let jcorn = Jcorn(jcorn::Config::new(true));
-    let mut html = HtmlExtractor::new(html_config(), &jcorn, Some(typescript));
-    html::write_trap(&mut tw, path, &source, &mut html)?;
-    Ok(tw.finish().unwrap())
-}
+use std::path::Path;
 
 /// Drops the non-deterministic `extraction_data` and `extraction_time` tuples.
-fn deterministic(trap: &[u8]) -> String {
-    String::from_utf8_lossy(trap)
-        .split_inclusive('\n')
+fn deterministic(trap: &str) -> String {
+    trap.split_inclusive('\n')
         .filter(|l| !l.starts_with("extraction_data(") && !l.starts_with("extraction_time("))
         .collect()
 }
 
-fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<_> = entries.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for p in entries {
-        if p.is_dir() {
-            walk(&p, out);
-        } else {
-            out.push(p);
-        }
-    }
-}
-
-/// The expected TRAP of an input file.
-fn expected_trap(file: &str) -> PathBuf {
-    match std::env::var("HTML_FULL_EXPECTED") {
-        Ok(dir) => PathBuf::from(format!("{dir}{file}.trap")),
-        Err(_) => PathBuf::from(format!("{file}.trap")),
-    }
-}
-
-#[test]
-#[ignore = "needs a corpus and the Java extractor's TRAP; see the module documentation"]
-fn html_files_match_java() {
-    let mut files = Vec::new();
-    if let Ok(list) = std::env::var("HTML_FULL_LIST") {
-        let text = std::fs::read_to_string(list).unwrap();
-        files.extend(text.lines().filter(|l| !l.is_empty()).map(PathBuf::from));
-    } else {
-        let inputs = std::env::var("HTML_FULL_INPUTS").expect("HTML_FULL_INPUTS");
-        for dir in inputs.split(':') {
-            walk(Path::new(dir), &mut files);
-        }
-    }
-    assert!(
-        files.iter().all(|f| f.is_absolute()),
-        "input paths must be absolute"
-    );
-    files.retain(|f| {
-        let name = f.to_string_lossy();
-        HTML_EXTENSIONS.iter().any(|e| name.ends_with(e)) && expected_trap(&name).exists()
-    });
-    assert!(!files.is_empty(), "no HTML inputs with expected TRAP");
-    let virtual_root = tempfile::tempdir().unwrap();
-    let typescript = TypeScriptSnippets::new(VirtualSourceRoot::new(
-        Some(PathBuf::from("/")),
-        Some(virtual_root.path().to_owned()),
-    ));
-    let mut bad = Vec::new();
-    for f in &files {
-        let name = f.to_string_lossy();
-        let expected = deterministic(&std::fs::read(expected_trap(&name)).unwrap());
-        match on_parser_stack(|| extract_html_file(f, &typescript)) {
-            Err(e) => bad.push(format!("{name}: {e}")),
-            Ok(got) => {
-                let got = deterministic(&got);
-                if got != expected {
-                    let i = (expected.lines().zip(got.lines()))
-                        .take_while(|(a, b)| a == b)
-                        .count();
-                    let line = |s: &str| {
-                        s.lines()
-                            .nth(i)
-                            .unwrap_or("")
-                            .chars()
-                            .take(200)
-                            .collect::<String>()
-                    };
-                    bad.push(format!(
-                        "{name}:{}\n  exp: {}\n  got: {}",
-                        i + 1,
-                        line(&expected),
-                        line(&got)
-                    ));
-                }
-            }
-        }
-    }
-    for b in bad.iter().take(40) {
-        eprintln!("{b}");
-    }
-    eprintln!("{}/{} files differ", bad.len(), files.len());
-    assert_eq!(bad.len(), 0);
-}
-
 /// The TRAP after the path-dependent prelude (which ends with `extraction_data`), without
 /// `extraction_time`.
-fn after_prelude(trap: &[u8]) -> String {
-    let text = String::from_utf8_lossy(trap);
+fn after_prelude(text: &str) -> String {
     let start = text
         .find("\nextraction_data(")
         .and_then(|i| text[i + 1..].find('\n').map(|j| i + 1 + j + 1))
         .expect("extraction_data");
-    deterministic(text[start..].as_bytes())
+    deterministic(&text[start..])
 }
 
-/// Extracts the JavaScript or TypeScript fixture `file`.
-fn extract_js_file(file: &Path) -> Result<Vec<u8>, FileError> {
-    let source = std::fs::read_to_string(file).unwrap();
-    let typescript = file.extension().is_some_and(|e| e == "ts");
-    let ts_parser = |file: &Path, src: &str| -> Result<ParseResult, FileError> {
-        codeql_js_ts::convert::parse(&file.to_string_lossy(), src.into())
-            .map_err(|e| FileError::Fatal(e.to_string()))
-    };
-    let jcorn = Jcorn(jcorn::Config::new(true));
-    let config = html_config();
-    let package_types = PackageTypes::default();
-    let mut cx = JsContext {
-        config: &config.js,
-        package_types: &package_types,
-        js_parser: &jcorn,
-        ts_parser: &ts_parser,
-        hooks: &mut HtmlExtractor::new(config.clone(), &jcorn, None),
-        depth: 0,
-    };
-    let file_type = if typescript {
-        JsFileType::TypeScript
-    } else {
-        JsFileType::JavaScript
-    };
-    let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
-    write_trap(&mut tw, file, &source, file_type, None, &mut cx)?;
-    Ok(tw.finish().unwrap())
+/// The name of the TRAP file of `file` in [`common::extract`]'s result.
+fn trap_name(file: &Path) -> String {
+    format!("{}.trap", file.strip_prefix("/").unwrap().display())
 }
 
 #[test]
 fn fixtures_match_java() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html");
-    let temp = tempfile::tempdir().unwrap();
-    let virtual_root = temp.path().to_owned();
-    let typescript = TypeScriptSnippets::new(VirtualSourceRoot::new(
-        Some(dir.clone()),
-        Some(virtual_root.clone()),
-    ));
-    let mut failures = Vec::new();
-    for name in [
+    const FIXTURES: [&str; 8] = [
         "page.html",
         "module.html",
         "component.vue",
@@ -235,40 +45,46 @@ fn fixtures_match_java() {
         "widget.mjs",
         "pkg/widget.js",
         "component.ts",
-    ] {
-        let file = dir.join(name);
-        let got = on_parser_stack(|| {
-            if HTML_EXTENSIONS.iter().any(|e| name.ends_with(e)) {
-                extract_html_file(&file, &typescript)
-            } else {
-                extract_js_file(&file)
-            }
-        })
-        .unwrap();
+    ];
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html");
+    let scratch = tempfile::tempdir().unwrap();
+    // `AutoBuild`'s parser and HTML configuration; with a database, the TypeScript script of the
+    // Vue file is set aside under `<db>/working` and extracted in the TypeScript phase.
+    let mut args = vec!["--experimental", "--html", "elements", "--typescript"];
+    let files: Vec<String> = (FIXTURES.iter())
+        .map(|name| dir.join(name).to_string_lossy().into_owned())
+        .collect();
+    args.extend(files.iter().map(String::as_str));
+    let db = scratch.path().join("db");
+    let traps = common::extract(&args, &[("ODASA_DB", &db)], &scratch.path().join("out"));
+    let mut failures = Vec::new();
+    for name in FIXTURES {
         let expected = std::fs::read_to_string(dir.join(format!("{name}.trap"))).unwrap();
-        if after_prelude(&got) != expected {
+        let got = traps.get(&trap_name(&dir.join(name)));
+        if got.is_none_or(|got| after_prelude(got) != expected) {
             failures.push(name);
         }
     }
     assert_eq!(failures, Vec::<&str>::new());
 
     // The TypeScript script of the Vue file, for the TypeScript phase.
-    let vue_ts = virtual_root.join("component.vue.ts");
+    let vue_ts = db.join("working/component.vue.ts");
     assert_eq!(
         std::fs::read_to_string(&vue_ts).unwrap(),
         "\nlet n: number = 1;\n"
     );
-    assert_eq!(
-        typescript.snippets(),
-        [(
-            vue_ts,
-            FileSnippet {
-                original_file: dir.join("component.vue"),
-                line: 7,
-                column: 19,
-                toplevel_kind: TopLevelKind::InlineScript,
-                source_type: SourceType::Module,
-            }
-        )]
-    );
+    // Its TRAP belongs to the Vue file, at the script's position, as an inline module script.
+    let snippet = &traps[&trap_name(&vue_ts)];
+    let vue = format!("files(#10000,\"{}\")", dir.join("component.vue").display());
+    for tuple in [
+        vue.as_str(),
+        "#20001=@\"script;{#10000},7,19\"",
+        "toplevels(#20001,1)",
+        "is_module(#20001)",
+    ] {
+        assert!(
+            snippet.lines().any(|l| l == tuple),
+            "{tuple} not in {snippet}"
+        );
+    }
 }
