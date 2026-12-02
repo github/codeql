@@ -210,11 +210,53 @@ fn reuses_the_trap_cache() {
     assert!(warm_trap.ends_with(&entry));
     assert!(warm_trap.len() > entry.len());
     // The name hashes `CACHE_VERSION`, the file type, the configuration
-    // (`ExtractorConfig::cache_key`) and the source, so it changes only when one of them does.
+    // (`ExtractorConfig::cache_key`) and the source, so it changes only when one of them does. The
+    // externs' entry does not depend on where the test runs: their configuration has no virtual
+    // source root.
+    let externs_entry = entries.iter().find(|e| *e != entry_file).unwrap();
     assert_eq!(
-        entry_file.file_name().unwrap(),
-        "ecbfb126953b563a8d6bca6a6f81953b33cd80da.trap.zst"
+        externs_entry.file_name().unwrap(),
+        "c68c57237efe9d00f38aa677f5d28b5e4ef40450.trap.zst"
     );
+}
+
+/// A cache hit replays the TRAP of an HTML or Vue file but does not set aside its TypeScript
+/// scripts, so the key covers the virtual source root: with another one (here, another scratch
+/// directory, as with another database), the file misses and its script is extracted.
+#[test]
+fn the_trap_cache_key_covers_the_virtual_source_root() {
+    let f = Fixture::new(&[(
+        "b.vue",
+        "<template><p/></template>\n<script lang=\"ts\">let y = 1;</script>\n",
+    )]);
+    let cache = f.root.join("cache");
+    let cache_var = (
+        "CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_TRAP_CACHE_DIR",
+        cache.to_str().unwrap(),
+    );
+    let other_scratch = f.root.join("other-scratch");
+    fs::create_dir_all(&other_scratch).unwrap();
+    let first = f.run("first", &[cache_var]);
+    assert_eq!(first.status.code(), Some(0), "{}", stderr(&first));
+    let second = f.run(
+        "second",
+        &[
+            cache_var,
+            (
+                "CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR",
+                other_scratch.to_str().unwrap(),
+            ),
+        ],
+    );
+    assert_eq!(second.status.code(), Some(0), "{}", stderr(&second));
+    for (out, scratch) in [("first", f.root.join("scratch")), ("second", other_scratch)] {
+        let snippet = scratch.join("b.vue.ts");
+        assert!(snippet.is_file(), "{}", snippet.display());
+        let trap = under(&f.root.join(out).join("trap"), &snippet, ".trap.zst");
+        assert!(trap.is_file(), "{}", trap.display());
+    }
+    // One entry for `b.vue` per virtual source root, and one for the externs, which have none.
+    assert_eq!(fs::read_dir(&cache).unwrap().count(), 3);
 }
 
 #[test]

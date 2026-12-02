@@ -126,10 +126,10 @@ fn run(args: Vec<String>, env: &Env, out: &dyn Output) -> Result<(), Failure> {
     }
     parsed?;
 
-    let (config, forced_type, root) = parse_js_options(&ap, env)?;
+    let (config, forced_type) = parse_js_options(&ap, env)?;
     let trap_cache = TrapCache::from_options(env)?;
     let utf8 = config.default_encoding == Charset::UTF_8;
-    let pipeline = Pipeline::with_config(out, &output, trap_cache.as_ref(), config, root);
+    let pipeline = Pipeline::with_config(out, &output, trap_cache.as_ref(), config);
     let main = Main {
         out,
         pipeline: &pipeline,
@@ -285,7 +285,7 @@ fn add_args(ap: &mut ArgsParser) {
 fn parse_js_options(
     ap: &ArgsParser,
     env: &Env,
-) -> Result<(ExtractorConfig, Option<FileType>, VirtualSourceRoot), Failure> {
+) -> Result<(ExtractorConfig, Option<FileType>), Failure> {
     let experimental = ap.has(P_EXPERIMENTAL) || ap.has(P_JSCRIPT) || ap.has(P_MOZ_EXTENSIONS);
     let mut config = ExtractorConfig::new(experimental);
     config.externs = ap.has(P_EXTERNS);
@@ -319,14 +319,14 @@ fn parse_js_options(
     }
     // The legacy extractor has no source root or scratch directory; the source root is inferred
     // from the files to extract and the scratch directory is in the database.
-    let root = match env.get_non_empty("ODASA_DB") {
+    config.virtual_source_root = match env.get_non_empty("ODASA_DB") {
         None => VirtualSourceRoot::default(),
         Some(db) => VirtualSourceRoot::new(
             Some(infer_source_root(ap)?),
             Some(PathBuf::from(codeql_js_trap::paths::java_file_path(&db)).join("working")),
         ),
     };
-    Ok((config, forced_type, root))
+    Ok((config, forced_type))
 }
 
 /// Port of `Main#getPlatform`.
