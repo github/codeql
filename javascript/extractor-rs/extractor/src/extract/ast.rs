@@ -20,6 +20,7 @@ mod template;
 mod visit;
 
 use codeql_js_ast::{Ast, NodeId, ParseError};
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, LocalKey, LocationManager, TrapWriter, Value};
 
 use super::FileError;
@@ -127,18 +128,6 @@ impl Platform {
     }
 }
 
-/// The type of a source file, which with the [`Platform`] determines how its top-level scope
-/// behaves. Port of `ExtractorConfig.SourceType`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SourceType {
-    Script,
-    Module,
-    ClosureModule,
-    CommonJsModule,
-    AngularStyleTemplate,
-    Auto,
-}
-
 const COMMONJS_LOCALS: &[&str] = &[
     "require",
     "module",
@@ -148,51 +137,21 @@ const COMMONJS_LOCALS: &[&str] = &[
     "arguments",
 ];
 
-impl SourceType {
-    /// The source type with the given name in any case, as in `LGTM_INDEX_SOURCE_TYPE` (Java
-    /// `SourceType.valueOf(StringUtil.uc(name))`).
-    pub fn from_name(name: &str) -> Option<SourceType> {
-        Some(match name.to_uppercase().as_str() {
-            "SCRIPT" => SourceType::Script,
-            "MODULE" => SourceType::Module,
-            "CLOSURE_MODULE" => SourceType::ClosureModule,
-            "COMMONJS_MODULE" => SourceType::CommonJsModule,
-            "ANGULAR_STYLE_TEMPLATE" => SourceType::AngularStyleTemplate,
-            "AUTO" => SourceType::Auto,
-            _ => return None,
-        })
-    }
-
-    /// Whether the source has its own local scope. Port of `SourceType#hasLocalScope`.
-    pub fn has_local_scope(self) -> bool {
-        self != SourceType::Script
-    }
-
-    /// Whether undeclared variables are declared in the local scope.
-    /// Port of `SourceType#hasNoGlobalScope`.
-    pub fn has_no_global_scope(self) -> bool {
-        self == SourceType::AngularStyleTemplate
-    }
-
-    /// Port of `SourceType#isStrictMode`.
-    pub fn is_strict_mode(self) -> bool {
-        self == SourceType::Module
-    }
-
-    /// The local variables in scope at the top level. `extension` is the source file's extension
-    /// (Java `FileUtil.extension`), e.g. `.mjs`.
-    ///
-    /// Port of `SourceType#getPredefinedLocals`.
-    pub fn predefined_locals(self, platform: Platform, extension: &str) -> &'static [&'static str] {
-        match self {
-            SourceType::ClosureModule => &["exports"],
-            SourceType::CommonJsModule => COMMONJS_LOCALS,
-            // An ES2015 module compiled to a Node.js module has the Node.js module locals.
-            SourceType::Module if platform == Platform::Node && extension != ".mjs" => {
-                COMMONJS_LOCALS
-            }
-            _ => &[],
-        }
+/// The local variables in scope at the top level of a source of type `source_type` for
+/// `platform`. `extension` is the source file's extension (Java `FileUtil.extension`), e.g. `.mjs`.
+///
+/// Port of `SourceType#getPredefinedLocals`.
+pub fn predefined_locals(
+    source_type: SourceType,
+    platform: Platform,
+    extension: &str,
+) -> &'static [&'static str] {
+    match source_type {
+        SourceType::ClosureModule => &["exports"],
+        SourceType::CommonjsModule => COMMONJS_LOCALS,
+        // An ES2015 module compiled to a Node.js module has the Node.js module locals.
+        SourceType::Module if platform == Platform::Node && extension != ".mjs" => COMMONJS_LOCALS,
+        _ => &[],
     }
 }
 

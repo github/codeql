@@ -15,14 +15,14 @@ use std::sync::Mutex;
 use codeql_js_ast::{ParseError, ParseResult};
 use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::is_regex_space;
-use codeql_js_parser::jcorn;
+use codeql_js_parser::jcorn::{self, EcmaVersion, SourceType};
 use codeql_js_trap::{Label, LocationManager, Value};
 
 use crate::data::json;
 use crate::driver::{gson, java};
 use crate::extract::FileError;
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, NodeLabels, Platform, SourceType, TopLevelKind,
+    AstExtractor, AstHooks, AstOutput, NodeLabels, Platform, TopLevelKind,
     add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
@@ -40,8 +40,7 @@ pub struct JsConfig {
     /// The configured source type; `Auto` lets the extractor decide per file.
     pub source_type: SourceType,
     pub platform: Platform,
-    /// The `ExtractorConfig.ECMAVersion` year or edition, e.g. 2024.
-    pub ecma_version: u32,
+    pub ecma_version: EcmaVersion,
     pub externs: bool,
     pub tolerate_parse_errors: bool,
     pub allow_minified: bool,
@@ -56,7 +55,11 @@ impl JsConfig {
         JsConfig {
             source_type: SourceType::Auto,
             platform: Platform::Auto,
-            ecma_version: if experimental { 2024 } else { 2019 },
+            ecma_version: if experimental {
+                EcmaVersion::Ecma2024
+            } else {
+                EcmaVersion::Ecma2019
+            },
             externs: false,
             tolerate_parse_errors: true,
             allow_minified: false,
@@ -102,14 +105,6 @@ impl JsParser for Jcorn {
         source_type: SourceType,
         extension: &str,
     ) -> Result<ParseResult, FileError> {
-        let source_type = match source_type {
-            SourceType::Script => jcorn::SourceType::Script,
-            SourceType::Module => jcorn::SourceType::Module,
-            SourceType::ClosureModule => jcorn::SourceType::ClosureModule,
-            SourceType::CommonJsModule => jcorn::SourceType::CommonjsModule,
-            SourceType::AngularStyleTemplate => jcorn::SourceType::AngularStyleTemplate,
-            SourceType::Auto => jcorn::SourceType::Auto,
-        };
         Ok(jcorn::parse(
             &self.0,
             source_type,
@@ -252,7 +247,7 @@ pub fn extract_script(
             config.source_type = SourceType::Module;
         }
         if is_always_commonjs_module(&extension, package_type.as_deref()) {
-            config.source_type = SourceType::CommonJsModule;
+            config.source_type = SourceType::CommonjsModule;
             config.platform = Platform::Node;
         }
     }
@@ -295,7 +290,7 @@ pub fn extract_typescript(
     } else {
         FileKind::Plain
     };
-    let mut scopes = ScopeManager::new(tx.tw, 2017, file_kind);
+    let mut scopes = ScopeManager::new(tx.tw, EcmaVersion::Ecma2017, file_kind);
     let (source_type, toplevel_kind) = match snippet {
         Some(s) => (s.source_type, s.toplevel_kind),
         None => (
@@ -505,7 +500,7 @@ pub fn extract_parsed(
     if cx.config.externs {
         tx.tw.add_tuple("is_externs", &[toplevel.into()]);
     }
-    if platform == Platform::Node && source_type == SourceType::CommonJsModule {
+    if platform == Platform::Node && source_type == SourceType::CommonjsModule {
         tx.tw.add_tuple("is_nodejs", &[toplevel.into()]);
     }
     tx.metrics.stop_phase(ExtractionPhase::JsExtractorExtract);
@@ -572,7 +567,7 @@ pub fn establish_source_type(
     if config.source_type != SourceType::Auto {
         return config.source_type;
     }
-    if config.ecma_version >= 2015
+    if config.ecma_version >= EcmaVersion::Ecma2015
         && let Some((leading_ws, goog)) = module_indicator(source)
         && (allow_leading_ws || !leading_ws)
     {
@@ -736,7 +731,7 @@ mod tests {
             SourceType::Module
         );
         let es5 = JsConfig {
-            ecma_version: 5,
+            ecma_version: EcmaVersion::Ecma5,
             ..JsConfig::new(false)
         };
         assert_eq!(

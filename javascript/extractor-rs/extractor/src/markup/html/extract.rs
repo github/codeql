@@ -9,11 +9,12 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use codeql_js_java::string::trim_units;
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
 use super::parser::{AttributeValue, Document, Element, TagKind, parse};
 use super::template::{find_template_tags, is_expression_tag, make_location};
-use crate::extract::ast::{SourceType, TopLevelKind, make_toplevel_label};
+use crate::extract::ast::{TopLevelKind, make_toplevel_label};
 use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::markup::xml_trap;
 

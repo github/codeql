@@ -3,6 +3,7 @@
 //! Port of `com.semmle.jcorn.Options` and `com.semmle.jcorn.jsx.JSXOptions`, restricted to the
 //! options `JcornWrapper` sets: the callbacks become the parser's token, comment and error lists.
 
+use super::SourceType;
 use super::identifiers::Dialect;
 
 /// Port of `com.semmle.jcorn.Options.AllowReserved`.
@@ -28,8 +29,8 @@ pub(crate) struct Options {
     /// The legacy version number (3, 5, 6, ...).
     pub(crate) ecma_version: i32,
     pub(crate) allow_reserved: AllowReserved,
-    /// `script`, `module`, ...: Java's `SourceType#toString`.
-    pub(crate) source_type: &'static str,
+    /// Java keeps its `SourceType#toString`, `script`, `module`, ...
+    pub(crate) source_type: SourceType,
     /// Whether recoverable errors are collected (Java: an `onRecoverableError` callback is set)
     /// rather than thrown.
     pub(crate) collect_recoverable_errors: bool,
@@ -57,7 +58,7 @@ impl Default for Options {
             allow_flow_types: false,
             ecma_version: 10,
             allow_reserved: AllowReserved::Yes,
-            source_type: "script",
+            source_type: SourceType::Script,
             collect_recoverable_errors: false,
             jsx: false,
             jsx_allow_namespaced_objects: true,

@@ -2,7 +2,9 @@
 
 use codeql_js_ast::{Ast, Identifier, NodeClass, NodeId, NodeKind};
 
-use super::{Platform, SourceType};
+use codeql_js_parser::jcorn::SourceType;
+
+use super::Platform;
 
 /// A subclass of Java's `AbstractDetector`.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -164,7 +166,7 @@ pub fn resolve_platform(
         p => p,
     };
     let source_type = if source_type == SourceType::Script && platform == Platform::Node {
-        SourceType::CommonJsModule
+        SourceType::CommonjsModule
     } else {
         source_type
     };

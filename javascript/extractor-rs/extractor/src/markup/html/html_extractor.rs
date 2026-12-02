@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use codeql_js_ast::ParseResult;
+use codeql_js_parser::jcorn::{EcmaVersion, SourceType};
 use codeql_js_trap::paths::{lexically_normalise, simplify_path};
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
@@ -19,7 +20,7 @@ use super::extract::{
 };
 use crate::driver::java;
 use crate::extract::FileError;
-use crate::extract::ast::{AstHooks, Platform, SourceType};
+use crate::extract::ast::{AstHooks, Platform};
 use crate::extract::js_file::{
     FileSnippet, JsConfig, JsContext, JsParser, PackageTypes, Thrown, extract_js, user_error,
 };
@@ -325,7 +326,11 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         // Template tags get a scope manager of their own (created before the extraction).
         let mut fresh = match snippet.scope {
             SnippetScope::Shared => None,
-            SnippetScope::FreshEcma2020 => Some(ScopeManager::new(tw, 2020, FileKind::Template)),
+            SnippetScope::FreshEcma2020 => Some(ScopeManager::new(
+                tw,
+                EcmaVersion::Ecma2020,
+                FileKind::Template,
+            )),
         };
         let scopes = match &mut fresh {
             Some(fresh) => fresh,

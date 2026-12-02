@@ -61,7 +61,7 @@ fn dumps_match_java() {
             .split(",\"sourceType\":\"")
             .nth(1)
             .and_then(|s| s.split('"').next())
-            .and_then(SourceType::from_java_name)
+            .and_then(SourceType::from_name)
             .expect("source type");
         let java =
             &line[line.find(",\"dump\":").expect("dump") + ",\"dump\":".len()..line.len() - 1];

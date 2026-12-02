@@ -214,14 +214,14 @@ impl Parser {
         let mut reserved_words = WordSet::default();
         if options.allow_reserved == AllowReserved::No {
             reserved_words = identifiers::reserved_words(options.dialect());
-            if options.source_type == "module" {
+            if options.source_type == SourceType::Module {
                 reserved_words.add("await");
             }
         }
         let reserved_words_strict = reserved_words.union(identifiers::reserved_words_strict());
         let reserved_words_strict_bind =
             reserved_words_strict.union(identifiers::reserved_words_strict_bind());
-        let in_module = options.source_type == "module";
+        let in_module = options.source_type == SourceType::Module;
         let ast = Ast::new(Arc::clone(&source));
         let start_loc = Position::new(1, 0, 0);
         let mut p = Parser {

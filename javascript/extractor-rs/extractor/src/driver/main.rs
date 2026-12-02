@@ -12,6 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
 use codeql_js_java::string::trim;
+use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::paths::lexically_normalise;
 
 use super::args::{ArgsError, ArgsParser};
@@ -25,7 +26,7 @@ use super::pipeline::{Pipeline, Settings};
 use super::runner::{self, FileExtractor, FileJob};
 use super::trapcache::TrapCache;
 use crate::extract::FileError;
-use crate::extract::ast::{Platform, SourceType};
+use crate::extract::ast::Platform;
 use crate::extract::js_file::JsConfig;
 use crate::markup::html::{HtmlHandling, VirtualSourceRoot};
 use crate::text::Charset;
