@@ -8,7 +8,7 @@
 //! are read as their 5.9 counterparts (see `heritage_element`, `nested_namespace` and the binding
 //! element handling in `nodes.rs`).
 //!
-//! tsrs trees are only valid inside [`crate::parse::with_source_file`]; everything returned from
+//! tsrs trees are only valid inside `crate::parse::with_source_file`; everything returned from
 //! here is owned and refers to no tsrs data.
 
 mod nodes;

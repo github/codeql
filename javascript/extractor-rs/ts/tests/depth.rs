@@ -7,7 +7,7 @@ use std::sync::Arc;
 use codeql_js_ast::ParseResult;
 use codeql_js_ts::convert::parse;
 use codeql_js_ts::parse::{
-    MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate, with_source_file,
+    MAX_DEPTH, MAX_NESTING, NestingTooDeep, PARSER_STACK_SIZE, nesting_estimate,
 };
 
 /// Runs `f` on a thread with the stack the extractor gives the parser.
@@ -100,8 +100,8 @@ fn converts_trees_as_deep_as_java_could() {
 fn parses_long_chains_before_import_meta() {
     let text = format!("x = {} + import.meta;\n", vec!["a"; 1_000_000].join(" + "));
     assert!(nesting_estimate(text.as_bytes()) < MAX_NESTING);
-    let parsed = on_parser_stack(move || with_source_file("/meta.ts", text, |_| ()));
-    assert!(parsed.is_ok());
+    // The tree parses, then is too deep to convert.
+    assert_eq!(convert_text("/meta.ts", text).unwrap_err().limit, MAX_DEPTH);
     let text = format!("x = {} + import.meta;\n", vec!["a"; 3_000_000].join(" + "));
     assert!(nesting_estimate(text.as_bytes()) > MAX_NESTING);
 }

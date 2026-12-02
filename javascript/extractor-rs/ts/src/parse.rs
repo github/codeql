@@ -2,18 +2,19 @@
 //!
 //! tsrs allocates a file's syntax tree in an arena [`Region`]. Its handles (`P<Node>`, `&'static str`)
 //! look `'static` but are only valid until that region is dropped, so a tree is only reachable inside
-//! the callback of [`with_source_file`]; nothing derived from it may escape the callback.
+//! the callback of `with_source_file`; nothing derived from it may escape the callback.
 //!
 //! tsrs parses recursively and aborts the whole process (stack overflow) on pathologically nested
-//! input. Callers therefore run [`with_source_file`] on a thread with [`PARSER_STACK_SIZE`] bytes of
-//! stack, and files whose estimated nesting exceeds [`MAX_NESTING`] are rejected before parsing.
+//! input. Callers of [`crate::convert::parse`] therefore run it on a thread with
+//! [`PARSER_STACK_SIZE`] bytes of stack, and files whose estimated nesting exceeds [`MAX_NESTING`]
+//! are rejected before parsing.
 
 use tsrs_core::arena::Region;
 use tsrs_core::tspath;
 
-pub use tsrs_ast::SourceFile;
+use tsrs_ast::SourceFile;
 
-/// Stack size for threads that call [`with_source_file`]. Only the touched part is committed.
+/// Stack size for threads that call [`crate::convert::parse`]. Only the touched part is committed.
 pub const PARSER_STACK_SIZE: usize = 1 << 30;
 
 /// Stack used per unit of [`nesting_estimate`] by parsing and walking the tree, with a safety
@@ -21,8 +22,8 @@ pub const PARSER_STACK_SIZE: usize = 1 << 30;
 /// need about 700 bytes per unit in release builds.
 const STACK_BYTES_PER_LEVEL: usize = 8 << 10;
 
-/// Largest nesting estimate that [`with_source_file`] accepts. Node.js, which ran the TypeScript
-/// parser before, ran out of stack below a fifth of this on every construct measured.
+/// Largest nesting estimate that [`crate::convert::parse`] accepts. Node.js, which ran the
+/// TypeScript parser before, ran out of stack below a fifth of this on every construct measured.
 pub const MAX_NESTING: usize = PARSER_STACK_SIZE / STACK_BYTES_PER_LEVEL;
 
 /// The depth of syntax trees beyond which walking them fails like Java's `StackOverflowError`
@@ -70,7 +71,7 @@ impl std::error::Error for NestingTooDeep {}
 /// `ts.createSourceFile`) and passes the tree to `f`. The tree is freed when `f` returns.
 ///
 /// Must run on a thread with at least [`PARSER_STACK_SIZE`] bytes of stack.
-pub fn with_source_file<R>(
+pub(crate) fn with_source_file<R>(
     file_name: &str,
     text: String,
     f: impl FnOnce(&SourceFile) -> R,
