@@ -24,6 +24,8 @@ use std::path::{Path, PathBuf};
 
 use crate::toolchain::select_toolchain;
 
+const MAX_PROC_MACRO_PROCESSES: usize = 4;
+
 #[derive(Debug, PartialEq, Eq, Default, Serialize, Deserialize, Clone, Copy)]
 #[serde(rename_all = "lowercase")]
 pub enum Compression {
@@ -203,7 +205,8 @@ impl Config {
         }
     }
 
-    pub fn to_cargo_config(&self, dir: &AbsPath) -> (CargoConfig, LoadCargoConfig) {
+    /// Builds the rust-analyzer loading configuration for extracting on `threads` threads.
+    pub fn to_cargo_config(&self, dir: &AbsPath, threads: usize) -> (CargoConfig, LoadCargoConfig) {
         let sysroot = self.sysroot(dir);
         let mut extra_args = self.cargo_extra_args.clone();
         // The fixed toolchain may be older than the project's declared minimum.
@@ -257,7 +260,9 @@ impl Config {
                 with_proc_macro_server: self.proc_macro_server_choice(dir),
                 prefill_caches: false,
                 num_worker_threads: 1,
-                proc_macro_processes: 1,
+                // each process serves one expansion at a time and loads every proc-macro dylib,
+                // so a few processes are shared by all extraction threads to bound memory
+                proc_macro_processes: threads.clamp(1, MAX_PROC_MACRO_PROCESSES),
             },
         )
     }
