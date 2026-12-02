@@ -331,21 +331,20 @@ This function determines whether 2 TRAP files should be considered to be
 equivalent. It returns `true` iff all of their non-comment lines are
 identical.
 */
-private fun equivalentTrap(r1: BufferedReader, r2: BufferedReader): Boolean {
-    r1.use { br1 ->
-        r2.use { br2 ->
-            while (true) {
-                val l1 = br1.readLine()
-                val l2 = br2.readLine()
-                if (l1 == null && l2 == null) {
-                    return true
-                } else if (l1 == null || l2 == null) {
-                    return false
-                } else if (l1 != l2) {
-                    if (!l1.startsWith("//") || !l2.startsWith("//")) {
-                        return false
-                    }
-                }
+private fun equivalentTrap(r1: BufferedReader, r2: BufferedReader): Boolean =
+    r1.use { br1 -> r2.use { br2 -> equivalentTrapLines(br1, br2) } }
+
+private fun equivalentTrapLines(br1: BufferedReader, br2: BufferedReader): Boolean {
+    while (true) {
+        val l1 = br1.readLine()
+        val l2 = br2.readLine()
+        if (l1 == null && l2 == null) {
+            return true
+        } else if (l1 == null || l2 == null) {
+            return false
+        } else if (l1 != l2) {
+            if (!l1.startsWith("//") || !l2.startsWith("//")) {
+                return false
             }
         }
     }
