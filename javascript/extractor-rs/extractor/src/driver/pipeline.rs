@@ -5,6 +5,7 @@
 //! `#extractContents`, with the per-run state of `ExtractorState` and the two extractor
 //! configurations `AutoBuild` uses (one for source files, one for the bundled externs).
 
+use std::io::Read;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
@@ -17,13 +18,12 @@ use super::filetype::FileType;
 use super::output::Output;
 use super::runner::{self, FileJob, FileOutcome};
 use super::trapcache::TrapCache;
-use crate::extract::js_file::{
-    self, FileSnippet, Jcorn, JsConfig, JsContext, JsFileType, PackageTypes,
-};
+use crate::data::{json, yaml};
+use crate::extract::FileError;
+use crate::extract::js_file::{self, FileSnippet, Jcorn, JsConfig, JsContext, PackageTypes};
+use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
-use crate::extract::textual::utf16_len;
-use crate::extract::{FileError, lexical};
-use crate::file_extractor;
+use crate::extract::textual::{TextualExtractor, utf16_len};
 use crate::markup::html::{
     HtmlConfig, HtmlExtractor, HtmlHandling, TypeScriptSnippets, VirtualSourceRoot,
 };
@@ -184,15 +184,7 @@ impl<'a> Pipeline<'a> {
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
-        self.extract_contents(
-            tw,
-            lm,
-            file,
-            &source,
-            Kind::of(file_type),
-            None,
-            job.externs,
-        )
+        self.extract_contents(tw, lm, file, &source, file_type, None, job.externs)
     }
 
     /// Extracts a TypeScript script of an HTML file from its virtual file: the TRAP file is named
@@ -221,8 +213,7 @@ impl<'a> Pipeline<'a> {
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
-        let kind = Kind::of(file_type);
-        self.extract_contents(tw, lm, file, &source, kind, Some(snippet), job.externs)
+        self.extract_contents(tw, lm, file, &source, file_type, Some(snippet), job.externs)
     }
 
     /// Extracts the contents of `file` after its prelude, from the TRAP cache if possible.
@@ -235,7 +226,7 @@ impl<'a> Pipeline<'a> {
         mut lm: LocationManager,
         file: &Path,
         source: &str,
-        kind: Kind,
+        file_type: FileType,
         snippet: Option<&FileSnippet>,
         externs: bool,
     ) -> Result<FileOutcome, FileError> {
@@ -260,11 +251,14 @@ impl<'a> Pipeline<'a> {
         };
         let cache = self
             .cache(externs)
-            .filter(|_| kind.is_trap_caching_allowed());
+            .filter(|_| file_type.is_trap_caching_allowed());
         let cache_file = match (&result_file, cache) {
-            (Some(_), Some(cache)) => {
-                cache.lookup(source, &settings.cache_key, kind.name(), self.out)
-            }
+            (Some(_), Some(cache)) => cache.lookup(
+                source,
+                &settings.cache_key,
+                &file_type.to_string(),
+                self.out,
+            ),
             _ => None,
         };
         let can_reuse = cache_file.as_ref().is_some_and(|f| f.exists());
@@ -280,7 +274,7 @@ impl<'a> Pipeline<'a> {
                 &mut metrics,
                 file,
                 source,
-                kind,
+                file_type,
                 snippet,
                 externs,
             )?;
@@ -313,7 +307,7 @@ impl<'a> Pipeline<'a> {
             &mut metrics,
             file,
             source,
-            kind,
+            file_type,
             snippet,
             externs,
         )?;
@@ -323,7 +317,13 @@ impl<'a> Pipeline<'a> {
         Ok(outcome(&info))
     }
 
-    /// Runs the extractor of `kind`, then reports a skipped file as Java does.
+    /// Runs the extractor of `file_type` and writes the location-independent part of the TRAP of
+    /// `file`, which is what the TRAP cache holds: the part from label `#20000` on, after the
+    /// prelude and the `extraction_data` tuple. That is the facts of the file and, unless it is
+    /// skipped, its `numlines` and `filetype`; a skipped file is reported instead. `lm` locates the
+    /// file (or snippet).
+    ///
+    /// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
     #[allow(clippy::too_many_arguments)]
     fn write_contents(
         &self,
@@ -332,14 +332,16 @@ impl<'a> Pipeline<'a> {
         metrics: &mut ExtractionMetrics,
         file: &Path,
         source: &str,
-        kind: Kind,
+        file_type: FileType,
         snippet: Option<&FileSnippet>,
         externs: bool,
-    ) -> Result<lexical::ParseResultInfo, FileError> {
+    ) -> Result<ParseResultInfo, FileError> {
         let settings = self.settings(externs);
-        let extract_lines = settings.js.extract_lines;
-        let info = match kind {
-            Kind::Js(js_type) => {
+        let file_label = lm.file_label();
+        let mut tx =
+            TextualExtractor::new(tw, lm, source, settings.js.extract_lines, metrics, file);
+        let info = match file_type {
+            FileType::Js | FileType::TypeScript => {
                 // Extracts Angular inline templates; their TypeScript scripts are not extracted.
                 let mut hooks = HtmlExtractor::new(settings.html.clone(), &settings.jcorn, None);
                 let mut cx = JsContext {
@@ -350,51 +352,45 @@ impl<'a> Pipeline<'a> {
                     hooks: &mut hooks,
                     depth: 0,
                 };
-                js_file::write_file_contents(
-                    tw,
-                    lm,
-                    metrics,
-                    file,
-                    source,
-                    js_type.name(),
-                    extract_lines,
-                    |tx| match js_type {
-                        JsFileType::JavaScript => js_file::extract_script(tx, &mut cx),
-                        JsFileType::TypeScript => js_file::extract_typescript(tx, snippet, &mut cx),
-                    },
-                )?
+                if file_type == FileType::Js {
+                    js_file::extract_script(&mut tx, &mut cx)?
+                } else {
+                    js_file::extract_typescript(&mut tx, snippet, &mut cx)?
+                }
             }
-            Kind::Html => {
-                let mut html = HtmlExtractor::new(
-                    settings.html.clone(),
-                    &settings.jcorn,
-                    Some(&self.snippets),
-                );
-                js_file::write_file_contents(
-                    tw,
-                    lm,
-                    metrics,
-                    file,
-                    source,
-                    "html",
-                    extract_lines,
-                    |tx| html.extract(tx),
-                )?
+            FileType::Html => {
+                HtmlExtractor::new(settings.html.clone(), &settings.jcorn, Some(&self.snippets))
+                    .extract(&mut tx)?
             }
-            Kind::Data(data_type) => {
-                let tolerate = settings.js.tolerate_parse_errors;
-                let info =
-                    file_extractor::write_contents(tw, lm, file, source, data_type, tolerate)?;
-                lexical::ParseResultInfo::new(
-                    info.lines_of_code,
-                    info.lines_of_comments,
-                    Vec::new(),
-                )
+            // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
+            FileType::Json => {
+                // JSON files always tolerate syntax errors.
+                let src: Vec<u16> = source.encode_utf16().collect();
+                json::extract(&src, tx.tw, tx.lm)?;
+                ParseResultInfo::default()
+            }
+            FileType::Yaml => {
+                yaml::extract(source, tx.tw, file, settings.js.tolerate_parse_errors)?;
+                ParseResultInfo::default()
             }
         };
         if let Some(reason) = &info.skip_reason {
             self.out
                 .err(&format!("Skipping file {}: {reason}", file.display()));
+        } else {
+            let num_lines = if tx.is_snippet() { 0 } else { tx.num_lines() };
+            tx.tw.add_tuple(
+                "numlines",
+                &[
+                    file_label.into(),
+                    num_lines.into(),
+                    info.lines_of_code.into(),
+                    info.lines_of_comments.into(),
+                ],
+            );
+            let file_type = file_type.to_string();
+            tx.tw
+                .add_tuple("filetype", &[file_label.into(), file_type.as_str().into()]);
         }
         Ok(info)
     }
@@ -427,40 +423,6 @@ impl runner::FileExtractor for Pipeline<'_> {
     }
 }
 
-/// The extractor of a file type.
-#[derive(Clone, Copy, Debug)]
-enum Kind {
-    Js(JsFileType),
-    Html,
-    Data(file_extractor::FileType),
-}
-
-impl Kind {
-    fn of(file_type: FileType) -> Kind {
-        match file_type {
-            FileType::Js => Kind::Js(JsFileType::JavaScript),
-            FileType::TypeScript => Kind::Js(JsFileType::TypeScript),
-            FileType::Html => Kind::Html,
-            FileType::Json => Kind::Data(file_extractor::FileType::Json),
-            FileType::Yaml => Kind::Data(file_extractor::FileType::Yaml),
-        }
-    }
-
-    /// Port of `FileType#toString`.
-    fn name(self) -> &'static str {
-        match self {
-            Kind::Js(t) => t.name(),
-            Kind::Html => "html",
-            Kind::Data(t) => t.name(),
-        }
-    }
-
-    /// Port of `FileType#isTrapCachingAllowed`: TypeScript output is not cached.
-    fn is_trap_caching_allowed(self) -> bool {
-        !matches!(self, Kind::Js(JsFileType::TypeScript))
-    }
-}
-
 /// Parses a TypeScript file with tsrs and converts the tree into an AST of `source`. Runs on the
 /// worker's stack, which fits the parser's [`codeql_js_ts::parse::PARSER_STACK_SIZE`].
 ///
@@ -480,7 +442,7 @@ fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, FileError>
 /// archive and the text to extract. They differ only if the encoding yields unpaired surrogates,
 /// which Java's archive writes as `?` and its TRAP writer as U+FFFD.
 fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileError> {
-    let bytes = file_extractor::read(file)?;
+    let bytes = read(file)?;
     if !encoding.may_yield_unpaired_surrogates() {
         let text = text::decode_source(&bytes, encoding);
         return Ok((text.clone(), text));
@@ -492,7 +454,51 @@ fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileE
     Ok((archived, String::from_utf16_lossy(&units)))
 }
 
-fn outcome(info: &lexical::ParseResultInfo) -> FileOutcome {
+/// Reads `file`, failing like `com.semmle.util.io.WholeIO#strictread(File)`.
+pub(super) fn read(file: &Path) -> Result<Vec<u8>, FileError> {
+    let mut contents = Vec::new();
+    // Java's `FileInputStream` reports a failure to open with a `FileNotFoundException`.
+    let cause = match std::fs::File::open(file) {
+        Err(e) => (
+            "FileNotFoundException",
+            format!("{} ({})", file.display(), super::java::os_error_text(&e)),
+        ),
+        Ok(mut f) => match f.read_to_end(&mut contents) {
+            Ok(_) => return Ok(contents),
+            Err(e) => ("IOException", super::java::os_error_text(&e)),
+        },
+    };
+    Err(FileError::Exception(nested_error_message(
+        &format!("Failed to read file {}", file.display()),
+        cause,
+    )))
+}
+
+/// Port of `com.semmle.util.exception.NestedError#buildMessage`: the message of a `NestedError`
+/// with the given root cause (simple class name and message).
+///
+/// Unlike [`super::java::nested_message`], a cause cut through a surrogate pair ends in U+FFFD,
+/// as in Java's output of this path.
+fn nested_error_message(message: &str, (class, root_message): (&str, String)) -> String {
+    let mut root_message = root_message;
+    if let Some(p) = root_message.find('\n') {
+        root_message.truncate(p);
+        root_message.push_str("...");
+    }
+    // Java counts UTF-16 code units.
+    let units: Vec<u16> = root_message.encode_utf16().collect();
+    if units.len() > 100 {
+        root_message = String::from_utf16_lossy(&units[..80]) + "...";
+    }
+    let banner = format!("eventual cause: {class} \"{root_message}\"");
+    if message.contains(&banner) {
+        message.to_owned()
+    } else {
+        format!("{message}\n({banner})")
+    }
+}
+
+fn outcome(info: &ParseResultInfo) -> FileOutcome {
     FileOutcome {
         lines_of_code: Some(u32::try_from(info.lines_of_code).unwrap_or(0)),
         parse_errors: info
@@ -536,5 +542,23 @@ mod tests {
         let (archived, source) = read_source(&file, Charset::UTF_8).unwrap();
         assert_eq!(archived, source);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn read_errors_match_java() {
+        let missing = Path::new("/nonexistent/a.json");
+        assert_eq!(
+            read(missing),
+            Err(FileError::Exception(
+                "Failed to read file /nonexistent/a.json\n(eventual cause: FileNotFoundException \
+                 \"/nonexistent/a.json (No such file or directory)\")"
+                    .to_owned()
+            ))
+        );
+        let long = format!("{}\nsecond line", "x".repeat(120));
+        assert_eq!(
+            nested_error_message("m", ("IOException", long)),
+            format!("m\n(eventual cause: IOException \"{}...\")", "x".repeat(80))
+        );
     }
 }

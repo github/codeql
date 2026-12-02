@@ -443,7 +443,7 @@ impl Main<'_> {
             let file = absolute(Path::new(file));
             let base = file.parent().map(|p| p.to_string_lossy().into_owned());
             let bytes =
-                crate::file_extractor::read(&file).map_err(|e| Failure::Uncaught(e.to_string()))?;
+                super::pipeline::read(&file).map_err(|e| Failure::Uncaught(e.to_string()))?;
             for pattern in String::from_utf8_lossy(&bytes).split('\n') {
                 add_path_pattern(&mut excludes, base.as_deref(), pattern);
             }

@@ -1,8 +1,7 @@
 //! Extraction of JavaScript and TypeScript files and snippets.
 //!
 //! Port of `com.semmle.js.extractor.ScriptExtractor`, `TypeScriptExtractor` and `JSExtractor`
-//! (with `ES2015Detector`), and of `FileExtractor#extractContents` for these two file types
-//! ([`write_file_contents`]).
+//! (with `ES2015Detector`).
 //!
 //! A file goes through the extractors in Java's order, which fixes the TRAP labels: the scope
 //! manager (global scope), the top-level label, comments, lines, tokens, `JSDoc`, the AST, the
@@ -17,7 +16,7 @@ use codeql_js_ast::{ParseError, ParseResult};
 use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::is_regex_space;
 use codeql_js_parser::jcorn;
-use codeql_js_trap::{Label, LocationManager, TrapWriter, Value};
+use codeql_js_trap::{Label, LocationManager, Value};
 
 use crate::data::json;
 use crate::driver::{gson, java};
@@ -29,7 +28,7 @@ use crate::extract::ast::{
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::jsdoc;
 use crate::extract::lexical::{LexicalExtractor, ParseResultInfo};
-use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
+use crate::extract::metrics::ExtractionPhase;
 use crate::extract::scope::{FileKind, ScopeManager};
 use crate::extract::textual::{TextualExtractor, utf16_len};
 use codeql_js_java::chars::is_non_spacing_mark;
@@ -206,60 +205,6 @@ pub struct JsContext<'c> {
     /// The AST depth at which the extracted text is embedded (see [`AstOutput::depth`]): 0, except
     /// for the scripts of HTML in a JavaScript string.
     pub depth: u32,
-}
-
-/// The two file types extracted here. Port of `FileExtractor.FileType.JS` and `TYPESCRIPT`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum JsFileType {
-    JavaScript,
-    TypeScript,
-}
-
-impl JsFileType {
-    /// Port of `FileType#toString`, the value of the `filetype` relation.
-    pub fn name(self) -> &'static str {
-        match self {
-            JsFileType::JavaScript => "javascript",
-            JsFileType::TypeScript => "typescript",
-        }
-    }
-}
-
-/// Writes the location-independent part of the TRAP of `file`, which is what the TRAP cache holds.
-///
-/// That is the part from label `#20000` on, after the prelude and the `extraction_data` tuple:
-/// the facts of the file and, unless it is skipped, its `numlines` and `filetype`. `lm` locates
-/// the file (or snippet).
-///
-/// Port of the part of `FileExtractor#extractContents` that runs the file type's extractor.
-#[allow(clippy::too_many_arguments)]
-pub fn write_file_contents(
-    tw: &mut TrapWriter,
-    lm: &mut LocationManager,
-    metrics: &mut ExtractionMetrics,
-    file: &Path,
-    source: &str,
-    file_type: &str,
-    extract_lines: bool,
-    extract: impl FnOnce(&mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError>,
-) -> Result<ParseResultInfo, FileError> {
-    let file_label = lm.file_label();
-    let mut tx = TextualExtractor::new(tw, lm, source, extract_lines, metrics, file);
-    let info = extract(&mut tx)?;
-    if info.skip_reason.is_none() {
-        let num_lines = if tx.is_snippet() { 0 } else { tx.num_lines() };
-        tw.add_tuple(
-            "numlines",
-            &[
-                file_label.into(),
-                num_lines.into(),
-                info.lines_of_code.into(),
-                info.lines_of_comments.into(),
-            ],
-        );
-        tw.add_tuple("filetype", &[file_label.into(), file_type.into()]);
-    }
-    Ok(info)
 }
 
 /// Extracts a stand-alone JavaScript file.
