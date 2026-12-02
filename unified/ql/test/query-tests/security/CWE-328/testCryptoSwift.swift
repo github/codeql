@@ -231,3 +231,26 @@ func testStrings(creditCardNumber: String, passwd: String) {
     _ = passwd.sha3(.sha512) // $ Alert[unified/swift/weak-password-hashing]
 }
 
+struct PBKDF2 {
+    static func derive(bytes: Array<UInt8>) -> Array<UInt8> {
+        return Digest.sha512(bytes) // GOOD (inside PBKDF2 implementation)
+    }
+}
+
+extension PBKDF2 {
+    static func deriveInExtension(bytes: Array<UInt8>) -> Array<UInt8> {
+        return Digest.sha512(bytes) // GOOD (inside PBKDF2 extension)
+    }
+}
+
+struct CustomHasher {
+    static func derive(bytes: Array<UInt8>) -> Array<UInt8> {
+        return Digest.sha512(bytes) // $ Alert[unified/swift/weak-password-hashing]
+    }
+}
+
+func testImplementationBarrier(passwdArray: Array<UInt8>) {
+    _ = PBKDF2.derive(bytes: passwdArray)
+    _ = PBKDF2.deriveInExtension(bytes: passwdArray)
+    _ = CustomHasher.derive(bytes: passwdArray) // $ Source[unified/swift/weak-password-hashing]
+}

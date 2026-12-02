@@ -226,7 +226,7 @@ func testBadExample(passwordString: String) {
     }
 }
 
-func testWithFlowAndMetatypes(cardNumber: String) {
+func testWithFlowAndMetatypes(cardNumber: String, passwordString: String) {
     let value1 = Data(cardNumber.utf8); // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     let _digest1 = Insecure.MD5.hash(data: value1); // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
 
@@ -245,6 +245,10 @@ func testWithFlowAndMetatypes(cardNumber: String) {
 
     let value6 = Data(cardNumber.utf8);
     testReceiver3(hasher: Insecure.MD5.self, value: value6);
+
+    let value7 = Data(passwordString.utf8); // $ Source[unified/swift/weak-password-hashing]
+    let hasher7 = SHA256.self; // metatype
+    let _digest7 = hasher7.hash(data: value7); // $ Alert[unified/swift/weak-password-hashing]
 }
 
 func testReceiver1(value: Data) {
