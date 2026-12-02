@@ -7,6 +7,8 @@
 use std::fmt;
 use std::rc::Rc;
 
+use codeql_js_java::exception::STACK_OVERFLOW;
+
 /// Port of `com.ctc.wstx.io.WstxInputLocation`.
 ///
 /// Public and system ids are always null for the populator's inputs (the document and the entities its resolver yields have no ids), so
@@ -216,7 +218,7 @@ impl Exc {
     /// `java.lang.StackOverflowError`, for the recursion depths Java does not survive.
     pub fn stack_overflow() -> Exc {
         Exc::Runtime(Box::new(RuntimeExc {
-            class: "java.lang.StackOverflowError",
+            class: STACK_OVERFLOW,
             msg: None,
             cause: None,
         }))
@@ -225,7 +227,7 @@ impl Exc {
     /// Whether this is a `java.lang.Error`, which nothing in the XML extractor catches: it
     /// ends the extraction.
     pub fn is_fatal(&self) -> bool {
-        matches!(self, Exc::Runtime(r) if matches!(r.class, "java.lang.Error" | "java.lang.StackOverflowError"))
+        matches!(self, Exc::Runtime(r) if matches!(r.class, "java.lang.Error" | STACK_OVERFLOW))
     }
 
     /// `new IllegalStateException(msg)`.

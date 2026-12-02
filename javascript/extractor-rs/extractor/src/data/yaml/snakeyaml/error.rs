@@ -5,6 +5,8 @@
 
 use std::fmt;
 
+use codeql_js_java::exception::STACK_OVERFLOW;
+
 /// Port of `org.yaml.snakeyaml.error.Mark`, restricted to what the extractor reads.
 ///
 /// Positions count code points, lines are broken by `\n`, `\r` (unless followed by `\n` or at
@@ -84,7 +86,7 @@ impl YamlError {
     /// The `StackOverflowError` Java throws where its recursion exceeds the thread's stack.
     pub fn stack_overflow() -> Self {
         YamlError::Other(JavaException {
-            class: "java.lang.StackOverflowError",
+            class: STACK_OVERFLOW,
             message: None,
         })
     }

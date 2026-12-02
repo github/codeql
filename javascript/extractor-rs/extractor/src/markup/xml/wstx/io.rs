@@ -5,6 +5,8 @@
 
 //! Decoding the input bytes: encoding detection, the XML declaration and Woodstox's readers.
 
+use codeql_js_java::chars::{is_digit, is_letter};
+
 use crate::text::charset::Charset;
 
 use super::error::{Exc, Location, Res, StreamClass};
@@ -880,9 +882,10 @@ fn encoding_starts_with(enc: &str, prefix: &str) -> bool {
     true
 }
 
-/// `Character#isLetterOrDigit` for the characters a charset name in an XML declaration can hold.
+/// `Character#isLetterOrDigit(char)` (letters and `Nd` digits). Java sees a supplementary
+/// character as two surrogates, neither of which is a letter or digit.
 fn is_letter_or_digit(c: char) -> bool {
-    c.is_alphanumeric()
+    u16::try_from(c).is_ok_and(|u| is_letter(u) || is_digit(u.into()))
 }
 
 /// Port of `StringUtil#trimEncoding(str, true)`.
@@ -1904,6 +1907,15 @@ mod tests {
         assert_eq!(normalize("iso-latin1"), CsName::IsoLatin1);
         assert_eq!(normalize("csUnicode"), CsName::Utf16);
         assert_eq!(normalize("ISO-10646-UCS-2"), CsName::Utf16);
+        // Only letters and `Nd` digits of the BMP are kept, as by Java's `isLetterOrDigit`.
+        assert_eq!(
+            normalize("cp1\u{2082}2\u{BD}"),
+            CsName::Other("IBM12".into())
+        );
+        assert_eq!(
+            normalize("cp\u{966}\u{1D7D8}"),
+            CsName::Other("IBM\u{966}".into())
+        );
     }
 
     fn read_all(bytes: &[u8]) -> Res<(Vec<u16>, StreamBootstrapper)> {

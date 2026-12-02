@@ -8,6 +8,8 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 
+use codeql_js_java::string::{is_regex_space, trim_units};
+
 use super::java;
 
 /// The type a file is extracted as. Port of `FileExtractor.FileType`; the variants are in Java's
@@ -282,7 +284,7 @@ fn looks_like_json_object(file: &Path) -> bool {
         let Some(line) = lines.next_line() else {
             break;
         };
-        let line = trim_bytes(&line);
+        let line = trim_units(&line);
         if !line.is_empty() {
             text.extend_from_slice(line);
             found += 1;
@@ -291,19 +293,11 @@ fn looks_like_json_object(file: &Path) -> bool {
     json_object_start(&text)
 }
 
-/// Java's `String#trim` on bytes.
-fn trim_bytes(b: &[u8]) -> &[u8] {
-    let start = b.iter().position(|&c| c > b' ').unwrap_or(b.len());
-    let end = b.iter().rposition(|&c| c > b' ').map_or(start, |e| e + 1);
-    &b[start..end]
-}
-
 /// `FileExtractor.JSON_OBJECT_START`, `^(?s)\s*\{\s*"([^"]|\\.)*"\s*:.*`, on UTF-8 bytes. Only
 /// ASCII characters are significant, so matching bytes is equivalent to matching the text.
 fn json_object_start(text: &[u8]) -> bool {
-    let is_space = |b: &u8| matches!(b, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r');
     let skip_space = |mut i: usize| {
-        while text.get(i).is_some_and(is_space) {
+        while text.get(i).copied().is_some_and(is_regex_space) {
             i += 1;
         }
         i

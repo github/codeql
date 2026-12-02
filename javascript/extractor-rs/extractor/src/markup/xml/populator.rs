@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::rc::Rc;
 
+use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::writer::escape_key;
 use codeql_js_trap::{Label, TrapWriter};
 
@@ -211,12 +212,6 @@ fn insert_xml_file(tw: &mut TrapWriter, file: &Path) -> Label {
     );
     tw.add_tuple("xmllocations", &[file_id.into(), loc.into()]);
     file_id
-}
-
-/// `\s*` in a Java regex: only ASCII white space.
-fn is_java_ws(s: &[u16]) -> bool {
-    s.iter()
-        .all(|&c| matches!(c, 0x20 | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D))
 }
 
 fn lines_between(start: &Location, end: &Location) -> i32 {
@@ -544,7 +539,8 @@ impl<'a> Populator<'a> {
         let file = self.file_id();
         let mut i = 0;
         for set in &element.characters.sets {
-            if is_java_ws(&set.buf) {
+            // Java: `\s*`.
+            if set.buf.iter().all(|&c| is_regex_space(c)) {
                 continue;
             }
             let id = crate::markup::xml_trap::insert_characters(

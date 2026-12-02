@@ -1,5 +1,5 @@
 {
-  "markdownMessage": "Internal error: com.semmle.util.exception.CatastrophicError: The TypeScript parser wrapper crashed with exit code 1",
+  "markdownMessage": "Internal error: java.lang.StringIndexOutOfBoundsException: Index 16 out of bounds for length 16",
   "severity": "unknown",
   "source": {
     "extractorName": "javascript",

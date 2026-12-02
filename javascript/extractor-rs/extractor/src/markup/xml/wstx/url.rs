@@ -7,6 +7,8 @@
 //! Woodstox turns a DOCTYPE's system id into a URL; only the failure matters, which is rethrown
 //! as an `IOException`. Characterised black-box against the bundled JDK.
 
+use codeql_js_java::string::trim;
+
 use super::error::{Exc, Res};
 
 /// The protocols the JDK has URL stream handlers for.
@@ -50,7 +52,7 @@ fn parse_url(spec: &str) -> Result<(), String> {
 
 /// Parses one URL; a `jar:` URL yields the URL it contains.
 fn parse_one(spec: &str) -> Result<Option<&str>, String> {
-    let s = spec.trim_matches(|c: char| c <= ' ');
+    let s = trim(spec);
     let s = match s.get(..4) {
         Some(p) if p.eq_ignore_ascii_case("url:") => &s[4..],
         _ => s,
