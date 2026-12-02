@@ -1,5 +1,6 @@
 load("@jemalloc//settings:config.bzl", "jemalloc")
 load("@rules_rust//crate_universe:defs.bzl", "crate", "crates_vendor")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
 # The targets in this file re-do the vendoring of the rust cargo dependencies. Use the update_all_rust_deps.sh script to run the targets, and do all the necessary work around vendoring.
 crates_vendor(
@@ -41,4 +42,11 @@ jemalloc(
     stats = "False",
     visibility = ["//visibility:public"],
     zone_allocator = "no",
+)
+
+# The macOS C++ toolchain declares no `nm`, which jemalloc needs to generate its private namespace header.
+# Selected in `.bazelrc` via `@jemalloc//settings/flags:nm`.
+sh_binary(
+    name = "xcrun_nm",
+    srcs = ["xcrun_nm.sh"],
 )
