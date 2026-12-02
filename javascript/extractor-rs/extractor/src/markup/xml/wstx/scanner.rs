@@ -925,14 +925,28 @@ impl Scanner {
         Ok(count)
     }
 
-    /// Port of `StreamScanner#parseSystemId`.
-    pub fn parse_system_id(
-        &mut self,
-        h: &mut impl Hooks,
-        quote: u16,
-        convert_lfs: bool,
-        err: &str,
-    ) -> Res<String> {
+    /// Port of `StreamScanner#parseSystemId` (no caller asks it to convert line feeds).
+    pub fn parse_system_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
+        let mut buf = Vec::new();
+        loop {
+            let mut c = self.next_char(h, err)?;
+            if c == quote {
+                break;
+            }
+            if c == ch(b'\n') {
+                self.mark_lf();
+            } else if c == ch(b'\r') && self.peek_next()? == i32::from(b'\n') {
+                self.d.ptr += 1;
+                buf.push(c);
+                c = ch(b'\n');
+            }
+            buf.push(c);
+        }
+        Ok(String::from_utf16_lossy(&buf))
+    }
+
+    /// Port of `StreamScanner#parsePublicId` (no caller asks it to normalise white space).
+    pub fn parse_public_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
         let mut buf = Vec::new();
         loop {
             let mut c = self.next_char(h, err)?;
@@ -944,69 +958,11 @@ impl Scanner {
             } else if c == ch(b'\r') {
                 if self.peek_next()? == i32::from(b'\n') {
                     self.d.ptr += 1;
-                    if !convert_lfs {
-                        buf.push(ch(b'\r'));
-                    }
-                    c = ch(b'\n');
-                } else if convert_lfs {
+                    buf.push(c);
                     c = ch(b'\n');
                 }
-            }
-            buf.push(c);
-        }
-        Ok(String::from_utf16_lossy(&buf))
-    }
-
-    /// Port of `StreamScanner#parsePublicId`.
-    pub fn parse_public_id(
-        &mut self,
-        h: &mut impl Hooks,
-        quote: u16,
-        normalize: bool,
-        err: &str,
-    ) -> Res<String> {
-        let mut buf: Vec<u16> = Vec::new();
-        let mut space_to_add = false;
-        loop {
-            let mut c = self.next_char(h, err)?;
-            if c == quote {
-                break;
-            }
-            if c == ch(b'\n') {
-                self.mark_lf();
-                if normalize {
-                    space_to_add = true;
-                    continue;
-                }
-            } else if c == ch(b'\r') {
-                if self.peek_next()? == i32::from(b'\n') {
-                    self.d.ptr += 1;
-                    if normalize {
-                        space_to_add = true;
-                        continue;
-                    }
-                    buf.push(ch(b'\r'));
-                    c = ch(b'\n');
-                } else if normalize {
-                    space_to_add = true;
-                    continue;
-                }
-            } else if c == CHAR_SPACE {
-                if normalize {
-                    space_to_add = true;
-                    continue;
-                }
-            } else if !is_pubid_char(c) {
+            } else if c != CHAR_SPACE && !is_pubid_char(c) {
                 return Err(self.unexpected_char(i32::from(c), " in public identifier"));
-            }
-            if space_to_add {
-                if c == CHAR_SPACE {
-                    continue;
-                }
-                space_to_add = false;
-                if !buf.is_empty() {
-                    buf.push(CHAR_SPACE);
-                }
             }
             buf.push(c);
         }

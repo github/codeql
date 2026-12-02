@@ -1289,11 +1289,11 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, false, err)?;
+            self.sc.parse_public_id(&mut self.st, c, err)?;
             c = self.skip_dtd_ws(true)?;
         }
         if c == ch(b'"') || c == ch(b'\'') {
-            self.sc.parse_system_id(&mut self.st, c, false, err)?;
+            self.sc.parse_system_id(&mut self.st, c, err)?;
             c = self.skip_dtd_ws(true)?;
         } else if !is_public {
             return Err(self.dtd_unexpected_char(
@@ -1336,7 +1336,7 @@ impl DtdReader {
             ));
         }
         self.sc
-            .parse_system_id(&mut self.st, c, false, "in namespace URI")?;
+            .parse_system_id(&mut self.st, c, "in namespace URI")?;
         c = self.skip_dtd_ws(true)?;
         if c != ch(b'>') {
             return Err(
@@ -1479,7 +1479,7 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, false, err)?;
+            self.sc.parse_public_id(&mut self.st, c, err)?;
             c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
                 c = self.skip_dtd_ws(true)?;
@@ -1499,7 +1499,7 @@ impl DtdReader {
                 "; expected a quote to start the system identifier",
             ));
         }
-        self.sc.parse_system_id(&mut self.st, c, false, err)?;
+        self.sc.parse_system_id(&mut self.st, c, err)?;
         let mut unparsed = false;
         if is_param {
             c = self.skip_dtd_ws(true)?;
