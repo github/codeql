@@ -12,5 +12,5 @@ pub use extract::{
     HtmlHandling, HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetOutcome,
     SnippetScope, extract,
 };
-pub use html_extractor::{HtmlConfig, HtmlExtractor, TypeScriptSnippets, VirtualSourceRoot};
+pub use html_extractor::{HtmlExtractor, TypeScriptSnippets, VirtualSourceRoot};
 pub use parser::{Attribute, AttributeValue, Document, Element, Quote, TagKind, parse};

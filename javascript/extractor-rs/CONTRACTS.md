@@ -14,7 +14,7 @@ with the code it describes.
 | `ast/` | `codeql-js-ast` | Arena + `NodeId` syntax model for JS/JSX/Flow/TS (`com.semmle.js.ast`, `.jsx`, `com.semmle.ts.ast`), and the parse result types every front end shares: `Position`, `SourceLocation`, `Span`, `Token`, `Comment`, `ParseError`, `ParseResult` (`JSParser.Result`), `JavaString` and the literal token types; the JSON, JSDoc and regexp models in `ast/src/{json,jsdoc,regexp}`; the test-only AST dump (`DUMP_SCHEMA.md`) |
 | `parser/` | `codeql-js-parser` | All parsers of `com.semmle.js.parser` and `com.semmle.jcorn`: the jcorn port with its dialect extensions and the Angular-expression parser in `parser/src/jcorn`, and the JSON, JSDoc and regexp parsers in `parser/src/{json,jsdoc,regexp}` |
 | `ts/` | `codeql-js-ts` | TypeScript parser adapter and `TypeScriptASTConverter` port |
-| `extractor/` | `codeql-js-extractor` | Library: `extract::{js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,args,path_matcher,pipeline,runner,trapcache,overlay,config,xml}` (`main` is the standalone extractor `codeql test run` uses); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
+| `extractor/` | `codeql-js-extractor` | Library: `extract::{config,js_file,ast,scope,cfg,lexical,jsdoc,regexp}`, `markup::{html,xml,xml_trap}` (HTML includes Vue single-file components, template files and Angular inline templates), `data::{json,yaml}`, `driver::{autobuild,main,args,path_matcher,pipeline,runner,trapcache,overlay,config,xml}` (`main` is the standalone extractor `codeql test run` uses); thin binary `codeql-extractor-javascript` (`src/main.rs`) |
 
 Allowed dependencies (no others, no cycles):
 
@@ -69,7 +69,9 @@ touching another task's module needs the orchestrator's agreement.
 `JcornWrapper.parse`: a first attempt with `esnext` only (plus JSX for `.jsx` files), then a retry with every configured extension
 and recoverable errors collected; a failed retry keeps its partial tokens and comments, like Java).
 `Config` holds the `ExtractorConfig` fields the parser reads (`Config::new(experimental)` gives its
-defaults); `SourceType` and `EcmaVersion` are the `ExtractorConfig` enums, shared with the extractor.
+defaults) and is the `parser` part of the extractor's one `extract::config::ExtractorConfig`, so
+settings such as `tolerate_parse_errors` exist once; `SourceType` and `EcmaVersion` are the
+`ExtractorConfig` enums, shared with the extractor.
 Angular template expressions (HTML attributes and `{{ }}` tags) use the same entry point with
 `SourceType::AngularStyleTemplate`, which selects `AngularExpressionParser` like Java's
 `SourceType#createParser`.

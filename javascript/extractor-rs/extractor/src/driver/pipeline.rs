@@ -9,8 +9,6 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-use codeql_js_ast::ParseResult;
-use codeql_js_parser::jcorn;
 use codeql_js_trap::{ExtractorOutputConfig, LocationManager, PathTransformer, TrapWriter};
 
 use super::config::Config;
@@ -20,59 +18,13 @@ use super::runner::{self, FileJob, FileOutcome};
 use super::trapcache::TrapCache;
 use crate::data::{json, yaml};
 use crate::extract::FileError;
-use crate::extract::js_file::{self, FileSnippet, Jcorn, JsConfig, JsContext, PackageTypes};
+use crate::extract::config::ExtractorConfig;
+use crate::extract::js_file::{self, FileSnippet, JsContext, PackageTypes};
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::{ExtractionMetrics, ExtractionPhase};
 use crate::extract::textual::{TextualExtractor, utf16_len};
-use crate::markup::html::{
-    HtmlConfig, HtmlExtractor, HtmlHandling, TypeScriptSnippets, VirtualSourceRoot,
-};
+use crate::markup::html::{HtmlExtractor, TypeScriptSnippets, VirtualSourceRoot};
 use crate::text::{self, Charset};
-
-/// The configuration files of one kind are extracted with (Java: an `ExtractorConfig`).
-pub struct Settings {
-    js: JsConfig,
-    /// `ExtractorConfig#getHtmlHandling`, the default `ELEMENTS` in `AutoBuild`.
-    html: HtmlConfig,
-    jcorn: Jcorn,
-    encoding: Charset,
-    /// The configuration as part of TRAP cache keys (Java hashes `ExtractorConfig#toString`).
-    cache_key: String,
-}
-
-impl Settings {
-    /// The default encoding (`ExtractorConfig#getDefaultEncoding`).
-    pub fn encoding(&self) -> Charset {
-        self.encoding
-    }
-
-    /// `experimental` is that of `new ExtractorConfig(experimental)`, which selects the parser
-    /// features.
-    pub fn new(
-        js: JsConfig,
-        handling: HtmlHandling,
-        experimental: bool,
-        encoding: Charset,
-    ) -> Self {
-        // Java has one `tolerateParseErrors`, which the parser reads as well.
-        let jcorn = jcorn::Config {
-            tolerate_parse_errors: js.tolerate_parse_errors,
-            ..jcorn::Config::new(experimental)
-        };
-        let html = HtmlConfig {
-            js: js.clone(),
-            handling,
-        };
-        let cache_key = format!("{html:?} {jcorn:?} {}", encoding.name());
-        Settings {
-            js,
-            html,
-            jcorn: Jcorn(jcorn),
-            encoding,
-            cache_key,
-        }
-    }
-}
 
 /// Extracts files for a run of the driver. Port of `FileExtractor` and `ExtractorState`.
 pub struct Pipeline<'a> {
@@ -84,9 +36,9 @@ pub struct Pipeline<'a> {
     /// The externs' read-only cache, set up when the externs are scheduled
     /// ([`Pipeline::prepare_externs`]).
     externs_cache: OnceLock<Option<TrapCache>>,
-    sources: Settings,
-    /// The settings of the bundled externs (`AutoBuild` only).
-    externs: Option<Settings>,
+    sources: ExtractorConfig,
+    /// The configuration of the bundled externs (`AutoBuild` only).
+    externs: Option<ExtractorConfig>,
     package_types: PackageTypes,
     /// The TypeScript scripts of HTML files, set aside for the TypeScript phase.
     snippets: TypeScriptSnippets,
@@ -101,33 +53,35 @@ impl<'a> Pipeline<'a> {
             .as_ref()
             .ok_or_else(|| "the extractor output is not set up".to_owned())?;
         // Port of `AutoBuild#mkExtractorConfig`.
-        let mut js = JsConfig::new(true);
-        js.source_type = config.source_type()?;
-        js.allow_minified = config.allow_minified;
-        let encoding = config.default_encoding()?;
-        let sources = Settings::new(js, HtmlHandling::Elements, true, encoding);
+        let sources = ExtractorConfig {
+            source_type: config.source_type()?,
+            allow_minified: config.allow_minified,
+            default_encoding: config.default_encoding()?,
+            ..ExtractorConfig::new(true)
+        };
         // `new ExtractorConfig(false).withExterns(true)` in `AutoBuild#extractExterns`.
-        let mut js = JsConfig::new(false);
-        js.externs = true;
-        let externs = Settings::new(js, HtmlHandling::Elements, false, Charset::UTF_8);
+        let externs = ExtractorConfig {
+            externs: true,
+            ..ExtractorConfig::new(false)
+        };
         // Port of `AutoBuild#makeVirtualSourceRoot`.
         let root =
             VirtualSourceRoot::new(Some(config.src.clone()), Some(config.scratch_dir.clone()));
         let mut pipeline =
-            Pipeline::with_settings(out, output, config.trap_cache.as_ref(), sources, root);
+            Pipeline::with_config(out, output, config.trap_cache.as_ref(), sources, root);
         pipeline.externs = Some(externs);
         pipeline.dist = Some(&config.dist);
         Ok(pipeline)
     }
 
-    /// A pipeline that extracts all files with `settings`, writing to `output`, with TypeScript
+    /// A pipeline that extracts all files with `config`, writing to `output`, with TypeScript
     /// scripts of HTML files set aside under `root`. Port of `new FileExtractor(config,
     /// outputConfig, trapCache)` with a fresh `ExtractorState`.
-    pub fn with_settings(
+    pub fn with_config(
         out: &'a dyn Output,
         output: &'a ExtractorOutputConfig,
         trap_cache: Option<&'a TrapCache>,
-        settings: Settings,
+        config: ExtractorConfig,
         root: VirtualSourceRoot,
     ) -> Self {
         Pipeline {
@@ -136,7 +90,7 @@ impl<'a> Pipeline<'a> {
             trap_cache,
             dist: None,
             externs_cache: OnceLock::new(),
-            sources: settings,
+            sources: config,
             externs: None,
             package_types: PackageTypes::default(),
             snippets: TypeScriptSnippets::new(root),
@@ -155,9 +109,9 @@ impl<'a> Pipeline<'a> {
         Arc::clone(self.output.trap_writers.paths())
     }
 
-    fn settings(&self, externs: bool) -> &Settings {
+    fn config(&self, externs: bool) -> &ExtractorConfig {
         match &self.externs {
-            Some(settings) if externs => settings,
+            Some(config) if externs => config,
             _ => &self.sources,
         }
     }
@@ -168,8 +122,8 @@ impl<'a> Pipeline<'a> {
         if let Some(snippet) = self.snippets.get(file) {
             return self.extract_snippet(job, &snippet);
         }
-        let settings = self.settings(job.externs);
-        let (archived, source) = read_source(file, settings.encoding)?;
+        let encoding = self.config(job.externs).default_encoding;
+        let (archived, source) = read_source(file, encoding)?;
         self.output
             .source_archive
             .add(file, &archived)
@@ -211,7 +165,7 @@ impl<'a> Pipeline<'a> {
         let file_label = tw.populate_file(original);
         let mut lm = LocationManager::new(original.clone(), file_label);
         lm.set_start(snippet.line, snippet.column);
-        let (_, source) = read_source(file, self.settings(job.externs).encoding)?;
+        let (_, source) = read_source(file, self.config(job.externs).default_encoding)?;
         let Some(file_type) = job.file_type else {
             return Err(FileError::Exception(
                 "java.lang.NullPointerException".to_owned(),
@@ -234,7 +188,6 @@ impl<'a> Pipeline<'a> {
         snippet: Option<&FileSnippet>,
         externs: bool,
     ) -> Result<FileOutcome, FileError> {
-        let settings = self.settings(externs);
         let file_label = lm.file_label();
         let mut metrics = ExtractionMetrics::new();
         metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
@@ -259,7 +212,7 @@ impl<'a> Pipeline<'a> {
         let cache_file = match (&result_file, cache) {
             (Some(_), Some(cache)) => cache.lookup(
                 source,
-                &settings.cache_key,
+                &self.config(externs).cache_key(),
                 &file_type.to_string(),
                 self.out,
             ),
@@ -337,19 +290,16 @@ impl<'a> Pipeline<'a> {
         snippet: Option<&FileSnippet>,
         externs: bool,
     ) -> Result<ParseResultInfo, FileError> {
-        let settings = self.settings(externs);
+        let config = self.config(externs);
         let file_label = lm.file_label();
-        let mut tx =
-            TextualExtractor::new(tw, lm, source, settings.js.extract_lines, metrics, file);
+        let mut tx = TextualExtractor::new(tw, lm, source, config.extract_lines, metrics, file);
         let info = match file_type {
             FileType::Js | FileType::TypeScript => {
                 // Extracts Angular inline templates; their TypeScript scripts are not extracted.
-                let mut hooks = HtmlExtractor::new(settings.html.clone(), &settings.jcorn, None);
+                let mut hooks = HtmlExtractor::new(config, None);
                 let mut cx = JsContext {
-                    config: &settings.js,
+                    config,
                     package_types: &self.package_types,
-                    js_parser: &settings.jcorn,
-                    ts_parser: &parse_typescript,
                     hooks: &mut hooks,
                     depth: 0,
                 };
@@ -359,10 +309,7 @@ impl<'a> Pipeline<'a> {
                     js_file::extract_typescript(&mut tx, snippet, &mut cx)?
                 }
             }
-            FileType::Html => {
-                HtmlExtractor::new(settings.html.clone(), &settings.jcorn, Some(&self.snippets))
-                    .extract(&mut tx)?
-            }
+            FileType::Html => HtmlExtractor::new(config, Some(&self.snippets)).extract(&mut tx)?,
             // Neither `JSONExtractor` nor `YAMLExtractor` counts lines of code or comments.
             FileType::Json => {
                 // JSON files always tolerate syntax errors.
@@ -371,7 +318,7 @@ impl<'a> Pipeline<'a> {
                 ParseResultInfo::default()
             }
             FileType::Yaml => {
-                yaml::extract(source, tx.tw, file, settings.js.tolerate_parse_errors)?;
+                yaml::extract(source, tx.tw, file, config.parser.tolerate_parse_errors)?;
                 ParseResultInfo::default()
             }
         };
@@ -422,21 +369,6 @@ impl runner::FileExtractor for Pipeline<'_> {
         }
         Ok(())
     }
-}
-
-/// Parses a TypeScript file with tsrs and converts the tree into an AST of `source`. Runs on the
-/// worker's stack, which fits the parser's [`codeql_js_ts::parse::PARSER_STACK_SIZE`].
-///
-/// The Node.js parser wrapper read the file again as UTF-8 (`ts.sys.readFile`), and Java failed
-/// the whole run if that text and its own decoding had different lengths; the parser gets the
-/// source as the extractor decoded it instead (deviation D7).
-///
-/// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
-fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, FileError> {
-    Ok(codeql_js_ts::convert::parse(
-        &file.to_string_lossy(),
-        Arc::from(source),
-    )?)
 }
 
 /// Reads `file` like `new WholeIO(defaultEncoding).strictread(f)`: the text for the source

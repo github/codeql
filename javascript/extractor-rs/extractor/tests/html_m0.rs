@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use codeql_js_extractor::extract::config::ExtractorConfig;
 use codeql_js_extractor::extract::source_map::{SourceMap, make_string_literal_offsets};
 use codeql_js_extractor::extract::textual;
 use codeql_js_extractor::markup::html::{
@@ -488,12 +489,16 @@ fn extract_html_file(
         cursor,
         errors: Vec::new(),
     };
+    let config = ExtractorConfig {
+        html_handling: handling,
+        ..ExtractorConfig::new(false)
+    };
     let options = HtmlOptions {
         vue_file: path.to_string_lossy().ends_with(".vue"),
-        handling,
         ..HtmlOptions::default()
     };
-    let outcome = html::extract(&mut tw, &mut lm, &text, None, options, &mut replay).unwrap();
+    let outcome =
+        html::extract(&mut tw, &mut lm, &text, None, &config, options, &mut replay).unwrap();
     tw.add_tuple(
         "numlines",
         &[
@@ -874,6 +879,7 @@ fn embedded_html_matches_java() {
                 &mut lm,
                 &cooked,
                 Some(&map),
+                &ExtractorConfig::new(false),
                 options,
                 &mut KeyedToplevels,
             )

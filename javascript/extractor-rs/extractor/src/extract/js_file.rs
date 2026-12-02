@@ -5,12 +5,11 @@
 //!
 //! A file goes through the extractors in Java's order, which fixes the TRAP labels: the scope
 //! manager (global scope), the top-level label, comments, lines, tokens, `JSDoc`, the AST, the
-//! CFG, parse errors and the `is_externs`/`is_nodejs` flags. Parsers are supplied by the caller
-//! ([`JsParser`], [`TsParser`]).
+//! CFG, parse errors and the `is_externs`/`is_nodejs` flags.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use codeql_js_ast::{ParseError, ParseResult};
 use codeql_js_java::exception::STACK_OVERFLOW;
@@ -26,104 +25,13 @@ use crate::extract::ast::{
     add_default_constructors, looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
+use crate::extract::config::ExtractorConfig;
 use crate::extract::jsdoc;
 use crate::extract::lexical::{LexicalExtractor, ParseResultInfo};
 use crate::extract::metrics::ExtractionPhase;
 use crate::extract::scope::{FileKind, ScopeManager};
 use crate::extract::textual::{TextualExtractor, utf16_len};
 use codeql_js_java::chars::is_non_spacing_mark;
-
-/// The settings of `com.semmle.js.extractor.ExtractorConfig` that JavaScript and TypeScript
-/// extraction reads (the parser settings belong to the [`JsParser`]).
-#[derive(Clone, Debug)]
-pub struct JsConfig {
-    /// The configured source type; `Auto` lets the extractor decide per file.
-    pub source_type: SourceType,
-    pub platform: Platform,
-    pub ecma_version: EcmaVersion,
-    pub externs: bool,
-    pub tolerate_parse_errors: bool,
-    pub allow_minified: bool,
-    /// Whether to emit `lines` tuples.
-    pub extract_lines: bool,
-}
-
-impl JsConfig {
-    /// The defaults of Java's `new ExtractorConfig(experimental)`, as used by `AutoBuild`
-    /// (`experimental = true`) and `Main` without `--experimental`.
-    pub fn new(experimental: bool) -> Self {
-        JsConfig {
-            source_type: SourceType::Auto,
-            platform: Platform::Auto,
-            ecma_version: if experimental {
-                EcmaVersion::Ecma2024
-            } else {
-                EcmaVersion::Ecma2019
-            },
-            externs: false,
-            tolerate_parse_errors: true,
-            allow_minified: false,
-            extract_lines: false,
-        }
-    }
-}
-
-/// The JavaScript parser, configured with the extractor's parser settings.
-///
-/// Java: `JSParser#parse(config, sourceType, extension, source, metrics)`, i.e. jcorn through
-/// `JcornWrapper`. A syntax error is a result without an AST; an error is an exception that fails
-/// the file.
-pub trait JsParser {
-    fn parse(
-        &self,
-        source: &str,
-        source_type: SourceType,
-        extension: &str,
-    ) -> Result<ParseResult, FileError>;
-}
-
-impl<F: Fn(&str, SourceType, &str) -> Result<ParseResult, FileError>> JsParser for F {
-    fn parse(
-        &self,
-        source: &str,
-        source_type: SourceType,
-        extension: &str,
-    ) -> Result<ParseResult, FileError> {
-        self(source, source_type, extension)
-    }
-}
-
-/// The jcorn parser (Java's `JcornWrapper`) as a [`JsParser`].
-///
-/// It must run on a thread with at least [`jcorn::STACK_SIZE`] bytes of stack.
-pub struct Jcorn(pub jcorn::Config);
-
-impl JsParser for Jcorn {
-    fn parse(
-        &self,
-        source: &str,
-        source_type: SourceType,
-        extension: &str,
-    ) -> Result<ParseResult, FileError> {
-        Ok(jcorn::parse(
-            &self.0,
-            source_type,
-            extension,
-            source.into(),
-        )?)
-    }
-}
-
-/// The TypeScript parser. Java: `TypeScriptParser#parse(file, source, metrics)`.
-pub trait TsParser {
-    fn parse(&self, file: &Path, source: &str) -> Result<ParseResult, FileError>;
-}
-
-impl<F: Fn(&Path, &str) -> Result<ParseResult, FileError>> TsParser for F {
-    fn parse(&self, file: &Path, source: &str) -> Result<ParseResult, FileError> {
-        self(file, source)
-    }
-}
 
 /// Where a TypeScript file extracted from an HTML or Vue file comes from.
 ///
@@ -191,10 +99,8 @@ impl PackageTypes {
 
 /// What JavaScript and TypeScript extraction needs besides the file.
 pub struct JsContext<'c> {
-    pub config: &'c JsConfig,
+    pub config: &'c ExtractorConfig,
     pub package_types: &'c PackageTypes,
-    pub js_parser: &'c dyn JsParser,
-    pub ts_parser: &'c dyn TsParser,
     /// Extracts inline HTML templates (Angular components).
     pub hooks: &'c mut dyn AstHooks,
     /// The AST depth at which the extracted text is embedded (see [`AstOutput::depth`]): 0, except
@@ -252,12 +158,10 @@ pub fn extract_script(
         }
     }
 
-    let mut scopes = ScopeManager::new(tx.tw, config.ecma_version, FileKind::Plain);
+    let mut scopes = ScopeManager::new(tx.tw, config.parser.ecma_version, FileKind::Plain);
     let cx = &mut JsContext {
         config: &config,
         package_types: cx.package_types,
-        js_parser: cx.js_parser,
-        ts_parser: cx.ts_parser,
         hooks: &mut *cx.hooks,
         depth: cx.depth,
     };
@@ -284,7 +188,7 @@ pub fn extract_typescript(
 ) -> Result<ParseResultInfo, FileError> {
     let source = tx.source();
     let file = tx.extracted_file();
-    let result = cx.ts_parser.parse(file, source)?;
+    let result = parse_typescript(file, source)?;
     let file_kind = if java::file_name(file).ends_with(".d.ts") {
         FileKind::TypeScriptDeclaration
     } else {
@@ -391,7 +295,10 @@ pub fn extract_js(
     Ok((Some(toplevel), info))
 }
 
-// Port of JSParser#parse
+/// Parses JavaScript with jcorn, which must run on a thread with at least [`jcorn::STACK_SIZE`]
+/// bytes of stack. A syntax error is a result without an AST.
+///
+/// Port of `JSParser#parse`.
 fn parse_js(
     tx: &mut TextualExtractor<'_>,
     cx: &JsContext<'_>,
@@ -400,9 +307,24 @@ fn parse_js(
     extension: &str,
 ) -> Result<ParseResult, FileError> {
     tx.metrics.start_phase(ExtractionPhase::JsParserParse);
-    let result = cx.js_parser.parse(source, source_type, extension);
+    let result = jcorn::parse(&cx.config.parser, source_type, extension, source.into());
     tx.metrics.stop_phase(ExtractionPhase::JsParserParse);
-    result
+    Ok(result?)
+}
+
+/// Parses a TypeScript file with tsrs and converts the tree into an AST of `source`. Runs on the
+/// worker's stack, which fits the parser's [`codeql_js_ts::parse::PARSER_STACK_SIZE`].
+///
+/// The Node.js parser wrapper read the file again as UTF-8 (`ts.sys.readFile`), and Java failed
+/// the whole run if that text and its own decoding had different lengths; the parser gets the
+/// source as the extractor decoded it instead (deviation D7).
+///
+/// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
+fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, FileError> {
+    Ok(codeql_js_ts::convert::parse(
+        &file.to_string_lossy(),
+        Arc::from(source),
+    )?)
 }
 
 /// Extracts the parse result of the JavaScript or TypeScript text `source` as a top-level of kind
@@ -469,7 +391,7 @@ pub fn extract_parsed(
 
     info.parse_errors.extend(errors.iter().cloned());
     for error in errors {
-        if !cx.config.tolerate_parse_errors {
+        if !cx.config.parser.tolerate_parse_errors {
             return Err(Thrown::Parse(error));
         }
         let tx = lex.textual();
@@ -560,14 +482,14 @@ pub fn is_minified(source: &str) -> bool {
 ///
 /// Port of `JSExtractor#establishSourceType`.
 pub fn establish_source_type(
-    config: &JsConfig,
+    config: &ExtractorConfig,
     source: &str,
     allow_leading_ws: bool,
 ) -> SourceType {
     if config.source_type != SourceType::Auto {
         return config.source_type;
     }
-    if config.ecma_version >= EcmaVersion::Ecma2015
+    if config.parser.ecma_version >= EcmaVersion::Ecma2015
         && let Some((leading_ws, goog)) = module_indicator(source)
         && (allow_leading_ws || !leading_ws)
     {
@@ -705,7 +627,7 @@ mod tests {
 
     #[test]
     fn module_indicators_like_java() {
-        let config = JsConfig::new(true);
+        let config = ExtractorConfig::new(true);
         let st = |s| establish_source_type(&config, s, true);
         assert_eq!(st("import x from 'y';"), SourceType::Module);
         assert_eq!(st("a;\r\n  export default 1;"), SourceType::Module);
@@ -727,12 +649,15 @@ mod tests {
             SourceType::Script
         );
         assert_eq!(
-            establish_source_type(&JsConfig::new(false), "import a;", true),
+            establish_source_type(&ExtractorConfig::new(false), "import a;", true),
             SourceType::Module
         );
-        let es5 = JsConfig {
-            ecma_version: EcmaVersion::Ecma5,
-            ..JsConfig::new(false)
+        let es5 = ExtractorConfig {
+            parser: jcorn::Config {
+                ecma_version: EcmaVersion::Ecma5,
+                ..jcorn::Config::new(false)
+            },
+            ..ExtractorConfig::new(false)
         };
         assert_eq!(
             establish_source_type(&es5, "import a;", true),
