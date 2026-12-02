@@ -31,6 +31,28 @@ query predicate ensuresEqResult(Guard guard, string label, string outcome) {
   )
 }
 
+query predicate ensuresValueResult(Guard guard, string label, string relationship, string outcome) {
+  exists(DataFlow::CallNode call, GuardValue value, DataFlow::Node left, DataFlow::Node right |
+    sinkCall(call, label) and
+    label in [
+        "tagged zero", "tagged one or two", "tagged other", "fallthrough default", "at most ten",
+        "above ten"
+      ] and
+    guard.valueControls(call.getBasicBlock(), value) and
+    (
+      guardValueEnsuresEq(guard, value, left, right) and
+      relationship = left.toString() + " = " + right.toString()
+      or
+      guardValueEnsuresNeq(guard, value, left, right) and
+      relationship = left.toString() + " != " + right.toString()
+      or
+      guardValueEnsuresLeq(guard, value, left, right, 0) and
+      relationship = left.toString() + " <= " + right.toString()
+    ) and
+    outcome = value.toString()
+  )
+}
+
 query predicate modelBarrierResult(DataFlow::Node node, string label, string kind) {
   exists(DataFlow::CallNode call |
     call.getTarget().getName() = "valueSink" and

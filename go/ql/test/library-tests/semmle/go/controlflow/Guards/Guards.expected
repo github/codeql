@@ -242,6 +242,20 @@ ensuresEqResult
 | guards.go:383:5:383:34 | ...==... | nil = call to modelNullGuard | true |
 | guards.go:386:5:386:37 | ...!=... | call to modelNotNullGuard = nil | false |
 | guards.go:386:5:386:37 | ...!=... | nil = call to modelNotNullGuard | false |
+ensuresValueResult
+| guards.go:23:7:23:7 | 0 | tagged one or two | 0 != value | no match |
+| guards.go:23:7:23:7 | 0 | tagged one or two | value != 0 | no match |
+| guards.go:23:7:23:7 | 0 | tagged other | 0 != value | no match |
+| guards.go:23:7:23:7 | 0 | tagged other | value != 0 | no match |
+| guards.go:23:7:23:7 | 0 | tagged zero | 0 <= value | match |
+| guards.go:23:7:23:7 | 0 | tagged zero | 0 = value | match |
+| guards.go:23:7:23:7 | 0 | tagged zero | value <= 0 | match |
+| guards.go:23:7:23:7 | 0 | tagged zero | value = 0 | match |
+| guards.go:25:7:25:7 | 1 | tagged other | 1 != value | no match |
+| guards.go:25:7:25:7 | 1 | tagged other | value != 1 | no match |
+| guards.go:25:10:25:10 | 2 | tagged other | 2 != value | no match |
+| guards.go:25:10:25:10 | 2 | tagged other | value != 2 | no match |
+| guards.go:68:5:68:15 | ...<=... | at most ten | value <= 10 | true |
 modelBarrierResult
 | guards.go:375:27:375:33 | pointer | model bool | model-bool |
 | guards.go:378:27:378:33 | pointer | model zero | model-zero |
