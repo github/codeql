@@ -114,8 +114,6 @@ pub const LF: &str = if cfg!(windows) { "\r\n" } else { "\n" };
 /// The `javax.xml.stream.XMLStreamException` classes Woodstox throws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StreamClass {
-    /// `javax.xml.stream.XMLStreamException` itself.
-    XmlStream,
     Wstx,
     Parsing,
     UnexpectedChar,
@@ -127,7 +125,6 @@ pub enum StreamClass {
 impl StreamClass {
     fn simple_name(self) -> &'static str {
         match self {
-            StreamClass::XmlStream => "XMLStreamException",
             StreamClass::Wstx => "WstxException",
             StreamClass::Parsing => "WstxParsingException",
             StreamClass::UnexpectedChar => "WstxUnexpectedCharException",
@@ -295,10 +292,7 @@ impl Exc {
     /// The fully qualified class name (`getClass().getName()`).
     pub fn class_name(&self) -> String {
         match self {
-            Exc::Stream(s) => match s.class {
-                StreamClass::XmlStream => "javax.xml.stream.XMLStreamException".to_owned(),
-                c => format!("com.ctc.wstx.exc.{}", c.simple_name()),
-            },
+            Exc::Stream(s) => format!("com.ctc.wstx.exc.{}", s.class.simple_name()),
             Exc::Io(io) => format!("java.io.{}", io.class),
             Exc::Runtime(r) => r.class.to_owned(),
         }
@@ -332,10 +326,6 @@ impl StreamExc {
             Some(loc) => format!("{}{LF} at {loc}", self.msg),
             None => self.msg.clone(),
         }
-    }
-
-    pub fn location(&self) -> Option<&Location> {
-        self.loc.as_ref()
     }
 }
 
@@ -446,12 +436,9 @@ pub const ERR_DTD_MAINLEVEL_KEYWORD: &str =
     "; expected a keyword (ATTLIST, ELEMENT, ENTITY, NOTATION), comment, or conditional section";
 pub const ERR_DTD_ATTR_TYPE: &str = "; expected one of type (CDATA, ID, IDREF, IDREFS, ENTITY, ENTITIES NOTATION, NMTOKEN or NMTOKENS)";
 pub const ERR_DTD_DEFAULT_TYPE: &str = "; expected #REQUIRED, #IMPLIED or #FIXED";
-pub const ERR_DTD_ELEM_REDEFD: &str =
-    "Trying to redefine element \"{0}\" (originally defined at {1})";
 pub const ERR_DTD_NOTATION_REDEFD: &str =
     "Trying to redefine notation \"{0}\" (originally defined at {1})";
 pub const ERR_DTD_UNDECLARED_ENTITY: &str = "Undeclared {0} entity \"{1}\"";
-pub const ERR_INTERNAL: &str = "Internal error";
 
 /// Port of `ErrorConsts#tokenTypeDesc`.
 pub fn token_type_desc(t: i32) -> String {

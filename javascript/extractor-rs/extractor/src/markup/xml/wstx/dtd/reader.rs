@@ -1235,7 +1235,9 @@ impl DtdReader {
             c = self.skip_dtd_ws(true)?;
         }
         let id = self.read_dtd_name(c)?;
-        let evt_loc = self.sc.start_location().checked()?;
+        // Java keeps the declaration's location, which only an error would report; building it
+        // can still fail.
+        self.sc.start_location().checked()?;
         c = self.skip_obligatory_dtd_ws()?;
         let kind = if c == ch(b'\'') || c == ch(b'"') {
             self.dtd_next_from_curr()?;
@@ -1260,7 +1262,6 @@ impl DtdReader {
         };
         let ent = Rc::new(EntityDecl {
             name: Rc::clone(&id),
-            location: evt_loc,
             declared_externally: self.st.is_external,
             kind,
         });

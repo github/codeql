@@ -7,9 +7,7 @@
 use std::rc::Rc;
 
 use super::chars;
-use super::error::{
-    Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ENTITY_REF, StreamClass, char_desc,
-};
+use super::error::{Exc, Location, Res, SUFFIX_IN_ENTITY_REF, StreamClass, char_desc};
 use super::input::{BufId, InputData, Inputs, SourceId};
 
 /// An interned name (Java compares these by identity, which equals value equality here).
@@ -19,7 +17,6 @@ pub type Name = Rc<str>;
 #[derive(Debug)]
 pub struct EntityDecl {
     pub name: Name,
-    pub location: Location,
     pub declared_externally: bool,
     pub kind: EntityKind,
 }
@@ -177,16 +174,6 @@ impl Scanner {
             self.token_total,
             self.token_row,
             self.token_col + 1,
-        )
-    }
-
-    /// Port of `StreamScanner#getCurrentLocation`.
-    pub fn current_location(&self) -> Location {
-        self.io.location(
-            self.input,
-            self.d.processed + self.d.ptr as i64,
-            self.d.row,
-            self.d.ptr as i64 - self.d.row_start + 1,
         )
     }
 
@@ -908,23 +895,6 @@ impl Scanner {
         Ok(id)
     }
 
-    /// Port of `StreamScanner#skipFullName`.
-    pub fn skip_full_name(&mut self, h: &mut impl Hooks, c: u16) -> Res<usize> {
-        if !self.is_name_start_char(c) {
-            self.d.ptr -= 1;
-            return Ok(0);
-        }
-        let mut count = 1;
-        loop {
-            let c = self.next_char(h, SUFFIX_EOF_EXP_NAME)?;
-            if c != ch(b':') && !self.is_name_char(c) {
-                break;
-            }
-            count += 1;
-        }
-        Ok(count)
-    }
-
     /// Port of `StreamScanner#parseSystemId` (no caller asks it to convert line feeds).
     pub fn parse_system_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
         let mut buf = Vec::new();
@@ -1045,26 +1015,5 @@ impl Scanner {
 
     fn illegal_char(&self, value: i32) -> Exc {
         self.parse_error(format!("Illegal character entity: expansion character (code 0x{value:x}) not a valid XML character"))
-    }
-}
-
-/// Hooks for code paths that cannot reach them (no entity lookups or input switches).
-pub struct NoHooks;
-
-impl Hooks for NoHooks {
-    fn find_entity(&mut self, _: &mut Scanner, _: &str, _: EntArg) -> Res<Option<Rc<EntityDecl>>> {
-        Ok(None)
-    }
-
-    fn handle_undeclared_entity(&mut self, _: &mut Scanner, _: &str) -> Res<()> {
-        Ok(())
-    }
-
-    fn handle_incomplete_entity_problem(&mut self, _: &mut Scanner, _: SourceId) -> Res<()> {
-        Ok(())
-    }
-
-    fn handle_expanded_surrogate(&mut self, _: &mut Scanner, first: u16, _: u16) -> u16 {
-        first
     }
 }

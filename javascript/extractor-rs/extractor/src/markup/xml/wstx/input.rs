@@ -219,10 +219,6 @@ impl Inputs {
         self.src(id).from_entity.clone()
     }
 
-    pub fn from_internal_entity(&self, id: SourceId) -> bool {
-        matches!(self.src(id).kind, Kind::CharArray { .. })
-    }
-
     /// Port of `WstxInputSource#isOrIsExpandedFrom` (entity names are interned in Java).
     pub fn is_or_is_expanded_from(&self, id: SourceId, entity: &str) -> bool {
         let mut curr = Some(id);

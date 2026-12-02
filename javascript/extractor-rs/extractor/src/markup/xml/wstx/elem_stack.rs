@@ -247,10 +247,6 @@ impl AttrCollector {
         }
     }
 
-    pub fn prefix(&self, i: usize) -> Option<&Name> {
-        self.names[i].0.as_ref()
-    }
-
     pub fn local_name(&self, i: usize) -> &Name {
         &self.names[i].1
     }
@@ -581,10 +577,6 @@ impl ElemStack {
 
     pub fn is_empty(&self) -> bool {
         self.elements.is_empty()
-    }
-
-    pub fn depth(&self) -> usize {
-        self.elements.len()
     }
 
     fn top(&self) -> Res<&Entry> {
