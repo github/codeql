@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+use std::hash::Hash;
 use std::num::NonZero;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
@@ -126,6 +128,35 @@ where
     results.sort_unstable_by_key(|(i, _)| *i);
     debug_assert_eq!(results.len(), items.len());
     (states, results.into_iter().map(|(_, r)| r).collect())
+}
+
+/// Collects `roots` and everything they transitively depend on according to `deps_of`, returning
+/// those nodes and, for each of them, the indexes of its dependencies, as expected by
+/// [`for_each_in_dependency_order`].
+pub fn dependency_closure<T: Copy + Eq + Hash, D: IntoIterator<Item = T>>(
+    roots: impl IntoIterator<Item = T>,
+    deps_of: impl Fn(T) -> D,
+) -> (Vec<T>, Vec<Vec<usize>>) {
+    let mut nodes = Vec::new();
+    let mut index = HashMap::new();
+    let mut add = |nodes: &mut Vec<T>, node| {
+        *index.entry(node).or_insert_with(|| {
+            nodes.push(node);
+            nodes.len() - 1
+        })
+    };
+    for root in roots {
+        add(&mut nodes, root);
+    }
+    let mut deps = Vec::new();
+    while deps.len() < nodes.len() {
+        let node_deps = deps_of(nodes[deps.len()])
+            .into_iter()
+            .map(|dep| add(&mut nodes, dep))
+            .collect();
+        deps.push(node_deps);
+    }
+    (nodes, deps)
 }
 
 struct Schedule {
@@ -389,6 +420,15 @@ mod tests {
         );
         assert!(max_running.into_inner() <= threads.max(1));
         order.into_inner().unwrap()
+    }
+
+    #[test]
+    fn dependency_closure_excludes_unrelated_nodes() {
+        // 0 -> 1 -> 2, 3 -> 2, 4 -> 0 and 5 are unrelated to the root 0
+        let graph = [vec![1], vec![2], vec![], vec![2], vec![0], vec![]];
+        let (nodes, deps) = dependency_closure([0, 0], |node: usize| graph[node].clone());
+        assert_eq!(nodes, [0, 1, 2]);
+        assert_eq!(deps, [vec![1], vec![2], vec![]]);
     }
 
     #[test]
