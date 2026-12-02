@@ -1,8 +1,9 @@
 //! Mozilla (JavaScript 1.8.5), `JScript`, V8 and E4X extensions.
 //!
-//! Port of `com.semmle.jcorn.CustomParser`. Apart from the `const` keyword, its overrides only differ
-//! from `super` when `mozExtensions`, `jscript`, `v8Extensions` or `e4x` is on, which `JcornWrapper`
-//! only enables when it retries a failed parse.
+//! Port of `com.semmle.jcorn.CustomParser`. Its overrides only differ from `super` when
+//! `mozExtensions`, `jscript`, `v8Extensions` or `e4x` is on, which `JcornWrapper` only enables
+//! when it retries a failed parse. (Its constructor makes `const` a keyword, which it already is
+//! in the configured ECMAScript versions.)
 
 use codeql_js_ast::{
     ABinaryExpression, AFunctionExpression, ArrayExpression, CatchClause, ClassExpression,
@@ -16,12 +17,6 @@ use super::expression::ParenthesisedExpressions;
 use super::identifiers::is_identifier_char;
 use super::token_type::TokenType;
 use super::{PResult, Parser};
-
-/// Port of com.semmle.jcorn.CustomParser#CustomParser: recognises `const` as a keyword,
-/// irrespective of the ECMAScript version.
-pub(crate) fn custom_init(p: &mut Parser) {
-    p.keywords.add("const");
-}
 
 impl Parser {
     // Guarded `catch` clauses
@@ -530,12 +525,9 @@ impl Parser {
     /// comprehensions.
     pub(crate) fn custom_parse_parenthesised_expression(
         &mut self,
-        allow_trailing_comma: bool,
         paren_exprs: &mut ParenthesisedExpressions,
-        first: bool,
     ) -> PResult<bool> {
-        let cont =
-            self.base_parse_parenthesised_expression(allow_trailing_comma, paren_exprs, first)?;
+        let cont = self.base_parse_parenthesised_expression(paren_exprs)?;
         if self.options.moz_extensions
             && paren_exprs.expr_list.len() == 1
             && self.ty == TokenType::For

@@ -31,8 +31,7 @@ impl Parser {
             body.extend(stmt);
         }
         self.next()?;
-        let source_type = (self.options.ecma_version >= 6)
-            .then(|| self.static_text(self.options.source_type.as_str()));
+        let source_type = Some(self.static_text(self.options.source_type.as_str()));
         Ok(self.finish(
             start_loc,
             NodeKind::Program(Box::new(Program { body, source_type })),
@@ -41,7 +40,7 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#isLet.
     pub(crate) fn is_let(&self) -> bool {
-        if self.ty != TokenType::Name || self.options.ecma_version < 6 || !self.value_is("let") {
+        if !self.is_contextual("let") {
             return false;
         }
         let next = self.input.skip_white_space(self.pos, true);
@@ -90,7 +89,7 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.Parser#isAsyncKeyword.
     fn is_async_keyword(&self, pre: &str, keyword: &str) -> bool {
-        if self.ty != TokenType::Name || self.options.ecma_version < 8 || !self.value_is(pre) {
+        if !self.is_contextual(pre) {
             return false;
         }
         let next = self.input.skip_white_space(self.pos, true);
@@ -105,7 +104,7 @@ impl Parser {
     ///
     /// Port of `com.semmle.jcorn.Parser#isUsingDecl()`.
     pub(crate) fn is_using_decl(&self) -> bool {
-        if self.ty != TokenType::Name || self.options.ecma_version < 8 || !self.value_is("using") {
+        if !self.is_contextual("using") {
             return false;
         }
         self.is_using_decl_at(self.pos)
@@ -209,7 +208,7 @@ impl Parser {
                 self.parse_for_statement(start_loc)?
             }
             T::Function => {
-                if !declaration && self.options.ecma_version >= 6 {
+                if !declaration {
                     self.unexpected()?;
                 }
                 self.parse_function_statement(start_loc, false)?
@@ -240,29 +239,9 @@ impl Parser {
                 self.finish(start_loc, NodeKind::EmptyStatement(EmptyStatement))
             }
             _ if top_level && self.is_legacy_module_import() => {
-                if !self.options.allow_import_export_everywhere && !self.in_module {
-                    self.raise(
-                        self.start,
-                        "Legacy module imports may appear only with 'sourceType: module'",
-                    )?;
-                }
                 self.parse_legacy_module_import(start_loc)?
             }
             T::Export | T::Import => {
-                if !self.options.allow_import_export_everywhere {
-                    if !top_level {
-                        self.raise(
-                            self.start,
-                            "'import' and 'export' may only appear at the top level",
-                        )?;
-                    }
-                    if !self.in_module {
-                        self.raise(
-                            self.start,
-                            "'import' and 'export' may appear only with 'sourceType: module'",
-                        )?;
-                    }
-                }
                 return if starttype == T::Import {
                     self.parse_import(start_loc)
                 } else {
@@ -348,11 +327,7 @@ impl Parser {
         self.labels.pop();
         self.expect(TokenType::While)?;
         let test = self.parse_paren_expression()?;
-        if self.options.ecma_version >= 6 {
-            self.eat(TokenType::Semi)?;
-        } else {
-            self.semicolon()?;
-        }
+        self.eat(TokenType::Semi)?;
         Ok(self.finish(
             start_loc,
             NodeKind::DoWhileStatement(DoWhileStatement {
@@ -393,8 +368,7 @@ impl Parser {
                 .first()
                 .and_then(|&d| self.ast.get::<VariableDeclarator>(d))
                 .is_some_and(|d| d.init.is_some());
-            if (self.ty == TokenType::In
-                || (self.options.ecma_version >= 6 && self.is_contextual("of")))
+            if (self.ty == TokenType::In || self.is_contextual("of"))
                 && decls.len() == 1
                 && !(kind != "var" && first_has_init)
             {
@@ -403,8 +377,7 @@ impl Parser {
             return self.parse_for(start_loc, Some(init));
         }
         let init = self.parse_expression(true)?;
-        if self.ty == TokenType::In || (self.options.ecma_version >= 6 && self.is_contextual("of"))
-        {
+        if self.ty == TokenType::In || self.is_contextual("of") {
             let init = self.to_assignable(Some(init), false)?;
             self.check_lval(init, false, None)?;
             return self.parse_for_in(start_loc, init);
@@ -468,9 +441,6 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#parseReturnStatement.
     fn parse_return_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        if !self.in_function && !self.options.allow_return_outside_function {
-            self.raise(self.start, "'return' outside of function")?;
-        }
         self.next()?;
         let argument = if self.eagerly_try_semicolon()? {
             None
@@ -788,8 +758,7 @@ impl Parser {
             if self.eat(TokenType::Eq)? {
                 init = Some(self.parse_maybe_assign(is_for, false)?);
             } else if (kind == "const" || kind == "using")
-                && !(self.ty == TokenType::In
-                    || (self.options.ecma_version >= 6 && self.is_contextual("of")))
+                && !(self.ty == TokenType::In || self.is_contextual("of"))
             {
                 self.raise_recoverable(
                     self.last_tok_end,
@@ -933,8 +902,7 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#parseFunctionParams.
     pub(crate) fn base_parse_function_params(&mut self) -> PResult<Vec<Option<NodeId>>> {
         self.expect(TokenType::ParenL)?;
-        let params =
-            self.parse_binding_list(TokenType::ParenR, false, self.options.ecma_version >= 8)?;
+        let params = self.parse_binding_list(TokenType::ParenR, false)?;
         self.check_yield_await_in_default_params()?;
         Ok(params)
     }
@@ -1024,7 +992,7 @@ impl Parser {
             pi = PropertyInfo::new(false, is_generator, method_start_loc);
             self.parse_property_name(&mut pi)?;
         }
-        if self.options.ecma_version >= 8 && !is_generator && self.is_async_prop(&pi) {
+        if !is_generator && self.is_async_prop(&pi) {
             pi.is_async = true;
             pi.is_generator = self.eat(TokenType::Star)?;
             self.parse_property_name(&mut pi)?;

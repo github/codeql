@@ -653,17 +653,6 @@ mod tests {
             establish_source_type(&ExtractorConfig::new(false), "import a;", true),
             SourceType::Module
         );
-        let es5 = ExtractorConfig {
-            parser: jcorn::Config {
-                ecma_version: EcmaVersion::Ecma5,
-                ..jcorn::Config::new(false)
-            },
-            ..ExtractorConfig::new(false)
-        };
-        assert_eq!(
-            establish_source_type(&es5, "import a;", true),
-            SourceType::Script
-        );
     }
 
     #[test]

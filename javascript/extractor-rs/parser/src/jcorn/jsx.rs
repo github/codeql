@@ -1,8 +1,8 @@
 //! JSX support.
 //!
 //! Port of `com.semmle.jcorn.jsx.JSXParser` and `XHTMLEntities` (themselves a port of acorn-jsx
-//! 3.0.1, MIT licence; see `../../NOTICE`). `JSXOptions` is part of [`super::options::Options`]
-//! (`jsx`, `jsx_allow_namespaced_objects`, `jsx_allow_namespaces`).
+//! 3.0.1, MIT licence; see `../../NOTICE`). `JSXOptions` is [`super::options::Options`]'s `jsx`;
+//! its namespace flags are always on.
 //!
 //! `JSXParser#jsx_readChunk`, which `CustomParser` overrides, is the virtual method
 //! [`Parser::jsx_read_chunk`] (`dispatch.rs`); its implementation here is `jsx_jsx_read_chunk`.
@@ -279,7 +279,6 @@ impl Parser {
         let start_loc = self.start_loc;
         let namespace = self.jsx_parse_identifier(true)?;
         if matches!(self.ast.kind(namespace), NodeKind::JSXThisExpr(_))
-            || !self.options.jsx_allow_namespaces
             || !self.eat(TokenType::Colon)?
         {
             return Ok(namespace);
@@ -304,12 +303,6 @@ impl Parser {
         }
         let start_loc = self.start_loc;
         let mut node = self.jsx_parse_namespaced_name()?;
-        if self.ty == TokenType::Dot
-            && matches!(self.ast.kind(node), NodeKind::JSXNamespacedName(_))
-            && !self.options.jsx_allow_namespaced_objects
-        {
-            self.unexpected()?;
-        }
         while self.eat(TokenType::Dot)? {
             let property = self.jsx_parse_identifier(false)?;
             node = self.finish(
