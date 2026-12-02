@@ -1,7 +1,6 @@
 //! Port of `com.semmle.extractor.xml.StAXXmlPopulator` (semmle-code) with the parts of
 //! `XmlTrapWriter` it uses: walks the Woodstox event stream and writes the XML facts.
 
-use std::fmt::Write as _;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -9,12 +8,14 @@ use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::writer::escape_key;
 use codeql_js_trap::{Label, TrapWriter};
 
-use super::wstx::error::{Exc, jstring};
+use super::wstx::error::Exc;
 use super::wstx::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, SPACE, START_DOCUMENT,
     START_ELEMENT,
 };
 use super::wstx::{Location, Recycler, StreamReader};
+use crate::driver::java::nested_message_with;
+use crate::markup::xml_trap;
 
 /// A warning the populator logs (`logger.warn("Parsing error in file {}: {}", ...)`).
 pub type WarnSink<'a> = &'a mut dyn FnMut(String);
@@ -43,25 +44,11 @@ impl PopulateError {
     }
 }
 
-/// Port of `NestedError#buildMessage`.
+/// Port of `NestedError#buildMessage`. The XML extractor's output writes a surrogate pair that
+/// the message's truncation cuts as `?`.
 pub(super) fn nested_error_message(message: &str, cause: &Exc) -> String {
     let (class, root_msg) = cause.eventual_cause();
-    let mut banner = format!("eventual cause: {class}");
-    if let Some(mut root) = root_msg {
-        if let Some(p) = root.find('\n') {
-            root = format!("{}...", &root[..p]);
-        }
-        let units: Vec<u16> = root.encode_utf16().collect();
-        if units.len() > 100 {
-            root = format!("{}...", jstring(&units[..80]));
-        }
-        let _ = write!(banner, " \"{root}\"");
-    }
-    if message.contains(&banner) {
-        message.to_owned()
-    } else {
-        format!("{message}\n({banner})")
-    }
+    nested_message_with(message, &class, root_msg.as_deref(), Some('?'))
 }
 
 /// Port of `StAXXmlPopulator.XMLCharacterSet`.
@@ -121,7 +108,7 @@ struct XmlElement {
     start: Location,
     end: Option<Location>,
     name: Option<Rc<str>>,
-    element_index: i32,
+    element_index: usize,
     characters: CharSets,
 }
 
@@ -349,15 +336,13 @@ impl<'a> Populator<'a> {
                     };
                     parent.characters.start_new();
                     let (parent_id, parent_index) = (parent.element_id, parent.element_index);
-                    self.tw.add_tuple(
-                        "xmlElements",
-                        &[
-                            element_id.into(),
-                            (&*name).into(),
-                            parent_id.into(),
-                            parent_index.into(),
-                            file.into(),
-                        ],
+                    xml_trap::insert_element(
+                        self.tw,
+                        &name,
+                        parent_id,
+                        parent_index,
+                        file,
+                        element_id,
                     );
                     let ns_uri = parser
                         .name_namespace_uri()
@@ -375,16 +360,8 @@ impl<'a> Populator<'a> {
                         let (local, value, ns) =
                             parser.attribute(i).map_err(PopulateError::Runtime)?;
                         let attr_id = self.tw.fresh_label();
-                        self.tw.add_tuple(
-                            "xmlAttrs",
-                            &[
-                                attr_id.into(),
-                                element_id.into(),
-                                (&*local).into(),
-                                (&value).into(),
-                                i.into(),
-                                file.into(),
-                            ],
+                        xml_trap::insert_attribute(
+                            self.tw, element_id, &local, &value, i, file, attr_id,
                         );
                         attributes.push(attr_id);
                         if !ns.is_empty() {
@@ -472,17 +449,8 @@ impl<'a> Populator<'a> {
                     let element_id = element.element_id;
                     let text =
                         String::from_utf16_lossy(&parser.text().map_err(PopulateError::Runtime)?);
-                    let file = self.file_id();
-                    let comment_id = self.tw.fresh_label();
-                    self.tw.add_tuple(
-                        "xmlComments",
-                        &[
-                            comment_id.into(),
-                            (&text).into(),
-                            element_id.into(),
-                            file.into(),
-                        ],
-                    );
+                    let comment_id =
+                        xml_trap::insert_comment(self.tw, &text, element_id, self.file_id());
                     start_location = parser.location().map_err(PopulateError::Runtime)?;
                     next_event = self.parse(parser)?;
                     end_location = parser.location().map_err(PopulateError::Runtime)?;
@@ -516,7 +484,7 @@ impl<'a> Populator<'a> {
 
     fn insert_location(&mut self, node: Label, start: &Location, end: &Location) {
         let file = self.file_id();
-        crate::markup::xml_trap::insert_location(
+        xml_trap::insert_location(
             self.tw,
             node,
             file,
@@ -543,7 +511,7 @@ impl<'a> Populator<'a> {
             if set.buf.iter().all(|&c| is_regex_space(c)) {
                 continue;
             }
-            let id = crate::markup::xml_trap::insert_characters(
+            let id = xml_trap::insert_characters(
                 self.tw,
                 &String::from_utf16_lossy(&set.buf),
                 element.element_id,
