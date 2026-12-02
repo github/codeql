@@ -167,7 +167,7 @@ pub fn extract_script(
     };
     let (toplevel, info) = match extract_js(tx, source, TopLevelKind::Script, &mut scopes, cx, 0) {
         Err(Thrown::Parse(e)) => return Err(user_error(tx.lm, &e)),
-        Err(Thrown::Fatal(e)) => return Err(e),
+        Err(Thrown::Other(e)) => return Err(e),
         Ok(res) => res,
     };
 
@@ -215,7 +215,7 @@ pub fn extract_typescript(
     match res {
         Ok((_, info)) => Ok(info),
         Err(Thrown::Parse(e)) => Err(user_error(tx.lm, &e)),
-        Err(Thrown::Fatal(e)) => Err(e),
+        Err(Thrown::Other(e)) => Err(e),
     }
 }
 
@@ -225,12 +225,13 @@ pub enum Thrown {
     /// A parse error that is not tolerated; Java's callers turn it into a `UserError` after
     /// translating its position.
     Parse(ParseError),
-    Fatal(FileError),
+    /// Any other exception, including the `UserError` of a syntax error in an inline HTML template.
+    Other(FileError),
 }
 
 impl From<FileError> for Thrown {
     fn from(e: FileError) -> Self {
-        Thrown::Fatal(e)
+        Thrown::Other(e)
     }
 }
 

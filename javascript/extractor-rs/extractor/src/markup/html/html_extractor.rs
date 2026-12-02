@@ -353,7 +353,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, as a
             // user error.
             Thrown::Parse(e) => user_error(tx.lm, &e),
-            Thrown::Fatal(e) => e,
+            Thrown::Other(e) => e,
         })?;
         Ok(SnippetOutcome {
             toplevel,
