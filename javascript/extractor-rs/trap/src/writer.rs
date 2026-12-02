@@ -10,8 +10,6 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Arc;
 
-use flate2::write::GzEncoder;
-
 use crate::lru::{FxHasher, LruMap};
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
 use codeql_js_java::fmt as java_fmt;
@@ -155,37 +153,6 @@ impl From<f64> for Value<'_> {
     }
 }
 
-/// How a TRAP file is compressed. The extension is appended to `.trap`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Compression {
-    None,
-    /// What the Java extractor writes (`.trap.gz`).
-    Gzip,
-    /// Approved deviation D2 (`.trap.zst`); the CLI's TRAP importer reads it.
-    Zstd,
-}
-
-impl Compression {
-    /// Port of `Compression#getExtension`.
-    pub fn extension(self) -> &'static str {
-        match self {
-            Compression::None => "",
-            Compression::Gzip => ".gz",
-            Compression::Zstd => ".zst",
-        }
-    }
-
-    /// Wraps `file` in the encoder for this compression.
-    fn encoder(self, file: File) -> io::Result<Sink> {
-        Ok(match self {
-            Compression::None => Sink::Plain(file),
-            // Java's `GZIPOutputStream` uses the default deflate level (6).
-            Compression::Gzip => Sink::Gzip(GzEncoder::new(file, flate2::Compression::default())),
-            Compression::Zstd => Sink::Zstd(zstd::Encoder::new(file, ZSTD_LEVEL)?),
-        })
-    }
-}
-
 /// zstd level for TRAP. On a sample of 1.1 GB of vscode TRAP, level 1 was about 14 times faster
 /// than gzip (level 6, as in Java) and 10% smaller; level 3 was slower and not smaller.
 const ZSTD_LEVEL: i32 = 1;
@@ -193,8 +160,6 @@ const ZSTD_LEVEL: i32 = 1;
 enum Sink {
     /// Keep the TRAP text in the writer's buffer.
     Memory,
-    Plain(File),
-    Gzip(GzEncoder<File>),
     Zstd(zstd::Encoder<'static, File>),
 }
 
@@ -202,8 +167,6 @@ impl Sink {
     fn write_all(&mut self, data: &[u8]) -> io::Result<()> {
         match self {
             Sink::Memory => Ok(()),
-            Sink::Plain(w) => w.write_all(data),
-            Sink::Gzip(w) => w.write_all(data),
             Sink::Zstd(w) => w.write_all(data),
         }
     }
@@ -211,8 +174,6 @@ impl Sink {
     fn finish(self) -> io::Result<()> {
         match self {
             Sink::Memory => Ok(()),
-            Sink::Plain(mut w) => w.flush(),
-            Sink::Gzip(w) => w.finish()?.flush(),
             Sink::Zstd(w) => w.finish()?.flush(),
         }
     }
@@ -259,18 +220,18 @@ impl TrapWriter {
         Self::with_sink(Sink::Memory, paths)
     }
 
-    /// Creates (or truncates) `trap_file` and writes compressed TRAP to it. The file name must
-    /// end in `.trap` plus the compression's extension.
+    /// Creates (or truncates) `trap_file` and writes zstd-compressed TRAP to it, which the CLI's
+    /// TRAP importer reads (Java writes gzip, deviation D2). The file name must end in
+    /// `.trap.zst`.
     ///
     /// Port of `TrapWriter(File, Compression, boolean, Logger, Marker)` without concurrent
     /// creation.
-    pub fn create(
-        trap_file: &Path,
-        compression: Compression,
-        paths: Arc<PathTransformer>,
-    ) -> io::Result<Self> {
+    pub fn create(trap_file: &Path, paths: Arc<PathTransformer>) -> io::Result<Self> {
         let file = File::create(trap_file)?;
-        Ok(Self::with_sink(compression.encoder(file)?, paths))
+        Ok(Self::with_sink(
+            Sink::Zstd(zstd::Encoder::new(file, ZSTD_LEVEL)?),
+            paths,
+        ))
     }
 
     /// Completes the TRAP output. Returns the TRAP text for in-memory writers and an empty

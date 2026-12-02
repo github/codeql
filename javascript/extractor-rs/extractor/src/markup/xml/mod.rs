@@ -25,7 +25,7 @@ use codeql_js_trap::output::extractor_env_var_name;
 use codeql_js_trap::paths::{
     append_absolute_path, java_file_parent, java_file_path, simplify_path, try_make_canonical,
 };
-use codeql_js_trap::{Compression, PathTransformer, TrapWriter};
+use codeql_js_trap::{PathTransformer, TrapWriter};
 
 use crate::data::yaml::{EventKind, Parser};
 use populator::{PopulateError, Populator};
@@ -78,7 +78,6 @@ impl XmlLog {
 pub struct XmlOutput {
     pub trap_dir: PathBuf,
     pub source_archive_dir: PathBuf,
-    pub compression: Compression,
     pub paths: Arc<PathTransformer>,
 }
 
@@ -411,10 +410,7 @@ impl From<(String, Option<PathBuf>)> for Failure {
 /// The TRAP file of the XML file `f`.
 fn trap_file_for(f: &Path, out: &XmlOutput) -> Option<PathBuf> {
     let transformed = out.paths.file_as_database_string(f);
-    output_file(
-        &out.trap_dir,
-        &format!("{transformed}.trap{}", out.compression.extension()),
-    )
+    output_file(&out.trap_dir, &format!("{transformed}.trap.zst"))
 }
 
 #[cfg(test)]
@@ -443,13 +439,12 @@ fn extract_file(
     if let Some(parent) = trap_file.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    let mut tw =
-        TrapWriter::create(&trap_file, out.compression, Arc::clone(&out.paths)).map_err(|e| {
-            (
-                format!("class com.semmle.util.exception.ResourceError: {e}"),
-                Some(trap_file.clone()),
-            )
-        })?;
+    let mut tw = TrapWriter::create(&trap_file, Arc::clone(&out.paths)).map_err(|e| {
+        (
+            format!("class com.semmle.util.exception.ResourceError: {e}"),
+            Some(trap_file.clone()),
+        )
+    })?;
     #[cfg(test)]
     if PANIC_ON.with_borrow(|p| p.as_deref() == Some(f)) {
         tw.write_comment("partial");
@@ -534,7 +529,6 @@ mod tests {
         let out = XmlOutput {
             trap_dir: root.join("trap"),
             source_archive_dir: root.join("src"),
-            compression: Compression::Zstd,
             paths: Arc::new(PathTransformer::default()),
         };
         PANIC_ON.with_borrow_mut(|p| *p = Some(files[0].clone()));

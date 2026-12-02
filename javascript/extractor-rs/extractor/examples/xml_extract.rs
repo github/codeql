@@ -1,5 +1,5 @@
 //! Runs the XML extraction like the CodeQL XML extractor's jar does
-//! (`--fileList L --outputDir T --sourceArchiveDir S`), writing gzip TRAP, or, with
+//! (`--fileList L --outputDir T --sourceArchiveDir S`), writing zstd TRAP, or, with
 //! `--root DIR`, like `codeql database index-files --language xml` on that source root.
 //! For differential testing against the Java XML extractor.
 
@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use codeql_js_extractor::markup::xml::{self, XmlLog, XmlOutput};
-use codeql_js_trap::{Compression, PathTransformer};
+use codeql_js_trap::PathTransformer;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -25,11 +25,6 @@ fn main() {
     let out = XmlOutput {
         trap_dir: trap.expect("--outputDir"),
         source_archive_dir: src.expect("--sourceArchiveDir"),
-        compression: match std::env::var("XML_EXTRACT_COMPRESSION").as_deref() {
-            Ok("none") => Compression::None,
-            Ok("zstd") => Compression::Zstd,
-            _ => Compression::Gzip,
-        },
         paths: Arc::new(PathTransformer::from_env().expect("path transformer")),
     };
     let mut log = |l: XmlLog| println!("{}", l.format(""));

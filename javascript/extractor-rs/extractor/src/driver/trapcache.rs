@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use codeql_js_trap::{Compression, PathTransformer, TrapWriter};
+use codeql_js_trap::{PathTransformer, TrapWriter};
 use sha1::{Digest, Sha1};
 
 use super::config::{ConfigError, Env};
@@ -214,7 +214,7 @@ impl TrapCache {
             java::file_name(cache_file),
             std::process::id()
         ));
-        let writer = TrapWriter::create(&tmp_file, Compression::Zstd, paths)?;
+        let writer = TrapWriter::create(&tmp_file, paths)?;
         Ok(CachingTrapWriter {
             writer,
             entry: PendingEntry {

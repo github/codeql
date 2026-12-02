@@ -19,7 +19,7 @@ use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::java_file_path;
-use codeql_js_trap::{Compression, ExtractorOutputConfig, PathTransformer};
+use codeql_js_trap::{ExtractorOutputConfig, PathTransformer};
 
 use super::filetype::FileType;
 use super::java;
@@ -313,15 +313,13 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
 /// D2), with the path transformer, which Java loads on first use.
 pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
     let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
-    ExtractorOutputConfig::from_env("javascript", Compression::Zstd, Arc::new(paths)).map_err(|e| {
-        match e {
-            OutputError::User(message) => ConfigError::User(message),
-            OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
-                &message,
-                "java.io.IOException",
-                Some(&java::os_error_text(&source)),
-            )),
-        }
+    ExtractorOutputConfig::from_env("javascript", Arc::new(paths)).map_err(|e| match e {
+        OutputError::User(message) => ConfigError::User(message),
+        OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
+            &message,
+            "java.io.IOException",
+            Some(&java::os_error_text(&source)),
+        )),
     })
 }
 

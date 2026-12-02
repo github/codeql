@@ -9,8 +9,8 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 
+use codeql_js_trap::PathTransformer;
 use codeql_js_trap::diagnostics::log_timestamp;
-use codeql_js_trap::{Compression, PathTransformer};
 
 use super::autobuild::RunError;
 use super::config::Config;
@@ -79,7 +79,6 @@ fn index_files(config: &Config, database: &Path, out: &dyn Output) {
     let output = XmlOutput {
         trap_dir,
         source_archive_dir,
-        compression: Compression::Zstd,
         paths: Arc::new(paths),
     };
     let mut log = |line: XmlLog| match line {

@@ -7,12 +7,12 @@
 use std::env;
 use std::fmt;
 use std::fs;
-use std::io::{self, Read as _};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::paths::{PathTransformer, append_absolute_path};
-use crate::writer::{Compression, TrapWriter};
+use crate::writer::TrapWriter;
 
 /// An error setting up or writing extractor output.
 #[derive(Debug)]
@@ -54,19 +54,14 @@ impl ExtractorOutputConfig {
     /// directories.
     ///
     /// Port of `ExtractorOutputConfig(Language)`.
-    pub fn from_env(
-        language: &str,
-        compression: Compression,
-        paths: Arc<PathTransformer>,
-    ) -> Result<Self, OutputError> {
+    pub fn from_env(language: &str, paths: Arc<PathTransformer>) -> Result<Self, OutputError> {
         let trap_var = extractor_env_var_name(language, "TRAP_DIR");
         let Some(trap_dir) = first_non_empty(&[&trap_var, "TRAP_FOLDER"]) else {
             return Err(OutputError::User(format!(
                 "Neither TRAP_FOLDER nor {trap_var} was set."
             )));
         };
-        let trap_writers =
-            TrapWriterFactory::new(trap_dir.into(), compression, Arc::clone(&paths))?;
+        let trap_writers = TrapWriterFactory::new(trap_dir.into(), Arc::clone(&paths))?;
         let archive_var = extractor_env_var_name(language, "SOURCE_ARCHIVE_DIR");
         let Some(archive_dir) = first_non_empty(&[&archive_var, "SOURCE_ARCHIVE"]) else {
             return Err(OutputError::User(format!(
@@ -109,41 +104,25 @@ fn mkdirs(dir: &Path) -> Result<(), OutputError> {
 #[derive(Debug, Clone)]
 pub struct TrapWriterFactory {
     trap_dir: PathBuf,
-    compression: Compression,
     paths: Arc<PathTransformer>,
 }
 
 impl TrapWriterFactory {
     /// Port of `DefaultTrapWriterFactory(String)`; creates `trap_dir`.
-    pub fn new(
-        trap_dir: PathBuf,
-        compression: Compression,
-        paths: Arc<PathTransformer>,
-    ) -> Result<Self, OutputError> {
+    pub fn new(trap_dir: PathBuf, paths: Arc<PathTransformer>) -> Result<Self, OutputError> {
         mkdirs(&trap_dir)?;
-        Ok(TrapWriterFactory {
-            trap_dir,
-            compression,
-            paths,
-        })
-    }
-
-    pub fn compression(&self) -> Compression {
-        self.compression
+        Ok(TrapWriterFactory { trap_dir, paths })
     }
 
     pub fn paths(&self) -> &Arc<PathTransformer> {
         &self.paths
     }
 
-    /// The TRAP file for `file`: `<trap dir>/<database path>.trap<ext>`, creating its parent
+    /// The TRAP file for `file`: `<trap dir>/<database path>.trap.zst`, creating its parent
     /// directory. Port of `FileBackedTrapWriterFactory#getTrapFileFor`.
     pub fn trap_file_for(&self, file: &Path) -> Result<PathBuf, OutputError> {
         let database_path = self.paths.file_as_database_string(file);
-        let trap_file = append_absolute_path(
-            &self.trap_dir,
-            &format!("{database_path}.trap{}", self.compression.extension()),
-        );
+        let trap_file = append_absolute_path(&self.trap_dir, &format!("{database_path}.trap.zst"));
         if let Some(parent) = trap_file.parent() {
             mkdirs(parent)?;
         }
@@ -154,21 +133,19 @@ impl TrapWriterFactory {
     /// Port of `FileBackedTrapWriterFactory#mkTrapWriter`.
     pub fn trap_writer(&self, file: &Path) -> Result<TrapWriter, OutputError> {
         let trap_file = self.trap_file_for(file)?;
-        TrapWriter::create(&trap_file, self.compression, Arc::clone(&self.paths)).map_err(
-            |source| OutputError::Io {
-                message: format!(
-                    "Failed to created the parent directory for output file {}, or could not \
-                     write to this directory",
-                    trap_file.display()
-                ),
-                source,
-            },
-        )
+        TrapWriter::create(&trap_file, Arc::clone(&self.paths)).map_err(|source| OutputError::Io {
+            message: format!(
+                "Failed to created the parent directory for output file {}, or could not write to \
+                 this directory",
+                trap_file.display()
+            ),
+            source,
+        })
     }
 }
 
-/// Appends the bytes of `from` to `to`, creating it if needed. Concatenated gzip members and
-/// zstd frames decompress to the concatenated TRAP, which the trap cache relies on.
+/// Appends the bytes of `from` to `to`, creating it if needed. Concatenated zstd frames
+/// decompress to the concatenated TRAP, which the trap cache relies on.
 ///
 /// Port of `FileUtil#append(File, File)`.
 pub fn append_file(from: &Path, to: &Path) -> io::Result<()> {
@@ -178,21 +155,10 @@ pub fn append_file(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// The contents of a TRAP file, decompressed according to its extension (`.gz`, `.zst`, or
-/// none). Concatenated gzip members and zstd frames (as the TRAP cache appends them) are read
-/// as one text.
+/// The decompressed contents of a TRAP file. Concatenated zstd frames (as the TRAP cache appends
+/// them) are read as one text.
 pub fn read_trap(file: &Path) -> io::Result<Vec<u8>> {
-    let bytes = fs::read(file)?;
-    let name = file.as_os_str().to_string_lossy();
-    if name.ends_with(".gz") {
-        let mut text = Vec::new();
-        flate2::read::MultiGzDecoder::new(&*bytes).read_to_end(&mut text)?;
-        Ok(text)
-    } else if name.ends_with(".zst") {
-        zstd::decode_all(&*bytes)
-    } else {
-        Ok(bytes)
-    }
+    zstd::decode_all(&*fs::read(file)?)
 }
 
 /// Copies extracted source files into the source archive, under their database paths.
@@ -240,10 +206,6 @@ mod tests {
         fs::canonicalize(dir).unwrap()
     }
 
-    fn decompress(file: &Path, _: Compression) -> String {
-        String::from_utf8(read_trap(file).unwrap()).unwrap()
-    }
-
     #[cfg(unix)]
     #[test]
     fn writes_trap_files_and_archive() {
@@ -252,32 +214,25 @@ mod tests {
         fs::create_dir_all(&src).unwrap();
         let file = src.join("a.js");
         fs::write(&file, "x").unwrap();
-        for compression in [Compression::None, Compression::Gzip, Compression::Zstd] {
-            let factory =
-                TrapWriterFactory::new(dir.join("trap"), compression, Arc::default()).unwrap();
-            let mut tw = factory.trap_writer(&file).unwrap();
-            let label = tw.populate_file(&file);
-            tw.add_tuple("numlines", &[label.into(), 1.into(), 1.into(), 0.into()]);
-            tw.finish().unwrap();
-            let trap_file = factory.trap_file_for(&file).unwrap();
-            assert_eq!(
-                trap_file,
-                dir.join(format!(
-                    "trap{}.trap{}",
-                    file.display(),
-                    compression.extension()
-                ))
-            );
-            // A second compressed member/frame, as appended from the trap cache.
-            let extra = dir.join(format!("extra.trap{}", compression.extension()));
-            let mut tw = TrapWriter::create(&extra, compression, Arc::default()).unwrap();
-            tw.add_tuple("t", &[1.into()]);
-            drop(tw);
-            append_file(&extra, &trap_file).unwrap();
-            let text = decompress(&trap_file, compression);
-            assert!(text.starts_with(&format!("#10000=@\"{};sourcefile\"\n", file.display())));
-            assert!(text.ends_with("numlines(#10000,1,1,0)\nt(1)\n"), "{text}");
-        }
+        let factory = TrapWriterFactory::new(dir.join("trap"), Arc::default()).unwrap();
+        let mut tw = factory.trap_writer(&file).unwrap();
+        let label = tw.populate_file(&file);
+        tw.add_tuple("numlines", &[label.into(), 1.into(), 1.into(), 0.into()]);
+        tw.finish().unwrap();
+        let trap_file = factory.trap_file_for(&file).unwrap();
+        assert_eq!(
+            trap_file,
+            dir.join(format!("trap{}.trap.zst", file.display()))
+        );
+        // A second zstd frame, as appended from the trap cache.
+        let extra = dir.join("extra.trap.zst");
+        let mut tw = TrapWriter::create(&extra, Arc::default()).unwrap();
+        tw.add_tuple("t", &[1.into()]);
+        drop(tw);
+        append_file(&extra, &trap_file).unwrap();
+        let text = String::from_utf8(read_trap(&trap_file).unwrap()).unwrap();
+        assert!(text.starts_with(&format!("#10000=@\"{};sourcefile\"\n", file.display())));
+        assert!(text.ends_with("numlines(#10000,1,1,0)\nt(1)\n"), "{text}");
         let archive = SourceArchive::new(dir.join("src-archive"), Arc::default()).unwrap();
         archive.add(&file, "contents é").unwrap();
         assert_eq!(

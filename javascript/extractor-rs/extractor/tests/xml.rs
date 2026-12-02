@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_extractor::markup::xml::{self, XmlLog, XmlOutput};
+use codeql_js_trap::PathTransformer;
 use codeql_js_trap::layout::ProjectLayout;
-use codeql_js_trap::{Compression, PathTransformer};
+use codeql_js_trap::output::read_trap;
 
 fn relative_files(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
@@ -67,7 +68,6 @@ fn matches_java_xml_extractor() {
     let out = XmlOutput {
         trap_dir: out_dir.join("trap"),
         source_archive_dir: out_dir.join("src"),
-        compression: Compression::None,
         paths: Arc::new(PathTransformer::new(Some(layout), false)),
     };
     let mut log = String::new();
@@ -87,7 +87,10 @@ fn matches_java_xml_extractor() {
         );
     }
 
-    let traps = relative_files(&out.trap_dir);
+    let traps: Vec<String> = relative_files(&out.trap_dir)
+        .iter()
+        .map(|f| f.strip_suffix(".zst").unwrap().to_owned())
+        .collect();
     let mut expected_traps: Vec<String> = relative_files(&expected)
         .into_iter()
         .filter(|f| Path::new(f).extension().is_some_and(|e| e == "trap"))
@@ -95,7 +98,8 @@ fn matches_java_xml_extractor() {
     expected_traps.sort();
     assert_eq!(traps, expected_traps);
     for name in &traps {
-        let actual = std::fs::read_to_string(out.trap_dir.join(name)).unwrap();
+        let actual = read_trap(&out.trap_dir.join(format!("{name}.zst"))).unwrap();
+        let actual = String::from_utf8(actual).unwrap();
         let golden = std::fs::read_to_string(expected.join(name)).unwrap();
         assert!(actual == golden, "TRAP of {name} differs");
     }

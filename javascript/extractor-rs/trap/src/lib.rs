@@ -1,10 +1,12 @@
 //! TRAP output for the JavaScript extractor: labels, keys, string escaping, tuple serialisation,
-//! file/folder preludes, locations, the source archive and diagnostics, with gzip or zstd
-//! compression.
+//! file/folder preludes, locations, the source archive and diagnostics, with zstd compression.
 //!
 //! Port of `com.semmle.util.trap.TrapWriter` and related output helpers; see `../CONTRACTS.md`.
 
 #![forbid(unsafe_code)]
+
+// No longer used; the dependency is dropped from `Cargo.toml` separately.
+use flate2 as _;
 
 pub mod diagnostics;
 pub mod layout;
@@ -17,7 +19,7 @@ pub mod writer;
 pub use location::LocationManager;
 pub use output::{ExtractorOutputConfig, SourceArchive, TrapWriterFactory};
 pub use paths::PathTransformer;
-pub use writer::{Compression, Label, LocalKey, TrapWriter, Value};
+pub use writer::{Label, LocalKey, TrapWriter, Value};
 
 // Files are extracted in parallel: each worker thread owns its writers, and the output
 // configuration is shared.
