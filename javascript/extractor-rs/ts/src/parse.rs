@@ -18,22 +18,23 @@ use tsrs_ast::SourceFile;
 pub const PARSER_STACK_SIZE: usize = 1 << 30;
 
 /// Stack used per unit of [`nesting_estimate`] by parsing and walking the tree, with a safety
-/// margin: the worst constructs measured (nested array, parenthesized and template literal types)
-/// need about 700 bytes per unit in release builds.
+/// margin: in release builds, the worst nested constructs measured (array, parenthesized and
+/// template literal types) need about 750 bytes per unit, and long binary chains, whose
+/// `import.meta` search recurses per operator, about 1.8 KiB.
 const STACK_BYTES_PER_LEVEL: usize = 8 << 10;
 
-/// Largest nesting estimate that [`crate::convert::parse`] accepts. Node.js, which ran the
-/// TypeScript parser before, ran out of stack below a fifth of this on every construct measured.
+/// Largest nesting estimate that [`crate::convert::parse`] accepts. The Java extractor ran the
+/// TypeScript parser in Node.js, which ran out of stack below a fifth of this on every construct
+/// measured.
 pub const MAX_NESTING: usize = PARSER_STACK_SIZE / STACK_BYTES_PER_LEVEL;
 
 /// The depth of syntax trees beyond which walking them fails like Java's `StackOverflowError`
-/// instead of recursing further (deviation D5).
+/// instead of recursing further.
 ///
-/// Java's `TypeScriptASTConverter` (fed by the former Rust parser wrapper, with `-Xss16m`)
-/// converted up to about 51,200 levels with a cold JIT and up to 74,335 (nested parentheses) once
-/// its JIT was warm; the guard leaves a generous margin (more than twice that). The walks take at
-/// most about 1.1 KiB per level in release builds (about 3.3 KiB unoptimised), so 200,000 levels
-/// fit in [`PARSER_STACK_SIZE`].
+/// Java's `TypeScriptASTConverter` (with `-Xss16m`) converted up to about 51,200 levels with a cold
+/// JIT and up to 74,335 (nested parentheses) once its JIT was warm; the guard leaves a generous
+/// margin (more than twice that). The walks take at most about 1.1 KiB per level in release builds
+/// (about 3.3 KiB unoptimised), so 200,000 levels fit in [`PARSER_STACK_SIZE`].
 pub const MAX_DEPTH: usize = 200_000;
 
 /// A file is nested too deeply to parse or walk without risking a stack overflow.
@@ -69,6 +70,9 @@ impl std::error::Error for NestingTooDeep {}
 
 /// Parses `text` as the file `file_name` (whose extension selects TS, TSX, JS or JSX like
 /// `ts.createSourceFile`) and passes the tree to `f`. The tree is freed when `f` returns.
+///
+/// Only this file is parsed, as the Java extractor's TypeScript wrapper did (`parseSingleFile` in
+/// its `main.ts`, with `noResolve`): no other file is read and no type checking runs.
 ///
 /// Must run on a thread with at least [`PARSER_STACK_SIZE`] bytes of stack.
 pub(crate) fn with_source_file<R>(
@@ -331,7 +335,8 @@ fn skip_comment(text: &[u8], mut i: usize) -> usize {
     i + 2
 }
 
-/// Skips the string literal at `i`, up to after its closing quote or before its line break.
+/// Skips the string literal at `i`, up to after its closing quote, or after the line break that
+/// ends it unclosed.
 fn skip_string(text: &[u8], mut i: usize) -> usize {
     let quote = text[i];
     i += 1;

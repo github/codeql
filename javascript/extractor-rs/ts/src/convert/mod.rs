@@ -1,12 +1,12 @@
 //! Conversion of tsrs syntax trees into the extractor's AST.
 //!
-//! Port of `com.semmle.ts.extractor.TypeScriptASTConverter`, which converted the JSON that the
-//! former Node.js parser wrapper (`javascript/extractor/lib/typescript`) produced for a TypeScript
-//! 5.9 tree. This port reads the tsrs (TypeScript 7) tree directly and reproduces what the Java
-//! converter computed from that JSON: positions are UTF-16 offsets with leading trivia skipped, the
-//! token list is rescanned like the wrapper's, and the TypeScript 7 node shapes that differ from 5.9
-//! are read as their 5.9 counterparts (see `heritage_element`, `nested_namespace` and the binding
-//! element handling in `nodes.rs`).
+//! Port of `com.semmle.ts.extractor.TypeScriptASTConverter`, which converted the JSON that the Java
+//! extractor's Node.js parser wrapper (`javascript/extractor/lib/typescript`) produced for a
+//! TypeScript 5.9 tree. This port reads the tsrs (TypeScript 7) tree directly and reproduces what
+//! the Java converter computed from that JSON: positions are UTF-16 offsets with leading trivia
+//! skipped, the token list is rescanned like the wrapper's, and the TypeScript 7 node shapes that
+//! differ from 5.9 are read as their 5.9 counterparts (see `heritage_element`, `nested_namespace`
+//! and the binding element handling in `nodes.rs`).
 //!
 //! tsrs trees are only valid inside `crate::parse::with_source_file`; everything returned from
 //! here is owned and refers to no tsrs data.
@@ -37,7 +37,7 @@ use crate::source::{
 /// accepted with the same tree, does not count.
 ///
 /// Must run on a thread with at least [`crate::parse::PARSER_STACK_SIZE`] bytes of stack. Fails if
-/// the file is nested too deeply, where Java failed with a `StackOverflowError` (deviation D5).
+/// the file is nested too deeply, where Java failed with a `StackOverflowError`.
 // Port of com.semmle.ts.extractor.TypeScriptParser#parse
 pub fn parse(file_name: &str, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
     with_source_file(file_name, source.to_string(), |file| convert(file, source))?
@@ -504,7 +504,8 @@ impl Converter {
     }
 
     /// Wraps `decl` in an export declaration if its source starts with `export` (and `default`),
-    /// moving its start after them.
+    /// moving its start after them. A declaration with decorators must first have its start moved
+    /// past them ([`Self::advance_until_after`]).
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#fixExports
     fn fix_exports(&mut self, loc: LocId, decl: NodeId) -> NodeId {
         let l = *self.ast.loc(loc);

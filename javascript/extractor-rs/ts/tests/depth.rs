@@ -1,6 +1,6 @@
-//! Deeply nested and very long TypeScript files: the parser's nesting guard only rejects files that
-//! the parser would recurse on too deeply, and walks of deep trees fail cleanly at the depth guard
-//! (deviation D5) instead of overflowing the stack.
+//! Deeply nested and very long TypeScript files: long chains pass the parser's nesting guard and
+//! deeply nested files fail it, and walks of deep trees fail cleanly at the depth guard, like
+//! Java's `StackOverflowError`, instead of overflowing the stack.
 
 use std::sync::Arc;
 
@@ -75,9 +75,8 @@ fn long_chains_pass_the_nesting_guard() {
     }
 }
 
-/// The deepest trees Java converted (with `-Xss16m`, fed by the former Rust parser wrapper, after
-/// warming up its JIT) convert: 74,335 parentheses, 69,452 `!` operators, 69,285 member accesses
-/// and 65,067 comma operators.
+/// The deepest trees Java converted (with `-Xss16m`, after warming up its JIT) convert: 74,335
+/// parentheses, 69,452 `!` operators, 69,285 member accesses and 65,067 comma operators.
 #[test]
 fn converts_trees_as_deep_as_java_could() {
     for (name, text) in [

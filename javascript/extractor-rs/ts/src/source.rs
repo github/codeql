@@ -1,6 +1,6 @@
-//! Positions and tokens of a parsed TypeScript source text, as the former Node.js parser wrapper
-//! (`javascript/extractor/lib/typescript`) reported them: UTF-16 offsets, line starts, node start
-//! positions after leading trivia, and the token list rescanned like `ast_extractor.ts`.
+//! Positions and tokens of a parsed TypeScript source text, as the Java extractor's Node.js parser
+//! wrapper (`javascript/extractor/lib/typescript`) reported them: UTF-16 offsets, line starts, node
+//! start positions after leading trivia, and the token list rescanned like `ast_extractor.ts`.
 
 use tsrs_ast::{Diagnostic, FunctionLikeBase, Kind, Node, SourceFile};
 use tsrs_core::{LanguageVariant, P, ScriptTarget, TextPos};
