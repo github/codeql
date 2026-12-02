@@ -101,11 +101,6 @@ impl ProjectLayout {
             .expect("a project layout always has an initial section")
     }
 
-    /// The project name given by an `@name` line, if any.
-    pub fn project_name(&self) -> Option<&str> {
-        self.project.as_deref()
-    }
-
     /// Maps a path (with a leading `/`) to its artificial path, or `None` if it is excluded.
     ///
     /// Port of `ProjectLayout#artificialPath`.

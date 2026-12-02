@@ -531,7 +531,6 @@ impl Main<'_> {
         let job = FileJob {
             file,
             file_type: self.file_type(file),
-            forced_type: self.forced_type.is_some(),
             externs: false,
         };
         let result = panic::catch_unwind(AssertUnwindSafe(|| self.pipeline.extract(&job)))

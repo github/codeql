@@ -82,8 +82,6 @@ pub struct FileJob<'a> {
     /// The type to extract the file as (Java: `FileExtractor#getFileType`; `None` if the file is
     /// no longer recognised).
     pub file_type: Option<FileType>,
-    /// Whether the type was set with `LGTM_INDEX_FILETYPES` (Java: `ExtractorConfig#hasFileType`).
-    pub forced_type: bool,
     /// Whether the file is one of the bundled externs (Java: `ExtractorConfig#isExterns`).
     pub externs: bool,
 }
@@ -323,7 +321,6 @@ impl<'a> Runner<'a> {
         let job = FileJob {
             file: path,
             file_type: file.file_type,
-            forced_type: file.forced_type,
             externs,
         };
         let result = panic::catch_unwind(AssertUnwindSafe(|| extractor.extract(&job)))

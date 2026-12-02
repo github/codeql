@@ -366,11 +366,6 @@ impl TrapWriter {
         label
     }
 
-    /// Forgets all local labels. Port of `TrapWriter#clearLocalIDs`.
-    pub fn clear_local_ids(&mut self) {
-        self.local_labels.clear();
-    }
-
     /// Writes a tuple `table(v1,v2,...)`.
     ///
     /// Port of `TrapWriter#addTuple(String, Object...)`.
@@ -451,23 +446,6 @@ impl TrapWriter {
         label
     }
 
-    /// The label of a folder, emitting `folders` and `containerparent` tuples for it and its
-    /// ancestors on first use.
-    ///
-    /// Port of `TrapWriter#populateFolder`.
-    pub fn populate_folder(&mut self, folder: &Path) -> Label {
-        let key = java_file_path(&folder.to_string_lossy());
-        if let Some(label) = self.file_and_folder_labels.get(key.as_str()) {
-            return label;
-        }
-        let database_path = self.paths.file_as_database_string(folder);
-        let label = self.add_folder_tuple(&database_path);
-        self.populate_parents(&java_file_path(&database_path), label);
-        self.file_and_folder_labels
-            .insert_new(Arc::from(key), label);
-        label
-    }
-
     fn add_folder_tuple(&mut self, database_path: &str) -> Label {
         let label = self.global_id_fmt(format_args!("{};folder", escape_key(database_path)));
         self.add_tuple("folders", &[label.into(), database_path.into()]);
@@ -489,11 +467,6 @@ impl TrapWriter {
             parent_label
         };
         self.add_tuple("containerparent", &[parent_label.into(), label.into()]);
-    }
-
-    /// The path transformer used for `files` and `folders` tuples.
-    pub fn paths(&self) -> &Arc<PathTransformer> {
-        &self.paths
     }
 }
 
