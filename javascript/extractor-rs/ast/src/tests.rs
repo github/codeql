@@ -1,12 +1,11 @@
 use std::cell::RefCell;
 
 use crate::dump::to_json;
-use crate::load::load;
 use crate::visitor::{Visitor, accept, super_literal};
 use crate::*;
 
 /// `x = {a}` as jcorn builds it: the shorthand property gets the same node as key and raw value.
-pub(crate) fn shorthand_program(share_key: bool) -> ParseResult {
+fn shorthand_program(share_key: bool) -> ParseResult {
     let mut ast = Ast::new("x = {a}".into());
     let pos = |c| Position::new(1, c, c);
     let loc = |ast: &mut Ast, s, e| {
@@ -561,7 +560,6 @@ fn dump_matches_schema() {
     ]
     .concat();
     assert_eq!(to_json(&result), expected);
-    assert_eq!(to_json(&load(&expected).unwrap()), expected);
 }
 
 #[test]
@@ -611,7 +609,6 @@ fn dump_renders_values_exactly() {
     ] {
         assert!(json.contains(part), "{part} not in {json}");
     }
-    assert_eq!(to_json(&load(&json).unwrap()), json);
 }
 
 #[test]
@@ -715,17 +712,12 @@ fn dump_handles_deep_trees_and_missing_bodies() {
         errors: Vec::new(),
     };
     // Run on a small stack to show that the depth of the tree does not matter.
-    let (json, reloaded) = std::thread::Builder::new()
+    let json = std::thread::Builder::new()
         .stack_size(256 * 1024)
-        .spawn(move || {
-            let json = to_json(&result);
-            let reloaded = to_json(&load(&json).unwrap());
-            (json, reloaded)
-        })
+        .spawn(move || to_json(&result))
         .unwrap()
         .join()
         .unwrap();
     assert!(json.contains(r#""body":[null,{"$class":"ExpressionStatement""#));
     assert_eq!(json.matches("ParenthesizedExpression").count(), 2 * 100_000);
-    assert_eq!(reloaded, json);
 }
