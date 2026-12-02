@@ -15,47 +15,39 @@ mod nodes;
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use codeql_js_ast::{
     Ast, Comment, ExportDefaultDeclaration, ExportNamedDeclaration, JavaString, JsStr, LocId,
     NodeId, NodeKind, ParseError, ParseResult, Position, SourceLocation, Text, Token, TokenKind,
 };
-use tsrs_ast::{Kind, Node, SourceFile};
+use tsrs_ast::{Kind, Node, SourceFile, is_keyword_kind, is_punctuation_kind};
 use tsrs_core::P;
 
 use crate::parse::{MAX_DEPTH, NestingTooDeep, with_source_file};
 use crate::source::{
-    Rescan, Utf16Map, kind_name, line_starts, offset, parse_diagnostics, scan_tokens,
+    Rescan, Utf16Map, collect_rescans, line_starts, offset, parse_diagnostics, scan_tokens,
     source_offset, token_start,
 };
-use crate::tree::collect_rescans;
 
-/// Parses `text` as the TypeScript file `file_name` and converts it into an AST of `source`, the
-/// file's text as the extractor read it (usually equal to `text`; see [`convert`]).
+/// Parses `source`, the text of the TypeScript file `file_name`, and converts it into an AST.
+///
+/// A file with parse diagnostics gets no AST, tokens or comments, only its diagnostics as errors;
+/// TypeScript 7's error for import assertions (`import ... assert {...}`), which TypeScript 5.9
+/// accepted with the same tree, does not count.
 ///
 /// Must run on a thread with at least [`crate::parse::PARSER_STACK_SIZE`] bytes of stack. Fails if
 /// the file is nested too deeply, where Java failed with a `StackOverflowError` (deviation D5).
 // Port of com.semmle.ts.extractor.TypeScriptParser#parse
-pub fn parse(
-    file_name: &str,
-    text: String,
-    source: Arc<str>,
-) -> Result<ParseResult, NestingTooDeep> {
-    with_source_file(file_name, text, |file| convert(file, source))?
+pub fn parse(file_name: &str, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
+    with_source_file(file_name, source.to_string(), |file| convert(file, source))?
 }
 
-/// Converts `file` into an AST of `source`.
-///
-/// As in Java, positions come from the parsed text and are applied to `source`, the file's text as
-/// the extractor read it; the two only differ if the extractor's encoding settings decode the file
-/// differently from the TypeScript parser. A file with parse diagnostics gets no AST, tokens or
-/// comments, only its diagnostics as errors; TypeScript 7's error for import assertions
-/// (`import ... assert {...}`), which TypeScript 5.9 accepted with the same tree, does not count.
+/// Converts `file`, parsed from `source`, into an AST of `source`.
 ///
 /// Fails if the tree is nested more deeply than [`MAX_DEPTH`].
 // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertAST
-pub fn convert(file: &SourceFile, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
+fn convert(file: &SourceFile, source: Arc<str>) -> Result<ParseResult, NestingTooDeep> {
     let text = file.text();
     let mut cx = Converter::new(text, source);
     let diagnostics = parse_diagnostics(file);
@@ -112,35 +104,25 @@ enum TokenClass {
 
 /// The class of a token kind; `None` for kinds that Java skipped.
 // Port of the classification in
-// com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, by TS 5.9 kind name.
+// com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, which went by the TS 5.9
+// kind name: `EndOfFileToken`, the punctuation and `JSDocCommentTextToken` end with `Token`.
 fn token_class(kind: Kind) -> Option<TokenClass> {
-    static TABLE: OnceLock<Vec<Option<TokenClass>>> = OnceLock::new();
-    let table = TABLE.get_or_init(|| {
-        (0..Kind::Count as i16)
-            .map(|id| {
-                let name = kind_name(Kind::from_i16(id));
-                Some(match name.as_str() {
-                    "EndOfFileToken" => TokenClass::Token(TokenKind::Eof),
-                    "SingleLineCommentTrivia" | "MultiLineCommentTrivia" => TokenClass::Comment,
-                    "TemplateHead"
-                    | "TemplateMiddle"
-                    | "TemplateTail"
-                    | "NoSubstitutionTemplateLiteral"
-                    | "StringLiteral" => TokenClass::Token(TokenKind::String),
-                    "Identifier" => TokenClass::Token(TokenKind::Name),
-                    "NumericLiteral" => TokenClass::Token(TokenKind::Num),
-                    "RegularExpressionLiteral" => TokenClass::Token(TokenKind::Regexp),
-                    n if n.ends_with("Token") => TokenClass::Token(TokenKind::Punctuator),
-                    n if n.ends_with("Keyword") => TokenClass::Keyword,
-                    _ => return None,
-                })
-            })
-            .collect()
-    });
-    table
-        .get(usize::try_from(kind as i16).unwrap_or(usize::MAX))
-        .copied()
-        .flatten()
+    Some(match kind {
+        Kind::EndOfFile => TokenClass::Token(TokenKind::Eof),
+        Kind::SingleLineCommentTrivia | Kind::MultiLineCommentTrivia => TokenClass::Comment,
+        Kind::TemplateHead
+        | Kind::TemplateMiddle
+        | Kind::TemplateTail
+        | Kind::NoSubstitutionTemplateLiteral
+        | Kind::StringLiteral => TokenClass::Token(TokenKind::String),
+        Kind::Identifier => TokenClass::Token(TokenKind::Name),
+        Kind::NumericLiteral => TokenClass::Token(TokenKind::Num),
+        Kind::RegularExpressionLiteral => TokenClass::Token(TokenKind::Regexp),
+        Kind::JSDocCommentTextToken => TokenClass::Token(TokenKind::Punctuator),
+        _ if is_punctuation_kind(kind) => TokenClass::Token(TokenKind::Punctuator),
+        _ if is_keyword_kind(kind) => TokenClass::Keyword,
+        _ => return None,
+    })
 }
 
 /// Decodes a tsrs string value, which keeps unpaired surrogates (from escapes like `"\uD800"`) as
@@ -294,7 +276,7 @@ fn export_start(s: &str) -> Option<(usize, bool)> {
 /// The converter state for one file.
 struct Converter {
     ast: Ast,
-    /// The parsed text; valid while the tree is.
+    /// The parsed text, the same as `ast.source()`; valid while the tree is.
     text: &'static str,
     /// UTF-16 offsets of the parsed text.
     utf16: Utf16Map,
@@ -305,10 +287,6 @@ struct Converter {
     last_start: Cell<(u32, u32)>,
     /// The line of the last position looked up; positions are mostly looked up in order.
     last_line: Cell<usize>,
-    /// Whether `ast.source()` is the parsed text.
-    same_text: bool,
-    /// UTF-16 offsets of `ast.source()`, if it is not the parsed text.
-    source_utf16: Option<Utf16Map>,
     /// The number of nodes being converted.
     depth: usize,
     /// Synthetic strings (operators, keywords), allocated once; there are only a few.
@@ -324,16 +302,13 @@ impl Converter {
             .into_iter()
             .map(|s| i32::try_from(utf16.get(s)).unwrap_or(i32::MAX))
             .collect();
-        let same_text = *source == *text;
         Converter {
-            source_utf16: (!same_text).then(|| Utf16Map::new(&source)),
             ast: Ast::new(source),
             text,
             utf16,
             line_starts,
             last_start: Cell::new((u32::MAX, 0)),
             last_line: Cell::new(0),
-            same_text,
             depth: 0,
             constants: Vec::new(),
             nested_namespace: false,
@@ -371,14 +346,9 @@ impl Converter {
         Position::new(to_i32(line + 1), offset - starts[line], offset)
     }
 
-    /// UTF-16 offsets of `ast.source()`.
-    fn source_utf16(&self) -> &Utf16Map {
-        self.source_utf16.as_ref().unwrap_or(&self.utf16)
-    }
-
     /// The UTF-8 offset in `ast.source()` of the UTF-16 offset `unit`.
     fn source_byte(&self, unit: i32) -> usize {
-        self.source_utf16().byte(self.ast.source(), unit)
+        self.utf16.byte(self.ast.source(), unit)
     }
 
     /// Java's `source.substring(from, to)`, as a text.
@@ -445,7 +415,7 @@ impl Converter {
         let start_offset = start.offset.min(end.offset);
         let end_offset = end
             .offset
-            .min(i32::try_from(self.source_utf16().len()).unwrap_or(i32::MAX));
+            .min(i32::try_from(self.utf16.len()).unwrap_or(i32::MAX));
         SourceLocation::new(self.substring(start_offset, end_offset), start, end)
     }
 
@@ -571,11 +541,7 @@ impl Converter {
             };
             let start_pos = self.position(self.utf16.get(start));
             let end_pos = Self::advance_pos(start_pos, token_text);
-            let text = if self.same_text {
-                Text::in_source(start as usize, start as usize + token_text.len())
-            } else {
-                self.ast.alloc_text(token_text)
-            };
+            let text = Text::in_source(start as usize, start as usize + token_text.len());
             let loc = SourceLocation::new(text, start_pos, end_pos);
             let kind = match class {
                 TokenClass::Token(kind) => kind,

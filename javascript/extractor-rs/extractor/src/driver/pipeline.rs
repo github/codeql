@@ -478,14 +478,10 @@ impl Kind {
 ///
 /// Port of `com.semmle.js.parser.TypeScriptParser#parse`.
 fn parse_typescript(file: &Path, source: &str) -> Result<ParseResult, js_file::FileError> {
-    codeql_js_ts::convert::parse(
-        &file.to_string_lossy(),
-        source.to_owned(),
-        Arc::from(source),
-    )
-    // Nesting beyond the parser's guards made Java's parser or converter overflow its stack
-    // (deviation D5).
-    .map_err(|_| js_file::FileError::Fatal("java.lang.StackOverflowError".to_owned()))
+    codeql_js_ts::convert::parse(&file.to_string_lossy(), Arc::from(source))
+        // Nesting beyond the parser's guards made Java's parser or converter overflow its stack
+        // (deviation D5).
+        .map_err(|_| js_file::FileError::Fatal("java.lang.StackOverflowError".to_owned()))
 }
 
 /// Reads `file` like `new WholeIO(defaultEncoding).strictread(f)`: the text for the source

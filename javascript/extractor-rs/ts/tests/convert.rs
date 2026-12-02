@@ -1,13 +1,16 @@
 //! The converter's AST dumps of the inputs in `convert/` equal the Java converter's (fed by the
-//! Rust parser wrapper), recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`); for
-//! `import-assertions.ts`, Java fed by the TypeScript 5.9 Node.js wrapper.
+//! former Rust parser wrapper), recorded with JDUMP in `<input>.json` (see `ast/DUMP_SCHEMA.md`);
+//! for `import-assertions.ts`, Java fed by the TypeScript 5.9 Node.js wrapper.
+
+mod support;
 
 use std::path::Path;
 use std::sync::Arc;
 
 use codeql_js_ast::dump::to_json;
 use codeql_js_ts::convert::parse;
-use codeql_js_ts::parse::{PARSER_STACK_SIZE, read_source};
+use codeql_js_ts::parse::PARSER_STACK_SIZE;
+use support::{decode_source, read_source};
 
 #[test]
 fn converts_like_java() {
@@ -28,13 +31,23 @@ fn converts_like_java() {
         let actual = std::thread::Builder::new()
             .stack_size(PARSER_STACK_SIZE)
             .spawn(move || {
-                let text = read_source(&input).unwrap();
-                let source: Arc<str> = text.as_str().into();
-                to_json(&parse(input.to_str().unwrap(), text, source).unwrap())
+                let source = Arc::from(read_source(&input).unwrap());
+                to_json(&parse(input.to_str().unwrap(), source).unwrap())
             })
             .unwrap()
             .join()
             .unwrap();
         assert_eq!(actual, expected.trim_end());
     }
+}
+
+#[test]
+fn decodes_like_typescript() {
+    assert_eq!(decode_source(b"\xef\xbb\xbfa\xff"), "a\u{fffd}");
+    assert_eq!(
+        decode_source(b"\xff\xfea\0\x3d\xd8\x00\xde\0"),
+        "a\u{1f600}"
+    );
+    assert_eq!(decode_source(b"\xfe\xff\0a\0"), "a");
+    assert_eq!(decode_source(b"\xfeb"), "\u{fffd}b");
 }
