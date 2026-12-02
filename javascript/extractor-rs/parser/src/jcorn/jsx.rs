@@ -887,26 +887,8 @@ fn xhtml_entity(name: &[u16]) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use super::super::{Config, STACK_SIZE, SourceType, parse};
-
-    fn parse_deep(src: String) -> Result<bool, super::super::Crash> {
-        std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                parse(
-                    &Config::new(true),
-                    SourceType::Script,
-                    ".jsx",
-                    Arc::from(src),
-                )
-                .map(|r| r.root.is_some())
-            })
-            .expect("spawn")
-            .join()
-            .expect("join")
-    }
+    use super::super::tests::parse_deep;
+    use super::super::{Crash, SourceType};
 
     fn nest(open: &str, inner: &str, close: &str, n: usize) -> String {
         format!("x = {}{inner}{};", open.repeat(n), close.repeat(n))
@@ -921,7 +903,11 @@ mod tests {
             ("attribute values", nest("<a b=", "<a/>", " />", 26_326)),
             ("expression containers", nest("<a>{", "x", "}</a>", 30_417)),
         ] {
-            assert_eq!(parse_deep(src), Ok(true), "{what}");
+            assert_eq!(
+                parse_deep(SourceType::Script, ".jsx", src),
+                Ok(true),
+                "{what}"
+            );
         }
     }
 
@@ -929,6 +915,9 @@ mod tests {
     #[test]
     fn jsx_nesting_beyond_the_guard_fails_like_java() {
         let src = nest("<a>", "", "</a>", 2_000_000);
-        assert_eq!(parse_deep(src), Err(super::super::Crash::StackOverflow));
+        assert_eq!(
+            parse_deep(SourceType::Script, ".jsx", src),
+            Err(Crash::StackOverflow)
+        );
     }
 }

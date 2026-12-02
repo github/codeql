@@ -862,26 +862,9 @@ impl Parser {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
-    use std::sync::Arc;
-
-    use super::super::{Config, STACK_SIZE, SourceType, parse};
-
-    /// Parses `src` on a thread with the stack the parser needs; whether it has an AST.
-    pub(crate) fn parse_deep(
-        source_type: SourceType,
-        src: String,
-    ) -> Result<bool, super::super::Crash> {
-        std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                parse(&Config::new(true), source_type, ".js", Arc::from(src))
-                    .map(|r| r.root.is_some())
-            })
-            .expect("spawn")
-            .join()
-            .expect("join")
-    }
+mod tests {
+    use super::super::SourceType;
+    use super::super::tests::parse_deep;
 
     /// Nesting as deep as Java parses it in `JcornWrapper`'s retry with all extensions
     /// (`-Xss16m`, warm JIT, the default 27 GiB heap of a 108 GiB host).
@@ -912,7 +895,11 @@ pub(crate) mod tests {
                 nest("x = new X {a: ", "1", "}", 31_391),
             ),
         ] {
-            assert_eq!(parse_deep(SourceType::Script, src), Ok(true), "{what}");
+            assert_eq!(
+                parse_deep(SourceType::Script, ".js", src),
+                Ok(true),
+                "{what}"
+            );
         }
     }
 }

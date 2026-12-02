@@ -1294,28 +1294,8 @@ impl Parser {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use super::super::{Config, Crash, STACK_SIZE, SourceType, parse};
-
-    /// Parses `src` (which needs the retry with Flow) on a thread with the stack the parser needs;
-    /// returns whether it has an AST.
-    fn parse_deep(src: String) -> Result<bool, Crash> {
-        std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                parse(
-                    &Config::new(true),
-                    SourceType::Script,
-                    ".js",
-                    Arc::from(src),
-                )
-                .map(|r| r.root.is_some())
-            })
-            .expect("spawn")
-            .join()
-            .expect("join")
-    }
+    use super::super::tests::parse_deep;
+    use super::super::{Crash, SourceType};
 
     /// Flow types nested as deep as Java parses them with `-Xss16m` and a warm JIT.
     #[test]
@@ -1340,7 +1320,11 @@ mod tests {
                 ),
             ),
         ] {
-            assert_eq!(parse_deep(src), Ok(true), "{what}");
+            assert_eq!(
+                parse_deep(SourceType::Script, ".js", src),
+                Ok(true),
+                "{what}"
+            );
         }
     }
 
@@ -1355,7 +1339,10 @@ mod tests {
                 "}".repeat(5_000_000)
             ),
         ] {
-            assert_eq!(parse_deep(src), Err(Crash::StackOverflow));
+            assert_eq!(
+                parse_deep(SourceType::Script, ".js", src),
+                Err(Crash::StackOverflow)
+            );
         }
     }
 }

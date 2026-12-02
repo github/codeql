@@ -23,18 +23,17 @@ fn parses_shorthand_property() {
     assert!(d.contains("\"rawValue\":{\"$ref\":0}"), "{d}");
 }
 
-/// Parses `src` on a thread with the stack the parser needs.
-fn parse_deep(src: String) -> Result<bool, super::Crash> {
+/// Parses `src` on a thread with the stack the parser needs; whether it has an AST.
+pub(super) fn parse_deep(
+    source_type: SourceType,
+    extension: &'static str,
+    src: String,
+) -> Result<bool, super::Crash> {
     std::thread::Builder::new()
         .stack_size(super::STACK_SIZE)
         .spawn(move || {
-            parse(
-                &Config::new(true),
-                SourceType::Script,
-                ".js",
-                Arc::from(src),
-            )
-            .map(|r| r.root.is_some())
+            parse(&Config::new(true), source_type, extension, Arc::from(src))
+                .map(|r| r.root.is_some())
         })
         .expect("spawn")
         .join()
@@ -66,14 +65,21 @@ fn nesting_at_java_depth_parses() {
         ),
         ("HTML comments", format!("x\n{}y;", "<!--\n".repeat(32_906))),
     ] {
-        assert_eq!(parse_deep(src), Ok(true), "{what}");
+        assert_eq!(
+            parse_deep(SourceType::Script, ".js", src),
+            Ok(true),
+            "{what}"
+        );
     }
 }
 
 #[test]
 fn nesting_beyond_the_guard_fails_like_java() {
     let src = format!("{}x{}", "(".repeat(1_000_000), ")".repeat(1_000_000));
-    assert_eq!(parse_deep(src), Err(super::Crash::StackOverflow));
+    assert_eq!(
+        parse_deep(SourceType::Script, ".js", src),
+        Err(super::Crash::StackOverflow)
+    );
 }
 
 #[test]
