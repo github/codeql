@@ -63,6 +63,14 @@ class Content extends TContent {
   }
 }
 
+/**
+ * Content that inherits taint from its containing object.
+ * Conservatively includes all content except captured variables.
+ */
+class TaintInheritingContent extends Content {
+  TaintInheritingContent() { not exists(this.asCapturedVariable()) }
+}
+
 private class TContentApprox = TArrayElement or TNamedMember or TCapturedVariable;
 
 class ContentApprox extends Content, TContentApprox { }

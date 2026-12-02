@@ -218,3 +218,30 @@ class C {
         closure()
     }
 }
+
+func taintedClosureCapture() {
+    let clean = "safe"
+    func source(_ label: String) -> () -> Void {
+        return {
+            sink(clean)  // no flow: taint on the closure must not taint its captures
+        }
+    }
+    let closure = source("capture.closure")
+    closure()
+    sink(clean)  // no flow
+}
+
+func taintedContents() {
+    func source<T>(_ label: String, _ value: T) -> T { return value }
+
+    let box = source("capture.field", FieldBox())
+    sink(box.field)  // $ hasTaintFlow=capture.field
+
+    let tuple = source("capture.tuple", ("safe", "safe"))
+    sink(tuple.0)  // $ hasTaintFlow=capture.tuple
+
+    let array = source("capture.array", ["safe"])
+    for element in array {
+        sink(element)  // $ hasTaintFlow=capture.array
+    }
+}
