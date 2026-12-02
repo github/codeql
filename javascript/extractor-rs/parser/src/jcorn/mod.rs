@@ -57,7 +57,7 @@ pub use wrapper::{
 use context::TokContext;
 use identifiers::WordSet;
 use input::Input;
-use options::{AllowReserved, Options};
+use options::Options;
 use token_type::TokenType;
 
 /// A syntax error: the message (including Java's `" (line:column)"` suffix) and position.
@@ -152,7 +152,6 @@ pub(crate) struct Parser {
     reserved_words_strict_bind: WordSet,
     pub(crate) input: Input,
     pub(crate) ast: Ast,
-    contains_esc: bool,
     pub(crate) expr_allowed: bool,
     pub(crate) strict: bool,
     in_module: bool,
@@ -207,24 +206,19 @@ impl Parser {
     /// `AngularExpressionParser` if `angular`).
     ///
     /// Port of com.semmle.jcorn.Parser#Parser and the constructors of its subclasses.
-    pub(crate) fn new(mut options: Options, source: Arc<str>, angular: bool) -> Self {
-        // ESNextParser#ESNextParser
-        esnext::esnext_init_options(&mut options);
-        let keywords = identifiers::keywords(options.ecma_version >= 6);
-        let mut reserved_words = WordSet::default();
-        if options.allow_reserved == AllowReserved::No {
-            reserved_words = identifiers::reserved_words(options.dialect());
-            if options.source_type == SourceType::Module {
-                reserved_words.add("await");
-            }
+    pub(crate) fn new(options: Options, source: Arc<str>, angular: bool) -> Self {
+        let keywords = identifiers::keywords();
+        let in_module = options.source_type == SourceType::Module;
+        let mut reserved_words = identifiers::reserved_words();
+        if in_module {
+            reserved_words.add("await");
         }
         let reserved_words_strict = reserved_words.union(identifiers::reserved_words_strict());
         let reserved_words_strict_bind =
             reserved_words_strict.union(identifiers::reserved_words_strict_bind());
-        let in_module = options.source_type == SourceType::Module;
         let ast = Ast::new(Arc::clone(&source));
         let start_loc = Position::new(1, 0, 0);
-        let mut p = Parser {
+        Parser {
             options,
             keywords,
             reserved_words,
@@ -232,9 +226,11 @@ impl Parser {
             reserved_words_strict_bind,
             input: Input::new(source),
             ast,
-            contains_esc: false,
             expr_allowed: true,
-            // jcorn hardcodes non-strict mode, see the Java constructor.
+            // We don't care to report syntax errors in code that might be using strict mode. In
+            // the end, we don't know whether that code is put through additional build steps
+            // causing our alleged syntax errors to disappear. Therefore, we hardcode
+            // `strict` to false.
             strict: false,
             in_module,
             in_function: false,
@@ -269,9 +265,7 @@ impl Parser {
             static_texts: HashMap::new(),
             flow: flow::FlowState::default(),
             angular,
-        };
-        custom::custom_init(&mut p);
-        p
+        }
     }
 
     /// Parses the input as a program.

@@ -13,16 +13,9 @@ use codeql_js_ast::{
     RestElement,
 };
 
-use super::expression::{PropHash, PropertyInfo};
-use super::options::Options;
+use super::expression::PropertyInfo;
 use super::token_type::TokenType;
 use super::{PResult, Parser};
-
-/// Port of com.semmle.jcorn.ESNextParser#ESNextParser: always allows `import` and `export`
-/// everywhere.
-pub(crate) fn esnext_init_options(options: &mut Options) {
-    options.allow_import_export_everywhere = true;
-}
 
 impl Parser {
     // Object Rest/Spread Properties
@@ -31,7 +24,7 @@ impl Parser {
     pub(crate) fn esnext_parse_property(
         &mut self,
         is_pattern: bool,
-        prop_hash: &mut PropHash,
+        proto_seen: &mut bool,
     ) -> PResult<NodeId> {
         let start = self.start_loc;
         let decorators = self.parse_decorators()?;
@@ -53,7 +46,7 @@ impl Parser {
                 .make_property(None, Some(val), PropertyKind::Init, false, false);
             self.finish(start, NodeKind::Property(Box::new(p)))
         } else {
-            self.base_parse_property(is_pattern, prop_hash)?
+            self.base_parse_property(is_pattern, proto_seen)?
         };
         if let Some(p) = self.ast.get_mut::<Property>(prop) {
             p.decorators.extend(decorators);
@@ -150,6 +143,7 @@ impl Parser {
     }
 
     // Generator function.sent Meta Property
+    // (https://github.com/allenwb/ESideas/blob/master/Generator%20metaproperty.md)
 
     /// Port of com.semmle.jcorn.ESNextParser#parseFunction.
     pub(crate) fn esnext_parse_function(
@@ -463,7 +457,7 @@ impl Parser {
         Ok(())
     }
 
-    // Function Bind Syntax
+    // Function Bind Syntax (https://github.com/tc39/proposal-bind-operator)
 
     /// Port of com.semmle.jcorn.ESNextParser#parseSubscript.
     pub(crate) fn esnext_parse_subscript(
@@ -499,10 +493,8 @@ impl Parser {
             self.check_lval(Some(p), true, None)?;
             self.expect(TokenType::ParenR)?;
             param = Some(p);
-        } else if self.options.ecma_version < 10 {
-            self.unexpected()?;
         }
-        let body = self.parse_block(false)?;
+        let body = self.parse_block()?;
         Ok(self.finish(
             start_loc,
             NodeKind::CatchClause(CatchClause {

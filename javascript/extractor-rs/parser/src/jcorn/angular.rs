@@ -83,12 +83,12 @@ impl Parser {
     }
 }
 
-// The differential tests are in `tests/jcorn/expected-angular.jsonl`: JDUMP output for the
-// requests in `tests/jcorn/angular-snippets.ndjson` (`jdump --snippets=...`).
+// The differential tests are in `tests/jcorn/expected-angular.jsonl`: the frozen output of the
+// Java parser for the requests in `tests/jcorn/angular-snippets.ndjson`.
 #[cfg(test)]
 mod tests {
     use super::super::SourceType;
-    use super::super::custom::tests::parse_deep;
+    use super::super::tests::parse_deep;
 
     /// Nesting as deep as Java's `AngularExpressionParser` parses it (`-Xss16m`, warm JIT, the
     /// default 27 GiB heap of a 108 GiB host).
@@ -97,13 +97,13 @@ mod tests {
         let n = 21_260;
         let pipes = format!("a | f:{}b{}", "(a | f:".repeat(n), ")".repeat(n));
         assert_eq!(
-            parse_deep(SourceType::AngularStyleTemplate, pipes),
+            parse_deep(SourceType::AngularStyleTemplate, ".js", pipes),
             Ok(true)
         );
         let n = 41_523;
         let non_null = format!("{}a!{}", "(".repeat(n), ")!".repeat(n));
         assert_eq!(
-            parse_deep(SourceType::AngularStyleTemplate, non_null),
+            parse_deep(SourceType::AngularStyleTemplate, ".js", non_null),
             Ok(true)
         );
     }

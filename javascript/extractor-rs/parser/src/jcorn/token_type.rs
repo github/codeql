@@ -105,8 +105,7 @@ pub(crate) enum TokenType {
     // com.semmle.jcorn.flow.FlowParser
     BraceBarL,
     BraceBarR,
-    // com.semmle.jcorn.CustomParser (produced once the E4X support is ported)
-    #[allow(dead_code)]
+    // com.semmle.jcorn.CustomParser
     DoubleDot,
 }
 
@@ -114,8 +113,13 @@ pub(crate) enum TokenType {
 struct Props {
     label: &'static str,
     keyword: Option<&'static str>,
+    /// Whether the token can be followed by an expression, so that a slash after it starts a
+    /// regular expression rather than a division.
     before_expr: bool,
+    /// Whether the token can start an expression (like a quotation mark) or continue one (like
+    /// the body of a string); used to check whether it ends a `yield` expression.
     starts_expr: bool,
+    /// Whether the keyword starts a loop, so that a label on it allows `continue`.
     is_loop: bool,
     is_assign: bool,
     prefix: bool,

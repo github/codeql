@@ -7,49 +7,21 @@ use super::identifier_tables::{
     NON_ASCII_IDENTIFIER_START,
 };
 
-/// Port of `com.semmle.jcorn.Identifiers.Dialect`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Dialect {
-    Ecma3,
-    Ecma5,
-    Ecma6,
-    Ecma7,
-    Ecma8,
-}
-
 /// Every word that occurs in a keyword or reserved-word list, so that the lists can be bit sets.
 const WORDS: &[&str] = &[
-    // ECMA_3 reserved words
-    "abstract",
-    "boolean",
-    "byte",
-    "char",
     "class",
-    "double",
     "enum",
     "export",
     "extends",
-    "final",
-    "float",
-    "goto",
     "implements",
     "import",
-    "int",
     "interface",
-    "long",
-    "native",
     "package",
     "private",
     "protected",
     "public",
-    "short",
     "static",
     "super",
-    "synchronized",
-    "throws",
-    "transient",
-    "volatile",
-    // further words of the other lists
     "const",
     "let",
     "yield",
@@ -118,8 +90,8 @@ impl WordSet {
 
     /// Like [`Self::contains`] for a word given as UTF-16 code units.
     pub(crate) fn contains_units(self, word: &[u16]) -> bool {
-        let mut buf = [0u8; 16];
-        if !(2..=12).contains(&word.len()) {
+        let mut buf = [0u8; 10];
+        if !(2..=10).contains(&word.len()) {
             return false;
         }
         for (b, &u) in buf.iter_mut().zip(word) {
@@ -134,23 +106,16 @@ impl WordSet {
 
 fn word_index(word: &str) -> Option<usize> {
     // Cheap rejection of most identifiers before the search.
-    if !(2..=12).contains(&word.len()) || !word.bytes().all(|b| b.is_ascii_lowercase()) {
+    if !(2..=10).contains(&word.len()) || !word.bytes().all(|b| b.is_ascii_lowercase()) {
         return None;
     }
     WORDS.iter().position(|w| *w == word)
 }
 
-// Port of com.semmle.jcorn.Identifiers#reservedWords.
-pub(crate) fn reserved_words(dialect: Dialect) -> WordSet {
-    match dialect {
-        Dialect::Ecma3 => WordSet::of(
-            "abstract boolean byte char class double enum export extends final float goto \
-             implements import int interface long native package private protected public short \
-             static super synchronized throws transient volatile",
-        ),
-        Dialect::Ecma5 => WordSet::of("class enum extends super const export import"),
-        Dialect::Ecma6 | Dialect::Ecma7 | Dialect::Ecma8 => WordSet::of("enum"),
-    }
+// Port of com.semmle.jcorn.Identifiers#reservedWords for Dialect.ECMA_7, the only dialect the
+// configured ECMAScript versions use.
+pub(crate) fn reserved_words() -> WordSet {
+    WordSet::of("enum")
 }
 
 // Port of com.semmle.jcorn.Identifiers#reservedWords for Dialect.STRICT.
@@ -163,18 +128,13 @@ pub(crate) fn reserved_words_strict_bind() -> WordSet {
     WordSet::of("eval arguments")
 }
 
-const ECMA5_AND_LESS_KEYWORDS: &str = "break case catch continue debugger default do else finally \
-    for function if return switch throw try var while with null true false instanceof typeof void \
-    delete new in this";
-
-// Port of com.semmle.jcorn.Identifiers#keywords.
-pub(crate) fn keywords(ecma6: bool) -> WordSet {
-    let set = WordSet::of(ECMA5_AND_LESS_KEYWORDS);
-    if ecma6 {
-        set.union(WordSet::of("const class extends export import super"))
-    } else {
-        set
-    }
+// Port of com.semmle.jcorn.Identifiers#keywords for ECMAScript 2015 and later.
+pub(crate) fn keywords() -> WordSet {
+    WordSet::of(
+        "break case catch continue debugger default do else finally for function if return \
+         switch throw try var while with null true false instanceof typeof void delete new in \
+         this const class extends export import super",
+    )
 }
 
 // Port of com.semmle.jcorn.Identifiers#isInAstralSet.
@@ -272,13 +232,12 @@ mod tests {
 
     #[test]
     fn word_sets() {
-        let kw = keywords(true);
+        let kw = keywords();
         assert!(kw.contains("class"));
-        assert!(!keywords(false).contains("class"));
         assert!(!kw.contains("let"));
         assert!(kw.contains_units(&"typeof".encode_utf16().collect::<Vec<_>>()));
         assert!(!kw.contains_units(&"typeofx".encode_utf16().collect::<Vec<_>>()));
-        assert!(reserved_words(Dialect::Ecma3).contains("volatile"));
+        assert!(!reserved_words().contains("class"));
         assert!(WORDS.len() <= 128);
     }
 

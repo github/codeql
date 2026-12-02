@@ -1,8 +1,9 @@
 //! Mozilla (JavaScript 1.8.5), `JScript`, V8 and E4X extensions.
 //!
-//! Port of `com.semmle.jcorn.CustomParser`. Apart from the `const` keyword, its overrides only differ
-//! from `super` when `mozExtensions`, `jscript`, `v8Extensions` or `e4x` is on, which `JcornWrapper`
-//! only enables when it retries a failed parse.
+//! Port of `com.semmle.jcorn.CustomParser`. Its overrides only differ from `super` when
+//! `mozExtensions`, `jscript`, `v8Extensions` or `e4x` is on, which `JcornWrapper` only enables
+//! when it retries a failed parse. (Its constructor makes `const` a keyword, which it already is
+//! in the configured ECMAScript versions.)
 
 use codeql_js_ast::{
     ABinaryExpression, AFunctionExpression, ArrayExpression, CatchClause, ClassExpression,
@@ -17,12 +18,6 @@ use super::identifiers::is_identifier_char;
 use super::token_type::TokenType;
 use super::{PResult, Parser};
 
-/// Port of com.semmle.jcorn.CustomParser#CustomParser: recognises `const` as a keyword,
-/// irrespective of the ECMAScript version.
-pub(crate) fn custom_init(p: &mut Parser) {
-    p.keywords.add("const");
-}
-
 impl Parser {
     // Guarded `catch` clauses
 
@@ -32,7 +27,7 @@ impl Parser {
             return self.base_parse_try_statement(start_loc);
         }
         self.next()?;
-        let block = self.parse_block(false)?;
+        let block = self.parse_block()?;
         let mut handler = None;
         let mut guarded_handlers = Vec::new();
         while self.ty == TokenType::Catch {
@@ -52,7 +47,7 @@ impl Parser {
             }
         }
         let finalizer = if self.eat(TokenType::Finally)? {
-            Some(self.parse_block(false)?)
+            Some(self.parse_block()?)
         } else {
             None
         };
@@ -85,7 +80,7 @@ impl Parser {
         } else if !self.options.esnext {
             self.unexpected()?;
         }
-        let body = self.parse_block(false)?;
+        let body = self.parse_block()?;
         Ok(self.finish(
             start_loc,
             NodeKind::CatchClause(CatchClause {
@@ -254,7 +249,7 @@ impl Parser {
                     }),
                 ));
             }
-            let body = self.parse_block(false)?;
+            let body = self.parse_block()?;
             Ok(self.finish(
                 start_loc,
                 NodeKind::LetStatement(LetStatement {
@@ -530,12 +525,9 @@ impl Parser {
     /// comprehensions.
     pub(crate) fn custom_parse_parenthesised_expression(
         &mut self,
-        allow_trailing_comma: bool,
         paren_exprs: &mut ParenthesisedExpressions,
-        first: bool,
     ) -> PResult<bool> {
-        let cont =
-            self.base_parse_parenthesised_expression(allow_trailing_comma, paren_exprs, first)?;
+        let cont = self.base_parse_parenthesised_expression(paren_exprs)?;
         if self.options.moz_extensions
             && paren_exprs.expr_list.len() == 1
             && self.ty == TokenType::For
@@ -870,26 +862,9 @@ impl Parser {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
-    use std::sync::Arc;
-
-    use super::super::{Config, STACK_SIZE, SourceType, parse};
-
-    /// Parses `src` on a thread with the stack the parser needs; whether it has an AST.
-    pub(crate) fn parse_deep(
-        source_type: SourceType,
-        src: String,
-    ) -> Result<bool, super::super::Crash> {
-        std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                parse(&Config::new(true), source_type, ".js", Arc::from(src))
-                    .map(|r| r.root.is_some())
-            })
-            .expect("spawn")
-            .join()
-            .expect("join")
-    }
+mod tests {
+    use super::super::SourceType;
+    use super::super::tests::parse_deep;
 
     /// Nesting as deep as Java parses it in `JcornWrapper`'s retry with all extensions
     /// (`-Xss16m`, warm JIT, the default 27 GiB heap of a 108 GiB host).
@@ -920,7 +895,11 @@ pub(crate) mod tests {
                 nest("x = new X {a: ", "1", "}", 31_391),
             ),
         ] {
-            assert_eq!(parse_deep(SourceType::Script, src), Ok(true), "{what}");
+            assert_eq!(
+                parse_deep(SourceType::Script, ".js", src),
+                Ok(true),
+                "{what}"
+            );
         }
     }
 }

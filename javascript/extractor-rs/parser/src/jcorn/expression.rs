@@ -2,7 +2,7 @@
 //!
 //! Port of the `expression.js` part of `com.semmle.jcorn.Parser`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use codeql_js_ast::{
@@ -17,35 +17,6 @@ use codeql_js_ast::{
 use super::input;
 use super::token_type::TokenType;
 use super::{PResult, Parser, TokVal};
-
-/// Port of `com.semmle.jcorn.Parser.PropInfo`.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct PropInfo {
-    init: bool,
-    get: bool,
-    set: bool,
-}
-
-impl PropInfo {
-    fn is(self, kind: PropertyKind) -> bool {
-        match kind {
-            PropertyKind::Init => self.init,
-            PropertyKind::Get => self.get,
-            PropertyKind::Set => self.set,
-        }
-    }
-
-    fn set(&mut self, kind: PropertyKind) {
-        match kind {
-            PropertyKind::Init => self.init = true,
-            PropertyKind::Get => self.get = true,
-            PropertyKind::Set => self.set = true,
-        }
-    }
-}
-
-/// The property names seen in an object literal (Java `Map<String, PropInfo> propHash`).
-pub(crate) type PropHash = HashMap<Vec<u16>, PropInfo>;
 
 /// Port of `com.semmle.jcorn.Parser.ParenthesisedExpressions`: information about a list of
 /// expressions between parentheses.
@@ -130,9 +101,6 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#isUseStrict.
     pub(crate) fn is_use_strict(&self, stmt: Option<NodeId>) -> bool {
         let Some(stmt) = stmt else { return false };
-        if self.options.ecma_version < 5 {
-            return false;
-        }
         let NodeKind::ExpressionStatement(es) = self.ast.kind(stmt) else {
             return false;
         };
@@ -251,58 +219,38 @@ impl Parser {
 
     // ### Expression parsing (expression.js)
 
-    /// Checks whether a property name clashes with an earlier one.
+    /// Checks whether a property name clashes with an earlier one. Since ECMAScript 2015, only a
+    /// repeated `__proto__` init property does; `proto_seen` records whether there was one
+    /// (Java's `propHash`).
     ///
     /// Port of com.semmle.jcorn.Parser#checkPropClash.
-    pub(crate) fn check_prop_clash(
-        &mut self,
-        prop: NodeId,
-        prop_hash: &mut PropHash,
-    ) -> PResult<()> {
+    pub(crate) fn check_prop_clash(&mut self, prop: NodeId, proto_seen: &mut bool) -> PResult<()> {
         let Some(p) = self.ast.get::<codeql_js_ast::Property>(prop) else {
             return Ok(());
         };
         let (key, kind, computed, method) = (p.key, p.kind, p.computed, p.method);
-        let shorthand = p.is_shorthand(&self.ast);
-        if self.options.ecma_version >= 6 && (computed || method || shorthand) {
+        if computed || method || p.is_shorthand(&self.ast) {
             return Ok(());
         }
         let Some(key) = key else {
             panic!("java.lang.NullPointerException");
         };
-        let name: Vec<u16> = match self.ast.kind(key) {
+        let is_proto = match self.ast.kind(key) {
             NodeKind::Identifier(_) | NodeKind::JSXIdentifier(_) => {
-                self.ident_name(key).unwrap_or_default()
+                self.is_ident_named(Some(key), "__proto__")
             }
             NodeKind::Literal(l) => match l.string_value(&self.ast) {
-                Some(s) => s.utf16_units(),
+                Some(s) => s == "__proto__",
                 None => panic!("java.lang.NullPointerException"),
             },
             _ => return Ok(()),
         };
-        if self.options.ecma_version >= 6 {
-            if input::units_eq(&name, "__proto__") && kind == PropertyKind::Init {
-                if prop_hash.contains_key(&name) {
-                    self.raise_recoverable_node(key, "Redefinition of __proto__ property")?;
-                }
-                let mut pi = PropInfo::default();
-                pi.set(PropertyKind::Init);
-                prop_hash.insert(name, pi);
+        if is_proto && kind == PropertyKind::Init {
+            if *proto_seen {
+                self.raise_recoverable_node(key, "Redefinition of __proto__ property")?;
             }
-            return Ok(());
+            *proto_seen = true;
         }
-        let mut other = match prop_hash.get(&name) {
-            Some(&other) => {
-                let is_get_set = kind.is_accessor();
-                if (self.strict || is_get_set) && other.is(kind) || !(is_get_set ^ other.init) {
-                    self.raise_recoverable_node(key, "Redefinition of property")?;
-                }
-                other
-            }
-            None => PropInfo::default(),
-        };
-        other.set(kind);
-        prop_hash.insert(name, other);
         Ok(())
     }
 
@@ -478,7 +426,9 @@ impl Parser {
     }
 
     /// Parses binary operators with operator precedence parsing; `left` is the left-hand side.
-    /// Java recurses for the tail call that continues with the combined node; this loops.
+    /// `min_prec` lets the function stop at an operator with a precedence at or below it and
+    /// defer it to one of its callers. Java recurses for the tail call that continues with the
+    /// combined node; this loops.
     ///
     /// Port of com.semmle.jcorn.Parser#parseExprOp.
     pub(crate) fn parse_expr_op(
@@ -664,8 +614,7 @@ impl Parser {
         start_loc: Position,
         no_calls: bool,
     ) -> PResult<(NodeId, bool)> {
-        let maybe_async_arrow = self.options.ecma_version >= 8
-            && self.ast.node_type(base) == NodeType::Identifier
+        let maybe_async_arrow = self.ast.node_type(base) == NodeType::Identifier
             && self.is_ident_named(Some(base), "async")
             && !self.can_insert_semicolon();
         let optional = self.eat(TokenType::QuestionDot)?;
@@ -689,8 +638,7 @@ impl Parser {
             let old_await_pos = self.await_pos;
             self.yield_pos = 0;
             self.await_pos = 0;
-            let expr_list =
-                self.parse_expr_list(TokenType::ParenR, self.options.ecma_version >= 8, false)?;
+            let expr_list = self.parse_expr_list(TokenType::ParenR, true, false)?;
             if maybe_async_arrow && self.should_parse_async_arrow()? {
                 self.check_yield_await_in_default_params()?;
                 self.yield_pos = old_yield_pos;
@@ -785,8 +733,7 @@ impl Parser {
             T::Name => {
                 let start_loc = self.start_loc;
                 let mut id = self.parse_ident(self.ty != T::Name)?;
-                if self.options.ecma_version >= 8
-                    && self.is_ident_named(Some(id), "async")
+                if self.is_ident_named(Some(id), "async")
                     && !self.can_insert_semicolon()
                     && self.eat(T::Function)?
                 {
@@ -796,10 +743,7 @@ impl Parser {
                     if self.eat(T::Arrow)? {
                         return self.parse_arrow_expression(start_loc, vec![Some(id)], false);
                     }
-                    if self.options.ecma_version >= 8
-                        && self.is_ident_named(Some(id), "async")
-                        && self.ty == T::Name
-                    {
+                    if self.is_ident_named(Some(id), "async") && self.ty == T::Name {
                         id = self.parse_ident(false)?;
                         if self.can_insert_semicolon() || !self.eat(T::Arrow)? {
                             self.unexpected()?;
@@ -898,64 +842,54 @@ impl Parser {
         can_be_arrow: bool,
     ) -> PResult<NodeId> {
         let start_loc = self.start_loc;
-        let val;
-        if self.options.ecma_version >= 6 {
-            self.next()?;
-            let old_yield_pos = self.yield_pos;
-            let old_await_pos = self.await_pos;
-            let paren_exprs = self.parse_parenthesised_expressions()?;
-            if can_be_arrow && !self.can_insert_semicolon() && self.eat(TokenType::Arrow)? {
-                self.check_yield_await_in_default_params()?;
-                if paren_exprs.inner_paren_start != 0 {
-                    self.unexpected_at(paren_exprs.inner_paren_start)?;
-                }
-                self.yield_pos = old_yield_pos;
-                self.await_pos = old_await_pos;
-                return self.parse_paren_arrow_list(start_loc, paren_exprs.expr_list);
+        self.next()?;
+        let old_yield_pos = self.yield_pos;
+        let old_await_pos = self.await_pos;
+        let paren_exprs = self.parse_parenthesised_expressions()?;
+        if can_be_arrow && !self.can_insert_semicolon() && self.eat(TokenType::Arrow)? {
+            self.check_yield_await_in_default_params()?;
+            if paren_exprs.inner_paren_start != 0 {
+                self.unexpected_at(paren_exprs.inner_paren_start)?;
             }
-            if paren_exprs.expr_list.is_empty() || paren_exprs.last_is_comma {
-                self.unexpected_at(self.last_tok_start)?;
-            }
-            if paren_exprs.spread_start != 0 {
-                self.unexpected_at(paren_exprs.spread_start)?;
-            }
-            if old_yield_pos > 0 {
-                self.yield_pos = old_yield_pos;
-            }
-            if old_await_pos > 0 {
-                self.await_pos = old_await_pos;
-            }
-            if paren_exprs.expr_list.len() > 1 {
-                let node = self.new_node(
-                    paren_exprs.start_loc,
-                    NodeKind::SequenceExpression(SequenceExpression {
-                        expressions: paren_exprs.expr_list,
-                    }),
-                );
-                val = self.finish_node_at(node, paren_exprs.end_loc);
-            } else {
-                val = paren_exprs.expr_list[0];
-            }
-        } else {
-            val = self.parse_paren_expression()?;
+            self.yield_pos = old_yield_pos;
+            self.await_pos = old_await_pos;
+            return self.parse_paren_arrow_list(start_loc, paren_exprs.expr_list);
         }
-        if self.options.preserve_parens {
-            Ok(self.finish(
-                start_loc,
-                NodeKind::ParenthesizedExpression(ParenthesizedExpression {
-                    expression: Some(val),
+        if paren_exprs.expr_list.is_empty() || paren_exprs.last_is_comma {
+            self.unexpected_at(self.last_tok_start)?;
+        }
+        if paren_exprs.spread_start != 0 {
+            self.unexpected_at(paren_exprs.spread_start)?;
+        }
+        if old_yield_pos > 0 {
+            self.yield_pos = old_yield_pos;
+        }
+        if old_await_pos > 0 {
+            self.await_pos = old_await_pos;
+        }
+        let val = if paren_exprs.expr_list.len() > 1 {
+            let node = self.new_node(
+                paren_exprs.start_loc,
+                NodeKind::SequenceExpression(SequenceExpression {
+                    expressions: paren_exprs.expr_list,
                 }),
-            ))
+            );
+            self.finish_node_at(node, paren_exprs.end_loc)
         } else {
-            Ok(val)
-        }
+            paren_exprs.expr_list[0]
+        };
+        Ok(self.finish(
+            start_loc,
+            NodeKind::ParenthesizedExpression(ParenthesizedExpression {
+                expression: Some(val),
+            }),
+        ))
     }
 
     /// Port of com.semmle.jcorn.Parser#parseParenthesisedExpressions.
     pub(crate) fn base_parse_parenthesised_expressions(
         &mut self,
     ) -> PResult<ParenthesisedExpressions> {
-        let allow_trailing_comma = self.options.ecma_version >= 8;
         let mut paren_exprs = ParenthesisedExpressions {
             spread_start: 0,
             inner_paren_start: 0,
@@ -973,11 +907,7 @@ impl Parser {
             } else {
                 self.expect(TokenType::Comma)?;
             }
-            if !self.parse_parenthesised_expression(
-                allow_trailing_comma,
-                &mut paren_exprs,
-                first,
-            )? {
+            if !self.parse_parenthesised_expression(&mut paren_exprs)? {
                 break;
             }
         }
@@ -991,11 +921,9 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#parseParenthesisedExpression.
     pub(crate) fn base_parse_parenthesised_expression(
         &mut self,
-        allow_trailing_comma: bool,
         paren_exprs: &mut ParenthesisedExpressions,
-        _first: bool,
     ) -> PResult<bool> {
-        if allow_trailing_comma && self.after_trailing_comma(TokenType::ParenR, true)? {
+        if self.after_trailing_comma(TokenType::ParenR, true)? {
             paren_exprs.last_is_comma = true;
             return Ok(false);
         } else if self.ty == TokenType::Ellipsis {
@@ -1037,11 +965,15 @@ impl Parser {
 
     /// Parses a `new` expression.
     ///
+    /// `new`'s precedence is slightly tricky. It must allow its argument to be a `[]` or dot
+    /// subscript expression, but not a call (at least, not without wrapping it in parentheses),
+    /// so `parse_subscripts` is told not to consume the argument list.
+    ///
     /// Port of com.semmle.jcorn.Parser#parseNew.
     pub(crate) fn base_parse_new(&mut self) -> PResult<NodeId> {
         let start_loc = self.start_loc;
         let meta = self.parse_ident(true)?;
-        if self.options.ecma_version >= 6 && self.eat(TokenType::Dot)? {
+        if self.eat(TokenType::Dot)? {
             let property = self.parse_ident(true)?;
             if !self.is_ident_named(Some(property), "target") {
                 self.raise_recoverable_node(
@@ -1080,7 +1012,7 @@ impl Parser {
         callee: NodeId,
     ) -> PResult<NodeId> {
         let arguments = if self.eat(TokenType::ParenL)? {
-            self.parse_expr_list(TokenType::ParenR, self.options.ecma_version >= 8, false)?
+            self.parse_expr_list(TokenType::ParenR, true, false)?
                 .into_iter()
                 .flatten()
                 .collect()
@@ -1178,10 +1110,7 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#parseObj.
     pub(crate) fn parse_obj(&mut self, is_pattern: bool) -> PResult<NodeId> {
         let start_loc = self.start_loc;
-        if !is_pattern
-            && self.options.allow_generated_code_exprs
-            && self.input.char_at(self.pos) == '{' as i32
-        {
+        if !is_pattern && self.input.char_at(self.pos) == '{' as i32 {
             // Parse mustache-style placeholder expression: {{ ... }} or {{{ ... }}}
             return if self.input.char_at(self.pos + 1) == '{' as i32 {
                 self.parse_generated_code_expr(start_loc, "{{{", "}}}")
@@ -1190,7 +1119,7 @@ impl Parser {
             };
         }
         let mut first = true;
-        let mut prop_hash = PropHash::new();
+        let mut proto_seen = false;
         let mut properties = Vec::new();
         self.next()?; // skip '{'
         while !self.eat(TokenType::BraceR)? {
@@ -1202,7 +1131,7 @@ impl Parser {
             } else {
                 first = false;
             }
-            let prop = self.parse_property(is_pattern, &mut prop_hash)?;
+            let prop = self.parse_property(is_pattern, &mut proto_seen)?;
             properties.push(self.finish_node(prop));
         }
         let loc = self.loc_at(start_loc);
@@ -1279,17 +1208,16 @@ impl Parser {
     pub(crate) fn base_parse_property(
         &mut self,
         is_pattern: bool,
-        prop_hash: &mut PropHash,
+        proto_seen: &mut bool,
     ) -> PResult<NodeId> {
         let prop_start_loc = self.start_loc;
         let mut is_generator = false;
-        if self.options.ecma_version >= 6 && !is_pattern {
+        if !is_pattern {
             is_generator = self.eat(TokenType::Star)?;
         }
         let mut pi = PropertyInfo::new(is_pattern, is_generator, prop_start_loc);
         self.parse_property_name(&mut pi)?;
-        if !is_pattern && self.options.ecma_version >= 8 && !is_generator && self.is_async_prop(&pi)
-        {
+        if !is_pattern && !is_generator && self.is_async_prop(&pi) {
             pi.is_async = true;
             pi.is_generator = self.eat(TokenType::Star)?;
             self.parse_property_name(&mut pi)?;
@@ -1306,7 +1234,7 @@ impl Parser {
             pi.method,
         );
         let prop = self.ast.alloc(loc, NodeKind::Property(Box::new(prop)));
-        self.check_prop_clash(prop, prop_hash)?;
+        self.check_prop_clash(prop, proto_seen)?;
         Ok(prop)
     }
 
@@ -1340,15 +1268,14 @@ impl Parser {
                 self.parse_maybe_assign(false, false)?
             });
             pi.kind = "init";
-        } else if self.options.ecma_version >= 6 && self.ty == TokenType::ParenL {
+        } else if self.ty == TokenType::ParenL {
             if pi.is_pattern {
                 self.unexpected()?;
             }
             pi.kind = "init";
             pi.method = true;
             pi.value = Some(self.parse_method(pi.is_generator, pi.is_async)?);
-        } else if self.options.ecma_version >= 5
-            && !pi.computed
+        } else if !pi.computed
             && !pi.is_pattern
             && self.is_plain_ident(pi.key)
             && (self.is_ident_named(pi.key, "get") || self.is_ident_named(pi.key, "set"))
@@ -1371,7 +1298,7 @@ impl Parser {
             let value = self.parse_method(false, false)?;
             pi.value = Some(value);
             self.check_accessor_params(pi.kind, value)?;
-        } else if self.options.ecma_version >= 6 && !pi.computed && self.is_plain_ident(pi.key) {
+        } else if !pi.computed && self.is_plain_ident(pi.key) {
             let key = pi.key.unwrap_or_else(|| unreachable!());
             let name = self.ident_name(key).unwrap_or_default();
             let name_str = String::from_utf16_lossy(&name);
@@ -1430,7 +1357,7 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#parsePropertyName.
     pub(crate) fn base_parse_property_name(&mut self, result: &mut PropertyInfo) -> PResult<()> {
-        if self.options.ecma_version >= 6 && self.eat(TokenType::BracketL)? {
+        if self.eat(TokenType::BracketL)? {
             result.key = Some(self.parse_maybe_assign(false, false)?);
             result.computed = true;
             self.expect(TokenType::BracketR)?;
@@ -1458,10 +1385,8 @@ impl Parser {
         self.yield_pos = 0;
         self.await_pos = 0;
         self.expect(TokenType::ParenL)?;
-        let params =
-            self.parse_binding_list(TokenType::ParenR, false, self.options.ecma_version >= 8)?;
+        let params = self.parse_binding_list(TokenType::ParenR, false)?;
         self.check_yield_await_in_default_params()?;
-        let generator = self.options.ecma_version >= 6 && is_generator;
         let body = self.parse_function_body(None, &params, false)?;
         self.in_generator = old_in_gen;
         self.in_async = old_in_async;
@@ -1471,7 +1396,7 @@ impl Parser {
             .ast
             .make_function(params.into_iter().flatten().collect());
         function.body = Some(body);
-        function.generator = generator;
+        function.generator = is_generator;
         function.is_async = is_async;
         Ok(self.finish(
             start_loc,
@@ -1530,7 +1455,7 @@ impl Parser {
             let old_in_func = self.in_function;
             let old_labels = std::mem::take(&mut self.labels);
             self.in_function = true;
-            let body = self.parse_block(true);
+            let body = self.parse_block();
             self.in_function = old_in_func;
             self.labels = old_labels;
             body?
@@ -1546,7 +1471,6 @@ impl Parser {
             use_strict = Some(first);
         }
         if let Some(us) = use_strict
-            && self.options.ecma_version >= 7
             && !self.is_simple_param_list(params)
         {
             self.raise_recoverable_node(
@@ -1623,12 +1547,6 @@ impl Parser {
         Ok(elts)
     }
 
-    /// Port of com.semmle.jcorn.Parser#processExprListItem.
-    #[allow(clippy::unused_self, clippy::needless_pass_by_ref_mut)] // overridable hook
-    pub(crate) fn base_process_expr_list_item(&mut self, e: NodeId) -> PResult<NodeId> {
-        Ok(e)
-    }
-
     /// Parses an identifier; if `liberal`, keywords are accepted (property names).
     ///
     /// Port of com.semmle.jcorn.Parser#parseIdent.
@@ -1645,14 +1563,7 @@ impl Parser {
             } else {
                 self.reserved_words
             };
-            if !liberal
-                && reserved.contains_units(&self.tok_val_slice(&value))
-                && (self.options.ecma_version >= 6
-                    || !self
-                        .input
-                        .slice(self.start, self.end)
-                        .contains(&u16::from(b'\\')))
-            {
+            if !liberal && reserved.contains_units(&self.tok_val_slice(&value)) {
                 let msg = JavaString::from("The keyword '")
                     .concat(&JavaString::from_utf16(&self.tok_val_slice(&value)))
                     .concat(&JavaString::from("' is reserved"));

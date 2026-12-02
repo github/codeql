@@ -13,70 +13,27 @@ use codeql_js_java::exception::STACK_OVERFLOW;
 use super::options::Options;
 use super::{Error, Parser, SyntaxError};
 
-/// Port of `com.semmle.js.extractor.ExtractorConfig.ECMAVersion`.
+/// Port of `com.semmle.js.extractor.ExtractorConfig.ECMAVersion`, restricted to the versions the
+/// extractor uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EcmaVersion {
-    Ecma3,
-    Ecma5,
     Ecma2015,
-    Ecma2016,
     Ecma2017,
-    Ecma2018,
     Ecma2019,
     Ecma2020,
     Ecma2024,
 }
 
 impl EcmaVersion {
-    const ALL: [EcmaVersion; 9] = [
-        EcmaVersion::Ecma3,
-        EcmaVersion::Ecma5,
-        EcmaVersion::Ecma2015,
-        EcmaVersion::Ecma2016,
-        EcmaVersion::Ecma2017,
-        EcmaVersion::Ecma2018,
-        EcmaVersion::Ecma2019,
-        EcmaVersion::Ecma2020,
-        EcmaVersion::Ecma2024,
-    ];
-
-    /// The version number (`3`, `5`, `2015`, ...).
+    /// The version number (`2015`, `2017`, ...).
     pub fn version(self) -> i32 {
         match self {
-            EcmaVersion::Ecma3 => 3,
-            EcmaVersion::Ecma5 => 5,
             EcmaVersion::Ecma2015 => 2015,
-            EcmaVersion::Ecma2016 => 2016,
             EcmaVersion::Ecma2017 => 2017,
-            EcmaVersion::Ecma2018 => 2018,
             EcmaVersion::Ecma2019 => 2019,
             EcmaVersion::Ecma2020 => 2020,
             EcmaVersion::Ecma2024 => 2024,
         }
-    }
-
-    /// The legacy version number (`3`, `5`, `6`, ...), which jcorn uses.
-    pub fn legacy_version(self) -> i32 {
-        match self {
-            EcmaVersion::Ecma3 => 3,
-            EcmaVersion::Ecma5 => 5,
-            EcmaVersion::Ecma2015 => 6,
-            EcmaVersion::Ecma2016 => 7,
-            EcmaVersion::Ecma2017 => 8,
-            EcmaVersion::Ecma2018 => 9,
-            EcmaVersion::Ecma2019 => 10,
-            EcmaVersion::Ecma2020 => 11,
-            EcmaVersion::Ecma2024 => 15,
-        }
-    }
-
-    /// The version with the given (legacy) version number.
-    ///
-    /// Port of com.semmle.js.extractor.ExtractorConfig.ECMAVersion#of.
-    pub fn of(version: i32) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|v| v.version() == version || v.legacy_version() == version)
     }
 }
 
@@ -160,6 +117,8 @@ impl SourceType {
 /// Port of the parser-related part of `com.semmle.js.extractor.ExtractorConfig`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
+    /// `Ecma2019` or `Ecma2024`, as [`Config::new`] chooses: jcorn applies the ES2019 rules to
+    /// any version below 2024.
     pub ecma_version: EcmaVersion,
     pub esnext: bool,
     pub moz_extensions: bool,
@@ -253,7 +212,7 @@ pub fn parse(
         options.jscript = true;
     }
     if config.jsx {
-        options = options.into_jsx();
+        options.jsx = true;
     }
     if config.v8_extensions {
         options.v8_extensions = true;
@@ -278,20 +237,21 @@ pub fn parse(
 
 /// The options of [`parse`]'s first attempt.
 fn first_attempt_options(config: &Config, source_type: SourceType, extension: &str) -> Options {
-    let mut options = Options::default();
-    options.set_ecma_version(config.ecma_version.legacy_version());
-    options.source_type = source_type;
-    options.preserve_parens = true;
-    options.allow_return_outside_function = true;
-    if config.esnext {
-        options.esnext = true;
+    Options {
+        moz_extensions: false,
+        jscript: false,
+        esnext: config.esnext,
+        v8_extensions: false,
+        e4x: false,
+        allow_flow_types: false,
+        ecma_version: config.ecma_version,
+        source_type,
+        collect_recoverable_errors: false,
+        // If the file extension implies JSX syntax, use that in the first parsing attempt. This
+        // enables us to parse JSX files that the Flow parser cannot handle due to ambiguous
+        // syntax.
+        jsx: always_parse_with_jsx(extension),
     }
-    // If the file extension implies JSX syntax, use that in the first parsing attempt. This
-    // enables us to parse JSX files that the Flow parser cannot handle due to ambiguous syntax.
-    if always_parse_with_jsx(extension) {
-        options = options.into_jsx();
-    }
-    options
 }
 
 /// The outcome of [`parse`]'s first attempt only, for differential tests of the core parser.

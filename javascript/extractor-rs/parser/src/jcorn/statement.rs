@@ -31,8 +31,7 @@ impl Parser {
             body.extend(stmt);
         }
         self.next()?;
-        let source_type = (self.options.ecma_version >= 6)
-            .then(|| self.static_text(self.options.source_type.as_str()));
+        let source_type = Some(self.static_text(self.options.source_type.as_str()));
         Ok(self.finish(
             start_loc,
             NodeKind::Program(Box::new(Program { body, source_type })),
@@ -41,7 +40,7 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#isLet.
     pub(crate) fn is_let(&self) -> bool {
-        if self.ty != TokenType::Name || self.options.ecma_version < 6 || !self.value_is("let") {
+        if !self.is_contextual("let") {
             return false;
         }
         let next = self.input.skip_white_space(self.pos, true);
@@ -90,7 +89,7 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.Parser#isAsyncKeyword.
     fn is_async_keyword(&self, pre: &str, keyword: &str) -> bool {
-        if self.ty != TokenType::Name || self.options.ecma_version < 8 || !self.value_is(pre) {
+        if !self.is_contextual(pre) {
             return false;
         }
         let next = self.input.skip_white_space(self.pos, true);
@@ -105,7 +104,7 @@ impl Parser {
     ///
     /// Port of `com.semmle.jcorn.Parser#isUsingDecl()`.
     pub(crate) fn is_using_decl(&self) -> bool {
-        if self.ty != TokenType::Name || self.options.ecma_version < 8 || !self.value_is("using") {
+        if !self.is_contextual("using") {
             return false;
         }
         self.is_using_decl_at(self.pos)
@@ -209,7 +208,7 @@ impl Parser {
                 self.parse_for_statement(start_loc)?
             }
             T::Function => {
-                if !declaration && self.options.ecma_version >= 6 {
+                if !declaration {
                     self.unexpected()?;
                 }
                 self.parse_function_statement(start_loc, false)?
@@ -234,35 +233,15 @@ impl Parser {
             }
             T::While => self.parse_while_statement(start_loc)?,
             T::With => self.parse_with_statement(start_loc)?,
-            T::BraceL => self.parse_block(false)?,
+            T::BraceL => self.parse_block()?,
             T::Semi => {
                 self.next()?;
                 self.finish(start_loc, NodeKind::EmptyStatement(EmptyStatement))
             }
             _ if top_level && self.is_legacy_module_import() => {
-                if !self.options.allow_import_export_everywhere && !self.in_module {
-                    self.raise(
-                        self.start,
-                        "Legacy module imports may appear only with 'sourceType: module'",
-                    )?;
-                }
                 self.parse_legacy_module_import(start_loc)?
             }
             T::Export | T::Import => {
-                if !self.options.allow_import_export_everywhere {
-                    if !top_level {
-                        self.raise(
-                            self.start,
-                            "'import' and 'export' may only appear at the top level",
-                        )?;
-                    }
-                    if !self.in_module {
-                        self.raise(
-                            self.start,
-                            "'import' and 'export' may appear only with 'sourceType: module'",
-                        )?;
-                    }
-                }
                 return if starttype == T::Import {
                     self.parse_import(start_loc)
                 } else {
@@ -348,11 +327,7 @@ impl Parser {
         self.labels.pop();
         self.expect(TokenType::While)?;
         let test = self.parse_paren_expression()?;
-        if self.options.ecma_version >= 6 {
-            self.eat(TokenType::Semi)?;
-        } else {
-            self.semicolon()?;
-        }
+        self.eat(TokenType::Semi)?;
         Ok(self.finish(
             start_loc,
             NodeKind::DoWhileStatement(DoWhileStatement {
@@ -363,6 +338,12 @@ impl Parser {
     }
 
     /// Parses a `for` statement after its keyword.
+    ///
+    /// Disambiguating between a `for` and a `for`/`in` or `for`/`of` loop is non-trivial.
+    /// Basically, we have to parse the init `var` statement or expression, disallowing the `in`
+    /// operator (see the argument to `parse_expression`), and then check whether the next token
+    /// is `in` or `of`. When there is no init part (semicolon immediately after the opening
+    /// parenthesis), it is a regular `for` loop.
     ///
     /// Port of com.semmle.jcorn.Parser#parseForStatement.
     pub(crate) fn base_parse_for_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
@@ -393,8 +374,7 @@ impl Parser {
                 .first()
                 .and_then(|&d| self.ast.get::<VariableDeclarator>(d))
                 .is_some_and(|d| d.init.is_some());
-            if (self.ty == TokenType::In
-                || (self.options.ecma_version >= 6 && self.is_contextual("of")))
+            if (self.ty == TokenType::In || self.is_contextual("of"))
                 && decls.len() == 1
                 && !(kind != "var" && first_has_init)
             {
@@ -403,8 +383,7 @@ impl Parser {
             return self.parse_for(start_loc, Some(init));
         }
         let init = self.parse_expression(true)?;
-        if self.ty == TokenType::In || (self.options.ecma_version >= 6 && self.is_contextual("of"))
-        {
+        if self.ty == TokenType::In || self.is_contextual("of") {
             let init = self.to_assignable(Some(init), false)?;
             self.check_lval(init, false, None)?;
             return self.parse_for_in(start_loc, init);
@@ -468,9 +447,6 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#parseReturnStatement.
     fn parse_return_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        if !self.in_function && !self.options.allow_return_outside_function {
-            self.raise(self.start, "'return' outside of function")?;
-        }
         self.next()?;
         let argument = if self.eagerly_try_semicolon()? {
             None
@@ -571,14 +547,14 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#parseTryStatement.
     pub(crate) fn base_parse_try_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
         self.next()?;
-        let block = self.parse_block(false)?;
+        let block = self.parse_block()?;
         let handler = if self.ty == TokenType::Catch {
             Some(self.parse_catch_clause(self.start_loc)?)
         } else {
             None
         };
         let finalizer = if self.eat(TokenType::Finally)? {
-            Some(self.parse_block(false)?)
+            Some(self.parse_block()?)
         } else {
             None
         };
@@ -706,7 +682,7 @@ impl Parser {
     /// Parses a block of statements.
     ///
     /// Port of com.semmle.jcorn.Parser#parseBlock.
-    pub(crate) fn parse_block(&mut self, _allow_strict: bool) -> PResult<NodeId> {
+    pub(crate) fn parse_block(&mut self) -> PResult<NodeId> {
         let start_loc = self.start_loc;
         let mut body = Vec::new();
         self.expect(TokenType::BraceL)?;
@@ -714,7 +690,8 @@ impl Parser {
             let stmt = self.parse_statement(true, false, false)?;
             body.extend(stmt);
         }
-        // `setStrict` is a no-op: jcorn never enters strict mode.
+        // Java's `allowStrict` parameter only lets a leading `"use strict"` call `setStrict`, which
+        // is a no-op, so it is left out.
         Ok(self.finish(start_loc, NodeKind::BlockStatement(BlockStatement { body })))
     }
 
@@ -788,8 +765,7 @@ impl Parser {
             if self.eat(TokenType::Eq)? {
                 init = Some(self.parse_maybe_assign(is_for, false)?);
             } else if (kind == "const" || kind == "using")
-                && !(self.ty == TokenType::In
-                    || (self.options.ecma_version >= 6 && self.is_contextual("of")))
+                && !(self.ty == TokenType::In || self.is_contextual("of"))
             {
                 self.raise_recoverable(
                     self.last_tok_end,
@@ -933,8 +909,7 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#parseFunctionParams.
     pub(crate) fn base_parse_function_params(&mut self) -> PResult<Vec<Option<NodeId>>> {
         self.expect(TokenType::ParenL)?;
-        let params =
-            self.parse_binding_list(TokenType::ParenR, false, self.options.ecma_version >= 8)?;
+        let params = self.parse_binding_list(TokenType::ParenR, false)?;
         self.check_yield_await_in_default_params()?;
         Ok(params)
     }
@@ -1002,7 +977,7 @@ impl Parser {
         self.parse_property_name(&mut pi)?;
         let is_static = is_maybe_static && self.ty != TokenType::ParenL;
         if is_static && self.ty == TokenType::BraceL {
-            let block = self.parse_block(false)?;
+            let block = self.parse_block()?;
             let loc = self.ast.node(block).loc;
             return Ok(self.ast.alloc(
                 loc,
@@ -1024,7 +999,7 @@ impl Parser {
             pi = PropertyInfo::new(false, is_generator, method_start_loc);
             self.parse_property_name(&mut pi)?;
         }
-        if self.options.ecma_version >= 8 && !is_generator && self.is_async_prop(&pi) {
+        if !is_generator && self.is_async_prop(&pi) {
             pi.is_async = true;
             pi.is_generator = self.eat(TokenType::Star)?;
             self.parse_property_name(&mut pi)?;

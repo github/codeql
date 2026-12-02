@@ -10,7 +10,7 @@ use super::context::TokContext;
 use super::identifiers::{is_identifier_char, is_identifier_start};
 use super::input::{self, is_new_line, push_code_point};
 use super::token_type::TokenType;
-use super::{Error, PResult, Parser, TokVal};
+use super::{EcmaVersion, Error, PResult, Parser, TokVal};
 
 impl Parser {
     /// Moves to the next token, recording the current one.
@@ -52,7 +52,7 @@ impl Parser {
     pub(crate) fn base_read_token(&mut self, code: i32) -> PResult<()> {
         // Identifier or keyword. '\uXXXX' sequences are allowed in identifiers, so '\' also
         // dispatches to that.
-        if is_identifier_start(code, self.options.ecma_version >= 6) || code == 92 {
+        if is_identifier_start(code, true) || code == 92 {
             return self.read_word();
         }
         self.get_token_from_code(code)
@@ -244,9 +244,7 @@ impl Parser {
             if self.keywords.contains_units(src) {
                 return true;
             }
-            if self.options.ecma_version >= 6
-                && (input::units_eq(src, "let") || input::units_eq(src, "yield"))
-            {
+            if input::units_eq(src, "let") || input::units_eq(src, "yield") {
                 return true;
             }
         }
@@ -262,7 +260,7 @@ impl Parser {
             return self.read_number(true);
         }
         let next2 = self.input.char_at(self.pos + 2);
-        if self.options.ecma_version >= 6 && next == 46 && next2 == 46 {
+        if next == 46 && next2 == 46 {
             self.pos += 3;
             self.finish_token(TokenType::Ellipsis);
         } else {
@@ -316,7 +314,7 @@ impl Parser {
             TokenType::Modulo
         };
         // exponentiation operator ** and **=
-        if self.options.ecma_version >= 7 && code == 42 && next == 42 {
+        if code == 42 && next == 42 {
             size += 1;
             tokentype = TokenType::Starstar;
             next = self.input.char_at(self.pos + 2);
@@ -422,7 +420,7 @@ impl Parser {
             // Java recurses for every such comment.
             return self.guarded(Self::next_token);
         }
-        if next == '%' as i32 && code == '<' as i32 && self.options.allow_generated_code_exprs {
+        if next == '%' as i32 && code == '<' as i32 {
             // `<%`, the beginning of an EJS-style template tag
             size = 2;
             let next_next = self.input.char_at(self.pos + 2);
@@ -450,7 +448,7 @@ impl Parser {
             };
             return self.finish_op(TokenType::Equality, size);
         }
-        if code == 61 && next == 62 && self.options.ecma_version >= 6 {
+        if code == 61 && next == 62 {
             // '=>'
             self.pos += 2;
             return self.finish_token(TokenType::Arrow);
@@ -492,24 +490,18 @@ impl Parser {
                 self.read_token_question();
                 return Ok(());
             }
-            96 => {
-                if self.options.ecma_version >= 6 {
-                    return punct(self, T::BackQuote);
-                }
-            }
+            96 => return punct(self, T::BackQuote),
             48..=57 => {
                 if code == 48 {
                     let next = self.input.char_at(self.pos + 1);
                     if next == 120 || next == 88 {
                         return self.read_radix_number(16);
                     }
-                    if self.options.ecma_version >= 6 {
-                        if next == 111 || next == 79 {
-                            return self.read_radix_number(8);
-                        }
-                        if next == 98 || next == 66 {
-                            return self.read_radix_number(2);
-                        }
+                    if next == 111 || next == 79 {
+                        return self.read_radix_number(8);
+                    }
+                    if next == 98 || next == 66 {
+                        return self.read_radix_number(2);
                     }
                 }
                 // Anything else beginning with a digit is an integer, octal number, or float.
@@ -588,17 +580,10 @@ impl Parser {
         // Need to use `readWord1` because '\uXXXX' sequences are allowed here (don't ask).
         let mods = self.read_word1()?;
         let mods = self.tok_val_slice(&mods).into_owned();
-        let ev = self.options.ecma_version;
-        let valid_flags = if ev >= 15 {
+        let valid_flags = if self.options.ecma_version >= EcmaVersion::Ecma2024 {
             "dgimsuyv"
-        } else if ev >= 13 {
-            "dgimsuy"
-        } else if ev >= 9 {
-            "gimsuy"
-        } else if ev >= 6 {
-            "gimuy"
         } else {
-            "gim"
+            "gimsuy"
         };
         if !mods
             .iter()
@@ -739,9 +724,6 @@ impl Parser {
     pub(crate) fn read_code_point(&mut self) -> PResult<i32> {
         let ch = self.input.char_at(self.pos);
         if ch == 123 {
-            if self.options.ecma_version < 6 {
-                self.unexpected()?;
-            }
             self.pos += 1;
             let code_pos = self.pos;
             let len = match self.input.index_of("}", self.pos) {
@@ -779,7 +761,7 @@ impl Parser {
                 self.read_escaped_char(false, &mut buf)?;
                 out = Some(buf);
                 chunk_start = self.pos;
-            } else if self.options.ecma_version >= 10 && (ch == 0x2028 || ch == 0x2029) {
+            } else if ch == 0x2028 || ch == 0x2029 {
                 // ECMAScript 2019 allows Unicode newlines in string literals
                 self.pos += 1;
             } else {
@@ -814,7 +796,7 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#invalidStringToken.
     pub(crate) fn invalid_string_token(&mut self, position: usize, message: &str) -> PResult<()> {
-        if self.in_template_element && self.options.ecma_version >= 9 {
+        if self.in_template_element {
             Err(Error::InvalidTemplateEscape)
         } else {
             self.raise(position, message.to_owned())
@@ -973,22 +955,24 @@ impl Parser {
         }
     }
 
-    /// Reads an identifier; sets `contains_esc` to whether it contained a `\u` escape.
+    /// Reads an identifier, which may contain `\u` escapes.
+    ///
+    /// Only the escaped characters are decoded one by one; the chunks between them are copied
+    /// as they are, as a micro-optimisation.
     ///
     /// Port of com.semmle.jcorn.Parser#readWord1.
     pub(crate) fn read_word1(&mut self) -> PResult<TokVal> {
-        self.contains_esc = false;
+        let mut contains_esc = false;
         let word_start = self.pos;
         let mut word: Vec<u16> = Vec::new();
         let mut first = true;
         let mut chunk_start = self.pos;
-        let astral = self.options.ecma_version >= 6;
         while self.pos < self.input.len() {
             let ch = self.full_char_code_at_pos();
-            if is_identifier_char(ch, astral) {
+            if is_identifier_char(ch, true) {
                 self.pos += if ch <= 0xffff { 1 } else { 2 };
             } else if ch == 92 {
-                self.contains_esc = true;
+                contains_esc = true;
                 word.extend_from_slice(self.input.slice(chunk_start, self.pos));
                 let esc_start = self.pos;
                 self.pos += 1;
@@ -1001,9 +985,9 @@ impl Parser {
                 self.pos += 1;
                 let esc = self.read_code_point()?;
                 let valid = if first {
-                    is_identifier_start(esc, astral)
+                    is_identifier_start(esc, true)
                 } else {
-                    is_identifier_char(esc, astral)
+                    is_identifier_char(esc, true)
                 };
                 if !valid {
                     self.invalid_string_token(esc_start, "Invalid Unicode escape")?;
@@ -1015,7 +999,7 @@ impl Parser {
             }
             first = false;
         }
-        if !self.contains_esc {
+        if !contains_esc {
             return Ok(TokVal::Src(word_start, self.pos));
         }
         word.extend_from_slice(self.input.slice(chunk_start, self.pos));
@@ -1028,16 +1012,14 @@ impl Parser {
     pub(crate) fn read_word(&mut self) -> PResult<()> {
         let word = self.read_word1()?;
         let mut ty = TokenType::Name;
-        if self.options.ecma_version >= 6 || !self.contains_esc {
-            let units: &[u16] = match &word {
-                TokVal::Src(s, e) => self.input.slice(*s, *e),
-                TokVal::Units(u) => u,
-                _ => &[],
-            };
-            if self.keywords.contains_units(units) {
-                let s = String::from_utf16_lossy(units);
-                ty = TokenType::keyword_type(&s).unwrap_or(TokenType::Name);
-            }
+        let units: &[u16] = match &word {
+            TokVal::Src(s, e) => self.input.slice(*s, *e),
+            TokVal::Units(u) => u,
+            _ => &[],
+        };
+        if self.keywords.contains_units(units) {
+            let s = String::from_utf16_lossy(units);
+            ty = TokenType::keyword_type(&s).unwrap_or(TokenType::Name);
         }
         self.finish_token_val(ty, word);
         Ok(())

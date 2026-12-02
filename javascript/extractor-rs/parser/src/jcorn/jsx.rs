@@ -1,8 +1,8 @@
 //! JSX support.
 //!
 //! Port of `com.semmle.jcorn.jsx.JSXParser` and `XHTMLEntities` (themselves a port of acorn-jsx
-//! 3.0.1, MIT licence; see `../../NOTICE`). `JSXOptions` is part of [`super::options::Options`]
-//! (`jsx`, `jsx_allow_namespaced_objects`, `jsx_allow_namespaces`).
+//! 3.0.1, MIT licence; see `../../NOTICE`). `JSXOptions` is [`super::options::Options`]'s `jsx`;
+//! its namespace flags are always on.
 //!
 //! `JSXParser#jsx_readChunk`, which `CustomParser` overrides, is the virtual method
 //! [`Parser::jsx_read_chunk`] (`dispatch.rs`); its implementation here is `jsx_jsx_read_chunk`.
@@ -279,7 +279,6 @@ impl Parser {
         let start_loc = self.start_loc;
         let namespace = self.jsx_parse_identifier(true)?;
         if matches!(self.ast.kind(namespace), NodeKind::JSXThisExpr(_))
-            || !self.options.jsx_allow_namespaces
             || !self.eat(TokenType::Colon)?
         {
             return Ok(namespace);
@@ -304,12 +303,6 @@ impl Parser {
         }
         let start_loc = self.start_loc;
         let mut node = self.jsx_parse_namespaced_name()?;
-        if self.ty == TokenType::Dot
-            && matches!(self.ast.kind(node), NodeKind::JSXNamespacedName(_))
-            && !self.options.jsx_allow_namespaced_objects
-        {
-            self.unexpected()?;
-        }
         while self.eat(TokenType::Dot)? {
             let property = self.jsx_parse_identifier(false)?;
             node = self.finish(
@@ -894,26 +887,8 @@ fn xhtml_entity(name: &[u16]) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use super::super::{Config, STACK_SIZE, SourceType, parse};
-
-    fn parse_deep(src: String) -> Result<bool, super::super::Crash> {
-        std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                parse(
-                    &Config::new(true),
-                    SourceType::Script,
-                    ".jsx",
-                    Arc::from(src),
-                )
-                .map(|r| r.root.is_some())
-            })
-            .expect("spawn")
-            .join()
-            .expect("join")
-    }
+    use super::super::tests::parse_deep;
+    use super::super::{Crash, SourceType};
 
     fn nest(open: &str, inner: &str, close: &str, n: usize) -> String {
         format!("x = {}{inner}{};", open.repeat(n), close.repeat(n))
@@ -928,7 +903,11 @@ mod tests {
             ("attribute values", nest("<a b=", "<a/>", " />", 26_326)),
             ("expression containers", nest("<a>{", "x", "}</a>", 30_417)),
         ] {
-            assert_eq!(parse_deep(src), Ok(true), "{what}");
+            assert_eq!(
+                parse_deep(SourceType::Script, ".jsx", src),
+                Ok(true),
+                "{what}"
+            );
         }
     }
 
@@ -936,6 +915,9 @@ mod tests {
     #[test]
     fn jsx_nesting_beyond_the_guard_fails_like_java() {
         let src = nest("<a>", "", "</a>", 2_000_000);
-        assert_eq!(parse_deep(src), Err(super::super::Crash::StackOverflow));
+        assert_eq!(
+            parse_deep(SourceType::Script, ".jsx", src),
+            Err(Crash::StackOverflow)
+        );
     }
 }

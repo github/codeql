@@ -4,8 +4,7 @@
 //! ESNextParser -> JSXParser -> Parser`. Every method that a subclass overrides is called through
 //! the entry point below, which calls the most-derived override: `<layer>_<method>` in the layer's
 //! module (`angular`, `custom`, `flow`, `esnext`, `jsx`), or `base_<method>` in the core. An override
-//! calls the next lower layer's function where Java calls `super`, so the chain is fixed here and in
-//! the layer modules once, and porting an override only changes its own function body.
+//! calls the next lower layer's function where Java calls `super`.
 //!
 //! The entry points of recursive constructs also apply the nesting guard ([`Parser::guarded`]).
 
@@ -13,7 +12,7 @@ use std::collections::HashSet;
 
 use codeql_js_ast::{ImportPhaseModifier, LocId, MethodKind, NodeId, Position, Text};
 
-use super::expression::{ParenthesisedExpressions, PropHash, PropertyInfo};
+use super::expression::{ParenthesisedExpressions, PropertyInfo};
 use super::token_type::TokenType;
 use super::{PResult, Parser};
 
@@ -113,11 +112,9 @@ impl Parser {
 
     pub(crate) fn parse_parenthesised_expression(
         &mut self,
-        allow_trailing_comma: bool,
         paren_exprs: &mut ParenthesisedExpressions,
-        first: bool,
     ) -> PResult<bool> {
-        self.custom_parse_parenthesised_expression(allow_trailing_comma, paren_exprs, first)
+        self.custom_parse_parenthesised_expression(paren_exprs)
     }
 
     pub(crate) fn parse_paren_item(
@@ -144,9 +141,9 @@ impl Parser {
     pub(crate) fn parse_property(
         &mut self,
         is_pattern: bool,
-        prop_hash: &mut PropHash,
+        proto_seen: &mut bool,
     ) -> PResult<NodeId> {
-        self.esnext_parse_property(is_pattern, prop_hash)
+        self.esnext_parse_property(is_pattern, proto_seen)
     }
 
     pub(crate) fn parse_property_value(&mut self, pi: &mut PropertyInfo) -> PResult<()> {

@@ -22,9 +22,6 @@ impl Parser {
         is_binding: bool,
     ) -> PResult<Option<NodeId>> {
         let Some(node) = node else { return Ok(None) };
-        if self.options.ecma_version < 6 {
-            return Ok(Some(node));
-        }
         let loc = self.ast.node(node).loc;
         match self.ast.kind(node).clone() {
             NodeKind::Identifier(_) | NodeKind::JSXIdentifier(_) => {
@@ -184,13 +181,10 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.Parser#parseBindingAtom.
     pub(crate) fn base_parse_binding_atom(&mut self) -> PResult<NodeId> {
-        if self.options.ecma_version < 6 {
-            return self.parse_ident(false);
-        }
         if self.ty == TokenType::BracketL {
             let start = self.start_loc;
             self.next()?;
-            let elements = self.parse_binding_list(TokenType::BracketR, true, true)?;
+            let elements = self.parse_binding_list(TokenType::BracketR, true)?;
             let loc = self.loc_at(start);
             let pattern = self.ast.make_array_pattern(elements);
             return Ok(self.finish_with_loc(loc, NodeKind::ArrayPattern(Box::new(pattern))));
@@ -206,7 +200,6 @@ impl Parser {
         &mut self,
         close: TokenType,
         allow_empty: bool,
-        allow_trailing_comma: bool,
     ) -> PResult<Vec<Option<NodeId>>> {
         let mut result = Vec::new();
         let mut first = true;
@@ -218,7 +211,7 @@ impl Parser {
             }
             if allow_empty && self.ty == TokenType::Comma {
                 result.push(None);
-            } else if allow_trailing_comma && self.after_trailing_comma(close, false)? {
+            } else if self.after_trailing_comma(close, false)? {
                 break;
             } else if self.ty == TokenType::Ellipsis {
                 let rest = self.parse_rest()?;
@@ -234,12 +227,6 @@ impl Parser {
         Ok(result)
     }
 
-    /// Port of com.semmle.jcorn.Parser#processBindingListItem.
-    #[allow(clippy::unused_self, clippy::needless_pass_by_ref_mut)] // overridable hook
-    pub(crate) fn base_process_binding_list_item(&mut self, e: NodeId) -> PResult<NodeId> {
-        Ok(e)
-    }
-
     /// Parses an assignment pattern around the given atom, if possible.
     ///
     /// Port of com.semmle.jcorn.Parser#parseMaybeDefault.
@@ -252,7 +239,7 @@ impl Parser {
             Some(left) => left,
             None => self.parse_binding_atom()?,
         };
-        if self.options.ecma_version < 6 || !self.eat(TokenType::Eq)? {
+        if !self.eat(TokenType::Eq)? {
             return Ok(left);
         }
         let right = self.parse_maybe_assign(false, false)?;

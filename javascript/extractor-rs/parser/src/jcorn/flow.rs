@@ -794,7 +794,8 @@ impl Parser {
         params: &[Option<NodeId>],
         is_arrow_function: bool,
     ) -> PResult<NodeId> {
-        // plain function return types: `function name(): string {}`
+        // plain function return types: `function name(): string {}`; an arrow function's return
+        // type has been handled elsewhere
         if self.flow() && self.ty == TokenType::Colon {
             self.flow_parse_type_annotation()?;
             self.flow_parse_checks_annotation()?;
@@ -1005,8 +1006,8 @@ impl Parser {
     /// extend the parameter's location.
     pub(crate) fn flow_process_binding_list_item(&mut self, param: NodeId) -> PResult<NodeId> {
         self.flow_parse_optional_type_annotation(param)?;
-        // Java returns `param` without calling `super`, which returns it unchanged.
-        self.base_process_binding_list_item(param)
+        // Java returns `param` without calling `super` (which returns it unchanged).
+        Ok(param)
     }
 
     /// The body shared by the `processBindingListItem`, `parseBindingAtom` and
@@ -1124,8 +1125,8 @@ impl Parser {
     /// lists.
     pub(crate) fn flow_process_expr_list_item(&mut self, item: NodeId) -> PResult<NodeId> {
         self.flow_parse_optional_type_annotation(item)?;
-        // Java returns `item` without calling `super`, which returns it unchanged.
-        self.base_process_expr_list_item(item)
+        // Java returns `item` without calling `super` (which returns it unchanged).
+        Ok(item)
     }
 
     /// Port of com.semmle.jcorn.flow.FlowParser#parseConditionalRest: `(x?: T)` and `(x?)` in
@@ -1294,28 +1295,8 @@ impl Parser {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use super::super::{Config, Crash, STACK_SIZE, SourceType, parse};
-
-    /// Parses `src` (which needs the retry with Flow) on a thread with the stack the parser needs;
-    /// returns whether it has an AST.
-    fn parse_deep(src: String) -> Result<bool, Crash> {
-        std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                parse(
-                    &Config::new(true),
-                    SourceType::Script,
-                    ".js",
-                    Arc::from(src),
-                )
-                .map(|r| r.root.is_some())
-            })
-            .expect("spawn")
-            .join()
-            .expect("join")
-    }
+    use super::super::tests::parse_deep;
+    use super::super::{Crash, SourceType};
 
     /// Flow types nested as deep as Java parses them with `-Xss16m` and a warm JIT.
     #[test]
@@ -1340,7 +1321,11 @@ mod tests {
                 ),
             ),
         ] {
-            assert_eq!(parse_deep(src), Ok(true), "{what}");
+            assert_eq!(
+                parse_deep(SourceType::Script, ".js", src),
+                Ok(true),
+                "{what}"
+            );
         }
     }
 
@@ -1355,7 +1340,10 @@ mod tests {
                 "}".repeat(5_000_000)
             ),
         ] {
-            assert_eq!(parse_deep(src), Err(Crash::StackOverflow));
+            assert_eq!(
+                parse_deep(SourceType::Script, ".js", src),
+                Err(Crash::StackOverflow)
+            );
         }
     }
 }
