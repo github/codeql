@@ -395,7 +395,6 @@ fn main() -> anyhow::Result<()> {
     let (workspaces, unmanaged) = Extractor::group_files(&manifests, &files);
     let cwd = cwd()?;
     log_project_toolchain();
-    let (cargo_config, load_cargo_config) = config.to_cargo_config(&cwd);
     let library_mode = if config.extract_dependencies_as_source {
         SourceKind::Source
     } else {
@@ -415,6 +414,7 @@ fn main() -> anyhow::Result<()> {
         SourceKind::Source,
         &RustAnalyzerNoSemantics::warning("no manifest found"),
     );
+    let (cargo_config, load_cargo_config) = config.to_cargo_config(&cwd, threads);
 
     let mut dependencies = DependencyFiles::default();
 
