@@ -16,7 +16,7 @@ import go
 private import semmle.go.controlflow.Guards
 
 from
-  ForStmt fs, Variable i, DataFlow::ElementReadNode idx, GVN a, Guard cond, boolean branch,
+  ForStmt fs, Variable i, DataFlow::ElementReadNode idx, GVN a, Guard cond, GuardValue value,
   DataFlow::CallNode lenA
 where
   // `i` is incremented in `fs`
@@ -28,10 +28,10 @@ where
   lenA.getArgument(0) = a.getANode() and
   // and is checked against a constant
   exists(DataFlow::Node const | exists(const.getIntValue()) |
-    guardEnsuresNeq(cond, branch, lenA, const) or
-    guardEnsuresLeq(cond, branch, const, lenA, _)
+    guardValueEnsuresNeq(cond, value, lenA, const) or
+    guardValueEnsuresLeq(cond, value, const, lenA, _)
   ) and
-  cond.controls(idx.getBasicBlock(), branch) and
+  cond.valueControls(idx.getBasicBlock(), value) and
   // and that check happens inside the loop body
   cond.(Expr).getParent+() = fs
 select cond, "This checks the length against a constant, but it $@.", idx,

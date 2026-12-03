@@ -39,12 +39,12 @@ float getAnUpperBound(Expr expr) {
         if
           //if a condition expression exists before and one of the operand happens to be the identifier, we use this condition expression to narrow down the range.
           exists(
-            Guard n, boolean branch, DataFlow::Node lesser, DataFlow::Node greater,
+            Guard n, GuardValue value, DataFlow::Node lesser, DataFlow::Node greater,
             ReachableBasicBlock bb
           |
-            guardEnsuresLeq(n, branch, lesser, greater, _) and
+            guardValueEnsuresLeq(n, value, lesser, greater, _) and
             lesser.asExpr() = getAUse(v) and
-            n.controls(bb, branch) and
+            n.valueControls(bb, value) and
             bb.getANode() = IR::evalExprInstruction(identifier) and
             not exists(Expr e |
               e = getAUse(v) and
@@ -53,12 +53,12 @@ float getAnUpperBound(Expr expr) {
           )
         then
           exists(
-            Guard n, boolean branch, ReachableBasicBlock bb, DataFlow::Node lesser,
+            Guard n, GuardValue value, ReachableBasicBlock bb, DataFlow::Node lesser,
             DataFlow::Node greater, int bias
           |
-            n.controls(bb, branch) and
+            n.valueControls(bb, value) and
             bb.getANode() = IR::evalExprInstruction(identifier) and
-            guardEnsuresLeq(n, branch, lesser, greater, bias) and
+            guardValueEnsuresLeq(n, value, lesser, greater, bias) and
             getAUse(v) = lesser.asExpr() and
             not exists(Expr e |
               e = getAUse(v) and
@@ -190,12 +190,12 @@ float getALowerBound(Expr expr) {
         //if exists a condition expression before this identifier
         if
           exists(
-            Guard n, boolean branch, DataFlow::Node greater, DataFlow::Node lesser,
+            Guard n, GuardValue value, DataFlow::Node greater, DataFlow::Node lesser,
             ReachableBasicBlock bb
           |
-            guardEnsuresLeq(n, branch, lesser, greater, _) and
+            guardValueEnsuresLeq(n, value, lesser, greater, _) and
             greater.asExpr() = getAUse(v) and
-            n.controls(bb, branch) and
+            n.valueControls(bb, value) and
             bb.getANode() = IR::evalExprInstruction(identifier) and
             not exists(Expr e |
               e = getAUse(v) and
@@ -204,12 +204,12 @@ float getALowerBound(Expr expr) {
           )
         then
           exists(
-            Guard n, boolean branch, ReachableBasicBlock bb, DataFlow::Node lesser,
+            Guard n, GuardValue value, ReachableBasicBlock bb, DataFlow::Node lesser,
             DataFlow::Node greater, int bias, float lbs
           |
-            n.controls(bb, branch) and
+            n.valueControls(bb, value) and
             bb.getANode() = IR::evalExprInstruction(identifier) and
-            guardEnsuresLeq(n, branch, lesser, greater, bias) and
+            guardValueEnsuresLeq(n, value, lesser, greater, bias) and
             getAUse(v) = greater.asExpr() and
             not exists(Expr e |
               e = getAUse(v) and
