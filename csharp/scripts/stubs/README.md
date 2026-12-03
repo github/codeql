@@ -27,6 +27,8 @@ python3 make_stubs_all.py /Users/tmp/working-dir
 ```
 The script contains a hardcoded list of `packages`. If a new package is needed for test purposes, it should be added to the `packages` list in the script.
 
-The generated stubs require some manual changes before they are compilable.
+The generator currently requires the .NET 11 SDK. Before refreshing all stubs, update the pinned versions in `packages_with_versions`.
 
-The output stubs are found in the `[DIR]/output/stubs` folder and can be copied over to `csharp/ql/test/resources/stubs`.
+Replace only the subdirectories of `csharp/ql/test/resources/stubs` with those from `[DIR]/output/stubs`. Files directly in the stubs root are hand-written and must be preserved. Keep only one version of each generated library, and update the test `options` files to reference the new versions.
+
+The generated stubs require some manual changes before they are compilable. In particular, generated `ProjectReference` entries can use a dependency's minimum version rather than the version actually restored. Update these references to the generated package versions, then run the affected tests.
