@@ -227,4 +227,21 @@ mod tests {
         drop(loaded);
         assert_eq!(stats.live.load(Ordering::SeqCst), 0);
     }
+
+    #[test]
+    fn drop_waits_for_background_load() {
+        let (stats, release) = stats();
+        let [a, b] = &manifests(["a", "b"]);
+        let mut loaded = LoadedWorkspaces::new(true, loader(&stats));
+        assert!(loaded.get(a, Some(b), &mut Vec::new()).is_some());
+        let releaser = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            release.send(()).unwrap();
+        });
+        drop(loaded);
+        assert_eq!(*stats.loads.lock().unwrap(), ["a", "b (background)"]);
+        assert_eq!(stats.peak.load(Ordering::SeqCst), 2);
+        assert_eq!(stats.live.load(Ordering::SeqCst), 0);
+        releaser.join().unwrap();
+    }
 }
