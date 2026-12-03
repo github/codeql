@@ -503,6 +503,13 @@ class NamespaceNode extends NameBindingNode {
   NameBindingNode getMember(string name) { result = this.getMember(name, _) }
 }
 
+private predicate typeAliasValueStep(NameBindingNode node1, NameBindingNode node2) {
+  exists(TypeAliasDeclaration decl |
+    node1 = getNodeFromRef(decl.getType()) and
+    node2.isIdentifier(decl.getNameNode())
+  )
+}
+
 private module TrackNamespaceInput implements TrackInputSig {
   predicate shouldTrack(NameBindingNode node) { node instanceof NamespaceNode }
 
@@ -511,11 +518,7 @@ private module TrackNamespaceInput implements TrackInputSig {
   }
 
   predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
-    // Namespace-tracking goes through aliases, but declaration-tracking does not
-    exists(TypeAliasDeclaration decl |
-      node1 = getNodeFromRef(decl.getType()) and
-      node2.isIdentifier(decl.getNameNode())
-    )
+    typeAliasValueStep(node1, node2)
   }
 }
 
@@ -554,6 +557,16 @@ private module TrackNameBindingInput implements TrackInputSig {
 
 private module TrackNameBinding = Track<TrackNameBindingInput>;
 
+private module TrackTypeSelectorThroughAliasesInput implements TrackInputSig {
+  predicate shouldTrack(NameBindingNode node) { node.isTypeSelector(_) }
+
+  predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
+    typeAliasValueStep(node1, node2)
+  }
+}
+
+private module TrackTypeSelectorThroughAliases = Track<TrackTypeSelectorThroughAliasesInput>;
+
 /** Gets a name-binding node that may refer to the given declaration. */
 private NameBindingNode trackNameBinding(NameBinding decl) {
   exists(NameBindingNode start |
@@ -567,6 +580,14 @@ NameBindingNode trackTypeSelector(MaD::TypeSelector type) {
   exists(NameBindingNode start |
     start.isTypeSelector(type) and
     result = TrackNameBinding::track(start)
+  )
+}
+
+/** Gets a name-binding node that may refer to the given model type through type aliases. */
+NameBindingNode trackTypeSelectorThroughAliases(MaD::TypeSelector type) {
+  exists(NameBindingNode start |
+    start.isTypeSelector(type) and
+    result = TrackTypeSelectorThroughAliases::track(start)
   )
 }
 
