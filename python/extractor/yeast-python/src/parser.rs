@@ -1110,6 +1110,22 @@ fn template_string_node(
     ))
 }
 
+fn dotted_name_expr(ctx: &mut BuildCtx<'_, PythonContext>, identifiers: Vec<Id>) -> Vec<OutputId> {
+    let mut identifiers = identifiers.into_iter();
+    let first = identifiers.next().expect("dotted name has no identifier");
+    ctx.load();
+    let mut value = ctx.translate(first);
+    for identifier in identifiers {
+        value = vec![tree!((Attribute
+            value: {value}
+            attr: (string_literal #{identifier})
+            ctx: (Load location: none)
+            location: {identifier}
+        ))];
+    }
+    value
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -1850,6 +1866,78 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             },
             (concatenated_template_string (template_string)* @strings) =>
                 (JoinedTemplateString strings: {strings})
+            ,
+            (match_statement
+                subject: @subject
+                cases: (cases (case_block)* @cases))
+                =>
+                (Match subject: {subject} cases: {cases})
+            ,
+            (case_block
+                pattern: @pattern
+                guard: _? @guard
+                body: (block (_)* @body)) =>
+                (Case
+                    pattern: {pattern}
+                    guard: {guard}
+                    body: {body})
+            ,
+            (guard test: @test) => (Guard test: {test}),
+            (match_as_pattern pattern: @pattern alias: @alias) =>
+                (MatchAsPattern
+                    pattern: {pattern}
+                    alias: {ctx.store(); alias})
+            ,
+            (match_or_pattern (_)* @patterns) =>
+                (MatchOrPattern patterns: {patterns})
+            ,
+            (match_literal_pattern
+                prefix_operator: _? @prefix
+                real: @real
+                operator: _? @operator
+                imaginary: _? @imaginary)
+                =>
+                pattern {
+                let real = ctx.translate_one(real);
+                let literal = match prefix {
+                    Some(prefix_source) => {
+                        let prefix = ctx.source_text(prefix_source);
+                        let operator = operator_node(
+                            &mut ctx,
+                            if prefix == "+" { "uadd" } else { "usub" },
+                        );
+                        tree!((UnaryOp
+                            op: {operator}
+                            operand: {real}
+                            location: {prefix_source}
+                            location: {real}))
+                    }
+                    None => real,
+                };
+                let literal = match (operator, imaginary) {
+                    (Some(operator), Some(imaginary)) => {
+                        let operator_text = ctx.source_text(operator);
+                        let operator = operator_node(&mut ctx, &operator_text);
+                        tree!((BinOp
+                            left: {literal}
+                            op: {operator}
+                            right: {imaginary}))
+                    }
+                    (None, None) => literal,
+                    _ => unreachable!("imaginary literal has incomplete operands"),
+                };
+                tree!((MatchLiteralPattern literal: {literal}))
+                }
+            ,
+            (match_literal_pattern (_) @literal) =>
+                (MatchLiteralPattern literal: {literal})
+            ,
+            (match_capture_pattern (identifier) @name) =>
+                (MatchCapturePattern variable: {ctx.store(); name})
+            ,
+            (match_wildcard_pattern) => (MatchWildcardPattern),
+            (match_value_pattern (identifier)* @identifiers) =>
+                (MatchValuePattern value: {dotted_name_expr(&mut ctx, identifiers)})
             ,
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
