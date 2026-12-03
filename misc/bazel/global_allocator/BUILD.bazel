@@ -3,7 +3,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library")
 # buildifier: disable=bzl-visibility
 load("@rules_rust//rust/private:rust_allocator_libraries.bzl", "rust_allocator_libraries")
 
-# Allocator shim for binaries defining a `#[global_allocator]`, see `codeql_rust_binary`. It is only used when linking with `cc_common` and mangled allocator symbols,
+# Allocator shim for binaries defining a `#[global_allocator]`, set as their `allocator_libraries`. It is only used when linking with `cc_common` and mangled allocator symbols,
 # where the default shim would clash with the `__rust_alloc*` symbols emitted for the global
 # allocator. The upstream `experimental_use_global_allocator` setting cannot be used instead, as it
 # is toolchain-wide and its shim lags behind current nightly rustc.
