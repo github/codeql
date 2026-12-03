@@ -33,11 +33,16 @@ struct PythonContext {
 enum ExpressionContext {
     #[default]
     Load,
+    Store,
 }
 
 impl PythonContext {
     fn load(&mut self) {
         self.expression_context = ExpressionContext::Load;
+    }
+
+    fn store(&mut self) {
+        self.expression_context = ExpressionContext::Store;
     }
 }
 
@@ -54,6 +59,7 @@ impl yeast::IntoFieldId<PythonContext> for ExpressionContext {
     fn extend_into(self, ctx: &mut BuildCtx<'_, PythonContext>, out: &mut Vec<OutputId>) {
         let context = match self {
             ExpressionContext::Load => tree!((Load location: none)),
+            ExpressionContext::Store => tree!((Store location: none)),
         };
         out.push(context);
     }
@@ -174,6 +180,29 @@ fn collect_boolean_values(
     values.push(id);
 }
 
+fn assignment_parts(ctx: &BuildCtx<'_, PythonContext>, mut assignment: Id) -> (Vec<Id>, Id) {
+    let mut targets = Vec::new();
+    loop {
+        let [left] = ctx.ast().field_children_by_name(assignment, "left") else {
+            panic!("assignment has no unique left-hand side");
+        };
+        let [right] = ctx.ast().field_children_by_name(assignment, "right") else {
+            panic!("assignment has no unique right-hand side");
+        };
+        targets.push(*left);
+        if ctx
+            .ast()
+            .get_node(*right)
+            .is_some_and(|node| node.kind_name() == "assignment")
+            && ctx.ast().field_children_by_name(*right, "type").is_empty()
+        {
+            assignment = *right;
+        } else {
+            return (targets, *right);
+        }
+    }
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -185,6 +214,8 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (pass_statement) => (Pass),
             (break_statement) => (Break),
             (continue_statement) => (Continue),
+            (expression_statement (assignment) @value) => stmt { value },
+            (expression_statement (augmented_assignment) @value) => stmt { value },
             (expression_statement (_) @value) =>
                 (Expr value: {value})
             ,
@@ -441,6 +472,41 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
             },
+            (assignment
+                left: @target
+                type: (type (_) @annotation)
+                right: _? @value)
+                =>
+                (AnnAssign
+                    target: {ctx.store(); target}
+                    annotation: {annotation}
+                    value: {value})
+            ,
+            (assignment) @assignment => stmt {
+                let (targets, value) = assignment_parts(&ctx, assignment);
+                tree!((Assign
+                    targets: {ctx.store(); targets}
+                    value: {ctx.load(); value}
+                ))
+            },
+            (augmented_assignment left: @left operator: _ @operator right: @right) @source =>
+                (AugAssign
+                    operation: (BinOp
+                        left: {left}
+                        op: {
+                            let operator_text = ctx.source_text(operator);
+                            operator_node(
+                                &mut ctx,
+                                operator_text.strip_suffix('=').unwrap_or(&operator_text),
+                            )
+                        }
+                        right: {right}
+                        location: {source})
+                    )
+            ,
+            (named_expression name: @target value: @value) =>
+                (AssignExpr target: {ctx.store(); target} value: {value})
+            ,
             (ellipsis) => (Ellipsis),
         ]
     }
