@@ -369,6 +369,9 @@ _NORMAL_DEPENDENCIES = {
             "regex": Label("@vendor_rs//regex-1.13.1"),
             "sha1": Label("@vendor_rs//sha1-0.11.0"),
         },
+        "cfg(not(windows))": {
+            "tikv-jemallocator": Label("@vendor_rs//tikv-jemallocator-0.7.0"),
+        },
     },
     "javascript/extractor-rs/java": {
     },
@@ -559,6 +562,8 @@ _NORMAL_ALIASES = {
     },
     "javascript/extractor-rs/extractor": {
         _COMMON_CONDITION: {
+        },
+        "cfg(not(windows))": {
         },
     },
     "javascript/extractor-rs/java": {
@@ -4139,6 +4144,26 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__tikv-jemalloc-sys-0.7.1-5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8",
+        sha256 = "1a2825c78386b4ae0314074867860ba9577875de945f05992c38815cbec327f0",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tikv-jemalloc-sys/0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8/download"],
+        strip_prefix = "tikv-jemalloc-sys-0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tikv-jemalloc-sys-0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__tikv-jemallocator-0.7.0",
+        sha256 = "249f09e49ab1609436f34c776e84231bead18d6a955f119f939bdc1d847561bd",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/tikv-jemallocator/0.7.0/download"],
+        strip_prefix = "tikv-jemallocator-0.7.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tikv-jemallocator-0.7.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__time-0.3.55",
         sha256 = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134",
         type = "tar.gz",
@@ -5146,6 +5171,7 @@ def crate_repositories():
         struct(repo = "vendor_rs__sha1-0.11.0", is_dev_dep = False),
         struct(repo = "vendor_rs__syn-3.0.9", is_dev_dep = False),
         struct(repo = "vendor_rs__tempfile-3.27.0", is_dev_dep = False),
+        struct(repo = "vendor_rs__tikv-jemallocator-0.7.0", is_dev_dep = False),
         struct(repo = "vendor_rs__toml-1.1.8-spec-1.1.0", is_dev_dep = False),
         struct(repo = "vendor_rs__tracing-0.1.44", is_dev_dep = False),
         struct(repo = "vendor_rs__tracing-flame-0.2.0", is_dev_dep = False),

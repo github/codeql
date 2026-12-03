@@ -626,6 +626,18 @@ alias(
 )
 
 alias(
+    name = "tikv-jemallocator-0.7.0",
+    actual = "@vendor_rs__tikv-jemallocator-0.7.0//:tikv_jemallocator",
+    tags = ["manual"],
+)
+
+alias(
+    name = "tikv-jemallocator",
+    actual = "@vendor_rs__tikv-jemallocator-0.7.0//:tikv_jemallocator",
+    tags = ["manual"],
+)
+
+alias(
     name = "toml-1.1.8+spec-1.1.0",
     actual = "@vendor_rs__toml-1.1.8-spec-1.1.0//:toml",
     tags = ["manual"],

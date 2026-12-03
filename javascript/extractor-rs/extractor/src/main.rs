@@ -8,6 +8,12 @@ use codeql_js_extractor::driver::autobuild::{autobuild, discover_only};
 use codeql_js_extractor::driver::config::Env;
 use codeql_js_extractor::driver::output::StdOutput;
 
+// jemalloc instead of the system allocator: on large corpora, glibc's malloc used more CPU and
+// had a higher peak RSS.
+#[cfg(not(windows))]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
 const USAGE: &str = "\
 Usage: codeql-extractor-javascript [--help | --version]
        codeql-extractor-javascript autobuild
