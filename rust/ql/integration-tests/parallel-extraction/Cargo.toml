@@ -1,6 +1,6 @@
 [workspace]
 [package]
-name = "deep_expression"
+name = "parallel_extraction"
 version = "0.1.0"
 edition = "2021"
 
