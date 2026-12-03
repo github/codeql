@@ -5,13 +5,13 @@ mod extractor;
 mod generator;
 mod languages;
 
-#[cfg(not(windows))]
+#[cfg(codeql_jemalloc)]
 #[global_allocator]
-static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+static GLOBAL: codeql_jemalloc::Jemalloc = codeql_jemalloc::Jemalloc;
 
 // With jemalloc's default per-thread arenas, peak RSS was ~60% above the system allocator here;
 // a single arena brings it below that at no measured CPU cost.
-#[cfg(not(windows))]
+#[cfg(codeql_jemalloc)]
 #[unsafe(export_name = "_rjem_malloc_conf")]
 static MALLOC_CONF: &[u8; 10] = b"narenas:1\0";
 

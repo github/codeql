@@ -11,7 +11,7 @@ codeql_rust_binary(
         "src/qltest_cargo.mustache",
         "src/nightly-toolchain/rust-toolchain.toml",
     ],
-    global_allocator = True,
+    jemalloc = True,
     proc_macro_deps = all_crate_deps(
         proc_macro = True,
     ),

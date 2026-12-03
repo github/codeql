@@ -4,27 +4,20 @@ mod autobuilder;
 mod extractor;
 mod generator;
 
-#[cfg(not(windows))]
+#[cfg(codeql_jemalloc)]
 #[global_allocator]
-static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+static GLOBAL: codeql_jemalloc::Jemalloc = codeql_jemalloc::Jemalloc;
 
 /// Routes tree-sitter's C allocations to the same (prefixed) jemalloc as Rust allocations.
-#[cfg(not(windows))]
+#[cfg(codeql_jemalloc)]
 fn use_jemalloc_for_tree_sitter() {
-    use std::ffi::c_void;
-    unsafe extern "C" {
-        fn _rjem_malloc(size: usize) -> *mut c_void;
-        fn _rjem_calloc(count: usize, size: usize) -> *mut c_void;
-        fn _rjem_realloc(ptr: *mut c_void, size: usize) -> *mut c_void;
-        fn _rjem_free(ptr: *mut c_void);
-    }
     // SAFETY: called first thing in `main`, before tree-sitter allocates anything.
     unsafe {
         tree_sitter::set_allocator(
-            Some(_rjem_malloc),
-            Some(_rjem_calloc),
-            Some(_rjem_realloc),
-            Some(_rjem_free),
+            Some(codeql_jemalloc::malloc),
+            Some(codeql_jemalloc::calloc),
+            Some(codeql_jemalloc::realloc),
+            Some(codeql_jemalloc::free),
         );
     }
 }
@@ -38,7 +31,7 @@ enum Cli {
 }
 
 fn main() -> std::io::Result<()> {
-    #[cfg(not(windows))]
+    #[cfg(codeql_jemalloc)]
     use_jemalloc_for_tree_sitter();
     let cli = Cli::parse();
 

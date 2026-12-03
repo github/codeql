@@ -21,6 +21,3 @@ serde_json = { version = "1.0.154", features = ["unbounded_depth"] }
 codeql-extractor = { path = "../../shared/tree-sitter-extractor" }
 yeast = { path = "../../shared/yeast" }
 swift-syntax-rs = { path = "../swift-syntax-rs" }
-
-[target.'cfg(not(windows))'.dependencies]
-tikv-jemallocator = "0.7.0"

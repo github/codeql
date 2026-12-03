@@ -23,6 +23,3 @@ serde_json = "1.0.154"
 
 codeql-extractor = { path = "../../shared/tree-sitter-extractor" }
 extractor-common = { path = "../../shared/extractor-common" }
-
-[target.'cfg(not(windows))'.dependencies]
-tikv-jemallocator = "0.7.0"

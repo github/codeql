@@ -15,7 +15,7 @@ codeql_rust_binary(
         "swift_node_types.yml",
     ],
     data = ["//unified/swift-syntax-rs:swift_runtime"],
-    global_allocator = True,
+    jemalloc = True,
     proc_macro_deps = all_crate_deps(
         proc_macro = True,
     ),

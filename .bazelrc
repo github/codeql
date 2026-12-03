@@ -42,7 +42,7 @@ common --@rules_dotnet//dotnet/settings:strict_deps=false
 common --@rules_rust//rust/toolchain/channel=nightly
 
 # the macOS C++ toolchain declares no `nm`, needed by jemalloc
-common:macos --@jemalloc//settings/flags:nm=//misc/bazel/3rdparty:xcrun_nm
+common:macos --@jemalloc//settings/flags:nm=//misc/bazel/jemalloc:xcrun_nm
 
 # Reduce this eventually to empty, once we've fixed all our usages of java, and https://github.com/bazel-contrib/rules_go/issues/4193 is fixed
 common --incompatible_autoload_externally="+@rules_cc,+@rules_java,+@rules_shell"

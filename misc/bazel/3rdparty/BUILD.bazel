@@ -1,17 +1,8 @@
-load("@jemalloc//settings:config.bzl", "jemalloc")
-load("@rules_rust//crate_universe:defs.bzl", "crate", "crates_vendor")
-load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_rust//crate_universe:defs.bzl", "crates_vendor")
 
 # The targets in this file re-do the vendoring of the rust cargo dependencies. Use the update_all_rust_deps.sh script to run the targets, and do all the necessary work around vendoring.
 crates_vendor(
     name = "vendor_rust_workspace_deps",
-    annotations = {
-        "tikv-jemalloc-sys": [crate.annotation(
-            gen_build_script = False,
-            rustc_flags = ["--cfg=prefixed"],
-            deps = ["@codeql//misc/bazel/3rdparty:jemalloc"],
-        )],
-    },
     cargo_lockfile = "//:Cargo.lock",
     generate_build_scripts = True,
     manifests = ["//:Cargo.toml"],
@@ -30,23 +21,4 @@ crates_vendor(
     repository_name = "vendor_py",
     tags = ["manual"],
     vendor_path = "py_deps",
-)
-
-# jemalloc built hermetically by Bazel, replacing `tikv-jemalloc-sys`'s configure/make build script.
-# Configured like that build script does by default (`_rjem_` prefix, matching `--cfg=prefixed`), and without
-# registering as the macOS default malloc zone, so only Rust allocations go through jemalloc.
-jemalloc(
-    name = "jemalloc",
-    cxx = "False",
-    jemalloc_prefix = "_rjem_",
-    stats = "False",
-    visibility = ["//visibility:public"],
-    zone_allocator = "no",
-)
-
-# The macOS C++ toolchain declares no `nm`, which jemalloc needs to generate its private namespace header.
-# Selected in `.bazelrc` via `@jemalloc//settings/flags:nm`.
-sh_binary(
-    name = "xcrun_nm",
-    srcs = ["xcrun_nm.sh"],
 )
