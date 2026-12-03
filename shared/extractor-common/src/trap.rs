@@ -295,14 +295,13 @@ impl Compression {
     pub const ZSTD_LEVEL: i32 = 2;
     pub const GZIP_LEVEL: flate2::Compression = flate2::Compression::fast();
 
-    pub fn from_env(var_name: &str) -> Result<Compression, String> {
+    pub fn from_env(var_name: &str, default: Compression) -> Result<Compression, String> {
         match std::env::var(var_name) {
             Ok(method) => match Compression::from_string(&method) {
                 Some(c) => Ok(c),
                 None => Err(format!("Unknown compression method '{method}'")),
             },
-            // Default compression method if the env var isn't set:
-            Err(_) => Ok(Compression::Gzip),
+            Err(_) => Ok(default),
         }
     }
 

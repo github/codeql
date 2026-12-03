@@ -94,3 +94,52 @@ func f11(a []int) int {
 }
 
 func main() {}
+
+func switchLengthMatch(values []int, i int) int {
+	switch i {
+	case len(values): // $ Alert
+		return values[i] // $ Source
+	}
+	return 0
+}
+
+func switchLengthMultiCase(values []int, i int) int {
+	switch i {
+	case 0, len(values):
+		return values[i] // No single equality controls this read.
+	}
+	return 0
+}
+
+func switchLengthFallthrough(values []int, i int) int {
+	switch i {
+	case len(values):
+		fallthrough
+	default:
+		return values[i] // Reaching default does not establish inequality.
+	}
+}
+
+func switchLengthFallthroughUnsuppressed(values []int, i int) int {
+	if i <= len(values) { // $ Alert
+		switch i {
+		case len(values):
+			fallthrough
+		default:
+			return values[i] // $ Source
+		}
+	}
+	return 0
+}
+
+func switchLengthNonMatch(values []int, i int) int {
+	if i <= len(values) {
+		switch i {
+		case len(values):
+			return 0
+		default:
+			return values[i] // The non-match excludes i == len(values).
+		}
+	}
+	return 0
+}

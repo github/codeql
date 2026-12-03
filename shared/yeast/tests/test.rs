@@ -141,12 +141,12 @@ fn with_passthrough_rules<C: Clone + 'static>(mut rules: Vec<Rule<C>>) -> Vec<Ru
         (assignment left: {left} right: {right})
     );
     let identifier_rule: Rule<C> = yeast::rule!(
-        (identifier) @@node
+        (identifier) @node
         =>
         (identifier #{node})
     );
     let integer_rule: Rule<C> = yeast::rule!(
-        (integer) @@node
+        (integer) @node
         =>
         (integer #{node})
     );
@@ -434,7 +434,7 @@ fn test_query_match_binds_raw_captures() {
         assignment,
         (assignment
             left: (_) @left
-            right: (_) @@right)
+            right: (_) @right)
         => {
             (left, right)
         }
@@ -1811,7 +1811,7 @@ struct GuardTestContext {
 fn guarded_integer_rules() -> Vec<Rule<GuardTestContext>> {
     vec![
         yeast::rule!(
-            (integer) @@raw
+            (integer) @raw
             where ctx.enabled && ast.source_text(raw) == "1"
             =>
             identifier {
@@ -1868,7 +1868,7 @@ fn test_rule_guard_binds_optional_and_repeated_raw_captures() {
     fn rules() -> Vec<Rule> {
         vec![
             yeast::rule!(
-                (array (_)? @@first (_)* @@rest)
+                (array (_)? @first (_)* @rest)
                 where first.is_some() && rest.is_empty()
                 =>
                 (identifier "single")
@@ -2076,19 +2076,15 @@ fn test_guard_runs_before_capture_translation() {
 }
 
 #[test]
-fn test_transform_context_propagates_to_nested_guard_without_mutating_caller() {
+fn test_interpolation_context_propagates_to_nested_guard_without_mutating_caller() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
     let rules: Vec<Rule<GuardTestContext>> = vec![
         yeast::rule!(
-            (program (_) @@stmt)
+            (program (_) @stmt)
             =>
-            program {
-                ctx.enabled = true;
-                let stmt = ctx.translate(stmt);
-                tree!((program stmt: {stmt}))
-            }
+            (program stmt: {ctx.enabled = true; stmt})
         ),
         yeast::rule!(
             (integer)
@@ -2206,13 +2202,9 @@ fn test_translation_does_not_recurse_into_wrapper_output() {
     );
 }
 
-/// Verify that `@@name` capture markers skip the auto-translate prefix:
-/// the body sees the *raw* (input-schema) `OutputId` and can read its
-/// source text or call `ctx.translate(...)` explicitly. Compare with
-/// the bare `@name` form, where the auto-translate prefix runs the
-/// same translation up front and the body sees the post-translate id.
+/// Captures remain raw until they are consumed by a structural interpolation.
 #[test]
-fn test_raw_capture_marker() {
+fn test_capture_is_translated_when_interpolated() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -2222,11 +2214,8 @@ fn test_raw_capture_marker() {
             =>
             (program stmt: {stmts})
         ),
-        // `@@raw_lhs` is untranslated: the body reads its source text
-        // ("x") and embeds it directly as the identifier content. `@rhs`
-        // is auto-translated (rhs already points to (integer "INT")).
         yeast::rule!(
-            (assignment left: (_) @@raw_lhs right: (_) @rhs)
+            (assignment left: (_) @raw_lhs right: (_) @rhs)
             =>
             call {
                 let text = ctx.source_text(raw_lhs);
@@ -2244,13 +2233,6 @@ fn test_raw_capture_marker() {
     let input = "x = 1";
     let ast = runner.run(input).unwrap();
     let dump = dump_ast(&ast, ast.get_root(), input);
-    // `method:` uses the raw source text ("x"); if `@@` were broken and
-    // auto-translation ran on `raw_lhs`, it would still produce the
-    // string "x" (source_text inherits the input range), so the dump
-    // wouldn't change here. The companion test
-    // `test_raw_capture_marker_explicit_translate` exercises the
-    // stronger property that `ctx.translate(raw_lhs)` succeeds and
-    // produces the translated `(identifier "ID")`.
     assert_dump_eq(
         &dump,
         r#"
@@ -2263,14 +2245,10 @@ fn test_raw_capture_marker() {
     );
 }
 
-/// Companion to `test_raw_capture_marker`: confirms that calling
-/// `ctx.translate(raw)` on a `@@`-captured `Id` from the rule body
-/// produces the correctly-translated output-schema node. With `@`, the
-/// translation has already happened, so `ctx.translate(...)` inside the
-/// body would attempt to re-translate an output node (which has no
-/// matching rule and would error).
+/// Calling `ctx.translate(...)` explicitly translates a capture before it is
+/// consumed by an output template.
 #[test]
-fn test_raw_capture_marker_explicit_translate() {
+fn test_capture_can_be_translated_explicitly() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -2281,7 +2259,7 @@ fn test_raw_capture_marker_explicit_translate() {
             (program stmt: {stmts})
         ),
         yeast::rule!(
-            (assignment left: (_) @@raw_lhs right: (_) @rhs)
+            (assignment left: (_) @raw_lhs right: (_) @rhs)
             =>
             call {
                 let translated_lhs = ctx.translate(raw_lhs);
@@ -2400,7 +2378,7 @@ fn test_choice_accepts_optional_translated_capture() {
 #[test]
 fn test_hash_brace_renders_integer_expression() {
     let rule: Rule = rule!(
-        (identifier) @@_
+        (identifier) @_
         =>
         (identifier #{1 + 2})
     );
@@ -2823,7 +2801,7 @@ fn test_explicit_recursive_translation_keeps_nested_rule_location() {
         (program stmt: {stmts})
     );
     let unwrap: Rule = rule!(
-        (call method: (identifier) @@name)
+        (call method: (identifier) @name)
         =>
         identifier {
             ctx.translate(name)
@@ -2832,7 +2810,7 @@ fn test_explicit_recursive_translation_keeps_nested_rule_location() {
                 .expect("identifier translation produced no result")
         }
     );
-    let translate_identifier: Rule = rule!((identifier) @@identifier => (identifier #{identifier}));
+    let translate_identifier: Rule = rule!((identifier) @identifier => (identifier #{identifier}));
 
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
@@ -2859,7 +2837,7 @@ fn test_location_field_assigns_capture_range_to_node_only() {
         (call
             method: (identifier) @name
             receiver: (identifier) @recv
-        ) @@source
+        ) @source
         =>
         call {
             let arguments = tree!((argument_list
@@ -2929,8 +2907,8 @@ fn test_multiple_location_fields_assign_union_to_node_only() {
 fn test_explicitly_located_multiple_results_keep_their_ranges() {
     let rule: Rule = rule!(
         (assignment
-            left: (identifier) @@left
-            right: (integer) @@right)
+            left: (identifier) @left
+            right: (integer) @right)
         =>
         identifier* {
             let left_text = ctx.source_text(left);
@@ -2968,7 +2946,7 @@ fn test_range_backed_result_keeps_its_range() {
     use std::collections::BTreeMap;
 
     let rule: Rule = rule!(
-        (assignment left: (identifier) @@left)
+        (assignment left: (identifier) @left)
         =>
         identifier {
             let range = ctx.source_range(left).unwrap();
@@ -3037,7 +3015,7 @@ fn test_rules_macro_accepts_bare_guarded_rule() {
         input: "tests/input-types.yml",
         output: "tests/node-types.yml",
         [
-            (integer) @@raw
+            (integer) @raw
             where ast.source_text(raw) == "1"
             =>
             (identifier "guarded"),
@@ -3161,7 +3139,7 @@ fn test_rule_annotation_repeated() {
 fn test_rule_annotation_optional_none() {
     // Delete every `integer` (returning None yields no output nodes).
     let r: Rule = rule!(
-        (integer) @@lit
+        (integer) @lit
         =>
         integer? {
             let _ = lit;

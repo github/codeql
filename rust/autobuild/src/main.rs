@@ -1,4 +1,4 @@
-use codeql_extractor::autobuilder;
+use extractor_common::autobuilder;
 use std::path::PathBuf;
 
 fn main() -> std::io::Result<()> {

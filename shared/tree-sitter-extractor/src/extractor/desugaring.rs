@@ -8,7 +8,7 @@
 //! [`crate::extractor::tree_sitter_parser`]) and fully custom parsers plug in
 //! the same way.
 
-use crate::trap;
+use extractor_common::trap;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

@@ -1,0 +1,28 @@
+<!DOCTYPE qhelp PUBLIC
+  "-//Semmle//qhelp//EN"
+  "qhelp.dtd">
+<qhelp>
+  <overview>
+    <p>Hard-coded salts and initialization vectors should not be used for cryptographic operations.</p>
+    <ul>
+      <li>Attackers can easily recover hard-coded values if they have access to the source code or compiled binary.</li>
+      <li>Some hard-coded values are easily guessable.</li>
+      <li>Use of hard-coded values may leave cryptographic operations vulnerable to dictionary attacks, rainbow tables, and other forms of cryptanalysis.</li>
+    </ul>
+  </overview>
+
+  <recommendation>
+    <p>Use cryptographically secure random number generation to produce fresh salts, initialization vectors, and key material, and never hard-code passwords or keys in source code.</p>
+  </recommendation>
+
+  <example>
+    <p>The following example shows several key-derivation calls using salts. In the 'BAD' cases, the salt is hard-coded, making the derived outputs vulnerable to precomputation and dictionary attacks. In the 'GOOD' cases, the salt is randomly generated, protecting against precomputation.</p>
+    <sample src="HardcodedCryptographicValue.swift" />
+  </example>
+
+  <references>
+    <li>OWASP: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html">Key Management Cheat Sheet</a>.</li>
+    <li><a href="https://www.okta.com/blog/identity-security/what-are-salted-passwords-and-password-hashing/">What are Salted Passwords and Password Hashing?</a></li>
+    <li>O'Reilly: <a href="https://www.oreilly.com/library/view/secure-programming-cookbook/0596003943/ch04s09.html">Using Salts, Nonces, and Initialization Vectors</a>.</li>
+  </references>
+</qhelp>
