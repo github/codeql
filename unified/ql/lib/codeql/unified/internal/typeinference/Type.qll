@@ -54,14 +54,7 @@ private predicate isNestedType(Member m, Identifier nested, ClassLikeDeclaration
 
 cached
 newtype TType =
-  TClassLikeType(ClassLikeElement e) {
-    CachedStage::ref() and
-    (
-      exists(e.asClassLikeDeclaration().getNameNode())
-      or
-      not exists(e.asClassLikeDeclaration())
-    )
-  } or
+  TClassLikeType(ClassLikeElement e) { CachedStage::ref() } or
   TAliasType(TypeAliasDeclaration alias) or
   TClosureParameterPseudoType(ParameterEx p) {
     p.isFunctionExprParameter(_, _) and
