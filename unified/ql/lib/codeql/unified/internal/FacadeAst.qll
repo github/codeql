@@ -30,15 +30,11 @@ module Unified {
   }
 
   private string getExpandedTypeReferenceName(Expr expr) {
-    exists(TypeAliasDeclaration alias |
-      NameBinding::getTypeFromRef(expr) = alias.getNameNode()
-    |
+    exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode() |
       result = getExpandedTypeReferenceName(alias.getType())
     )
     or
-    not exists(TypeAliasDeclaration alias |
-      NameBinding::getTypeFromRef(expr) = alias.getNameNode()
-    ) and
+    not exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode()) and
     result = getTypeReferenceName(expr)
   }
 

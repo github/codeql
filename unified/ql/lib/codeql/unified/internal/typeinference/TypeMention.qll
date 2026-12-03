@@ -282,7 +282,8 @@ class ExprTypeMention extends TypeMentionImpl, Expr {
     or
     result.(Plugin::TupleType).getArity() = this.(TupleExpr).getNumberOfElements()
     or
-    MaD::getTypeSelector(result.(ClassLikeType).getClassLikeElement()).getAnUnexpandedStaticRef() = this
+    MaD::getTypeSelector(result.(ClassLikeType).getClassLikeElement()).getAnUnexpandedStaticRef() =
+      this
   }
 
   override Type getUnexpandedType() {
