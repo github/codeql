@@ -34,8 +34,11 @@ codeql_rust_binary(
     name = "extractor",
     srcs = ["src/main.rs"],
     crate_name = "codeql_extractor_javascript",
+    global_allocator = True,
     # Printed by `--version`; keep in sync with Cargo.toml.
     version = "0.1.0",
     visibility = ["//javascript:__pkg__"],
-    deps = [":codeql_js_extractor"],
+    deps = all_crate_deps(
+        normal = True,
+    ) + [":codeql_js_extractor"],
 )

@@ -180,6 +180,7 @@ use_repo(
     "vendor_rs__sha1-0.11.0",
     "vendor_rs__syn-3.0.9",
     "vendor_rs__tempfile-3.27.0",
+    "vendor_rs__tikv-jemallocator-0.7.0",
     "vendor_rs__toml-1.1.8-spec-1.1.0",
     "vendor_rs__tracing-0.1.44",
     "vendor_rs__tracing-flame-0.2.0",

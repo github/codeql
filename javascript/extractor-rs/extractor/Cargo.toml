@@ -26,6 +26,9 @@ codeql-js-parser = { path = "../parser" }
 codeql-js-trap = { path = "../trap" }
 codeql-js-ts = { path = "../ts" }
 
+[target.'cfg(not(windows))'.dependencies]
+tikv-jemallocator = "0.7.0"
+
 [dev-dependencies]
 serde_json = "1.0.154"
 tempfile = "3.27.0"
