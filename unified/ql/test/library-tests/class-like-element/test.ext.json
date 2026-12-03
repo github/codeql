@@ -1,0 +1,14 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySourceModel"
+      },
+      "data": [
+        ["", "ModelOnly", false, "modeled(_:)", "", "", "Parameter[0]", "test", "manual"],
+        ["", "", false, "topLevel(_:)", "", "", "Parameter[0]", "test", "manual"]
+      ]
+    }
+  ]
+}

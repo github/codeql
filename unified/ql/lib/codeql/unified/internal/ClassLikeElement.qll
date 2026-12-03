@@ -22,6 +22,7 @@ cached
 private newtype TClassLikeElement =
   TClassLikeDeclarationElement(ClassLikeDeclaration decl) { not exists(decl.getExtensionTarget()) } or
   TTypeSelectorElement(MaD::TypeSelector selector) {
+    selector != "" and
     not exists(selector.getDeclaration()) and
     not selector.isMetaType()
   }
