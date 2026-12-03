@@ -1942,6 +1942,35 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
             },
+            (match_sequence_pattern (_)* @patterns) =>
+                (MatchSequencePattern patterns: {patterns})
+            ,
+            (match_star_pattern target: @target) =>
+                (MatchStarPattern target: {target})
+            ,
+            (match_mapping_pattern (_)* @mappings) =>
+                (MatchMappingPattern mappings: {mappings})
+            ,
+            (match_double_star_pattern target: @target) =>
+                (MatchDoubleStarPattern target: {target})
+            ,
+            (match_key_value_pattern key: @key value: @value) =>
+                (MatchKeyValuePattern key: {key} value: {value})
+            ,
+            (match_class_pattern
+                class: (pattern_class_name (identifier)* @class)
+                (match_positional_pattern (_) @positional)*
+                (match_keyword_pattern)* @keyword)
+                =>
+                (MatchClassPattern
+                    class_name: {dotted_name_expr(&mut ctx, class)}
+                    positional: {positional}
+                    keyword: {keyword})
+            ,
+            (match_keyword_pattern attribute: @attribute value: @value) =>
+                (MatchKeywordPattern attribute: {attribute} value: {value})
+            ,
+            (match_positional_pattern (_) @pattern) => pattern { pattern },
             (lambda
                 parameters: (lambda_parameters (_)* @parameters)?
                 body: @body_source) @source => expr {
