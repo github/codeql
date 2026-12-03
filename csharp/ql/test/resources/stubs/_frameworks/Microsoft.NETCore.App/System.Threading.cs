@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Threading, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Threading, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Threading
@@ -152,6 +152,7 @@ namespace System
             public static long And(ref long location1, long value) => throw null;
             public static uint And(ref uint location1, uint value) => throw null;
             public static ulong And(ref ulong location1, ulong value) => throw null;
+            public static T And<T>(ref T location1, T value) where T : struct => throw null;
             public static double CompareExchange(ref double location1, double value, double comparand) => throw null;
             public static byte CompareExchange(ref byte location1, byte value, byte comparand) => throw null;
             public static sbyte CompareExchange(ref sbyte location1, sbyte value, sbyte comparand) => throw null;
@@ -194,6 +195,7 @@ namespace System
             public static long Or(ref long location1, long value) => throw null;
             public static uint Or(ref uint location1, uint value) => throw null;
             public static ulong Or(ref ulong location1, ulong value) => throw null;
+            public static T Or<T>(ref T location1, T value) where T : struct => throw null;
             public static long Read(ref readonly long location) => throw null;
             public static ulong Read(ref readonly ulong location) => throw null;
         }

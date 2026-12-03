@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Routing, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Routing, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -428,6 +428,10 @@ namespace Microsoft
             {
                 string RouteName { get; }
             }
+            public interface IShortCircuitMetadata
+            {
+                int? StatusCode { get; }
+            }
             public interface ISuppressLinkGenerationMetadata
             {
                 bool SuppressLinkGeneration { get; }
@@ -852,6 +856,13 @@ namespace Microsoft
             {
                 public RoutingFeature() => throw null;
                 public Microsoft.AspNetCore.Routing.RouteData RouteData { get => throw null; set { } }
+            }
+            [System.AttributeUsage((System.AttributeTargets)68, Inherited = false, AllowMultiple = false)]
+            public sealed class ShortCircuitAttribute : System.Attribute, Microsoft.AspNetCore.Routing.IShortCircuitMetadata
+            {
+                public ShortCircuitAttribute() => throw null;
+                public ShortCircuitAttribute(int statusCode) => throw null;
+                public int? StatusCode { get => throw null; }
             }
             public sealed class SuppressLinkGenerationMetadata : Microsoft.AspNetCore.Routing.ISuppressLinkGenerationMetadata
             {

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Reflection.Emit, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Reflection.Emit, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Reflection
@@ -121,6 +121,7 @@ namespace System
                 public override System.Reflection.MethodInfo[] GetMethods(System.Reflection.BindingFlags bindingAttr) => throw null;
                 public override System.Type GetNestedType(string name, System.Reflection.BindingFlags bindingAttr) => throw null;
                 public override System.Type[] GetNestedTypes(System.Reflection.BindingFlags bindingAttr) => throw null;
+                public override System.Type GetNullableUnderlyingType() => throw null;
                 public override System.Reflection.PropertyInfo[] GetProperties(System.Reflection.BindingFlags bindingAttr) => throw null;
                 protected override System.Reflection.PropertyInfo GetPropertyImpl(string name, System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Type returnType, System.Type[] types, System.Reflection.ParameterModifier[] modifiers) => throw null;
                 public override System.Guid GUID { get => throw null; }
@@ -229,6 +230,7 @@ namespace System
                 public override System.Reflection.MethodInfo[] GetMethods(System.Reflection.BindingFlags bindingAttr) => throw null;
                 public override System.Type GetNestedType(string name, System.Reflection.BindingFlags bindingAttr) => throw null;
                 public override System.Type[] GetNestedTypes(System.Reflection.BindingFlags bindingAttr) => throw null;
+                public override System.Type GetNullableUnderlyingType() => throw null;
                 public override System.Reflection.PropertyInfo[] GetProperties(System.Reflection.BindingFlags bindingAttr) => throw null;
                 protected override System.Reflection.PropertyInfo GetPropertyImpl(string name, System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Type returnType, System.Type[] types, System.Reflection.ParameterModifier[] modifiers) => throw null;
                 public override System.Guid GUID { get => throw null; }
@@ -528,6 +530,7 @@ namespace System
                 public override System.Reflection.MethodInfo[] GetMethods(System.Reflection.BindingFlags bindingAttr) => throw null;
                 public override System.Type GetNestedType(string name, System.Reflection.BindingFlags bindingAttr) => throw null;
                 public override System.Type[] GetNestedTypes(System.Reflection.BindingFlags bindingAttr) => throw null;
+                public override System.Type GetNullableUnderlyingType() => throw null;
                 public override System.Reflection.PropertyInfo[] GetProperties(System.Reflection.BindingFlags bindingAttr) => throw null;
                 protected override System.Reflection.PropertyInfo GetPropertyImpl(string name, System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Type returnType, System.Type[] types, System.Reflection.ParameterModifier[] modifiers) => throw null;
                 public override System.Guid GUID { get => throw null; }
