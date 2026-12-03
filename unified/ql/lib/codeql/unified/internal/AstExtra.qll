@@ -43,6 +43,46 @@ module Public {
     override Expr getValue() { result = this.getRight() }
   }
 
+  /** A compound assignment with a bitwise AND operator. */
+  class AssignBitwiseAndExpr extends CompoundAssignExpr {
+    AssignBitwiseAndExpr() { this.getOperator().getValue() = "&=" }
+  }
+
+  /** A compound assignment with a bitwise OR operator. */
+  class AssignBitwiseOrExpr extends CompoundAssignExpr {
+    AssignBitwiseOrExpr() { this.getOperator().getValue() = "|=" }
+  }
+
+  /** A compound assignment with a bitwise XOR operator. */
+  class AssignBitwiseXorExpr extends CompoundAssignExpr {
+    AssignBitwiseXorExpr() { this.getOperator().getValue() = "^=" }
+  }
+
+  /** A compound assignment with a short-circuiting logical AND operator. */
+  class AssignLogicalAndExpr extends CompoundAssignExpr {
+    AssignLogicalAndExpr() { this.getOperator().getValue() = "&&=" }
+  }
+
+  /** A compound assignment with a short-circuiting logical OR operator. */
+  class AssignLogicalOrExpr extends CompoundAssignExpr {
+    AssignLogicalOrExpr() { this.getOperator().getValue() = "||=" }
+  }
+
+  /** A compound assignment with a short-circuiting null-coalescing operator. */
+  class AssignNullCoalescingExpr extends CompoundAssignExpr {
+    AssignNullCoalescingExpr() { this.getOperator().getValue() = "??=" }
+  }
+
+  /** A bitwise AND expression. */
+  class BitwiseAndExpr extends BinaryExpr {
+    BitwiseAndExpr() { this.getOperator().getValue() = "&" }
+  }
+
+  /** A bitwise OR expression. */
+  class BitwiseOrExpr extends BinaryExpr {
+    BitwiseOrExpr() { this.getOperator().getValue() = "|" }
+  }
+
   /** A short-circuiting logical AND expression. */
   class LogicalAndExpr extends BinaryExpr {
     LogicalAndExpr() { this.getOperator().getValue() = "&&" }
@@ -61,6 +101,20 @@ module Public {
   /** A logical NOT expression. */
   class LogicalNotExpr extends UnaryExpr {
     LogicalNotExpr() { this.getOperator().(PrefixOperator).getValue() = "!" }
+  }
+
+  private predicate equalityTest(string op, boolean polarity) {
+    op = "==" and polarity = true
+    or
+    op = "!=" and polarity = false
+  }
+
+  /** An equality test expression. This includes both equals and not-equals comparisons. */
+  class EqualityTest extends BinaryExpr {
+    EqualityTest() { equalityTest(this.getOperator().getValue(), _) }
+
+    /** Gets a boolean indicating whether this is an equals test (true) or a not-equals test (false). */
+    boolean getPolarity() { equalityTest(this.getOperator().getValue(), result) }
   }
 
   /**
