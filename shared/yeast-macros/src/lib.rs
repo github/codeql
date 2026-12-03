@@ -8,6 +8,12 @@ mod rule_parse;
 mod template_parse;
 mod tokens;
 
+fn expand(input: TokenStream, parse: fn(TokenStream2) -> syn::Result<TokenStream2>) -> TokenStream {
+    parse(input.into())
+        .unwrap_or_else(|err| err.to_compile_error())
+        .into()
+}
+
 /// Proc macro for constructing a tree-sitter-inspired `yeast::query::QueryNode`.
 ///
 /// # Syntax
@@ -44,31 +50,19 @@ mod tokens;
 /// ```
 #[proc_macro]
 pub fn query(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_query_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_query_top)
 }
 
 #[doc(hidden)]
 #[proc_macro]
 pub fn query_match_with_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_query_match_with_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_query_match_with_schema_top)
 }
 
 #[doc(hidden)]
 #[proc_macro]
 pub fn query_match_with_schema_and_context(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_query_match_with_schema_and_context_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_query_match_with_schema_and_context_top)
 }
 
 /// Declare a matcher namespace for one AST schema.
@@ -90,11 +84,7 @@ pub fn query_match_with_schema_and_context(input: TokenStream) -> TokenStream {
 /// ```
 #[proc_macro]
 pub fn query_match_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_query_match_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_query_match_schema_top)
 }
 
 /// Build a single AST node from a template, returning its `OutputId`.
@@ -154,21 +144,13 @@ pub fn query_match_schema(input: TokenStream) -> TokenStream {
 #[doc(hidden)]
 #[proc_macro]
 pub fn tree_with_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_tree_with_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_tree_with_schema_top)
 }
 
 #[doc(hidden)]
 #[proc_macro]
 pub fn trees_with_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_trees_with_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_trees_with_schema_top)
 }
 
 /// Declare an output-schema namespace with importable `tree!`, `trees!`,
@@ -187,11 +169,7 @@ pub fn trees_with_schema(input: TokenStream) -> TokenStream {
 /// ```
 #[proc_macro]
 pub fn tree_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_tree_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_tree_schema_top)
 }
 
 /// Define a desugaring rule with query and transform in one declaration.
@@ -228,11 +206,7 @@ pub fn tree_schema(input: TokenStream) -> TokenStream {
 /// `ctx` binding inside interpolations.
 #[proc_macro]
 pub fn rule(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_rule_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_rule_top)
 }
 
 /// Bundle a list of YEAST rewrite rules with input/output node-types
@@ -278,9 +252,5 @@ pub fn rule(input: TokenStream) -> TokenStream {
 /// unambiguous input node from which to inherit a value.
 #[proc_macro]
 pub fn rules(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_rules_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_rules_top)
 }
