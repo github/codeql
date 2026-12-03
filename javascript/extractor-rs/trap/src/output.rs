@@ -8,11 +8,10 @@ use std::env;
 use std::fmt;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use crate::paths::{PathTransformer, append_absolute_path};
-use crate::writer::TrapWriter;
+use crate::paths::{PathTransformer, append_absolute_path, lexically_normalise};
 
 /// An error setting up or writing extractor output.
 #[derive(Debug)]
@@ -89,14 +88,84 @@ fn first_non_empty(vars: &[&str]) -> Option<String> {
 
 /// Port of `FileUtil#mkdirs`.
 fn mkdirs(dir: &Path) -> Result<(), OutputError> {
-    fs::create_dir_all(dir).map_err(|source| OutputError::Io {
-        message: if dir.exists() && !dir.is_dir() {
+    create_directories(dir).map_err(|source| OutputError::Io {
+        message: if source.kind() == io::ErrorKind::AlreadyExists {
             format!("Can't create {} -- already exists as a file", dir.display())
         } else {
             format!("Can't create {}", dir.display())
         },
         source,
     })
+}
+
+/// Port of `Files#createDirectories`.
+///
+/// Unlike `fs::create_dir_all`, it creates only the directories of the lexically normalised path
+/// below the nearest existing ancestor, never a missing directory that a later `..` cancels: for
+/// `a/missing/../b` it creates `a/b`, so the path itself still does not resolve and opening a file
+/// under it fails, as in Java.
+pub fn create_directories(dir: &Path) -> io::Result<()> {
+    // Java tries `mkdir` first; an existing directory is the common case and ends the same way.
+    if dir.is_dir() {
+        return Ok(());
+    }
+    match create_and_check_is_directory(dir) {
+        Err(e) if e.kind() != io::ErrorKind::AlreadyExists => {}
+        result => return result,
+    }
+    let abs_dir = std::path::absolute(dir)?;
+    let mut ancestor = abs_dir.parent();
+    let existing = loop {
+        let Some(parent) = ancestor else {
+            return Err(io::Error::other(format!(
+                "{}: Unable to determine if root directory exists",
+                abs_dir.display()
+            )));
+        };
+        match fs::metadata(parent) {
+            Ok(_) => break parent,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => ancestor = parent.parent(),
+            Err(e) => return Err(e),
+        }
+    };
+    let names = relativize(existing, &abs_dir);
+    let mut child = existing.to_path_buf();
+    if names.as_os_str().is_empty() {
+        return create_and_check_is_directory(&child);
+    }
+    for name in names.components() {
+        child.push(name);
+        create_and_check_is_directory(&child)?;
+    }
+    Ok(())
+}
+
+/// Port of `Files#createAndCheckIsDirectory`.
+fn create_and_check_is_directory(dir: &Path) -> io::Result<()> {
+    match fs::create_dir(dir) {
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists && dir.is_dir() => Ok(()),
+        result => result,
+    }
+}
+
+/// `base.relativize(child)` for absolute paths (Java `UnixPath#relativize`): both are normalised
+/// lexically, then a `..` for each name of `base` past their common prefix is followed by the
+/// rest of `child`.
+fn relativize(base: &Path, child: &Path) -> PathBuf {
+    let base = lexically_normalise(base);
+    let child = lexically_normalise(child);
+    let common = base
+        .components()
+        .zip(child.components())
+        .take_while(|(b, c)| b == c)
+        .count();
+    let mut result: PathBuf = base
+        .components()
+        .skip(common)
+        .map(|_| Component::ParentDir)
+        .collect();
+    result.extend(child.components().skip(common));
+    result
 }
 
 /// Creates one TRAP file per source file under a TRAP directory, named after the file's
@@ -127,20 +196,6 @@ impl TrapWriterFactory {
             mkdirs(parent)?;
         }
         Ok(trap_file)
-    }
-
-    /// A writer for the TRAP file of `file`, truncating any existing one.
-    /// Port of `FileBackedTrapWriterFactory#mkTrapWriter`.
-    pub fn trap_writer(&self, file: &Path) -> Result<TrapWriter, OutputError> {
-        let trap_file = self.trap_file_for(file)?;
-        TrapWriter::create(&trap_file, Arc::clone(&self.paths)).map_err(|source| OutputError::Io {
-            message: format!(
-                "Failed to created the parent directory for output file {}, or could not write to \
-                 this directory",
-                trap_file.display()
-            ),
-            source,
-        })
     }
 }
 
@@ -198,12 +253,31 @@ impl SourceArchive {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::writer::TrapWriter;
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = env::temp_dir().join(format!("codeql-js-trap-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::canonicalize(dir).unwrap()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn creates_only_the_directories_of_the_normalised_path() {
+        let dir = temp_dir("mkdirs");
+        // Nothing cancels `missing` but its `..`, so it is not created: `a` is, but the path
+        // itself does not resolve.
+        let through_missing = dir.join("missing/../a");
+        create_directories(&through_missing).unwrap();
+        assert!(dir.join("a").is_dir());
+        assert!(!dir.join("missing").exists());
+        assert!(!through_missing.exists());
+        // Through an existing directory, it does.
+        let through_a = dir.join("a/../b/c");
+        create_directories(&through_a).unwrap();
+        assert!(through_a.is_dir() && dir.join("b/c").is_dir());
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -215,11 +289,11 @@ mod tests {
         let file = src.join("a.js");
         fs::write(&file, "x").unwrap();
         let factory = TrapWriterFactory::new(dir.join("trap"), Arc::default()).unwrap();
-        let mut tw = factory.trap_writer(&file).unwrap();
+        let trap_file = factory.trap_file_for(&file).unwrap();
+        let mut tw = TrapWriter::create(&trap_file, Arc::default()).unwrap();
         let label = tw.populate_file(&file);
         tw.add_tuple("numlines", &[label.into(), 1.into(), 1.into(), 0.into()]);
         tw.finish().unwrap();
-        let trap_file = factory.trap_file_for(&file).unwrap();
         assert_eq!(
             trap_file,
             dir.join(format!("trap{}.trap.zst", file.display()))

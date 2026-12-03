@@ -116,6 +116,18 @@ impl<'a> Pipeline<'a> {
         }
     }
 
+    /// A writer for the TRAP file of `file`, truncating any existing one.
+    /// Port of `FileBackedTrapWriterFactory#mkTrapWriter`.
+    fn trap_writer(&self, file: &Path) -> Result<TrapWriter, FileError> {
+        let trap_file = self
+            .output
+            .trap_writers
+            .trap_file_for(file)
+            .map_err(|e| exception(&e))?;
+        TrapWriter::create(&trap_file, self.paths())
+            .map_err(|e| FileError::Exception(trap_file_error(&trap_file, &e)))
+    }
+
     /// Port of `FileExtractor#extract`.
     fn extract_file(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
         let file = job.file;
@@ -128,11 +140,7 @@ impl<'a> Pipeline<'a> {
             .source_archive
             .add(file, &archived)
             .map_err(|e| exception(&e))?;
-        let mut tw = self
-            .output
-            .trap_writers
-            .trap_writer(file)
-            .map_err(|e| exception(&e))?;
+        let mut tw = self.trap_writer(file)?;
         let file_label = tw.populate_file(file);
         let mut lm = LocationManager::new(file.to_owned(), file_label);
         lm.emit_file_location(&mut tw, file_label, 0, 0, 0, 0);
@@ -156,11 +164,7 @@ impl<'a> Pipeline<'a> {
         snippet: &FileSnippet,
     ) -> Result<FileOutcome, FileError> {
         let file = job.file;
-        let mut tw = self
-            .output
-            .trap_writers
-            .trap_writer(file)
-            .map_err(|e| exception(&e))?;
+        let mut tw = self.trap_writer(file)?;
         let original = &snippet.original_file;
         let file_label = tw.populate_file(original);
         let mut lm = LocationManager::new(original.clone(), file_label);
@@ -414,6 +418,25 @@ pub(super) fn read(file: &Path) -> Result<Vec<u8>, FileError> {
         Some(&root),
         Some('\u{FFFD}'),
     )))
+}
+
+/// The message of the `ResourceError` that `TrapWriter(File)` throws when it cannot open
+/// `trap_file`, e.g. because its parent directory does not resolve.
+pub(crate) fn trap_file_error(trap_file: &Path, e: &std::io::Error) -> String {
+    super::java::nested_message_with(
+        &format!(
+            "Failed to created the parent directory for output file {}, or could not write to \
+             this directory",
+            trap_file.display()
+        ),
+        "FileNotFoundException",
+        Some(&format!(
+            "{} ({})",
+            trap_file.display(),
+            super::java::os_error_text(e)
+        )),
+        Some('\u{FFFD}'),
+    )
 }
 
 /// Output errors are `ResourceError`s, whose text is their message.
