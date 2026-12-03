@@ -612,11 +612,7 @@ impl<Id: TreeId> Ast<Id> {
             reachable.push(id);
 
             if let Some(node) = self.get_node(id) {
-                for children in node.fields.values() {
-                    for &child in children {
-                        stack.push(child);
-                    }
-                }
+                stack.extend(node.fields.values().flatten().copied());
             }
         }
 
