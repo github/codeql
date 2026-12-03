@@ -308,3 +308,31 @@ class StaticModelSubtype: StaticModelBase {
 class InstanceModelSubtype: StaticModelBase {
     func modeledSource(_ x: String) {}  // not a source: instance method
 }
+
+class RNCryptor {}
+
+class StaticKeyMethods: RNCryptor {
+    class func key(forPassword password: String, salt: String, settings: String) {}  // $ matchesCryptoCallable=RNCryptor.Type.key
+    class func keyForPassword(_ password: String, salt: String, settings: String) {}  // $ matchesCryptoCallable=RNCryptor.Type.keyForPassword
+}
+
+class InstanceKeyMethods: RNCryptor {
+    func key(forPassword password: String, salt: String, settings: String) {}
+    func keyForPassword(_ password: String, salt: String, settings: String) {}
+}
+
+class RNEncryptor: RNCryptor {}
+
+class StaticEncryptMethods: RNEncryptor {
+    class func encryptData(_ data: String, with: String, encryptionKey: String, hmacKey: String, iv: String) {}  // $ matchesCryptoCallable=RNEncryptor.Type.encryptData
+    class func encryptData(_ data: String, withSettings: String, encryptionKey: String, HMACKey: String, IV: String) {}  // $ matchesCryptoCallable=RNEncryptor.Type.encryptData
+    class func encryptData(_ data: String, with: String, password: String, iv: String, encryptionSalt: String, hmacSalt: String) {}  // $ matchesCryptoCallable=RNEncryptor.Type.encryptData
+    class func encryptData(_ data: String, withSettings: String, password: String, IV: String, encryptionSalt: String, HMACSalt: String) {}  // $ matchesCryptoCallable=RNEncryptor.Type.encryptData
+}
+
+class InstanceEncryptMethods: RNEncryptor {
+    func encryptData(_ data: String, with: String, encryptionKey: String, hmacKey: String, iv: String) {}
+    func encryptData(_ data: String, withSettings: String, encryptionKey: String, HMACKey: String, IV: String) {}
+    func encryptData(_ data: String, with: String, password: String, iv: String, encryptionSalt: String, hmacSalt: String) {}
+    func encryptData(_ data: String, withSettings: String, password: String, IV: String, encryptionSalt: String, HMACSalt: String) {}
+}
