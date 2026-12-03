@@ -13,3 +13,6 @@ common --registry=https://bcr.bazel.build
 common --@rules_dotnet//dotnet/settings:strict_deps=false
 
 build --@rules_python//python/config_settings:python_version=3.12
+
+# the macOS C++ toolchain declares no `nm`, needed by jemalloc (as in `.bazelrc`, with canonical labels)
+common:macos --@@jemalloc+//settings/flags:nm=@@ql+//misc/bazel/3rdparty:xcrun_nm
