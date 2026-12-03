@@ -128,7 +128,7 @@ func testCommandInjectionMore(mySafeString: String) {
 	try! task4.run()
 
 	let task5 = mkProcess()
-	task5?.executableURL = URL(fileURLWithPath: userControlledString) // $ MISSING: Alert
+	task5?.executableURL = URL(fileURLWithPath: userControlledString) // $ Alert
 	task5?.arguments = [userControlledString] // $ MISSING: Alert
 	try! task5?.run()
 

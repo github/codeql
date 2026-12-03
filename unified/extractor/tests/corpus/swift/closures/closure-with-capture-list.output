@@ -70,10 +70,18 @@ top_level source="⟨body⟩"
           value:
             function_expr source="{ [⟨capture_declaration⟩] in ⟨body⟩ }"
               capture_declaration:
-                variable_declaration source="⟨modifier⟩ ⟨pattern⟩⟨value⟩"
+                variable_declaration source="⟨modifier⟩⟨value⟩⟨pattern⟩"
                   modifier: modifier "weak" source="weak"
                   pattern: identifier "self" source="self"
-                  value: identifier "self" source="self"
+                  value:
+                    call_expr source="weak ⟨argument⟩"
+                      callee:
+                        member_access_expr source=""
+                          base: identifier "Optional" source=""
+                          member_name_node: identifier "some" source=""
+                      argument:
+                        argument source="⟨value⟩"
+                          value: identifier "self" source="self"
               body:
                 block source="⟨stmt⟩"
                   stmt:

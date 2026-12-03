@@ -163,4 +163,11 @@ private predicate isInWriteBackPosition(Expr expr, boolean direct) {
     expr = call.getCallee() and
     direct = false
   )
+  or
+  exists(UnaryExpr unary |
+    unary.getOperator().(PostfixOperator).getValue() = "?" and
+    isInWriteBackPosition(unary, _) and
+    expr = unary.getOperand() and
+    direct = false
+  )
 }

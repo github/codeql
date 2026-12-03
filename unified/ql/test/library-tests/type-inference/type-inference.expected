@@ -1095,6 +1095,10 @@ inferCertainType
 | optional-chaining.swift:23:16:23:23 | callback | Wrapped.Return | {EXTERNAL LOCATION} | String |
 | optional-chaining.swift:23:16:23:24 | ... ? |  | {EXTERNAL LOCATION} | Function |
 | optional-chaining.swift:23:16:23:24 | ... ? | Return | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:30:9:30:15 | closure |  | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:30:19:32:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:30:27:30:30 | Argument |  | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:30:27:30:30 | self |  | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
 | overload_resolution.swift:4:17:4:17 | x |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:8:17:8:17 | x |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:12:17:12:17 | x |  | {EXTERNAL LOCATION} | String |
@@ -4865,6 +4869,24 @@ inferType
 | optional-chaining.swift:23:16:23:24 | ... ? |  | {EXTERNAL LOCATION} | Function |
 | optional-chaining.swift:23:16:23:24 | ... ? | Return | {EXTERNAL LOCATION} | String |
 | optional-chaining.swift:23:16:23:26 | ...(...) |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:27:29:27:41 | Block |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:27:38:27:39 | "" |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:30:9:30:15 | closure |  | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:30:19:32:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
+| optional-chaining.swift:30:22:30:21 | ... .some |  | {EXTERNAL LOCATION} | Optional.some |
+| optional-chaining.swift:30:22:30:21 | ... .some | (parent:some) | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:30:22:30:21 | ... .some | (parent:some).Wrapped | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:30:22:30:30 | ... .some(...) |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:30:22:30:30 | ... .some(...) | Wrapped | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:30:27:30:30 | Argument |  | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:30:27:30:30 | self |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:30:27:30:30 | self |  | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:30:27:30:30 | self | Wrapped | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:31:11:31:15 | value |  | {EXTERNAL LOCATION} | String |
+| optional-chaining.swift:31:19:31:22 | self |  | {EXTERNAL LOCATION} | Optional |
+| optional-chaining.swift:31:19:31:22 | self | Wrapped | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:31:19:31:23 | ... ? |  | optional-chaining.swift:26:1:34:1 | WeakCaptureBox |
+| optional-chaining.swift:31:19:31:34 | ... .getValue(...) |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:4:17:4:17 | x |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:4:35:6:3 | Block |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:5:12:5:16 | "int" |  | {EXTERNAL LOCATION} | String |

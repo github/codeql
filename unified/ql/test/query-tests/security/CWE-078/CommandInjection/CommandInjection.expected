@@ -84,5 +84,3 @@ nodes
 | CommandInjection.swift:163:41:163:74 | ... ! | semmle.label | ... ! |
 | CommandInjection.swift:163:53:163:72 | userControlledString | semmle.label | userControlledString |
 subpaths
-testFailures
-| CommandInjection.swift:131:2:131:21 | ... .executableURL | Fixed missing result: Alert |

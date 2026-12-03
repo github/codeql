@@ -1205,11 +1205,19 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 modifier: [(modifier #{spec})]
                 pattern: (identifier #{name})
                 value: {
-                    // Expand [x] into [x = x]
-                    if let Some(val) = val {
+                    let value = if let Some(val) = val {
                         ctx.translate_one(val)
                     } else {
                         tree!((identifier #{name}))
+                    };
+                    if spec.map_or_default(|s| ctx.source_text(s) == "weak") {
+                        tree!((call_expr
+                            callee: (member_access_expr
+                                base: (identifier "Optional")
+                                member_name_node: (identifier "some"))
+                            argument: (argument value: {value})))
+                    } else {
+                        value
                     }
                 })
         ),

@@ -22,3 +22,13 @@ func testOptionalChaining(_ box: OptionalChainBox<String>?) {
 func testOptionalCall(_ callback: Optional<() -> String>) {
   let result = callback?()  // $ type=result:String target=Function.callAsFunction
 }
+
+class WeakCaptureBox {
+  func getValue() -> String { return "" }
+
+  func testWeakCapture() {
+    let closure = { [weak self] in  // $ target=Optional.some
+      let value = self?.getValue()  // $ type=value:String target=WeakCaptureBox.getValue
+    }
+  }
+}
