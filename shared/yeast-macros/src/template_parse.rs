@@ -1,10 +1,10 @@
-use proc_macro2::{Delimiter, Ident, Literal, Span, TokenStream, TokenTree};
-use std::iter::Peekable;
+use proc_macro2::{Delimiter, Span, TokenStream, TokenTree};
+use syn::Result;
 
 use crate::ast::{Alternative, Content, Field, Node, Template};
-
-type Tokens = Peekable<proc_macro2::token_stream::IntoIter>;
-type Result<T> = std::result::Result<T, syn::Error>;
+use crate::tokens::{
+    Tokens, expect_group, expect_ident, expect_literal, expect_punct, peek_is_field, peek_is_group,
+};
 
 pub(crate) fn parse_template(input: TokenStream) -> Result<Template> {
     let mut tokens = input.into_iter().peekable();
@@ -228,57 +228,8 @@ fn peek_is_hash(tokens: &mut Tokens) -> bool {
     matches!(tokens.peek(), Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == '#')
 }
 
-fn peek_is_field(tokens: &mut Tokens) -> bool {
-    matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if *identifier != "_")
-}
-
-fn peek_is_group(tokens: &mut Tokens, delimiter: Delimiter) -> bool {
-    matches!(tokens.peek(), Some(TokenTree::Group(group)) if group.delimiter() == delimiter)
-}
-
 fn peek_is_ident(tokens: &mut Tokens, expected: &str) -> bool {
     matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if identifier == expected)
-}
-
-fn expect_ident(tokens: &mut Tokens, message: &str) -> Result<Ident> {
-    match tokens.next() {
-        Some(TokenTree::Ident(identifier)) => Ok(identifier),
-        Some(token) => Err(syn::Error::new_spanned(token, message)),
-        None => Err(syn::Error::new(Span::call_site(), message)),
-    }
-}
-
-fn expect_literal(tokens: &mut Tokens) -> Result<Literal> {
-    match tokens.next() {
-        Some(TokenTree::Literal(literal)) => Ok(literal),
-        Some(token) => Err(syn::Error::new_spanned(token, "expected string literal")),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            "expected string literal",
-        )),
-    }
-}
-
-fn expect_punct(tokens: &mut Tokens, expected: char, message: &str) -> Result<()> {
-    match tokens.next() {
-        Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == expected => Ok(()),
-        Some(token) => Err(syn::Error::new_spanned(token, message)),
-        None => Err(syn::Error::new(Span::call_site(), message)),
-    }
-}
-
-fn expect_group(tokens: &mut Tokens, delimiter: Delimiter) -> Result<proc_macro2::Group> {
-    match tokens.next() {
-        Some(TokenTree::Group(group)) if group.delimiter() == delimiter => Ok(group),
-        Some(token) => Err(syn::Error::new_spanned(
-            token,
-            format!("expected {delimiter:?} group"),
-        )),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            format!("expected {delimiter:?} group"),
-        )),
-    }
 }
 
 #[cfg(test)]
