@@ -37,9 +37,9 @@ fn flags(align: usize, size: usize) -> c_int {
 // C allocation functions for C libraries (`tree_sitter::set_allocator`). Like tree-sitter's defaults, they abort
 // rather than return null when out of memory.
 
-fn check(ptr: *mut c_void, size: usize) -> *mut c_void {
-    if ptr.is_null() && size > 0 {
-        eprintln!("jemalloc failed to allocate {size} bytes");
+fn check(ptr: *mut c_void, count: usize) -> *mut c_void {
+    if ptr.is_null() && count > 0 {
+        eprintln!("jemalloc failed to allocate");
         std::process::abort();
     }
     ptr
@@ -54,10 +54,7 @@ pub unsafe extern "C" fn malloc(size: usize) -> *mut c_void {
 /// # Safety
 /// As C `calloc`.
 pub unsafe extern "C" fn calloc(count: usize, size: usize) -> *mut c_void {
-    check(
-        unsafe { je_calloc(count, size) },
-        count.saturating_mul(size),
-    )
+    check(unsafe { je_calloc(count, size) }, count)
 }
 
 /// # Safety
@@ -176,6 +173,45 @@ mod tests {
             let p = realloc(p.cast(), 1000);
             free(p);
             free(malloc(10));
+        }
+    }
+
+    // Run by `c_functions_abort_on_oom` in a child process.
+    #[test]
+    fn oom_child() {
+        let Ok(f) = std::env::var("CODEQL_JEMALLOC_OOM") else {
+            return;
+        };
+        let p = unsafe {
+            match f.as_str() {
+                "malloc" => malloc(usize::MAX),
+                "calloc" => calloc(usize::MAX, 2),
+                "realloc" => realloc(malloc(8), usize::MAX),
+                _ => unreachable!(),
+            }
+        };
+        println!("returned {p:?}");
+    }
+
+    #[test]
+    fn c_functions_abort_on_oom() {
+        for f in ["malloc", "calloc", "realloc"] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "tests::oom_child",
+                    "--nocapture",
+                    "--test-threads=1",
+                ])
+                .env("CODEQL_JEMALLOC_OOM", f)
+                .output()
+                .unwrap();
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert!(!out.status.success(), "{f} returned instead of aborting");
+            assert!(
+                stderr.contains("jemalloc failed to allocate"),
+                "{f}: {stderr}"
+            );
         }
     }
 }
