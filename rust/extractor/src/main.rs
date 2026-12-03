@@ -319,7 +319,7 @@ fn prime_def_maps<'a>(
         },
     );
     info!(
-        "computed def maps of {} crates in {:?}",
+        "considered {} crates for def-map priming in {:?}",
         crates.len(),
         before.elapsed()
     );
