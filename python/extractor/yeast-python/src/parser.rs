@@ -567,6 +567,68 @@ fn parameter_nodes(
     parameters.into_nodes(ctx, location_sources, trailing_comma)
 }
 
+struct DefinitionParts {
+    target: Id,
+    value: OutputId,
+    location: Vec<Id>,
+}
+
+struct DefinitionHeader {
+    name: Id,
+    start: Id,
+    end: Id,
+}
+
+struct ParameterListSources {
+    list: Option<Id>,
+    parameters: Vec<Id>,
+}
+
+fn function_definition_parts(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    header: DefinitionHeader,
+    parameters: ParameterListSources,
+    return_type: Option<Id>,
+    type_parameters: Vec<Id>,
+    body: Vec<Id>,
+    is_async: bool,
+) -> DefinitionParts {
+    let DefinitionHeader {
+        name: name_source,
+        start: location_start,
+        end: location_end,
+    } = header;
+    let name_text = ctx.source_text(name_source);
+    let ParameterNodes {
+        arguments,
+        args,
+        vararg,
+        kwonlyargs,
+        kwarg,
+    } = parameter_nodes(ctx, parameters.list, parameters.parameters);
+
+    DefinitionParts {
+        target: name_source,
+        value: tree!((FunctionExpr
+            name: (string_literal #{&name_text})
+            args: {arguments}
+            returns: {ctx.load(); return_type}
+            inner_scope: (Function
+                name: (string_literal #{&name_text})
+                args: {args}
+                vararg: {vararg}
+                kwonlyargs: {kwonlyargs}
+                kwarg: {kwarg}
+                body: {ctx.load(); body}
+                is_async: [(boolean_literal "true") if {is_async}]
+                type_parameters: {ctx.load(); type_parameters}
+                location: {[location_start, location_end]})
+            location: {[location_start, location_end]}
+        )),
+        location: vec![location_start, location_end],
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ComprehensionKind {
     Generator,
@@ -1340,6 +1402,100 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     start: {start}
                     stop: {stop}
                     step: {step})
+            ,
+            (function_definition
+                "async"? @is_async
+                "def" @start
+                name: (identifier) @name
+                parameters: (parameters (_)* @parameters)? @parameter_list
+                return_type: (type)? @return_type
+                type_parameters: (type_parameters
+                    type_parameter: _* @type_parameters)?
+                ":" @end
+                body: (block (_)* @body)) => stmt {
+                let DefinitionParts {
+                    target,
+                    value,
+                    location,
+                } =
+                    function_definition_parts(
+                        &mut ctx,
+                        DefinitionHeader { name, start, end },
+                        ParameterListSources {
+                            list: parameter_list,
+                            parameters,
+                        },
+                        return_type,
+                        type_parameters,
+                        body,
+                        is_async.is_some(),
+                    );
+                tree!((Assign
+                        targets: {ctx.store(); target}
+                    value: {value}
+                    location: {location}
+                ))
+            },
+            (decorated_definition
+                (decorator (_) @decorator_expressions)* @decorators
+                definition: (function_definition
+                    "async"? @is_async
+                    "def" @start
+                    name: (identifier) @name
+                    parameters: (parameters (_)* @parameters)? @parameter_list
+                    return_type: (type)? @return_type
+                    type_parameters: (type_parameters
+                        type_parameter: _* @type_parameters)?
+                    ":" @end
+                    body: (block (_)* @body)))
+                =>
+                stmt {
+                let parts =
+                    function_definition_parts(
+                        &mut ctx,
+                        DefinitionHeader { name, start, end },
+                        ParameterListSources {
+                            list: parameter_list,
+                            parameters,
+                        },
+                        return_type,
+                        type_parameters,
+                        body,
+                        is_async.is_some(),
+                    );
+                let mut value = parts.value;
+                for (index, (decorator, expression)) in decorators
+                    .into_iter()
+                    .zip(decorator_expressions)
+                    .rev()
+                    .enumerate()
+                {
+                    let decorator_end = (index != 0)
+                        .then(|| {
+                            ctx.literal_with_source_range(
+                                "string_literal",
+                                "",
+                                ctx.source_range(decorator).map(|range| range.empty_at_end()),
+                            )
+                        });
+                    value = tree!((Call
+                        func: {ctx.load(); expression}
+                        positional_args: {value}
+                        location: {expression}
+                        location: {decorator_end}
+                    ));
+                }
+                let target = parts.target;
+                let mut location = parts.location;
+                if let Some(async_keyword) = is_async {
+                    location[0] = async_keyword;
+                }
+                tree!((Assign
+                    targets: {ctx.store(); target}
+                    value: {value}
+                    location: {location}
+                ))
+                }
             ,
             // `import package.module`
             (dotted_name (identifier) @binding_source) @module_source
