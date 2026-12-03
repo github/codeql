@@ -60,11 +60,11 @@ struct Digest {
     }
 
     static func sha2(_ bytes: Array<UInt8>, variant: SHA2.Variant) -> Array<UInt8> {
-        return SHA2(variant: variant).calculate(for: bytes)
+        return SHA2(variant: variant).calculate(for: bytes) // $ SPURIOUS: Alert[unified/swift/weak-sensitive-data-hashing]
     }
 
     static func sha3(_ bytes: Array<UInt8>, variant: SHA3.Variant) -> Array<UInt8> {
-        return SHA3(variant: variant).calculate(for: bytes)
+        return SHA3(variant: variant).calculate(for: bytes) // $ SPURIOUS: Alert[unified/swift/weak-sensitive-data-hashing]
     }
 }
 
@@ -150,84 +150,84 @@ extension String {
 
 func testArrays(harmlessArray: Array<UInt8>, phoneNumberArray: Array<UInt8>, passwdArray: Array<UInt8>) {
     _ = MD5().calculate(for: harmlessArray) // GOOD (not sensitive)
-    _ = MD5().calculate(for: phoneNumberArray) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = MD5().calculate(for: phoneNumberArray) // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = MD5().calculate(for: passwdArray) // $ Alert[unified/swift/weak-password-hashing]
     _ = SHA1().calculate(for: harmlessArray) // GOOD (not sensitive)
-    _ = SHA1().calculate(for: phoneNumberArray) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = SHA1().calculate(for: phoneNumberArray) // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = SHA1().calculate(for: passwdArray) // $ Alert[unified/swift/weak-password-hashing]
     _ = SHA2(variant: .sha512).calculate(for: harmlessArray) // GOOD
-    _ = SHA2(variant: .sha512).calculate(for: phoneNumberArray) // GOOD
+    _ = SHA2(variant: .sha512).calculate(for: phoneNumberArray) // $ SPURIOUS: Alert[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = SHA2(variant: .sha512).calculate(for: passwdArray) // $ Alert[unified/swift/weak-password-hashing]
     _ = SHA3(variant: .sha512).calculate(for: harmlessArray) // GOOD
-    _ = SHA3(variant: .sha512).calculate(for: phoneNumberArray) // GOOD
+    _ = SHA3(variant: .sha512).calculate(for: phoneNumberArray) // $ SPURIOUS: Alert[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = SHA3(variant: .sha512).calculate(for: passwdArray) // $ Alert[unified/swift/weak-password-hashing]
 
     _ = Digest.md5(harmlessArray) // GOOD (not sensitive)
-    _ = Digest.md5(phoneNumberArray) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = Digest.md5(phoneNumberArray) // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = Digest.md5(passwdArray) // $ Alert[unified/swift/weak-password-hashing]
     _ = Digest.sha1(harmlessArray) // GOOD (not sensitive)
-    _ = Digest.sha1(phoneNumberArray) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = Digest.sha1(phoneNumberArray) // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = Digest.sha1(passwdArray) // $ Alert[unified/swift/weak-password-hashing]
     _ = Digest.sha512(harmlessArray) // GOOD (not sensitive)
     _ = Digest.sha512(phoneNumberArray) // GOOD
     _ = Digest.sha512(passwdArray) // $ Alert[unified/swift/weak-password-hashing]
     _ = Digest.sha2(harmlessArray, variant: .sha512) // GOOD (not sensitive)
-    _ = Digest.sha2(phoneNumberArray, variant: .sha512) // GOOD
+    _ = Digest.sha2(phoneNumberArray, variant: .sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = Digest.sha2(passwdArray, variant: .sha512) // $ Alert[unified/swift/weak-password-hashing]
     _ = Digest.sha3(harmlessArray, variant: .sha512) // GOOD (not sensitive)
-    _ = Digest.sha3(phoneNumberArray, variant: .sha512) // GOOD
+    _ = Digest.sha3(phoneNumberArray, variant: .sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = Digest.sha3(passwdArray, variant: .sha512) // $ Alert[unified/swift/weak-password-hashing]
 
     _ = harmlessArray.md5() // GOOD (not sensitive)
-    _ = phoneNumberArray.md5() // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = phoneNumberArray.md5() // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = passwdArray.md5() // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessArray.sha1() // GOOD (not sensitive)
-    _ = phoneNumberArray.sha1() // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = phoneNumberArray.sha1() // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = passwdArray.sha1() // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessArray.sha512() // GOOD
     _ = phoneNumberArray.sha512() // GOOD
     _ = passwdArray.sha512() // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessArray.sha2(.sha512) // GOOD
-    _ = phoneNumberArray.sha2(.sha512) // GOOD
+    _ = phoneNumberArray.sha2(.sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = passwdArray.sha2(.sha512) // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessArray.sha3(.sha512) // GOOD
-    _ = phoneNumberArray.sha3(.sha512) // GOOD
+    _ = phoneNumberArray.sha3(.sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = passwdArray.sha3(.sha512) // $ Alert[unified/swift/weak-password-hashing]
 }
 
 func testData(harmlessData: Data, medicalData: Data, passwdData: Data) {
     _ = harmlessData.md5() // GOOD (not sensitive)
-    _ = medicalData.md5() // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = medicalData.md5() // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = passwdData.md5() // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessData.sha1() // GOOD (not sensitive)
-    _ = medicalData.sha1() // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = medicalData.sha1() // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = passwdData.sha1() // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessData.sha512() // GOOD
     _ = medicalData.sha512() // GOOD
     _ = passwdData.sha512() // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessData.sha2(.sha512) // GOOD
-    _ = medicalData.sha2(.sha512) // GOOD
+    _ = medicalData.sha2(.sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = passwdData.sha2(.sha512) // $ Alert[unified/swift/weak-password-hashing]
     _ = harmlessData.sha3(.sha512) // GOOD
-    _ = medicalData.sha3(.sha512) // GOOD
+    _ = medicalData.sha3(.sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = passwdData.sha3(.sha512) // $ Alert[unified/swift/weak-password-hashing]
 }
 
 func testStrings(creditCardNumber: String, passwd: String) {
     _ = "harmless".md5() // GOOD (not sensitive)
-    _ = creditCardNumber.md5() // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = creditCardNumber.md5() // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = passwd.md5() // $ Alert[unified/swift/weak-password-hashing]
     _ = "harmless".sha1() // GOOD (not sensitive)
-    _ = creditCardNumber.sha1() // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
+    _ = creditCardNumber.sha1() // $ Alert[unified/swift/weak-sensitive-data-hashing]
     _ = passwd.sha1() // $ Alert[unified/swift/weak-password-hashing]
     _ = "harmless".sha512() // GOOD
     _ = creditCardNumber.sha512() // GOOD
     _ = passwd.sha512() // $ Alert[unified/swift/weak-password-hashing]
     _ = "harmless".sha2(.sha512) // GOOD
-    _ = creditCardNumber.sha2(.sha512) // GOOD
+    _ = creditCardNumber.sha2(.sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = passwd.sha2(.sha512) // $ Alert[unified/swift/weak-password-hashing]
     _ = "harmless".sha3(.sha512) // GOOD
-    _ = creditCardNumber.sha3(.sha512) // GOOD
+    _ = creditCardNumber.sha3(.sha512) // $ SPURIOUS: Source[unified/swift/weak-sensitive-data-hashing] // GOOD
     _ = passwd.sha3(.sha512) // $ Alert[unified/swift/weak-password-hashing]
 }
 
