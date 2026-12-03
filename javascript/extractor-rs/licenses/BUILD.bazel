@@ -7,6 +7,7 @@ codeql_pkg_files(
     srcs = [
         "Apache-2.0.txt",
         "MPL-2.0.txt",
+        "jemalloc-NOTICE.txt",
         "tsrs-NOTICE.txt",
         "//javascript/extractor-rs/extractor:NOTICE",
         "//javascript/extractor-rs/parser:NOTICE",

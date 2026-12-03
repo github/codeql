@@ -27,6 +27,7 @@ codeql-js-trap = { path = "../trap" }
 codeql-js-ts = { path = "../ts" }
 
 [target.'cfg(not(windows))'.dependencies]
+# When bumping, refresh ../licenses/jemalloc-NOTICE.txt (jemalloc's COPYING, the crates' LICENSE-MIT).
 tikv-jemallocator = "0.7.0"
 
 [dev-dependencies]
