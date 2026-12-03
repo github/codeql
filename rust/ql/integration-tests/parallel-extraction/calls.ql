@@ -1,5 +1,5 @@
 import rust
 
 from Call c
-where c.fromSource() and not c.getFile().getBaseName() = "deep.rs"
+where c.fromSource()
 select c, c.getStaticTarget().getCanonicalPath()

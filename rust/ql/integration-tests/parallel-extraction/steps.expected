@@ -1,9 +1,6 @@
 | src/caller.rs:0:0:0:0 | Extract(src/caller.rs) |
 | src/caller.rs:0:0:0:0 | LoadSource(src/caller.rs) |
 | src/caller.rs:0:0:0:0 | Parse(src/caller.rs) |
-| src/deep.rs:0:0:0:0 | Extract(src/deep.rs) |
-| src/deep.rs:0:0:0:0 | LoadSource(src/deep.rs) |
-| src/deep.rs:0:0:0:0 | Parse(src/deep.rs) |
 | src/helpers.rs:0:0:0:0 | Extract(src/helpers.rs) |
 | src/helpers.rs:0:0:0:0 | LoadSource(src/helpers.rs) |
 | src/helpers.rs:0:0:0:0 | Parse(src/helpers.rs) |
