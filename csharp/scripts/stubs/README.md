@@ -27,6 +27,6 @@ python3 make_stubs_all.py /Users/tmp/working-dir
 ```
 The script contains a hardcoded list of `packages`. If a new package is needed for test purposes, it should be added to the `packages` list in the script.
 
-The generated stubs require some manual changes before they are compilable.
+The generated `.csproj` files reference the dependency versions that were actually restored. They also reference any framework whose stubs contain types from a package. This happens when a framework supersedes the package's assemblies, as `Microsoft.AspNetCore.App` does for `Microsoft.Extensions.*`. The generated stubs might still require some manual changes before they are compilable.
 
 The output stubs are found in the `[DIR]/output/stubs` folder and can be copied over to `csharp/ql/test/resources/stubs`.
