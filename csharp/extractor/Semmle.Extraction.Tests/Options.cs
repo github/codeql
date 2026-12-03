@@ -193,9 +193,24 @@ namespace Semmle.Extraction.Tests
             options = CSharp.Options.CreateWithEnvironment(Array.Empty<string>());
             Assert.Equal(TrapWriter.CompressionMode.None, options.TrapCompression);
 
+            Environment.SetEnvironmentVariable("CODEQL_EXTRACTOR_CSHARP_OPTION_TRAP_COMPRESSION", "zstd");
+            options = CSharp.Options.CreateWithEnvironment(Array.Empty<string>());
+            Assert.Equal(TrapWriter.CompressionMode.Zstd, options.TrapCompression);
+
             Environment.SetEnvironmentVariable("CODEQL_EXTRACTOR_CSHARP_OPTION_TRAP_COMPRESSION", null);
             options = CSharp.Options.CreateWithEnvironment(Array.Empty<string>());
             Assert.Equal(TrapWriter.CompressionMode.Brotli, options.TrapCompression);
+        }
+
+        [Fact]
+        public void ZstdCompressionCommandLine()
+        {
+            options = CSharp.Options.CreateWithEnvironment(new string[] { "--trap_compression", "zstd" });
+            Assert.Equal(TrapWriter.CompressionMode.Zstd, options.TrapCompression);
+
+            standaloneOptions = CSharp.Standalone.Options.Create(new string[] { "--trap_compression", "zstd" });
+            Assert.False(standaloneOptions.Errors);
+            Assert.Equal(TrapWriter.CompressionMode.Zstd, standaloneOptions.TrapCompression);
         }
     }
 }
