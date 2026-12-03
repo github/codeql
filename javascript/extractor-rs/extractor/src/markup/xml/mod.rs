@@ -21,13 +21,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use codeql_js_trap::output::extractor_env_var_name;
+use codeql_js_trap::output::{create_directories, extractor_env_var_name};
 use codeql_js_trap::paths::{
     append_absolute_path, java_file_parent, java_file_path, simplify_path, try_make_canonical,
 };
 use codeql_js_trap::{PathTransformer, TrapWriter};
 
 use crate::data::yaml::{EventKind, Parser};
+use crate::driver::pipeline::trap_file_error;
 use populator::{PopulateError, Populator};
 use wstx::events::{END_DOCUMENT, START_ELEMENT};
 use wstx::{Exc, Recycler, StreamReader};
@@ -436,12 +437,17 @@ fn extract_file(
             None,
         ));
     };
+    // Java's `File#mkdirs`, which like `Files#createDirectories` only creates the directories of
+    // the normalised path.
     if let Some(parent) = trap_file.parent() {
-        let _ = fs::create_dir_all(parent);
+        let _ = create_directories(parent);
     }
     let mut tw = TrapWriter::create(&trap_file, Arc::clone(&out.paths)).map_err(|e| {
         (
-            format!("class com.semmle.util.exception.ResourceError: {e}"),
+            format!(
+                "class com.semmle.util.exception.ResourceError: {}",
+                trap_file_error(&trap_file, &e)
+            ),
             Some(trap_file.clone()),
         )
     })?;
@@ -480,7 +486,7 @@ fn extract_file(
     }
     if let Some(archived) = output_file(&out.source_archive_dir, &transformed) {
         if let Some(parent) = archived.parent() {
-            let _ = fs::create_dir_all(parent);
+            let _ = create_directories(parent);
         }
         if let Err(e) = fs::write(&archived, &bytes) {
             drop(tw);

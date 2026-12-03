@@ -311,6 +311,39 @@ fn an_exception_ends_the_run() {
     );
 }
 
+/// On Unix, a `\` in a file name becomes a separator of its output paths, so `..` can follow a
+/// directory. As in Java, such a directory is only there if extracting another file created it;
+/// otherwise the TRAP file cannot be opened and the run ends.
+#[cfg(unix)]
+#[test]
+fn backslashes_in_file_names_resolve_output_paths_like_java() {
+    let f = Fixture::new(&[("d/a.js", "a;"), ("d\\..\\b.js", "b;")]);
+    let out = f.run("out", &[("LGTM_THREADS", "1")]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(f.trap("out", "b.js").exists());
+
+    let f = Fixture::new(&[("sub\\..\\c.js", "c;")]);
+    let out = f.run("out", &[]);
+    assert_eq!(out.status.code(), Some(1));
+    let trap = f.trap("out", "sub/../c.js");
+    assert!(
+        stderr(&out).contains(&format!(
+            "Exception while extracting {}.\nFailed to created the parent directory for output \
+             file {}, or could not write to this directory\n(eventual cause: \
+             FileNotFoundException \"",
+            f.src().join("sub\\..\\c.js").display(),
+            trap.display()
+        )),
+        "{}",
+        stderr(&out)
+    );
+    assert!(!under(&f.root.join("out/trap"), &f.src().join("sub"), "").exists());
+    assert!(
+        f.diagnostics()
+            .contains("Internal error: Failed to created the parent directory for output file")
+    );
+}
+
 #[test]
 fn typescript_is_parsed_as_the_extractor_decoded_it() {
     // A CESU-8 style surrogate (`ED A0 80`) decodes to a different number of characters in Java
