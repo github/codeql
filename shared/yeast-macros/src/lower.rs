@@ -318,9 +318,9 @@ impl Pattern {
                     vec![captured]
                 } else {
                     let repetition = match (cardinality.multiple, cardinality.required) {
-                        (true, false) => quote! { yeast::query::Rep::ZeroOrMore },
-                        (true, true) => quote! { yeast::query::Rep::OneOrMore },
-                        (false, false) => quote! { yeast::query::Rep::ZeroOrOne },
+                        (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
+                        (true, true) => quote! { yeast::query::Repetition::OneOrMore },
+                        (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
                         (false, true) => unreachable!("single cardinality handled above"),
                     };
                     vec![quote! {
@@ -337,9 +337,9 @@ impl Pattern {
             } => {
                 let children = pattern.lower_list();
                 let repetition = match (cardinality.multiple, cardinality.required) {
-                    (true, false) => quote! { yeast::query::Rep::ZeroOrMore },
-                    (true, true) => quote! { yeast::query::Rep::OneOrMore },
-                    (false, false) => quote! { yeast::query::Rep::ZeroOrOne },
+                    (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
+                    (true, true) => quote! { yeast::query::Repetition::OneOrMore },
+                    (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
                     (false, true) => unreachable!("single patterns are not wrapped as repeated"),
                 };
                 vec![quote! {

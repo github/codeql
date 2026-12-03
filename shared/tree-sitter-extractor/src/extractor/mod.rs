@@ -2,7 +2,7 @@ use crate::diagnostics;
 use crate::node_types::{self, EntryKind, Field, NodeTypeMap, Storage, TypeName};
 use crate::trap;
 use extractor_common::file_paths;
-use std::collections::BTreeMap as Map;
+use std::collections::BTreeMap;
 use std::collections::BTreeSet as Set;
 use std::env;
 use std::path::Path;
@@ -289,18 +289,13 @@ pub fn location_label(writer: &mut trap::Writer, location: trap::Location) -> tr
     loc_label
 }
 
-/// Extracts the source file at `path`, which is assumed to be canonicalized.
-///
-/// When `desugarer` is `Some`, the parsed tree is first transformed
-/// through the supplied yeast desugarer before TRAP extraction. Building
-/// the desugarer (which parses YAML and constructs the schema) is the
-/// caller's responsibility, allowing it to be done once and shared across
-/// files.
-#[allow(clippy::too_many_arguments)]
 /// Extract a file with a tree-sitter grammar, walking the parse tree directly.
+///
+/// `path` is assumed to be canonicalized.
 /// Comments and other `extra` nodes are emitted inline as tokens. This is the
 /// path for languages that don't desugar their syntax tree (and hence have no
-/// `extra` side channel); desugaring languages use [`extract_parsed`] instead.
+/// `extra` side channel); desugaring languages use [`desugaring::LanguageSpec`].
+#[allow(clippy::too_many_arguments)]
 pub fn extract(
     language: &Language,
     language_prefix: &str,
@@ -417,19 +412,13 @@ fn collect_extras(node: Node<'_>, source: &[u8], out: &mut Vec<ExtraToken>) {
     }
 }
 
-/// Extract a file from a [`ParsedTree`]-producing parser that desugars.
+/// Extract a desugared YEAST AST and its side-channel `extra` tokens.
 ///
-/// The parser yields a `yeast::Ast` plus side-channel `extra` tokens; the AST is
-/// rewritten through `desugarer` ([`yeast::Desugarer::run_from_ast`]) before
-/// TRAP extraction, and the `extra` tokens (comments and similar, which the
-/// desugared AST does not carry) are emitted from the side channel. Both
-/// tree-sitter grammars (via [`tree_sitter_parser`]) and custom parsers plug in
-/// here; languages that don't desugar use [`extract`] instead. Parse and
-/// desugaring errors are returned to the multi-file driver so it can skip only
-/// this file and continue extracting the rest.
+/// Returns every TRAP label allocated for each reachable [`yeast::OutputId`].
+/// A single output id may have multiple labels when it occurs in multiple
+/// structural positions.
 #[allow(clippy::too_many_arguments)]
-pub fn extract_parsed(
-    parse: &(dyn Fn(&[u8]) -> Result<ParsedTree, String> + Send + Sync),
+pub fn extract_output_ast(
     language_prefix: &str,
     schema: &NodeTypeMap,
     diagnostics_writer: &mut diagnostics::LogWriter,
@@ -437,21 +426,14 @@ pub fn extract_parsed(
     transformer: Option<&file_paths::PathTransformer>,
     path: &Path,
     source: &[u8],
-    desugarer: &dyn yeast::Desugarer,
-) -> Result<(), String> {
+    ast: &yeast::OutputAst,
+    extras: &[ExtraToken],
+) -> Result<BTreeMap<yeast::OutputId, Vec<trap::Label>>, String> {
     let path_str = file_paths::normalize_and_transform_path(path, transformer);
     let source_root = std::env::current_dir()
         .ok()
         .and_then(|d| d.canonicalize().ok());
     let diagnostics_path = file_paths::relativize_for_diagnostic(path, source_root.as_deref());
-    let span = tracing::span!(tracing::Level::TRACE, "extract", file = %path_str);
-    let _enter = span.enter();
-    tracing::debug!("extracting: {}", path_str);
-
-    let parsed = parse(source).map_err(|e| format!("Parsing failed: {e}"))?;
-    let ast = desugarer
-        .run_from_ast(parsed.ast)
-        .map_err(|e| format!("Desugaring failed: {e}"))?;
 
     trap_writer.comment(format!("Auto-generated TRAP file for {path_str}"));
     let file_label = populate_file(trap_writer, path, transformer);
@@ -465,13 +447,13 @@ pub fn extract_parsed(
         schema,
     );
 
-    traverse_yeast(&ast, &mut visitor);
+    traverse_yeast(ast, &mut visitor);
     // Comments and other `extra` tokens are not part of the desugared AST; emit
     // them directly from the parser's side channel.
-    for extra in &parsed.extras {
+    for extra in extras {
         visitor.emit_extra(extra);
     }
-    Ok(())
+    Ok(visitor.output_labels)
 }
 
 /// A lightweight [`AstNode`] over a piece of side-channel `extra` content
@@ -554,6 +536,7 @@ struct Visitor<'a> {
     /// matched against the dbscheme for the node. If the expectations are met
     /// the corresponding row definitions are added to the trap output.
     stack: Vec<(trap::Label, usize, Vec<ChildNode>)>,
+    output_labels: BTreeMap<yeast::OutputId, Vec<trap::Label>>,
 }
 
 impl<'a> Visitor<'a> {
@@ -578,7 +561,17 @@ impl<'a> Visitor<'a> {
             trivia_tokeninfo_table_name: format!("{language_prefix}_trivia_tokeninfo"),
             schema,
             stack: Vec::new(),
+            output_labels: BTreeMap::new(),
         }
+    }
+
+    fn enter_output_node<N: AstNode>(&mut self, id: yeast::OutputId, node: &N) -> bool {
+        let recurse = self.enter_node(node);
+        if recurse {
+            let label = self.stack.last().expect("entered node must be on stack").0;
+            self.output_labels.entry(id).or_default().push(label);
+        }
+        recurse
     }
 
     /// Emit an `extra` token (a location row plus a `trivia_tokeninfo` row) for
@@ -810,7 +803,7 @@ impl<'a> Visitor<'a> {
         child_nodes: &[ChildNode],
         parent_id: trap::Label,
     ) -> Option<Vec<trap::Arg>> {
-        let mut map: Map<&Option<String>, (&Field, Vec<trap::Arg>)> = Map::new();
+        let mut map: BTreeMap<&Option<String>, (&Field, Vec<trap::Arg>)> = BTreeMap::new();
         for field in fields {
             map.insert(&field.name, (field, Vec::new()));
         }
@@ -1051,21 +1044,130 @@ fn traverse(tree: &Tree, visitor: &mut Visitor) {
 
 fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
     let mut cursor = tree.walk();
-    visitor.enter_node(cursor.node());
+    visitor.enter_output_node(cursor.node_id(), cursor.node());
     let mut recurse = true;
     loop {
         if recurse && cursor.goto_first_child() {
-            recurse = visitor.enter_node(cursor.node());
+            recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
         } else {
             visitor.leave_node(cursor.field_name(), cursor.node());
 
             if cursor.goto_next_sibling() {
-                recurse = visitor.enter_node(cursor.node());
+                recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
             } else if cursor.goto_parent() {
                 recurse = false;
             } else {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reused_output_node_gets_label_for_each_occurrence() {
+        const OUTPUT_SCHEMA: &str = r"
+    named:
+      root:
+        node*: container
+      container:
+        value: string_literal
+      string_literal:
+    ";
+
+        let output_schema = yeast::node_types_yaml::schema_from_yaml(OUTPUT_SCHEMA).unwrap();
+        let node_types_json = yeast::node_types_yaml::convert(OUTPUT_SCHEMA).unwrap();
+        let node_types = node_types::read_node_types_str("test", &node_types_json).unwrap();
+        let mut ast = yeast::OutputAst::with_schema(output_schema);
+        let node_field = ast.register_field("node");
+        let value_field = ast.register_field("value");
+        let container_kind = ast.register_kind("container");
+        let root_kind = ast.register_kind("root");
+
+        let literal = ast.create_named_token("string_literal", "value".to_owned());
+        let first_container = ast.create_node(
+            container_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(value_field, vec![literal])]),
+            true,
+        );
+        let second_container = ast.create_node(
+            container_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(value_field, vec![literal])]),
+            true,
+        );
+        let root = ast.create_node(
+            root_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(node_field, vec![first_container, second_container])]),
+            true,
+        );
+        ast.set_root(root);
+
+        let mut diagnostics_writer = diagnostics::DiagnosticLoggers::new("test").logger();
+        let mut trap_writer = trap::Writer::new();
+        let labels = extract_output_ast(
+            "test",
+            &node_types,
+            &mut diagnostics_writer,
+            &mut trap_writer,
+            None,
+            Path::new("test.swift"),
+            b"",
+            &ast,
+            &[],
+        )
+        .unwrap();
+
+        let literal_labels = &labels[&literal];
+        assert_eq!(literal_labels.len(), 2);
+        assert_ne!(literal_labels[0], literal_labels[1]);
+        let root_label = labels[&root][0];
+        let first_container_label = labels[&first_container][0];
+        let second_container_label = labels[&second_container][0];
+
+        for label in literal_labels {
+            trap_writer.add_tuple(
+                "test_string_literal_interpreted",
+                vec![(*label).into(), "value".into()],
+            );
+        }
+
+        let trap_path = std::env::temp_dir().join(format!(
+            "codeql-output-reuse-{}.trap",
+            rand::random::<u64>()
+        ));
+        trap_writer
+            .write_to_file(&trap_path, trap::Compression::None)
+            .unwrap();
+        let trap = std::fs::read_to_string(&trap_path).unwrap();
+        std::fs::remove_file(trap_path).unwrap();
+
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({first_container_label},{root_label},0)"
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({second_container_label},{root_label},1)"
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({},{first_container_label},0)",
+            literal_labels[0]
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({},{second_container_label},0)",
+            literal_labels[1]
+        )));
+        assert!(trap.contains(&format!(
+            "test_string_literal_interpreted({},\"value\")",
+            literal_labels[0]
+        )));
+        assert!(trap.contains(&format!(
+            "test_string_literal_interpreted({},\"value\")",
+            literal_labels[1]
+        )));
     }
 }

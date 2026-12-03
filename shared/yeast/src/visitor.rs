@@ -34,7 +34,7 @@ impl Visitor {
             if recurse && cursor.goto_first_child() {
                 recurse = self.enter_node(cursor.node());
             } else {
-                self.leave_node(cursor.field_name(), cursor.node());
+                self.leave_node(cursor.field_name());
 
                 if cursor.goto_next_sibling() {
                     recurse = self.enter_node(cursor.node());
@@ -81,28 +81,21 @@ impl Visitor {
         true
     }
 
-    fn leave_node(&mut self, field_name: Option<&'static str>, _node: tree_sitter::Node<'_>) {
+    fn leave_node(&mut self, field_name: Option<&'static str>) {
         let node_id = self.current.unwrap();
         let node_parent = self.nodes[node_id.0].parent;
 
         if let Some(parent_id) = node_parent {
             let parent = self.nodes.get_mut(parent_id.0).unwrap();
-            if let Some(field) = field_name {
-                let field_id = self.language.field_id_for_name(field).unwrap().get();
-                parent
-                    .inner
-                    .fields
-                    .entry(field_id)
-                    .or_default()
-                    .push(node_id);
-            } else {
-                parent
-                    .inner
-                    .fields
-                    .entry(CHILD_FIELD)
-                    .or_default()
-                    .push(node_id);
-            }
+            let field_id = field_name.map_or(CHILD_FIELD, |field| {
+                self.language.field_id_for_name(field).unwrap().get()
+            });
+            parent
+                .inner
+                .fields
+                .entry(field_id)
+                .or_default()
+                .push(node_id);
         }
 
         self.current = node_parent;

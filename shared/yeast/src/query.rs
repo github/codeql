@@ -56,15 +56,18 @@ impl QueryNode {
 pub enum QueryListElem {
     Repeated {
         children: Vec<QueryListElem>,
-        rep: Rep,
+        rep: Repetition,
     },
     SingleNode(QueryNode),
 }
 
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
-pub enum Rep {
+pub enum Repetition {
+    /// Corresponds to `*`
     ZeroOrMore,
+    /// Corresponds to `+`
     OneOrMore,
+    /// Corresponds to `?`
     ZeroOrOne,
 }
 
@@ -159,7 +162,7 @@ impl QueryListElem {
                 if children.is_empty() {
                     // Macro parsing rejects empty groups. Retain safe
                     // zero-width behavior for manually constructed queries.
-                    return *rep != Rep::OneOrMore;
+                    return *rep != Repetition::OneOrMore;
                 }
 
                 let mut iters = 0;
@@ -180,11 +183,11 @@ impl QueryListElem {
                         break;
                     }
                     iters += 1;
-                    if *rep == Rep::ZeroOrOne {
+                    if *rep == Repetition::ZeroOrOne {
                         break;
                     }
                 }
-                *rep != Rep::OneOrMore || iters > 0
+                *rep != Repetition::OneOrMore || iters > 0
             }
             QueryListElem::SingleNode(sub_query) => {
                 // Forward-scan semantics: advance through the iterator until

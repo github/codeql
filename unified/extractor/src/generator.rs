@@ -1,4 +1,5 @@
 use clap::Args;
+use std::io::Write;
 use std::path::PathBuf;
 
 use codeql_extractor::generator::{generate, language::Language};
@@ -18,6 +19,7 @@ pub struct Options {
 
 pub fn run(options: Options) -> std::io::Result<()> {
     codeql_extractor::extractor::set_tracing_level("unified");
+    let Options { dbscheme, library } = options;
 
     // The QL-visible schema is the unified output AST, not the per-language
     // input grammars. Pass it via `desugar.output_node_types_yaml` so the
@@ -33,9 +35,15 @@ pub fn run(options: Options) -> std::io::Result<()> {
 
     generate(
         languages,
-        options.dbscheme,
-        options.library,
+        &dbscheme,
+        library,
         true, // use facade AST
         "run unified/scripts/create-extractor-pack.sh",
+    )?;
+    let mut dbscheme_file = std::fs::OpenOptions::new().append(true).open(dbscheme)?;
+    writeln!(
+        dbscheme_file,
+        "\n{}",
+        include_str!("../string_values.dbscheme")
     )
 }
