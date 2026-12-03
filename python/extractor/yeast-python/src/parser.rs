@@ -11,11 +11,17 @@ unsafe extern "C" {
     fn tree_sitter_python() -> *const ();
 }
 
+yeast::query_match_schema! {
+    python_input,
+    "../tsg-python/tsp/src/node-types.json",
+}
+
 yeast::tree_schema! {
     python_tree,
     "legacy_ast_types.yml",
 }
 
+use python_input::query_match;
 use python_tree::{SCHEMA as OUTPUT_SCHEMA, tree};
 
 #[derive(Clone, Default)]
@@ -239,6 +245,51 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 (keyword
                     arg: (string_literal #{name})
                     value: {value})
+            ,
+            (call
+                function: @function
+                arguments: (argument_list element: _* @arguments))
+                =>
+                expr {
+                let mut positional_args = Vec::new();
+                let mut named_args = Vec::new();
+                for argument in arguments {
+                    let is_named = query_match!(
+                        argument,
+                        (keyword_argument) => { true },
+                        (dictionary_splat) => { true },
+                        _ => { false },
+                    );
+                    if is_named {
+                        named_args.push(argument);
+                    } else {
+                        positional_args.push(argument);
+                    }
+                }
+                tree!((Call
+                    func: {function}
+                    positional_args: {ctx.load(); positional_args}
+                    named_args: {ctx.load(); named_args}
+                ))
+                }
+            ,
+            (attribute object: @value attribute: @attribute) =>
+                (Attribute
+                    value: {ctx.load(); value}
+                    attr: (string_literal #{attribute})
+                    ctx: {ctx.expression_context})
+            ,
+            (subscript value: @value subscript: @index) =>
+                (Subscript
+                    value: {ctx.load(); value}
+                    index: {ctx.load(); index}
+                    ctx: {ctx.expression_context})
+            ,
+            (slice start: _? @start stop: _? @stop step: _? @step) =>
+                (Slice
+                    start: {start}
+                    stop: {stop}
+                    step: {step})
             ,
             (ellipsis) => (Ellipsis),
         ]
