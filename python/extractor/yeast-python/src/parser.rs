@@ -94,6 +94,69 @@ fn tuple_range(
     Some(range)
 }
 
+fn operator_node(ctx: &mut BuildCtx<'_, PythonContext>, operator: &str) -> OutputId {
+    match operator {
+        "+" => tree!((Add location: none)),
+        "-" => tree!((Sub location: none)),
+        "*" => tree!((Mult location: none)),
+        "@" => tree!((MatMult location: none)),
+        "/" => tree!((Div location: none)),
+        "//" => tree!((FloorDiv location: none)),
+        "%" => tree!((Mod location: none)),
+        "**" => tree!((Pow location: none)),
+        "<<" => tree!((LShift location: none)),
+        ">>" => tree!((RShift location: none)),
+        "|" => tree!((BitOr location: none)),
+        "^" => tree!((BitXor location: none)),
+        "&" => tree!((BitAnd location: none)),
+        "and" => tree!((And location: none)),
+        "or" => tree!((Or location: none)),
+        "~" => tree!((Invert location: none)),
+        "uadd" => tree!((UAdd location: none)),
+        "usub" => tree!((USub location: none)),
+        "not" => tree!((Not location: none)),
+        "<" => tree!((Lt location: none)),
+        "<=" => tree!((LtE location: none)),
+        "==" => tree!((Eq location: none)),
+        "!=" | "<>" => tree!((NotEq location: none)),
+        ">" => tree!((Gt location: none)),
+        ">=" => tree!((GtE location: none)),
+        "is" => tree!((Is location: none)),
+        "is not" => tree!((IsNot location: none)),
+        "in" => tree!((In location: none)),
+        "not in" => tree!((NotIn location: none)),
+        _ => panic!("unknown Python operator {operator:?}"),
+    }
+}
+
+/// Flatten nested Boolean operators of the same kind into one n-ary operation.
+///
+/// Tree-sitter represents these as binary operators, while the legacy AST
+/// stores all operands of an `and` or `or` chain in one node.
+fn collect_boolean_values(
+    ctx: &BuildCtx<'_, PythonContext>,
+    id: Id,
+    operator: &str,
+    values: &mut Vec<Id>,
+) {
+    query_match!(
+        id,
+        (boolean_operator
+            left: @left
+            operator: _ @candidate_operator
+            right: @right)
+        => {
+            if ctx.source_text(candidate_operator) == operator {
+                collect_boolean_values(ctx, left, operator, values);
+                collect_boolean_values(ctx, right, operator, values);
+                return;
+            }
+        },
+        _ => {},
+    );
+    values.push(id);
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -270,6 +333,70 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     func: {function}
                     positional_args: {ctx.load(); positional_args}
                     named_args: {ctx.load(); named_args}
+                ))
+                }
+            ,
+            (binary_operator left: @left operator: _ @operator right: @right) =>
+                (BinOp
+                    left: {left}
+                    op: {
+                        let operator_text = ctx.source_text(operator);
+                        operator_node(&mut ctx, &operator_text)
+                    }
+                    right: {right})
+            ,
+            (unary_operator operator: _ @operator argument: @operand) => expr {
+                let operator = match ctx.source_text(operator).as_str() {
+                    "+" => operator_node(&mut ctx, "uadd"),
+                    "-" => operator_node(&mut ctx, "usub"),
+                    value => operator_node(&mut ctx, value),
+                };
+                tree!((UnaryOp op: {operator} operand: {operand}))
+            },
+            (not_operator argument: @operand) =>
+                (UnaryOp
+                    op: {operator_node(&mut ctx, "not")}
+                    operand: {operand})
+            ,
+            (boolean_operator operator: _ @operator) @root => expr {
+                let operator_text = ctx.source_text(operator);
+                let mut values = Vec::new();
+                collect_boolean_values(&ctx, root, &operator_text, &mut values);
+                let operator = operator_node(&mut ctx, &operator_text);
+                tree!((BoolOp
+                    op: {operator}
+                    values: {ctx.load(); values}))
+            },
+            (comparison_operator
+                (_) @left
+                (_)* @comparators
+                operators: _* @operators)
+                =>
+                expr {
+                let mut operator_nodes = Vec::new();
+                let mut operators = operators.into_iter().peekable();
+                while let Some(operator_id) = operators.next() {
+                    let mut operator = ctx.source_text(operator_id);
+                    if let Some(next_id) = operators.peek().copied() {
+                        let next = ctx.source_text(next_id);
+                        if matches!(operator.as_str(), "is not" | "not in")
+                            && next == operator
+                        {
+                            operators.next();
+                        } else if (operator == "is" && next == "not")
+                            || (operator == "not" && next == "in")
+                        {
+                            operator.push(' ');
+                            operator.push_str(&next);
+                            operators.next();
+                        }
+                    }
+                    operator_nodes.push(operator_node(&mut ctx, &operator));
+                }
+                tree!((Compare
+                    left: {left}
+                    ops: {operator_nodes}
+                    comparators: {comparators}
                 ))
                 }
             ,
