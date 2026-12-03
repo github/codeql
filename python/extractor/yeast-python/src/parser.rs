@@ -1496,6 +1496,82 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     orelse: {orelse}
                     location: {[start, end]})
             ,
+            (try_statement
+                "try" @start
+                ":" @end
+                body: (block (_)* @body)
+                (except_clause)* @handlers
+                (except_group_clause)* @group_handlers
+                (else_clause body: (block (_)* @orelse))?
+                (finally_clause body: (block (_)* @finalbody))?)
+                =>
+                (Try
+                    body: {body}
+                    handlers: {handlers}
+                    handlers: {group_handlers}
+                    orelse: {orelse}
+                    finalbody: {finalbody}
+                    location: {[start, end]})
+            ,
+            (except_clause
+                "except" @start
+                type: _? @exception_type
+                alias: _? @name
+                ":" @end
+                body: (block (_)* @body))
+                =>
+                (ExceptStmt
+                    type: {exception_type}
+                    name: {ctx.store(); name}
+                    body: {body}
+                    location: {[start, end]})
+            ,
+            (except_group_clause
+                type: _? @exception_type
+                alias: _? @name
+                body: (block (_)* @body))
+                =>
+                (ExceptGroupStmt
+                    type: {exception_type}
+                    name: {ctx.store(); name}
+                    body: {body})
+            ,
+            (with_statement
+                "async"? @is_async
+                "with" @start
+                (with_clause (with_item)* @items)
+                ":" @end
+                body: (block (_)* @body))
+                =>
+                stmt {
+                let mut body = ctx.translate(body);
+                let outer_is_async = is_async.is_some();
+                for (index, item) in items.into_iter().enumerate().rev() {
+                    body = query_match!(
+                        item,
+                        (with_item
+                            value: @value
+                            alias: _? @alias)
+                        => {
+                            let is_async = index == 0 && outer_is_async;
+                            let location = if index == 0 {
+                                vec![start, end]
+                            } else {
+                                vec![item]
+                            };
+                            vec![tree!((With
+                                context_expr: {ctx.load(); value}
+                                optional_vars: {ctx.store(); alias}
+                                body: {body}
+                                is_async: [(boolean_literal "true") if {is_async}]
+                                location: {location}
+                            ))]
+                        }
+                    );
+                }
+                body
+                }
+            ,
             (named_expression name: @target value: @value) =>
                 (AssignExpr target: {ctx.store(); target} value: {value})
             ,
