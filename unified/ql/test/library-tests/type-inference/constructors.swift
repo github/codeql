@@ -91,3 +91,13 @@ let e2: E2<_, String> = E2.a(1)  // $ target=E2.a type=.a(...)@E2<B>:String
 enum E3<T> { case value(payload: T) }
 
 let e2 = E3.value(payload: 1)  // $ target=E3.value type=e2@E3<T>:Int
+
+struct S2 {
+#if DEBUG
+    var f: (Int) -> Int
+#else
+    var f: (String) -> String
+#endif
+}
+
+S2(f: { x in x })  // $ target=S2.init type=x:Int $ SPURIOUS: type=x:String

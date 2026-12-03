@@ -19,14 +19,14 @@ predicate step(BuilderNode node1, Step step, BuilderNode node2) {
   )
   or
   exists(Callable callable |
-    node1.isReceiverParameter(callable) and
+    node1.asParameterEx().isImplicitReceiverParameter(callable) and
     step.value() and
     node2.isLocalVariableWrite(callable, getImplicitReceiverVariable(callable))
   )
   or
-  exists(FunctionExpr fe, LocalVariable var, ParameterPosition pos |
-    var.isImplicitFunctionExprParameter(fe, pos.asPositional()) and
-    node1.isImplicitParameter(toDataFlowCallable(fe), pos) and
+  exists(FunctionExpr fe, LocalVariable var, int pos |
+    var.isImplicitFunctionExprParameter(fe, pos) and
+    node1.asParameterEx().isImplicitFunctionExprParameter(fe, pos) and
     step.value() and
     node2.isLocalVariableWrite(fe, var)
   )
@@ -239,7 +239,11 @@ predicate step(BuilderNode node1, Step step, BuilderNode node2) {
     node2.isResultValue(expr)
   )
   or
-  none() // Temporarily disable compilation errors from unsatisfiable types
+  exists(Parameter p |
+    p = node1.asParameterEx().asParameter() and
+    node2.isIncomingValue(p.getPattern()) and
+    if exists(p.getDefault()) then step.value() else step.valueMustFlow()
+  )
 }
 
 /** Holds if `node` should be included in the debug view. */

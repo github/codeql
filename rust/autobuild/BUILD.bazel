@@ -14,6 +14,6 @@ codeql_rust_binary(
     deps = all_crate_deps(
         normal = True,
     ) + [
-        "//shared/tree-sitter-extractor",
+        "//shared/extractor-common",
     ],
 )

@@ -101,8 +101,6 @@ private module GuardsInput implements
 
     Expr getSwitchExpr() { result = switch.getExpr() }
 
-    predicate isDefaultCase() { this = switch.getDefault() }
-
     AstNode getAPattern() { result = this.(G::CaseClause).getAnExpr() }
   }
 
@@ -482,30 +480,61 @@ overlay[caller?]
 pragma[inline]
 predicate guardEnsures(Expr e, boolean b, BasicBlock bb) { e.(Guard).controls(bb, b) }
 
-/** Holds if `guard` evaluating to `branch` ensures that `i = j` holds. */
-predicate guardEnsuresEq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
-  guard.isEquality(i.asExpr(), j.asExpr(), any(GuardValue gv | gv.asBooleanValue() = branch))
+/**
+ * DEPRECATED: Use `guardValueEnsuresEq` with a `GuardValue` and `Guard.valueControls` instead.
+ *
+ * Holds if `guard` evaluating to `branch` ensures that `i = j` holds.
+ */
+deprecated predicate guardEnsuresEq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
+  guardValueEnsuresEq(guard, any(GuardValue value | value.asBooleanValue() = branch), i, j)
 }
 
-/** Holds if `guard` evaluating to `branch` ensures that `i != j` holds. */
-predicate guardEnsuresNeq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
+/** Holds if `guard` evaluating to `value` ensures that `i = j` holds. */
+predicate guardValueEnsuresEq(Guard guard, GuardValue value, DataFlow::Node i, DataFlow::Node j) {
+  guard.isEquality(i.asExpr(), j.asExpr(), value)
+}
+
+/**
+ * DEPRECATED: Use `guardValueEnsuresNeq` with a `GuardValue` and `Guard.valueControls` instead.
+ *
+ * Holds if `guard` evaluating to `branch` ensures that `i != j` holds.
+ */
+deprecated predicate guardEnsuresNeq(Guard guard, boolean branch, DataFlow::Node i, DataFlow::Node j) {
+  guardValueEnsuresNeq(guard, any(GuardValue value | value.asBooleanValue() = branch), i, j)
+}
+
+/** Holds if `guard` evaluating to `value` ensures that `i != j` holds. */
+predicate guardValueEnsuresNeq(Guard guard, GuardValue value, DataFlow::Node i, DataFlow::Node j) {
   exists(GuardValue eqval |
     guard.isEquality(i.asExpr(), j.asExpr(), eqval) and
-    branch = eqval.getDualValue().asBooleanValue()
+    value = eqval.getDualValue()
   )
 }
 
 /**
+ * DEPRECATED: Use `guardValueEnsuresLeq` with a `GuardValue` and `Guard.valueControls` instead.
+ *
  * Holds if `guard` evaluating to `branch` ensures that `lesser <= greater + bias`
  * holds.
  */
-predicate guardEnsuresLeq(
+deprecated predicate guardEnsuresLeq(
   Guard guard, boolean branch, DataFlow::Node lesser, DataFlow::Node greater, int bias
+) {
+  guardValueEnsuresLeq(guard, any(GuardValue value | value.asBooleanValue() = branch), lesser,
+    greater, bias)
+}
+
+/**
+ * Holds if `guard` evaluating to `value` ensures that `lesser <= greater + bias`
+ * holds.
+ */
+predicate guardValueEnsuresLeq(
+  Guard guard, GuardValue value, DataFlow::Node lesser, DataFlow::Node greater, int bias
 ) {
   exists(DataFlow::RelationalComparisonNode rel |
     guard = rel.asExpr() and
-    rel.leq(branch, lesser, greater, bias)
+    rel.leq(value.asBooleanValue(), lesser, greater, bias)
   )
   or
-  guardEnsuresEq(guard, branch, lesser, greater) and bias = 0
+  guardValueEnsuresEq(guard, value, lesser, greater) and bias = 0
 }

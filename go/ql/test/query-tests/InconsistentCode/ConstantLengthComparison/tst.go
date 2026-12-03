@@ -12,3 +12,27 @@ func isPrefixOfGood2(xs, ys []int) bool {
 	}
 	return true
 }
+
+func switchConstantLengthMatch(xs, ys []int) bool {
+	for i := 0; i < len(xs); i++ {
+		switch len(ys) {
+		case 1: // $ Alert
+			return xs[i] == ys[i]
+		}
+	}
+	return false
+}
+
+func switchConstantLengthNonMatch(xs, ys []int) bool {
+	for i := 0; i < len(xs); i++ {
+		switch len(ys) {
+		case 0: // $ Alert
+			return false
+		default:
+			if xs[i] != ys[i] {
+				return false
+			}
+		}
+	}
+	return true
+}
