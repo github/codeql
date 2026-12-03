@@ -13,7 +13,7 @@
     <ProjectReference Include="../../Microsoft.Data.SqlClient.SNI.runtime/8.0.0/Microsoft.Data.SqlClient.SNI.runtime.csproj" />
     <ProjectReference Include="../../Microsoft.Extensions.Caching.Memory/10.0.15/Microsoft.Extensions.Caching.Memory.csproj" />
     <ProjectReference Include="../../Microsoft.SqlServer.Server/1.0.0/Microsoft.SqlServer.Server.csproj" />
-    <ProjectReference Include="../../System.Configuration.ConfigurationManager/10.0.15/System.Configuration.ConfigurationManager.csproj" />
+    <ProjectReference Include="../../System.Configuration.ConfigurationManager/11.0.0/System.Configuration.ConfigurationManager.csproj" />
     <ProjectReference Include="../../System.Security.Cryptography.Pkcs/10.0.15/System.Security.Cryptography.Pkcs.csproj" />
     <ProjectReference Include="../../System.Threading.RateLimiting/10.0.15/System.Threading.RateLimiting.csproj" />
     <ProjectReference Include="../../_frameworks/Microsoft.NETCore.App/Microsoft.NETCore.App.csproj" />
