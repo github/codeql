@@ -118,8 +118,9 @@ edges
 | CleartextLoggingTest.swift:293:8:293:26 | ... .optionalPassword | CleartextLoggingTest.swift:293:8:293:27 | ... ! | provenance |  |
 | CleartextLoggingTest.swift:293:8:293:27 | ... ! | CleartextLoggingTest.swift:293:8:293:33 | ... .value | provenance |  |
 | CleartextLoggingTest.swift:293:8:293:27 | ... ! | CleartextLoggingTest.swift:293:8:293:33 | ... .value | provenance | Config |
-| CleartextLoggingTest.swift:294:9:294:27 | ... .optionalPassword | CleartextLoggingTest.swift:294:9:294:34 | ... .value | provenance |  |
-| CleartextLoggingTest.swift:294:9:294:27 | ... .optionalPassword | CleartextLoggingTest.swift:294:9:294:34 | ... .value | provenance | Config |
+| CleartextLoggingTest.swift:294:9:294:27 | ... .optionalPassword | CleartextLoggingTest.swift:294:9:294:28 | ... ? | provenance |  |
+| CleartextLoggingTest.swift:294:9:294:28 | ... ? | CleartextLoggingTest.swift:294:9:294:34 | ... .value | provenance |  |
+| CleartextLoggingTest.swift:294:9:294:28 | ... ? | CleartextLoggingTest.swift:294:9:294:34 | ... .value | provenance | Config |
 | CleartextLoggingTest.swift:294:9:294:34 | ... .value | CleartextLoggingTest.swift:294:8:294:36 | ... ! | provenance |  |
 | CleartextLoggingTest.swift:297:8:297:18 | ... .password | CleartextLoggingTest.swift:297:8:297:27 | ... .getValue | provenance |  |
 | CleartextLoggingTest.swift:297:8:297:18 | ... .password | CleartextLoggingTest.swift:297:8:297:27 | ... .getValue | provenance | Config |
@@ -135,8 +136,9 @@ edges
 | CleartextLoggingTest.swift:299:8:299:27 | ... ! | CleartextLoggingTest.swift:299:8:299:36 | ... .getValue | provenance |  |
 | CleartextLoggingTest.swift:299:8:299:27 | ... ! | CleartextLoggingTest.swift:299:8:299:36 | ... .getValue | provenance | Config |
 | CleartextLoggingTest.swift:299:8:299:36 | ... .getValue | CleartextLoggingTest.swift:299:8:299:38 | ... .getValue(...) | provenance | Config |
-| CleartextLoggingTest.swift:300:8:300:26 | ... .optionalPassword | CleartextLoggingTest.swift:300:8:300:36 | ... .getValue | provenance |  |
-| CleartextLoggingTest.swift:300:8:300:26 | ... .optionalPassword | CleartextLoggingTest.swift:300:8:300:36 | ... .getValue | provenance | Config |
+| CleartextLoggingTest.swift:300:8:300:26 | ... .optionalPassword | CleartextLoggingTest.swift:300:8:300:27 | ... ? | provenance |  |
+| CleartextLoggingTest.swift:300:8:300:27 | ... ? | CleartextLoggingTest.swift:300:8:300:36 | ... .getValue | provenance |  |
+| CleartextLoggingTest.swift:300:8:300:27 | ... ? | CleartextLoggingTest.swift:300:8:300:36 | ... .getValue | provenance | Config |
 | CleartextLoggingTest.swift:300:8:300:36 | ... .getValue | CleartextLoggingTest.swift:300:8:300:38 | ... .getValue(...) | provenance | Config |
 | CleartextLoggingTest.swift:300:8:300:38 | ... .getValue(...) | CleartextLoggingTest.swift:300:8:300:44 | ... ?? ... | provenance |  |
 | CleartextLoggingTest.swift:323:8:323:15 | password | CleartextLoggingTest.swift:323:22:323:31 | [post] & ... | provenance |  |
@@ -247,6 +249,7 @@ nodes
 | CleartextLoggingTest.swift:293:8:293:33 | ... .value | semmle.label | ... .value |
 | CleartextLoggingTest.swift:294:8:294:36 | ... ! | semmle.label | ... ! |
 | CleartextLoggingTest.swift:294:9:294:27 | ... .optionalPassword | semmle.label | ... .optionalPassword |
+| CleartextLoggingTest.swift:294:9:294:28 | ... ? | semmle.label | ... ? |
 | CleartextLoggingTest.swift:294:9:294:34 | ... .value | semmle.label | ... .value |
 | CleartextLoggingTest.swift:297:8:297:18 | ... .password | semmle.label | ... .password |
 | CleartextLoggingTest.swift:297:8:297:27 | ... .getValue | semmle.label | ... .getValue |
@@ -261,6 +264,7 @@ nodes
 | CleartextLoggingTest.swift:299:8:299:36 | ... .getValue | semmle.label | ... .getValue |
 | CleartextLoggingTest.swift:299:8:299:38 | ... .getValue(...) | semmle.label | ... .getValue(...) |
 | CleartextLoggingTest.swift:300:8:300:26 | ... .optionalPassword | semmle.label | ... .optionalPassword |
+| CleartextLoggingTest.swift:300:8:300:27 | ... ? | semmle.label | ... ? |
 | CleartextLoggingTest.swift:300:8:300:36 | ... .getValue | semmle.label | ... .getValue |
 | CleartextLoggingTest.swift:300:8:300:38 | ... .getValue(...) | semmle.label | ... .getValue(...) |
 | CleartextLoggingTest.swift:300:8:300:44 | ... ?? ... | semmle.label | ... ?? ... |

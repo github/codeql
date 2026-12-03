@@ -2,6 +2,7 @@
 | CommandInjection.swift:120:2:120:20 | ... .executableURL | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:120:2:120:20 | ... .executableURL | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
 | CommandInjection.swift:125:2:125:20 | ... .executableURL | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:125:2:125:20 | ... .executableURL | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
 | CommandInjection.swift:126:2:126:20 | ... .executableURL | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:126:2:126:20 | ... .executableURL | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
+| CommandInjection.swift:131:2:131:21 | ... .executableURL | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:131:2:131:21 | ... .executableURL | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
 | CommandInjection.swift:136:2:136:20 | ... .executableURL | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:136:2:136:20 | ... .executableURL | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
 | CommandInjection.swift:137:2:137:20 | ... .executableURL | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:137:2:137:20 | ... .executableURL | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
 | CommandInjection.swift:146:2:146:16 | [post] ... .arguments | CommandInjection.swift:105:40:105:94 | String(...) | CommandInjection.swift:146:2:146:16 | [post] ... .arguments | This command depends on a $@. | CommandInjection.swift:105:40:105:94 | String(...) | user-provided value |
@@ -14,6 +15,7 @@ edges
 | CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:120:36:120:55 | userControlledString | provenance |  |
 | CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:125:45:125:64 | userControlledString | provenance |  |
 | CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:126:36:126:55 | userControlledString | provenance |  |
+| CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:131:46:131:65 | userControlledString | provenance |  |
 | CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:136:45:136:64 | userControlledString | provenance |  |
 | CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:137:36:137:55 | userControlledString | provenance |  |
 | CommandInjection.swift:105:12:105:31 | userControlledString | CommandInjection.swift:146:26:146:45 | userControlledString | provenance |  |
@@ -30,6 +32,8 @@ edges
 | CommandInjection.swift:126:24:126:56 | URL(...) | CommandInjection.swift:126:2:126:20 | ... .executableURL | provenance |  |
 | CommandInjection.swift:126:36:126:55 | userControlledString | CommandInjection.swift:126:2:126:20 | ... .executableURL | provenance |  |
 | CommandInjection.swift:126:36:126:55 | userControlledString | CommandInjection.swift:126:24:126:56 | URL(...) | provenance |  |
+| CommandInjection.swift:131:25:131:66 | URL(...) | CommandInjection.swift:131:2:131:21 | ... .executableURL | provenance |  |
+| CommandInjection.swift:131:46:131:65 | userControlledString | CommandInjection.swift:131:25:131:66 | URL(...) | provenance |  |
 | CommandInjection.swift:136:24:136:65 | URL(...) | CommandInjection.swift:136:2:136:20 | ... .executableURL | provenance |  |
 | CommandInjection.swift:136:45:136:64 | userControlledString | CommandInjection.swift:136:24:136:65 | URL(...) | provenance |  |
 | CommandInjection.swift:137:24:137:56 | URL(...) | CommandInjection.swift:137:2:137:20 | ... .executableURL | provenance |  |
@@ -58,6 +62,9 @@ nodes
 | CommandInjection.swift:126:2:126:20 | ... .executableURL | semmle.label | ... .executableURL |
 | CommandInjection.swift:126:24:126:56 | URL(...) | semmle.label | URL(...) |
 | CommandInjection.swift:126:36:126:55 | userControlledString | semmle.label | userControlledString |
+| CommandInjection.swift:131:2:131:21 | ... .executableURL | semmle.label | ... .executableURL |
+| CommandInjection.swift:131:25:131:66 | URL(...) | semmle.label | URL(...) |
+| CommandInjection.swift:131:46:131:65 | userControlledString | semmle.label | userControlledString |
 | CommandInjection.swift:136:2:136:20 | ... .executableURL | semmle.label | ... .executableURL |
 | CommandInjection.swift:136:24:136:65 | URL(...) | semmle.label | URL(...) |
 | CommandInjection.swift:136:45:136:64 | userControlledString | semmle.label | userControlledString |
@@ -77,3 +84,5 @@ nodes
 | CommandInjection.swift:163:41:163:74 | ... ! | semmle.label | ... ! |
 | CommandInjection.swift:163:53:163:72 | userControlledString | semmle.label | userControlledString |
 subpaths
+testFailures
+| CommandInjection.swift:131:2:131:21 | ... .executableURL | Fixed missing result: Alert |

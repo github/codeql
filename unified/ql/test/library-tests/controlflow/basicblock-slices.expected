@@ -157,10 +157,10 @@
 | 129 | cfg.swift:129:3:129:27 | let n14 | 'let n14 -V n14 -> opt -^ ... ! -^ ... .self -^ ... .myInt' |
 | 130 | cfg.swift:130:3:130:27 | let n15 | 'let n15 -V n15 -> opt -^ ... ! -^ ... .getMyInt -^ ... .getMyInt(...)' |
 | 131 | cfg.swift:131:3:131:32 | let n16 | 'let n16 -V n16 -> opt -^ ... ! -^ ... .self -^ ... .getMyInt -^ ... .getMyInt(...)' |
-| 133 | cfg.swift:133:3:133:22 | let n17 | 'let n17 -V n17 -> opt -^ ... .myInt' |
-| 134 | cfg.swift:134:3:134:27 | let n18 | 'let n18 -V n18 -> opt -^ ... .self -^ ... .myInt' |
-| 135 | cfg.swift:135:3:135:27 | let n19 | 'let n19 -V n19 -> opt -^ ... .getMyInt -^ ... .getMyInt(...)' |
-| 136 | cfg.swift:136:3:136:32 | let n20 | 'let n20 -V n20 -> opt -^ ... .self -^ ... .getMyInt -^ ... .getMyInt(...)' |
+| 133 | cfg.swift:133:3:133:22 | let n17 | 'let n17 -V n17 -> opt -^ ... ? -^ ... .myInt' |
+| 134 | cfg.swift:134:3:134:27 | let n18 | 'let n18 -V n18 -> opt -^ ... ? -^ ... .self -^ ... .myInt' |
+| 135 | cfg.swift:135:3:135:27 | let n19 | 'let n19 -V n19 -> opt -^ ... ? -^ ... .getMyInt -^ ... .getMyInt(...)' |
+| 136 | cfg.swift:136:3:136:32 | let n20 | 'let n20 -V n20 -> opt -^ ... ? -^ ... .self -^ ... .getMyInt -^ ... .getMyInt(...)' |
 | 139 | cfg.swift:139:1:173:1 | func patterns | 'func patterns -V patterns' |
 | 139 | cfg.swift:139:15:139:15 | x | 'x -> Block' |
 | 140 | cfg.swift:140:3:141:12 | ForEachStmt | 'ForEachStmt -V 0 -> 10 -^ ... ... ...' |
@@ -384,7 +384,7 @@
 | 381 | cfg.swift:381:12:381:12 | c | 'c -^ ReturnExpr' |
 | 385 | cfg.swift:385:1:387:1 | func testOptional | 'func testOptional -V testOptional' |
 | 385 | cfg.swift:385:19:385:19 | c | 'c -> Block' |
-| 386 | cfg.swift:386:10:386:10 | c | 'c -^ ... .getOptional -^ ... .getOptional(...) -^ ... .getMyInt -^ ... .getMyInt(...) -^ ReturnExpr' |
+| 386 | cfg.swift:386:10:386:10 | c | 'c -^ ... ? -^ ... .getOptional -^ ... .getOptional(...) -^ ... ? -^ ... .getMyInt -^ ... .getMyInt(...) -^ ReturnExpr' |
 | 389 | cfg.swift:389:1:393:1 | func testCapture | 'func testCapture -V testCapture' |
 | 389 | cfg.swift:389:18:389:18 | x | 'x -> y -> Block' |
 | 390 | cfg.swift:390:13:390:21 | z | 'z -V z -> x -> y -^ ... + ... -> t -V t -> "literal" -^ FunctionExpr -^ ReturnExpr' |
