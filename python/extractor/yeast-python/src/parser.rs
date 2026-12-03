@@ -24,9 +24,71 @@ yeast::tree_schema! {
 use python_input::query_match;
 use python_tree::{SCHEMA as OUTPUT_SCHEMA, tree};
 
+struct Prefix {
+    flags: String,
+    quotes: String,
+}
+
+impl Prefix {
+    fn full(&self) -> String {
+        format!("{}{}", self.flags, self.quotes)
+    }
+
+    fn safe(&self) -> Prefix {
+        Prefix {
+            flags: self.flags.replace(['f', 'F', 't', 'T'], ""),
+            quotes: self.quotes.clone(),
+        }
+    }
+}
+
+fn get_prefix(source: &str) -> Prefix {
+    let end = source
+        .bytes()
+        // Python string prefixes contain at most two flags.
+        .take(2)
+        .take_while(|byte| {
+            matches!(
+                byte,
+                b'b' | b'f' | b'u' | b'r' | b't' | b'B' | b'F' | b'U' | b'R' | b'T'
+            )
+        })
+        .count();
+    let flags = &source[..end];
+    let rest = &source[end..];
+    let quotes = if rest.starts_with("\"\"\"") {
+        "\"\"\""
+    } else if rest.starts_with("'''") {
+        "'''"
+    } else if rest.starts_with('"') {
+        "\""
+    } else if rest.starts_with('\'') {
+        "'"
+    } else if rest.starts_with('}') {
+        "}"
+    } else {
+        ""
+    };
+    Prefix {
+        flags: flags.to_owned(),
+        quotes: quotes.to_owned(),
+    }
+}
+
+fn get_string_contents(source: String) -> String {
+    let prefix = get_prefix(&source);
+    source
+        .strip_prefix(&prefix.full())
+        .unwrap()
+        .strip_suffix(&prefix.quotes)
+        .unwrap()
+        .to_owned()
+}
+
 #[derive(Clone, Default)]
 struct PythonContext {
     expression_context: ExpressionContext,
+    in_string_concatenation: bool,
     generator_is_call_argument: bool,
 }
 
@@ -40,10 +102,12 @@ enum ExpressionContext {
 impl PythonContext {
     fn load(&mut self) {
         self.expression_context = ExpressionContext::Load;
+        self.in_string_concatenation = false;
     }
 
     fn store(&mut self) {
         self.expression_context = ExpressionContext::Store;
+        self.in_string_concatenation = false;
     }
 }
 
@@ -375,6 +439,31 @@ fn comprehension_node(
     }
 }
 
+fn regular_string_node(ctx: &mut BuildCtx<'_, PythonContext>, string: Id) -> OutputId {
+    let source = ctx.source_text(string);
+    let parsed_prefix = get_prefix(&source);
+    let prefix = parsed_prefix.full();
+    let safe_source = format!(
+        "{}{}{}",
+        parsed_prefix.safe().full(),
+        get_string_contents(source),
+        parsed_prefix.quotes
+    );
+    if ctx.in_string_concatenation {
+        return tree!((StringPart
+            prefix: (string_literal #{prefix})
+            text: (string_literal #{&safe_source})
+            s: (python_string_literal #{&safe_source})
+        ));
+    }
+
+    tree!((Str
+        s: (python_string_literal #{safe_source})
+        prefix: (string_literal #{prefix})
+        implicitly_concatenated_parts: (none_literal "")
+    ))
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -681,6 +770,9 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     first_clause,
                     clauses,
                 )
+            },
+            (string) @string => expr {
+                regular_string_node(&mut ctx, string)
             },
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
