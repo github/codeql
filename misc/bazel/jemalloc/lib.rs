@@ -26,11 +26,11 @@ const MALLOCX_ZERO: c_int = 0x40;
 
 /// `MALLOCX_LG_ALIGN` flags, or 0 if plain `malloc` already satisfies the alignment.
 #[inline]
-fn flags(layout: &Layout) -> c_int {
-    if layout.align() <= MIN_ALIGN && layout.align() <= layout.size() {
+fn flags(align: usize, size: usize) -> c_int {
+    if align <= MIN_ALIGN && align <= size {
         0
     } else {
-        layout.align().trailing_zeros() as c_int
+        align.trailing_zeros() as c_int
     }
 }
 
@@ -43,7 +43,7 @@ pub struct Jemalloc;
 unsafe impl GlobalAlloc for Jemalloc {
     #[inline]
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        match flags(&layout) {
+        match flags(layout.align(), layout.size()) {
             0 => unsafe { malloc(layout.size()) }.cast(),
             f => unsafe { mallocx(layout.size(), f) }.cast(),
         }
@@ -51,7 +51,7 @@ unsafe impl GlobalAlloc for Jemalloc {
 
     #[inline]
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        match flags(&layout) {
+        match flags(layout.align(), layout.size()) {
             0 => unsafe { calloc(1, layout.size()) }.cast(),
             f => unsafe { mallocx(layout.size(), f | MALLOCX_ZERO) }.cast(),
         }
@@ -59,14 +59,38 @@ unsafe impl GlobalAlloc for Jemalloc {
 
     #[inline]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        unsafe { sdallocx(ptr.cast(), layout.size(), flags(&layout)) }
+        unsafe { sdallocx(ptr.cast(), layout.size(), flags(layout.align(), layout.size())) }
     }
 
     #[inline]
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        match flags(&layout) {
+        match flags(layout.align(), new_size) {
             0 => unsafe { realloc(ptr.cast(), new_size) }.cast(),
             f => unsafe { rallocx(ptr.cast(), new_size, f) }.cast(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn realloc_keeps_alignment_when_shrinking() {
+        let layout = Layout::from_size_align(32, 16).unwrap();
+        let ptrs: Vec<_> = (0..=255u8).cycle().take(1000)
+            .map(|i| unsafe {
+                let p = Jemalloc.alloc(layout);
+                p.write_bytes(i, layout.size());
+                let p = Jemalloc.realloc(p, layout, 8);
+                assert_eq!(p as usize % layout.align(), 0, "misaligned after shrink");
+                assert!(std::slice::from_raw_parts(p, 8).iter().all(|&b| b == i));
+                p
+            })
+            .collect();
+        let shrunk = Layout::from_size_align(8, 16).unwrap();
+        for p in ptrs {
+            unsafe { Jemalloc.dealloc(p, shrunk) };
         }
     }
 }

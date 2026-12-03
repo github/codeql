@@ -1,5 +1,5 @@
 load("@jemalloc//settings:config.bzl", "jemalloc")
-load("@rules_rust//rust:defs.bzl", "rust_library")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
 # buildifier: disable=bzl-visibility
 load("@rules_rust//rust/private:rust_allocator_libraries.bzl", "rust_allocator_libraries")
@@ -13,6 +13,11 @@ rust_library(
     edition = "2024",
     visibility = ["//visibility:public"],
     deps = [":jemalloc_c"],
+)
+
+rust_test(
+    name = "jemalloc_test",
+    crate = ":jemalloc",
 )
 
 # Prefixed, and not registered as the macOS default malloc zone, so it never replaces the process-wide `malloc`.
