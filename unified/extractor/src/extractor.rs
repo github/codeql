@@ -1,7 +1,7 @@
 use crate::languages;
 use clap::Args;
 use codeql_extractor::extractor::desugaring;
-use codeql_extractor::trap;
+use extractor_common::trap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::{env, fs};

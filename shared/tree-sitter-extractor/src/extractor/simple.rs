@@ -1,4 +1,4 @@
-use crate::trap;
+use extractor_common::trap;
 use std::path::PathBuf;
 
 use crate::diagnostics;

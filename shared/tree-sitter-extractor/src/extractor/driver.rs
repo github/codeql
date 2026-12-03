@@ -6,7 +6,7 @@
 //! by glob, writing TRAP, and copying into the source archive — is identical
 //! and lives here, parameterised over the [`LanguageExtractor`] trait.
 
-use extractor_common::file_paths;
+use extractor_common::{file_paths, trap};
 use globset::{GlobBuilder, GlobSetBuilder};
 use rayon::prelude::*;
 use std::fs::File;
@@ -15,7 +15,6 @@ use std::path::{Path, PathBuf};
 
 use crate::diagnostics;
 use crate::node_types::NodeTypeMap;
-use crate::trap;
 
 /// A language that [`run_extractor`] can process: it knows its file globs, its
 /// TRAP schema, and how to extract a single file. Implemented by

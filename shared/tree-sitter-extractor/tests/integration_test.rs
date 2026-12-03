@@ -1,5 +1,5 @@
 use codeql_extractor::extractor::simple;
-use codeql_extractor::trap;
+use extractor_common::trap;
 
 mod common;
 use common::{SourceArchive, create_source_dir, expect_trap_file};

@@ -2,3 +2,4 @@
 
 pub mod autobuilder;
 pub mod file_paths;
+pub mod trap;

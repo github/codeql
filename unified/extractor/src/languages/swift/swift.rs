@@ -2091,7 +2091,7 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
         post_extract: Some(Box::new(
             |context: &SwiftContext,
              labels: &desugaring::OutputLabels,
-             trap_writer: &mut codeql_extractor::trap::Writer| {
+             trap_writer: &mut extractor_common::trap::Writer| {
                 for (node, value) in context.interpreted_strings.borrow().iter() {
                     let node_labels = labels.get(node).ok_or_else(|| {
                         format!(
