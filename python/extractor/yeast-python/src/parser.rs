@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use tree_sitter::{Language, Parser, Tree};
 use tree_sitter_language::LanguageFn;
 use yeast::build::BuildCtx;
-use yeast::{DesugaringConfig, OutputAst, OutputId, Runner};
+use yeast::{DesugaringConfig, Id, OutputAst, OutputId, Runner};
 
 unsafe extern "C" {
     fn tree_sitter_python() -> *const ();
@@ -94,6 +94,23 @@ fn operator_node(ctx: &mut BuildCtx<'_, PythonContext>, operator: &str) -> Outpu
     }
 }
 
+fn translate_parenthesised(ctx: &mut BuildCtx<'_, PythonContext>, inner: Id) -> OutputId {
+    let parenthesised = tree!((boolean_literal "true"));
+    let node = ctx.translate_one(inner);
+
+    // Nested parentheses collapse to the same output node.
+    if ctx
+        .output
+        .field_children_by_name(node, "parenthesised")
+        .is_empty()
+    {
+        ctx.output
+            .extend_field_by_name(node, "parenthesised", [parenthesised])
+            .unwrap();
+    }
+    node
+}
+
 /// Flatten nested Boolean operators of the same kind into one n-ary operation.
 ///
 /// Tree-sitter represents these as binary operators, while the legacy AST
@@ -136,6 +153,9 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (expression_statement (_) @value) =>
                 (Expr value: {value})
             ,
+            (parenthesized_expression inner: @inner) => expr {
+                translate_parenthesised(&mut ctx, inner)
+            },
             (integer) @value => (
                 Num
                 n: (number_literal #{value})
@@ -360,6 +380,9 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     stop: {stop}
                     step: {step})
             ,
+            (match_group_pattern content: @pattern) => pattern {
+                translate_parenthesised(&mut ctx, pattern)
+            },
             (ellipsis) => (Ellipsis),
         ]
     }
