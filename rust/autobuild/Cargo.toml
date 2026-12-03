@@ -7,4 +7,4 @@ edition.workspace = true
 workspace = true
 
 [dependencies]
-codeql-extractor = { path = "../../shared/tree-sitter-extractor" }
+extractor-common = { path = "../../shared/extractor-common" }

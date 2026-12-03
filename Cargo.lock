@@ -437,7 +437,7 @@ dependencies = [
 name = "codeql-autobuilder-rust"
 version = "0.1.0"
 dependencies = [
- "codeql-extractor",
+ "extractor-common",
 ]
 
 [[package]]
@@ -469,6 +469,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "codeql-extractor",
+ "extractor-common",
  "rayon",
  "regex",
  "tracing",
@@ -504,6 +505,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "codeql-extractor",
+ "extractor-common",
  "rayon",
  "regex",
  "serde",
