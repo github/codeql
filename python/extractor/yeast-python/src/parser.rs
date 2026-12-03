@@ -124,6 +124,7 @@ enum ExpressionContext {
     #[default]
     Load,
     Store,
+    Param,
     Delete,
 }
 
@@ -135,6 +136,11 @@ impl PythonContext {
 
     fn store(&mut self) {
         self.expression_context = ExpressionContext::Store;
+        self.in_string_concatenation = false;
+    }
+
+    fn param(&mut self) {
+        self.expression_context = ExpressionContext::Param;
         self.in_string_concatenation = false;
     }
 
@@ -158,6 +164,7 @@ impl yeast::IntoFieldId<PythonContext> for ExpressionContext {
         let context = match self {
             ExpressionContext::Load => tree!((Load location: none)),
             ExpressionContext::Store => tree!((Store location: none)),
+            ExpressionContext::Param => tree!((Param location: none)),
             ExpressionContext::Delete => tree!((Del location: none)),
         };
         out.push(context);
@@ -300,6 +307,264 @@ fn assignment_parts(ctx: &BuildCtx<'_, PythonContext>, mut assignment: Id) -> (V
             return (targets, *right);
         }
     }
+}
+
+struct ParameterNodes {
+    arguments: OutputId,
+    args: Vec<OutputId>,
+    vararg: Vec<OutputId>,
+    kwonlyargs: Vec<OutputId>,
+    kwarg: Vec<OutputId>,
+}
+
+#[derive(Default)]
+struct ParameterSources {
+    args: Vec<Id>,
+    vararg: Option<Id>,
+    kwonlyargs: Vec<Id>,
+    kwarg: Option<Id>,
+    defaults: Vec<Option<Id>>,
+    kw_defaults: Vec<Option<Id>>,
+    annotations: Vec<Option<Id>>,
+    varargannotation: Option<Id>,
+    kwargannotation: Option<Id>,
+    kw_annotations: Vec<Option<Id>>,
+}
+
+impl ParameterSources {
+    fn into_nodes(
+        self,
+        ctx: &mut BuildCtx<'_, PythonContext>,
+        location_sources: Vec<Id>,
+        trailing_comma: bool,
+    ) -> ParameterNodes {
+        let Self {
+            args: arg_sources,
+            vararg: vararg_source,
+            kwonlyargs: kwonlyarg_sources,
+            kwarg: kwarg_source,
+            defaults: default_sources,
+            kw_defaults: kw_default_sources,
+            annotations: annotation_sources,
+            varargannotation: varargannotation_source,
+            kwargannotation: kwargannotation_source,
+            kw_annotations: kw_annotation_sources,
+        } = self;
+        assert_eq!(arg_sources.len(), annotation_sources.len());
+        assert_eq!(arg_sources.len(), default_sources.len());
+        assert_eq!(kwonlyarg_sources.len(), kw_annotation_sources.len());
+        assert_eq!(kwonlyarg_sources.len(), kw_default_sources.len());
+
+        let mut args = Vec::new();
+        let mut defaults = Vec::new();
+        let mut annotations = Vec::new();
+        for ((name, annotation), default) in arg_sources
+            .into_iter()
+            .zip(annotation_sources)
+            .zip(default_sources)
+        {
+            ctx.param();
+            args.extend(ctx.translate(name));
+            match annotation {
+                Some(annotation) => {
+                    ctx.load();
+                    annotations.extend(ctx.translate(annotation));
+                }
+                None => annotations.push(tree!((none_literal ""))),
+            }
+            match default {
+                Some(default) => {
+                    ctx.load();
+                    defaults.extend(ctx.translate(default));
+                }
+                None => defaults.push(tree!((none_literal ""))),
+            }
+        }
+
+        let mut vararg = Vec::new();
+        let mut varargannotation = Vec::new();
+        if let Some(name) = vararg_source {
+            ctx.param();
+            vararg = ctx.translate(name);
+            if let Some(annotation) = varargannotation_source {
+                ctx.load();
+                varargannotation = ctx.translate(annotation);
+            }
+        }
+
+        let mut kwonlyargs = Vec::new();
+        let mut kw_defaults = Vec::new();
+        let mut kw_annotations = Vec::new();
+        for ((name, annotation), default) in kwonlyarg_sources
+            .into_iter()
+            .zip(kw_annotation_sources)
+            .zip(kw_default_sources)
+        {
+            ctx.param();
+            kwonlyargs.extend(ctx.translate(name));
+            match annotation {
+                Some(annotation) => {
+                    ctx.load();
+                    kw_annotations.extend(ctx.translate(annotation));
+                }
+                None => kw_annotations.push(tree!((none_literal ""))),
+            }
+            match default {
+                Some(default) => {
+                    ctx.load();
+                    kw_defaults.extend(ctx.translate(default));
+                }
+                None => kw_defaults.push(tree!((none_literal ""))),
+            }
+        }
+
+        let mut kwarg = Vec::new();
+        let mut kwargannotation = Vec::new();
+        if let Some(name) = kwarg_source {
+            ctx.param();
+            kwarg = ctx.translate(name);
+            if let Some(annotation) = kwargannotation_source {
+                ctx.load();
+                kwargannotation = ctx.translate(annotation);
+            }
+        }
+
+        let arguments = tree!((arguments
+            defaults: {defaults}
+            kw_defaults: {kw_defaults}
+            annotations: {annotations}
+            kw_annotations: {kw_annotations}
+            varargannotation: {varargannotation}
+            kwargannotation: {kwargannotation}
+            location: {location_sources.iter().copied()}
+        ));
+        let arguments = if location_sources.is_empty() {
+            ctx.set_node_locationless(arguments)
+        } else if trailing_comma {
+            let mut range = ctx.source_range(arguments).unwrap();
+            range.end_byte += 1;
+            range.end_point.column += 1;
+            ctx.set_node_source_range(arguments, Some(range))
+        } else {
+            arguments
+        };
+        ParameterNodes {
+            arguments,
+            args,
+            vararg,
+            kwonlyargs,
+            kwarg,
+        }
+    }
+}
+
+fn parameter_nodes(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    parameter_list: Option<Id>,
+    parameter_sources: Vec<Id>,
+) -> ParameterNodes {
+    let location_sources = parameter_sources.clone();
+    let trailing_comma = parameter_list.is_some_and(|parameter_list| {
+        ctx.source_text(parameter_list)
+            .strip_suffix(')')
+            .is_some_and(|parameters| parameters.trim_end().ends_with(','))
+    });
+    let mut parameters = ParameterSources::default();
+    let mut keyword_only = false;
+
+    for parameter in parameter_sources {
+        query_match!(
+            parameter,
+            (keyword_separator) => {
+                keyword_only = true;
+            },
+            (positional_separator) => {},
+            (typed_parameter
+                (list_splat_pattern vararg: @name)
+                type: @annotation)
+            => {
+                parameters.vararg = Some(name);
+                parameters.varargannotation = Some(annotation);
+                keyword_only = true;
+            },
+            (typed_parameter
+                (dictionary_splat_pattern kwarg: @name)
+                type: @annotation)
+            => {
+                parameters.kwarg = Some(name);
+                parameters.kwargannotation = Some(annotation);
+            },
+            (list_splat_pattern vararg: @name)
+            => {
+                parameters.vararg = Some(name);
+                keyword_only = true;
+            },
+            (dictionary_splat_pattern kwarg: @name)
+            => {
+                parameters.kwarg = Some(name);
+            },
+            (typed_default_parameter
+                name: @name
+                type: @annotation
+                value: @default)
+            => {
+                if keyword_only {
+                    parameters.kwonlyargs.push(name);
+                    parameters.kw_annotations.push(Some(annotation));
+                    parameters.kw_defaults.push(Some(default));
+                } else {
+                    parameters.args.push(name);
+                    parameters.annotations.push(Some(annotation));
+                    parameters.defaults.push(Some(default));
+                }
+            },
+            (default_parameter
+                name: @name
+                value: @default)
+            => {
+                if keyword_only {
+                    parameters.kwonlyargs.push(name);
+                    parameters.kw_annotations.push(None);
+                    parameters.kw_defaults.push(Some(default));
+                } else {
+                    parameters.args.push(name);
+                    parameters.annotations.push(None);
+                    parameters.defaults.push(Some(default));
+                }
+            },
+            (typed_parameter
+                (_) @name
+                type: @annotation)
+            => {
+                if keyword_only {
+                    parameters.kwonlyargs.push(name);
+                    parameters.kw_annotations.push(Some(annotation));
+                    parameters.kw_defaults.push(None);
+                } else {
+                    parameters.args.push(name);
+                    parameters.annotations.push(Some(annotation));
+                    parameters.defaults.push(None);
+                }
+            },
+            (identifier)
+            => {
+                if keyword_only {
+                    parameters.kwonlyargs.push(parameter);
+                    parameters.kw_annotations.push(None);
+                    parameters.kw_defaults.push(None);
+                } else {
+                    parameters.args.push(parameter);
+                    parameters.annotations.push(None);
+                    parameters.defaults.push(None);
+                }
+            },
+            _ => {
+                panic!("unsupported parameter");
+            },
+        );
+    }
+
+    parameters.into_nodes(ctx, location_sources, trailing_comma)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1402,6 +1667,30 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             ,
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
+            },
+            (lambda
+                parameters: (lambda_parameters (_)* @parameters)? @parameter_list
+                body: @body_source) @source => expr {
+                let ParameterNodes {
+                    arguments,
+                    args,
+                    vararg,
+                    kwonlyargs,
+                    kwarg,
+                } = parameter_nodes(&mut ctx, parameter_list, parameters);
+                tree!((Lambda
+                    args: {arguments}
+                    inner_scope: (Function
+                        name: (string_literal "lambda")
+                        args: {args}
+                        vararg: {vararg}
+                        kwonlyargs: {kwonlyargs}
+                        kwarg: {kwarg}
+                        body: (Return
+                            value: {ctx.load(); body_source}
+                            location: {body_source})
+                        location: {source})
+                ))
             },
             (type (_) @value) => expr { value },
             (type_alias_statement
