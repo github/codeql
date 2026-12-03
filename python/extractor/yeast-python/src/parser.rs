@@ -100,9 +100,22 @@ fn get_string_contents(source: String) -> String {
 }
 
 #[derive(Clone, Default)]
+enum ImportContext {
+    #[default]
+    None,
+    Absolute,
+    From {
+        module_level: usize,
+        module_name: Option<String>,
+        module_source: Option<Id>,
+    },
+}
+
+#[derive(Clone, Default)]
 struct PythonContext {
     expression_context: ExpressionContext,
     in_string_concatenation: bool,
+    import_context: ImportContext,
     generator_is_call_argument: bool,
 }
 
@@ -1055,6 +1068,218 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     start: {start}
                     stop: {stop}
                     step: {step})
+            ,
+            // `import package.module`
+            (dotted_name (identifier) @binding_source) @module_source
+                where matches!(&ctx.import_context, ImportContext::Absolute)
+                =>
+                alias {
+                let module_name = ctx.source_text(module_source);
+                let binding_name = ctx.source_text(binding_source);
+                tree!((alias
+                    value: (ImportExpr
+                        level: (integer_literal "0")
+                        name: (string_literal #{module_name})
+                        top: (boolean_literal "true")
+                        location: {module_source})
+                    asname: (Name
+                        variable: (variable_literal #{binding_name})
+                        ctx: (Store location: none)
+                        location: {module_source})
+                    location: {module_source}
+                ))
+                }
+            ,
+            // `from package import name`
+            (dotted_name (identifier)* @identifiers) @source
+                where matches!(&ctx.import_context, ImportContext::From { .. })
+                =>
+                alias {
+                let ImportContext::From {
+                    module_level,
+                    module_name,
+                    module_source,
+                } = ctx.import_context.clone() else {
+                    unreachable!()
+                };
+                let imported_name = ctx.source_text(source);
+                let binding_name = ctx.source_text(
+                    *identifiers.last().expect("imported name has no identifier")
+                );
+                tree!((alias
+                    value: (ImportMember
+                        module: (ImportExpr
+                            level: (integer_literal #{module_level})
+                            name: [(string_literal #{module_name.as_deref()})]
+                            top: (boolean_literal "false")
+                            location: {module_source})
+                        name: (string_literal #{imported_name})
+                        location: {source})
+                    asname: (Name
+                        variable: (variable_literal #{binding_name})
+                        ctx: (Store location: none)
+                        location: {source})
+                ))
+                }
+            ,
+            // `import package.module as alias`
+            (aliased_import
+                name: (dotted_name) @module_source
+                alias: (identifier) @binding_source)
+                where matches!(&ctx.import_context, ImportContext::Absolute)
+                =>
+                alias {
+                let module_name = ctx.source_text(module_source);
+                let binding_name = ctx.source_text(binding_source);
+                tree!((alias
+                    value: (ImportExpr
+                        level: (integer_literal "0")
+                        name: (string_literal #{module_name})
+                        top: (boolean_literal "false")
+                        location: {module_source})
+                    asname: (Name
+                        variable: (variable_literal #{binding_name})
+                        ctx: (Store location: none)
+                        location: {binding_source})
+                ))
+                }
+            ,
+            // `from package import name as alias`
+            (aliased_import
+                name: (dotted_name) @imported_source
+                alias: (identifier) @binding_source) @source
+                where matches!(&ctx.import_context, ImportContext::From { .. })
+                =>
+                alias {
+                let ImportContext::From {
+                    module_level,
+                    module_name,
+                    module_source,
+                } = ctx.import_context.clone() else {
+                    unreachable!()
+                };
+                let imported_name = ctx.source_text(imported_source);
+                let binding_name = ctx.source_text(binding_source);
+                tree!((alias
+                    value: (ImportMember
+                        module: (ImportExpr
+                            level: (integer_literal #{module_level})
+                            name: [(string_literal #{module_name.as_deref()})]
+                            top: (boolean_literal "false")
+                            location: {module_source})
+                        name: (string_literal #{imported_name})
+                        location: {source})
+                    asname: (Name
+                        variable: (variable_literal #{binding_name})
+                        ctx: (Store location: none)
+                        location: {binding_source})
+                ))
+                }
+            ,
+            // `import package.module`
+            (import_statement
+                is_lazy: _? @is_lazy
+                name: _* @imports)
+                =>
+                stmt {
+                ctx.import_context = ImportContext::Absolute;
+                tree!((Import
+                    names: {imports}
+                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}]
+                ))
+                }
+            ,
+            // `from package import *`
+            (import_from_statement
+                is_lazy: _? @is_lazy
+                module_name: (dotted_name) @module_source
+                (wildcard_import))
+                =>
+                (ImportFrom
+                    module: (ImportExpr
+                        level: (integer_literal "0")
+                        name: (string_literal #{module_source})
+                        top: (boolean_literal "false")
+                        location: {module_source})
+                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}])
+            ,
+            // `from .package import *`
+            (import_from_statement
+                is_lazy: _? @is_lazy
+                module_name: (relative_import
+                    name: (dotted_name)? @module_name) @module_source
+                (wildcard_import))
+                =>
+                stmt {
+                let module_level = ctx.source_text(module_source)
+                    .chars()
+                    .take_while(|character| *character == '.')
+                    .count();
+                let module_name = module_name.map(|module| ctx.source_text(module));
+                tree!((ImportFrom
+                    module: (ImportExpr
+                        level: (integer_literal #{module_level})
+                        name: [(string_literal #{module_name.as_deref()})]
+                        top: (boolean_literal "false")
+                        location: {module_source})
+                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}]
+                ))
+                }
+            ,
+            // `from package import name`
+            (import_from_statement
+                is_lazy: _? @is_lazy
+                module_name: (dotted_name) @module_source
+                name: _* @imports)
+                =>
+                stmt {
+                ctx.import_context = ImportContext::From {
+                    module_level: 0,
+                    module_name: Some(ctx.source_text(module_source)),
+                    module_source: Some(module_source),
+                };
+                tree!((Import
+                    names: {imports}
+                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}]
+                ))
+                }
+            ,
+            // `from .package import name`
+            (import_from_statement
+                is_lazy: _? @is_lazy
+                module_name: (relative_import
+                    name: (dotted_name)? @module_name) @module_source
+                name: _* @imports)
+                =>
+                stmt {
+                let module_level = ctx.source_text(module_source)
+                    .chars()
+                    .take_while(|character| *character == '.')
+                    .count();
+                ctx.import_context = ImportContext::From {
+                    module_level,
+                    module_name: module_name.map(|module| ctx.source_text(module)),
+                    module_source: Some(module_source),
+                };
+                tree!((Import
+                    names: {imports}
+                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}]
+                ))
+                }
+            ,
+            // `from __future__ import name`
+            (future_import_statement
+                "__future__" @module_source
+                name: _* @imports)
+                =>
+                stmt {
+                ctx.import_context = ImportContext::From {
+                    module_level: 0,
+                    module_name: Some("__future__".to_string()),
+                    module_source: Some(module_source),
+                };
+                tree!((Import names: {imports}))
+                }
             ,
             (generator_expression
                 body: @body
