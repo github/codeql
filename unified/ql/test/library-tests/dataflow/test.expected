@@ -206,12 +206,19 @@ edges
 | capture.swift:205:23:205:26 | self [x] | capture.swift:206:18:206:21 | self [x] | provenance |  |
 | capture.swift:205:23:205:26 | self [x] | capture.swift:207:18:207:18 | x | provenance |  |
 | capture.swift:206:18:206:21 | self [x] | capture.swift:206:18:206:23 | ... .x | provenance |  |
-| capture.swift:213:9:213:9 | x | capture.swift:214:34:214:37 | self [x] | provenance |  |
+| capture.swift:213:9:213:9 | x | capture.swift:214:31:214:34 | self [x] | provenance |  |
 | capture.swift:213:13:213:25 | source(...) | capture.swift:213:9:213:9 | x | provenance |  |
-| capture.swift:214:34:214:37 | self [x] | capture.swift:214:34:214:37 | self [x] | provenance |  |
-| capture.swift:214:34:214:37 | self [x] | capture.swift:215:18:215:21 | self [x] | provenance |  |
-| capture.swift:214:34:214:37 | self [x] | capture.swift:216:18:216:18 | x | provenance |  |
-| capture.swift:215:18:215:21 | self [x] | capture.swift:215:18:215:23 | ... .x | provenance |  |
+| capture.swift:214:31:214:34 | self [x] | capture.swift:214:31:214:34 | self [x] | provenance |  |
+| capture.swift:214:31:214:34 | self [x] | capture.swift:215:18:215:21 | self [x] | provenance |  |
+| capture.swift:215:18:215:21 | self [x] | capture.swift:215:18:215:29 | ... .getX(...) | provenance |  |
+| capture.swift:215:18:215:21 | self [x] | capture.swift:220:29:220:29 | x | provenance |  |
+| capture.swift:215:18:215:29 | ... .getX(...) | capture.swift:215:18:215:35 | ... ?? ... | provenance |  |
+| capture.swift:223:9:223:9 | x | capture.swift:224:34:224:37 | self [x] | provenance |  |
+| capture.swift:223:13:223:25 | source(...) | capture.swift:223:9:223:9 | x | provenance |  |
+| capture.swift:224:34:224:37 | self [x] | capture.swift:224:34:224:37 | self [x] | provenance |  |
+| capture.swift:224:34:224:37 | self [x] | capture.swift:225:18:225:21 | self [x] | provenance |  |
+| capture.swift:224:34:224:37 | self [x] | capture.swift:226:18:226:18 | x | provenance |  |
+| capture.swift:225:18:225:21 | self [x] | capture.swift:225:18:225:23 | ... .x | provenance |  |
 | enums.swift:12:9:12:9 | e [case1.0] | enums.swift:14:12:14:12 | e [case1.0] | provenance |  |
 | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | enums.swift:12:9:12:9 | e [case1.0] | provenance |  |
 | enums.swift:12:21:12:34 | source(...) | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | provenance |  |
@@ -520,6 +527,41 @@ edges
 | modified-expressions.swift:20:20:20:35 | source(...) | modified-expressions.swift:20:9:20:16 | original | provenance |  |
 | modified-expressions.swift:21:9:21:17 | unchecked | modified-expressions.swift:22:10:22:18 | unchecked | provenance |  |
 | modified-expressions.swift:21:28:21:35 | original | modified-expressions.swift:21:9:21:17 | unchecked | provenance |  |
+| optional-chaining.swift:14:24:14:31 | newValue | optional-chaining.swift:14:15:14:20 | stored | provenance |  |
+| optional-chaining.swift:23:29:23:36 | newValue [stored] | optional-chaining.swift:23:15:23:25 | storedValue [stored] | provenance |  |
+| optional-chaining.swift:29:5:29:8 | [post] ... ? [value] | optional-chaining.swift:30:10:30:12 | box [value] | provenance |  |
+| optional-chaining.swift:29:5:29:8 | [post] ... ? [value] | optional-chaining.swift:31:10:31:12 | box [value] | provenance |  |
+| optional-chaining.swift:29:5:29:14 | ... .value | optional-chaining.swift:29:5:29:8 | [post] ... ? [value] | provenance |  |
+| optional-chaining.swift:29:18:29:41 | source(...) | optional-chaining.swift:29:5:29:14 | ... .value | provenance |  |
+| optional-chaining.swift:30:10:30:12 | box [value] | optional-chaining.swift:30:10:30:13 | ... ? [value] | provenance |  |
+| optional-chaining.swift:30:10:30:13 | ... ? [value] | optional-chaining.swift:30:10:30:19 | ... .value | provenance |  |
+| optional-chaining.swift:31:10:31:12 | box [value] | optional-chaining.swift:6:16:6:20 | value | provenance |  |
+| optional-chaining.swift:31:10:31:12 | box [value] | optional-chaining.swift:31:10:31:24 | ... .getValue(...) | provenance |  |
+| optional-chaining.swift:37:5:37:13 | [post] container [optionalValue, stored] | optional-chaining.swift:38:10:38:18 | container [optionalValue, stored] | provenance |  |
+| optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] | optional-chaining.swift:23:29:23:36 | newValue [stored] | provenance |  |
+| optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] | optional-chaining.swift:37:5:37:13 | [post] container [optionalValue, stored] | provenance |  |
+| optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] | optional-chaining.swift:38:10:38:18 | container [storedValue, stored] | provenance |  |
+| optional-chaining.swift:37:5:37:37 | ... .computed | optional-chaining.swift:14:24:14:31 | newValue | provenance |  |
+| optional-chaining.swift:37:5:37:37 | ... .computed | optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] | provenance |  |
+| optional-chaining.swift:37:41:37:68 | source(...) | optional-chaining.swift:37:5:37:37 | ... .computed | provenance |  |
+| optional-chaining.swift:38:10:38:18 | container [optionalValue, stored] | optional-chaining.swift:38:10:38:32 | ... .optionalValue [stored] | provenance |  |
+| optional-chaining.swift:38:10:38:18 | container [storedValue, stored] | optional-chaining.swift:22:15:22:25 | storedValue [stored] | provenance |  |
+| optional-chaining.swift:38:10:38:18 | container [storedValue, stored] | optional-chaining.swift:38:10:38:32 | ... .optionalValue [stored] | provenance |  |
+| optional-chaining.swift:38:10:38:32 | ... .optionalValue [stored] | optional-chaining.swift:38:10:38:33 | ... ? [stored] | provenance |  |
+| optional-chaining.swift:38:10:38:33 | ... ? [stored] | optional-chaining.swift:38:10:38:40 | ... .stored | provenance |  |
+| optional-chaining.swift:44:5:44:10 | [post] ... ? [next, value] | optional-chaining.swift:45:10:45:14 | outer [next, value] | provenance |  |
+| optional-chaining.swift:44:5:44:15 | [post] ... .next [value] | optional-chaining.swift:44:5:44:10 | [post] ... ? [next, value] | provenance |  |
+| optional-chaining.swift:44:5:44:16 | [post] ... ? [value] | optional-chaining.swift:44:5:44:15 | [post] ... .next [value] | provenance |  |
+| optional-chaining.swift:44:5:44:22 | ... .value | optional-chaining.swift:44:5:44:16 | [post] ... ? [value] | provenance |  |
+| optional-chaining.swift:44:26:44:49 | source(...) | optional-chaining.swift:44:5:44:22 | ... .value | provenance |  |
+| optional-chaining.swift:45:10:45:14 | outer [next, value] | optional-chaining.swift:45:10:45:15 | ... ? [next, value] | provenance |  |
+| optional-chaining.swift:45:10:45:15 | ... ? [next, value] | optional-chaining.swift:45:10:45:20 | ... .next [value] | provenance |  |
+| optional-chaining.swift:45:10:45:20 | ... .next [value] | optional-chaining.swift:45:10:45:21 | ... ? [value] | provenance |  |
+| optional-chaining.swift:45:10:45:21 | ... ? [value] | optional-chaining.swift:45:10:45:27 | ... .value | provenance |  |
+| optional-chaining.swift:49:9:49:14 | values [ArrayElement] | optional-chaining.swift:50:10:50:15 | values [ArrayElement] | provenance |  |
+| optional-chaining.swift:49:32:49:61 | ArrayLiteral [ArrayElement] | optional-chaining.swift:49:9:49:14 | values [ArrayElement] | provenance |  |
+| optional-chaining.swift:49:33:49:60 | source(...) | optional-chaining.swift:49:32:49:61 | ArrayLiteral [ArrayElement] | provenance |  |
+| optional-chaining.swift:50:10:50:15 | values [ArrayElement] | optional-chaining.swift:50:10:50:19 | ... .subscript(...) | provenance |  |
 | short-return.swift:7:33:7:46 | source(...) | short-return.swift:8:10:8:19 | getValue(...) | provenance |  |
 | subscripts.swift:14:39:14:52 | source(...) | subscripts.swift:16:10:16:15 | ... .subscript(...) | provenance |  |
 | subscripts.swift:21:19:21:21 | key | subscripts.swift:22:19:22:21 | key | provenance |  |
@@ -1038,11 +1080,19 @@ nodes
 | capture.swift:207:18:207:18 | x | semmle.label | x |
 | capture.swift:213:9:213:9 | x | semmle.label | x |
 | capture.swift:213:13:213:25 | source(...) | semmle.label | source(...) |
-| capture.swift:214:34:214:37 | self [x] | semmle.label | self [x] |
-| capture.swift:214:34:214:37 | self [x] | semmle.label | self [x] |
+| capture.swift:214:31:214:34 | self [x] | semmle.label | self [x] |
+| capture.swift:214:31:214:34 | self [x] | semmle.label | self [x] |
 | capture.swift:215:18:215:21 | self [x] | semmle.label | self [x] |
-| capture.swift:215:18:215:23 | ... .x | semmle.label | ... .x |
-| capture.swift:216:18:216:18 | x | semmle.label | x |
+| capture.swift:215:18:215:29 | ... .getX(...) | semmle.label | ... .getX(...) |
+| capture.swift:215:18:215:35 | ... ?? ... | semmle.label | ... ?? ... |
+| capture.swift:220:29:220:29 | x | semmle.label | x |
+| capture.swift:223:9:223:9 | x | semmle.label | x |
+| capture.swift:223:13:223:25 | source(...) | semmle.label | source(...) |
+| capture.swift:224:34:224:37 | self [x] | semmle.label | self [x] |
+| capture.swift:224:34:224:37 | self [x] | semmle.label | self [x] |
+| capture.swift:225:18:225:21 | self [x] | semmle.label | self [x] |
+| capture.swift:225:18:225:23 | ... .x | semmle.label | ... .x |
+| capture.swift:226:18:226:18 | x | semmle.label | x |
 | enums.swift:12:9:12:9 | e [case1.0] | semmle.label | e [case1.0] |
 | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | semmle.label | ... .case1(...) [case1.0] |
 | enums.swift:12:21:12:34 | source(...) | semmle.label | source(...) |
@@ -1385,6 +1435,44 @@ nodes
 | modified-expressions.swift:21:9:21:17 | unchecked | semmle.label | unchecked |
 | modified-expressions.swift:21:28:21:35 | original | semmle.label | original |
 | modified-expressions.swift:22:10:22:18 | unchecked | semmle.label | unchecked |
+| optional-chaining.swift:6:16:6:20 | value | semmle.label | value |
+| optional-chaining.swift:14:15:14:20 | stored | semmle.label | stored |
+| optional-chaining.swift:14:24:14:31 | newValue | semmle.label | newValue |
+| optional-chaining.swift:22:15:22:25 | storedValue [stored] | semmle.label | storedValue [stored] |
+| optional-chaining.swift:23:15:23:25 | storedValue [stored] | semmle.label | storedValue [stored] |
+| optional-chaining.swift:23:29:23:36 | newValue [stored] | semmle.label | newValue [stored] |
+| optional-chaining.swift:29:5:29:8 | [post] ... ? [value] | semmle.label | [post] ... ? [value] |
+| optional-chaining.swift:29:5:29:14 | ... .value | semmle.label | ... .value |
+| optional-chaining.swift:29:18:29:41 | source(...) | semmle.label | source(...) |
+| optional-chaining.swift:30:10:30:12 | box [value] | semmle.label | box [value] |
+| optional-chaining.swift:30:10:30:13 | ... ? [value] | semmle.label | ... ? [value] |
+| optional-chaining.swift:30:10:30:19 | ... .value | semmle.label | ... .value |
+| optional-chaining.swift:31:10:31:12 | box [value] | semmle.label | box [value] |
+| optional-chaining.swift:31:10:31:24 | ... .getValue(...) | semmle.label | ... .getValue(...) |
+| optional-chaining.swift:37:5:37:13 | [post] container [optionalValue, stored] | semmle.label | [post] container [optionalValue, stored] |
+| optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] | semmle.label | [post] ... .optionalValue [stored] |
+| optional-chaining.swift:37:5:37:37 | ... .computed | semmle.label | ... .computed |
+| optional-chaining.swift:37:41:37:68 | source(...) | semmle.label | source(...) |
+| optional-chaining.swift:38:10:38:18 | container [optionalValue, stored] | semmle.label | container [optionalValue, stored] |
+| optional-chaining.swift:38:10:38:18 | container [storedValue, stored] | semmle.label | container [storedValue, stored] |
+| optional-chaining.swift:38:10:38:32 | ... .optionalValue [stored] | semmle.label | ... .optionalValue [stored] |
+| optional-chaining.swift:38:10:38:33 | ... ? [stored] | semmle.label | ... ? [stored] |
+| optional-chaining.swift:38:10:38:40 | ... .stored | semmle.label | ... .stored |
+| optional-chaining.swift:44:5:44:10 | [post] ... ? [next, value] | semmle.label | [post] ... ? [next, value] |
+| optional-chaining.swift:44:5:44:15 | [post] ... .next [value] | semmle.label | [post] ... .next [value] |
+| optional-chaining.swift:44:5:44:16 | [post] ... ? [value] | semmle.label | [post] ... ? [value] |
+| optional-chaining.swift:44:5:44:22 | ... .value | semmle.label | ... .value |
+| optional-chaining.swift:44:26:44:49 | source(...) | semmle.label | source(...) |
+| optional-chaining.swift:45:10:45:14 | outer [next, value] | semmle.label | outer [next, value] |
+| optional-chaining.swift:45:10:45:15 | ... ? [next, value] | semmle.label | ... ? [next, value] |
+| optional-chaining.swift:45:10:45:20 | ... .next [value] | semmle.label | ... .next [value] |
+| optional-chaining.swift:45:10:45:21 | ... ? [value] | semmle.label | ... ? [value] |
+| optional-chaining.swift:45:10:45:27 | ... .value | semmle.label | ... .value |
+| optional-chaining.swift:49:9:49:14 | values [ArrayElement] | semmle.label | values [ArrayElement] |
+| optional-chaining.swift:49:32:49:61 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
+| optional-chaining.swift:49:33:49:60 | source(...) | semmle.label | source(...) |
+| optional-chaining.swift:50:10:50:15 | values [ArrayElement] | semmle.label | values [ArrayElement] |
+| optional-chaining.swift:50:10:50:19 | ... .subscript(...) | semmle.label | ... .subscript(...) |
 | short-return.swift:7:33:7:46 | source(...) | semmle.label | source(...) |
 | short-return.swift:8:10:8:19 | getValue(...) | semmle.label | getValue(...) |
 | subscripts.swift:14:39:14:52 | source(...) | semmle.label | source(...) |
@@ -1707,6 +1795,7 @@ subpaths
 | capture.swift:49:13:49:13 | x | capture.swift:45:22:45:24 | arg | capture.swift:46:9:46:9 | y | capture.swift:50:10:50:10 | y |
 | capture.swift:60:13:60:13 | x | capture.swift:56:22:56:24 | arg | capture.swift:57:9:57:9 | [post] y [0] | capture.swift:61:10:61:10 | y [0] |
 | capture.swift:93:9:93:9 | x | capture.swift:99:16:99:16 | x | capture.swift:99:16:99:16 | x | capture.swift:94:13:94:19 | local(...) |
+| capture.swift:215:18:215:21 | self [x] | capture.swift:220:29:220:29 | x | capture.swift:220:29:220:29 | x | capture.swift:215:18:215:29 | ... .getX(...) |
 | fields.swift:75:10:75:12 | sub [field] | fields.swift:66:15:66:19 | super [field] | fields.swift:66:15:66:25 | ... .field | fields.swift:75:10:75:18 | ... .field |
 | fields.swift:127:24:127:50 | source(...) | fields.swift:113:22:113:26 | value | fields.swift:116:16:116:18 | box [field] | fields.swift:127:13:127:51 | ... .withField(...) [field] |
 | fields.swift:129:24:129:52 | source(...) | fields.swift:113:22:113:26 | value | fields.swift:116:16:116:18 | box [field] | fields.swift:129:13:129:53 | ... .withField(...) [field] |
@@ -1723,6 +1812,10 @@ subpaths
 | fields.swift:176:28:176:63 | source(...) | fields.swift:113:22:113:26 | value | fields.swift:116:16:116:18 | box [field] | fields.swift:176:17:176:64 | ... .withField(...) [field] |
 | flow-summaries.swift:54:35:54:48 | source(...) | flow-summaries.swift:54:53:54:53 | y | flow-summaries.swift:54:65:54:65 | y | flow-summaries.swift:54:10:54:67 | ... .throughCallback(...) |
 | flow-summaries.swift:55:35:55:48 | source(...) | flow-summaries.swift:55:53:55:53 | y | flow-summaries.swift:55:65:55:71 | ... + ... | flow-summaries.swift:55:10:55:73 | ... .throughCallback(...) |
+| optional-chaining.swift:31:10:31:12 | box [value] | optional-chaining.swift:6:16:6:20 | value | optional-chaining.swift:6:16:6:20 | value | optional-chaining.swift:31:10:31:24 | ... .getValue(...) |
+| optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] | optional-chaining.swift:23:29:23:36 | newValue [stored] | optional-chaining.swift:23:15:23:25 | storedValue [stored] | optional-chaining.swift:38:10:38:18 | container [storedValue, stored] |
+| optional-chaining.swift:37:5:37:37 | ... .computed | optional-chaining.swift:14:24:14:31 | newValue | optional-chaining.swift:14:15:14:20 | stored | optional-chaining.swift:37:5:37:27 | [post] ... .optionalValue [stored] |
+| optional-chaining.swift:38:10:38:18 | container [storedValue, stored] | optional-chaining.swift:22:15:22:25 | storedValue [stored] | optional-chaining.swift:22:15:22:25 | storedValue [stored] | optional-chaining.swift:38:10:38:32 | ... .optionalValue [stored] |
 | subscripts.swift:27:12:27:25 | source(...) | subscripts.swift:21:19:21:21 | key | subscripts.swift:22:19:22:21 | key | subscripts.swift:27:10:27:26 | ... .subscript(...) |
 | subscripts.swift:51:5:51:15 | ... .subscript(...) | subscripts.swift:47:27:47:34 | newValue | subscripts.swift:47:19:47:23 | field | subscripts.swift:52:10:52:10 | c [field] |
 | subscripts.swift:51:5:51:15 | ... .subscript(...) | subscripts.swift:47:27:47:34 | newValue | subscripts.swift:47:19:47:23 | field | subscripts.swift:53:10:53:10 | c [field] |
@@ -1823,8 +1916,9 @@ testFailures
 | capture.swift:197:18:197:18 | x | capture.swift:194:13:194:25 | source(...) | capture.swift:197:18:197:18 | x | $@ | capture.swift:194:13:194:25 | source(...) | source(...) |
 | capture.swift:206:18:206:23 | ... .x | capture.swift:203:13:203:25 | source(...) | capture.swift:206:18:206:23 | ... .x | $@ | capture.swift:203:13:203:25 | source(...) | source(...) |
 | capture.swift:207:18:207:18 | x | capture.swift:203:13:203:25 | source(...) | capture.swift:207:18:207:18 | x | $@ | capture.swift:203:13:203:25 | source(...) | source(...) |
-| capture.swift:215:18:215:23 | ... .x | capture.swift:213:13:213:25 | source(...) | capture.swift:215:18:215:23 | ... .x | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
-| capture.swift:216:18:216:18 | x | capture.swift:213:13:213:25 | source(...) | capture.swift:216:18:216:18 | x | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
+| capture.swift:215:18:215:35 | ... ?? ... | capture.swift:213:13:213:25 | source(...) | capture.swift:215:18:215:35 | ... ?? ... | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
+| capture.swift:225:18:225:23 | ... .x | capture.swift:223:13:223:25 | source(...) | capture.swift:225:18:225:23 | ... .x | $@ | capture.swift:223:13:223:25 | source(...) | source(...) |
+| capture.swift:226:18:226:18 | x | capture.swift:223:13:223:25 | source(...) | capture.swift:226:18:226:18 | x | $@ | capture.swift:223:13:223:25 | source(...) | source(...) |
 | enums.swift:16:14:16:14 | x | enums.swift:12:21:12:34 | source(...) | enums.swift:16:14:16:14 | x | $@ | enums.swift:12:21:12:34 | source(...) | source(...) |
 | enums.swift:27:14:27:14 | x | enums.swift:23:21:23:34 | source(...) | enums.swift:27:14:27:14 | x | $@ | enums.swift:23:21:23:34 | source(...) | source(...) |
 | enums.swift:36:10:36:10 | x | enums.swift:34:21:34:34 | source(...) | enums.swift:36:10:36:10 | x | $@ | enums.swift:34:21:34:34 | source(...) | source(...) |
@@ -1895,6 +1989,11 @@ testFailures
 | modified-expressions.swift:10:10:10:17 | consumed | modified-expressions.swift:8:20:8:36 | source(...) | modified-expressions.swift:10:10:10:17 | consumed | $@ | modified-expressions.swift:8:20:8:36 | source(...) | source(...) |
 | modified-expressions.swift:16:10:16:15 | copied | modified-expressions.swift:14:20:14:33 | source(...) | modified-expressions.swift:16:10:16:15 | copied | $@ | modified-expressions.swift:14:20:14:33 | source(...) | source(...) |
 | modified-expressions.swift:22:10:22:18 | unchecked | modified-expressions.swift:20:20:20:35 | source(...) | modified-expressions.swift:22:10:22:18 | unchecked | $@ | modified-expressions.swift:20:20:20:35 | source(...) | source(...) |
+| optional-chaining.swift:30:10:30:19 | ... .value | optional-chaining.swift:29:18:29:41 | source(...) | optional-chaining.swift:30:10:30:19 | ... .value | $@ | optional-chaining.swift:29:18:29:41 | source(...) | source(...) |
+| optional-chaining.swift:31:10:31:24 | ... .getValue(...) | optional-chaining.swift:29:18:29:41 | source(...) | optional-chaining.swift:31:10:31:24 | ... .getValue(...) | $@ | optional-chaining.swift:29:18:29:41 | source(...) | source(...) |
+| optional-chaining.swift:38:10:38:40 | ... .stored | optional-chaining.swift:37:41:37:68 | source(...) | optional-chaining.swift:38:10:38:40 | ... .stored | $@ | optional-chaining.swift:37:41:37:68 | source(...) | source(...) |
+| optional-chaining.swift:45:10:45:27 | ... .value | optional-chaining.swift:44:26:44:49 | source(...) | optional-chaining.swift:45:10:45:27 | ... .value | $@ | optional-chaining.swift:44:26:44:49 | source(...) | source(...) |
+| optional-chaining.swift:50:10:50:19 | ... .subscript(...) | optional-chaining.swift:49:33:49:60 | source(...) | optional-chaining.swift:50:10:50:19 | ... .subscript(...) | $@ | optional-chaining.swift:49:33:49:60 | source(...) | source(...) |
 | short-return.swift:8:10:8:19 | getValue(...) | short-return.swift:7:33:7:46 | source(...) | short-return.swift:8:10:8:19 | getValue(...) | $@ | short-return.swift:7:33:7:46 | source(...) | source(...) |
 | subscripts.swift:16:10:16:15 | ... .subscript(...) | subscripts.swift:14:39:14:52 | source(...) | subscripts.swift:16:10:16:15 | ... .subscript(...) | $@ | subscripts.swift:14:39:14:52 | source(...) | source(...) |
 | subscripts.swift:23:24:23:31 | newValue | subscripts.swift:28:17:28:30 | source(...) | subscripts.swift:23:24:23:31 | newValue | $@ | subscripts.swift:28:17:28:30 | source(...) | source(...) |

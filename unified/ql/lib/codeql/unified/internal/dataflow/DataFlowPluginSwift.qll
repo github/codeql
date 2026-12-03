@@ -31,7 +31,7 @@ private class SwiftDataFlowPlugin extends DataFlowPlugin {
     exists(UnaryExpr expr |
       expr.getOperator().(PrefixOperator).getValue() = "&"
       or
-      expr.getOperator().(PostfixOperator).getValue() = "!"
+      expr.getOperator().(PostfixOperator).getValue() = ["!", "?"]
     |
       expr1 = expr.getOperand() and
       expr2 = expr
@@ -161,6 +161,13 @@ private predicate isInWriteBackPosition(Expr expr, boolean direct) {
   exists(CallExpr call |
     isInWriteBackPosition(call, _) and
     expr = call.getCallee() and
+    direct = false
+  )
+  or
+  exists(UnaryExpr unary |
+    unary.getOperator().(PostfixOperator).getValue() = "?" and
+    isInWriteBackPosition(unary, _) and
+    expr = unary.getOperand() and
     direct = false
   )
 }

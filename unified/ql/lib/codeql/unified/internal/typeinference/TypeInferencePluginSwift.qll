@@ -152,6 +152,14 @@ private class SwiftTypeInferencePlugin extends Plugin::TypeInferencePlugin {
         prefix1.isEmpty() and
         prefix2.isEmpty()
       )
+    or
+    n2 =
+      any(UnaryExpr expr |
+        n1 = expr.getOperand() and
+        expr.getOperator().(PostfixOperator).getValue() = "?" and
+        prefix1 = TypePath::singleton(any(OptionalType t).getPositionalTypeParameter(0)) and
+        prefix2.isEmpty()
+      )
   }
 
   override Type inferType(AstNode n, TypePath path) {

@@ -209,6 +209,16 @@ class C {
         closure()
     }
 
+    func capture_weak_self_optional_call() {
+        x = source("C.5")
+        let closure = { [weak self] in
+            sink(self?.getX() ?? "")  // $ hasValueFlow=C.5
+        }
+        closure()
+    }
+
+    func getX() -> String { x }
+
     func capture_unowned_self() {
         x = source("C.4")
         let closure = { [unowned self] in

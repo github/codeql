@@ -28,3 +28,16 @@ extension Process {
         arguments.append(string)  // $ MISSING: isSink=command-injection
     }
 }
+
+func testOptionalChainingPropertiesWithoutStubs(
+    textField: UITextField?,
+    process: Process?,
+    string: String
+) {
+    _ = textField?.text  // $ isSource=local
+    process?.arguments = [string]  // $ isSink=command-injection
+    process?.arguments.append(string)  // $ isSink=command-injection
+
+    textField?.text = string  // writing a source property is not a source
+    _ = process?.arguments  // reading a sink property is not a sink
+}
