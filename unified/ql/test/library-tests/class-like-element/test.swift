@@ -4,7 +4,7 @@ extension ExtensionAlias {
     func extensionMember() {}
 }
 
-extension ModelOnly {
+extension ExtensionAlias {
     struct Nested {}
 }
 

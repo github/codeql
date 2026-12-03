@@ -29,6 +29,19 @@ module Unified {
     )
   }
 
+  private string getExpandedTypeReferenceName(Expr expr) {
+    exists(TypeAliasDeclaration alias |
+      NameBinding::getTypeFromRef(expr) = alias.getNameNode()
+    |
+      result = getExpandedTypeReferenceName(alias.getType())
+    )
+    or
+    not exists(TypeAliasDeclaration alias |
+      NameBinding::getTypeFromRef(expr) = alias.getNameNode()
+    ) and
+    result = getTypeReferenceName(expr)
+  }
+
   /** The base class for all AST nodes. */
   class AstNode extends G::AstNode {
     /** Gets the file containing this AST node. */
@@ -245,6 +258,30 @@ module Unified {
         not exists(getDeclaringClass(m))
       |
         result =
+          getExpandedTypeReferenceName(extension.getExtensionTarget()) + "." +
+            nested.getNameOrFallback()
+      )
+      or
+      not exists(getDeclaringClass(m)) and
+      not exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        nested = m and
+        nested = extension.getAMember() and
+        exists(getExpandedTypeReferenceName(extension.getExtensionTarget()))
+      ) and
+      result = m.getNameOrFallback()
+    }
+  }
+
+  private module QualifiedNameForToString<getDeclaringClassSig/1 getDeclaringClass> {
+    string getQualifiedName(Member m) {
+      result = getQualifiedName(getDeclaringClass(m)) + "." + m.getNameOrFallback()
+      or
+      exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        m = nested and
+        nested = extension.getAMember() and
+        not exists(getDeclaringClass(m))
+      |
+        result =
           getTypeReferenceName(extension.getExtensionTarget()) + "." + nested.getNameOrFallback()
       )
       or
@@ -274,7 +311,7 @@ module Unified {
    * it suitable for use in `toString` predicates.
    */
   private predicate getQualifiedNameForToString =
-    QualifiedName<getEnclosingClass/1>::getQualifiedName/1;
+    QualifiedNameForToString<getEnclosingClass/1>::getQualifiedName/1;
 
   class ClassLikeDeclaration extends G::ClassLikeDeclaration {
     /** Gets the name of this declaration. */
