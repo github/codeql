@@ -248,7 +248,7 @@ def _write_extractor_telemetry(diagnostics_writer, logger: Logger, extractor_fla
 
 def _write_parser_statistics_telemetry(diagnostics_writer, logger: Logger):
     counts = diagnostics_writer.parser_statistics()
-    if counts == (0, 0):
+    if counts == (0, 0, 0):
         return
     try:
         diagnostics_writer.write(parser_statistics_telemetry_message(*counts))
@@ -260,6 +260,7 @@ class DiagnosticsWriter(object):
         self.proc_id = proc_id
         self.old_parser_file_count = 0
         self.tree_sitter_parser_file_count = 0
+        self.yeast_parser_file_count = 0
 
     def record_old_parser(self):
         self.old_parser_file_count += 1
@@ -267,8 +268,15 @@ class DiagnosticsWriter(object):
     def record_tree_sitter_parser(self):
         self.tree_sitter_parser_file_count += 1
 
+    def record_yeast_parser(self):
+        self.yeast_parser_file_count += 1
+
     def parser_statistics(self):
-        return self.old_parser_file_count, self.tree_sitter_parser_file_count
+        return (
+            self.old_parser_file_count,
+            self.tree_sitter_parser_file_count,
+            self.yeast_parser_file_count,
+        )
 
     def write(self, message):
         dir = os.environ.get("CODEQL_EXTRACTOR_PYTHON_DIAGNOSTIC_DIR")
