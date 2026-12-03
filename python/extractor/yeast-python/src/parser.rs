@@ -17,12 +17,18 @@ yeast::query_match_schema! {
     "../tsg-python/tsp/src/node-types.json",
 }
 
+yeast::query_match_schema! {
+    python_output,
+    "legacy_ast_types.yml",
+}
+
 yeast::tree_schema! {
     python_tree,
     "legacy_ast_types.yml",
 }
 
 use python_input::query_match;
+use python_output::query_match as output_query_match;
 use python_tree::{SCHEMA as OUTPUT_SCHEMA, tree, trees};
 
 struct Prefix {
@@ -576,6 +582,122 @@ fn interpolated_string_node(
     tree!((JoinedStr values: {values}))
 }
 
+fn grouped_str_from_parts(ctx: &mut BuildCtx<'_, PythonContext>, parts: Vec<OutputId>) -> OutputId {
+    let part = *parts.first().expect("string part group is empty");
+    output_query_match!(
+        part,
+        (StringPart
+            s: @value
+            prefix: @prefix)
+        where parts.len() == 1
+        => {
+            tree!((Str
+                s: {value}
+                prefix: {prefix}
+                implicitly_concatenated_parts: (none_literal "")
+                location: {part}
+            ))
+        },
+        _ => {
+            tree!((Str
+                location: {parts.clone()}
+                implicitly_concatenated_parts: {parts}
+            ))
+        }
+    )
+}
+
+fn str_to_string_part(ctx: &mut BuildCtx<'_, PythonContext>, string: OutputId) -> OutputId {
+    output_query_match!(
+        string,
+        (Str
+            s: @value
+            prefix: @prefix)
+        => {
+            let value_source = ctx.source_text(value);
+            let prefix_source = ctx.source_text(prefix);
+            let text_source = if value_source == "\"\"" {
+                let quotes = get_prefix(&prefix_source).quotes;
+                format!("{quotes}{quotes}")
+            } else {
+                value_source
+            };
+            tree!((StringPart
+                prefix: {prefix}
+                text: (string_literal #{text_source})
+                s: {value}
+                location: {string}
+            ))
+        }
+    )
+}
+
+fn flush_string_parts(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    pending: &mut Vec<OutputId>,
+    values: &mut Vec<OutputId>,
+) {
+    if !pending.is_empty() {
+        values.push(grouped_str_from_parts(ctx, std::mem::take(pending)));
+    }
+}
+
+fn concatenated_string_node(ctx: &mut BuildCtx<'_, PythonContext>, strings: Vec<Id>) -> OutputId {
+    let location_sources = strings.clone();
+    ctx.in_string_concatenation = true;
+    let translated = ctx.translate(strings);
+    if translated.iter().all(|child| {
+        output_query_match!(
+            *child,
+            (StringPart) => { true },
+            _ => { false },
+        )
+    }) {
+        return tree!((Str
+            implicitly_concatenated_parts: {translated}
+            location: {location_sources}
+        ));
+    }
+
+    let mut values = Vec::new();
+    let mut pending_parts = Vec::new();
+    for child in translated {
+        output_query_match!(
+            child,
+            (StringPart) => {
+                pending_parts.push(child);
+                continue;
+            },
+            (JoinedStr values: _* @joined_values) => {
+                for value in joined_values {
+                    output_query_match!(
+                        value,
+                        (Str) => {
+                            pending_parts.push(str_to_string_part(ctx, value));
+                            continue;
+                        },
+                        (_) => {
+                            flush_string_parts(ctx, &mut pending_parts, &mut values);
+                            values.push(value);
+                            continue;
+                        },
+                    );
+                }
+                continue;
+            },
+            (_) @unexpected => {
+                let kind = ctx.output.get_node(unexpected).unwrap().kind_name();
+                panic!("unexpected concatenated string child {kind}");
+            },
+        );
+    }
+    flush_string_parts(ctx, &mut pending_parts, &mut values);
+    tree!((JoinedStr
+        values: {values}
+        location: {location_sources}
+    ))
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -923,6 +1045,9 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             },
             (string) @string => expr {
                 regular_string_node(&mut ctx, string)
+            },
+            (concatenated_string (string)* @strings) => expr {
+                concatenated_string_node(&mut ctx, strings)
             },
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
