@@ -231,6 +231,14 @@ func taintedClosureCapture() {
     sink(clean)  // no flow
 }
 
+func taintedValueCapturedByClosure() {
+    let value = "prefix" + source("capture.tainted", "value")
+    let closure = {
+        sink(value)  // $ hasTaintFlow=capture.tainted
+    }
+    closure()
+}
+
 func taintedContents() {
     func source<T>(_ label: String, _ value: T) -> T { return value }
 

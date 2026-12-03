@@ -64,7 +64,7 @@ class Content extends TContent {
 }
 
 /**
- * Content that inherits taint from its containing object.
+ * A content that inherits taint from its containing object.
  * Conservatively includes all content except captured variables.
  */
 class TaintInheritingContent extends Content {
