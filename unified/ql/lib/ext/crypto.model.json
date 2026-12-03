@@ -35,7 +35,9 @@
         ["", "OFB", true, "init(iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "PCBC", true, "init(iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "PKCS5.PBKDF1", true, "init(password:salt:variant?:iterations?:keyLength?:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
+        ["", "PKCS5.PBKDF1", true, "init(password:salt:variant?:iterations?:keyLength?:)", "", "", "Argument[iterations:]", "hash-iteration-count", "manual"],
         ["", "PKCS5.PBKDF2", true, "init(password:salt:iterations?:keyLength?:variant?:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
+        ["", "PKCS5.PBKDF2", true, "init(password:salt:iterations?:keyLength?:variant?:)", "", "", "Argument[iterations:]", "hash-iteration-count", "manual"],
         ["", "Rabbit", true, "init(key:iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "Scrypt", true, "init(password:salt:dkLen:N:r:p:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
         // RNCryptor
