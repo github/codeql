@@ -12,65 +12,46 @@ impl Parse for QueryMatch {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let node = input.parse()?;
         input.parse::<syn::Token![,]>()?;
-        let arm_tokens: TokenStream = input.parse()?;
-        let mut tokens = arm_tokens.into_iter().peekable();
-        let mut arms = Vec::new();
-        while tokens.peek().is_some() {
-            arms.push(QueryMatchArm::parse(&mut tokens)?);
-        }
+        let arms = input.parse_terminated(QueryMatchArm::parse, syn::Token![,])?;
         if arms.is_empty() {
             return Err(syn::Error::new(
                 Span::call_site(),
                 "query_match! requires at least one query arm",
             ));
         }
-        Ok(QueryMatch { node, arms })
+        Ok(QueryMatch {
+            node,
+            arms: arms.into_iter().collect(),
+        })
     }
 }
 
-impl QueryMatchArm {
-    fn parse(tokens: &mut Tokens) -> Result<Self> {
-        let mut pattern_and_guard = Vec::new();
-        loop {
-            match tokens.next() {
-                Some(TokenTree::Punct(first))
-                    if first.as_char() == '='
-                        && first.spacing() == proc_macro2::Spacing::Joint
-                        && matches!(
-                            tokens.peek(),
-                            Some(TokenTree::Punct(second)) if second.as_char() == '>'
-                        ) =>
-                {
-                    tokens.next();
-                    break;
-                }
-                Some(token) => pattern_and_guard.push(token),
-                None => {
-                    return Err(syn::Error::new(
-                        Span::call_site(),
-                        "expected `=>` in query_match! arm",
-                    ));
-                }
-            }
-        }
-
-        let body = tokens
-            .next()
-            .ok_or_else(|| syn::Error::new(Span::call_site(), "expected block after `=>`"))?;
-        let body = syn::parse2(TokenStream::from(body))?;
-
-        match tokens.next() {
-            Some(TokenTree::Punct(comma)) if comma.as_char() == ',' => {}
-            Some(token) => {
-                return Err(syn::Error::new_spanned(
-                    token,
-                    "expected `,` after query_match! arm",
+impl Parse for QueryMatchArm {
+    fn parse(input: ParseStream<'_>) -> Result<Self> {
+        let mut pattern_and_guard = TokenStream::new();
+        while !input.peek(syn::Token![=>]) {
+            if input.is_empty() {
+                return Err(syn::Error::new(
+                    Span::call_site(),
+                    "expected `=>` in query_match! arm",
                 ));
             }
-            None => {}
+            pattern_and_guard.extend([input.parse::<TokenTree>()?]);
+        }
+        input.parse::<syn::Token![=>]>()?;
+
+        if input.is_empty() {
+            return Err(syn::Error::new(
+                Span::call_site(),
+                "expected block after `=>`",
+            ));
+        }
+        let body: TokenTree = input.parse()?;
+        let body = syn::parse2(TokenStream::from(body))?;
+        if !input.is_empty() && !input.peek(syn::Token![,]) {
+            return Err(input.error("expected `,` after query_match! arm"));
         }
 
-        let pattern_and_guard = pattern_and_guard.into_iter().collect();
         let (pattern, guard) = crate::rule_parse::split_guard(pattern_and_guard)?;
         let pattern = crate::rule_parse::parse_pattern(pattern)?;
         Ok(Self {
