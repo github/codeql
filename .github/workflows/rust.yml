@@ -63,6 +63,9 @@ jobs:
       - name: Compilation
         shell: bash
         run: cargo check
+      - name: Unit tests
+        shell: bash
+        run: cargo test
   rust-codegen:
     runs-on: ubuntu-latest
     steps:
