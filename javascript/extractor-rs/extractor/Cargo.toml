@@ -26,7 +26,9 @@ codeql-js-parser = { path = "../parser" }
 codeql-js-trap = { path = "../trap" }
 codeql-js-ts = { path = "../ts" }
 
-[target.'cfg(not(windows))'.dependencies]
+# Linux x86_64 only: jemalloc fixes its page size at build time and aborts at startup on kernels with
+# larger pages (16 KiB on Apple Silicon, 64 KiB on some Linux arm64 distributions).
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
 # When bumping, refresh ../licenses/jemalloc-NOTICE.txt (jemalloc's COPYING, the crates' LICENSE-MIT).
 tikv-jemallocator = "0.7.0"
 

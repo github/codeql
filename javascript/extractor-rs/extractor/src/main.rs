@@ -9,8 +9,8 @@ use codeql_js_extractor::driver::config::Env;
 use codeql_js_extractor::driver::output::StdOutput;
 
 // jemalloc instead of the system allocator: on large corpora, glibc's malloc used more CPU and
-// had a higher peak RSS.
-#[cfg(not(windows))]
+// had a higher peak RSS. Linux x86_64 only, see Cargo.toml.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 #[global_allocator]
 static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 

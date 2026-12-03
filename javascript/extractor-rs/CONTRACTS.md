@@ -35,7 +35,7 @@ extractor <- trap, ast, parser, ts, java
 
 Third-party crates: `trap` uses `zstd`, `chrono` and `regex`; `ts` uses the `tsrs_*` crates
 (pinned exactly, bumped together); `extractor` uses `cpu-time`, `rayon`, `regex` and `sha1`,
-`tikv-jemallocator` (the binary's global allocator, except on Windows), and `serde_json` and
+`tikv-jemallocator` (the binary's global allocator, on Linux x86_64 only), and `serde_json` and
 `tempfile` in tests.
 
 `trap` and `ast` do not depend on each other; Java runtime behaviour that more than one crate needs
