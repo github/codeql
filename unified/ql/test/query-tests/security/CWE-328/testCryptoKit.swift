@@ -214,7 +214,7 @@ func testSHA512UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer,
     hash.update(bufferPointer: credit_card_no) // $ SPURIOUS: Alert[unified/swift/weak-sensitive-data-hashing] // GOOD
 }
 
-func testBadExample(passwordString: String) {
+func testBadPasswordHashingExample(passwordString: String) {
     // this is the "bad" example from the `.qhelp`
     let passwordData = Data(passwordString.utf8)
     let passwordHash = Crypto.SHA512.hash(data: passwordData) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
