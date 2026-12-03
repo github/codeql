@@ -1369,8 +1369,82 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                         location: {source})
                     )
             ,
+            (if_statement
+                "if" @start
+                condition: @test
+                ":" @end
+                consequence: (block (_)* @body)
+                alternative: (elif_clause)* @elifs
+                alternative: (else_clause
+                    body: (block (_)* @orelse))?)
+                =>
+                stmt {
+                let mut orelse = ctx.translate(orelse);
+                for elif_clause in elifs.into_iter().rev() {
+                    orelse = query_match!(
+                        elif_clause,
+                        (elif_clause
+                            "elif" @start
+                            condition: @test
+                            ":" @end
+                            consequence: (block (_)* @body))
+                        => {
+                            vec![tree!((If
+                                test: {ctx.load(); test}
+                                body: {ctx.load(); body}
+                                orelse: {orelse}
+                                location: {[start, end]}
+                            ))]
+                        }
+                    );
+                }
+                tree!((If
+                    test: {test}
+                    body: {body}
+                    orelse: {orelse}
+                    location: {[start, end]}
+                ))
+                }
+            ,
+            (for_statement
+                "async"? @is_async
+                "for" @start
+                left: @target
+                right: @iterable
+                ":" @end
+                body: (block (_)* @body)
+                alternative: (else_clause
+                    body: (block (_)* @orelse))?)
+                =>
+                (For
+                    target: {ctx.store(); target}
+                    iter: {iterable}
+                    body: {body}
+                    orelse: {orelse}
+                    is_async: [(boolean_literal "true") if {is_async.is_some()}]
+                    location: {[start, end]})
+            ,
+            (while_statement
+                "while" @start
+                condition: @test
+                ":" @end
+                body: (block (_)* @body)
+                alternative: (else_clause
+                    body: (block (_)* @orelse))?) =>
+                (While
+                    test: {test}
+                    body: {body}
+                    orelse: {orelse}
+                    location: {[start, end]})
+            ,
             (named_expression name: @target value: @value) =>
                 (AssignExpr target: {ctx.store(); target} value: {value})
+            ,
+            (conditional_expression (_) @body (_) @test (_) @orelse) =>
+                (IfExp
+                    test: {test}
+                    body: {body}
+                    orelse: {orelse})
             ,
             (ellipsis) => (Ellipsis),
         ]
