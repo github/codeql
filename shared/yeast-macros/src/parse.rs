@@ -1,5 +1,6 @@
 use proc_macro2::{Ident, Span, TokenStream, TokenTree};
 use quote::quote;
+use std::{env, fs, path::PathBuf};
 use syn::Result;
 use syn::parse::{Parse, ParseStream};
 
@@ -93,22 +94,7 @@ pub fn parse_query_match_with_schema_and_context_top(input: TokenStream) -> Resu
 }
 
 pub fn parse_query_match_schema_top(input: TokenStream) -> Result<TokenStream> {
-    let mut tokens = input.into_iter().peekable();
-    let module = expect_ident(&mut tokens, "expected schema module name")?;
-    expect_punct(&mut tokens, ',', "expected `,` after schema module name")?;
-    let schema = parse_string_arg(&mut tokens, "schema")?;
-    if tokens.peek().is_some() {
-        expect_punct(&mut tokens, ',', "expected trailing `,`")?;
-    }
-    if let Some(token) = tokens.next() {
-        return Err(syn::Error::new_spanned(
-            token,
-            "unexpected token after schema declaration",
-        ));
-    }
-
-    let schema_abs = resolve_manifest_path(&schema, "query_match_schema")?;
-    let schema_lit = proc_macro2::Literal::string(&schema_abs.to_string_lossy());
+    let (module, schema_lit) = parse_schema_declaration(input, "query_match_schema", "schema")?;
 
     Ok(quote! {
         pub(crate) mod #module {
@@ -140,27 +126,22 @@ pub fn parse_query_match_schema_top(input: TokenStream) -> Result<TokenStream> {
 }
 
 pub fn parse_tree_with_schema_top(input: TokenStream) -> Result<TokenStream> {
-    let mut tokens = input.into_iter().peekable();
-    let output_path = parse_named_string_arg(&mut tokens, "output")?;
-    expect_punct(&mut tokens, ',', "expected `,` after output schema path")?;
-    let explicit_ctx = parse_context_arg(&mut tokens)?;
-    let template_tokens: TokenStream = tokens.collect();
-    let ctx = explicit_ctx.unwrap_or_else(|| {
-        Ident::new(
-            "ctx",
-            first_leaf_span(template_tokens.clone()).unwrap_or_else(Span::call_site),
-        )
-    });
-    let template = crate::template_parse::parse_template(template_tokens)?;
-    let template = template.lower_root(&ctx);
-    let output_lit = proc_macro2::Literal::string(&output_path.value);
-    Ok(quote!({
-        const _: &::core::primitive::str = ::core::include_str!(#output_lit);
-        #template
-    }))
+    parse_templates_with_schema(input, |tokens, ctx| {
+        Ok(crate::template_parse::parse_template(tokens)?.lower_root(ctx))
+    })
 }
 
 pub fn parse_trees_with_schema_top(input: TokenStream) -> Result<TokenStream> {
+    parse_templates_with_schema(input, |tokens, ctx| {
+        let templates = crate::template_parse::parse_templates(tokens)?;
+        Ok(crate::ast::Template::lower_list(&templates, ctx))
+    })
+}
+
+fn parse_templates_with_schema(
+    input: TokenStream,
+    lower: impl FnOnce(TokenStream, &Ident) -> Result<TokenStream>,
+) -> Result<TokenStream> {
     let mut tokens = input.into_iter().peekable();
     let output_path = parse_named_string_arg(&mut tokens, "output")?;
     expect_punct(&mut tokens, ',', "expected `,` after output schema path")?;
@@ -172,8 +153,7 @@ pub fn parse_trees_with_schema_top(input: TokenStream) -> Result<TokenStream> {
             first_leaf_span(template_tokens.clone()).unwrap_or_else(Span::call_site),
         )
     });
-    let templates = crate::template_parse::parse_templates(template_tokens)?;
-    let templates = crate::ast::Template::lower_list(&templates, &ctx);
+    let templates = lower(template_tokens, &ctx)?;
     let output_lit = proc_macro2::Literal::string(&output_path.value);
     Ok(quote!({
         const _: &::core::primitive::str = ::core::include_str!(#output_lit);
@@ -182,22 +162,7 @@ pub fn parse_trees_with_schema_top(input: TokenStream) -> Result<TokenStream> {
 }
 
 pub fn parse_tree_schema_top(input: TokenStream) -> Result<TokenStream> {
-    let mut tokens = input.into_iter().peekable();
-    let module = expect_ident(&mut tokens, "expected schema module name")?;
-    expect_punct(&mut tokens, ',', "expected `,` after schema module name")?;
-    let output_path = parse_string_arg(&mut tokens, "schema")?;
-    if tokens.peek().is_some() {
-        expect_punct(&mut tokens, ',', "expected trailing `,`")?;
-    }
-    if let Some(token) = tokens.next() {
-        return Err(syn::Error::new_spanned(
-            token,
-            "unexpected token after tree schema declaration",
-        ));
-    }
-
-    let output_abs = resolve_manifest_path(&output_path, "tree_schema")?;
-    let output_lit = proc_macro2::Literal::string(&output_abs.to_string_lossy());
+    let (module, output_lit) = parse_schema_declaration(input, "tree_schema", "tree schema")?;
     Ok(quote! {
         pub(crate) mod #module {
             #[allow(dead_code)]
@@ -259,23 +224,10 @@ pub fn parse_rules_top(input: TokenStream) -> Result<TokenStream> {
     let output_path = parse_named_string_arg(&mut tokens, "output")?;
     expect_punct(&mut tokens, ',', "expected `,` after output path")?;
 
-    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").map_err(|_| {
-        syn::Error::new(
-            Span::call_site(),
-            "rules!: CARGO_MANIFEST_DIR is not set; cannot resolve schema paths",
-        )
-    })?;
-    let resolve_path = |raw: &str| -> std::path::PathBuf {
-        let path = std::path::PathBuf::from(raw);
-        if path.is_absolute() {
-            path
-        } else {
-            std::path::PathBuf::from(&manifest_dir).join(path)
-        }
-    };
-    let input_abs = resolve_path(&input_path.value);
-    let output_abs = resolve_path(&output_path.value);
-    let output_yaml = std::fs::read_to_string(&output_abs).map_err(|error| {
+    let manifest_dir = manifest_dir("rules", "schema paths")?;
+    let input_abs = manifest_dir.join(&input_path.value);
+    let output_abs = manifest_dir.join(&output_path.value);
+    let output_yaml = fs::read_to_string(&output_abs).map_err(|error| {
         syn::Error::new(
             output_path.literal_span,
             format!(
@@ -337,19 +289,46 @@ struct NamedString {
     literal_span: Span,
 }
 
-fn resolve_manifest_path(path: &NamedString, macro_name: &str) -> Result<std::path::PathBuf> {
-    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").map_err(|_| {
-        syn::Error::new(
-            Span::call_site(),
-            format!("{macro_name}!: CARGO_MANIFEST_DIR is not set; cannot resolve schema path"),
-        )
-    })?;
-    let path = std::path::PathBuf::from(&path.value);
-    Ok(if path.is_absolute() {
-        path
-    } else {
-        std::path::PathBuf::from(manifest_dir).join(path)
-    })
+fn parse_schema_declaration(
+    input: TokenStream,
+    macro_name: &str,
+    description: &str,
+) -> Result<(Ident, proc_macro2::Literal)> {
+    let mut tokens = input.into_iter().peekable();
+    let module = expect_ident(&mut tokens, "expected schema module name")?;
+    expect_punct(&mut tokens, ',', "expected `,` after schema module name")?;
+    let path = parse_string_arg(&mut tokens, "schema")?;
+    if tokens.peek().is_some() {
+        expect_punct(&mut tokens, ',', "expected trailing `,`")?;
+    }
+    if let Some(token) = tokens.next() {
+        return Err(syn::Error::new_spanned(
+            token,
+            format!("unexpected token after {description} declaration"),
+        ));
+    }
+    let path = resolve_manifest_path(&path, macro_name)?;
+    Ok((
+        module,
+        proc_macro2::Literal::string(&path.to_string_lossy()),
+    ))
+}
+
+fn resolve_manifest_path(path: &NamedString, macro_name: &str) -> Result<PathBuf> {
+    Ok(manifest_dir(macro_name, "schema path")?.join(&path.value))
+}
+
+fn manifest_dir(macro_name: &str, description: &str) -> Result<PathBuf> {
+    env::var("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .map_err(|_| {
+            syn::Error::new(
+                Span::call_site(),
+                format!(
+                    "{macro_name}!: CARGO_MANIFEST_DIR is not set; cannot resolve {description}"
+                ),
+            )
+        })
 }
 
 fn first_leaf_span(stream: TokenStream) -> Option<Span> {
