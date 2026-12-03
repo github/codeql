@@ -2,6 +2,9 @@ typealias ExtensionAlias = ModelOnly
 
 extension ExtensionAlias {
     func extensionMember() {}
+}
+
+extension ModelOnly {
     struct Nested {}
 }
 

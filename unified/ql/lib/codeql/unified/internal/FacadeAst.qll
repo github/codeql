@@ -15,6 +15,20 @@ module Unified {
   private import Ast::Unified as G
   import G
 
+  private string getTypeReferenceName(Expr expr) {
+    result = expr.(Identifier).getValue()
+    or
+    exists(MemberAccessExpr access |
+      expr = access and
+      result = getTypeReferenceName(access.getBase()) + "." + access.getMemberName()
+    )
+    or
+    exists(GenericTypeExpr generic |
+      expr = generic and
+      result = getTypeReferenceName(generic.getBase())
+    )
+  }
+
   /** The base class for all AST nodes. */
   class AstNode extends G::AstNode {
     /** Gets the file containing this AST node. */
@@ -225,7 +239,21 @@ module Unified {
     string getQualifiedName(Member m) {
       result = getQualifiedName(getDeclaringClass(m)) + "." + m.getNameOrFallback()
       or
+      exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        m = nested and
+        nested = extension.getAMember() and
+        not exists(getDeclaringClass(m))
+      |
+        result =
+          getTypeReferenceName(extension.getExtensionTarget()) + "." + nested.getNameOrFallback()
+      )
+      or
       not exists(getDeclaringClass(m)) and
+      not exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        nested = m and
+        nested = extension.getAMember() and
+        exists(getTypeReferenceName(extension.getExtensionTarget()))
+      ) and
       result = m.getNameOrFallback()
     }
   }

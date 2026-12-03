@@ -15,6 +15,12 @@ predicate relevantElement(string name, string memberName) {
     name = "(empty root)" and
     memberName = ""
   )
+  or
+  exists(ClassLikeElement element |
+    element.getQualifiedName() = "ModelOnly.Nested" and
+    name = element.getQualifiedName() and
+    memberName = ""
+  )
 }
 
 from string name, string memberName
