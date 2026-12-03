@@ -202,9 +202,12 @@ fn interpret_escape(text: &str) -> Option<(String, usize)> {
         '\'' => '\'',
         'u' => {
             let body = text.strip_prefix("u{")?;
-            let end = body.find('}')?;
+            let end = body.as_bytes().iter().take(9).position(|&b| b == b'}')?;
             let digits = &body[..end];
-            if digits.is_empty() || digits.len() > 8 {
+            if digits.is_empty()
+                || digits.len() > 8
+                || !digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+            {
                 return None;
             }
             let value = char::from_u32(u32::from_str_radix(digits, 16).ok()?)?;
@@ -2213,9 +2216,15 @@ mod tests {
     #[test]
     fn keeps_malformed_escapes() {
         assert_eq!(
-            interpret_string_segment(r"\q\u{}\u{110000}\u{41", 0),
-            r"\q\u{}\u{110000}\u{41"
+            interpret_string_segment(r"\q\u{}\u{+41}\u{110000}\u{41", 0),
+            r"\q\u{}\u{+41}\u{110000}\u{41"
         );
+    }
+
+    #[test]
+    fn handles_many_unclosed_unicode_escapes() {
+        let malformed = r"\u{".repeat(10_000);
+        assert_eq!(interpret_string_segment(&malformed, 0), malformed);
     }
 
     #[test]
