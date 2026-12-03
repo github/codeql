@@ -31,7 +31,7 @@
         <p>
             Since it's OK to use a weak cryptographic hash function in a non-security
             context, this query only alerts when these are used to hash sensitive
-            data (such as passwords, certificates, usernames).
+            data (such as usernames, identifying information and private data).
         </p>
 
     </overview>
@@ -60,7 +60,7 @@
 
         <p>
             The following examples show a function for fetching data from a
-            URL along with a hash of the data, perhaps to check the data has
+            URL and computing a hash of the data, perhaps to check the data has
             not been tampered with.
         </p>
 
