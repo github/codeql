@@ -97,6 +97,95 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     variable: (variable_literal #{value})
                     ctx: {ctx.expression_context})
             ,
+            (tuple
+                element: _* @element_sources
+                trailing_comma: _? @trailing_comma) @source =>
+                expr {
+                let has_elements = !element_sources.is_empty();
+                let mut location = element_sources.clone();
+                location.extend(trailing_comma);
+                if location.is_empty() {
+                    location.push(source);
+                }
+                tree!((Tuple
+                    location: {location}
+                    parenthesised: [(boolean_literal "true") if {has_elements}]
+                    elts: {element_sources}
+                    ctx: {ctx.expression_context}
+                ))
+                }
+            ,
+            (expression_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (tuple_pattern element: _* @element_sources) @source =>
+                (Tuple
+                    location: {
+                        element_sources
+                            .is_empty()
+                            .then_some(source)
+                            .into_iter()
+                            .chain(element_sources.iter().copied())
+                    }
+                    parenthesised: (boolean_literal "true")
+                    elts: {element_sources}
+                    ctx: {ctx.expression_context}
+                )
+            ,
+            (pattern_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (index_expression_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (exception_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (list element: _* @elements) =>
+                (List
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (list_pattern element: _* @elements) =>
+                (List
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (list_splat (_) @value) =>
+                (Starred
+                    value: {value}
+                    ctx: {ctx.expression_context})
+            ,
+            (list_splat_pattern vararg: @value) =>
+                (Starred
+                    value: {value}
+                    ctx: {ctx.expression_context})
+            ,
+            (dictionary element: _* @items) =>
+                (Dict items: {items})
+            ,
+            (pair key: @key value: @value) =>
+                (KeyValuePair key: {key} value: {value})
+            ,
+            (dictionary_splat value: @value) =>
+                (DictUnpacking value: {value})
+            ,
+            (set element: _* @elements) =>
+                (Set elts: {elements})
+            ,
+            (keyword_argument name: @name value: @value) =>
+                (keyword
+                    arg: (string_literal #{name})
+                    value: {value})
+            ,
             (ellipsis) => (Ellipsis),
         ]
     }
