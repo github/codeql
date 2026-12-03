@@ -455,7 +455,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
- "tracing-subscriber",
  "tree-sitter",
  "tree-sitter-json 0.24.8",
  "tree-sitter-ql 0.23.1 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -526,7 +525,6 @@ dependencies = [
  "anyhow",
  "chrono",
  "clap",
- "codeql-extractor",
  "dunce",
  "extractor-common",
  "figment",
@@ -934,6 +932,7 @@ name = "extractor-common"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "tracing-subscriber",
  "zstd",
 ]
 

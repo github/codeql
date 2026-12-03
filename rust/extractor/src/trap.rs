@@ -1,6 +1,5 @@
 use crate::{config, generated};
-use codeql_extractor::extractor;
-use extractor_common::{file_paths, trap};
+use extractor_common::{extractor, file_paths, trap};
 use ra_ap_ide_db::line_index::LineCol;
 use std::fmt::Debug;
 use std::hash::Hash;

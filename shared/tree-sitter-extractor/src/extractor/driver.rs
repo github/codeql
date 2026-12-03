@@ -203,7 +203,7 @@ pub(crate) fn run_extractor<L: LanguageExtractor>(
 
     let path = PathBuf::from("extras");
     let mut trap_writer = trap::Writer::new();
-    crate::extractor::populate_empty_location(&mut trap_writer);
+    extractor_common::extractor::populate_empty_location(&mut trap_writer);
 
     let res = write_trap(trap_dir, &path, &trap_writer, trap_compression);
     tracing::info!("Extraction complete");

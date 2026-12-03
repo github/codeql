@@ -13,7 +13,6 @@ extractor-common = { path = "../extractor-common" }
 globset = "0.4"
 tree-sitter = ">= 0.23.0"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 rayon = "1.12.0"
 regex = "1.13.1"
 serde = { version = "1.0", features = ["derive"] }

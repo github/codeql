@@ -21,7 +21,7 @@ pub struct Options {
 }
 
 pub fn run(options: Options) -> std::io::Result<()> {
-    codeql_extractor::extractor::set_tracing_level("unified");
+    extractor_common::extractor::set_tracing_level("unified");
 
     // The generated dbscheme/QL library uses the unified_* relation namespace.
     // Keep per-language specs for parser/rules/file globs, but normalize the
