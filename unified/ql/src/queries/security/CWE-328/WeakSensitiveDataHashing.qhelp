@@ -82,8 +82,8 @@
                 Cheat Sheet
             </a>
             and
-            <a href="https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Protection_Cheat_Sheet.html#use-strong-cryptographic-hashing-algorithms">
-                Transport Layer Protection Cheat Sheet
+            <a href="https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html#use-strong-cryptographic-hashing-algorithms">
+                Transport Layer Security Cheat Sheet
             </a>
         </li>
     </references>
