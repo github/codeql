@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use tree_sitter::{Language, Parser, Tree};
 use tree_sitter_language::LanguageFn;
 use yeast::build::BuildCtx;
-use yeast::{DesugaringConfig, OutputAst, OutputId, Runner};
+use yeast::{DesugaringConfig, Id, OutputAst, OutputId, Range, Runner};
 
 unsafe extern "C" {
     fn tree_sitter_python() -> *const ();
@@ -53,6 +53,41 @@ impl yeast::IntoFieldId<PythonContext> for ExpressionContext {
     }
 }
 
+fn tuple_range(
+    ctx: &BuildCtx<'_, PythonContext>,
+    source: Id,
+    elements: &[Id],
+    include_trailing_comma: bool,
+) -> Option<Range> {
+    let source_range = ctx.source_range(source)?;
+    let mut range = elements
+        .iter()
+        .filter_map(|element| ctx.source_range(*element))
+        .reduce(Range::union)
+        .unwrap_or(source_range);
+    if !include_trailing_comma {
+        return Some(range);
+    }
+    let source_text = ctx.source_text(source);
+    let Some(comma_end) = source_text.rfind(',').map(|comma| comma + 1) else {
+        return Some(range);
+    };
+    let comma_end_byte = source_range.start_byte + comma_end;
+    if comma_end_byte <= range.end_byte {
+        return Some(range);
+    }
+    let prefix = &source_text[..comma_end];
+    range.end_byte = comma_end_byte;
+    if let Some(last_newline) = prefix.rfind('\n') {
+        range.end_point.row =
+            source_range.start_point.row + prefix.bytes().filter(|byte| *byte == b'\n').count();
+        range.end_point.column = prefix[last_newline + 1..].len();
+    } else {
+        range.end_point.column = source_range.start_point.column + prefix.len();
+    }
+    Some(range)
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -96,6 +131,114 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 (Name
                     variable: (variable_literal #{value})
                     ctx: {ctx.expression_context})
+            ,
+            (tuple
+                element: _* @element_sources
+                trailing_comma: _? @trailing_comma) @source =>
+                expr {
+                let has_elements = !element_sources.is_empty();
+                let mut location = element_sources
+                    .iter()
+                    .copied()
+                    .chain(trailing_comma)
+                    .filter_map(|location| ctx.source_range(location))
+                    .reduce(Range::union)
+                    .or_else(|| ctx.source_range(source));
+                let source_text = ctx.source_text(source);
+                if matches!(ctx.expression_context, ExpressionContext::Load)
+                    && !source_text.contains('\n')
+                    && source_text.trim_end().ends_with(',')
+                {
+                    location = tuple_range(&ctx, source, &element_sources, true);
+                }
+                tree!((Tuple
+                    location: {location}
+                    parenthesised: [(boolean_literal "true") if {has_elements}]
+                    elts: {element_sources}
+                    ctx: {ctx.expression_context}
+                ))
+                }
+            ,
+            (expression_list element: _* @elements) @source =>
+                (Tuple
+                    location: {tuple_range(&ctx, source, &elements, true)}
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (tuple_pattern element: _* @element_sources) @source =>
+                expr {
+                if let [element] = element_sources.as_slice()
+                    && !ctx.source_text(source).contains(',')
+                {
+                    translate_parenthesised(&mut ctx, *element)
+                } else {
+                    tree!((Tuple
+                        location: {
+                            tuple_range(
+                                &ctx,
+                                source,
+                                &element_sources,
+                                matches!(ctx.expression_context, ExpressionContext::Load),
+                            )
+                        }
+                        parenthesised: (boolean_literal "true")
+                        elts: {element_sources}
+                        ctx: {ctx.expression_context}
+                    ))
+                }
+                }
+            ,
+            (pattern_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (index_expression_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (exception_list element: _* @elements) =>
+                (Tuple
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (list element: _* @elements) =>
+                (List
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (list_pattern element: _* @elements) =>
+                (List
+                    elts: {elements}
+                    ctx: {ctx.expression_context})
+            ,
+            (list_splat (_) @value) =>
+                (Starred
+                    value: {value}
+                    ctx: {ctx.expression_context})
+            ,
+            (list_splat_pattern vararg: @value) =>
+                (Starred
+                    value: {value}
+                    ctx: {ctx.expression_context})
+            ,
+            (dictionary element: _* @items) =>
+                (Dict items: {items})
+            ,
+            (pair key: @key value: @value) =>
+                (KeyValuePair key: {key} value: {value})
+            ,
+            (dictionary_splat value: @value) =>
+                (DictUnpacking value: {value})
+            ,
+            (set element: _* @elements) =>
+                (Set elts: {elements})
+            ,
+            (keyword_argument name: @name value: @value) =>
+                (keyword
+                    arg: (string_literal #{name})
+                    value: {value})
             ,
             (ellipsis) => (Ellipsis),
         ]
