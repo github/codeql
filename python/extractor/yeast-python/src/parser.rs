@@ -124,6 +124,7 @@ enum ExpressionContext {
     #[default]
     Load,
     Store,
+    Delete,
 }
 
 impl PythonContext {
@@ -134,6 +135,11 @@ impl PythonContext {
 
     fn store(&mut self) {
         self.expression_context = ExpressionContext::Store;
+        self.in_string_concatenation = false;
+    }
+
+    fn delete(&mut self) {
+        self.expression_context = ExpressionContext::Delete;
         self.in_string_concatenation = false;
     }
 }
@@ -152,6 +158,7 @@ impl yeast::IntoFieldId<PythonContext> for ExpressionContext {
         let context = match self {
             ExpressionContext::Load => tree!((Load location: none)),
             ExpressionContext::Store => tree!((Store location: none)),
+            ExpressionContext::Delete => tree!((Del location: none)),
         };
         out.push(context);
     }
@@ -1572,6 +1579,56 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 body
                 }
             ,
+            (raise_statement
+                (expression_list
+                    element: @exception_type
+                    element: @instance
+                    element: _? @traceback))
+                =>
+                (Raise
+                    type: {exception_type}
+                    inst: {instance}
+                    tback: {traceback})
+            ,
+            (raise_statement (_)? @exception cause: _? @cause) =>
+                (Raise
+                    exc: {exception}
+                    cause: {cause})
+            ,
+            (return_statement (_)? @value) =>
+                (Return value: {value})
+            ,
+            (assert_statement (_) @test (_)? @message) =>
+                (Assert test: {test} msg: {message})
+            ,
+            (delete_statement
+                target: (expression_list element: _* @targets))
+                =>
+                (Delete targets: {
+                    ctx.delete();
+                    targets
+                })
+            ,
+            (delete_statement target: @target) =>
+                (Delete targets: {
+                    ctx.delete();
+                    target
+                })
+            ,
+            (global_statement (identifier)* @names) =>
+                (Global names: {
+                    names
+                        .into_iter()
+                        .map(|name| tree!((string_literal #{name})))
+                })
+            ,
+            (nonlocal_statement (identifier)* @names) =>
+                (Nonlocal names: {
+                    names
+                        .into_iter()
+                        .map(|name| tree!((string_literal #{name})))
+                })
+            ,
             (named_expression name: @target value: @value) =>
                 (AssignExpr target: {ctx.store(); target} value: {value})
             ,
@@ -1582,6 +1639,23 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     orelse: {orelse})
             ,
             (ellipsis) => (Ellipsis),
+            (yield "from" (_)? @value) =>
+                (YieldFrom value: {value})
+            ,
+            (yield (_)? @value) =>
+                (Yield value: {value})
+            ,
+            (await (_) @value) => (Await value: {value}),
+            (exec_statement code: @body) => (Exec body: {body}),
+            (print_statement
+                (chevron (_)? @destination)?
+                argument: _* @values) @statement
+                =>
+                (Print
+                    dest: {destination}
+                    values: {values}
+                    nl: (boolean_literal #{!ctx.source_text(statement).trim_end().ends_with(',')}))
+            ,
         ]
     }
 }
