@@ -1,7 +1,7 @@
 jemalloc and its Rust bindings
 
-On Linux and macOS, the extractor binary uses jemalloc as its memory allocator, linked in through the
-tikv-jemallocator and tikv-jemalloc-sys crates. Windows builds use the system allocator.
+On Linux x86_64, the extractor binary uses jemalloc as its memory allocator, linked in through the
+tikv-jemallocator and tikv-jemalloc-sys crates. Other platforms use the system allocator.
 
 ================================================================================
 

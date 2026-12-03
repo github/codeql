@@ -1,4 +1,5 @@
 load("@rules_rust//rust:defs.bzl", "rust_library")
+load("//misc/bazel:os.bzl", "codeql_platform_select")
 load("//misc/bazel:rust.bzl", "codeql_rust_binary")
 load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
 
@@ -33,8 +34,12 @@ rust_library(
 codeql_rust_binary(
     name = "extractor",
     srcs = ["src/main.rs"],
+    # Like `global_allocator = True`, but only where main.rs defines one (Linux x86_64, see Cargo.toml).
+    allocator_libraries = codeql_platform_select(
+        linux64 = "//misc/bazel/global_allocator",
+        otherwise = "@rules_rust//ffi/rs:default_allocator_libraries",
+    ),
     crate_name = "codeql_extractor_javascript",
-    global_allocator = True,
     # Printed by `--version`; keep in sync with Cargo.toml.
     version = "0.1.0",
     visibility = ["//javascript:__pkg__"],
