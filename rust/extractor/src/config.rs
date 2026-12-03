@@ -309,3 +309,26 @@ fn join_path_buf(lhs: &AbsPath, rhs: &Path) -> AbsPathBuf {
     };
     lhs.join(path)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn proc_macro_processes_follow_threads_up_to_cap() {
+        let dir = AbsPathBuf::assert_utf8(std::env::temp_dir());
+        // explicit sysroot paths avoid toolchain discovery
+        let config = Config {
+            sysroot: Some(dir.clone().into()),
+            sysroot_src: Some(dir.clone().into()),
+            ..Default::default()
+        };
+        for (threads, expected) in [(0, 1), (1, 1), (2, 2), (4, 4), (32, 4)] {
+            let (_, load_config) = config.to_cargo_config(&dir, threads);
+            assert_eq!(
+                load_config.proc_macro_processes, expected,
+                "{threads} threads"
+            );
+        }
+    }
+}
