@@ -103,10 +103,11 @@ signature module InputSig<LocationSig Location, TypSig ControlFlowNode, TypSig B
   class Case extends AstNode {
     Expr getSwitchExpr();
 
-    predicate isDefaultCase();
-
     AstNode getAPattern();
   }
+
+  /** Holds if `c` is the default case in a legacy jump-table CFG. */
+  default predicate isDefaultCase(Case c) { none() }
 
   /** Holds if the case `c` has a legacy jump-table CFG with a match edge from `bb1` to `bb2`. */
   default predicate caseMatchEdge(Case c, BasicBlock bb1, BasicBlock bb2) { none() }
@@ -606,7 +607,7 @@ module Make<
     or
     exists(Case c1, Expr switchExpr |
       g1 = c1 and
-      c1.isDefaultCase() and
+      isDefaultCase(c1) and
       c1.getSwitchExpr() = switchExpr and
       v1.asBooleanValue() = true and
       g2.(Case).getSwitchExpr() = switchExpr and
