@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use tree_sitter::{Language, Tree};
 
-use crate::{Ast, CHILD_FIELD, Id, Node, NodeContent};
+use crate::{Ast, CHILD_FIELD, Id, Node};
 
 #[derive(Debug)]
 struct VisitorNode {
@@ -28,20 +28,18 @@ impl Visitor {
 
     pub fn visit(&mut self, tree: &Tree) {
         let cursor = &mut tree.walk();
-        self.enter_node(cursor.node());
-        let mut recurse = true;
         loop {
-            if recurse && cursor.goto_first_child() {
-                recurse = self.enter_node(cursor.node());
-            } else {
+            self.enter_node(cursor.node());
+            if cursor.goto_first_child() {
+                continue;
+            }
+            loop {
                 self.leave_node(cursor.field_name());
-
                 if cursor.goto_next_sibling() {
-                    recurse = self.enter_node(cursor.node());
-                } else if cursor.goto_parent() {
-                    recurse = false;
-                } else {
                     break;
+                }
+                if !cursor.goto_parent() {
+                    return;
                 }
             }
         }
@@ -56,13 +54,13 @@ impl Visitor {
         }
     }
 
-    fn add_node(&mut self, n: tree_sitter::Node<'_>, content: NodeContent, is_named: bool) -> Id {
+    fn enter_node(&mut self, n: tree_sitter::Node<'_>) {
         let id = self.nodes.len();
         self.nodes.push(VisitorNode {
             inner: Node {
-                kind: self.language.id_for_node_kind(n.kind(), is_named),
+                kind: self.language.id_for_node_kind(n.kind(), n.is_named()),
                 kind_name: n.kind(),
-                content,
+                content: n.range().into(),
                 fields: BTreeMap::new(),
                 is_missing: n.is_missing(),
                 is_named: n.is_named(),
@@ -72,13 +70,7 @@ impl Visitor {
             },
             parent: self.current,
         });
-        Id(id)
-    }
-
-    fn enter_node(&mut self, node: tree_sitter::Node<'_>) -> bool {
-        let id = self.add_node(node, node.range().into(), node.is_named());
-        self.current = Some(id);
-        true
+        self.current = Some(Id(id));
     }
 
     fn leave_node(&mut self, field_name: Option<&'static str>) {
