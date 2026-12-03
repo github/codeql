@@ -1,5 +1,6 @@
 use clap::Args;
 use extractor_common::file_paths::{self, PathTransformer};
+use extractor_common::trap;
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -9,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use tree_sitter::{Language, Parser, Range};
 
-use codeql_extractor::{diagnostics, extractor, node_types, trap};
+use codeql_extractor::{diagnostics, extractor, node_types};
 
 #[derive(Args)]
 pub struct Options {
@@ -28,7 +29,7 @@ pub struct Options {
 
 #[allow(clippy::too_many_lines)]
 pub fn run(options: &Options) -> std::io::Result<()> {
-    extractor::set_tracing_level("ruby");
+    extractor_common::extractor::set_tracing_level("ruby");
     tracing::info!("Extraction started");
     let diagnostics = diagnostics::DiagnosticLoggers::new("ruby");
     let mut main_thread_logger = diagnostics.logger();
@@ -229,7 +230,7 @@ pub fn run(options: &Options) -> std::io::Result<()> {
 
     let path = PathBuf::from("extras");
     let mut trap_writer = trap::Writer::new();
-    extractor::populate_empty_location(&mut trap_writer);
+    extractor_common::extractor::populate_empty_location(&mut trap_writer);
     let res = write_trap(
         &trap_dir,
         &path,

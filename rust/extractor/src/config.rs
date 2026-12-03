@@ -2,7 +2,7 @@ mod deserialize;
 
 use anyhow::Context;
 use clap::Parser;
-use codeql_extractor::trap;
+use extractor_common::trap;
 use figment::{
     Figment,
     providers::{Env, Format, Serialized, Yaml},

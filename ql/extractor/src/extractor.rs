@@ -2,7 +2,7 @@ use clap::Args;
 use std::path::PathBuf;
 
 use codeql_extractor::extractor::simple;
-use codeql_extractor::trap;
+use extractor_common::trap;
 
 #[derive(Args)]
 pub struct Options {
@@ -20,7 +20,7 @@ pub struct Options {
 }
 
 pub fn run(options: Options) -> std::io::Result<()> {
-    codeql_extractor::extractor::set_tracing_level("ql");
+    extractor_common::extractor::set_tracing_level("ql");
 
     let extractor = simple::Extractor {
         prefix: "ql".to_string(),

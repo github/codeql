@@ -1,7 +1,7 @@
 use crate::languages;
 use clap::Args;
 use codeql_extractor::extractor::desugaring;
-use codeql_extractor::trap;
+use extractor_common::trap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::{env, fs};
@@ -21,7 +21,7 @@ pub struct Options {
 }
 
 pub fn run(options: Options) -> std::io::Result<()> {
-    codeql_extractor::extractor::set_tracing_level("unified");
+    extractor_common::extractor::set_tracing_level("unified");
 
     // The generated dbscheme/QL library uses the unified_* relation namespace.
     // Keep per-language specs for parser/rules/file globs, but normalize the
