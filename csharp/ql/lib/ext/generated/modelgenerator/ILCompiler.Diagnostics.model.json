@@ -1,0 +1,28 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.Diagnostics", "AssemblyInfo", false, "AssemblyInfo", "(System.String,System.Guid)", "", "Argument[0]", "Argument[this].Field[ILCompiler.Diagnostics.AssemblyInfo.Name]", "value", "dfc-generated"],
+        ["ILCompiler.Diagnostics", "AssemblyInfo", false, "AssemblyInfo", "(System.String,System.Guid)", "", "Argument[1]", "Argument[this].Field[ILCompiler.Diagnostics.AssemblyInfo.Mvid]", "value", "dfc-generated"],
+        ["ILCompiler.Diagnostics", "PdbWriter", false, "PdbWriter", "(System.String,ILCompiler.Diagnostics.PDBExtraData,Internal.TypeSystem.TargetDetails)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Diagnostics", "PdbWriter", false, "PdbWriter", "(System.String,ILCompiler.Diagnostics.PDBExtraData,Internal.TypeSystem.TargetDetails)", "", "Argument[2]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Diagnostics", "PdbWriter", false, "WritePDBData", "(System.String,System.Collections.Generic.IEnumerable<ILCompiler.Diagnostics.MethodInfo>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.Diagnostics", "PerfMapWriter", "PerfMapV1SignatureHelper", "(System.Collections.Generic.IEnumerable<ILCompiler.Diagnostics.AssemblyInfo>,Internal.TypeSystem.TargetDetails)", "summary", "df-generated"],
+        ["ILCompiler.Diagnostics", "PerfMapWriter", "Write", "(System.String,System.Int32,System.Collections.Generic.IEnumerable<ILCompiler.Diagnostics.MethodInfo>,System.Collections.Generic.IEnumerable<ILCompiler.Diagnostics.AssemblyInfo>,Internal.TypeSystem.TargetDetails)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

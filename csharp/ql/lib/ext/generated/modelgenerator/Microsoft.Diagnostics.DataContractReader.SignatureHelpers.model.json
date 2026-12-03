@@ -1,0 +1,17 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Diagnostics.DataContractReader.SignatureHelpers", "IRuntimeSignatureTypeProvider<TType,TGenericContext>", true, "GetInternalModifiedType", "(Microsoft.Diagnostics.DataContractReader.TargetPointer,TType,System.Boolean)", "", "Argument[1]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.SignatureHelpers", "IRuntimeSignatureTypeProvider<TType,TGenericContext>", true, "GetInternalType", "(Microsoft.Diagnostics.DataContractReader.TargetPointer)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.SignatureHelpers", "SignatureTypeProvider<T>", false, "SignatureTypeProvider", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.Contracts.ModuleHandle)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.SignatureHelpers", "SignatureTypeProvider<T>", false, "SignatureTypeProvider", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.Contracts.ModuleHandle)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"]
+      ]
+    }
+  ]
+}

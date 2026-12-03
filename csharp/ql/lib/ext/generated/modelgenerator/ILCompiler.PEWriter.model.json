@@ -1,0 +1,35 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.PEWriter", "MapFileBuilder", false, "MapFileBuilder", "(ILCompiler.ObjectWriter.OutputInfoBuilder)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.PEWriter", "ProfileFileBuilder", false, "ProfileFileBuilder", "(ILCompiler.ObjectWriter.OutputInfoBuilder,ILCompiler.CallChainProfile,Internal.TypeSystem.TargetDetails)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.PEWriter", "ProfileFileBuilder", false, "ProfileFileBuilder", "(ILCompiler.ObjectWriter.OutputInfoBuilder,ILCompiler.CallChainProfile,Internal.TypeSystem.TargetDetails)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.PEWriter", "ProfileFileBuilder", false, "ProfileFileBuilder", "(ILCompiler.ObjectWriter.OutputInfoBuilder,ILCompiler.CallChainProfile,Internal.TypeSystem.TargetDetails)", "", "Argument[2]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.PEWriter", "SymbolFileBuilder", false, "SymbolFileBuilder", "(ILCompiler.ObjectWriter.OutputInfoBuilder,Internal.TypeSystem.TargetDetails)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.PEWriter", "SymbolFileBuilder", false, "SymbolFileBuilder", "(ILCompiler.ObjectWriter.OutputInfoBuilder,Internal.TypeSystem.TargetDetails)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.PEWriter", "MapFileBuilder", "SaveCsv", "(System.String,System.String)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "MapFileBuilder", "SaveMap", "(System.String)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "MapFileBuilder", "SetFileSize", "(System.Int64)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "ProfileFileBuilder", "SaveProfile", "(System.String)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "SymbolFileBuilder", "SavePdb", "(System.String,System.String)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "SymbolFileBuilder", "SavePerfMap", "(System.String,System.Int32,System.String)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "TargetExtensions", "MachineFromTarget", "(Internal.TypeSystem.TargetDetails)", "summary", "df-generated"],
+        ["ILCompiler.PEWriter", "TargetExtensions", "MachineOSOverrideFromTarget", "(Internal.TypeSystem.TargetDetails)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

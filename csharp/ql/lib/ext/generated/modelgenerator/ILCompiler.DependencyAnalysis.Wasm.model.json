@@ -1,0 +1,59 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmEmitter", false, "Encode", "(ILCompiler.DependencyAnalysis.ISymbolDefinitionNode)", "", "Argument[0]", "ReturnValue.Field[ILCompiler.DependencyAnalysis.ObjectNode+ObjectData.DefinedSymbols].Element", "value", "dfc-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", false, "WasmFuncType", "(ILCompiler.DependencyAnalysis.Wasm.WasmResultType,ILCompiler.DependencyAnalysis.Wasm.WasmResultType)", "", "Argument[0]", "Argument[this].SyntheticField[ILCompiler.DependencyAnalysis.Wasm.WasmFuncType._params]", "value", "dfc-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", false, "WasmFuncType", "(ILCompiler.DependencyAnalysis.Wasm.WasmResultType,ILCompiler.DependencyAnalysis.Wasm.WasmResultType)", "", "Argument[1]", "Argument[this].SyntheticField[ILCompiler.DependencyAnalysis.Wasm.WasmFuncType._returns]", "value", "dfc-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", false, "get_Params", "()", "", "Argument[this].SyntheticField[ILCompiler.DependencyAnalysis.Wasm.WasmFuncType._params]", "ReturnValue", "value", "dfc-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", false, "get_Returns", "()", "", "Argument[this].SyntheticField[ILCompiler.DependencyAnalysis.Wasm.WasmFuncType._returns]", "ReturnValue", "value", "dfc-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", false, "WasmResultType", "(ILCompiler.DependencyAnalysis.Wasm.WasmValueType[])", "", "Argument[0].Element", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", false, "WasmSignature", "(ILCompiler.DependencyAnalysis.Wasm.WasmFuncType,System.String)", "", "Argument[0]", "Argument[this].Property[ILCompiler.DependencyAnalysis.Wasm.WasmSignature.FuncType]", "value", "dfc-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", false, "WasmSignature", "(ILCompiler.DependencyAnalysis.Wasm.WasmFuncType,System.String)", "", "Argument[1]", "Argument[this].Property[ILCompiler.DependencyAnalysis.Wasm.WasmSignature.SignatureString]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmEmitter", "WasmEmitter", "(ILCompiler.DependencyAnalysis.NodeFactory,System.Boolean)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmEmitter", "get_Is64Bit", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmEmitter", "get_RelocsOnly", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "AppendMangledName", "(ILCompiler.NameMangler,Internal.Text.Utf8StringBuilder)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "Encode", "(System.Span<System.Byte>)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "EncodeSize", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "Equals", "(ILCompiler.DependencyAnalysis.Wasm.WasmFuncType)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "FromCorInfoSignature", "(Internal.JitInterface.CorInfoWasmType[])", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "GetHashCode", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "GetMangledName", "(ILCompiler.NameMangler)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "ToString", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmFuncType", "get_SignatureLength", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "AppendMangledName", "(Internal.Text.Utf8StringBuilder,System.Boolean)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "Encode", "(System.Span<System.Byte>)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "EncodeSize", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "Equals", "(ILCompiler.DependencyAnalysis.Wasm.WasmResultType)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "GetHashCode", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultType", "get_Types", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmResultTypeExtensions", "ToTypeListString", "(ILCompiler.DependencyAnalysis.Wasm.WasmResultType)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "Equals", "(ILCompiler.DependencyAnalysis.Wasm.WasmSignature)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "GetHashCode", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "get_FuncType", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "get_SignatureString", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "op_Equality", "(ILCompiler.DependencyAnalysis.Wasm.WasmSignature,ILCompiler.DependencyAnalysis.Wasm.WasmSignature)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmSignature", "op_Inequality", "(ILCompiler.DependencyAnalysis.Wasm.WasmSignature,ILCompiler.DependencyAnalysis.Wasm.WasmSignature)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmValueTypeExtensions", "FromCorInfoType", "(Internal.JitInterface.CorInfoWasmType)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.Wasm", "WasmValueTypeExtensions", "ToTypeString", "(ILCompiler.DependencyAnalysis.Wasm.WasmValueType)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

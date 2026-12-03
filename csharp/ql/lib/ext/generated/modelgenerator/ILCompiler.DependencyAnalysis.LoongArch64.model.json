@@ -1,0 +1,42 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "AddrMode", false, "AddrMode", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,System.Nullable<ILCompiler.DependencyAnalysis.LoongArch64.Register>,System.Int32,System.Byte,ILCompiler.DependencyAnalysis.LoongArch64.AddrModeSize)", "", "Argument[1]", "Argument[this].Field[ILCompiler.DependencyAnalysis.LoongArch64.AddrMode.IndexReg]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitADD", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.LoongArch64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitBreak", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitDBAR", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitJE", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.LoongArch64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitLD", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitLD", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.LoongArch64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.LoongArch64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,System.UInt16)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitNOP", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitPCADDI", "(ILCompiler.DependencyAnalysis.LoongArch64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitPCADDU18I", "(ILCompiler.DependencyAnalysis.LoongArch64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitPCALAU12I", "(ILCompiler.DependencyAnalysis.LoongArch64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitRET", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitRETIfEqual", "(ILCompiler.DependencyAnalysis.LoongArch64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "EmitXOR", "(ILCompiler.DependencyAnalysis.LoongArch64.Register,ILCompiler.DependencyAnalysis.LoongArch64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "LoongArch64Emitter", "LoongArch64Emitter", "(ILCompiler.DependencyAnalysis.NodeFactory,System.Boolean)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.LoongArch64", "TargetRegisterMap", "TargetRegisterMap", "(Internal.TypeSystem.TargetOS)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

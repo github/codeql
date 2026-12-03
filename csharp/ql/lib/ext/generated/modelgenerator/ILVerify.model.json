@@ -1,0 +1,35 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILVerify", "ErrorArgument", false, "ErrorArgument", "(System.String,System.Object)", "", "Argument[0]", "Argument[this].Property[ILVerify.ErrorArgument.Name]", "value", "dfc-generated"],
+        ["ILVerify", "ErrorArgument", false, "ErrorArgument", "(System.String,System.Object)", "", "Argument[1]", "Argument[this].Property[ILVerify.ErrorArgument.Value]", "value", "dfc-generated"],
+        ["ILVerify", "IResolver", true, "ResolveAssembly", "(System.Reflection.Metadata.AssemblyNameInfo)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILVerify", "IResolver", true, "ResolveModule", "(System.Reflection.Metadata.AssemblyNameInfo,System.String)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
+        ["ILVerify", "VerificationResult", false, "GetArgumentValue<T>", "(System.String)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["ILVerify", "VerificationResult", false, "TryGetArgumentValue<T>", "(System.String,T)", "", "Argument[this]", "Argument[1]", "taint", "df-generated"],
+        ["ILVerify", "Verifier", false, "Verify", "(System.Reflection.PortableExecutable.PEReader,System.Reflection.Metadata.MethodDefinitionHandle)", "", "Argument[1]", "ReturnValue.Element.Property[ILVerify.VerificationResult.Method]", "value", "dfc-generated"],
+        ["ILVerify", "Verifier", false, "Verify", "(System.Reflection.PortableExecutable.PEReader,System.Reflection.Metadata.TypeDefinitionHandle,System.Boolean)", "", "Argument[1]", "ReturnValue.Element.Property[ILVerify.VerificationResult.Type]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILVerify", "ErrorArgument", "get_Name", "()", "summary", "df-generated"],
+        ["ILVerify", "ErrorArgument", "get_Value", "()", "summary", "df-generated"],
+        ["ILVerify", "Verifier", "SetSystemModuleName", "(System.Reflection.Metadata.AssemblyNameInfo)", "summary", "df-generated"],
+        ["ILVerify", "Verifier", "Verifier", "(ILVerify.IResolver)", "summary", "df-generated"],
+        ["ILVerify", "Verifier", "Verifier", "(ILVerify.IResolver,ILVerify.VerifierOptions)", "summary", "df-generated"],
+        ["ILVerify", "Verifier", "Verify", "(System.Reflection.PortableExecutable.PEReader)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

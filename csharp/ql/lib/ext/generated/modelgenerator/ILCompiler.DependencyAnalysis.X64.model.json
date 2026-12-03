@@ -1,0 +1,43 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.X64", "AddrMode", false, "AddrMode", "(ILCompiler.DependencyAnalysis.X64.Register,System.Nullable<ILCompiler.DependencyAnalysis.X64.Register>,System.Int32,System.Byte,ILCompiler.DependencyAnalysis.X64.AddrModeSize)", "", "Argument[1]", "Argument[this].Field[ILCompiler.DependencyAnalysis.X64.AddrMode.IndexReg]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.X64", "TargetRegisterMap", "TargetRegisterMap", "(Internal.TypeSystem.TargetOS)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitADD", "(ILCompiler.DependencyAnalysis.X64.AddrMode,System.SByte)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitCMP", "(ILCompiler.DependencyAnalysis.X64.AddrMode,System.SByte)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitCompareToZero", "(ILCompiler.DependencyAnalysis.X64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitINT3", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitJE", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitJNE", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitJmpToAddrMode", "(ILCompiler.DependencyAnalysis.X64.AddrMode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitLEA", "(ILCompiler.DependencyAnalysis.X64.Register,ILCompiler.DependencyAnalysis.X64.AddrMode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitLEAQ", "(ILCompiler.DependencyAnalysis.X64.Register,ILCompiler.DependencyAnalysis.ISymbolNode,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.X64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.X64.Register,ILCompiler.DependencyAnalysis.X64.AddrMode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.X64.Register,ILCompiler.DependencyAnalysis.X64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.X64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitPUSH", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitPUSH", "(System.SByte)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitRET", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitRETIfEqual", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "EmitZeroReg", "(ILCompiler.DependencyAnalysis.X64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.X64", "X64Emitter", "X64Emitter", "(ILCompiler.DependencyAnalysis.NodeFactory,System.Boolean)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

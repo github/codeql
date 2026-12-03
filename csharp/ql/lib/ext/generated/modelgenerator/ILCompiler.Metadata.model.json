@@ -1,0 +1,45 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.Metadata", "MetadataTransform", false, "Run<TPolicy>", "(TPolicy,System.Collections.Generic.IEnumerable<Internal.TypeSystem.ModuleDesc>)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleMethodSignature", "(Internal.TypeSystem.MethodSignature)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleQualifiedField", "(Internal.TypeSystem.FieldDesc)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleQualifiedField", "(Internal.TypeSystem.FieldDesc)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleQualifiedMethod", "(Internal.TypeSystem.MethodDesc)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleQualifiedMethod", "(Internal.TypeSystem.MethodDesc)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleType", "(Internal.TypeSystem.TypeDesc)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransform", true, "HandleType", "(Internal.TypeSystem.TypeDesc)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", false, "get_Transform", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesInterfaceImpl", "(Internal.TypeSystem.MetadataType,Internal.TypeSystem.MetadataType)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesMetadata", "(Internal.TypeSystem.Ecma.EcmaModule,System.Reflection.Metadata.CustomAttributeHandle)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesMetadata", "(Internal.TypeSystem.Ecma.EcmaModule,System.Reflection.Metadata.ExportedTypeHandle)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesMetadata", "(Internal.TypeSystem.Ecma.EcmaModule,System.Reflection.Metadata.ParameterHandle)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesMetadata", "(Internal.TypeSystem.FieldDesc)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesMetadata", "(Internal.TypeSystem.MetadataType)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "GeneratesMetadata", "(Internal.TypeSystem.MethodDesc)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "IsBlocked", "(Internal.TypeSystem.MetadataType)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "IMetadataPolicy", "IsBlocked", "(Internal.TypeSystem.MethodDesc)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", "GetTransformedFieldDefinition", "(Internal.TypeSystem.FieldDesc)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", "GetTransformedMethodDefinition", "(Internal.TypeSystem.MethodDesc)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", "GetTransformedMethodDefinitions", "()", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", "GetTransformedTypeDefinition", "(Internal.TypeSystem.MetadataType)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", "GetTransformedTypeReference", "(Internal.TypeSystem.MetadataType)", "summary", "df-generated"],
+        ["ILCompiler.Metadata", "MetadataTransformResult<T>", "get_Scopes", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

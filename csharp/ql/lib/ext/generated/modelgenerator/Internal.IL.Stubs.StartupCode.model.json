@@ -1,0 +1,32 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Internal.IL.Stubs.StartupCode", "NativeLibraryStartupMethod", false, "NativeLibraryStartupMethod", "(Internal.TypeSystem.TypeDesc,System.Collections.Generic.IReadOnlyCollection<Internal.TypeSystem.MethodDesc>)", "", "Argument[0]", "Argument[this].SyntheticField[Internal.IL.Stubs.StartupCode.NativeLibraryStartupMethod._owningType]", "value", "dfc-generated"],
+        ["Internal.IL.Stubs.StartupCode", "NativeLibraryStartupMethod", false, "get_OwningType", "()", "", "Argument[this].SyntheticField[Internal.IL.Stubs.StartupCode.NativeLibraryStartupMethod._owningType]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.IL.Stubs.StartupCode", "StartupCodeMainMethod", false, "StartupCodeMainMethod", "(Internal.TypeSystem.TypeDesc,Internal.TypeSystem.MethodDesc,System.Collections.Generic.IReadOnlyCollection<Internal.TypeSystem.MethodDesc>,System.Boolean)", "", "Argument[0]", "Argument[this].SyntheticField[Internal.IL.Stubs.StartupCode.StartupCodeMainMethod._owningType]", "value", "dfc-generated"],
+        ["Internal.IL.Stubs.StartupCode", "StartupCodeMainMethod", false, "get_OwningType", "()", "", "Argument[this].SyntheticField[Internal.IL.Stubs.StartupCode.StartupCodeMainMethod._owningType]", "ReturnValue", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.IL.Stubs.StartupCode", "NativeLibraryStartupMethod", "CompareToImpl", "(Internal.TypeSystem.MethodDesc,Internal.TypeSystem.TypeSystemComparer)", "summary", "df-generated"],
+        ["Internal.IL.Stubs.StartupCode", "NativeLibraryStartupMethod", "get_ClassCode", "()", "summary", "df-generated"],
+        ["Internal.IL.Stubs.StartupCode", "NativeLibraryStartupMethod", "get_IsUnmanagedCallersOnly", "()", "summary", "df-generated"],
+        ["Internal.IL.Stubs.StartupCode", "StartupCodeMainMethod", "CompareToImpl", "(Internal.TypeSystem.MethodDesc,Internal.TypeSystem.TypeSystemComparer)", "summary", "df-generated"],
+        ["Internal.IL.Stubs.StartupCode", "StartupCodeMainMethod", "HasCustomAttribute", "(System.String,System.String)", "summary", "df-generated"],
+        ["Internal.IL.Stubs.StartupCode", "StartupCodeMainMethod", "get_ClassCode", "()", "summary", "df-generated"],
+        ["Internal.IL.Stubs.StartupCode", "StartupCodeMainMethod", "get_IsUnmanagedCallersOnly", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

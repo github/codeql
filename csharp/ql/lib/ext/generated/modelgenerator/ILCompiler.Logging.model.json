@@ -1,0 +1,72 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "GetMatchingMembers", "(System.String,System.Int32,Internal.TypeSystem.ModuleDesc,Internal.TypeSystem.TypeDesc,System.String,System.Int32,ILCompiler.Logging.DocumentationSignatureParser+MemberType,System.Collections.Generic.List<Internal.TypeSystem.TypeSystemEntity>,System.Boolean)", "", "Argument[2]", "Argument[7].Element", "taint", "df-generated"],
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "GetMatchingMembers", "(System.String,System.Int32,Internal.TypeSystem.ModuleDesc,Internal.TypeSystem.TypeDesc,System.String,System.Int32,ILCompiler.Logging.DocumentationSignatureParser+MemberType,System.Collections.Generic.List<Internal.TypeSystem.TypeSystemEntity>,System.Boolean)", "", "Argument[3]", "Argument[7].Element", "taint", "df-generated"],
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "GetMembersByDocumentationSignature", "(Internal.TypeSystem.MetadataType,System.String,System.Boolean)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "GetTypeByDocumentationSignature", "(Internal.TypeSystem.IAssemblyDesc,System.String)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "ParseSignaturePart", "(System.String,System.Int32,Internal.TypeSystem.ModuleDesc,ILCompiler.Logging.DocumentationSignatureParser+MemberType,System.Collections.Generic.List<Internal.TypeSystem.TypeSystemEntity>)", "", "Argument[2]", "Argument[4].Element", "taint", "df-generated"],
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "ParseTypeOrNamespaceName", "(System.String,System.Int32,System.Text.StringBuilder)", "", "Argument[0]", "Argument[2]", "taint", "dfc-generated"],
+        ["ILCompiler.Logging", "DocumentationSignatureParser", false, "ParseTypeOrNamespaceName", "(System.String,System.Int32,System.Text.StringBuilder)", "", "Argument[0]", "ReturnValue.Field[System.ValueTuple`2.Item1]", "taint", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageContainer", false, "CreateDiagnosticMessage", "(System.String)", "", "Argument[0]", "ReturnValue.Property[ILCompiler.Logging.MessageContainer.Text]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageContainer", false, "CreateInfoMessage", "(System.String)", "", "Argument[0]", "ReturnValue.Property[ILCompiler.Logging.MessageContainer.Text]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageContainer", false, "ToMSBuildString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Logging", "MessageContainer", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(Internal.IL.MethodIL,System.Int32)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(Internal.TypeSystem.TypeSystemEntity,System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[0]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.MemberDefinition]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(Internal.TypeSystem.TypeSystemEntity,System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[1]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.FileName]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(Internal.TypeSystem.TypeSystemEntity,System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[2]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.SourceLine]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(Internal.TypeSystem.TypeSystemEntity,System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[3]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.SourceColumn]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(System.String,System.Int32,System.Int32,Internal.TypeSystem.ModuleDesc)", "", "Argument[0]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.FileName]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(System.String,System.Int32,System.Int32,Internal.TypeSystem.ModuleDesc)", "", "Argument[3]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.MemberDefinition]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[0]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.FileName]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[1]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.SourceLine]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "MessageOrigin", "(System.String,System.Nullable<System.Int32>,System.Nullable<System.Int32>)", "", "Argument[2]", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.SourceColumn]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.FileName]", "ReturnValue", "taint", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.SourceColumn]", "ReturnValue", "taint", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Logging.MessageOrigin.SourceLine]", "ReturnValue", "taint", "dfc-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", false, "WithInstructionOffset", "(Internal.IL.MethodIL,System.Int32)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState+Suppression", false, "Suppression", "(ILCompiler.Logging.SuppressMessageInfo,System.Reflection.Metadata.CustomAttributeValue<Internal.TypeSystem.TypeDesc>,Internal.TypeSystem.TypeSystemEntity)", "", "Argument[0]", "Argument[this].Property[ILCompiler.Logging.UnconditionalSuppressMessageAttributeState+Suppression.SuppressMessageInfo]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState+Suppression", false, "Suppression", "(ILCompiler.Logging.SuppressMessageInfo,System.Reflection.Metadata.CustomAttributeValue<Internal.TypeSystem.TypeDesc>,Internal.TypeSystem.TypeSystemEntity)", "", "Argument[1]", "Argument[this].Property[ILCompiler.Logging.UnconditionalSuppressMessageAttributeState+Suppression.OriginAttribute]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState+Suppression", false, "Suppression", "(ILCompiler.Logging.SuppressMessageInfo,System.Reflection.Metadata.CustomAttributeValue<Internal.TypeSystem.TypeDesc>,Internal.TypeSystem.TypeSystemEntity)", "", "Argument[2]", "Argument[this].Property[ILCompiler.Logging.UnconditionalSuppressMessageAttributeState+Suppression.Provider]", "value", "dfc-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState", false, "GetModuleFromProvider", "(Internal.TypeSystem.TypeSystemEntity)", "", "Argument[0]", "ReturnValue", "value", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState", false, "UnconditionalSuppressMessageAttributeState", "(ILCompiler.Dataflow.CompilerGeneratedState,ILCompiler.Logger)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState", false, "UnconditionalSuppressMessageAttributeState", "(ILCompiler.Dataflow.CompilerGeneratedState,ILCompiler.Logger)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.Logging", "DocumentationSignatureParser", "GetMembersForDocumentationSignature", "(System.String,Internal.TypeSystem.ModuleDesc)", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageContainer", "get_Category", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageContainer", "get_Code", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageContainer", "get_Origin", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageContainer", "get_SubCategory", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageContainer", "get_Text", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "Equals", "(ILCompiler.Logging.MessageOrigin)", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "GetHashCode", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "get_FileName", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "get_ILOffset", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "get_MemberDefinition", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "get_SourceColumn", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "get_SourceLine", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "op_Equality", "(ILCompiler.Logging.MessageOrigin,ILCompiler.Logging.MessageOrigin)", "summary", "df-generated"],
+        ["ILCompiler.Logging", "MessageOrigin", "op_Inequality", "(ILCompiler.Logging.MessageOrigin,ILCompiler.Logging.MessageOrigin)", "summary", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState+Suppression", "get_OriginAttribute", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState+Suppression", "get_Provider", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState+Suppression", "get_SuppressMessageInfo", "()", "summary", "df-generated"],
+        ["ILCompiler.Logging", "UnconditionalSuppressMessageAttributeState", "IsSuppressed", "(System.Int32,ILCompiler.Logging.MessageOrigin)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

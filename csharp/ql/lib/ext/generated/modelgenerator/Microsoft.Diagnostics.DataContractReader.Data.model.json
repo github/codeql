@@ -1,0 +1,15 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Diagnostics.DataContractReader.Data", "IData<TSelf>", true, "Create", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Data", "IData<TSelf>", true, "Create", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"]
+      ]
+    }
+  ]
+}

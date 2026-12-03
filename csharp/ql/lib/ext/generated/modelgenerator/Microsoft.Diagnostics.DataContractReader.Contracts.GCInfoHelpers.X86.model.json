@@ -1,0 +1,56 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GCArgTable", false, "GCArgTable", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.InfoHdr,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GCArgTable", false, "GCArgTable", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.InfoHdr,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", false, "X86GCInfo", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer,System.UInt32,System.UInt32)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", false, "X86GCInfo", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer,System.UInt32,System.UInt32)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", false, "get_Transitions", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "BaseGcTransition", "BaseGcTransition", "(System.Int32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GCInfoTargetExtensions", "GCDecodeSigned", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GCInfoTargetExtensions", "GCDecodeUDelta", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer,System.UInt32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GCInfoTargetExtensions", "GCDecodeUnsigned", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionCall+CallRegister", "CallRegister", "(Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.RegMask,System.Boolean)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionCall+PtrArg", "PtrArg", "(System.UInt32,System.UInt32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionCall", "GcTransitionCall", "(System.Int32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionCall", "GcTransitionCall", "(System.Int32,System.Boolean,System.UInt32,System.UInt32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionCall", "ToString", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionPointer", "GcTransitionPointer", "(System.Int32,System.UInt32,System.UInt32,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.Action,System.Boolean,System.Boolean,System.Boolean,System.Boolean)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionPointer", "ToString", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionRegister", "GcTransitionRegister", "(System.Int32,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.RegMask,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.Action,System.Boolean,System.Boolean,System.Int32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "GcTransitionRegister", "ToString", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "IPtrMask", "IPtrMask", "(System.Int32,System.UInt32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "IPtrMask", "ToString", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "InfoHdr", "DecodeHeader", "(Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer,System.UInt32,System.Int32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "StackDepthTransition", "StackDepthTransition", "(System.Int32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "StackDepthTransition", "StackDepthTransition", "(System.Int32,System.Int32)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "StackDepthTransition", "ToString", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "ThisPointerRegister", "ThisPointerRegister", "(System.Int32,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.RegMask)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "ThisPointerRegister", "ToString", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "GetAmbientSP", "(System.UInt32,Microsoft.Diagnostics.DataContractReader.TargetPointer,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "GetX86Header", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "GetX86Transitions", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "get_EqualityContract", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "get_IsInEpilog", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "get_IsInProlog", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "get_PushedArgSize", "()", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "op_Equality", "(Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.X86GCInfo,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.X86GCInfo)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86", "X86GCInfo", "op_Inequality", "(Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.X86GCInfo,Microsoft.Diagnostics.DataContractReader.Contracts.GCInfoHelpers.X86.X86GCInfo)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

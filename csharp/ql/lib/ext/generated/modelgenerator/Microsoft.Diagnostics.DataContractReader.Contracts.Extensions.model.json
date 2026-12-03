@@ -1,0 +1,27 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.Extensions", "ICodeVersionsExtensions", false, "GetActiveNativeCodeVersion", "(Microsoft.Diagnostics.DataContractReader.Contracts.ICodeVersions,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "", "Argument[1]", "ReturnValue.Field[Microsoft.Diagnostics.DataContractReader.Contracts.NativeCodeVersionHandle.MethodDescAddress]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.Extensions", "ICodeVersionsExtensions", "GetNativeCodeAnyVersion", "(Microsoft.Diagnostics.DataContractReader.Contracts.ICodeVersions,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.Extensions", "ICodeVersionsExtensions", "HasNativeCodeAnyVersion", "(Microsoft.Diagnostics.DataContractReader.Contracts.ICodeVersions,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.Extensions", "IGCExtensions", "EnumerateAllSegments", "(Microsoft.Diagnostics.DataContractReader.Contracts.IGC)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.Extensions", "ILoaderExtensions", "TryResolveAssemblyRefToModule", "(Microsoft.Diagnostics.DataContractReader.Contracts.ILoader,Microsoft.Diagnostics.DataContractReader.Contracts.ModuleHandle,System.Reflection.Metadata.AssemblyReferenceHandle,Microsoft.Diagnostics.DataContractReader.Contracts.ModuleHandle)", "summary", "df-generated"],
+        ["Microsoft.Diagnostics.DataContractReader.Contracts.Extensions", "IReJITExtensions", "GetRejitIds", "(Microsoft.Diagnostics.DataContractReader.Contracts.IReJIT,Microsoft.Diagnostics.DataContractReader.Target,Microsoft.Diagnostics.DataContractReader.TargetPointer)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

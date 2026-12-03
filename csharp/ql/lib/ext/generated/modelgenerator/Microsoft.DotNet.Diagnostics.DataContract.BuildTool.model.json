@@ -1,0 +1,68 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ContractDescriptorSourceFileEmitter", false, "ContractDescriptorSourceFileEmitter", "(System.String)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateContract", "(System.String,System.String)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateGlobal", "(System.String,System.String,System.Nullable<Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateGlobal", "(System.String,System.String,System.Nullable<Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateGlobal", "(System.String,System.String,System.Nullable<Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue>)", "", "Argument[2]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateSubDescriptor", "(System.String,System.String,System.Nullable<Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateSubDescriptor", "(System.String,System.String,System.Nullable<Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateSubDescriptor", "(System.String,System.String,System.Nullable<Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue>)", "", "Argument[2]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "AddOrUpdateType", "(System.String,System.Nullable<System.Int32>)", "", "Argument[1]", "ReturnValue.SyntheticField[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+TypeModelBuilder._size]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "Build", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+Builder._baseline]", "ReturnValue.Property[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel.Baseline]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "Builder", "(System.String)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+Builder", false, "SetBaseline", "(System.String)", "", "Argument[0]", "Argument[this].SyntheticField[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+Builder._baseline]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+ContractBuilder", false, "Build", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", false, "MakeString", "(System.String)", "", "Argument[0]", "ReturnValue.Property[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue.StringValue]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", false, "ToString", "()", "", "Argument[this].Property[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue.StringValue]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+TypeModelBuilder", false, "AddOrUpdateField", "(System.String,System.String,System.Nullable<System.Int32>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+TypeModelBuilder", false, "Build", "(System.String)", "", "Argument[this].SyntheticField[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+TypeModelBuilder._size]", "ReturnValue.Property[Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+TypeModel.Size]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DirectoryBaselines", false, "DirectoryBaselines", "(System.String)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ObjectFileScraper", false, "ObjectFileScraper", "(System.Boolean,Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+Builder)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ContractDescriptorSourceFileEmitter", "Emit", "(System.IO.TextWriter)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ContractDescriptorSourceFileEmitter", "SetJsonDescriptor", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ContractDescriptorSourceFileEmitter", "SetPlatformFlags", "(System.UInt32)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ContractDescriptorSourceFileEmitter", "SetPointerDataCount", "(System.Int32)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ContractDescriptorSourceFileEmitter", "get_Elements", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "Equals", "(Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "GetHashCode", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "MakeDirect", "(System.UInt64)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "MakeIndirect", "(System.UInt32)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "get_NumericValue", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "get_StringValue", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "op_Equality", "(Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue,Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel+GlobalValue", "op_Inequality", "(Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue,Microsoft.DotNet.Diagnostics.DataContract.BuildTool.DataDescriptorModel+GlobalValue)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "ToJson", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_Baseline", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_Contracts", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_Globals", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_PlatformFlags", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_PointerDataCount", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_SubDescriptors", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_Types", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DataDescriptorModel", "get_Version", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "DirectoryBaselines", "get_BaselineNames", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ObjectFileScraper", "ScrapeInput", "(System.String,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "ObjectFileScraper", "get_Verbose", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.Diagnostics.DataContract.BuildTool", "Program", "Main", "(System.String[])", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.RiscV64", "AddrMode", false, "AddrMode", "(ILCompiler.DependencyAnalysis.RiscV64.Register,System.Nullable<ILCompiler.DependencyAnalysis.RiscV64.Register>,System.Int32,System.Byte,ILCompiler.DependencyAnalysis.RiscV64.AddrModeSize)", "", "Argument[1]", "Argument[this].Field[ILCompiler.DependencyAnalysis.RiscV64.AddrMode.IndexReg]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitADDI", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.RiscV64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitBreak", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitFENCE_R_RW", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitJALR", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.RiscV64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.RiscV64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitJMPIfZero", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitLD", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitLD", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.RiscV64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitLI", "(ILCompiler.DependencyAnalysis.RiscV64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.RiscV64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitNOP", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitPC", "(ILCompiler.DependencyAnalysis.RiscV64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitRET", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitRETIfZero", "(ILCompiler.DependencyAnalysis.RiscV64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "EmitXORI", "(ILCompiler.DependencyAnalysis.RiscV64.Register,ILCompiler.DependencyAnalysis.RiscV64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "RiscV64Emitter", "RiscV64Emitter", "(ILCompiler.DependencyAnalysis.NodeFactory,System.Boolean)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.RiscV64", "TargetRegisterMap", "TargetRegisterMap", "(Internal.TypeSystem.TargetOS)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

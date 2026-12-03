@@ -1,0 +1,47 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.ARM64", "AddrMode", false, "AddrMode", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.Nullable<ILCompiler.DependencyAnalysis.ARM64.Register>,System.Int32,System.Byte,ILCompiler.DependencyAnalysis.ARM64.AddrModeSize)", "", "Argument[1]", "Argument[this].Field[ILCompiler.DependencyAnalysis.ARM64.AddrMode.IndexReg]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "ARM64Emitter", "(ILCompiler.DependencyAnalysis.NodeFactory,System.Boolean)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitADD", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.Byte)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitADRP", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitCMP", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.SByte)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitINT3", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitJE", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ARM64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitJNE", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitLDAR", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ARM64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitLDR", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ARM64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitLDR", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitLDR", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ARM64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitLDR", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.Int16)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ARM64.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.UInt16)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitMVN", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.UInt16)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitNOP", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitRET", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitRETIfEqual", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitRETIfNotEqual", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitSUB", "(ILCompiler.DependencyAnalysis.ARM64.Register,ILCompiler.DependencyAnalysis.ARM64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "ARM64Emitter", "EmitSUB", "(ILCompiler.DependencyAnalysis.ARM64.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM64", "TargetRegisterMap", "TargetRegisterMap", "(Internal.TypeSystem.TargetOS)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

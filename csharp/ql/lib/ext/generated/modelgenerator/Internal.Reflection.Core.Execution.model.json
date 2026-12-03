@@ -1,0 +1,82 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Internal.Reflection.Core.Execution", "ExecutionDomain", false, "GetMethod", "(System.RuntimeTypeHandle,System.Reflection.Runtime.General.QMethodDefinition,System.RuntimeTypeHandle[])", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", false, "GetMethodInvoker", "(System.Reflection.MethodInfo)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", true, "CreateLiteralFieldAccessor", "(System.Object,System.RuntimeTypeHandle)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", true, "GetDynamicInvokeThunk", "(Internal.Reflection.Core.Execution.MethodBaseInvoker)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", true, "TryGetMethodInvokerNoConstraintCheck", "(System.RuntimeTypeHandle,System.Reflection.Runtime.General.QMethodDefinition,System.RuntimeTypeHandle[])", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "FieldAccessor", true, "GetField", "(System.Object)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "FieldAccessor", true, "GetFieldDirect", "(System.TypedReference)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", false, "CreateInstance", "(System.Object[],System.Reflection.Binder,System.Reflection.BindingFlags,System.Globalization.CultureInfo)", "", "Argument[0].Element", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", false, "CreateInstance", "(System.Object[],System.Reflection.Binder,System.Reflection.BindingFlags,System.Globalization.CultureInfo)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", false, "Invoke", "(System.Object,System.Object[],System.Reflection.Binder,System.Reflection.BindingFlags,System.Globalization.CultureInfo)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", false, "Invoke", "(System.Object,System.Object[],System.Reflection.Binder,System.Reflection.BindingFlags,System.Globalization.CultureInfo)", "", "Argument[1].Element", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", false, "Invoke", "(System.Object,System.Object[],System.Reflection.Binder,System.Reflection.BindingFlags,System.Globalization.CultureInfo)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateDelegate", "(System.RuntimeTypeHandle,System.Object,System.Boolean,System.Boolean,System.Boolean)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateDelegate", "(System.RuntimeTypeHandle,System.Object,System.Boolean,System.Boolean,System.Boolean)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateInstance", "(System.Object[],System.Reflection.BinderBundle,System.Boolean)", "", "Argument[0].Element", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateInstance", "(System.Object[],System.Reflection.BinderBundle,System.Boolean)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateInstance", "(System.Span<System.Object>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateInstance", "(System.Span<System.Object>)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateInstanceWithFewArgs", "(System.Span<System.Object>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "CreateInstanceWithFewArgs", "(System.Span<System.Object>)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "Invoke", "(System.Object,System.Object[],System.Reflection.BinderBundle,System.Boolean)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "Invoke", "(System.Object,System.Object[],System.Reflection.BinderBundle,System.Boolean)", "", "Argument[1].Element", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "Invoke", "(System.Object,System.Object[],System.Reflection.BinderBundle,System.Boolean)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "Invoke", "(System.Object,System.Span<System.Object>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "Invoke", "(System.Object,System.Span<System.Object>)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "Invoke", "(System.Object,System.Span<System.Object>)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "InvokeDirectWithFewArgs", "(System.Object,System.Span<System.Object>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "InvokeDirectWithFewArgs", "(System.Object,System.Span<System.Object>)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "InvokeDirectWithFewArgs", "(System.Object,System.Span<System.Object>)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", true, "get_LdFtnResult", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "CreateMissingMetadataException", "(System.Type)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "CreateNonInvokabilityException", "(System.Reflection.MemberInfo)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetDelegateMethod", "(System.Delegate)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetInterfaceMap", "(System.Type,System.Type,System.Reflection.MethodInfo[],System.Reflection.MethodInfo[])", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetManifestResourceInfo", "(System.Reflection.Assembly,System.String)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetManifestResourceNames", "(System.Reflection.Assembly)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetManifestResourceStream", "(System.Reflection.Assembly,System.String)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetMetadataForNamedType", "(System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetMethodBaseFromStartAddressIfAvailable", "(System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "GetStaticClassConstructionContext", "(System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetArrayTypeForElementType", "(System.RuntimeTypeHandle,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetByRefTypeForTargetType", "(System.RuntimeTypeHandle,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetConstructedGenericTypeForComponents", "(System.RuntimeTypeHandle,System.RuntimeTypeHandle[],System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetConstructedGenericTypeForComponentsNoConstraintCheck", "(System.RuntimeTypeHandle,System.RuntimeTypeHandle[],System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetFieldAccessor", "(Internal.Metadata.NativeFormat.MetadataReader,System.RuntimeTypeHandle,System.RuntimeTypeHandle,Internal.Metadata.NativeFormat.FieldHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetFieldFromHandle", "(System.RuntimeFieldHandle,System.RuntimeTypeHandle,Internal.Metadata.NativeFormat.FieldHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetFieldFromHandleAndType", "(System.RuntimeFieldHandle,System.RuntimeTypeHandle,Internal.Metadata.NativeFormat.FieldHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetFunctionPointerTypeForComponents", "(System.RuntimeTypeHandle,System.RuntimeTypeHandle[],System.Boolean,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetMethodFromHandle", "(System.RuntimeMethodHandle,System.RuntimeTypeHandle,System.Reflection.Runtime.General.QMethodDefinition,System.RuntimeTypeHandle[])", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetMethodFromHandleAndType", "(System.RuntimeMethodHandle,System.RuntimeTypeHandle,System.Reflection.Runtime.General.QMethodDefinition,System.RuntimeTypeHandle[])", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetMultiDimArrayTypeForElementType", "(System.RuntimeTypeHandle,System.Int32,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetNamedTypeForMetadata", "(System.Reflection.Runtime.General.QTypeDefinition,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "TryGetPointerTypeForTargetType", "(System.RuntimeTypeHandle,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "ValidateGenericMethodConstraints", "(System.Reflection.MethodInfo)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ExecutionEnvironment", "get_AssemblyBinder", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "FieldAccessor", "SetField", "(System.Object,System.Object,System.Reflection.BinderBundle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "FieldAccessor", "SetFieldDirect", "(System.TypedReference,System.Object)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "FieldAccessor", "get_Offset", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", "CreateInstanceDirectByRef", "(System.IntPtr*)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "MethodBaseInvoker", "ValidateThis", "(System.Object,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Core.Execution", "ReflectionCoreExecution", "InitializeExecutionDomain", "(Internal.Reflection.Core.Execution.ExecutionEnvironment)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

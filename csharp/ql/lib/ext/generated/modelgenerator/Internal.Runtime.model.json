@@ -1,0 +1,29 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.Runtime", "GCDescEncoder", "EncodeGCDesc<T>", "(T,Internal.TypeSystem.TypeDesc)", "summary", "df-generated"],
+        ["Internal.Runtime", "GCDescEncoder", "EncodeStandardGCDesc<T>", "(T,Internal.TypeSystem.GCPointerMap,System.Int32,System.Int32)", "summary", "df-generated"],
+        ["Internal.Runtime", "GCDescEncoder", "GetGCDescSize", "(Internal.TypeSystem.TypeDesc)", "summary", "df-generated"],
+        ["Internal.Runtime", "ITargetBinaryWriter", "EmitHalfNaturalUInt", "(System.UInt16)", "summary", "df-generated"],
+        ["Internal.Runtime", "ITargetBinaryWriter", "EmitNaturalInt", "(System.Int32)", "summary", "df-generated"],
+        ["Internal.Runtime", "ITargetBinaryWriter", "get_CountBytes", "()", "summary", "df-generated"],
+        ["Internal.Runtime", "ITargetBinaryWriter", "get_TargetPointerSize", "()", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "Equals", "(Internal.Runtime.TypeManagerHandle)", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "GetHashCode", "()", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "GetIntPtrUNSAFE", "()", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "TypeManagerHandle", "(System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "get_IsNull", "()", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "get_OsModuleBase", "()", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "op_Equality", "(Internal.Runtime.TypeManagerHandle,Internal.Runtime.TypeManagerHandle)", "summary", "df-generated"],
+        ["Internal.Runtime", "TypeManagerHandle", "op_Inequality", "(Internal.Runtime.TypeManagerHandle,Internal.Runtime.TypeManagerHandle)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

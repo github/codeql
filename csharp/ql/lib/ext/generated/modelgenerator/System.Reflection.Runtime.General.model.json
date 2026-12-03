@@ -1,0 +1,82 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", false, "AsEnumerable", "(Internal.Metadata.NativeFormat.TypeDefinitionHandleCollection)", "", "Argument[0].Element", "ReturnValue.Element", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", false, "AsEnumerable", "(Internal.Metadata.NativeFormat.TypeDefinitionHandleHashtable)", "", "Argument[0].Element", "ReturnValue.Element", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", false, "GetTransitiveTypes", "(Internal.Metadata.NativeFormat.MetadataReader,System.Collections.Generic.IEnumerable<Internal.Metadata.NativeFormat.TypeDefinitionHandle>,System.Boolean)", "", "Argument[1].Element", "ReturnValue.Element", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", false, "ParseMethodSignature", "(Internal.Metadata.NativeFormat.Handle,Internal.Metadata.NativeFormat.MetadataReader)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", false, "ToFullyQualifiedTypeName", "(Internal.Metadata.NativeFormat.NamespaceReferenceHandle,System.String,Internal.Metadata.NativeFormat.MetadataReader)", "", "Argument[1]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", false, "QGenericParameter", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.GenericParameterHandle)", "", "Argument[0]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QGenericParameter._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", false, "QGenericParameter", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.GenericParameterHandle)", "", "Argument[1]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QGenericParameter._handle]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", false, "get_Handle", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QGenericParameter._handle]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", false, "get_Reader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QGenericParameter._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", false, "QHandle", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.Handle)", "", "Argument[0]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QHandle._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", false, "QHandle", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.Handle)", "", "Argument[1]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QHandle._handle]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", false, "get_Handle", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QHandle._handle]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", false, "get_Reader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QHandle._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", false, "FromObjectAndInt", "(System.Object,System.Int32)", "", "Argument[0]", "ReturnValue.SyntheticField[System.Reflection.Runtime.General.QMethodDefinition._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", false, "QMethodDefinition", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.MethodHandle)", "", "Argument[0]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QMethodDefinition._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", false, "get_NativeFormatReader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QMethodDefinition._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", false, "get_Reader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QMethodDefinition._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", false, "QTypeDefRefOrSpec", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.Handle,System.Boolean)", "", "Argument[0]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QTypeDefRefOrSpec._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", false, "ToTypeDefinition", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QTypeDefRefOrSpec._reader]", "ReturnValue.SyntheticField[System.Reflection.Runtime.General.QTypeDefinition._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", false, "get_Reader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QTypeDefRefOrSpec._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", false, "QTypeDefinition", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.TypeDefinitionHandle)", "", "Argument[0]", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QTypeDefinition._reader]", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", false, "get_NativeFormatReader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QTypeDefinition._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", false, "get_Reader", "()", "", "Argument[this].SyntheticField[System.Reflection.Runtime.General.QTypeDefinition._reader]", "ReturnValue", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "AsHandle", "(System.Int32)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "AsHandle", "(System.UInt32)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "AsInt", "(Internal.Metadata.NativeFormat.Handle)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "GetString", "(Internal.Metadata.NativeFormat.ConstantStringValueHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "GetStringOrNull", "(Internal.Metadata.NativeFormat.ConstantStringValueHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "IsTypeDefRefOrSpecHandle", "(Internal.Metadata.NativeFormat.Handle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "ToRuntimeAssemblyName", "(Internal.Metadata.NativeFormat.ScopeDefinitionHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "MetadataReaderExtensions", "ToRuntimeAssemblyName", "(Internal.Metadata.NativeFormat.ScopeReferenceHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "AsInt", "(Internal.Metadata.NativeFormat.MethodHandle)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "GetAttributeTypeHandle", "(Internal.Metadata.NativeFormat.CustomAttribute,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "IsConstructor", "(Internal.Metadata.NativeFormat.Method,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "IsConstructor", "(Internal.Metadata.NativeFormat.MethodHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "IsCustomAttributeOfType", "(Internal.Metadata.NativeFormat.CustomAttributeHandle,Internal.Metadata.NativeFormat.MetadataReader,System.String,System.String)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "ParseConstantValue", "(Internal.Metadata.NativeFormat.ConstantHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "StringOrNullEquals", "(Internal.Metadata.NativeFormat.ConstantStringValueHandle,System.String,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "ToArray", "(Internal.Metadata.NativeFormat.ByteCollection)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "NativeFormatMetadataReaderExtensions", "ToNamespaceName", "(Internal.Metadata.NativeFormat.NamespaceDefinitionHandle,Internal.Metadata.NativeFormat.MetadataReader)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", "Equals", "(System.Reflection.Runtime.General.QGenericParameter)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QGenericParameter", "GetHashCode", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", "Equals", "(System.Reflection.Runtime.General.QHandle)", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QHandle", "GetHashCode", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", "get_IsNativeFormatMetadataBased", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", "get_IsValid", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", "get_NativeFormatHandle", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", "get_Null", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QMethodDefinition", "get_Token", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", "get_Handle", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", "get_IsNativeFormatMetadataBased", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", "get_IsTypeDefinition", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", "get_IsValid", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefRefOrSpec", "get_Null", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", "get_IsNativeFormatMetadataBased", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", "get_IsValid", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", "get_NativeFormatHandle", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", "get_Null", "()", "summary", "df-generated"],
+        ["System.Reflection.Runtime.General", "QTypeDefinition", "get_Token", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

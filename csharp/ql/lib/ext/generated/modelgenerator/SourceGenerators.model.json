@@ -1,0 +1,61 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["SourceGenerators", "ContainingTypeUtilities", false, "EnumerateContainingTypes", "(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax)", "", "Argument[0].Property[Microsoft.CodeAnalysis.SyntaxNode.Parent].Property[Microsoft.CodeAnalysis.SyntaxNode.Parent]", "ReturnValue.Element", "value", "dfc-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", false, "EnumerateContainingTypes", "(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax)", "", "Argument[0].Property[Microsoft.CodeAnalysis.SyntaxNode.Parent]", "ReturnValue.Element", "value", "dfc-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", false, "EnumerateContainingTypes", "(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax)", "", "Argument[0]", "ReturnValue.Element", "value", "dfc-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", false, "GetDeclarationHeader", "(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax)", "", "Argument[0].Property[Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax.Identifier].Property[Microsoft.CodeAnalysis.SyntaxToken.Text]", "ReturnValue.Property[SourceGenerators.DeclarationHeader.Identifier]", "value", "dfc-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", false, "GetDeclarationHeader", "(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax)", "", "Argument[0].Property[Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax.Identifier].Property[Microsoft.CodeAnalysis.SyntaxToken.Text]", "ReturnValue.Property[SourceGenerators.DeclarationHeader.Name]", "taint", "dfc-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", false, "GetDeclarationHeader", "(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax)", "", "Argument[0].Property[Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax.Identifier].Property[Microsoft.CodeAnalysis.SyntaxToken.Text]", "ReturnValue.Property[SourceGenerators.DeclarationHeader.Identifier]", "value", "dfc-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", false, "GetDeclarationHeader", "(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax)", "", "Argument[0].Property[Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax.Identifier].Property[Microsoft.CodeAnalysis.SyntaxToken.Text]", "ReturnValue.Property[SourceGenerators.DeclarationHeader.Name]", "taint", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "DeclarationHeader", "(System.Collections.Immutable.ImmutableArray<System.String>,System.String,System.String,System.String)", "", "Argument[0]", "Argument[this].Property[SourceGenerators.DeclarationHeader.Modifiers]", "value", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "DeclarationHeader", "(System.Collections.Immutable.ImmutableArray<System.String>,System.String,System.String,System.String)", "", "Argument[1]", "Argument[this].Property[SourceGenerators.DeclarationHeader.Keyword]", "value", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "DeclarationHeader", "(System.Collections.Immutable.ImmutableArray<System.String>,System.String,System.String,System.String)", "", "Argument[2]", "Argument[this].Property[SourceGenerators.DeclarationHeader.Identifier]", "value", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "DeclarationHeader", "(System.Collections.Immutable.ImmutableArray<System.String>,System.String,System.String,System.String)", "", "Argument[2]", "Argument[this].Property[SourceGenerators.DeclarationHeader.Name]", "value", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "DeclarationHeader", "(System.Collections.Immutable.ImmutableArray<System.String>,System.String,System.String,System.String)", "", "Argument[3]", "Argument[this].Property[SourceGenerators.DeclarationHeader.Name]", "value", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "ToString", "()", "", "Argument[this].Property[SourceGenerators.DeclarationHeader.Keyword]", "ReturnValue", "taint", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "ToString", "()", "", "Argument[this].Property[SourceGenerators.DeclarationHeader.Modifiers].Element", "ReturnValue", "taint", "dfc-generated"],
+        ["SourceGenerators", "DeclarationHeader", false, "ToString", "()", "", "Argument[this].Property[SourceGenerators.DeclarationHeader.Name]", "ReturnValue", "taint", "dfc-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>+Enumerator", false, "get_Current", "()", "", "Argument[this].SyntheticField[SourceGenerators.ImmutableEquatableArray`1+Enumerator._values].Element", "ReturnValue", "value", "dfc-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", false, "GetEnumerator", "()", "", "Argument[this].SyntheticField[SourceGenerators.ImmutableEquatableArray`1._values]", "ReturnValue.SyntheticField[SourceGenerators.ImmutableEquatableArray`1+Enumerator._values]", "value", "dfc-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", false, "ImmutableEquatableArray", "(System.Collections.Generic.IEnumerable<T>)", "", "Argument[0].Element", "Argument[this].SyntheticField[SourceGenerators.ImmutableEquatableArray`1._values].Element", "value", "dfc-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", false, "get_Item", "(System.Int32)", "", "Argument[this].SyntheticField[SourceGenerators.ImmutableEquatableArray`1._values].Element", "ReturnValue", "value", "dfc-generated"],
+        ["SourceGenerators", "TypeRef", false, "TypeRef", "(Microsoft.CodeAnalysis.ITypeSymbol)", "", "Argument[0].Property[Microsoft.CodeAnalysis.ISymbol.Name]", "Argument[this].Property[SourceGenerators.TypeRef.Name]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["SourceGenerators", "ContainingTypeUtilities", "GetModifiers", "(Microsoft.CodeAnalysis.SyntaxTokenList)", "summary", "df-generated"],
+        ["SourceGenerators", "ContainingTypeUtilities", "TryGetContainingTypeDeclarations", "(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax,Microsoft.CodeAnalysis.SemanticModel,System.Threading.CancellationToken,System.Collections.Generic.List<System.String>)", "summary", "df-generated"],
+        ["SourceGenerators", "DeclarationHeader", "Equals", "(SourceGenerators.DeclarationHeader)", "summary", "df-generated"],
+        ["SourceGenerators", "DeclarationHeader", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["SourceGenerators", "DeclarationHeader", "GetHashCode", "()", "summary", "df-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>+Enumerator", "MoveNext", "()", "summary", "df-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", "Equals", "(SourceGenerators.ImmutableEquatableArray<T>)", "summary", "df-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", "GetHashCode", "()", "summary", "df-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", "get_Count", "()", "summary", "df-generated"],
+        ["SourceGenerators", "ImmutableEquatableArray<T>", "get_Empty", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "Equals", "(SourceGenerators.TypeRef)", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "GetHashCode", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "get_CanBeNull", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "get_FullyQualifiedName", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "get_IsValueType", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "get_Name", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "get_SpecialType", "()", "summary", "df-generated"],
+        ["SourceGenerators", "TypeRef", "get_TypeKind", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

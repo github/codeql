@@ -1,0 +1,57 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Reflection.ReadyToRun.Cdac.CdacGcSlot.Location]", "ReturnValue", "value", "dfc-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcTransition", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Reflection.ReadyToRun.Cdac.CdacGcTransition.Slot].Property[ILCompiler.Reflection.ReadyToRun.Cdac.CdacGcSlot.Location]", "ReturnValue", "taint", "dfc-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcInfo", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86GcSlot.Location]", "ReturnValue", "taint", "dfc-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", false, "ToString", "()", "", "Argument[this].Property[ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86GcSlot.Register]", "ReturnValue", "taint", "dfc-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", false, "get_Location", "()", "", "Argument[this].Property[ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86GcSlot.Register]", "ReturnValue", "taint", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcInfo", "Decode", "(ILCompiler.Reflection.ReadyToRun.NativeReader,System.Int32,System.Reflection.PortableExecutable.Machine,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcInfo", "ToString", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcInfo", "get_Slots", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcInfo", "get_ValidRangeStart", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcInfo", "get_Version", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "WriteTo", "(System.Text.StringBuilder,System.Reflection.PortableExecutable.Machine,ILCompiler.Reflection.ReadyToRun.GcSlotFlags)", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "get_Flags", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "get_Index", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "get_IsRegister", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "get_Location", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "get_RegisterNumber", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcSlot", "get_StackSlot", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcTransition", "get_IsLive", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacGcTransition", "get_Slot", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcInfo", "get_Header", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcInfo", "get_NoGCRegions", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcInfo", "get_Slots", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcInfo", "get_Version", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", "get_BeginOffset", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", "get_EndOffset", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", "get_Flags", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", "get_LowBits", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", "get_Register", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcSlot", "get_StackOffset", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcTransition", "ToString", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86GcTransition", "get_Transition", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86NoGCRegion", "CdacX86NoGCRegion", "(System.UInt32,System.UInt32)", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86NoGCRegion", "ToString", "()", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86NoGCRegion", "op_Equality", "(ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86NoGCRegion,ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86NoGCRegion)", "summary", "df-generated"],
+        ["ILCompiler.Reflection.ReadyToRun.Cdac", "CdacX86NoGCRegion", "op_Inequality", "(ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86NoGCRegion,ILCompiler.Reflection.ReadyToRun.Cdac.CdacX86NoGCRegion)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

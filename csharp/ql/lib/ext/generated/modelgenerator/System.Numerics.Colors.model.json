@@ -1,0 +1,51 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["System.Numerics.Colors", "Argb<T>", false, "Argb", "(System.ReadOnlySpan<T>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["System.Numerics.Colors", "Argb<T>", false, "Argb", "(T,T,T,T)", "", "Argument[0]", "Argument[this].Property[System.Numerics.Colors.Argb`1.A]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Argb<T>", false, "Argb", "(T,T,T,T)", "", "Argument[1]", "Argument[this].Property[System.Numerics.Colors.Argb`1.R]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Argb<T>", false, "Argb", "(T,T,T,T)", "", "Argument[2]", "Argument[this].Property[System.Numerics.Colors.Argb`1.G]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Argb<T>", false, "Argb", "(T,T,T,T)", "", "Argument[3]", "Argument[this].Property[System.Numerics.Colors.Argb`1.B]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Argb<T>", false, "ToRgba", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Numerics.Colors", "Argb<T>", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "Rgba", "(System.ReadOnlySpan<T>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "Rgba", "(T,T,T,T)", "", "Argument[0]", "Argument[this].Property[System.Numerics.Colors.Rgba`1.R]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "Rgba", "(T,T,T,T)", "", "Argument[1]", "Argument[this].Property[System.Numerics.Colors.Rgba`1.G]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "Rgba", "(T,T,T,T)", "", "Argument[2]", "Argument[this].Property[System.Numerics.Colors.Rgba`1.B]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "Rgba", "(T,T,T,T)", "", "Argument[3]", "Argument[this].Property[System.Numerics.Colors.Rgba`1.A]", "value", "dfc-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "ToArgb", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["System.Numerics.Colors", "Argb", "CreateBigEndian", "(System.UInt32)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb", "CreateLittleEndian", "(System.UInt32)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb", "ToUInt32BigEndian", "(System.Numerics.Colors.Argb<System.Byte>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb", "ToUInt32LittleEndian", "(System.Numerics.Colors.Argb<System.Byte>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb<T>", "CopyTo", "(System.Span<T>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb<T>", "Equals", "(System.Numerics.Colors.Argb<T>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb<T>", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Argb<T>", "GetHashCode", "()", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba", "CreateBigEndian", "(System.UInt32)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba", "CreateLittleEndian", "(System.UInt32)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba", "ToUInt32BigEndian", "(System.Numerics.Colors.Rgba<System.Byte>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba", "ToUInt32LittleEndian", "(System.Numerics.Colors.Rgba<System.Byte>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", "CopyTo", "(System.Span<T>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", "Equals", "(System.Numerics.Colors.Rgba<T>)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["System.Numerics.Colors", "Rgba<T>", "GetHashCode", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

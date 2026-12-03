@@ -1,0 +1,31 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.PettisHansenSort", "CallGraphNode", false, "IncreaseEdge", "(ILCompiler.PettisHansenSort.CallGraphNode,System.Int64)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.PettisHansenSort", "CallGraphNode", "CallGraphNode", "(System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "CallGraphNode", "ToString", "()", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "CallGraphNode", "get_Index", "()", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "CallGraphNode", "get_OutgoingEdges", "()", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "DisjointSetForest", "Add", "()", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "DisjointSetForest", "DisjointSetForest", "(System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "DisjointSetForest", "FindSet", "(System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "DisjointSetForest", "Union", "(System.Int32,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.PettisHansenSort", "PettisHansen", "Sort", "(System.Collections.Generic.List<ILCompiler.PettisHansenSort.CallGraphNode>)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

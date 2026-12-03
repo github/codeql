@@ -1,0 +1,32 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Internal.Reflection.Core", "QScopeDefinition", false, "QScopeDefinition", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.ScopeDefinitionHandle)", "", "Argument[0]", "Argument[this].SyntheticField[Internal.Reflection.Core.QScopeDefinition._reader]", "value", "dfc-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", false, "QScopeDefinition", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.ScopeDefinitionHandle)", "", "Argument[1]", "Argument[this].SyntheticField[Internal.Reflection.Core.QScopeDefinition._handle]", "value", "dfc-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", false, "get_Handle", "()", "", "Argument[this].SyntheticField[Internal.Reflection.Core.QScopeDefinition._handle]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", false, "get_Reader", "()", "", "Argument[this].SyntheticField[Internal.Reflection.Core.QScopeDefinition._reader]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", false, "get_ScopeDefinition", "()", "", "Argument[this].SyntheticField[Internal.Reflection.Core.QScopeDefinition._handle]", "ReturnValue.SyntheticField[Internal.Metadata.NativeFormat.ScopeDefinition._handle]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.Reflection.Core", "AssemblyBinder", "Bind", "(System.Reflection.RuntimeAssemblyName,System.Boolean,Internal.Reflection.Core.AssemblyBindResult,System.Exception)", "summary", "df-generated"],
+        ["Internal.Reflection.Core", "AssemblyBinder", "GetLoadedAssemblies", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Core", "AssemblyBinder", "GetLoadedAssembliesCount", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", "Equals", "(Internal.Reflection.Core.QScopeDefinition)", "summary", "df-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Internal.Reflection.Core", "QScopeDefinition", "GetHashCode", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

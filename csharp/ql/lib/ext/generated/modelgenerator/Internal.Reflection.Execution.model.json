@@ -1,0 +1,20 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.Reflection.Execution", "AssemblyBinderImplementation", "Bind", "(System.Reflection.RuntimeAssemblyName,System.Boolean,Internal.Reflection.Core.AssemblyBindResult,System.Exception)", "summary", "df-generated"],
+        ["Internal.Reflection.Execution", "AssemblyBinderImplementation", "GetLoadedAssemblies", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Execution", "AssemblyBinderImplementation", "GetLoadedAssembliesCount", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Execution", "AssemblyBinderImplementation", "get_Instance", "()", "summary", "df-generated"],
+        ["Internal.Reflection.Execution", "ReflectionExecution", "GetMethodBaseFromOriginalLdftnResult", "(System.IntPtr,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Reflection.Execution", "ReflectionExecution", "GetMethodBaseFromStartAddressIfAvailable", "(System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Reflection.Execution", "ReflectionExecution", "TryGetMethodMetadataFromAddress", "(System.IntPtr,System.Boolean,Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.TypeDefinitionHandle,Internal.Metadata.NativeFormat.MethodHandle)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

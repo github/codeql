@@ -1,0 +1,64 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Internal.Text", "Utf8Span", false, "AsSpan", "()", "", "Argument[this].SyntheticField[Internal.Text.Utf8Span._value]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8Span", false, "ToArray", "()", "", "Argument[this].SyntheticField[Internal.Text.Utf8Span._value].Element", "ReturnValue.Element", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8Span", false, "ToString", "()", "", "Argument[this].SyntheticField[Internal.Text.Utf8Span._value].Element", "ReturnValue", "taint", "dfc-generated"],
+        ["Internal.Text", "Utf8Span", false, "Utf8Span", "(System.ReadOnlySpan<System.Byte>)", "", "Argument[0]", "Argument[this].SyntheticField[Internal.Text.Utf8Span._value]", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Concat", "(System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>)", "", "Argument[0].Element", "ReturnValue.SyntheticField[Internal.Text.Utf8String._value].Element", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Concat", "(System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>)", "", "Argument[0].Element", "ReturnValue.SyntheticField[Internal.Text.Utf8String._value].Element", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Concat", "(System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>)", "", "Argument[0].Element", "ReturnValue.SyntheticField[Internal.Text.Utf8String._value].Element", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Concat", "(System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>,System.ReadOnlySpan<System.Byte>)", "", "Argument[0].Element", "ReturnValue.SyntheticField[Internal.Text.Utf8String._value].Element", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "ToString", "()", "", "Argument[this].SyntheticField[Internal.Text.Utf8String._value].Element", "ReturnValue", "taint", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Utf8String", "(System.Byte[])", "", "Argument[0]", "Argument[this].SyntheticField[Internal.Text.Utf8String._value]", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Utf8String", "(System.ReadOnlySpan<System.Byte>)", "", "Argument[0].Element", "Argument[this].SyntheticField[Internal.Text.Utf8String._value].Element", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8String", false, "Utf8String", "(System.String)", "", "Argument[0]", "Argument[this].SyntheticField[Internal.Text.Utf8String._value]", "taint", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Append", "(Internal.Text.Utf8Span)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Append", "(Internal.Text.Utf8String)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Append", "(System.Char)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Append", "(System.Int32)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Append", "(System.ReadOnlySpan<System.Byte>)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Append", "(System.String)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "AppendAscii", "(System.ReadOnlySpan<System.Char>)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Clear", "()", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "ToString", "(System.Int32)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Internal.Text", "Utf8StringBuilder", false, "Truncate", "(System.Int32)", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.Text", "Utf8Span", "EndsWith", "(Internal.Text.Utf8Span)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "GetHashCode", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "StartsWith", "(Internal.Text.Utf8Span)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "StringEquals", "(System.String)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "get_IsEmpty", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "get_Length", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "op_Equality", "(Internal.Text.Utf8Span,Internal.Text.Utf8Span)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8Span", "op_Inequality", "(Internal.Text.Utf8Span,Internal.Text.Utf8Span)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "AsSpan", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "Concat", "(System.ReadOnlySpan<Internal.Text.Utf8String>)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "Equals", "(Internal.Text.Utf8String)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "GetHashCode", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "get_IsNull", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8String", "get_Length", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8StringBuilder", "AsSpan", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8StringBuilder", "ToUtf8String", "()", "summary", "df-generated"],
+        ["Internal.Text", "Utf8StringBuilder", "Utf8StringBuilder", "(System.Int32)", "summary", "df-generated"],
+        ["Internal.Text", "Utf8StringBuilder", "get_Length", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

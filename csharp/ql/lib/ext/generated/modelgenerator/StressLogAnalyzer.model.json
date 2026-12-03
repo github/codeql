@@ -1,0 +1,52 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[0]", "Argument[this].Property[StressLogAnalyzer.Options.InputFile]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[11]", "Argument[this].Property[StressLogAnalyzer.Options.ThreadFilter]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[13]", "Argument[this].Property[StressLogAnalyzer.Options.FormatPrefixFilter]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[14]", "Argument[this].Property[StressLogAnalyzer.Options.FormatFilter]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[1]", "Argument[this].Property[StressLogAnalyzer.Options.OutputFile]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[2]", "Argument[this].Property[StressLogAnalyzer.Options.ValueRanges]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[3]", "Argument[this].Property[StressLogAnalyzer.Options.Time]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[6]", "Argument[this].Property[StressLogAnalyzer.Options.LevelFilter]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[7]", "Argument[this].Property[StressLogAnalyzer.Options.GCIndex]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[8]", "Argument[this].Property[StressLogAnalyzer.Options.IgnoreFacility]", "value", "dfc-generated"],
+        ["StressLogAnalyzer", "Options", false, "Options", "(System.IO.FileInfo,System.IO.FileInfo,StressLogAnalyzer.IntegerRange[],StressLogAnalyzer.TimeRange,System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList<StressLogAnalyzer.IntegerRange>,System.Nullable<StressLogAnalyzer.IntegerRange>,System.Nullable<System.UInt64>,StressLogAnalyzer.ThreadFilter,System.Boolean,StressLogAnalyzer.ThreadFilter,System.Boolean,System.String[],System.String[])", "", "Argument[9]", "Argument[this].Property[StressLogAnalyzer.Options.EarliestMessageThreads]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["StressLogAnalyzer", "IInterestingStringFinder", "IsInteresting", "(Microsoft.Diagnostics.DataContractReader.TargetPointer,StressLogAnalyzer.WellKnownString)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "IInterestingStringFinder", "IsWellKnown", "(Microsoft.Diagnostics.DataContractReader.TargetPointer,StressLogAnalyzer.WellKnownString)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "IntegerRange", "IntegerRange", "(System.UInt64,System.UInt64)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "IntegerRange", "op_Equality", "(StressLogAnalyzer.IntegerRange,StressLogAnalyzer.IntegerRange)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "IntegerRange", "op_Inequality", "(StressLogAnalyzer.IntegerRange,StressLogAnalyzer.IntegerRange)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "Options", "op_Equality", "(StressLogAnalyzer.Options,StressLogAnalyzer.Options)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "Options", "op_Inequality", "(StressLogAnalyzer.Options,StressLogAnalyzer.Options)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "Program", "CreateRootCommand", "()", "summary", "df-generated"],
+        ["StressLogAnalyzer", "Program", "Main", "(System.String[])", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "AddBackgroundGCThread", "(System.UInt64)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "AddForegroundGCThread", "(System.UInt64)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "AddThread", "(System.UInt64)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "IncludeHeapThread", "(System.UInt64,System.Boolean)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "IncludeThread", "(System.UInt64)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "ThreadFilter", "(System.Collections.Generic.IEnumerable<System.String>)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "get_HasAnyFilter", "()", "summary", "df-generated"],
+        ["StressLogAnalyzer", "ThreadFilter", "get_HasAnyGCThreadFilter", "()", "summary", "df-generated"],
+        ["StressLogAnalyzer", "TimeRange", "TimeRange", "(System.Double,System.Double)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "TimeRange", "op_Equality", "(StressLogAnalyzer.TimeRange,StressLogAnalyzer.TimeRange)", "summary", "df-generated"],
+        ["StressLogAnalyzer", "TimeRange", "op_Inequality", "(StressLogAnalyzer.TimeRange,StressLogAnalyzer.TimeRange)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

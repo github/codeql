@@ -1,0 +1,44 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmFunctionBody", false, "WasmFunctionBody", "(ILCompiler.DependencyAnalysis.Wasm.WasmFuncType,ILCompiler.DependencyAnalysis.Wasm.WasmValueType[],ILCompiler.ObjectWriter.WasmInstructions.WasmExpr[])", "", "Argument[0]", "Argument[this].Field[ILCompiler.ObjectWriter.WasmInstructions.WasmFunctionBody.Signature]", "value", "dfc-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmInstructionGroup", false, "WasmInstructionGroup", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExpr[])", "", "Argument[0].Element", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExpr", "Encode", "(System.Span<System.Byte>)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExpr", "EncodeRelocationCount", "()", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExpr", "EncodeRelocations", "(System.Span<ILCompiler.DependencyAnalysis.Relocation>)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExpr", "EncodeSize", "()", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExpr", "OffsetRelocationsByOffset", "(System.Span<ILCompiler.DependencyAnalysis.Relocation>,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExpr", "WasmExpr", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExprKindExtensions", "IsBinaryExpr", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExprKindExtensions", "IsConstExpr", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExprKindExtensions", "IsGlobalVarExpr", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExprKindExtensions", "IsLocalVarExpr", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExprKindExtensions", "IsMemoryExpr", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmExprKindExtensions", "IsVariableLengthInstruction", "(ILCompiler.ObjectWriter.WasmInstructions.WasmExprKind)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmFunctionBody", "Encode", "(System.Span<System.Byte>)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmFunctionBody", "EncodeRelocationCount", "()", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmFunctionBody", "EncodeRelocations", "(System.Span<ILCompiler.DependencyAnalysis.Relocation>)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmFunctionBody", "EncodeSize", "()", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmFunctionBody", "WasmFunctionBody", "(ILCompiler.DependencyAnalysis.Wasm.WasmFuncType,ILCompiler.ObjectWriter.WasmInstructions.WasmExpr[])", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmInstructionGroup", "Encode", "(System.Span<System.Byte>)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmInstructionGroup", "EncodeRelocationCount", "()", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmInstructionGroup", "EncodeRelocations", "(System.Span<ILCompiler.DependencyAnalysis.Relocation>)", "summary", "df-generated"],
+        ["ILCompiler.ObjectWriter.WasmInstructions", "WasmInstructionGroup", "EncodeSize", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.ReadyToRunConstants", "ReadyToRunInstructionSetHelper", "R2RInstructionSet", "(Internal.JitInterface.InstructionSet,Internal.TypeSystem.TargetArchitecture)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

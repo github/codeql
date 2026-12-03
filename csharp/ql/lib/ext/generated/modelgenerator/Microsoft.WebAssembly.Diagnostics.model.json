@@ -1,0 +1,95 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerProxy", false, "DebuggerProxy", "(Microsoft.Extensions.Logging.ILoggerFactory,System.Int32,System.String,Microsoft.WebAssembly.Diagnostics.ProxyOptions)", "", "Argument[2]", "Argument[0]", "taint", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxDebuggerProxy", false, "RunForTests", "(System.Int32,System.Int32,System.String,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Logging.ILogger,System.Threading.CancellationTokenSource)", "", "Argument[2]", "Argument[3]", "taint", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxMessageId", false, "FirefoxMessageId", "(System.String,System.Int32,System.String)", "", "Argument[2]", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.FirefoxMessageId.toId]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxMessageId", false, "ToString", "()", "", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.FirefoxMessageId.toId]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxMessageId", false, "ToString", "()", "", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.MessageId.sessionId]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "MessageId", false, "MessageId", "(System.String,System.Int32)", "", "Argument[0]", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.MessageId.sessionId]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "MessageId", false, "ToString", "()", "", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.MessageId.sessionId]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "PortableExecutableDebugMetadataProvider", false, "PortableExecutableDebugMetadataProvider", "(System.Reflection.PortableExecutable.PEReader)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "Err", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Error]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "FromJson", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0].Element", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Error]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "FromJson", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0].Element", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Value]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "FromJsonFirefox", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0].Element", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Error]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "FromJsonFirefox", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0].Element", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Value]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "FromJsonFirefox", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.FullContent]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "Ok", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Error]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "Ok", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Value]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "ToString", "()", "", "Argument[this].Property[Microsoft.WebAssembly.Diagnostics.Result.Error]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "ToString", "()", "", "Argument[this].Property[Microsoft.WebAssembly.Diagnostics.Result.Value]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", false, "UserVisibleErr", "(Newtonsoft.Json.Linq.JObject)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.Result.Value]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "RunLoopExitState", false, "RunLoopExitState", "(Microsoft.WebAssembly.Diagnostics.RunLoopStopReason,System.Exception)", "", "Argument[1]", "Argument[this].Property[Microsoft.WebAssembly.Diagnostics.RunLoopExitState.exception]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", false, "SessionId", "(System.String)", "", "Argument[0]", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.SessionId.sessionId]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", false, "ToString", "()", "", "Argument[this].Field[Microsoft.WebAssembly.Diagnostics.SessionId.sessionId]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "ValueOrError<TValue>", false, "WithError", "(Microsoft.WebAssembly.Diagnostics.Result)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.ValueOrError`1.Error]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "ValueOrError<TValue>", false, "WithValue", "(TValue)", "", "Argument[0]", "ReturnValue.Property[Microsoft.WebAssembly.Diagnostics.ValueOrError`1.Value]", "value", "dfc-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "WebcilDebugMetadataProvider", false, "WebcilDebugMetadataProvider", "(Microsoft.NET.WebAssembly.Webcil.WebcilReader)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.WebAssembly.Diagnostics", "DebugProxyHost", "RunDebugProxyAsync", "(Microsoft.WebAssembly.Diagnostics.ProxyOptions,System.String[],Microsoft.Extensions.Logging.ILoggerFactory,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebugProxyHost", "RunDevToolsProxyAsync", "(Microsoft.WebAssembly.Diagnostics.ProxyOptions,System.String[],Microsoft.Extensions.Logging.ILoggerFactory,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebugProxyHost", "RunFirefoxServerLoopAsync", "(Microsoft.WebAssembly.Diagnostics.ProxyOptions,System.String[],Microsoft.Extensions.Logging.ILoggerFactory,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerAgentException", "DebuggerAgentException", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerAgentException", "DebuggerAgentException", "(System.String,System.Exception)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerProxy", "Run", "(System.Uri,System.Net.WebSockets.WebSocket,System.Threading.CancellationTokenSource)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerProxy", "Shutdown", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerProxyBase", "Fail", "(System.Exception)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "DebuggerProxyBase", "Shutdown", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxDebuggerProxy", "Fail", "(System.Exception)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxDebuggerProxy", "RunServerLoopAsync", "(System.Int32,System.Int32,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Logging.ILogger,System.Threading.CancellationToken,Microsoft.WebAssembly.Diagnostics.ProxyOptions)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxDebuggerProxy", "Shutdown", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxDebuggerProxy", "StartListener", "(System.Int32,Microsoft.Extensions.Logging.ILogger,System.Int32)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxMessageId", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "FirefoxMessageId", "GetHashCode", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "IDebugMetadataProvider", "ReadCodeViewDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "IDebugMetadataProvider", "ReadDebugDirectory", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "IDebugMetadataProvider", "ReadEmbeddedPortablePdbDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "IDebugMetadataProvider", "ReadPdbChecksumDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "InternalErrorException", "InternalErrorException", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "InternalErrorException", "InternalErrorException", "(System.String,System.Exception)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "MessageId", "Equals", "(Microsoft.WebAssembly.Diagnostics.MessageId)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "MessageId", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "MessageId", "GetHashCode", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "PortableExecutableDebugMetadataProvider", "ReadCodeViewDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "PortableExecutableDebugMetadataProvider", "ReadDebugDirectory", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "PortableExecutableDebugMetadataProvider", "ReadEmbeddedPortablePdbDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "PortableExecutableDebugMetadataProvider", "ReadPdbChecksumDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Program", "Main", "(System.String[])", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", "Err", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", "Exception", "(System.Exception)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", "OkFromObject", "(System.Object)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", "ToJObject", "(Microsoft.WebAssembly.Diagnostics.MessageId)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "Result", "get_IsOk", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "RunLoopExitState", "get_EqualityContract", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "RunLoopExitState", "op_Equality", "(Microsoft.WebAssembly.Diagnostics.RunLoopExitState,Microsoft.WebAssembly.Diagnostics.RunLoopExitState)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "RunLoopExitState", "op_Inequality", "(Microsoft.WebAssembly.Diagnostics.RunLoopExitState,Microsoft.WebAssembly.Diagnostics.RunLoopExitState)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", "Equals", "(Microsoft.WebAssembly.Diagnostics.SessionId)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", "GetHashCode", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", "get_Null", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", "op_Equality", "(Microsoft.WebAssembly.Diagnostics.SessionId,Microsoft.WebAssembly.Diagnostics.SessionId)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "SessionId", "op_Inequality", "(Microsoft.WebAssembly.Diagnostics.SessionId,Microsoft.WebAssembly.Diagnostics.SessionId)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "ValueOrError<TValue>", "WithError", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "ValueOrError<TValue>", "get_IsError", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "WebcilDebugMetadataProvider", "ReadCodeViewDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "WebcilDebugMetadataProvider", "ReadDebugDirectory", "()", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "WebcilDebugMetadataProvider", "ReadEmbeddedPortablePdbDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"],
+        ["Microsoft.WebAssembly.Diagnostics", "WebcilDebugMetadataProvider", "ReadPdbChecksumDebugDirectoryData", "(System.Reflection.PortableExecutable.DebugDirectoryEntry)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

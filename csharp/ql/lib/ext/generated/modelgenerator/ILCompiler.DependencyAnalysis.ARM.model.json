@@ -1,0 +1,36 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "ARMEmitter", "(ILCompiler.DependencyAnalysis.NodeFactory,System.Boolean)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitADD", "(ILCompiler.DependencyAnalysis.ARM.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitBEQ", "(System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitBNE", "(System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitCMP", "(ILCompiler.DependencyAnalysis.ARM.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitDMB", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitDebugBreak", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ARM.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitJMP", "(ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitLDR", "(ILCompiler.DependencyAnalysis.ARM.Register,ILCompiler.DependencyAnalysis.ARM.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitLDR", "(ILCompiler.DependencyAnalysis.ARM.Register,ILCompiler.DependencyAnalysis.ARM.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM.Register,ILCompiler.DependencyAnalysis.ARM.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM.Register,ILCompiler.DependencyAnalysis.ISymbolNode)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitMOV", "(ILCompiler.DependencyAnalysis.ARM.Register,System.UInt16)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitNOP", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitPOP", "(ILCompiler.DependencyAnalysis.ARM.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitPUSH", "(ILCompiler.DependencyAnalysis.ARM.Register)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitRET", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitRETIfEqual", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitRETIfNotEqual", "()", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "ARMEmitter", "EmitSUB", "(ILCompiler.DependencyAnalysis.ARM.Register,System.Int32)", "summary", "df-generated"],
+        ["ILCompiler.DependencyAnalysis.ARM", "TargetRegisterMap", "TargetRegisterMap", "(Internal.TypeSystem.TargetOS)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

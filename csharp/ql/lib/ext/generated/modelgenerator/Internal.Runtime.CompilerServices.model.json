@@ -1,0 +1,54 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Internal.Runtime.CompilerServices", "FunctionPointerOps", false, "GetGenericMethodFunctionPointer", "(System.IntPtr,System.IntPtr)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "GenericMethodDescriptor", false, "GenericMethodDescriptor", "(System.IntPtr,System.IntPtr)", "", "Argument[0]", "Argument[this].Field[Internal.Runtime.CompilerServices.GenericMethodDescriptor.MethodFunctionPointer]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "GenericMethodDescriptor", false, "GenericMethodDescriptor", "(System.IntPtr,System.IntPtr)", "", "Argument[1]", "Argument[this].Field[Internal.Runtime.CompilerServices.GenericMethodDescriptor.InstantiationArgument]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", false, "MethodNameAndSignature", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.MethodHandle)", "", "Argument[0]", "Argument[this].Property[Internal.Runtime.CompilerServices.MethodNameAndSignature.Reader]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", false, "MethodNameAndSignature", "(Internal.Metadata.NativeFormat.MetadataReader,Internal.Metadata.NativeFormat.MethodHandle)", "", "Argument[1]", "Argument[this].Property[Internal.Runtime.CompilerServices.MethodNameAndSignature.Handle]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", false, "OpenMethodResolver", "(System.RuntimeTypeHandle,System.Int32,System.Runtime.InteropServices.GCHandle,System.Int32)", "", "Argument[2]", "Argument[this].SyntheticField[Internal.Runtime.CompilerServices.OpenMethodResolver._readerGCHandle]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", false, "OpenMethodResolver", "(System.RuntimeTypeHandle,System.IntPtr,System.Runtime.InteropServices.GCHandle,System.Int32,System.Int16)", "", "Argument[1]", "Argument[this].SyntheticField[Internal.Runtime.CompilerServices.OpenMethodResolver._methodHandleOrSlotOrCodePointer]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", false, "OpenMethodResolver", "(System.RuntimeTypeHandle,System.IntPtr,System.Runtime.InteropServices.GCHandle,System.Int32,System.Int16)", "", "Argument[2]", "Argument[this].SyntheticField[Internal.Runtime.CompilerServices.OpenMethodResolver._readerGCHandle]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", false, "OpenMethodResolver", "(System.RuntimeTypeHandle,System.RuntimeMethodHandle,System.Runtime.InteropServices.GCHandle,System.Int32)", "", "Argument[2]", "Argument[this].SyntheticField[Internal.Runtime.CompilerServices.OpenMethodResolver._readerGCHandle]", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", false, "get_CodePointer", "()", "", "Argument[this].SyntheticField[Internal.Runtime.CompilerServices.OpenMethodResolver._methodHandleOrSlotOrCodePointer]", "ReturnValue", "value", "dfc-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", false, "get_Reader", "()", "", "Argument[this].SyntheticField[Internal.Runtime.CompilerServices.OpenMethodResolver._readerGCHandle].Property[System.Runtime.InteropServices.GCHandle.Target]", "ReturnValue", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Internal.Runtime.CompilerServices", "FunctionPointerOps", "Compare", "(System.IntPtr,System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "FunctionPointerOps", "ConvertToGenericDescriptor", "(System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "FunctionPointerOps", "GetHashCode", "(System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "FunctionPointerOps", "IsGenericMethodPointer", "(System.IntPtr)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "GetHashCode", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "GetName", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "get_Handle", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "get_Name", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "get_Reader", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "MethodNameAndSignature", "get_ReturnTypeHasInstantiation", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "Equals", "(Internal.Runtime.CompilerServices.OpenMethodResolver)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "Equals", "(System.Object)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "GetHashCode", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "ResolveMethod", "(System.IntPtr,System.Object)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "ResolveMethod", "(System.IntPtr,System.RuntimeTypeHandle)", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "ToIntPtr", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "get_DeclaringType", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "get_GVMMethodHandle", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "get_Handle", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "get_IsOpenNonVirtualResolve", "()", "summary", "df-generated"],
+        ["Internal.Runtime.CompilerServices", "OpenMethodResolver", "get_ResolverType", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}
