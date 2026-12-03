@@ -1,10 +1,13 @@
 load("@rules_rust//rust:defs.bzl", "rust_library")
+load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
 
 exports_files(["Cargo.toml"])
 
 rust_library(
     name = "extractor-common",
     srcs = glob(["src/**/*.rs"]),
+    aliases = aliases(),
     crate_name = "extractor_common",
     visibility = ["//visibility:public"],
+    deps = all_crate_deps(),
 )

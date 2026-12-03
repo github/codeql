@@ -437,7 +437,7 @@ dependencies = [
 name = "codeql-autobuilder-rust"
 version = "0.1.0"
 dependencies = [
- "codeql-extractor",
+ "extractor-common",
 ]
 
 [[package]]
@@ -455,12 +455,10 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
- "tracing-subscriber",
  "tree-sitter",
  "tree-sitter-json 0.24.8",
  "tree-sitter-ql 0.23.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "yeast",
- "zstd",
 ]
 
 [[package]]
@@ -469,6 +467,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "codeql-extractor",
+ "extractor-common",
  "rayon",
  "regex",
  "tracing",
@@ -504,6 +503,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "codeql-extractor",
+ "extractor-common",
  "rayon",
  "regex",
  "serde",
@@ -525,7 +525,6 @@ dependencies = [
  "anyhow",
  "chrono",
  "clap",
- "codeql-extractor",
  "dunce",
  "extractor-common",
  "figment",
@@ -931,6 +930,11 @@ dependencies = [
 [[package]]
 name = "extractor-common"
 version = "0.1.0"
+dependencies = [
+ "flate2",
+ "tracing-subscriber",
+ "zstd",
+]
 
 [[package]]
 name = "fastrand"
