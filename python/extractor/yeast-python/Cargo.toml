@@ -16,4 +16,3 @@ yeast = { path = "../../../shared/yeast" }
 cc = "1.4"
 
 [lints]
-workspace = true
