@@ -34,7 +34,7 @@ rust_library(
 codeql_rust_binary(
     name = "extractor",
     srcs = ["src/main.rs"],
-    # Like `global_allocator = True`, but only where main.rs defines one (Linux x86_64, see Cargo.toml).
+    # The allocator shim where main.rs defines a `#[global_allocator]` (Linux x86_64, see Cargo.toml).
     allocator_libraries = codeql_platform_select(
         linux64 = "//misc/bazel/global_allocator",
         otherwise = "@rules_rust//ffi/rs:default_allocator_libraries",
