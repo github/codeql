@@ -42,7 +42,8 @@ impl Drop for AbortOnPanic<'_> {
 /// This allows per-thread state borrowing from values owned by the thread. Returns the `worker`
 /// results and the per-item results, the latter in the order of `items`.
 ///
-/// With a single thread everything runs on the current thread. If a thread panics, the others
+/// If `threads` is 1, everything runs on the current thread; otherwise, even a single item is
+/// processed on a spawned thread with a large stack. If a thread panics, the others
 /// stop claiming items and the panic is propagated once they finish.
 pub fn parallel_map<T, I, S, R>(
     threads: usize,
@@ -56,6 +57,7 @@ where
     S: Send,
     R: Send,
 {
+    let inline = threads <= 1;
     let threads = threads.clamp(1, items.len().max(1));
     let next = AtomicUsize::new(0);
     let abort = AtomicBool::new(false);
@@ -71,7 +73,7 @@ where
         });
         (ret, results)
     };
-    let outputs = if threads == 1 {
+    let outputs = if inline {
         vec![run(init())]
     } else {
         let states: Vec<_> = (0..threads).map(|_| init()).collect();
@@ -165,6 +167,9 @@ mod tests {
     fn threads_are_capped_by_items() {
         assert_eq!(map_threads(8, &[1, 2]).0.len(), 2);
         assert_eq!(map_threads(8, &[]), (vec![0], vec![]));
+        let (counts, results) = map_threads(8, &[1]);
+        assert_eq!(counts, [1]);
+        assert_ne!(results[0].1, std::thread::current().id());
     }
 
     #[test]
@@ -210,12 +215,14 @@ mod tests {
             }
         }
         // needs well over the default 2 MiB thread stack
-        let (_, results) = parallel_map(
-            2,
-            &[6000, 6000],
-            || (),
-            |(), drive| drive(&mut |&depth| recurse(depth)),
-        );
-        assert_eq!(results.len(), 2);
+        for items in [&[6000, 6000][..], &[6000]] {
+            let (_, results) = parallel_map(
+                2,
+                items,
+                || (),
+                |(), drive| drive(&mut |&depth| recurse(depth)),
+            );
+            assert_eq!(results.len(), items.len());
+        }
     }
 }
