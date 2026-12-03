@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Result, anyhow};
@@ -22,7 +23,7 @@ yeast::tree_schema! {
 }
 
 use python_input::query_match;
-use python_tree::{SCHEMA as OUTPUT_SCHEMA, tree};
+use python_tree::{SCHEMA as OUTPUT_SCHEMA, tree, trees};
 
 struct Prefix {
     flags: String,
@@ -464,6 +465,117 @@ fn regular_string_node(ctx: &mut BuildCtx<'_, PythonContext>, string: Id) -> Out
     ))
 }
 
+struct InterpolatedStringParts {
+    prefix: Id,
+    suffix: Id,
+    string_contents: Vec<Id>,
+    interpolations: Vec<Id>,
+}
+
+fn interpolated_string_node(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    string: Id,
+    parts: InterpolatedStringParts,
+) -> OutputId {
+    let InterpolatedStringParts {
+        prefix: prefix_source,
+        suffix: suffix_source,
+        string_contents,
+        interpolations,
+    } = parts;
+    let source = ctx.source_text(string);
+    let prefix = get_prefix(&source);
+    let mut children = string_contents;
+    children.extend(interpolations.iter().copied());
+    children.sort_by_key(|child| {
+        ctx.source_range(*child)
+            .expect("string child has no source range")
+            .start_byte
+    });
+    let interpolations: HashMap<_, _> = interpolations
+        .into_iter()
+        .map(|interpolation| {
+            let range = query_match!(
+                interpolation,
+                (interpolation
+                    "{" @start
+                    "}" @end)
+                => {
+                    (start, end)
+                }
+            );
+            (interpolation, range)
+        })
+        .collect();
+    let mut values = Vec::new();
+    if let Some(&(interpolation_start, _)) =
+        children.first().and_then(|child| interpolations.get(child))
+    {
+        let prefix = prefix.full();
+        values.push(tree!((Str
+            s: (python_string_literal "\"\"")
+            prefix: (string_literal #{prefix})
+            implicitly_concatenated_parts: (none_literal "")
+            location: {[prefix_source, interpolation_start]}
+        )));
+    }
+    let mut previous_interpolation_end = None;
+    let mut last_was_interpolation = false;
+
+    for (index, child) in children.iter().copied().enumerate() {
+        if let Some(&(interpolation_start, interpolation_end)) = interpolations.get(&child) {
+            if last_was_interpolation {
+                let location_start = previous_interpolation_end.unwrap();
+                let prefix = prefix.full();
+                values.push(tree!((Str
+                    s: (python_string_literal "\"\"")
+                    prefix: (string_literal #{prefix})
+                    implicitly_concatenated_parts: (none_literal "")
+                    location: {[location_start, interpolation_start]}
+                )));
+            }
+            ctx.load();
+            values.extend(ctx.translate(child));
+            previous_interpolation_end = Some(interpolation_end);
+            last_was_interpolation = true;
+        } else {
+            let next_interpolation_start = children[index + 1..]
+                .iter()
+                .find_map(|child| interpolations.get(child).map(|&(start, _end)| start));
+            let location_start = previous_interpolation_end.unwrap_or(prefix_source);
+            let location_end = match (previous_interpolation_end, next_interpolation_start) {
+                (Some(_), Some(_)) => child,
+                (_, Some(next_interpolation_start)) => next_interpolation_start,
+                (_, None) => suffix_source,
+            };
+            let safe_source = format!(
+                "{}{}{}",
+                prefix.safe().full(),
+                ctx.source_text(child),
+                prefix.quotes
+            );
+            let prefix = prefix.full();
+            values.push(tree!((Str
+                s: (python_string_literal #{safe_source})
+                prefix: (string_literal #{prefix})
+                implicitly_concatenated_parts: (none_literal "")
+                location: {[location_start, location_end]}
+            )));
+            last_was_interpolation = false;
+        }
+    }
+    if last_was_interpolation && let Some(interpolation_end) = previous_interpolation_end {
+        let prefix = prefix.full();
+        values.push(tree!((Str
+            s: (python_string_literal "\"\"")
+            prefix: (string_literal #{prefix})
+            implicitly_concatenated_parts: (none_literal "")
+            location: {[interpolation_end, suffix_source]}
+        )));
+    }
+    tree!((JoinedStr values: {values}))
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -769,6 +881,44 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     iterable,
                     first_clause,
                     clauses,
+                )
+            },
+            (interpolation
+                expression: @expression
+                (format_specifier)* @format_specifiers)
+                =>
+                expr* {
+                trees!({ctx.load(); expression} {format_specifiers})
+                }
+            ,
+            (format_specifier (format_expression)* @expressions)
+                =>
+                expr* {
+                trees!({expressions})
+                }
+            ,
+            (format_expression
+                expression: @expression
+                (format_specifier)* @format_specifiers)
+                =>
+                expr* {
+                trees!({ctx.load(); expression} {format_specifiers})
+                }
+            ,
+            (string
+                prefix: _ @prefix_source
+                suffix: _ @suffix_source
+                interpolation: (interpolation)+ @interpolations
+                string_content: (string_content)* @string_contents) @string => expr {
+                interpolated_string_node(
+                    &mut ctx,
+                    string,
+                    InterpolatedStringParts {
+                        prefix: prefix_source,
+                        suffix: suffix_source,
+                        string_contents,
+                        interpolations,
+                    },
                 )
             },
             (string) @string => expr {
