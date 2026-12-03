@@ -11,7 +11,5 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
 
         // ZipArchive validates paths and symlinks
         try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
-        } catch {
-        }
     }
 }

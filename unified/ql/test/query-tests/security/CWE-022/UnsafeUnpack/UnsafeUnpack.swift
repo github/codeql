@@ -29,7 +29,7 @@ class Data : DataProtocol {
     struct WritingOptions : OptionSet { let rawValue: Int }
 
     init<S>(_ elements: S) { count = 0 }
-	init(contentsOf: URL, options: ReadingOptions) { count = 0 }
+	init(contentsOf: URL, options: ReadingOptions = []) { count = 0 }
     func write(to: URL, options: Data.WritingOptions = []) {}
 
 	var count: Int
@@ -63,8 +63,6 @@ func testUnsafeUnpackQhelpExample1ZipBad(at sourcePath: String, to destinationPa
         let fileManager = FileManager()
         // Malicious zip is unpacked; Zip 2.1.2 does not validate archive entry paths
         try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil) // $ Alert
-        } catch {
-        }
     }
 }
 
@@ -78,8 +76,6 @@ func testUnsafeUnpackQhelpExample2ZipArchiveGood(at sourcePath: String, to desti
 
         // ZipArchive validates paths and symlinks
         try SSZipArchive.unzipFile(atPath: sourcePath, toDestination: destinationPath, delegate: nil)
-        } catch {
-        }
     }
 }
 
@@ -95,8 +91,6 @@ func testUnsafeUnpackZipFoundationBad(at sourcePath: String, to destinationPath:
         let fileManager = FileManager()
         // Malicious zip is unpacked; older versions of ZIPFoundation allow symlink path traversal
         try fileManager.unzipItem(at:source, to: destination) // $ Alert
-        } catch {
-        }
     }
 }
 

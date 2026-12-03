@@ -13,7 +13,5 @@ func unzipFile(at sourcePath: String, to destinationPath: String) {
         let fileManager = FileManager()
         // Malicious zip is unpacked; Zip 2.1.2 does not validate archive entry paths
         try Zip.unzipFile(source, destination: destination, overwrite: true, password: nil)
-        } catch {
-        }
     }
 }
