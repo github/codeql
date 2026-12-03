@@ -82,11 +82,8 @@ module DataFlowInput implements InputSig<Location> {
     |
       exists(Parameter param |
         param = p.asParameter() and
-        callable = param.getDeclaringCallable()
-      |
-        pos.asPositional() = param.getPositionalIndex()
-        or
-        pos.asNamed() = param.getExternalName()
+        callable = param.getDeclaringCallable() and
+        pos = getParameterPosition(param)
       )
       or
       p.isImplicitReceiverParameter(callable) and
@@ -114,11 +111,8 @@ module DataFlowInput implements InputSig<Location> {
   private predicate isArgumentNodeImpl(Node n, DataFlowCall call, ArgumentPosition pos) {
     exists(Argument arg |
       n.asExpr() = arg.getValue() and
-      call.getCallExpr().getAnArgument() = arg
-    |
-      pos.asPositional() = arg.getPositionalIndex()
-      or
-      pos.asNamed() = arg.getName()
+      call.getCallExpr().getAnArgument() = arg and
+      pos = getArgumentPosition(arg)
     )
     or
     n.(BuilderNode).isImplicitArgument(call, pos, false)
