@@ -63,6 +63,14 @@ jobs:
       - name: Compilation
         shell: bash
         run: cargo check
+  jemalloc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Test
+        shell: bash
+        run: bazel test //misc/bazel/jemalloc:jemalloc_test
   rust-codegen:
     runs-on: ubuntu-latest
     steps:
