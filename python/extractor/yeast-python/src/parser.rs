@@ -27,6 +27,7 @@ use python_tree::{SCHEMA as OUTPUT_SCHEMA, tree};
 #[derive(Clone, Default)]
 struct PythonContext {
     expression_context: ExpressionContext,
+    generator_is_call_argument: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -203,6 +204,208 @@ fn assignment_parts(ctx: &BuildCtx<'_, PythonContext>, mut assignment: Id) -> (V
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ComprehensionKind {
+    Generator,
+    List,
+    Set,
+    Dict,
+}
+
+/// Create the value yielded by the synthetic function for a comprehension.
+fn comprehension_yield(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    kind: ComprehensionKind,
+    body: Id,
+) -> OutputId {
+    if kind == ComprehensionKind::Dict {
+        query_match!(
+            body,
+            (pair key: @key value: @value) => {
+                return tree!((Yield
+                    location: {[key, value]}
+                    value: (Tuple
+                        location: {[key, value]}
+                        elts: {ctx.load(); key}
+                        elts: {ctx.load(); value}
+                        ctx: (Load location: none))
+                ));
+            },
+            (dictionary_splat value: @value) => {
+                return tree!((YieldFrom
+                    location: {body}
+                    value: (Call
+                        func: (Attribute
+                            value: {ctx.load(); value}
+                            attr: (string_literal "items")
+                            ctx: (Load location: none)
+                            location: {value})
+                        location: {value})
+                ));
+            },
+            _ => {},
+        );
+    }
+    query_match!(
+        body,
+        (list_splat (_) @inner) => {
+            return tree!((YieldFrom
+                location: {body}
+                value: {ctx.load(); inner}
+            ));
+        },
+        _ => {},
+    );
+    let empty_tuple_location = query_match!(
+        body,
+        (tuple
+            "(" @open
+            element: _* @elements
+            ")")
+        where elements.is_empty()
+        => {
+            ctx.source_range(open).map(|range| range.empty_at_end())
+        },
+        _ => { None },
+    );
+    ctx.load();
+    let value = ctx.translate(body);
+    match empty_tuple_location {
+        Some(location) => tree!((Yield
+            location: {location}
+            value: {value}
+        )),
+        None => tree!((Yield
+            location: {value.clone()}
+            value: {value}
+        )),
+    }
+}
+
+/// Wrap a comprehension yield in its nested `if` and `for` statements.
+fn comprehension_function_body(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    clauses: Vec<Id>,
+    generated_location: &[Id],
+    yield_node: OutputId,
+) -> Vec<OutputId> {
+    let mut body = vec![tree!((Expr
+        value: {yield_node}
+        location: {yield_node}
+    ))];
+    let mut if_tests = Vec::new();
+    for (clause_index, clause) in clauses.into_iter().enumerate().rev() {
+        query_match!(
+            clause,
+            (if_clause (_) @test) => {
+                if_tests.push(test);
+                continue;
+            },
+            (for_in_clause
+                "async"? @is_async
+                left: @target
+                right: @iterable)
+            => {
+                for test_source in if_tests.drain(..).rev() {
+                    body = vec![tree!((If
+                        test: {ctx.load(); test_source}
+                        body: {body}
+                        location: {test_source}
+                    ))];
+                }
+                let iter = if clause_index == 0 {
+                    vec![tree!((Name
+                        variable: (variable_literal ".0")
+                        ctx: (Load location: none)
+                        location: {generated_location}
+                    ))]
+                } else {
+                    ctx.load();
+                    ctx.translate(iterable)
+                };
+                let is_async = is_async.is_some();
+                body = vec![tree!((For
+                    target: {ctx.store(); target}
+                    iter: {iter}
+                    body: {body}
+                    is_async: [(boolean_literal "true") if {is_async}]
+                    location: {generated_location}
+                ))];
+                continue;
+            },
+        );
+    }
+    body
+}
+
+/// Lower a comprehension into a synthetic function and its invocation node.
+fn comprehension_node(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    kind: ComprehensionKind,
+    comprehension: Id,
+    body_source: Id,
+    iterable: Id,
+    first_clause: Id,
+    clauses: Vec<Id>,
+) -> OutputId {
+    let function_name = match kind {
+        ComprehensionKind::Generator => "genexpr",
+        ComprehensionKind::List => "listcomp",
+        ComprehensionKind::Set => "setcomp",
+        ComprehensionKind::Dict => "dictcomp",
+    };
+    let is_call_argument = std::mem::take(&mut ctx.generator_is_call_argument);
+    let parenthesised = kind == ComprehensionKind::Generator && !is_call_argument;
+    let clauses = std::iter::once(first_clause)
+        .chain(clauses)
+        .collect::<Vec<_>>();
+    let last_clause = *clauses.last().expect("comprehension has no clauses");
+    let generated_location = if kind == ComprehensionKind::Generator {
+        vec![body_source, last_clause]
+    } else {
+        vec![comprehension]
+    };
+    let yield_node = comprehension_yield(ctx, kind, body_source);
+    let body = comprehension_function_body(ctx, clauses, &generated_location, yield_node);
+
+    let function = tree!((Function
+        name: (string_literal #{function_name})
+        args: (Name
+            variable: (variable_literal ".0")
+            ctx: (Param location: none)
+            location: {&generated_location})
+        kwonlyargs: (none_literal "")
+        body: {body}
+        location: {&generated_location}
+    ));
+    match kind {
+        ComprehensionKind::Generator => tree!((GeneratorExp
+            function: {function}
+            iterable: {ctx.load(); iterable}
+            parenthesised: [(boolean_literal "true") if {parenthesised}]
+            location: {generated_location}
+        )),
+        ComprehensionKind::List => tree!((ListComp
+            function: {function}
+            iterable: {ctx.load(); iterable}
+            parenthesised: [(boolean_literal "true") if {parenthesised}]
+            location: {generated_location}
+        )),
+        ComprehensionKind::Set => tree!((SetComp
+            function: {function}
+            iterable: {ctx.load(); iterable}
+            parenthesised: [(boolean_literal "true") if {parenthesised}]
+            location: {generated_location}
+        )),
+        ComprehensionKind::Dict => tree!((DictComp
+            function: {function}
+            iterable: {ctx.load(); iterable}
+            parenthesised: [(boolean_literal "true") if {parenthesised}]
+            location: {generated_location}
+        )),
+    }
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -362,6 +565,14 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             ,
             (call
                 function: @function
+                arguments: (generator_expression) @argument)
+                =>
+                (Call
+                    func: {function}
+                    positional_args: {ctx.generator_is_call_argument = true; argument})
+            ,
+            (call
+                function: @function
                 arguments: (argument_list element: _* @arguments))
                 =>
                 expr {
@@ -469,6 +680,62 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     stop: {stop}
                     step: {step})
             ,
+            (generator_expression
+                body: @body
+                (for_in_clause right: @iterable) @first_clause
+                (_)* @clauses) @expression => expr {
+                comprehension_node(
+                    &mut ctx,
+                    ComprehensionKind::Generator,
+                    expression,
+                    body,
+                    iterable,
+                    first_clause,
+                    clauses,
+                )
+            },
+            (list_comprehension
+                body: @body
+                (for_in_clause right: @iterable) @first_clause
+                (_)* @clauses) @expression => expr {
+                comprehension_node(
+                    &mut ctx,
+                    ComprehensionKind::List,
+                    expression,
+                    body,
+                    iterable,
+                    first_clause,
+                    clauses,
+                )
+            },
+            (set_comprehension
+                body: @body
+                (for_in_clause right: @iterable) @first_clause
+                (_)* @clauses) @expression => expr {
+                comprehension_node(
+                    &mut ctx,
+                    ComprehensionKind::Set,
+                    expression,
+                    body,
+                    iterable,
+                    first_clause,
+                    clauses,
+                )
+            },
+            (dictionary_comprehension
+                body: @body
+                (for_in_clause right: @iterable) @first_clause
+                (_)* @clauses) @expression => expr {
+                comprehension_node(
+                    &mut ctx,
+                    ComprehensionKind::Dict,
+                    expression,
+                    body,
+                    iterable,
+                    first_clause,
+                    clauses,
+                )
+            },
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
             },
