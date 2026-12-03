@@ -62,7 +62,10 @@ pub fn select_toolchain() -> String {
             .unwrap_or_default()
     };
     let project_toolchain = stdout(project_toolchain());
-    let toolchain_name = project_toolchain.split_whitespace().next().unwrap_or_default();
+    let toolchain_name = project_toolchain
+        .split_whitespace()
+        .next()
+        .unwrap_or_default();
     let rustc_version = stdout(
         process::Command::new("rustup")
             .args(["run", toolchain_name, "rustc", "--version"])
@@ -127,7 +130,9 @@ pub fn log_project_toolchain() {
 #[cfg(test)]
 mod tests {
     use super::{
-        FIXED_RUST_TOOLCHAIN, MINIMUM_NIGHTLY_DATE, select_toolchain_from_project_toolchain,
+        FIXED_RUST_TOOLCHAIN,
+        MINIMUM_NIGHTLY_DATE,
+        select_toolchain_from_project_toolchain,
     };
 
     const STABLE_RUSTC: &str = "rustc 1.100.0 (d3a0b1a7f 2026-10-29)";
