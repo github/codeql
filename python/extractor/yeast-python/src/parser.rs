@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Result, anyhow};
@@ -735,6 +735,53 @@ fn concatenated_string_node(ctx: &mut BuildCtx<'_, PythonContext>, strings: Vec<
     ))
 }
 
+fn template_string_node(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    string: Id,
+    string_contents: Vec<Id>,
+    interpolations: Vec<Id>,
+) -> OutputId {
+    let source = ctx.source_text(string);
+    let prefix = get_prefix(&source);
+    let mut children = string_contents;
+    children.extend(interpolations.iter().copied());
+    children.sort_by_key(|child| {
+        ctx.source_range(*child)
+            .expect("template string child has no source range")
+            .start_byte
+    });
+    let interpolations = interpolations.into_iter().collect::<HashSet<_>>();
+    let mut values = Vec::new();
+    for child in children {
+        if interpolations.contains(&child) {
+            query_match!(
+                child,
+                (interpolation expression: @expression) => {
+                    ctx.load();
+                    values.extend(ctx.translate(expression));
+                }
+            );
+        } else {
+            let safe_source = format!(
+                "{}{}{}",
+                prefix.safe().full(),
+                ctx.source_text(child),
+                prefix.quotes
+            );
+            values.push(tree!((TemplateStringPart
+                text: (string_literal #{&safe_source})
+                s: (python_string_literal #{&safe_source})
+                location: {child}
+            )));
+        }
+    }
+    let prefix = prefix.normalized_full();
+    tree!((TemplateString
+        prefix: (string_literal #{prefix})
+        values: {values}
+    ))
+}
+
 fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
     yeast::rules! {
         input: "../tsg-python/tsp/src/node-types.json",
@@ -1108,6 +1155,19 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (concatenated_string (string)* @strings) => expr {
                 concatenated_string_node(&mut ctx, strings)
             },
+            (template_string
+                interpolation: (interpolation)* @interpolations
+                string_content: (string_content)* @string_contents) @string => expr {
+                template_string_node(
+                    &mut ctx,
+                    string,
+                    string_contents,
+                    interpolations,
+                )
+            },
+            (concatenated_template_string (template_string)* @strings) =>
+                (JoinedTemplateString strings: {strings})
+            ,
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
             },
