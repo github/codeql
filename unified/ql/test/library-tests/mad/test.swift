@@ -336,3 +336,17 @@ class InstanceEncryptMethods: RNEncryptor {
     func encryptData(_ data: String, with: String, password: String, iv: String, encryptionSalt: String, hmacSalt: String) {}
     func encryptData(_ data: String, withSettings: String, password: String, IV: String, encryptionSalt: String, HMACSalt: String) {}
 }
+
+typealias OptionalInitAlias = OptionalInit
+typealias ModelOnlyInitAlias = ModelOnlyInit
+typealias ProcessAlias = Process
+
+class ProcessSubclassViaAlias: ProcessAlias {}
+
+func testTypeAliases(string: String, process: ProcessSubclassViaAlias) {
+    process.arguments = [string]  // $ isSink=command-injection
+    _ = OptionalInitAlias(value: string)  // $ isSink=optional-init-sink
+    _ = ModelOnlyInit(value: string)  // $ isSink=model-only-init-sink
+    _ = ModelOnlyInitAlias(value: string)  // $ isSink=model-only-init-sink
+    _ = ModelOnlyInitAlias.init(value: string)  // $ isSink=model-only-init-sink
+}

@@ -433,13 +433,20 @@ class TypeSelector extends string {
   /** Holds if this is the meta type of some type. */
   predicate isMetaType() { isMetaTypeOf(this, _) }
 
-  /** Gets a static reference to this type. */
-  AstNode getAStaticRef() {
+  /** Gets a static reference to this type, not including references via type aliases. */
+  AstNode getAnUnexpandedStaticRef() {
     N::trackTypeSelector(this) = N::getNodeFromRef(result)
     or
     // When the class has a declaration in the database, such as a built-in or stub class in a test case,
     // also include references to that class.
     N::getStaticBindingTargetFromRef(result) = this.getDeclaration().getNameNode()
+  }
+
+  /** Gets a static reference to this type, possibly via type aliases. */
+  AstNode getAStaticRef() {
+    N::trackTypeSelectorThroughAliases(this) = N::getNodeFromRef(result)
+    or
+    N::getExpandedTypeFromRef(result) = this.getDeclaration().getNameNode()
   }
 
   /** Gets the declaration of this type, if any. */
