@@ -629,6 +629,52 @@ fn function_definition_parts(
     }
 }
 
+fn class_definition_parts(
+    ctx: &mut BuildCtx<'_, PythonContext>,
+    header: DefinitionHeader,
+    arguments: Vec<Id>,
+    type_parameters: Vec<Id>,
+    body: Vec<Id>,
+) -> DefinitionParts {
+    let DefinitionHeader {
+        name: name_source,
+        start: location_start,
+        end: location_end,
+    } = header;
+    let name_text = ctx.source_text(name_source);
+
+    let mut bases = Vec::new();
+    let mut keywords = Vec::new();
+    for argument in arguments {
+        let is_keyword = query_match!(
+            argument,
+            (keyword_argument) => { true },
+            (dictionary_splat) => { true },
+            _ => { false },
+        );
+        if is_keyword {
+            keywords.push(argument);
+        } else {
+            bases.push(argument);
+        }
+    }
+    DefinitionParts {
+        target: name_source,
+        value: tree!((ClassExpr
+            name: (string_literal #{&name_text})
+            bases: {ctx.load(); bases}
+            keywords: {ctx.load(); keywords}
+            inner_scope: (Class
+                name: (string_literal #{&name_text})
+                body: {ctx.load(); body}
+                location: {[location_start, location_end]})
+            type_parameters: {ctx.load(); type_parameters}
+            location: {[location_start, location_end]}
+        )),
+        location: vec![location_start, location_end],
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ComprehensionKind {
     Generator,
@@ -1436,6 +1482,32 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     location: {location}
                 ))
             },
+            (class_definition
+                "class" @start
+                name: (identifier) @name
+                superclasses: (argument_list
+                    element: _* @arguments)?
+                type_parameters: (type_parameters
+                    type_parameter: _* @type_parameters)?
+                ":" @end
+                body: (block (_)* @body)) => stmt {
+                let DefinitionParts {
+                    target,
+                    value,
+                    location,
+                } = class_definition_parts(
+                    &mut ctx,
+                    DefinitionHeader { name, start, end },
+                    arguments,
+                    type_parameters,
+                    body,
+                );
+                tree!((Assign
+                    targets: {ctx.store(); target}
+                    value: {value}
+                    location: {location}
+                ))
+            },
             (decorated_definition
                 (decorator (_) @decorator_expressions)* @decorators
                 definition: (function_definition
@@ -1490,6 +1562,57 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 if let Some(async_keyword) = is_async {
                     location[0] = async_keyword;
                 }
+                tree!((Assign
+                    targets: {ctx.store(); target}
+                    value: {value}
+                    location: {location}
+                ))
+                }
+            ,
+            (decorated_definition
+                (decorator (_) @decorator_expressions)* @decorators
+                definition: (class_definition
+                    "class" @start
+                    name: (identifier) @name
+                    superclasses: (argument_list
+                        element: _* @arguments)?
+                    type_parameters: (type_parameters
+                        type_parameter: _* @type_parameters)?
+                    ":" @end
+                    body: (block (_)* @body)))
+                =>
+                stmt {
+                let parts = class_definition_parts(
+                    &mut ctx,
+                    DefinitionHeader { name, start, end },
+                    arguments,
+                    type_parameters,
+                    body,
+                );
+                let mut value = parts.value;
+                for (index, (decorator, expression)) in decorators
+                    .into_iter()
+                    .zip(decorator_expressions)
+                    .rev()
+                    .enumerate()
+                {
+                    let decorator_end = (index != 0)
+                        .then(|| {
+                            ctx.literal_with_source_range(
+                                "string_literal",
+                                "",
+                                ctx.source_range(decorator).map(|range| range.empty_at_end()),
+                            )
+                        });
+                    value = tree!((Call
+                        func: {ctx.load(); expression}
+                        positional_args: {value}
+                        location: {expression}
+                        location: {decorator_end}
+                    ));
+                }
+                let target = parts.target;
+                let location = parts.location;
                 tree!((Assign
                     targets: {ctx.store(); target}
                     value: {value}
