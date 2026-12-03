@@ -5,21 +5,31 @@
 import javascript
 
 /**
- * Holds if `shell arg <cmd>` runs `<cmd>` as a shell command, where `isUnix` indicates whether
- * `shell` is a POSIX-style shell (`sh` or `bash`) rather than Windows `cmd.exe`.
+ * Holds if `opt` is a POSIX shell `-c` option token (such as `"-c"`, `"-ec"`, or `"-lc"`).
  */
-private predicate shellCmd(Expr shell, string arg, boolean isUnix) {
-  exists(string s | s = shell.getStringValue() |
-    s = ["sh", "bash", "/bin/sh", "/bin/bash"] and
-    arg = "-c" and
-    isUnix = true
-  )
+bindingset[opt]
+private predicate isUnixDashC(string opt) { opt.regexpMatch("-[a-zA-Z]*c[a-zA-Z]*") }
+
+/**
+ * Holds if `shell` is a command interpreter, where `isUnix` indicates whether `shell` is a
+ * POSIX-style shell (`sh` or `bash`) rather than Windows `cmd.exe`.
+ */
+private predicate shellCmd(Expr shell, boolean isUnix) {
+  shell.getStringValue() = ["sh", "bash", "/bin/sh", "/bin/bash"] and
+  isUnix = true
   or
-  exists(string s | s = shell.getStringValue().toLowerCase() |
-    s = ["cmd", "cmd.exe"] and
-    arg = ["/c", "/C"] and
-    isUnix = false
-  )
+  shell.getStringValue().toLowerCase() = ["cmd", "cmd.exe"] and
+  isUnix = false
+}
+
+/**
+ * Holds if `arg` is a flag causing a shell of kind `isUnix` to execute a command string.
+ */
+bindingset[arg, isUnix]
+private predicate isShellCmdFlag(string arg, boolean isUnix) {
+  isUnix = true and isUnixDashC(arg)
+  or
+  isUnix = false and arg = ["/c", "/C"]
 }
 
 /**
@@ -215,7 +225,7 @@ private predicate unixOptionScanIndex(DataFlow::ArrayCreationNode args, int i) {
 private int unixCommandStringIndex(DataFlow::ArrayCreationNode args) {
   exists(int cIdx |
     unixOptionScanIndex(args, cIdx) and
-    uniqueElementString(args, cIdx).regexpMatch("-[a-zA-Z]*c[a-zA-Z]*")
+    isUnixDashC(uniqueElementString(args, cIdx))
   ) and
   (
     exists(int endOpts |
@@ -268,10 +278,11 @@ private predicate prefixFixesUnixCommand(SystemCommandExecution sys) {
  */
 predicate isIndirectCommandArgument(DataFlow::Node source, SystemCommandExecution sys) {
   exists(DataFlow::ArrayCreationNode args, DataFlow::Node shell, string dashC, boolean isUnix |
-    shellCmd(shell.asExpr(), dashC, isUnix) and
+    shellCmd(shell.asExpr(), isUnix) and
     shell = commandArgument(sys) and
     args = argumentList(sys) and
-    argumentListElement(args).mayHaveStringValue(dashC)
+    argumentListElement(args).mayHaveStringValue(dashC) and
+    isShellCmdFlag(dashC, isUnix)
   |
     if isUnix = true and args = argumentListPrefix(sys) and exists(unixCommandStringIndex(args))
     then source = arrayElementAt(args, unixCommandStringIndex(args))

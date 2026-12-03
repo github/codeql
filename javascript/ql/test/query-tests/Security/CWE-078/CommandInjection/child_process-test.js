@@ -219,6 +219,8 @@ http.createServer(function(req, res) {
     cp.spawn("sh", ["-c", "-e", 'wc -l < "$1"', "sh", cmd]);
     cp.spawn("sh", ["-c", "--", 'wc -l < "$1"', "sh", cmd]);
     cp.spawn("bash", ["-euo", "pipefail", "-c", 'wc -l < "$1"', "bash", cmd]);
+    cp.spawn("sh", ["-ec", 'wc -l < "$1"', "sh", cmd]);
+    cp.spawn("bash", ["-lc", 'wc -l < "$1"', "bash", cmd]);
     cp.execFile("sh", ["-c", 'grep "$@" /var/log/app.log', "sh"].concat(["-c", cmd]), () => {});
 
     // Tainted command_string with `sh -c` / `bash -c` must still alert
@@ -227,6 +229,8 @@ http.createServer(function(req, res) {
     cp.spawn("sh", ["-c", "-e", cmd]); // $ Alert
     cp.spawn("sh", ["-c", "--", cmd]); // $ Alert
     cp.spawn("bash", ["-euo", "pipefail", "-c", cmd]); // $ Alert
+    cp.spawn("sh", ["-ec", cmd, "sh", "safe"]); // $ Alert
+    cp.spawn("bash", ["-lc", cmd]); // $ Alert
     cp.spawn("sh", ["-c"].concat(cmd)); // $ Alert
     let mutatedArgs = ["-c", "echo ok"];
     mutatedArgs.splice(1, 1, cmd);

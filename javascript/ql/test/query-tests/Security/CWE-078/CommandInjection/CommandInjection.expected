@@ -43,16 +43,18 @@
 | child_process-test.js:184:26:184:29 | args | child_process-test.js:98:28:98:34 | req.url | child_process-test.js:184:26:184:29 | args | This command line depends on a $@. | child_process-test.js:98:28:98:34 | req.url | user-provided value |
 | child_process-test.js:185:29:185:32 | args | child_process-test.js:98:28:98:34 | req.url | child_process-test.js:185:29:185:32 | args | This command line depends on a $@. | child_process-test.js:98:28:98:34 | req.url | user-provided value |
 | child_process-test.js:191:26:191:31 | [name] | child_process-test.js:98:28:98:34 | req.url | child_process-test.js:191:26:191:31 | [name] | This command line depends on a $@. | child_process-test.js:98:28:98:34 | req.url | user-provided value |
-| child_process-test.js:225:5:225:68 | cp.exec ...  => {}) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:225:30:225:42 | "grep " + cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:226:5:226:37 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:226:33:226:35 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:227:5:227:37 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:227:33:227:35 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:227:5:227:68 | cp.exec ...  => {}) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:227:30:227:42 | "grep " + cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
 | child_process-test.js:228:5:228:37 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:228:33:228:35 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:229:5:229:53 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:229:49:229:51 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:230:5:230:38 | cp.spaw ... t(cmd)) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:207:15:207:49 | url.par ... ry.path | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:230:5:230:38 | cp.spaw ... t(cmd)) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:230:20:230:37 | ["-c"].concat(cmd) | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:233:5:233:31 | cp.spaw ... edArgs) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:207:15:207:49 | url.par ... ry.path | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:236:5:236:33 | cp.spaw ... utated) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:235:24:235:26 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
-| child_process-test.js:239:9:239:26 | cp.spawn(sh, args) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:238:19:238:29 | overrideCmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:229:5:229:37 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:229:33:229:35 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:230:5:230:37 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:230:33:230:35 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:231:5:231:53 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:231:49:231:51 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:232:5:232:46 | cp.spaw ... safe"]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:232:28:232:30 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:233:5:233:34 | cp.spaw ... , cmd]) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:233:30:233:32 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:234:5:234:38 | cp.spaw ... t(cmd)) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:207:15:207:49 | url.par ... ry.path | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:234:5:234:38 | cp.spaw ... t(cmd)) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:234:20:234:37 | ["-c"].concat(cmd) | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:237:5:237:31 | cp.spaw ... edArgs) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:207:15:207:49 | url.par ... ry.path | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:240:5:240:33 | cp.spaw ... utated) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:239:24:239:26 | cmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
+| child_process-test.js:243:9:243:26 | cp.spawn(sh, args) | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:242:19:242:29 | overrideCmd | This command line depends on a $@. | child_process-test.js:207:25:207:31 | req.url | user-provided value |
 | command-line-libs.js:14:8:14:18 | options.cmd | command-line-libs.js:9:16:9:23 | req.body | command-line-libs.js:14:8:14:18 | options.cmd | This command line depends on a $@. | command-line-libs.js:9:16:9:23 | req.body | user-provided value |
 | command-line-libs.js:15:8:15:18 | program.cmd | command-line-libs.js:9:16:9:23 | req.body | command-line-libs.js:15:8:15:18 | program.cmd | This command line depends on a $@. | command-line-libs.js:9:16:9:23 | req.body | user-provided value |
 | command-line-libs.js:21:12:21:17 | script | command-line-libs.js:9:16:9:23 | req.body | command-line-libs.js:21:12:21:17 | script | This command line depends on a $@. | command-line-libs.js:9:16:9:23 | req.body | user-provided value |
@@ -295,23 +297,25 @@ edges
 | child_process-test.js:189:14:189:27 | runWithOptions [name] | child_process-test.js:193:5:193:18 | runWithOptions [name] | provenance |  |
 | child_process-test.js:191:27:191:30 | name | child_process-test.js:191:26:191:31 | [name] | provenance |  |
 | child_process-test.js:193:5:193:18 | runWithOptions [name] | child_process-test.js:191:27:191:30 | name | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:225:40:225:42 | cmd | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:226:33:226:35 | cmd | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:227:33:227:35 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:227:40:227:42 | cmd | provenance |  |
 | child_process-test.js:207:9:207:11 | cmd | child_process-test.js:228:33:228:35 | cmd | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:229:49:229:51 | cmd | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:230:34:230:36 | cmd | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:235:24:235:26 | cmd | provenance |  |
-| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:240:33:240:35 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:229:33:229:35 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:230:33:230:35 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:231:49:231:51 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:232:28:232:30 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:233:30:233:32 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:234:34:234:36 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:239:24:239:26 | cmd | provenance |  |
+| child_process-test.js:207:9:207:11 | cmd | child_process-test.js:244:33:244:35 | cmd | provenance |  |
 | child_process-test.js:207:15:207:38 | url.par ... , true) | child_process-test.js:207:9:207:11 | cmd | provenance |  |
 | child_process-test.js:207:15:207:38 | url.par ... , true) | child_process-test.js:207:15:207:49 | url.par ... ry.path | provenance |  |
 | child_process-test.js:207:15:207:38 | url.par ... , true) | child_process-test.js:207:15:207:49 | url.par ... ry.path | provenance |  |
 | child_process-test.js:207:15:207:49 | url.par ... ry.path | child_process-test.js:207:9:207:11 | cmd | provenance |  |
 | child_process-test.js:207:25:207:31 | req.url | child_process-test.js:207:15:207:38 | url.par ... , true) | provenance |  |
-| child_process-test.js:225:40:225:42 | cmd | child_process-test.js:225:30:225:42 | "grep " + cmd | provenance |  |
-| child_process-test.js:230:34:230:36 | cmd | child_process-test.js:230:20:230:37 | ["-c"].concat(cmd) | provenance |  |
-| child_process-test.js:237:26:237:36 | overrideCmd | child_process-test.js:238:19:238:29 | overrideCmd | provenance |  |
-| child_process-test.js:240:33:240:35 | cmd | child_process-test.js:237:26:237:36 | overrideCmd | provenance |  |
+| child_process-test.js:227:40:227:42 | cmd | child_process-test.js:227:30:227:42 | "grep " + cmd | provenance |  |
+| child_process-test.js:234:34:234:36 | cmd | child_process-test.js:234:20:234:37 | ["-c"].concat(cmd) | provenance |  |
+| child_process-test.js:241:26:241:36 | overrideCmd | child_process-test.js:242:19:242:29 | overrideCmd | provenance |  |
+| child_process-test.js:244:33:244:35 | cmd | child_process-test.js:241:26:241:36 | overrideCmd | provenance |  |
 | command-line-libs.js:9:9:9:12 | args | command-line-libs.js:12:17:12:20 | args | provenance |  |
 | command-line-libs.js:9:9:9:12 | args | command-line-libs.js:23:29:23:32 | args | provenance |  |
 | command-line-libs.js:9:16:9:23 | req.body | command-line-libs.js:9:9:9:12 | args | provenance |  |
@@ -629,18 +633,20 @@ nodes
 | child_process-test.js:207:15:207:49 | url.par ... ry.path | semmle.label | url.par ... ry.path |
 | child_process-test.js:207:15:207:49 | url.par ... ry.path | semmle.label | url.par ... ry.path |
 | child_process-test.js:207:25:207:31 | req.url | semmle.label | req.url |
-| child_process-test.js:225:30:225:42 | "grep " + cmd | semmle.label | "grep " + cmd |
-| child_process-test.js:225:40:225:42 | cmd | semmle.label | cmd |
-| child_process-test.js:226:33:226:35 | cmd | semmle.label | cmd |
-| child_process-test.js:227:33:227:35 | cmd | semmle.label | cmd |
+| child_process-test.js:227:30:227:42 | "grep " + cmd | semmle.label | "grep " + cmd |
+| child_process-test.js:227:40:227:42 | cmd | semmle.label | cmd |
 | child_process-test.js:228:33:228:35 | cmd | semmle.label | cmd |
-| child_process-test.js:229:49:229:51 | cmd | semmle.label | cmd |
-| child_process-test.js:230:20:230:37 | ["-c"].concat(cmd) | semmle.label | ["-c"].concat(cmd) |
-| child_process-test.js:230:34:230:36 | cmd | semmle.label | cmd |
-| child_process-test.js:235:24:235:26 | cmd | semmle.label | cmd |
-| child_process-test.js:237:26:237:36 | overrideCmd | semmle.label | overrideCmd |
-| child_process-test.js:238:19:238:29 | overrideCmd | semmle.label | overrideCmd |
-| child_process-test.js:240:33:240:35 | cmd | semmle.label | cmd |
+| child_process-test.js:229:33:229:35 | cmd | semmle.label | cmd |
+| child_process-test.js:230:33:230:35 | cmd | semmle.label | cmd |
+| child_process-test.js:231:49:231:51 | cmd | semmle.label | cmd |
+| child_process-test.js:232:28:232:30 | cmd | semmle.label | cmd |
+| child_process-test.js:233:30:233:32 | cmd | semmle.label | cmd |
+| child_process-test.js:234:20:234:37 | ["-c"].concat(cmd) | semmle.label | ["-c"].concat(cmd) |
+| child_process-test.js:234:34:234:36 | cmd | semmle.label | cmd |
+| child_process-test.js:239:24:239:26 | cmd | semmle.label | cmd |
+| child_process-test.js:241:26:241:36 | overrideCmd | semmle.label | overrideCmd |
+| child_process-test.js:242:19:242:29 | overrideCmd | semmle.label | overrideCmd |
+| child_process-test.js:244:33:244:35 | cmd | semmle.label | cmd |
 | command-line-libs.js:9:9:9:12 | args | semmle.label | args |
 | command-line-libs.js:9:16:9:23 | req.body | semmle.label | req.body |
 | command-line-libs.js:12:17:12:20 | args | semmle.label | args |
