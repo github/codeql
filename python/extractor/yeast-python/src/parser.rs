@@ -1344,6 +1344,36 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (match_group_pattern content: @pattern) => pattern {
                 translate_parenthesised(&mut ctx, pattern)
             },
+            (type (_) @value) => expr { value },
+            (type_alias_statement
+                name: @name
+                value: @value
+                type_parameters: (type_parameters
+                    type_parameter: _* @type_parameters)?) =>
+                (TypeAlias
+                    name: {ctx.store(); name}
+                    value: {value}
+                    type_parameters: {type_parameters})
+            ,
+            (typevar_parameter
+                name: @name
+                bound: _? @bound
+                default: _? @default) =>
+                (TypeVar
+                    name: {ctx.store(); name}
+                    bound: {bound}
+                    default: {default})
+            ,
+            (typevartuple_parameter name: @name default: _? @default) =>
+                (TypeVarTuple
+                    name: {ctx.store(); name}
+                    default: {default})
+            ,
+            (paramspec_parameter name: @name default: _? @default) =>
+                (ParamSpec
+                    name: {ctx.store(); name}
+                    default: {default})
+            ,
             (assignment
                 left: @target
                 type: (type (_) @annotation)
