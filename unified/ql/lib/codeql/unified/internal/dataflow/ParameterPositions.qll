@@ -50,3 +50,15 @@ class ImplicitParameterPosition extends ParameterPosition {
 class ImplicitArgumentPosition = ImplicitParameterPosition;
 
 predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) { apos = ppos }
+
+ParameterPosition getParameterPosition(Parameter p) {
+  result.asPositional() = p.getPositionalIndex()
+  or
+  result.asNamed() = p.getExternalName()
+}
+
+ArgumentPosition getArgumentPosition(Argument arg) {
+  result.asPositional() = arg.getPositionalIndex()
+  or
+  result.asNamed() = arg.getName()
+}
