@@ -114,7 +114,7 @@ rust_library(
     version = "0.1.8",
     deps = [
         ":build_script_build",
-        "@vendor_rs__libc-0.2.189//:libc",
+        "@vendor_rs__libc-0.2.191//:libc",
     ],
 )
 
