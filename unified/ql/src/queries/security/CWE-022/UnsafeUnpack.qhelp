@@ -6,11 +6,11 @@
 <overview>
 <p>
 
-Unpacking files from a malicious zip without properly validating that the destination file path
-is within the destination directory, or allowing symlinks to point to files outside the extraction directory,
-allows an attacker to extract files to arbitrary locations outside the extraction directory. This can
-overwrite sensitive user data and, in some cases, can lead to code execution if an
-attacker overwrites an application's shared object file.
+Extracting a malicious ZIP archive can allow an attacker to write files outside
+the intended extraction directory. This can happen if the extraction code does
+not validate entry paths or allows symlinks to point outside the directory.
+An attacker could overwrite sensitive user data or, in some cases, execute code
+by overwriting an application's shared object file.
 </p>
 </overview>
 
@@ -21,13 +21,14 @@ such as <code>ZipArchive</code>. Keep these validation checks enabled.</p>
 
 <example>
 <p>
-The following example unpacks a remote zip using <code>Zip.unzipFile()</code>.
-Zip 2.1.2 does not validate archive entry paths and is vulnerable to path traversal.
+The following example uses <code>Zip.unzipFile()</code> to extract a ZIP archive
+from a remote source. Version 2.1.2 of Zip does not validate archive entry paths,
+making it vulnerable to path traversal.
 </p>
 <sample src="UnsafeUnpackBad.swift" />
 
-<p>The following example uses <code>ZipArchive</code>. Up-to-date versions of
-<code>ZipArchive</code> validate entry paths and symlink targets.</p>
+<p>The following example uses <code>ZipArchive</code> to extract an archive.
+Up-to-date versions of <code>ZipArchive</code> validate entry paths and symlink targets.</p>
 <sample src="UnsafeUnpackGood.swift" />
 </example>
 
