@@ -12,11 +12,8 @@ also consumed by an internal module; standalone builds replace that module with 
 
 Things that will waste your time or produce a wrong edit here. Read this section even if you skip the rest.
 
-* **`//...` does not work.** `bazel build //...`, and even `bazel query //...`, fail at the repo root: the patched
-  modules under [`misc/bazel/registry`](../../../misc/bazel/registry) are real packages referencing repos that are not
-  visible from the main repo, and [`.bazelrc`](../../../.bazelrc) notes separately that transitions break `...` builds.
-  The error names a registry directory unrelated to your edit, so it is easy to misdiagnose. **Validate the specific
-  target or package you changed**, not a recursive pattern.
+* **Validate the specific target or package you changed**, not a recursive pattern:
+  [`.bazelrc`](../../../.bazelrc) notes that transitions break `...` builds.
 * **There is no `MODULE.bazel.lock`, deliberately.** [`.bazelrc`](../../../.bazelrc) sets `--lockfile_mode=off` because
   the workspace-relative module override makes a lockfile unstable. Do not add one, and do not "fix" its absence.
 * **`linux_arm64` vs `linux-arm64`.** The keyword argument and config setting use an underscore; the platform *string*
@@ -59,7 +56,7 @@ Macros here are typically a thin public wrapper around a private rule (`codeql_c
 the rule narrow and the ergonomics in the macro. Each macro decorates the caller's `name` to mint its helper targets,
 for example `internal/<name>` or `single_arch/<name>`. Their visibility is that macro's choice (private, package
 default, or the caller's own), so read the macro instead of assuming. When an error names a target you cannot find in
-any source file, a macro minted it: grep the suffix under `misc/bazel/`.
+any source file, a macro minted it: follow the package's `load()` statements to the defining `.bzl` file.
 
 ## Shared helpers
 
