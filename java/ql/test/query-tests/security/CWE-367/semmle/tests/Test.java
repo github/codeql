@@ -125,4 +125,16 @@ class Test {
 
 		public void sideEffect() { }
 	}
+
+	public synchronized void shortCircuitOr(Resource r) {
+		if (aField || r.getState()) {
+			r.act();
+		}
+	}
+
+	public synchronized void shortCircuitAnd(Resource r) {
+		if (aField && r.getState()) {
+			r.act(); // $ Alert
+		}
+	}
 }

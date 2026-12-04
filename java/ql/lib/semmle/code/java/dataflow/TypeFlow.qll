@@ -362,7 +362,7 @@ private module Input implements TypeFlowInput<Location> {
   /** Holds if `ioe` checks `v` and its true-successor is `bb`. */
   private predicate instanceofTrueSuccessor(InstanceOfExpr ioe, BasicBlock bb, Base::SsaDefinition v) {
     ioe.getExpr() = v.getARead() and
-    exists(ConditionBlock cb | cb.getCondition() = ioe and cb.getTestSuccessor(true) = bb)
+    ioe.(Guard).hasBranchEdge(_, bb, true)
   }
 
   /**
