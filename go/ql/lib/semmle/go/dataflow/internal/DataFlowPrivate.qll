@@ -11,6 +11,7 @@ private import FlowSummaryImpl as FlowSummaryImpl
 private import semmle.go.dataflow.FlowSummary as FlowSummary
 private import semmle.go.dataflow.ExternalFlow
 private import codeql.util.Unit
+private import VariableCapture as VariableCapture
 import DataFlowNodes::Private
 
 private newtype TReturnKind =
@@ -45,6 +46,26 @@ OutNode getAnOutNode(DataFlowCall call, ReturnKind kind) {
   )
 }
 
+/** Holds if a type assertion carries the asserted value from `nodeFrom` to `nodeTo`. */
+predicate typeAssertionFlowStep(IR::Instruction nodeFrom, IR::Instruction nodeTo) {
+  exists(IR::Instruction evalAssert, TypeAssertExpr assert |
+    nodeFrom = IR::evalExprInstruction(assert.getExpr().stripParens()) and
+    evalAssert = IR::evalExprInstruction(assert) and
+    if exists(IR::extractTupleElement(evalAssert, _))
+    then nodeTo = IR::extractTupleElement(evalAssert, 0)
+    else nodeTo = evalAssert
+  )
+}
+
+/** Holds if ordinary SSA carries variable `v` from `nodeFrom` to `nodeTo`. */
+predicate ssaLocalFlowStep(SsaSourceVariable v, Node nodeFrom, Node nodeTo) {
+  exists(SsaImpl::DataFlowIntegration::Node pred, SsaImpl::DataFlowIntegration::Node succ |
+    SsaImpl::DataFlowIntegration::localFlowStep(v, pred, succ, _) and
+    nodeFrom = getNodeFromSsaNode(pred) and
+    nodeTo = getNodeFromSsaNode(succ)
+  )
+}
+
 /**
  * Holds if data flows from `nodeFrom` to `nodeTo` in exactly one local
  * (intra-procedural) step, not taking function models into account.
@@ -59,22 +80,161 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
     nodeTo = exprNode(succ)
   )
   or
-  // Type assertion: if in the context `checked, ok := e.(*Type)` (in which
-  // case tuple-extraction instructions exist), flow from `e` to `e.(*Type)[0]`;
-  // otherwise flow from `e` to `e.(*Type)`.
-  exists(IR::Instruction evalAssert, TypeAssertExpr assert |
-    nodeFrom.asExpr() = assert.getExpr() and
-    evalAssert = IR::evalExprInstruction(assert) and
-    if exists(IR::extractTupleElement(evalAssert, _))
-    then nodeTo.asInstruction() = IR::extractTupleElement(evalAssert, 0)
-    else nodeTo.asInstruction() = evalAssert
+  typeAssertionFlowStep(nodeFrom.asInstruction(), nodeTo.asInstruction())
+  or
+  exists(SsaSourceVariable v |
+    not v instanceof VariableCapture::CapturedVariable and
+    ssaLocalFlowStep(v, nodeFrom, nodeTo)
   )
   or
-  exists(SsaImpl::DataFlowIntegration::Node pred, SsaImpl::DataFlowIntegration::Node succ |
-    SsaImpl::DataFlowIntegration::localFlowStep(_, pred, succ, _) and
-    nodeFrom = getNodeFromSsaNode(pred) and
-    nodeTo = getNodeFromSsaNode(succ)
+  VariableCapture::localFlowStep(nodeFrom, nodeTo)
+  or
+  exists(SsaImpl::TempDataFlowIntegration::Node pred, SsaImpl::TempDataFlowIntegration::Node succ |
+    SsaImpl::TempDataFlowIntegration::localFlowStep(_, pred, succ, _) and
+    nodeFrom = getNodeFromTempSsaNode(pred) and
+    nodeTo = getNodeFromTempSsaNode(succ)
   )
+  or
+  exists(IR::DeferReadInstruction invInsn |
+    (
+      invInsn instanceof IR::DeferReadArgInstruction or
+      invInsn instanceof IR::DeferReadReceiverInstruction
+    ) and
+    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = invInsn and
+    nodeTo.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() =
+      invInsn.getSavedInstruction()
+  )
+  or
+  deferredPostUpdateFlowStep(nodeFrom, nodeTo)
+}
+
+private SsaDefinition insnReadsSsaDef(IR::Instruction insn) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    insn = bb.getNode(i) and
+    insn.reads(v) and
+    SsaImpl::ssaDefReachesRead(v, result, bb, i)
+  )
+}
+
+private ControlFlow::Node epilogueNodeAfterDefer(DeferStmt d) {
+  result = IR::evalExprInstruction(d.getCall()).getASuccessor()
+  or
+  exists(ControlFlow::Node mid |
+    mid = epilogueNodeAfterDefer(d) and
+    (
+      mid instanceof IR::DeferReadInstruction or
+      mid = IR::evalExprInstruction(any(DeferStmt d2).getCall()) or
+      mid.isAdditional(any(DeferStmt d2), "catch-defer-panic") or
+      mid instanceof IR::ReadResultInstruction or
+      mid instanceof IR::ReadUnnamedResultInstruction
+    ) and
+    result = mid.getASuccessor()
+  )
+}
+
+private predicate deferReceiverTakesImplicitAddress(DeferStmt d, IR::Instruction savedInsn) {
+  exists(IR::DeferReadReceiverInstruction invInsn |
+    invInsn.getDeferStmt() = d and
+    savedInsn = invInsn.getSavedInstruction() and
+    d.getCall().getTarget().(Method).getReceiverType() instanceof PointerType and
+    not savedInsn.getResultType().getUnderlyingType() instanceof PointerType and
+    not savedInsn.(IR::ImplicitFieldReadInstruction).getField().getType().getUnderlyingType()
+      instanceof PointerType
+  )
+}
+
+/**
+ * Holds if `anc` is on a saved access path of `d` where `d` mutates `anc` in
+ * place (via `&` or an implicit pointer-receiver address without crossing a
+ * pointer, slice, map, or channel indirection).
+ */
+private predicate deferMutatesInPlace(DeferStmt d, IR::Instruction anc) {
+  exists(AddressExpr ae |
+    DataFlow::isDeferSavedArgOrReceiver(d, IR::evalExprInstruction(ae)) and
+    (
+      anc = IR::evalExprInstruction(ae) or
+      anc = IR::evalExprInstruction(ae.getOperand().stripParens())
+    )
+  )
+  or
+  deferReceiverTakesImplicitAddress(d, anc)
+  or
+  exists(IR::Instruction child | deferMutatesInPlace(d, child) |
+    exists(IR::FieldReadInstruction fr |
+      fr = child and
+      not fr.getBase().getResultType().getUnderlyingType() instanceof PointerType and
+      not fr.(IR::ImplicitFieldReadInstruction).getField().getType().getUnderlyingType() instanceof
+        PointerType and
+      anc = fr.getBase()
+    )
+    or
+    exists(IR::ElementReadInstruction er |
+      er = child and
+      er.getBase().getResultType().getUnderlyingType() instanceof ArrayType and
+      anc = er.getBase()
+    )
+  )
+}
+
+/**
+ * Holds if `nodeFrom` is a post-update node along the saved access path of
+ * `d`'s receiver or argument, and `nodeTo` is a subsequent epilogue read of
+ * the mutated state (either a later-running `defer` or a function result read).
+ */
+predicate deferredPostUpdateFlowStepForDefer(DeferStmt d, Node nodeFrom, Node nodeTo) {
+  exists(IR::Instruction anc, IR::Instruction laterRead |
+    DataFlow::isOnDeferSavedAccessPath(d, anc) and
+    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
+    laterRead = epilogueNodeAfterDefer(d) and
+    nodeTo = instructionNode(laterRead)
+  |
+    not deferMutatesInPlace(d, anc) and
+    exists(SsaWithFields var, Node laterUse |
+      instructionNode(anc) = var.getAUse() and
+      laterUse = var.getAUse()
+    |
+      laterUse = nodeTo
+      or
+      laterUse.asInstruction() = laterRead.(IR::DeferReadInstruction).getSavedInstruction()
+      or
+      laterRead instanceof IR::ReadUnnamedResultInstruction and
+      SsaImpl::tempDefUseStep(laterUse.asInstruction(), laterRead)
+      or
+      exists(SsaDefinition readDef, SsaExplicitWrite ult |
+        laterRead instanceof IR::ReadResultInstruction and
+        not laterRead instanceof IR::ReadUnnamedResultInstruction and
+        nodeTo.(DataFlow::ReadNode).readsSsaDefinition(readDef) and
+        ult = readDef.getAnUltimateDefinition() and
+        laterUse.asInstruction() = ult.getDefinition().(IR::WriteResultInstruction).getRhs()
+      )
+    )
+    or
+    exists(ResultVariable rv |
+      deferMutatesInPlace(d, anc) and
+      anc.reads(rv) and
+      laterRead instanceof IR::ReadResultInstruction and
+      not laterRead instanceof IR::ReadUnnamedResultInstruction and
+      laterRead.reads(rv)
+    )
+  )
+  or
+  exists(IR::Instruction anc, IR::Instruction laterRead, boolean inPlace |
+    DataFlow::isOnDeferSavedAccessPath(d, anc) and
+    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
+    laterRead = epilogueNodeAfterDefer(d) and
+    (if deferMutatesInPlace(d, anc) then inPlace = true else inPlace = false) and
+    VariableCapture::deferredPostUpdateReachesCaptureTarget(d, anc, inPlace, laterRead, nodeTo)
+  )
+}
+
+/**
+ * Holds if `nodeFrom` is a post-update node along the saved access path of a
+ * deferred call's receiver or argument, and `nodeTo` is a subsequent epilogue
+ * read of the mutated state (either a later-running `defer` or a function
+ * result read).
+ */
+private predicate deferredPostUpdateFlowStep(Node nodeFrom, Node nodeTo) {
+  deferredPostUpdateFlowStepForDefer(_, nodeFrom, nodeTo)
 }
 
 pragma[noinline]
@@ -102,23 +262,6 @@ predicate jumpStep(Node n1, Node n2) {
       n1.(DataFlow::PostUpdateNode).getPreUpdateNode() = v.getARead()
     ) and
     isValueEntityRead(v, n2)
-  )
-  or
-  exists(SsaExplicitWrite def, SsaUncertainWrite succ |
-    succ.getSourceVariable() = def.getSourceVariable() and
-    n2 = ssaNode(succ)
-  |
-    not SsaImpl::firstUse(def, _) and n1 = ssaNode(def)
-    or
-    exists(IR::Instruction lastUse |
-      exists(IR::Instruction firstUse |
-        SsaImpl::firstUse(def, firstUse) and lastUse = getAnAdjacentUse*(firstUse)
-      ) and
-      not exists(getAnAdjacentUse(lastUse))
-    |
-      n1 = instructionNode(lastUse) or
-      n1.(DataFlow::PostUpdateNode).getPreUpdateNode() = instructionNode(lastUse)
-    )
   )
   or
   // If a channel-typed field is referenced exactly once in the context of
@@ -163,6 +306,8 @@ predicate storeStep(Node node1, ContentSet cs, Node node2) {
     c = any(DataFlow::PointerContent pc | pc.getPointerType() = node2.getType())
     or
     containerStoreStep(node1, node2, c)
+    or
+    VariableCapture::storeStep(node1, c, node2)
   )
   or
   FlowSummaryImpl::Private::Steps::summaryStoreStep(node1.(FlowSummaryNode).getSummaryNode(), cs,
@@ -186,6 +331,8 @@ predicate readStep(Node node1, ContentSet cs, Node node2) {
     )
     or
     containerReadStep(node1, node2, c)
+    or
+    VariableCapture::readStep(node1, c, node2)
   )
   or
   FlowSummaryImpl::Private::Steps::summaryReadStep(node1.(FlowSummaryNode).getSummaryNode(), cs,
@@ -200,14 +347,11 @@ predicate readStep(Node node1, ContentSet cs, Node node2) {
  * Holds if values stored inside content `c` are cleared at node `n`.
  */
 predicate clearsContent(Node n, ContentSet c) {
-  // Because our post-update nodes are shared between multiple pre-update
-  // nodes, attempting to clear content causes summary stores into arg in
-  // particular to malfunction.
-  none()
-  // c instanceof FieldContent and
-  // FlowSummaryImpl::Private::Steps::summaryStoresIntoArg(c, n)
-  // or
-  // FlowSummaryImpl::Private::Steps::summaryClearsContent(n, c)
+  // TODO: Add summaryClearsContent for FlowSummaryNodes and clearing for definite field
+  // overwrites. First establish with regression tests that use-use flow cannot bypass
+  // summary clearing via pre-update nodes, and that overwrite rules only clear content
+  // that is definitely replaced, rather than merely stored into.
+  VariableCapture::clearsContent(n, c.asOneContent())
 }
 
 /**
@@ -320,7 +464,7 @@ class DataFlowCall extends Expr {
   /**
    * Gets the nth argument for this call.
    */
-  Node getArgument(int n) { result = call.getArgument(n) }
+  ArgumentNode getArgument(int n) { result.argumentOf(this, n) }
 
   /** Gets the data flow node corresponding to this call. */
   ExprNode getNode() { result = call }
@@ -337,23 +481,24 @@ class DataFlowCall extends Expr {
   Location getLocation() { result = super.getLocation() }
 }
 
-/** Holds if `e` is an expression that always has the same Boolean value `val`. */
-private predicate constantBooleanExpr(Expr e, boolean val) {
-  e.getBoolValue() = val
+/** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
+private predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
+  insn.getBoolValue() = val
   or
-  exists(SsaExplicitWrite def, Expr src |
-    e = def.getARead() and
-    IR::evalExprInstruction(src) = def.getDefinition().getRhs() and
-    constantBooleanExpr(src, val)
+  exists(SsaExplicitWrite def |
+    def = insnReadsSsaDef(insn) and
+    constantBooleanInstruction(def.getDefinition().getRhs(), val)
   )
+  or
+  constantBooleanInstruction(insn.(IR::DeferReadInstruction).getSavedInstruction(), val)
 }
 
 /** An argument that always has the same Boolean value. */
-private class ConstantBooleanArgumentNode extends ArgumentNode, ExprNode {
-  ConstantBooleanArgumentNode() { constantBooleanExpr(this.getExpr(), _) }
+private class ConstantBooleanArgumentNode extends ArgumentNode {
+  ConstantBooleanArgumentNode() { constantBooleanInstruction(this.asInstruction(), _) }
 
-  /** Gets the Boolean value of this expression. */
-  boolean getBooleanValue() { constantBooleanExpr(this.getExpr(), result) }
+  /** Gets the Boolean value of this argument. */
+  boolean getBooleanValue() { constantBooleanInstruction(this.asInstruction(), result) }
 }
 
 /**
@@ -399,15 +544,28 @@ predicate forceHighPrecision(Content c) {
   c instanceof ArrayContent or c instanceof CollectionContent
 }
 
+/** Holds if `call` invokes a function value rather than a named function or method. */
+predicate isLambdaCall(CallExpr call) { not exists(call.getTarget()) }
+
 /**
  * Gets the `i`th argument of call `c`, where the receiver of a method call
- * counts as argument -1.
+ * counts as argument -1 and the closure object of a lambda call counts as argument -2.
  */
 Node getArgument(CallNode c, int i) {
   result = c.getArgument(i)
   or
   result = c.(MethodCallNode).getReceiver() and
   i = -1
+  or
+  isLambdaCall(c.getCall()) and
+  result = c.getCalleeNode() and
+  i = -2
+}
+
+/** Holds if `n` is an implementation node used only for inter-procedural capture flow. */
+predicate isInternalCaptureNode(Node n) {
+  n instanceof CaptureNode or
+  n instanceof CapturedVariablesParameterNode
 }
 
 /** Holds if `n` should be hidden from path explanations. */
@@ -416,19 +574,53 @@ predicate nodeIsHidden(Node n) {
   or
   n instanceof SsaSynthReadNode
   or
+  n instanceof TempSsaNode
+  or
   n.(SsaNode).getDefinition() instanceof SsaImpl::PhiNode
+  or
+  n.asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.(PostUpdateNode).getPreUpdateNode().asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.asInstruction() instanceof IR::ReadUnnamedResultInstruction
+  or
+  isInternalCaptureNode(n)
 }
 
 class LambdaCallKind = Unit;
 
 /** Holds if `creation` is an expression that creates a lambda of kind `kind` for `c`. */
-predicate lambdaCreation(Node creation, LambdaCallKind kind, DataFlowCallable c) { none() }
+predicate lambdaCreation(Node creation, LambdaCallKind kind, DataFlowCallable c) {
+  exists(Callable callable | callable = [c.asCallable(), c.asSummarizedCallable()] |
+    creation.asExpr() = callable.asFuncLit()
+    or
+    creation = callable.asFunction().getARead()
+    or
+    exists(Method declared, Method actual |
+      creation = declared.getARead() and
+      actual.implements(declared) and
+      callable.asFunction() = actual
+    )
+  ) and
+  exists(kind)
+}
 
 /** Holds if `call` is a lambda call of kind `kind` where `receiver` is the lambda expression. */
-predicate lambdaCall(DataFlowCall call, LambdaCallKind kind, Node receiver) { none() }
+predicate lambdaCall(DataFlowCall call, LambdaCallKind kind, Node receiver) {
+  isLambdaCall(call.(CallExpr)) and
+  receiver = getArgument(call.getNode(), -2) and
+  exists(kind)
+}
 
 /** Extra data-flow steps needed for lambda flow analysis. */
-predicate additionalLambdaFlowStep(Node nodeFrom, Node nodeTo, boolean preservesValue) { none() }
+predicate additionalLambdaFlowStep(Node nodeFrom, Node nodeTo, boolean preservesValue) {
+  (
+    VariableCapture::flowInsensitiveStep(nodeFrom, nodeTo)
+    or
+    nodeFrom.asExpr() = nodeTo.asExpr().(GenericFunctionInstantiationExpr).getBase()
+  ) and
+  preservesValue = true
+}
 
 predicate knownSourceModel(Node source, string model) { sourceNode(source, _, model) }
 
@@ -444,6 +636,9 @@ class DataFlowSecondLevelScope = Unit;
  * by default as a heuristic.
  */
 predicate allowParameterReturnInSelf(ParameterNode p) {
+  VariableCapture::Flow::heuristicAllowInstanceParameterReturnInSelf(p.(CapturedVariablesParameterNode)
+        .getFunction())
+  or
   exists(DataFlowCallable c, int pos |
     p.isParameterOf(c, pos) and
     FlowSummaryImpl::Private::summaryAllowParameterReturnInSelf(c.asSummarizedCallable(), pos)

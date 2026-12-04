@@ -20,7 +20,7 @@ private module Bun {
         cn.getTarget().(Method).hasQualifiedName(packagePath(), "RawQuery", ["Exec", "Scan"]) and
         i >= 1
       |
-        this = cn.getSyntacticArgument(i)
+        this.(DataFlow::PostUpdateNode).getPreUpdateNode() = cn.getSyntacticArgument(i)
       )
     }
 
@@ -38,7 +38,7 @@ private module Bun {
             .hasQualifiedName(packagePath(), "SelectQuery", ["Exec", "Scan", "ScanAndCount"]) and
         i >= 1
       |
-        this = cn.getSyntacticArgument(i)
+        this.(DataFlow::PostUpdateNode).getPreUpdateNode() = cn.getSyntacticArgument(i)
       )
     }
 

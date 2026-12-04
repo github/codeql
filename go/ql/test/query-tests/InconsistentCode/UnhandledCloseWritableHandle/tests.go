@@ -171,3 +171,91 @@ func copyFile(destFile string, mode os.FileMode, src io.Reader) error {
 	}
 	return f.Sync()
 }
+
+func deferredCloseSyncOnlyInOneBranch(cond bool) error {
+	f1, err := os.OpenFile("foo.txt", os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0666) // $ Source
+	if err != nil {
+		return err
+	}
+	var f2 *os.File
+	if cond {
+		f2 = f1
+		if err := f1.Sync(); err != nil {
+			return err
+		}
+	} else {
+		f2 = f1
+	}
+	defer f2.Close() // $ Alert
+	return nil
+}
+
+func deferredCloseAliasWithSync() error {
+	f1, err := os.OpenFile("foo.txt", os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0666)
+	if err != nil {
+		return err
+	}
+	f2 := f1
+	defer f2.Close() // OK: f1.Sync() post-dominates the defer registration
+	return f1.Sync()
+}
+
+func closeMergedReceiverWithPartialSync(other *os.File, cond bool) error {
+	f, err := os.OpenFile("foo.txt", os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0666) // $ Source
+	if err != nil {
+		return err
+	}
+	chosen := other
+	if cond {
+		chosen = f
+	}
+	if err := other.Sync(); err != nil {
+		return err
+	}
+	chosen.Close() // $ Alert
+	return nil
+}
+
+func deferredCloseMergedReceiverWithPartialSync(other *os.File, cond bool) error {
+	f, err := os.OpenFile("foo.txt", os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0666) // $ Source
+	if err != nil {
+		return err
+	}
+	chosen := other
+	if cond {
+		chosen = f
+	}
+	defer chosen.Close() // $ Alert
+	return other.Sync()
+}
+
+func closeMergedReceiverWithSync(other *os.File, cond bool) error {
+	f, err := os.OpenFile("foo.txt", os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0666)
+	if err != nil {
+		return err
+	}
+	chosen := other
+	if cond {
+		chosen = f
+	}
+	alias := chosen
+	if err := chosen.Sync(); err != nil {
+		return err
+	}
+	alias.Close() // OK: the copied receiver is the same merged handle that was synced
+	return nil
+}
+
+func deferredCloseMergedReceiverWithSync(other *os.File, cond bool) error {
+	f, err := os.OpenFile("foo.txt", os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0666)
+	if err != nil {
+		return err
+	}
+	chosen := other
+	if cond {
+		chosen = f
+	}
+	alias := chosen
+	defer alias.Close() // OK: the copied receiver is the same merged handle that is synced
+	return chosen.Sync()
+}
