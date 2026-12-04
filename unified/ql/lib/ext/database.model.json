@@ -124,7 +124,10 @@
         ["", "Realm.Configuration", true, "init(fileURL?:inMemoryIdentifier?:syncConfiguration?:encryptionKey?:readOnly?:schemaVersion?:migrationBlock?:deleteRealmIfMigrationNeeded?:shouldCompactOnLaunch?:objectTypes?:seedFilePath:)", "", "", "Argument[encryptionKey:]", "encryption-key", "manual"],
         ["", "Realm.Configuration", true, "init(fileURL?:inMemoryIdentifier?:syncConfiguration?:encryptionKey?:readOnly?:schemaVersion?:migrationBlock?:deleteRealmIfMigrationNeeded?:shouldCompactOnLaunch?:objectTypes?:seedFilePath:)", "", "", "Argument[seedFilePath:]", "path-injection", "manual"],
         ["", "Realm.Configuration", true, "fileURL", "", "", "PostUpdate", "path-injection", "manual"],
-        ["", "Realm.Configuration", true, "seedFilePath", "", "", "PostUpdate", "path-injection", "manual"]
+        ["", "Realm.Configuration", true, "seedFilePath", "", "", "PostUpdate", "path-injection", "manual"],
+        // Core Data
+        ["", "NSManagedObject", true, "setValue(_:forKey:)", "", "", "Argument[0]", "database-store", "manual"],
+        ["", "NSManagedObject", true, "setPrimitiveValue(_:forKey:)", "", "", "Argument[0]", "database-store", "manual"]
       ]
     }
   ]

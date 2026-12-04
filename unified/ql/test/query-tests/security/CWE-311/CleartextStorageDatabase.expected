@@ -36,6 +36,10 @@
 | testCoreData2.swift:93:2:93:14 | ... .myValue | testCoreData2.swift:91:10:91:22 | bankAccountNo | testCoreData2.swift:93:2:93:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:91:10:91:22 | bankAccountNo | bankAccountNo |
 | testCoreData2.swift:98:2:98:14 | ... .myValue | testCoreData2.swift:95:10:95:22 | bankAccountNo | testCoreData2.swift:98:2:98:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:95:10:95:22 | bankAccountNo | bankAccountNo |
 | testCoreData2.swift:104:2:104:14 | ... .myValue | testCoreData2.swift:101:10:101:22 | bankAccountNo | testCoreData2.swift:104:2:104:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:101:10:101:22 | bankAccountNo | bankAccountNo |
+| testCoreData3.swift:36:19:36:37 | myBankAccountNumber | testCoreData3.swift:36:19:36:37 | myBankAccountNumber | testCoreData3.swift:36:19:36:37 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:36:19:36:37 | myBankAccountNumber | myBankAccountNumber |
+| testCoreData3.swift:37:28:37:46 | myBankAccountNumber | testCoreData3.swift:37:28:37:46 | myBankAccountNumber | testCoreData3.swift:37:28:37:46 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:37:28:37:46 | myBankAccountNumber | myBankAccountNumber |
+| testCoreData3.swift:38:19:38:37 | myBankAccountNumber | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | myBankAccountNumber |
+| testCoreData3.swift:39:28:39:46 | myBankAccountNumber | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData3.swift:41:2:41:16 | ... .myValue | testCoreData3.swift:41:20:41:38 | myBankAccountNumber | testCoreData3.swift:41:2:41:16 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:41:20:41:38 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData3.swift:42:2:42:16 | ... .myValue | testCoreData3.swift:42:20:42:38 | myBankAccountNumber | testCoreData3.swift:42:2:42:16 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:42:20:42:38 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData3.swift:43:2:43:18 | ... .myValue | testCoreData3.swift:43:22:43:40 | myBankAccountNumber | testCoreData3.swift:43:2:43:18 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:43:22:43:40 | myBankAccountNumber | myBankAccountNumber |
@@ -217,6 +221,10 @@ nodes
 | testCoreData2.swift:104:2:104:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:104:18:104:18 | f [value] | semmle.label | f [value] |
 | testCoreData2.swift:104:18:104:24 | ... .value | semmle.label | ... .value |
+| testCoreData3.swift:36:19:36:37 | myBankAccountNumber | semmle.label | myBankAccountNumber |
+| testCoreData3.swift:37:28:37:46 | myBankAccountNumber | semmle.label | myBankAccountNumber |
+| testCoreData3.swift:38:19:38:37 | myBankAccountNumber | semmle.label | myBankAccountNumber |
+| testCoreData3.swift:39:28:39:46 | myBankAccountNumber | semmle.label | myBankAccountNumber |
 | testCoreData3.swift:41:2:41:16 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData3.swift:41:20:41:38 | myBankAccountNumber | semmle.label | myBankAccountNumber |
 | testCoreData3.swift:42:2:42:16 | ... .myValue | semmle.label | ... .myValue |

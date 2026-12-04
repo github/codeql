@@ -35,14 +35,6 @@ private predicate isSubclassOf(ClassLikeDeclaration cls, string baseName) {
  * Holds if `node` is a value stored through a Core Data API.
  */
 private predicate coreDataSink(DataFlow::Node node) {
-  // values written into Core Data objects through `set*Value` methods are a sink.
-  exists(CallExpr call, FunctionDeclaration target |
-    target = TypeInference::resolveCallTarget(call) and
-    isSubclassOf(target.getEnclosingClass(), "NSManagedObject") and
-    target.getName() = ["setValue", "setPrimitiveValue"] and
-    node.asExpr() = call.getArgument(0).getValue()
-  )
-  or
   // any write into a class derived from `NSManagedObject` is a sink. For
   // example in `coreDataObj.data = sensitive` the post-update node corresponding
   // with `coreDataObj.data` is a sink.
