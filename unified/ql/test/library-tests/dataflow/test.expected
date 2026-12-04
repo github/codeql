@@ -212,6 +212,18 @@ edges
 | capture.swift:214:34:214:37 | self [x] | capture.swift:215:18:215:21 | self [x] | provenance |  |
 | capture.swift:214:34:214:37 | self [x] | capture.swift:216:18:216:18 | x | provenance |  |
 | capture.swift:215:18:215:21 | self [x] | capture.swift:215:18:215:23 | ... .x | provenance |  |
+| capture.swift:235:9:235:13 | value | capture.swift:237:14:237:18 | value | provenance |  |
+| capture.swift:235:28:235:61 | source(...) | capture.swift:235:9:235:13 | value | provenance |  |
+| capture.swift:245:9:245:11 | box | capture.swift:246:10:246:12 | box | provenance |  |
+| capture.swift:245:15:245:49 | source(...) | capture.swift:245:9:245:11 | box | provenance |  |
+| capture.swift:246:10:246:12 | box | capture.swift:246:10:246:18 | ... .field | provenance |  |
+| capture.swift:248:9:248:13 | tuple | capture.swift:249:10:249:14 | tuple | provenance |  |
+| capture.swift:248:17:248:57 | source(...) | capture.swift:248:9:248:13 | tuple | provenance |  |
+| capture.swift:249:10:249:14 | tuple | capture.swift:249:10:249:16 | ... .0 | provenance |  |
+| capture.swift:251:9:251:13 | array | capture.swift:252:20:252:24 | array | provenance |  |
+| capture.swift:251:17:251:49 | source(...) | capture.swift:251:9:251:13 | array | provenance |  |
+| capture.swift:252:9:252:15 | element | capture.swift:253:14:253:20 | element | provenance |  |
+| capture.swift:252:20:252:24 | array | capture.swift:252:9:252:15 | element | provenance |  |
 | enums.swift:12:9:12:9 | e [case1.0] | enums.swift:14:12:14:12 | e [case1.0] | provenance |  |
 | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | enums.swift:12:9:12:9 | e [case1.0] | provenance |  |
 | enums.swift:12:21:12:34 | source(...) | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | provenance |  |
@@ -1043,6 +1055,22 @@ nodes
 | capture.swift:215:18:215:21 | self [x] | semmle.label | self [x] |
 | capture.swift:215:18:215:23 | ... .x | semmle.label | ... .x |
 | capture.swift:216:18:216:18 | x | semmle.label | x |
+| capture.swift:235:9:235:13 | value | semmle.label | value |
+| capture.swift:235:28:235:61 | source(...) | semmle.label | source(...) |
+| capture.swift:237:14:237:18 | value | semmle.label | value |
+| capture.swift:245:9:245:11 | box | semmle.label | box |
+| capture.swift:245:15:245:49 | source(...) | semmle.label | source(...) |
+| capture.swift:246:10:246:12 | box | semmle.label | box |
+| capture.swift:246:10:246:18 | ... .field | semmle.label | ... .field |
+| capture.swift:248:9:248:13 | tuple | semmle.label | tuple |
+| capture.swift:248:17:248:57 | source(...) | semmle.label | source(...) |
+| capture.swift:249:10:249:14 | tuple | semmle.label | tuple |
+| capture.swift:249:10:249:16 | ... .0 | semmle.label | ... .0 |
+| capture.swift:251:9:251:13 | array | semmle.label | array |
+| capture.swift:251:17:251:49 | source(...) | semmle.label | source(...) |
+| capture.swift:252:9:252:15 | element | semmle.label | element |
+| capture.swift:252:20:252:24 | array | semmle.label | array |
+| capture.swift:253:14:253:20 | element | semmle.label | element |
 | enums.swift:12:9:12:9 | e [case1.0] | semmle.label | e [case1.0] |
 | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | semmle.label | ... .case1(...) [case1.0] |
 | enums.swift:12:21:12:34 | source(...) | semmle.label | source(...) |
@@ -1825,6 +1853,10 @@ testFailures
 | capture.swift:207:18:207:18 | x | capture.swift:203:13:203:25 | source(...) | capture.swift:207:18:207:18 | x | $@ | capture.swift:203:13:203:25 | source(...) | source(...) |
 | capture.swift:215:18:215:23 | ... .x | capture.swift:213:13:213:25 | source(...) | capture.swift:215:18:215:23 | ... .x | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
 | capture.swift:216:18:216:18 | x | capture.swift:213:13:213:25 | source(...) | capture.swift:216:18:216:18 | x | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
+| capture.swift:237:14:237:18 | value | capture.swift:235:28:235:61 | source(...) | capture.swift:237:14:237:18 | value | $@ | capture.swift:235:28:235:61 | source(...) | source(...) |
+| capture.swift:246:10:246:18 | ... .field | capture.swift:245:15:245:49 | source(...) | capture.swift:246:10:246:18 | ... .field | $@ | capture.swift:245:15:245:49 | source(...) | source(...) |
+| capture.swift:249:10:249:16 | ... .0 | capture.swift:248:17:248:57 | source(...) | capture.swift:249:10:249:16 | ... .0 | $@ | capture.swift:248:17:248:57 | source(...) | source(...) |
+| capture.swift:253:14:253:20 | element | capture.swift:251:17:251:49 | source(...) | capture.swift:253:14:253:20 | element | $@ | capture.swift:251:17:251:49 | source(...) | source(...) |
 | enums.swift:16:14:16:14 | x | enums.swift:12:21:12:34 | source(...) | enums.swift:16:14:16:14 | x | $@ | enums.swift:12:21:12:34 | source(...) | source(...) |
 | enums.swift:27:14:27:14 | x | enums.swift:23:21:23:34 | source(...) | enums.swift:27:14:27:14 | x | $@ | enums.swift:23:21:23:34 | source(...) | source(...) |
 | enums.swift:36:10:36:10 | x | enums.swift:34:21:34:34 | source(...) | enums.swift:36:10:36:10 | x | $@ | enums.swift:34:21:34:34 | source(...) | source(...) |
