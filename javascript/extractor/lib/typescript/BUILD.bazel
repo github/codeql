@@ -1,3 +1,11 @@
+exports_files(
+    [
+        "package.json",
+        "package-lock.json",
+    ],
+    visibility = ["//javascript:__pkg__"],
+)
+
 # Builds a zip file of the compiled typscript-parser-wrapper and its dependencies.
 genrule(
     name = "typescript",

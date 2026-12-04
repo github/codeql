@@ -1,0 +1,11 @@
+Generated file; regenerate with the extractor's notices script.
+Legal texts are provided in the CLI's Open-Source-Notices directory.
+Extractor-only archives require that shared directory.
+
+Dependency: typescript
+Name: TypeScript
+Version: 5.9.2
+Origin: https://github.com/microsoft/TypeScript
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+Notice-File: ../Open-Source-Notices/typescript-notice.txt

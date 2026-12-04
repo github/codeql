@@ -7,6 +7,12 @@ archives rely on that directory from the CLI. `notices.py` renders and parses th
 
 Go has its own generator; see [`go/README.md`](../../go/README.md#extractor-dependency-notices).
 
+## JavaScript extractor
+
+The JavaScript extractor inventories production dependencies from the TypeScript parser wrapper's
+`package.json` and `package-lock.json`. See [`javascript/README.md`](../../javascript/README.md)
+for regeneration and review instructions.
+
 ## Rust-based extractors
 
 The Python, Ruby, Rust, Unified and C/C++ (`bmn`) extractors use the Cargo adapter in this
