@@ -1,0 +1,1249 @@
+//! A per-crate rust-analyzer database where macro calls are resolved from a rustc expansion
+//! capture instead of rust-analyzer name resolution. Expansion itself still goes through
+//! `hir_expand` (declarative and built-in macros), while procedural macro outputs are replayed
+//! from the captured token streams.
+use super::capture::{Capture, Expn};
+use ra_ap_base_db::{
+    Crate, CrateDisplayName, CrateGraphBuilder, CrateOrigin, CrateWorkspaceData, EditionedFileId,
+    Env, FileSet, SourceDatabase, SourceRoot,
+};
+use ra_ap_cfg::{CfgExpr, CfgOptions};
+use ra_ap_hir::Semantics;
+use ra_ap_hir_expand::attrs::{AttrId, collect_item_tree_attrs};
+use ra_ap_hir_expand::builtin::{
+    BuiltinDeriveExpander, find_builtin_attr, find_builtin_derive, find_builtin_macro,
+};
+use ra_ap_hir_expand::change::ChangeWithProcMacros;
+use ra_ap_hir_expand::eager::expand_eager_macro_input;
+use ra_ap_hir_expand::mod_path::ModPath;
+use ra_ap_hir_expand::name::Name;
+use ra_ap_hir_expand::proc_macro::{
+    CustomProcMacroExpander, ProcMacro, ProcMacroExpander, ProcMacroExpansionError, ProcMacroKind, ProcMacrosBuilder,
+};
+use ra_ap_hir_expand::tt;
+use ra_ap_hir_expand::{
+    AstId, AttrMacroAttrIds, ExpandTo, HirFileId, InFile, MacroCallId,
+    MacroCallKind, MacroDefId, MacroDefKind, resolve_span,
+};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_intern::Symbol;
+use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
+use ra_ap_span::{Edition, Span, SyntaxContext, TextRange, TextSize};
+use ra_ap_syntax::ast::{self, HasAttrs, HasName};
+use ra_ap_syntax::{AstNode, NodeOrToken, SyntaxKind, SyntaxNode, SyntaxToken, T};
+use ra_ap_vfs::{FileId, VfsPath};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::ops::ControlFlow;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+const FNLIKE: u8 = 0;
+const ATTR: u8 = 1;
+
+/// Built-in attributes that rust-analyzer does not expand as attribute macros (derives are
+/// handled separately, test attributes are skipped with `cfg(test)`); their outputs are
+/// transparent for the purpose of matching nested calls.
+fn transparent_builtin_attr(name: &str) -> bool {
+    matches!(name, "derive" | "derive_const" | "test" | "bench" | "test_case")
+        || find_builtin_attr(&Name::new_root(name)).is_none()
+}
+
+fn class(e: &Expn) -> Option<u8> {
+    match e.kind.as_str() {
+        "macro" => Some(FNLIKE),
+        "attribute" => Some(ATTR),
+        _ => None,
+    }
+}
+
+fn edition(s: &str) -> Edition {
+    s.parse().unwrap_or(Edition::CURRENT)
+}
+
+#[derive(Default)]
+pub struct Stats {
+    pub matched: AtomicUsize,
+    pub matched_by_name: AtomicUsize,
+    pub unmatched_calls: AtomicUsize,
+    pub missing_defs: AtomicUsize,
+}
+
+#[derive(Default)]
+struct State {
+    exact: HashMap<(i64, u8, usize, u32), VecDeque<usize>>,
+    by_name: HashMap<(i64, u8, String), VecDeque<usize>>,
+    /// All calls by class, original position and name, regardless of parent.
+    by_pos: HashMap<(u8, usize, u32, String), Vec<usize>>,
+    consumed: Vec<bool>,
+    call_of: HashMap<MacroCallId, usize>,
+    node_cache: HashMap<(HirFileId, TextRange, SyntaxKind), Option<MacroCallId>>,
+    defs: HashMap<usize, Option<MacroDefId>>,
+    gen_macros: HashMap<(usize, u32), Vec<(String, AstId<ast::Macro>)>>,
+    scanned: HashSet<MacroCallId>,
+    pseudo_derives: HashMap<(HirFileId, TextRange), MacroCallId>,
+}
+
+pub enum DeriveExpansion {
+    Builtin(BuiltinDeriveExpander),
+    Call(MacroCallId),
+    Missing,
+}
+
+pub struct Unit {
+    db: Mutex<RootDatabase>,
+    pub capture: Capture,
+    pub krate: Crate,
+    replay_krate: Crate,
+    replay_fn: AstId<ast::Fn>,
+    pub edition: Edition,
+    cfg: CfgOptions,
+    paths: HashMap<PathBuf, usize>,
+    by_id: HashMap<u32, usize>,
+    eff_parent: Vec<i64>,
+    children: HashMap<u32, Vec<usize>>,
+    attr_cands: HashMap<i64, Vec<usize>>,
+    derive_attrs: HashMap<i64, Vec<usize>>,
+    proc_idx: HashMap<usize, u32>,
+    state: Mutex<State>,
+    pub stats: Stats,
+}
+
+/// Process-wide cache of file contents shared by all units.
+#[derive(Default)]
+pub struct TextCache(Mutex<HashMap<String, Arc<str>>>);
+
+impl TextCache {
+    fn get(&self, path: &str) -> Arc<str> {
+        if let Some(t) = self.0.lock().unwrap().get(path) {
+            return t.clone();
+        }
+        let text: Arc<str> = std::fs::read(path)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .unwrap_or_default()
+            .into();
+        self.0
+            .lock()
+            .unwrap()
+            .insert(path.to_owned(), text.clone());
+        text
+    }
+}
+
+impl Unit {
+    pub fn new(mut capture: Capture, texts: &TextCache) -> anyhow::Result<Unit> {
+        let edition = edition(&capture.edition);
+        let root = capture
+            .root_file()
+            .ok_or_else(|| anyhow::anyhow!("no crate root in capture"))?;
+        let root = root.to_string_lossy().into_owned();
+        let root_idx = match capture.files.iter().position(|f| *f == root) {
+            Some(i) => i,
+            None => {
+                capture.files.push(root);
+                capture.files.len() - 1
+            }
+        };
+        let mut change = ChangeWithProcMacros::default();
+        let mut file_set = FileSet::default();
+        let mut paths = HashMap::new();
+        for (i, path) in capture.files.iter().enumerate() {
+            let id = FileId::from_raw(i as u32);
+            let text = if path.starts_with('/') {
+                texts.get(path).to_string()
+            } else {
+                String::new()
+            };
+            change.change_file(id, Some(text));
+            let vpath = if path.starts_with('/') {
+                paths.insert(PathBuf::from(path), i);
+                VfsPath::new_real_path(path.clone())
+            } else {
+                VfsPath::new_virtual_path(format!("/__codeql_virtual__/{i}"))
+            };
+            file_set.insert(id, vpath);
+        }
+        let replay_file = FileId::from_raw(capture.files.len() as u32);
+        change.change_file(replay_file, Some("fn __replay() {}".to_owned()));
+        file_set.insert(
+            replay_file,
+            VfsPath::new_virtual_path("/__codeql_replay__.rs".to_owned()),
+        );
+        change.set_roots(vec![SourceRoot::new_local(file_set)]);
+
+        let mut cfg = CfgOptions::default();
+        for (k, v) in &capture.cfg {
+            match v {
+                None => cfg.insert_atom(Symbol::intern(k)),
+                Some(v) => cfg.insert_key_value(Symbol::intern(k), Symbol::intern(v)),
+            }
+        }
+        let mut env = Env::default();
+        for (k, v) in &capture.env {
+            env.insert(k.clone(), v.clone());
+        }
+        for e in &capture.expns {
+            if let Some((k, Some(v))) = &e.env {
+                env.insert(k.clone(), v.clone());
+            }
+        }
+        let cwd = triomphe::Arc::new(AbsPathBuf::assert(Utf8PathBuf::from(capture.cwd.clone())));
+        let ws = triomphe::Arc::new(CrateWorkspaceData {
+            target: Err("no target data".to_owned().into()),
+            toolchain: None,
+        });
+        let mut graph = CrateGraphBuilder::default();
+        let unit_builder = graph.add_crate_root(
+            FileId::from_raw(root_idx as u32),
+            edition,
+            Some(CrateDisplayName::from_canonical_name(&capture.krate)),
+            capture.env.get("CARGO_PKG_VERSION").cloned(),
+            cfg.clone(),
+            None,
+            env,
+            CrateOrigin::Local {
+                repo: None,
+                name: Some(Symbol::intern(&capture.krate)),
+            },
+            vec![],
+            false,
+            cwd.clone(),
+            ws.clone(),
+        );
+        let replay_builder = graph.add_crate_root(
+            replay_file,
+            edition,
+            Some(CrateDisplayName::from_canonical_name("__codeql_replay")),
+            None,
+            CfgOptions::default(),
+            None,
+            Env::default(),
+            CrateOrigin::Local {
+                repo: None,
+                name: None,
+            },
+            vec![],
+            true,
+            cwd,
+            ws,
+        );
+        change.set_crate_graph(graph);
+
+        let file_count = capture.files.len();
+        let mut proc_idx = HashMap::new();
+        let mut proc_macros = Vec::new();
+        for (j, e) in capture.expns.iter_mut().enumerate() {
+            if !e.is_proc() {
+                continue;
+            }
+            let Some(toks) = e.toks.take() else { continue };
+            let k = proc_macros.len() as u32;
+            proc_idx.insert(j, k);
+            proc_macros.push(ProcMacro {
+                name: Symbol::intern(&format!("{k:08}")),
+                kind: proc_kind(&e.mk),
+                expander: Arc::new(Replay {
+                    toks,
+                    file_count,
+                    edition,
+                }),
+                disabled: false,
+            });
+        }
+        let mut builder = ProcMacrosBuilder::default();
+        builder.insert(replay_builder, Ok(proc_macros));
+        change.set_proc_macros(builder);
+        let mut db = RootDatabase::new(None);
+        change.apply(&mut db);
+        let _ = unit_builder;
+        let crates = ra_ap_base_db::all_crates(&db);
+        let find = |file: FileId| {
+            crates
+                .iter()
+                .copied()
+                .find(|k| k.data(&db).root_file_id == file)
+                .ok_or_else(|| anyhow::anyhow!("crate not found in replay database"))
+        };
+        let krate = find(FileId::from_raw(root_idx as u32))?;
+        let replay_krate = find(replay_file)?;
+        let replay_efid = EditionedFileId::new(&db, replay_file, edition);
+        let replay_fn = {
+            let tree = replay_efid.parse(&db).tree();
+            let f = tree
+                .syntax()
+                .descendants()
+                .find_map(ast::Fn::cast)
+                .ok_or_else(|| anyhow::anyhow!("no replay fn"))?;
+            let hir = HirFileId::from(replay_efid);
+            InFile::new(hir, hir.ast_id_map(&db).ast_id(&f))
+        };
+
+        let by_id: HashMap<u32, usize> = capture
+            .expns
+            .iter()
+            .enumerate()
+            .map(|(j, e)| (e.id, j))
+            .collect();
+        let transparent = |e: &Expn| e.mk == "builtin-attr" && transparent_builtin_attr(e.last_segment());
+        // Calls in a file loaded by a macro-generated `mod foo;` or by `include!` have that macro
+        // as their rustc parent, while rust-analyzer sees them at file level: so is any call whose
+        // file is not part of any ancestor's call or definition.
+        let file_level = |e: &Expn| {
+            let Some((f, ..)) = e.call else {
+                return false;
+            };
+            let mut p = e.p;
+            let mut guard = 0;
+            while p > 0
+                && let Some(&k) = by_id.get(&(p as u32))
+                && guard < 256
+            {
+                let a = &capture.expns[k];
+                if a.call.is_some_and(|c| c.0 == f)
+                    || a.def.is_some_and(|d| d.0 == f)
+                {
+                    return false;
+                }
+                p = a.p;
+                guard += 1;
+            }
+            e.p > 0
+        };
+        let eff_parent: Vec<i64> = capture
+            .expns
+            .iter()
+            .map(|e| {
+                if file_level(e) {
+                    return 0;
+                }
+                let mut p = e.p;
+                let mut guard = 0;
+                while p > 0
+                    && let Some(&k) = by_id.get(&(p as u32))
+                    && transparent(&capture.expns[k])
+                    && guard < 64
+                {
+                    p = capture.expns[k].p;
+                    guard += 1;
+                }
+                p
+            })
+            .collect();
+        let mut order: Vec<usize> = (0..capture.expns.len()).collect();
+        order.sort_by_key(|&j| capture.expns[j].id);
+        let mut state = State {
+            consumed: vec![false; capture.expns.len()],
+            ..Default::default()
+        };
+        let mut children: HashMap<u32, Vec<usize>> = HashMap::new();
+        let mut attr_cands: HashMap<i64, Vec<usize>> = HashMap::new();
+        let mut derive_attrs: HashMap<i64, Vec<usize>> = HashMap::new();
+        for &j in &order {
+            let e = &capture.expns[j];
+            if e.p > 0 {
+                children.entry(e.p as u32).or_default().push(j);
+            }
+            let parent = eff_parent[j];
+            match class(e) {
+                Some(FNLIKE) => {
+                    if let Some((f, lo, _, _)) = e.call {
+                        state
+                            .exact
+                            .entry((parent, FNLIKE, f, lo))
+                            .or_default()
+                            .push_back(j);
+                        state
+                            .by_pos
+                            .entry((FNLIKE, f, lo, e.last_segment().to_owned()))
+                            .or_default()
+                            .push(j);
+                    }
+                    state
+                        .by_name
+                        .entry((parent, FNLIKE, e.last_segment().to_owned()))
+                        .or_default()
+                        .push_back(j);
+                }
+                Some(ATTR) => {
+                    if e.mk == "builtin-attr" && e.last_segment() == "derive" {
+                        derive_attrs.entry(parent).or_default().push(j);
+                    } else if !transparent(e) {
+                        attr_cands.entry(parent).or_default().push(j);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(Unit {
+            db: Mutex::new(db),
+            krate,
+            replay_krate,
+            replay_fn,
+            edition,
+            cfg,
+            paths,
+            by_id,
+            eff_parent,
+            children,
+            attr_cands,
+            derive_attrs,
+            proc_idx,
+            state: Mutex::new(state),
+            stats: Stats::default(),
+            capture,
+        })
+    }
+
+    /// A database handle for one worker thread.
+    pub fn db(&self) -> RootDatabase {
+        self.db.lock().unwrap().clone()
+    }
+
+    pub fn file_id(&self, db: &RootDatabase, path: &Path) -> Option<EditionedFileId> {
+        let idx = *self.paths.get(path)?;
+        Some(EditionedFileId::new(
+            db,
+            FileId::from_raw(idx as u32),
+            self.edition,
+        ))
+    }
+
+    /// Local source files of this crate, as compiled by rustc.
+    pub fn local_files(&self) -> impl Iterator<Item = &str> {
+        self.capture
+            .local
+            .iter()
+            .filter_map(|&i| self.capture.files.get(i))
+            .map(String::as_str)
+            .filter(|f| f.starts_with('/'))
+    }
+
+    pub fn cfg_excludes(&self, cfg: &CfgExpr) -> bool {
+        self.cfg.check(cfg) == Some(false)
+    }
+
+    pub fn unconsumed(&self) -> usize {
+        let state = self.state.lock().unwrap();
+        state
+            .consumed
+            .iter()
+            .enumerate()
+            .filter(|&(j, c)| !c && class(&self.capture.expns[j]).is_some())
+            .count()
+    }
+
+    fn abs_pos(&self, db: &RootDatabase, file: HirFileId, offset: TextSize) -> (usize, u32) {
+        match file {
+            HirFileId::FileId(f) => (f.file_id(db).index() as usize, offset.into()),
+            HirFileId::MacroFile(_) => {
+                let span = file.span_map(db).span_for_range(TextRange::empty(offset));
+                let range = resolve_span(db, span);
+                (
+                    range.file_id.file_id(db).index() as usize,
+                    range.range.start().into(),
+                )
+            }
+        }
+    }
+
+    fn ctxt(&self, db: &RootDatabase, file: HirFileId, range: TextRange) -> SyntaxContext {
+        file.span_map(db).span_for_range(range).ctx
+    }
+
+    fn depth(&self, db: &RootDatabase, file: HirFileId) -> u32 {
+        match file {
+            HirFileId::FileId(_) => 0,
+            HirFileId::MacroFile(m) => m.loc(db).macro_depth + 1,
+        }
+    }
+
+    /// The captured expansion id that `file` was expanded from (0 for the crate's own files).
+    fn parent_of(&self, file: HirFileId) -> Option<i64> {
+        match file {
+            HirFileId::FileId(_) => Some(0),
+            HirFileId::MacroFile(m) => {
+                let state = self.state.lock().unwrap();
+                state
+                    .call_of
+                    .get(&m)
+                    .map(|&j| self.capture.expns[j].id as i64)
+            }
+        }
+    }
+
+    fn take(&self, parent: i64, class: u8, pos: (usize, u32), name: &str) -> Option<usize> {
+        let mut guard = self.state.lock().unwrap();
+        let state = &mut *guard;
+        let consumed = &mut state.consumed;
+        let mut pop = |q: Option<&mut VecDeque<usize>>| {
+            let q = q?;
+            while let Some(j) = q.pop_front() {
+                if !consumed[j] {
+                    consumed[j] = true;
+                    return Some(j);
+                }
+            }
+            None
+        };
+        if let Some(j) = pop(state.exact.get_mut(&(parent, class, pos.0, pos.1))) {
+            self.stats.matched.fetch_add(1, Ordering::Relaxed);
+            return Some(j);
+        }
+        // the same call seen from another file: rust-analyzer can view `include!`d code both
+        // as a macro file and as a real file
+        if let Some(js) = state.by_pos.get(&(class, pos.0, pos.1, name.to_owned())) {
+            let j = js.iter().copied().find(|&j| !consumed[j]).unwrap_or(js[0]);
+            consumed[j] = true;
+            self.stats.matched.fetch_add(1, Ordering::Relaxed);
+            return Some(j);
+        }
+        let j = pop(state.by_name.get_mut(&(parent, class, name.to_owned())));
+        if j.is_some() {
+            self.stats.matched_by_name.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.stats.unmatched_calls.fetch_add(1, Ordering::Relaxed);
+            if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG").is_some() {
+                tracing::warn!(
+                    "unmatched {} {name}! class {class} parent {parent} at {}:{}",
+                    self.capture.krate,
+                    self.capture.files.get(pos.0).map_or("?", String::as_str),
+                    pos.1
+                );
+            }
+        }
+        j
+    }
+
+    fn mark_consumed(&self, j: usize) {
+        let mut state = self.state.lock().unwrap();
+        state.consumed[j] = true;
+    }
+
+    fn record(&self, id: MacroCallId, j: usize) {
+        self.state.lock().unwrap().call_of.insert(id, j);
+    }
+
+    fn cached(&self, key: &(HirFileId, TextRange, SyntaxKind)) -> Option<Option<MacroCallId>> {
+        self.state.lock().unwrap().node_cache.get(key).copied()
+    }
+
+    fn cache(
+        &self,
+        key: (HirFileId, TextRange, SyntaxKind),
+        value: Option<MacroCallId>,
+    ) -> Option<MacroCallId> {
+        self.state.lock().unwrap().node_cache.insert(key, value);
+        value
+    }
+
+    // ---- definitions ----
+
+    fn def_for(&self, sema: &Semantics<'_, RootDatabase>, j: usize) -> Option<MacroDefId> {
+        if let Some(d) = self.state.lock().unwrap().defs.get(&j) {
+            return *d;
+        }
+        let def = self.compute_def(sema, j);
+        if def.is_none() {
+            self.stats.missing_defs.fetch_add(1, Ordering::Relaxed);
+        }
+        self.state.lock().unwrap().defs.insert(j, def);
+        def
+    }
+
+    fn compute_def(&self, sema: &Semantics<'_, RootDatabase>, j: usize) -> Option<MacroDefId> {
+        let db = sema.db;
+        let e = &self.capture.expns[j];
+        let ed = edition(&e.ed);
+        if e.is_proc() {
+            let k = *self.proc_idx.get(&j)?;
+            return Some(MacroDefId {
+                krate: self.replay_krate,
+                edition: ed,
+                kind: MacroDefKind::ProcMacro(
+                    self.replay_fn,
+                    CustomProcMacroExpander::new(k),
+                    proc_kind(&e.mk),
+                ),
+                local_inner: false,
+                allow_internal_unsafe: false,
+            });
+        }
+        let (f, lo, hi, _) = e.def?;
+        let mac = self.find_macro(sema, f, lo, hi, e.last_segment(), ed)?;
+        let node = mac.to_node(db);
+        let builtin_name = builtin_name(&node);
+        let kind = match e.mk.as_str() {
+            "builtin-bang" => match find_builtin_macro(&Name::new_root(&builtin_name?)) {
+                Some(found) => found.either(
+                    |x| MacroDefKind::BuiltIn(mac, x),
+                    |x| MacroDefKind::BuiltInEager(mac, x),
+                ),
+                None => MacroDefKind::UnimplementedBuiltIn(mac),
+            },
+            "builtin-attr" => {
+                MacroDefKind::BuiltInAttr(mac, find_builtin_attr(&Name::new_root(&builtin_name?))?)
+            }
+            "builtin-derive" => MacroDefKind::BuiltInDerive(
+                mac,
+                find_builtin_derive(&Name::new_root(&builtin_name?))?,
+            ),
+            _ => {
+                let styles = mac.decl_macro_expander(db, self.krate).mac.rule_styles();
+                MacroDefKind::Declarative(mac, styles)
+            }
+        };
+        let local_inner = node.attrs().any(|a| {
+            let text = a.syntax().text().to_string();
+            text.contains("macro_export") && text.contains("local_inner_macros")
+        });
+        Some(MacroDefId {
+            krate: self.krate,
+            edition: ed,
+            kind,
+            local_inner,
+            allow_internal_unsafe: false,
+        })
+    }
+
+    /// Finds the macro definition whose definition span is `[lo, hi)` in capture file `f`. Macros
+    /// generated by other macros are looked up among the expansions produced so far.
+    fn find_macro(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        f: usize,
+        lo: u32,
+        hi: u32,
+        name: &str,
+        ed: Edition,
+    ) -> Option<AstId<ast::Macro>> {
+        let db = sema.db;
+        if f < self.capture.files.len() {
+            let efid = EditionedFileId::new(db, FileId::from_raw(f as u32), ed);
+            let tree = efid.parse(db).tree();
+            let len: u32 = tree.syntax().text_range().end().into();
+            if hi <= len && lo <= hi {
+                let range = TextRange::new(lo.into(), hi.into());
+                let elem = tree.syntax().covering_element(range);
+                let start = match elem {
+                    NodeOrToken::Node(n) => Some(n),
+                    NodeOrToken::Token(t) => t.parent(),
+                };
+                if let Some(mac) = start
+                    .into_iter()
+                    .flat_map(|n| n.ancestors())
+                    .find_map(ast::Macro::cast)
+                    // definitions from other crates span up to the name, local ones the whole item
+                    && (macro_name_end(&mac) == Some(hi)
+                        || u32::from(mac.syntax().text_range().end()) == hi)
+                {
+                    let hir = HirFileId::from(efid);
+                    return Some(InFile::new(hir, hir.ast_id_map(db).ast_id(&mac)));
+                }
+            }
+        }
+        self.scan_generated_macros(db);
+        let state = self.state.lock().unwrap();
+        let pick = |v: &Vec<(String, AstId<ast::Macro>)>| {
+            v.iter().rev().find(|(n, _)| n == name).map(|(_, id)| *id)
+        };
+        state
+            .gen_macros
+            .get(&(f, lo))
+            .and_then(pick)
+            .or_else(|| state.gen_macros.values().find_map(pick))
+    }
+
+    fn scan_generated_macros(&self, db: &RootDatabase) {
+        let pending: Vec<MacroCallId> = {
+            let state = self.state.lock().unwrap();
+            state
+                .call_of
+                .keys()
+                .filter(|id| !state.scanned.contains(id))
+                .copied()
+                .collect()
+        };
+        let mut found = Vec::new();
+        for id in &pending {
+            let file = HirFileId::MacroFile(*id);
+            let root = file.parse_or_expand(db);
+            for mac in root.descendants().filter_map(ast::Macro::cast) {
+                let Some(name) = mac.name() else { continue };
+                let Some(kw) = macro_keyword(&mac) else {
+                    continue;
+                };
+                let pos = self.abs_pos(db, file, kw.text_range().start());
+                let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(&mac));
+                found.push((pos, name.text().to_string(), ast_id));
+            }
+        }
+        let mut state = self.state.lock().unwrap();
+        state.scanned.extend(pending);
+        for (pos, name, id) in found {
+            state.gen_macros.entry(pos).or_default().push((name, id));
+        }
+    }
+
+    // ---- calls ----
+
+    pub fn resolve_macro_call(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        mcall: &ast::MacroCall,
+    ) -> Option<MacroCallId> {
+        let db = sema.db;
+        let file = sema.hir_file_for(mcall.syntax());
+        let key = (file, mcall.syntax().text_range(), mcall.syntax().kind());
+        if let Some(v) = self.cached(&key) {
+            return v;
+        }
+        let result = (|| {
+            let path = mcall.path()?;
+            let parent = self.parent_of(file)?;
+            let path_range = path.syntax().text_range();
+            let pos = self.abs_pos(db, file, path_range.start());
+            let name = path.segment()?.name_ref()?.text().to_string();
+            let j = self.take(parent, FNLIKE, pos, &name)?;
+            let def = self.def_for(sema, j)?;
+            let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(mcall));
+            let ctxt = self.ctxt(db, file, path_range);
+            let depth = self.depth(db, file);
+            let id = if matches!(def.kind, MacroDefKind::BuiltInEager(..)) {
+                self.consume_descendants(j);
+                let resolver = |path: &ModPath| self.resolve_eager_path(sema, j, path);
+                expand_eager_macro_input(
+                    db,
+                    self.krate,
+                    mcall,
+                    ast_id,
+                    def,
+                    ctxt,
+                    depth,
+                    128,
+                    &resolver,
+                    &mut |_, _| {},
+                )
+                .value?
+            } else {
+                def.make_call(
+                    db,
+                    self.krate,
+                    MacroCallKind::FnLike {
+                        ast_id,
+                        expand_to: ExpandTo::from_call_site(mcall),
+                        eager: None,
+                    },
+                    ctxt,
+                    depth,
+                )
+            };
+            self.record(id, j);
+            Some(id)
+        })();
+        self.cache(key, result)
+    }
+
+    fn consume_descendants(&self, j: usize) {
+        let mut stack = vec![self.capture.expns[j].id];
+        while let Some(id) = stack.pop() {
+            for &c in self.children.get(&id).into_iter().flatten() {
+                self.mark_consumed(c);
+                stack.push(self.capture.expns[c].id);
+            }
+        }
+    }
+
+    fn resolve_eager_path(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        j: usize,
+        path: &ModPath,
+    ) -> Option<MacroDefId> {
+        let name = path.segments().last()?.as_str().to_owned();
+        let mut stack = vec![self.capture.expns[j].id];
+        while let Some(id) = stack.pop() {
+            for &c in self.children.get(&id).into_iter().flatten() {
+                if self.capture.expns[c].last_segment() == name {
+                    return self.def_for(sema, c);
+                }
+                stack.push(self.capture.expns[c].id);
+            }
+        }
+        let c = self
+            .capture
+            .expns
+            .iter()
+            .position(|e| class(e) == Some(FNLIKE) && e.last_segment() == name)?;
+        self.def_for(sema, c)
+    }
+
+    /// The position of `node` in absolute original-file coordinates, plus the position of its
+    /// last token (used to test whether a captured call span falls inside it).
+    fn abs_extent(
+        &self,
+        db: &RootDatabase,
+        file: HirFileId,
+        node: &SyntaxNode,
+    ) -> ((usize, u32), (usize, u32)) {
+        let start = self.abs_pos(db, file, node.text_range().start());
+        let last = node
+            .last_token()
+            .map_or(node.text_range().start(), |t| t.text_range().start());
+        let end = self.abs_pos(db, file, last);
+        (start, end)
+    }
+
+    pub fn resolve_attr_call(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        item: &ast::Item,
+    ) -> Option<MacroCallId> {
+        let db = sema.db;
+        let file = sema.hir_file_for(item.syntax());
+        let key = (file, item.syntax().text_range(), item.syntax().kind());
+        if let Some(v) = self.cached(&key) {
+            return v;
+        }
+        let result = (|| {
+            let parent = self.parent_of(file)?;
+            let cands = self.attr_cands.get(&parent)?;
+            let (attr, j) = ast::attrs_including_inner(item).find_map(|attr| {
+                let ((f, lo), (_, hi)) = self.abs_extent(db, file, attr.syntax());
+                let state = self.state.lock().unwrap();
+                cands
+                    .iter()
+                    .copied()
+                    .find(|&j| {
+                        !state.consumed[j]
+                            && self.capture.expns[j]
+                                .call
+                                .is_some_and(|(cf, clo, _, _)| cf == f && lo <= clo && clo <= hi)
+                    })
+                    .map(|j| (attr, j))
+            })?;
+            let e = &self.capture.expns[j];
+            let name = e.last_segment();
+            let mut index = 0u32;
+            let mut found = None;
+            collect_item_tree_attrs(item, || &self.cfg, |meta, top_attr| {
+                if top_attr.syntax().text_range() == attr.syntax().text_range()
+                    && meta
+                        .path()
+                        .and_then(|p| p.segment())
+                        .and_then(|s| s.name_ref())
+                        .is_some_and(|n| n.text() == name)
+                {
+                    found = Some((index, meta));
+                    return ControlFlow::Break(());
+                }
+                index += 1;
+                ControlFlow::Continue(())
+            });
+            let (index, meta) = found?;
+            self.mark_consumed(j);
+            self.stats.matched.fetch_add(1, Ordering::Relaxed);
+            let def = self.def_for(sema, j)?;
+            let attr_id = AttrId::from_item_tree_index(index);
+            let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(item));
+            let ctxt = meta.path().map_or_else(
+                || self.ctxt(db, file, meta.syntax().text_range()),
+                |p| self.ctxt(db, file, p.syntax().text_range()),
+            );
+            let id = def.make_call(
+                db,
+                self.krate,
+                MacroCallKind::Attr {
+                    ast_id,
+                    attr_args: None,
+                    censored_attr_ids: AttrMacroAttrIds::from_one(attr_id),
+                },
+                ctxt,
+                self.depth(db, file),
+            );
+            self.record(id, j);
+            Some(id)
+        })();
+        self.cache(key, result)
+    }
+
+    /// Resolves the derives of a top-level `#[derive(...)]` meta of `adt`, in order. Returns
+    /// `None` if `meta` is not a derive attribute expanded by rustc.
+    pub fn resolve_derives(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        adt: &ast::Adt,
+        meta: &ast::Meta,
+    ) -> Option<Vec<DeriveExpansion>> {
+        let db = sema.db;
+        let path = meta.path()?;
+        if path.syntax().text() != "derive" {
+            return None;
+        }
+        let file = sema.hir_file_for(adt.syntax());
+        let parent = self.parent_of(file)?;
+        let ((f, lo), _) = self.abs_extent(db, file, meta.syntax());
+        let d = {
+            let state = self.state.lock().unwrap();
+            self.derive_attrs.get(&parent)?.iter().copied().find(|&j| {
+                !state.consumed[j]
+                    && self.capture.expns[j]
+                        .call
+                        .is_some_and(|(cf, clo, chi, _)| cf == f && clo <= lo && lo <= chi)
+            })?
+        };
+        self.mark_consumed(d);
+        let derives: Vec<usize> = self
+            .children
+            .get(&self.capture.expns[d].id)
+            .cloned()
+            .unwrap_or_default();
+        let paths = derive_paths(meta);
+        let item: ast::Item = adt.clone().into();
+        let mut out = Vec::new();
+        for (i, start) in paths.iter().enumerate() {
+            let pos = self.abs_pos(db, file, start.text_range().start());
+            let c = derives
+                .iter()
+                .copied()
+                .find(|&c| {
+                    self.capture.expns[c]
+                        .call
+                        .is_some_and(|(cf, clo, _, _)| (cf, clo) == pos)
+                })
+                .or_else(|| (derives.len() == paths.len()).then(|| derives[i]));
+            let Some(c) = c else {
+                self.stats.unmatched_calls.fetch_add(1, Ordering::Relaxed);
+                out.push(DeriveExpansion::Missing);
+                continue;
+            };
+            self.mark_consumed(c);
+            self.stats.matched.fetch_add(1, Ordering::Relaxed);
+            let e = &self.capture.expns[c];
+            if e.mk == "builtin-derive" {
+                out.push(
+                    find_builtin_derive(&Name::new_root(e.last_segment()))
+                        .map_or(DeriveExpansion::Missing, DeriveExpansion::Builtin),
+                );
+                continue;
+            }
+            let call = (|| {
+                let def = self.def_for(sema, c)?;
+                let pseudo = self.pseudo_derive_call(sema, file, &item, meta, d)?;
+                let loc = pseudo.loc(db);
+                let MacroCallKind::Attr {
+                    censored_attr_ids, ..
+                } = &loc.kind
+                else {
+                    return None;
+                };
+                let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(adt));
+                let ctxt = self.ctxt(db, file, start.text_range());
+                Some(def.make_call(
+                    db,
+                    self.krate,
+                    MacroCallKind::Derive {
+                        ast_id,
+                        derive_attr_index: censored_attr_ids.invoc_attr(),
+                        derive_index: i as u32,
+                        derive_macro_id: pseudo,
+                    },
+                    ctxt,
+                    self.depth(db, file),
+                ))
+            })();
+            match call {
+                Some(id) => {
+                    self.record(id, c);
+                    out.push(DeriveExpansion::Call(id));
+                }
+                None => out.push(DeriveExpansion::Missing),
+            }
+        }
+        Some(out)
+    }
+
+    fn pseudo_derive_call(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        file: HirFileId,
+        item: &ast::Item,
+        meta: &ast::Meta,
+        d: usize,
+    ) -> Option<MacroCallId> {
+        let db = sema.db;
+        let key = (file, meta.syntax().text_range());
+        if let Some(id) = self.state.lock().unwrap().pseudo_derives.get(&key) {
+            return Some(*id);
+        }
+        let mut index = 0u32;
+        let mut found = None;
+        collect_item_tree_attrs(item, || &self.cfg, |m, _| {
+            if m.syntax().text_range() == meta.syntax().text_range() {
+                found = Some(index);
+                return ControlFlow::Break(());
+            }
+            index += 1;
+            ControlFlow::Continue(())
+        });
+        let attr_id = AttrId::from_item_tree_index(found?);
+        let def = self.def_for(sema, d)?;
+        let ctxt = self.ctxt(db, file, meta.syntax().text_range());
+        let id = def.make_call(
+            db,
+            self.krate,
+            MacroCallKind::Attr {
+                ast_id: InFile::new(file, file.ast_id_map(db).ast_id(item)),
+                attr_args: None,
+                censored_attr_ids: AttrMacroAttrIds::from_one(attr_id),
+            },
+            ctxt,
+            self.depth(db, file),
+        );
+        self.state.lock().unwrap().pseudo_derives.insert(key, id);
+        Some(id)
+    }
+
+    pub fn expansion_name(&self, id: MacroCallId) -> Option<String> {
+        let state = self.state.lock().unwrap();
+        state
+            .call_of
+            .get(&id)
+            .map(|&j| self.capture.expns[j].name.clone())
+    }
+
+    pub fn by_id(&self, id: u32) -> Option<&Expn> {
+        self.by_id.get(&id).map(|&j| &self.capture.expns[j])
+    }
+
+    pub fn eff_parent(&self, j: usize) -> i64 {
+        self.eff_parent[j]
+    }
+}
+
+fn proc_kind(mk: &str) -> ProcMacroKind {
+    match mk {
+        "bang-proc-macro" => ProcMacroKind::Bang,
+        "attr-proc-macro" => ProcMacroKind::Attr,
+        _ => ProcMacroKind::CustomDerive,
+    }
+}
+
+fn macro_keyword(mac: &ast::Macro) -> Option<SyntaxToken> {
+    mac.syntax()
+        .children_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .find(|t| matches!(t.kind(), T![macro_rules] | T![macro]) || t.text() == "macro_rules")
+}
+
+fn macro_name_end(mac: &ast::Macro) -> Option<u32> {
+    let name = match mac {
+        ast::Macro::MacroRules(m) => m.name(),
+        ast::Macro::MacroDef(m) => m.name(),
+    }?;
+    Some(name.syntax().text_range().end().into())
+}
+
+/// The name a `#[rustc_builtin_macro]` definition is registered under.
+fn builtin_name(mac: &ast::Macro) -> Option<String> {
+    let default = mac.name().map(|n| n.text().to_string());
+    for attr in mac.attrs() {
+        let Some(meta) = attr.meta() else { continue };
+        if meta.path().is_none_or(|p| p.syntax().text() != "rustc_builtin_macro") {
+            continue;
+        }
+        if let ast::Meta::KeyValueMeta(kv) = &meta
+            && let Some(ast::Expr::Literal(lit)) = kv.expr()
+        {
+            return Some(lit.syntax().text().to_string().trim_matches('"').to_owned());
+        }
+        if let ast::Meta::TokenTreeMeta(tt) = &meta
+            && let Some(ident) = tt
+                .token_tree()
+                .and_then(|t| {
+                    t.syntax()
+                        .children_with_tokens()
+                        .filter_map(NodeOrToken::into_token)
+                        .find(|t| t.kind() == SyntaxKind::IDENT)
+                })
+        {
+            return Some(ident.text().to_owned());
+        }
+    }
+    default
+}
+
+/// First token of each comma-separated path in a `derive(...)` meta.
+fn derive_paths(meta: &ast::Meta) -> Vec<SyntaxToken> {
+    let ast::Meta::TokenTreeMeta(meta) = meta else {
+        return vec![];
+    };
+    let Some(tt) = meta.token_tree() else {
+        return vec![];
+    };
+    let mut out = Vec::new();
+    let mut expect_start = true;
+    for elem in tt.syntax().children_with_tokens() {
+        let NodeOrToken::Token(t) = elem else {
+            continue;
+        };
+        match t.kind() {
+            T!['('] | T![')'] => continue,
+            T![,] => expect_start = true,
+            k if k.is_trivia() => continue,
+            _ if expect_start => {
+                out.push(t);
+                expect_start = false;
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Replays a captured procedural macro output token stream.
+struct Replay {
+    toks: serde_json::Value,
+    file_count: usize,
+    edition: Edition,
+}
+
+impl std::fmt::Debug for Replay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Replay")
+    }
+}
+
+impl Replay {
+    fn span<'a>(
+        &self,
+        db: &'a dyn SourceDatabase,
+        sp: &serde_json::Value,
+        call_site: Span,
+        maps: &mut HashMap<usize, Option<(u32, &'a ra_ap_span::RealSpanMap)>>,
+    ) -> Span {
+        let Some(a) = sp.as_array() else {
+            return call_site;
+        };
+        let get = |i: usize| a.get(i).and_then(serde_json::Value::as_u64);
+        let (Some(f), Some(lo), Some(hi), Some(1)) = (get(0), get(1), get(2), get(3)) else {
+            return call_site;
+        };
+        let f = f as usize;
+        if f >= self.file_count {
+            return call_site;
+        }
+        let entry = maps.entry(f).or_insert_with(|| {
+            let efid = EditionedFileId::new(db, FileId::from_raw(f as u32), self.edition);
+            let len = db.file_text(efid.file_id(db)).text(db).len() as u32;
+            match HirFileId::from(efid).span_map(db) {
+                ra_ap_hir_expand::span_map::SpanMap::RealSpanMap(m) => Some((len, m)),
+                _ => None,
+            }
+        });
+        match entry {
+            Some((len, map)) if hi as u32 <= *len && lo <= hi => {
+                map.span_for_range(TextRange::new((lo as u32).into(), (hi as u32).into()))
+            }
+            _ => call_site,
+        }
+    }
+}
+
+impl ProcMacroExpander for Replay {
+    fn expand(
+        &self,
+        db: &dyn SourceDatabase,
+        _subtree: &tt::TopSubtree,
+        _attrs: Option<&tt::TopSubtree>,
+        _env: &Env,
+        _def_site: Span,
+        call_site: Span,
+        _mixed_site: Span,
+        _current_dir: String,
+    ) -> Result<tt::TopSubtree, ProcMacroExpansionError> {
+        let mut maps = HashMap::new();
+        let mut b = tt::TopSubtreeBuilder::new(tt::Delimiter::invisible_spanned(call_site));
+        let mut depth = 0usize;
+        for tok in self.toks.as_array().into_iter().flatten() {
+            let Some(a) = tok.as_array() else { continue };
+            let tag = a.first().and_then(|v| v.as_str()).unwrap_or("");
+            let text = a.get(1).and_then(|v| v.as_str()).unwrap_or("");
+            let span = |maps: &mut _, i: usize| {
+                self.span(db, a.get(i).unwrap_or(&serde_json::Value::Null), call_site, maps)
+            };
+            match tag {
+                "I" => b.push(tt::Leaf::Ident(tt::Ident::new(text, span(&mut maps, 2)))),
+                "L" => b.push(tt::Leaf::Literal(tt::token_to_literal(text, span(&mut maps, 2)))),
+                "P" => {
+                    let joint = a.get(2).and_then(|v| v.as_u64()) == Some(1);
+                    if let Some(c) = text.chars().next() {
+                        b.push(tt::Leaf::Punct(tt::Punct {
+                            char: c,
+                            spacing: if joint {
+                                tt::Spacing::Joint
+                            } else {
+                                tt::Spacing::Alone
+                            },
+                            span: span(&mut maps, 3),
+                        }));
+                    }
+                }
+                "D" => {
+                    let s = span(&mut maps, 2);
+                    let inner = text.starts_with("//!") || text.starts_with("/*!");
+                    let body = text
+                        .strip_prefix("///")
+                        .or_else(|| text.strip_prefix("//!"))
+                        .or_else(|| {
+                            text.strip_prefix("/**")
+                                .or_else(|| text.strip_prefix("/*!"))
+                                .and_then(|t| t.strip_suffix("*/"))
+                        })
+                        .unwrap_or(text);
+                    let punct = |c| {
+                        tt::Leaf::Punct(tt::Punct {
+                            char: c,
+                            spacing: tt::Spacing::Alone,
+                            span: s,
+                        })
+                    };
+                    b.push(punct('#'));
+                    if inner {
+                        b.push(punct('!'));
+                    }
+                    b.open(tt::DelimiterKind::Bracket, s);
+                    b.push(tt::Leaf::Ident(tt::Ident::new("doc", s)));
+                    b.push(punct('='));
+                    b.push(tt::Leaf::Literal(tt::token_to_literal(&format!("{body:?}"), s)));
+                    b.close(s);
+                }
+                "O" => {
+                    let kind = match text {
+                        "(" => tt::DelimiterKind::Parenthesis,
+                        "{" => tt::DelimiterKind::Brace,
+                        "[" => tt::DelimiterKind::Bracket,
+                        _ => tt::DelimiterKind::Invisible,
+                    };
+                    b.open(kind, span(&mut maps, 2));
+                    depth += 1;
+                }
+                "C" if depth > 0 => {
+                    b.close(span(&mut maps, 2));
+                    depth -= 1;
+                }
+                _ => {}
+            }
+        }
+        while depth > 0 {
+            b.close(call_site);
+            depth -= 1;
+        }
+        Ok(b.build())
+    }
+
+    fn eq_dyn(&self, other: &dyn ProcMacroExpander) -> bool {
+        (other as &dyn std::any::Any)
+            .downcast_ref::<Replay>()
+            .is_some_and(|o| std::ptr::eq(self, o))
+    }
+}

@@ -1,3 +1,4 @@
+use crate::provider::unit::Unit;
 use crate::trap;
 use itertools::Itertools;
 use ra_ap_base_db::{EditionedFileId, FileText, SourceDatabase};
@@ -54,6 +55,11 @@ pub enum RustAnalyzer<'a> {
         severity: trap::DiagnosticSeverity,
         reason: &'static str,
     },
+    /// Macro calls are resolved from a rustc expansion capture (see `crate::provider`).
+    Provider {
+        semantics: &'a Semantics<'a, RootDatabase>,
+        unit: &'a Unit,
+    },
 }
 
 impl From<RustAnalyzerNoSemantics> for RustAnalyzer<'static> {
@@ -68,6 +74,7 @@ impl From<RustAnalyzerNoSemantics> for RustAnalyzer<'static> {
 pub struct FileSemanticInformation<'a> {
     pub file_id: EditionedFileId,
     pub semantics: &'a Semantics<'a, RootDatabase>,
+    pub provider: Option<&'a Unit>,
 }
 
 pub struct ParseResult<'a> {
@@ -102,6 +109,12 @@ impl<'a> RustAnalyzer<'a> {
     ) -> Result<(&'a Semantics<'a, RootDatabase>, EditionedFileId, FileText), RustAnalyzerNoSemantics>
     {
         match self {
+            RustAnalyzer::Provider { semantics, unit } => {
+                let file_id = unit
+                    .file_id(semantics.db, path)
+                    .ok_or_else(|| RustAnalyzerNoSemantics::warning("file not found in crate"))?;
+                Ok((*semantics, file_id, semantics.db.file_text(file_id.file_id(semantics.db))))
+            }
             RustAnalyzer::WithoutSemantics { severity, reason } => Err(RustAnalyzerNoSemantics {
                 severity: *severity,
                 reason,
@@ -138,7 +151,14 @@ impl<'a> RustAnalyzer<'a> {
                     ast: source_file,
                     text: input.text(semantics.db).clone(),
                     errors,
-                    semantics_info: Ok(FileSemanticInformation { file_id, semantics }),
+                    semantics_info: Ok(FileSemanticInformation {
+                        file_id,
+                        semantics,
+                        provider: match self {
+                            RustAnalyzer::Provider { unit, .. } => Some(*unit),
+                            _ => None,
+                        },
+                    }),
                 }
             }
             Err(reason) => {

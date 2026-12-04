@@ -1,0 +1,820 @@
+//! Experimental extraction fast path for the fixed stable toolchain: instead of loading the
+//! workspace in rust-analyzer, `cargo check` is run with a rustc driver recording every macro
+//! expansion (see `capture`), and each crate is then extracted against a small per-crate database
+//! where macro calls are resolved from that capture (see `unit`).
+//!
+//! All output is staged, and discarded if the capture is incomplete, in which case the caller
+//! falls back to the rust-analyzer path.
+pub mod capture;
+pub mod unit;
+
+use crate::archive::Archiver;
+use crate::config::Config;
+use crate::diagnostics::ExtractionStep;
+use crate::rust_analyzer::{RustAnalyzer, RustAnalyzerNoSemantics};
+use crate::translate::SourceKind;
+use crate::{Extractor, generated, trap};
+use anyhow::{Context, bail};
+use capture::Capture;
+use itertools::Itertools;
+use ra_ap_hir::Semantics;
+use ra_ap_project_model::ProjectManifest;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::hash::{Hash, Hasher};
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+use tracing::{info, warn};
+use unit::{TextCache, Unit};
+
+const DRIVER_ENV: &str = "CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER";
+const STD_ENV: &str = "CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_STD";
+
+pub struct Provider {
+    driver: PathBuf,
+    std_dir: PathBuf,
+}
+
+pub struct Inputs<'a> {
+    pub config: &'a Config,
+    pub workspaces: Vec<(&'a ProjectManifest, &'a [&'a Path])>,
+    pub source_files: &'a HashSet<PathBuf>,
+    pub source_mode: SourceKind,
+    pub library_mode: SourceKind,
+    pub threads: usize,
+}
+
+impl Provider {
+    /// The provider is only used when explicitly configured, and only for the fixed toolchain
+    /// the driver is built for.
+    pub fn from_env() -> Option<Provider> {
+        let driver = PathBuf::from(std::env::var_os(DRIVER_ENV)?);
+        let std_dir = PathBuf::from(std::env::var_os(STD_ENV)?);
+        let toolchain = crate::toolchain::select_toolchain();
+        if toolchain != crate::toolchain::FIXED_RUST_TOOLCHAIN {
+            info!("rustc provider disabled for toolchain {toolchain}");
+            return None;
+        }
+        Some(Provider { driver, std_dir })
+    }
+
+    /// Extracts all `inputs`, or returns an error after discarding any partial output.
+    pub fn run(&self, extractor: &mut Extractor, inputs: &Inputs) -> anyhow::Result<()> {
+        let stage = inputs.config.scratch_dir.join("rustc-provider");
+        let _ = std::fs::remove_dir_all(&stage);
+        let result = (|| {
+            let traps = extractor.traps.with_dir(stage.join("trap"))?;
+            let archiver = Archiver {
+                root: stage.join("src"),
+            };
+            let steps = Run {
+                provider: self,
+                inputs,
+                traps: &traps,
+                archiver: &archiver,
+                stage: &stage,
+                texts: TextCache::default(),
+                claimed: Mutex::default(),
+                crates: Mutex::default(),
+                queue: Mutex::default(),
+                ready: Condvar::new(),
+                cancelled: AtomicBool::new(false),
+                stats: Mutex::default(),
+                library: Default::default(),
+            }
+            .run()?;
+            move_tree(&stage.join("trap"), &inputs.config.trap_dir)?;
+            move_tree(&stage.join("src"), &extractor.archiver.root)?;
+            anyhow::Ok(steps)
+        })();
+        let _ = std::fs::remove_dir_all(&stage);
+        extractor.steps.extend(result?);
+        Ok(())
+    }
+}
+
+/// Moves all files under `from` to the same relative paths under `to`.
+fn move_tree(from: &Path, to: &Path) -> anyhow::Result<()> {
+    let Ok(entries) = std::fs::read_dir(from) else {
+        return Ok(());
+    };
+    std::fs::create_dir_all(to)?;
+    for entry in entries {
+        let entry = entry?;
+        let dest = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            move_tree(&entry.path(), &dest)?;
+        } else {
+            std::fs::rename(entry.path(), &dest)
+                .with_context(|| format!("moving {}", entry.path().display()))?;
+        }
+    }
+    Ok(())
+}
+
+type FileTask = (Arc<Unit>, PathBuf, SourceKind);
+
+enum Task {
+    Build(PathBuf, bool),
+    File(FileTask),
+}
+
+#[derive(Default)]
+struct Queue {
+    builds: VecDeque<(PathBuf, bool)>,
+    files: Vec<FileTask>,
+    busy: usize,
+    producing: bool,
+}
+
+/// Crate graph information of one compiled crate.
+struct CrateInfo {
+    name: String,
+    version: Option<String>,
+    root: PathBuf,
+    cfg: Vec<String>,
+    /// `--extern` dependencies, as name and output file stem.
+    externs: Vec<(String, String)>,
+    /// The output file stem other crates refer to this crate by.
+    output: String,
+    implicit: Vec<&'static str>,
+    sysroot: bool,
+}
+
+#[derive(Default)]
+struct RunStats {
+    units: usize,
+    matched: usize,
+    matched_by_name: usize,
+    unmatched_calls: usize,
+    missing_defs: usize,
+    unconsumed: usize,
+}
+
+struct Run<'a> {
+    provider: &'a Provider,
+    inputs: &'a Inputs<'a>,
+    traps: &'a trap::TrapFileProvider,
+    archiver: &'a Archiver,
+    stage: &'a Path,
+    texts: TextCache,
+    /// Files claimed for extraction, and whether they were loaded as modules.
+    claimed: Mutex<HashMap<PathBuf, bool>>,
+    crates: Mutex<Vec<CrateInfo>>,
+    queue: Mutex<Queue>,
+    ready: Condvar,
+    cancelled: AtomicBool,
+    stats: Mutex<RunStats>,
+    /// The standard library source tree.
+    library: std::sync::OnceLock<PathBuf>,
+}
+
+fn cargo_home() -> PathBuf {
+    std::env::var_os("CARGO_HOME").map_or_else(
+        || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cargo"),
+        PathBuf::from,
+    )
+}
+
+fn canonical(path: &Path) -> PathBuf {
+    dunce::canonicalize(path).unwrap_or_else(|_| path.to_owned())
+}
+
+fn is_dependency(dir: &Path, home: &Path) -> bool {
+    dir.starts_with(home.join("registry")) || dir.starts_with(home.join("git"))
+}
+
+impl Run<'_> {
+    fn run(&self) -> anyhow::Result<Vec<ExtractionStep>> {
+        for (manifest, _) in &self.inputs.workspaces {
+            if !matches!(manifest, ProjectManifest::CargoToml(_)) {
+                bail!("unsupported manifest {manifest}");
+            }
+        }
+        let env = self.inputs.config.get_extra_env();
+        let mut rustc = Command::new("rustc");
+        set_env(&mut rustc, &env);
+        let version = rustc.arg("--version").output()?;
+        let version = String::from_utf8_lossy(&version.stdout);
+        if !version.starts_with(&format!("rustc {} ", crate::toolchain::FIXED_RUST_TOOLCHAIN)) {
+            bail!("unsupported compiler {version}");
+        }
+        let mut rustc = Command::new("rustc");
+        set_env(&mut rustc, &env);
+        let sysroot = rustc.args(["--print", "sysroot"]).output()?;
+        if !sysroot.status.success() {
+            bail!("unable to determine the sysroot");
+        }
+        let sysroot = canonical(Path::new(String::from_utf8(sysroot.stdout)?.trim()));
+        let library = sysroot.join("lib/rustlib/src/rust/library");
+        let mut std_units = Vec::new();
+        for entry in std::fs::read_dir(&self.provider.std_dir).context("reading std captures")? {
+            let path = entry?.path();
+            if path.extension().is_some_and(|e| e == "json") {
+                std_units.push((path, true));
+            }
+        }
+        if std_units.is_empty() || !library.is_dir() {
+            bail!("no standard library captures or sources");
+        }
+        let _ = self.library.set(library.clone());
+        {
+            let mut queue = self.queue.lock().unwrap();
+            queue.producing = true;
+            queue.builds.extend(std_units);
+        }
+        let mut steps = Vec::new();
+        let threads = self.inputs.threads.max(1);
+        std::thread::scope(|scope| {
+            let workers: Vec<_> = (0..threads)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let mut ex = Extractor::new(self.archiver, self.traps);
+                        self.work(&mut ex);
+                        ex.steps
+                    })
+                })
+                .collect();
+            let produced = self.produce(&env, &sysroot, &mut steps);
+            if produced.is_err() {
+                self.cancelled.store(true, Ordering::Relaxed);
+            }
+            self.queue.lock().unwrap().producing = false;
+            self.ready.notify_all();
+            for w in workers {
+                steps.extend(w.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+            }
+            produced
+        })?;
+        if self.cancelled.load(Ordering::Relaxed) {
+            bail!("extraction of captured crates failed");
+        }
+        self.finish(&library, &mut steps);
+        let stats = self.stats.lock().unwrap();
+        info!(
+            "rustc provider: {} units, {} calls matched by position, {} by name, {} unmatched, \
+             {} missing definitions, {} captured expansions unused",
+            stats.units,
+            stats.matched,
+            stats.matched_by_name,
+            stats.unmatched_calls,
+            stats.missing_defs,
+            stats.unconsumed
+        );
+        Ok(steps)
+    }
+
+    /// Runs `cargo check` with the capturing driver on each workspace, queueing captures as
+    /// they appear.
+    fn produce(
+        &self,
+        env: &ra_ap_ide_db::FxHashMap<String, Option<String>>,
+        sysroot: &Path,
+        steps: &mut Vec<ExtractionStep>,
+    ) -> anyhow::Result<()> {
+        let config = self.inputs.config;
+        for (i, (manifest, _)) in self.inputs.workspaces.iter().enumerate() {
+            let before = Instant::now();
+            let dir = self.stage.join(format!("capture-{i}"));
+            std::fs::create_dir_all(&dir)?;
+            let mut cmd = Command::new("cargo");
+            cmd.args(["check", "--workspace", "--all-targets", "--keep-going"])
+                .args(["--message-format=json", "--manifest-path"])
+                .arg(manifest.manifest_path().as_str())
+                .arg("--ignore-rust-version");
+            if config.cargo_features.is_empty() || config.cargo_features.iter().any(|f| f == "*")
+            {
+                cmd.arg("--all-features");
+            } else {
+                let features = config
+                    .cargo_features
+                    .iter()
+                    .filter(|f| *f != "default")
+                    .join(",");
+                if !features.is_empty() {
+                    cmd.args(["--features", &features]);
+                }
+                if !config.cargo_features.iter().any(|f| f == "default") {
+                    cmd.arg("--no-default-features");
+                }
+            }
+            if let Some(target) = &config.cargo_target {
+                cmd.args(["--target", target]);
+            }
+            cmd.args(
+                config
+                    .cargo_extra_args
+                    .iter()
+                    .filter(|a| *a != "--ignore-rust-version"),
+            );
+            set_env(&mut cmd, env);
+            cmd.env("CARGO_TARGET_DIR", config.cargo_target_dir())
+                .env("RUSTC_WRAPPER", &self.provider.driver)
+                .env("LD_LIBRARY_PATH", sysroot.join("lib"))
+                .env("EXPN_CAPTURE", &dir)
+                .current_dir(crate::configuration::manifest_parent(manifest))
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+            let mut child = cmd.spawn().context("running cargo")?;
+            let stdout = child.stdout.take().unwrap();
+            let messages = std::thread::spawn(move || failing_units(stdout));
+            let mut seen = HashSet::new();
+            let status = loop {
+                let exited = child.try_wait()?;
+                if let Err(e) = self.scan(&dir, &mut seen) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(e);
+                }
+                if let Some(status) = exited {
+                    break status;
+                }
+                if self.cancelled.load(Ordering::Relaxed) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    bail!("extraction of captured crates failed");
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            };
+            let failing = messages.join().unwrap_or_default();
+            steps.push(ExtractionStep::load_manifest(before, manifest));
+            if !status.success() {
+                // only leaf units (tests, binaries, ...) failing after their capture are tolerated,
+                // as nothing else depends on them
+                let captured: HashSet<&str> = seen
+                    .iter()
+                    .filter_map(|p| p.file_stem()?.to_str()?.rsplit_once('-'))
+                    .map(|(name, _)| name)
+                    .collect();
+                if failing.is_empty()
+                    || failing
+                        .iter()
+                        .any(|(name, leaf)| !leaf || !captured.contains(name.as_str()))
+                {
+                    bail!("cargo check failed for {manifest}: {failing:?}");
+                }
+                warn!("cargo check failed for leaf units of {manifest}: {failing:?}");
+            }
+        }
+        Ok(())
+    }
+
+    fn scan(&self, dir: &Path, seen: &mut HashSet<PathBuf>) -> anyhow::Result<()> {
+        let mut new = Vec::new();
+        for entry in std::fs::read_dir(dir)? {
+            let path = entry?.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.ends_with(".fail") {
+                bail!("expansion capture failed: {name}");
+            }
+            if name.ends_with(".json") && !name.starts_with('.') && seen.insert(path.clone()) {
+                new.push((path, false));
+            }
+        }
+        if !new.is_empty() {
+            self.queue.lock().unwrap().builds.extend(new);
+            self.ready.notify_all();
+        }
+        Ok(())
+    }
+
+    fn next(&self) -> Option<Task> {
+        let mut queue = self.queue.lock().unwrap();
+        loop {
+            if self.cancelled.load(Ordering::Relaxed) {
+                return None;
+            }
+            if let Some(file) = queue.files.pop() {
+                queue.busy += 1;
+                return Some(Task::File(file));
+            }
+            if let Some((path, sysroot)) = queue.builds.pop_front() {
+                queue.busy += 1;
+                return Some(Task::Build(path, sysroot));
+            }
+            if !queue.producing && queue.busy == 0 {
+                return None;
+            }
+            queue = self.ready.wait(queue).unwrap();
+        }
+    }
+
+    fn done(&self, files: Vec<FileTask>) {
+        let mut queue = self.queue.lock().unwrap();
+        queue.busy -= 1;
+        queue.files.extend(files);
+        self.ready.notify_all();
+    }
+
+    fn work(&self, ex: &mut Extractor) {
+        while let Some(task) = self.next() {
+            let mut files = Vec::new();
+            match task {
+                Task::Build(path, sysroot) => match self.build(&path, sysroot) {
+                    Ok(f) => files = f,
+                    Err(e) => {
+                        warn!("rustc provider: {}: {e:#}", path.display());
+                        self.cancelled.store(true, Ordering::Relaxed);
+                    }
+                },
+                Task::File((unit, path, kind)) => {
+                    let module = self.claimed.lock().unwrap().get(&path).copied();
+                    if module == Some(true) {
+                        let db = unit.db();
+                        let semantics = Semantics::new(&db);
+                        ex.extract(
+                            &RustAnalyzer::Provider {
+                                semantics: &semantics,
+                                unit: &unit,
+                            },
+                            &path,
+                            kind,
+                        );
+                    } else if self.inputs.source_files.contains(&path) {
+                        ex.extract_without_semantics(
+                            &path,
+                            kind,
+                            RustAnalyzerNoSemantics::info(
+                                "not loaded as its own module, probably included by `!include`",
+                            ),
+                        );
+                    } else {
+                        ex.extract_without_semantics(
+                            &path,
+                            kind,
+                            RustAnalyzerNoSemantics::default(),
+                        );
+                    }
+                    if Arc::strong_count(&unit) == 1 {
+                        self.retire(&unit);
+                    }
+                }
+            }
+            self.done(files);
+        }
+    }
+
+    fn retire(&self, unit: &Unit) {
+        let mut stats = self.stats.lock().unwrap();
+        stats.units += 1;
+        let s = &unit.stats;
+        stats.matched += s.matched.load(Ordering::Relaxed);
+        stats.matched_by_name += s.matched_by_name.load(Ordering::Relaxed);
+        stats.unmatched_calls += s.unmatched_calls.load(Ordering::Relaxed);
+        stats.missing_defs += s.missing_defs.load(Ordering::Relaxed);
+        stats.unconsumed += unit.unconsumed();
+    }
+
+    /// Loads a capture and claims the files it should be used to extract.
+    fn build(&self, path: &Path, sysroot: bool) -> anyhow::Result<Vec<FileTask>> {
+        let file = std::fs::File::open(path)?;
+        let capture: Capture = serde_json::from_reader(BufReader::new(file))?;
+        let manifest_dir = capture
+            .env
+            .get("CARGO_MANIFEST_DIR")
+            .map(|d| canonical(Path::new(d)));
+        let home = cargo_home();
+        let library = sysroot || manifest_dir.as_ref().is_some_and(|d| is_dependency(d, &home));
+        let mods: HashSet<usize> = capture.mods.iter().copied().collect();
+        let mut wanted = Vec::new();
+        for &i in &capture.local {
+            // `include_str!` and the like also record non-Rust files
+            let Some(file) = capture
+                .files
+                .get(i)
+                .filter(|f| f.starts_with('/') && f.ends_with(".rs"))
+            else {
+                continue;
+            };
+            let file = canonical(Path::new(file));
+            let kind = if self.inputs.source_files.contains(&file) {
+                self.inputs.source_mode
+            } else if library
+                && (is_dependency(&file, &home)
+                    || self.library.get().is_some_and(|l| file.starts_with(l)))
+            {
+                self.inputs.library_mode
+            } else {
+                continue;
+            };
+            wanted.push((file, kind, mods.contains(&i)));
+        }
+        self.record_crate(&capture, sysroot);
+        let mut files = Vec::new();
+        {
+            let mut claimed = self.claimed.lock().unwrap();
+            for (file, kind, module) in wanted {
+                if let std::collections::hash_map::Entry::Vacant(e) = claimed.entry(file) {
+                    files.push((e.key().clone(), kind));
+                    e.insert(module);
+                }
+            }
+        }
+        if files.is_empty() {
+            return Ok(vec![]);
+        }
+        let unit = Arc::new(Unit::new(capture, &self.texts)?);
+        Ok(files
+            .into_iter()
+            .map(|(file, kind)| (unit.clone(), file, kind))
+            .collect())
+    }
+
+    fn record_crate(&self, capture: &Capture, sysroot: bool) {
+        let Some(root) = capture.root_file() else {
+            return;
+        };
+        let cfg = capture
+            .cfg
+            .iter()
+            .sorted()
+            .map(|(k, v)| match v {
+                None => k.clone(),
+                Some(v) => format!("{k} = {v:?}"),
+            })
+            .collect();
+        let stem = |p: &str| {
+            Path::new(p)
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+        };
+        let externs = capture
+            .arg_after("--extern")
+            .filter_map(|e| {
+                let (name, path) = e.split_once('=')?;
+                // strip options such as `priv:` or `noprelude:`
+                let name = name.rsplit_once(':').map_or(name, |(_, n)| n);
+                Some((name.to_owned(), stem(path)?))
+            })
+            .collect();
+        let extra = capture
+            .arg_after("-C")
+            .find_map(|a| a.strip_prefix("extra-filename="))
+            .unwrap_or("");
+        // rust-analyzer gives every non-sysroot crate these sysroot dependencies
+        let implicit = if sysroot {
+            vec![]
+        } else {
+            vec!["alloc", "core", "proc_macro", "std", "test"]
+        };
+        let name = match capture.krate.as_str() {
+            "build_script_build" => "build-script-build".to_owned(),
+            name => name.to_owned(),
+        };
+        self.crates.lock().unwrap().push(CrateInfo {
+            name,
+            version: capture.env.get("CARGO_PKG_VERSION").cloned(),
+            root: canonical(&root),
+            cfg,
+            externs,
+            output: format!("lib{}{extra}", capture.krate),
+            implicit,
+            sysroot,
+        });
+    }
+
+    /// Extracts input files no crate loaded, unused files of dependencies (mirroring
+    /// rust-analyzer, which extracts every file under a library root) and the crate graph.
+    fn finish(&self, library: &Path, steps: &mut Vec<ExtractionStep>) {
+        let claimed = self.claimed.lock().unwrap();
+        let mut rest: Vec<(PathBuf, SourceKind, RustAnalyzerNoSemantics)> = Vec::new();
+        for (_, files) in &self.inputs.workspaces {
+            for file in *files {
+                if !claimed.contains_key(*file) {
+                    rest.push((
+                        file.to_path_buf(),
+                        self.inputs.source_mode,
+                        RustAnalyzerNoSemantics::info("not included as a module"),
+                    ));
+                }
+            }
+        }
+        let home = cargo_home();
+        // like rust-analyzer, treat the whole standard library source tree as a library root
+        let roots: HashSet<PathBuf> = self
+            .crates
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|c| package_root(&c.root))
+            .filter(|r| is_dependency(r, &home))
+            .chain([library.to_owned()])
+            .collect();
+        let mut seen = HashSet::new();
+        for root in roots {
+            for file in rust_files(&root) {
+                if !claimed.contains_key(&file)
+                    && !self.inputs.source_files.contains(&file)
+                    && seen.insert(file.clone())
+                {
+                    rest.push((file, self.inputs.library_mode, RustAnalyzerNoSemantics::default()));
+                }
+            }
+        }
+        drop(claimed);
+        let next = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            let workers: Vec<_> = (0..self.inputs.threads.max(1))
+                .map(|_| {
+                    scope.spawn(|| {
+                        let mut ex = Extractor::new(self.archiver, self.traps);
+                        while let Some((file, kind, reason)) =
+                            rest.get(next.fetch_add(1, Ordering::Relaxed))
+                        {
+                            ex.extract_without_semantics(file, *kind, reason.clone());
+                        }
+                        ex.steps
+                    })
+                })
+                .collect();
+            for w in workers {
+                steps.extend(w.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+            }
+        });
+        let before = Instant::now();
+        self.emit_crates();
+        steps.push(ExtractionStep::crate_graph(before));
+    }
+
+    fn emit_crates(&self) {
+        let crates = self.crates.lock().unwrap();
+        let by_output: HashMap<&str, usize> = crates
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (c.output.as_str(), i))
+            .collect();
+        let by_name: HashMap<&str, usize> = crates
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.sysroot)
+            .map(|(i, c)| (c.name.as_str(), i))
+            .collect();
+        // rust-analyzer replaces the `rustc-std-workspace-*` shims with the crates they re-export
+        let shim = |i: usize| {
+            crates[i]
+                .name
+                .strip_prefix("rustc_std_workspace_")
+                .and_then(|n| by_name.get(n).copied())
+        };
+        let resolve = |i: usize| shim(i).unwrap_or(i);
+        let deps: Vec<Vec<(String, usize)>> = crates
+            .iter()
+            .map(|c| {
+                c.externs
+                    .iter()
+                    .filter_map(|(name, stem)| {
+                        Some((name.clone(), resolve(*by_output.get(stem.as_str())?)))
+                    })
+                    .chain(
+                        c.implicit
+                            .iter()
+                            .filter_map(|name| Some((name.to_string(), *by_name.get(*name)?))),
+                    )
+                    .collect()
+            })
+            .collect();
+        let mut hashes: Vec<Option<u64>> = vec![None; crates.len()];
+        fn hash_of(
+            i: usize,
+            crates: &[CrateInfo],
+            deps: &[Vec<(String, usize)>],
+            hashes: &mut [Option<u64>],
+            depth: usize,
+        ) -> u64 {
+            if let Some(h) = hashes[i] {
+                return h;
+            }
+            let mut hasher = std::hash::DefaultHasher::new();
+            crates[i].cfg.hash(&mut hasher);
+            if depth < 64 {
+                deps[i]
+                    .iter()
+                    .map(|(_, d)| {
+                        (
+                            crates[*d].root.clone(),
+                            hash_of(*d, crates, deps, hashes, depth + 1),
+                        )
+                    })
+                    .sorted()
+                    .for_each(|x| x.hash(&mut hasher));
+            }
+            let h = hasher.finish();
+            hashes[i] = Some(h);
+            h
+        }
+        for i in 0..crates.len() {
+            hash_of(i, &crates, &deps, &mut hashes, 0);
+        }
+        for (i, krate) in crates.iter().enumerate() {
+            if shim(i).is_some() {
+                continue;
+            }
+            let hash = hashes[i].unwrap_or_default();
+            let path = krate.root.join(format!("{hash:0>16x}"));
+            let mut trap = self.traps.create("crates", path.as_path());
+            if trap.path.exists() {
+                continue;
+            }
+            let named_dependencies = deps[i]
+                .iter()
+                .map(|(name, d)| {
+                    let label = trap.label(
+                        format!(
+                            "{}:{}",
+                            crates[*d].root.display(),
+                            hashes[*d].unwrap_or_default()
+                        )
+                        .into(),
+                    );
+                    trap.emit(generated::NamedCrate {
+                        id: trap::TrapId::Star,
+                        name: name.clone(),
+                        crate_: label,
+                    })
+                })
+                .collect();
+            let label = trap.emit(generated::Crate {
+                id: trap::TrapId::Key(format!("{}:{hash}", krate.root.display())),
+                name: Some(krate.name.clone()),
+                version: krate.version.clone(),
+                cfg_options: krate.cfg.clone(),
+                named_dependencies,
+            });
+            let file_label = trap.emit_file(&krate.root);
+            trap.emit_file_only_location(file_label, label);
+            if let Err(e) = trap.commit() {
+                warn!("failed to write crate trap file: {e}");
+            }
+        }
+    }
+}
+
+fn set_env(cmd: &mut Command, env: &ra_ap_ide_db::FxHashMap<String, Option<String>>) {
+    for (k, v) in env {
+        match v {
+            Some(v) => cmd.env(k, v),
+            None => cmd.env_remove(k),
+        };
+    }
+}
+
+/// The package directory (containing `Cargo.toml`) of a crate root file.
+fn package_root(root: &Path) -> Option<PathBuf> {
+    root.ancestors()
+        .skip(1)
+        .find(|d| d.join("Cargo.toml").is_file())
+        .map(Path::to_owned)
+}
+
+fn rust_files(root: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_owned()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name();
+            let Ok(ty) = entry.file_type() else { continue };
+            if ty.is_dir() {
+                if !name.to_string_lossy().starts_with('.') {
+                    stack.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(canonical(&path));
+            }
+        }
+    }
+    out
+}
+
+/// Reads cargo's JSON messages, returning the units with errors as `(crate name, is leaf)`.
+fn failing_units(stdout: impl std::io::Read) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        let Ok(msg) = serde_json::from_str::<serde_json::Value>(&line) else {
+            continue;
+        };
+        if msg["reason"] != "compiler-message" || msg["message"]["level"] != "error" {
+            continue;
+        }
+        let target = &msg["target"];
+        let name = target["name"].as_str().unwrap_or_default().replace('-', "_");
+        let leaf = target["kind"].as_array().is_some_and(|kinds| {
+            kinds
+                .iter()
+                .all(|k| matches!(k.as_str(), Some("bin" | "test" | "bench" | "example")))
+        });
+        if !out.contains(&(name.clone(), leaf)) {
+            out.push((name, leaf));
+        }
+    }
+    out
+}

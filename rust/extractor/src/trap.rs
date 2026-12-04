@@ -265,6 +265,15 @@ impl TrapFileProvider {
         })
     }
 
+    /// A provider with the same settings writing under `trap_dir` instead.
+    pub fn with_dir(&self, trap_dir: PathBuf) -> std::io::Result<TrapFileProvider> {
+        std::fs::create_dir_all(&trap_dir)?;
+        Ok(TrapFileProvider {
+            trap_dir,
+            compression: self.compression,
+        })
+    }
+
     pub fn create(&self, category: &str, key: impl AsRef<Path>) -> TrapFile {
         let path = file_paths::path_for(
             &self.trap_dir.join(category),

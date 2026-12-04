@@ -1,5 +1,6 @@
 use super::mappings::Emission;
 use crate::generated::{self};
+use crate::provider::unit::{DeriveExpansion, Unit};
 use crate::rust_analyzer::FileSemanticInformation;
 use crate::trap::{DiagnosticSeverity, TrapFile, TrapId};
 use crate::trap::{Label, TrapClass};
@@ -131,6 +132,9 @@ pub struct Translator<'db> {
     line_index: LineIndex,
     file_id: Option<EditionedFileId>,
     pub semantics: Option<&'db Semantics<'db, RootDatabase>>,
+    /// When set, macro calls are resolved from a rustc expansion capture rather than by
+    /// rust-analyzer name resolution.
+    provider: Option<&'db Unit>,
     source_kind: SourceKind,
     pub(crate) macro_context_depth: usize,
     parenthesized_expr_attrs: HashMap<SyntaxNode, Vec<Label<generated::AnyAttr>>>,
@@ -167,6 +171,7 @@ impl<'db> Translator<'db> {
             line_index,
             file_id: semantic_info.map(|i| i.file_id),
             semantics: semantic_info.map(|i| i.semantics),
+            provider: semantic_info.and_then(|i| i.provider),
             source_kind,
             macro_context_depth: 0,
             parenthesized_expr_attrs: HashMap::new(),
@@ -442,11 +447,13 @@ impl<'db> Translator<'db> {
             // the semantics cache, so it cannot (and need not) be expanded further
             return;
         }
-        if let Some(expanded) = self
-            .semantics
-            .as_ref()
-            .and_then(|s| s.expand_macro_call(mcall))
-        {
+        let expanded = self.semantics.and_then(|s| match self.provider {
+            Some(unit) => unit
+                .resolve_macro_call(s, mcall)
+                .map(|id| InFile::new(id.into(), s.expand(id).value)),
+            None => s.expand_macro_call(mcall),
+        });
+        if let Some(expanded) = expanded {
             self.emit_macro_expansion_parse_errors(mcall, &expanded.value);
             let expand_to = ra_ap_hir_expand::ExpandTo::from_call_site(mcall);
             let kind = expanded.kind();
@@ -497,6 +504,14 @@ impl<'db> Translator<'db> {
     }
 
     pub(crate) fn should_be_excluded(&self, item: &impl ast::HasAttrs) -> bool {
+        if let Some(unit) = self.provider {
+            return item.attrs().any(|attr| {
+                attr.meta()
+                    .and_then(|meta| ast::CfgMeta::cast(meta.syntax().clone()))
+                    .and_then(|cfg_meta| cfg_meta.cfg_predicate())
+                    .is_some_and(|p| unit.cfg_excludes(&ra_ap_cfg::CfgExpr::parse_from_ast(p)))
+            });
+        }
         self.semantics.is_some_and(|sema| {
             item.attrs().any(|attr| {
                 let Some(meta) = attr.meta() else {
@@ -674,10 +689,13 @@ impl<'db> Translator<'db> {
         self.builtin_derive_span_map.is_none()
             && !matches!(node, ast::Item::MacroCall(_))
             && ast::attrs_including_inner(node).next().is_some()
-            && self.semantics.is_some_and(|semantics| {
-                let file = semantics.hir_file_for(node.syntax());
-                let node = InFile::new(file, node);
-                semantics.is_attr_macro_call(node)
+            && self.semantics.is_some_and(|semantics| match self.provider {
+                Some(unit) => unit.resolve_attr_call(semantics, node).is_some(),
+                None => {
+                    let file = semantics.hir_file_for(node.syntax());
+                    let node = InFile::new(file, node);
+                    semantics.is_attr_macro_call(node)
+                }
             })
     }
 
@@ -725,8 +743,12 @@ impl<'db> Translator<'db> {
             // only expand the outermost attribute macro
             return None;
         }
-        let expansion = self.semantics?.expand_attr_macro(node)?;
-        self.process_item_macro_expansion(node, expansion.map(|x| x.value))
+        let semantics = self.semantics?;
+        let expansion = match self.provider {
+            Some(unit) => semantics.expand(unit.resolve_attr_call(semantics, node)?),
+            None => semantics.expand_attr_macro(node)?.map(|x| x.value),
+        };
+        self.process_item_macro_expansion(node, expansion)
     }
 
     pub(crate) fn item_pre_emit(
@@ -856,6 +878,32 @@ impl<'db> Translator<'db> {
         };
         let node: ast::Adt = node.clone().into();
         let mut expansions = Vec::new();
+        if let Some(unit) = self.provider {
+            for meta in node.attrs().filter_map(|attr| attr.meta()) {
+                for expansion in unit
+                    .resolve_derives(semantics, &node, &meta)
+                    .into_iter()
+                    .flatten()
+                {
+                    let label = match expansion {
+                        DeriveExpansion::Builtin(expander) => {
+                            self.emit_builtin_derive_expansion(&node, expander)
+                        }
+                        DeriveExpansion::Call(id) => {
+                            self.process_item_macro_expansion(&node, semantics.expand(id))
+                        }
+                        DeriveExpansion::Missing => None,
+                    };
+                    expansions.extend(label);
+                }
+            }
+            generated::TypeItem::emit_derive_macro_expansions(
+                label.into(),
+                expansions,
+                &mut self.trap.writer,
+            );
+            return;
+        }
         for meta in node.attrs().filter_map(|attr| attr.meta()) {
             let Some(expanded) = semantics.expand_derive_macro(&meta) else {
                 continue;

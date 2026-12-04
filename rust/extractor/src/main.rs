@@ -31,6 +31,7 @@ mod archive;
 mod config;
 mod configuration;
 mod crate_graph;
+mod provider;
 mod diagnostics;
 pub mod generated;
 mod qltest;
@@ -583,7 +584,24 @@ fn main() -> anyhow::Result<()> {
     let dependency_extraction_ambiguity = workspaces.len() == 1;
     let mut loaded = LoadedWorkspaces::new(cargo_config, load_cargo_config, threads);
 
-    let mut workspaces = workspaces.values().peekable();
+    let provided = provider::Provider::from_env().is_some_and(|provider| {
+        let inputs = provider::Inputs {
+            config: &config,
+            workspaces: workspaces
+                .values()
+                .map(|(manifest, files)| (*manifest, files.as_slice()))
+                .collect(),
+            source_files: &source_files,
+            source_mode,
+            library_mode,
+            threads,
+        };
+        provider
+            .run(&mut extractor, &inputs)
+            .inspect_err(|e| warn!("rustc provider failed, using rust-analyzer instead: {e:#}"))
+            .is_ok()
+    });
+    let mut workspaces = workspaces.values().filter(|_| !provided).peekable();
     while let Some((manifest, files)) = workspaces.next() {
         let next = workspaces.peek().map(|(m, _)| *m);
         if let Some((db, vfs, reused)) = loaded.get(&mut extractor, manifest, next) {
