@@ -474,12 +474,16 @@ impl Run<'_> {
                             kind,
                         );
                     } else if self.inputs.source_files.contains(&path) {
+                        // rustc also loads out-of-line modules disabled by an inner `#![cfg]`
+                        let reason = if declared_as_module(&path) {
+                            "not included as a module"
+                        } else {
+                            "not loaded as its own module, probably included by `!include`"
+                        };
                         ex.extract_without_semantics(
                             &path,
                             kind,
-                            RustAnalyzerNoSemantics::info(
-                                "not loaded as its own module, probably included by `!include`",
-                            ),
+                            RustAnalyzerNoSemantics::info(reason),
                         );
                     } else {
                         ex.extract_without_semantics(
@@ -639,14 +643,17 @@ impl Run<'_> {
 
     fn crate_info(&self, capture: &Capture, path: &Path, sysroot: bool) -> Option<CrateInfo> {
         let root = capture.root_file()?;
+        // `true` is always enabled (and listed by rust-analyzer)
         let cfg = capture
             .cfg
             .iter()
-            .sorted()
             .map(|(k, v)| match v {
                 None => k.clone(),
                 Some(v) => format!("{k} = {v:?}"),
             })
+            .chain(["true".to_owned()])
+            .sorted()
+            .dedup()
             .collect();
         let stem = |p: &str| {
             Path::new(p)
@@ -674,7 +681,7 @@ impl Run<'_> {
         };
         let name = match capture.krate.as_str() {
             "build_script_build" => "build-script-build".to_owned(),
-            name => name.to_owned(),
+            name => target_name(capture, &root).unwrap_or_else(|| name.to_owned()),
         };
         let unit_test =
             (!sysroot && capture.arg_after("--crate-type").next().is_none()).then(|| {
@@ -1005,4 +1012,59 @@ fn failing_units(stdout: impl std::io::Read) -> Vec<(String, bool)> {
         }
     }
     out
+}
+
+/// The Cargo target name of a non-library crate (e.g. `my-bin`), which rust-analyzer uses as
+/// display name where rustc has the normalized crate name (`my_bin`).
+fn target_name(capture: &Capture, root: &Path) -> Option<String> {
+    const LIB: &[&str] = &["lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"];
+    if capture.types.iter().any(|t| LIB.contains(&t.as_str())) {
+        return None;
+    }
+    let stem = root.file_stem().map(|s| s.to_string_lossy().into_owned());
+    let dir = root
+        .parent()
+        .and_then(Path::file_name)
+        .map(|s| s.to_string_lossy().into_owned());
+    capture
+        .env
+        .get("CARGO_BIN_NAME")
+        .cloned()
+        .into_iter()
+        .chain(stem)
+        .chain(dir)
+        .find(|n| n.contains('-') && n.replace('-', "_") == capture.krate)
+}
+
+/// Whether `file` is the target of an out-of-line `mod` declaration in a likely parent module.
+fn declared_as_module(file: &Path) -> bool {
+    let (Some(stem), Some(dir)) = (file.file_stem(), file.parent()) else {
+        return false;
+    };
+    let (name, parents) = if stem == "mod" {
+        let (Some(name), Some(up)) = (dir.file_name(), dir.parent()) else {
+            return false;
+        };
+        let parents = ["mod.rs", "lib.rs", "main.rs"]
+            .map(|p| up.join(p))
+            .into_iter()
+            .chain([up.with_extension("rs")]);
+        (name, parents.collect::<Vec<_>>())
+    } else {
+        let parents = ["mod.rs", "lib.rs", "main.rs"]
+            .map(|p| dir.join(p))
+            .into_iter()
+            .chain([dir.with_extension("rs")]);
+        (stem, parents.collect())
+    };
+    let Some(name) = name.to_str() else {
+        return false;
+    };
+    let decl = format!("mod {name};");
+    parents.iter().any(|p| {
+        std::fs::read_to_string(p).is_ok_and(|text| {
+            text.lines()
+                .any(|l| l.split("//").next().unwrap_or("").contains(&decl))
+        })
+    })
 }
