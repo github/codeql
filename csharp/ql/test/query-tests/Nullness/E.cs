@@ -463,6 +463,39 @@ public class E
             s.ToString(); // GOOD
         }
     }
+
+    static void Ex46(object value)
+    {
+        switch (value)
+        {
+            case string s:
+                value.ToString(); // GOOD
+                break;
+            case null:
+                value.ToString(); // $ Alert[cs/dereferenced-value-is-always-null]
+                break;
+        }
+    }
+
+    static void Ex47()
+    {
+        object value = null;
+        if (value is var captured)
+        {
+            value.ToString(); // $ MISSING: Alert[cs/dereferenced-value-is-always-null]
+        }
+    }
+
+    static void Ex48()
+    {
+        object value = null;
+        switch (value)
+        {
+            case var _:
+                value.ToString(); // $ MISSING: Alert[cs/dereferenced-value-is-always-null]
+                break;
+        }
+    }
 }
 
 public static class Extensions
