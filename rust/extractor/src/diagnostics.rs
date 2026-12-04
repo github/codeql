@@ -204,6 +204,7 @@ impl Display for HumanReadableDuration {
 #[derive(Debug, Default, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DurationsSummary {
+    /// Summed over all extraction threads, so with more than one thread these may exceed `total`.
     #[serde(flatten)]
     durations: HashMap<ExtractionStepKind, HumanReadableDuration>,
     total: HumanReadableDuration,
