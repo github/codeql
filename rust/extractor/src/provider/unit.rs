@@ -876,6 +876,51 @@ impl Unit {
         HirFileId::MacroFile(id)
     }
 
+    /// Like [`Self::generated_macro`], also looking into the expansions of calls in `file` to
+    /// macros of the source file `tree` (e.g. a generator forwarding to itself).
+    #[allow(clippy::too_many_arguments)]
+    fn generated_macro_deep(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        tree: &ast::SourceFile,
+        hir: HirFileId,
+        file: HirFileId,
+        name: &str,
+        at: (usize, u32),
+        ed: Edition,
+        depth: u32,
+    ) -> Option<AstId<ast::Macro>> {
+        let db = sema.db;
+        if let Some(mac) = self.generated_macro(db, file, name, Some(at)) {
+            return Some(mac);
+        }
+        if depth == 0 {
+            return None;
+        }
+        let calls: Vec<_> = file
+            .parse_or_expand(db)
+            .descendants()
+            .filter_map(ast::MacroCall::cast)
+            .collect();
+        calls.iter().find_map(|mcall| {
+            let cname = mcall.path()?.segment()?.name_ref()?.text().to_string();
+            let cdef = tree
+                .syntax()
+                .descendants()
+                .filter_map(ast::Macro::cast)
+                .filter(|m| m.name().is_some_and(|n| n.text() == cname))
+                .last()?;
+            let cdef = self.def_from(
+                sema,
+                InFile::new(hir, hir.ast_id_map(db).ast_id(&cdef)),
+                "macro_rules",
+                ed,
+            )?;
+            let inner = self.expand_gen(db, file, mcall, cdef);
+            self.generated_macro_deep(sema, tree, hir, inner, name, at, ed, depth - 1)
+        })
+    }
+
     fn generated_macro(
         &self,
         db: &RootDatabase,
@@ -1059,7 +1104,9 @@ impl Unit {
                     )
                 {
                     let file = self.expand_gen(db, hir, &mcall, cdef);
-                    if let Some(mac) = self.generated_macro(db, file, name, Some((f, lo))) {
+                    if let Some(mac) =
+                        self.generated_macro_deep(sema, &tree, hir, file, name, (f, lo), ed, 4)
+                    {
                         return Some(mac);
                     }
                 }

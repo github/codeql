@@ -517,6 +517,13 @@ impl Run<'_> {
     }
 
     fn retire(&self, unit: &Unit) {
+        if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG").is_some() {
+            warn!(
+                "retired unit {} {:?}",
+                unit.capture.krate,
+                unit.capture.root_file()
+            );
+        }
         let mut stats = self.stats.lock().unwrap();
         stats.units += 1;
         let s = &unit.stats;
