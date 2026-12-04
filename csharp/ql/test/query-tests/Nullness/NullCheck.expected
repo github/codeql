@@ -137,6 +137,9 @@
 | E.cs:429:13:429:22 | access to property HasValue | E.cs:429:13:429:13 | access to parameter i |
 | E.cs:437:23:437:31 | ... is ... | E.cs:437:23:437:23 | access to parameter s |
 | E.cs:447:23:447:35 | ... is ... | E.cs:447:23:447:23 | access to parameter s |
+| E.cs:474:18:474:21 | null | E.cs:469:17:469:21 | access to parameter value |
+| E.cs:483:13:483:33 | ... is ... | E.cs:483:13:483:17 | access to local variable value |
+| E.cs:483:22:483:33 | Object captured | E.cs:483:13:483:17 | access to local variable value |
 | Forwarding.cs:45:66:45:75 | call to method IsNull | Forwarding.cs:45:66:45:66 | access to parameter o |
 | Forwarding.cs:59:13:59:21 | ... == ... | Forwarding.cs:59:13:59:13 | access to parameter o |
 | Forwarding.cs:78:16:78:39 | call to method ReferenceEquals | Forwarding.cs:78:32:78:32 | access to parameter o |
@@ -150,3 +153,8 @@
 | NullAlwaysBad.cs:9:17:9:25 | ... != ... | NullAlwaysBad.cs:9:17:9:17 | access to parameter s |
 | NullAlwaysGood.cs:9:17:9:25 | ... != ... | NullAlwaysGood.cs:9:17:9:17 | access to parameter s |
 | NullMaybeGood.cs:7:13:7:21 | ... != ... | NullMaybeGood.cs:7:13:7:13 | access to parameter o |
+| Patterns.cs:34:13:34:33 | ... is ... | Patterns.cs:34:13:34:17 | access to parameter value |
+| Patterns.cs:34:22:34:33 | Object captured | Patterns.cs:34:13:34:17 | access to parameter value |
+| Patterns.cs:69:13:69:36 | ... is ... | Patterns.cs:69:13:69:17 | access to parameter value |
+| Patterns.cs:86:18:86:21 | null | Patterns.cs:81:17:81:21 | access to parameter value |
+| Patterns.cs:94:13:94:16 | null | Patterns.cs:91:13:91:17 | access to parameter value |
