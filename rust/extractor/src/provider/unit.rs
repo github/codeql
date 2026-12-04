@@ -2,7 +2,7 @@
 //! capture instead of rust-analyzer name resolution. Expansion itself still goes through
 //! `hir_expand` (declarative and built-in macros), while procedural macro outputs are replayed
 //! from the captured token streams.
-use super::capture::{Capture, Expn};
+use super::capture::{Capture, Expn, Gen};
 use ra_ap_base_db::{
     Crate, CrateDisplayName, CrateGraphBuilder, CrateOrigin, CrateWorkspaceData, EditionedFileId,
     Env, FileSet, SourceDatabase, SourceRoot,
@@ -64,6 +64,7 @@ fn edition(s: &str) -> Edition {
 #[derive(Default)]
 pub struct Stats {
     pub matched: AtomicUsize,
+    pub synthesized: AtomicUsize,
     pub matched_by_name: AtomicUsize,
     pub unmatched_calls: AtomicUsize,
     pub missing_defs: AtomicUsize,
@@ -82,6 +83,57 @@ struct State {
     gen_macros: HashMap<(usize, u32), Vec<(String, AstId<ast::Macro>)>>,
     scanned: HashSet<MacroCallId>,
     pseudo_derives: HashMap<(HirFileId, TextRange), MacroCallId>,
+    /// Calls that only rust-analyzer's built-in expanders produce (see [`SysMacros`]).
+    synthetic: HashSet<MacroCallId>,
+    sys_defs: HashMap<String, Option<MacroDefId>>,
+}
+
+/// Standard library macros that rust-analyzer's built-in expanders call but rustc's do not
+/// (e.g. `assert!(c)` becomes `$crate::panic::panic_2021!(..)` rather than a direct
+/// `panicking::panic` call), so they have no captured expansion.
+const SYS_MACROS: &[&str] = &[
+    "panic",
+    "panic_2015",
+    "panic_2021",
+    "unreachable_2015",
+    "unreachable_2021",
+    "const_format_args",
+    "format_args",
+];
+
+#[derive(Clone)]
+pub struct SysMacro {
+    path: String,
+    lo: u32,
+    hi: u32,
+    mk: String,
+    ed: String,
+}
+
+/// Definition sites of [`SYS_MACROS`], collected from the standard library captures.
+#[derive(Default)]
+pub struct SysMacros(HashMap<String, SysMacro>);
+
+impl SysMacros {
+    pub fn add(&mut self, capture: &Capture) {
+        for e in &capture.expns {
+            let name = e.last_segment();
+            let Some((f, lo, hi, _)) = e.def else { continue };
+            if !SYS_MACROS.contains(&name) || !matches!(e.mk.as_str(), "macro_rules" | "builtin-bang") {
+                continue;
+            }
+            let Some(path) = capture.files.get(f).filter(|p| p.contains("/library/core/src/")) else {
+                continue;
+            };
+            self.0.entry(name.to_owned()).or_insert_with(|| SysMacro {
+                path: path.clone(),
+                lo,
+                hi,
+                mk: e.mk.clone(),
+                ed: e.ed.clone(),
+            });
+        }
+    }
 }
 
 pub enum DeriveExpansion {
@@ -105,6 +157,8 @@ pub struct Unit {
     attr_cands: HashMap<i64, Vec<usize>>,
     derive_attrs: HashMap<i64, Vec<usize>>,
     proc_idx: HashMap<usize, u32>,
+    /// [`SysMacros`] with file indices into this unit's files.
+    sys: HashMap<String, (usize, SysMacro)>,
     state: Mutex<State>,
     pub stats: Stats,
 }
@@ -131,7 +185,7 @@ impl TextCache {
 }
 
 impl Unit {
-    pub fn new(mut capture: Capture, texts: &TextCache) -> anyhow::Result<Unit> {
+    pub fn new(mut capture: Capture, texts: &TextCache, sys: &SysMacros) -> anyhow::Result<Unit> {
         let edition = edition(&capture.edition);
         let root = capture
             .root_file()
@@ -144,6 +198,20 @@ impl Unit {
                 capture.files.len() - 1
             }
         };
+        let sys = sys
+            .0
+            .iter()
+            .map(|(name, m)| {
+                let idx = match capture.files.iter().position(|f| *f == m.path) {
+                    Some(i) => i,
+                    None => {
+                        capture.files.push(m.path.clone());
+                        capture.files.len() - 1
+                    }
+                };
+                (name.clone(), (idx, m.clone()))
+            })
+            .collect();
         let mut change = ChangeWithProcMacros::default();
         let mut file_set = FileSet::default();
         let mut paths = HashMap::new();
@@ -156,6 +224,8 @@ impl Unit {
             };
             change.change_file(id, Some(text));
             let vpath = if path.starts_with('/') {
+                // extraction looks files up by canonical path, e.g. `#[path = "../x.rs"]`
+                paths.insert(super::canonical(Path::new(path)), i);
                 paths.insert(PathBuf::from(path), i);
                 VfsPath::new_real_path(path.clone())
             } else {
@@ -365,7 +435,7 @@ impl Unit {
                         .push_back(j);
                 }
                 Some(ATTR) => {
-                    if e.mk == "builtin-attr" && e.last_segment() == "derive" {
+                    if e.mk == "builtin-attr" && matches!(e.last_segment(), "derive" | "derive_const") {
                         derive_attrs.entry(parent).or_default().push(j);
                     } else if !transparent(e) {
                         attr_cands.entry(parent).or_default().push(j);
@@ -388,6 +458,7 @@ impl Unit {
             attr_cands,
             derive_attrs,
             proc_idx,
+            sys,
             state: Mutex::new(state),
             stats: Stats::default(),
             capture,
@@ -463,10 +534,10 @@ impl Unit {
             HirFileId::FileId(_) => Some(0),
             HirFileId::MacroFile(m) => {
                 let state = self.state.lock().unwrap();
-                state
-                    .call_of
-                    .get(&m)
-                    .map(|&j| self.capture.expns[j].id as i64)
+                match state.call_of.get(&m) {
+                    Some(&j) => Some(self.capture.expns[j].id as i64),
+                    None => state.synthetic.contains(&m).then_some(-1),
+                }
             }
         }
     }
@@ -500,18 +571,54 @@ impl Unit {
         let j = pop(state.by_name.get_mut(&(parent, class, name.to_owned())));
         if j.is_some() {
             self.stats.matched_by_name.fetch_add(1, Ordering::Relaxed);
-        } else {
-            self.stats.unmatched_calls.fetch_add(1, Ordering::Relaxed);
-            if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG").is_some() {
-                tracing::warn!(
-                    "unmatched {} {name}! class {class} parent {parent} at {}:{}",
-                    self.capture.krate,
-                    self.capture.files.get(pos.0).map_or("?", String::as_str),
-                    pos.1
-                );
-            }
         }
         j
+    }
+
+    fn unmatched(&self, parent: i64, class: u8, pos: (usize, u32), name: &str) {
+        self.stats.unmatched_calls.fetch_add(1, Ordering::Relaxed);
+        if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG").is_some() {
+            tracing::warn!(
+                "unmatched {} {name}! class {class} parent {parent} at {}:{}",
+                self.capture.krate,
+                self.capture.files.get(pos.0).map_or("?", String::as_str),
+                pos.1
+            );
+        }
+    }
+
+    /// The definition of a call produced only by a rust-analyzer built-in expander: its parent
+    /// is a captured built-in expansion or another such call.
+    fn synthetic_def(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        parent: i64,
+        name: &str,
+    ) -> Option<MacroDefId> {
+        let from_builtin = parent == -1
+            || self
+                .by_id
+                .get(&(parent as u32))
+                .is_some_and(|&k| self.capture.expns[k].mk == "builtin-bang");
+        if parent == 0 || !from_builtin {
+            return None;
+        }
+        self.sys_def(sema, name)
+    }
+
+    fn sys_def(&self, sema: &Semantics<'_, RootDatabase>, name: &str) -> Option<MacroDefId> {
+        if let Some(d) = self.state.lock().unwrap().sys_defs.get(name) {
+            return *d;
+        }
+        let def = self.sys.get(name).and_then(|(f, m)| {
+            self.make_def(sema, *f, m.lo, m.hi, name, &m.mk, edition(&m.ed))
+        });
+        self.state
+            .lock()
+            .unwrap()
+            .sys_defs
+            .insert(name.to_owned(), def);
+        def
     }
 
     fn mark_consumed(&self, j: usize) {
@@ -551,7 +658,6 @@ impl Unit {
     }
 
     fn compute_def(&self, sema: &Semantics<'_, RootDatabase>, j: usize) -> Option<MacroDefId> {
-        let db = sema.db;
         let e = &self.capture.expns[j];
         let ed = edition(&e.ed);
         if e.is_proc() {
@@ -569,10 +675,133 @@ impl Unit {
             });
         }
         let (f, lo, hi, _) = e.def?;
-        let mac = self.find_macro(sema, f, lo, hi, e.last_segment(), ed)?;
+        if !e.r#gen.is_empty() {
+            let mac = self.replay_gen(sema, &e.r#gen, e.last_segment(), (f, lo))?;
+            return self.def_from(sema, mac, &e.mk, ed);
+        }
+        self.make_def(sema, f, lo, hi, e.last_segment(), &e.mk, ed)
+    }
+
+    /// Expands `mcall` with `def`, returning the expansion file.
+    fn expand_gen(
+        &self,
+        db: &RootDatabase,
+        file: HirFileId,
+        mcall: &ast::MacroCall,
+        def: MacroDefId,
+    ) -> HirFileId {
+        let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(mcall));
+        let range = mcall
+            .path()
+            .map_or(mcall.syntax().text_range(), |p| p.syntax().text_range());
+        let id = def.make_call(
+            db,
+            self.krate,
+            MacroCallKind::FnLike {
+                ast_id,
+                expand_to: ExpandTo::from_call_site(mcall),
+                eager: None,
+            },
+            self.ctxt(db, file, range),
+            self.depth(db, file),
+        );
+        HirFileId::MacroFile(id)
+    }
+
+    fn generated_macro(
+        &self,
+        db: &RootDatabase,
+        file: HirFileId,
+        name: &str,
+        at: Option<(usize, u32)>,
+    ) -> Option<AstId<ast::Macro>> {
+        // several definitions can be generated under different `cfg`s: prefer the one at the
+        // captured definition site
+        let cands: Vec<_> = file
+            .parse_or_expand(db)
+            .descendants()
+            .filter_map(ast::Macro::cast)
+            .filter(|m| m.name().is_some_and(|n| n.text() == name))
+            .collect();
+        let mac = cands
+            .iter()
+            .find(|m| {
+                at.is_some()
+                    && macro_keyword(m)
+                        .map(|kw| self.abs_pos(db, file, kw.text_range().start()))
+                        == at
+            })
+            .or(cands.last())?;
+        Some(InFile::new(file, file.ast_id_map(db).ast_id(mac)))
+    }
+
+    /// Re-expands the chain of calls that generated a foreign macro definition.
+    fn replay_gen(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        chain: &[Gen],
+        name: &str,
+        at: (usize, u32),
+    ) -> Option<AstId<ast::Macro>> {
+        let db = sema.db;
+        let mut file: Option<HirFileId> = None;
+        for g in chain.iter().rev() {
+            let (cf, clo, _, _) = g.call?;
+            let (df, dlo, dhi, _) = g.def?;
+            let ed = edition(&g.ed);
+            let at_call = |f: HirFileId, m: &ast::MacroCall| {
+                m.path().is_some_and(|p| {
+                    self.abs_pos(db, f, p.syntax().text_range().start()) == (cf, clo)
+                })
+            };
+            let (hir, mcall) = match file {
+                None => {
+                    let hir = HirFileId::from(EditionedFileId::new(
+                        db,
+                        FileId::from_raw(cf as u32),
+                        ed,
+                    ));
+                    (hir, hir.parse_or_expand(db))
+                }
+                Some(f) => (f, f.parse_or_expand(db)),
+            };
+            let mcall = mcall
+                .descendants()
+                .filter_map(ast::MacroCall::cast)
+                .find(|m| at_call(hir, m))?;
+            let gname = g.name.rsplit("::").next()?;
+            let def = self.make_def(sema, df, dlo, dhi, gname, "macro_rules", ed)?;
+            file = Some(self.expand_gen(db, hir, &mcall, def));
+        }
+        self.generated_macro(db, file?, name, Some(at))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn make_def(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        f: usize,
+        lo: u32,
+        hi: u32,
+        name: &str,
+        mk: &str,
+        ed: Edition,
+    ) -> Option<MacroDefId> {
+        let mac = self.find_macro(sema, f, lo, hi, name, ed)?;
+        self.def_from(sema, mac, mk, ed)
+    }
+
+    fn def_from(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        mac: AstId<ast::Macro>,
+        mk: &str,
+        ed: Edition,
+    ) -> Option<MacroDefId> {
+        let db = sema.db;
         let node = mac.to_node(db);
         let builtin_name = builtin_name(&node);
-        let kind = match e.mk.as_str() {
+        let kind = match mk {
             "builtin-bang" => match find_builtin_macro(&Name::new_root(&builtin_name?)) {
                 Some(found) => found.either(
                     |x| MacroDefKind::BuiltIn(mac, x),
@@ -628,16 +857,46 @@ impl Unit {
                     NodeOrToken::Node(n) => Some(n),
                     NodeOrToken::Token(t) => t.parent(),
                 };
+                let hir = HirFileId::from(efid);
                 if let Some(mac) = start
-                    .into_iter()
+                    .iter()
                     .flat_map(|n| n.ancestors())
                     .find_map(ast::Macro::cast)
                     // definitions from other crates span up to the name, local ones the whole item
                     && (macro_name_end(&mac) == Some(hi)
                         || u32::from(mac.syntax().text_range().end()) == hi)
                 {
-                    let hir = HirFileId::from(efid);
                     return Some(InFile::new(hir, hir.ast_id_map(db).ast_id(&mac)));
+                }
+                // a definition written in the arguments of a call to a macro of the same file
+                if let Some(mcall) = start
+                    .iter()
+                    .flat_map(|n| n.ancestors())
+                    .find_map(ast::MacroCall::cast)
+                    && let Some(cname) = mcall
+                        .path()
+                        .and_then(|p| p.segment()?.name_ref())
+                        .map(|n| n.text().to_string())
+                    && let Some(cdef) = tree
+                        .syntax()
+                        .descendants()
+                        .filter_map(ast::Macro::cast)
+                        .filter(|m| {
+                            m.name().is_some_and(|n| n.text() == cname)
+                                && m.syntax().text_range().end() <= mcall.syntax().text_range().start()
+                        })
+                        .last()
+                    && let Some(cdef) = self.def_from(
+                        sema,
+                        InFile::new(hir, hir.ast_id_map(db).ast_id(&cdef)),
+                        "macro_rules",
+                        ed,
+                    )
+                {
+                    let file = self.expand_gen(db, hir, &mcall, cdef);
+                    if let Some(mac) = self.generated_macro(db, file, name, Some((f, lo))) {
+                        return Some(mac);
+                    }
                 }
             }
         }
@@ -703,14 +962,30 @@ impl Unit {
             let path_range = path.syntax().text_range();
             let pos = self.abs_pos(db, file, path_range.start());
             let name = path.segment()?.name_ref()?.text().to_string();
-            let j = self.take(parent, FNLIKE, pos, &name)?;
-            let def = self.def_for(sema, j)?;
+            let (j, def) = match self.take(parent, FNLIKE, pos, &name) {
+                Some(j) => (Some(j), self.def_for(sema, j)?),
+                None => match self.synthetic_def(sema, parent, &name) {
+                    Some(def) => {
+                        self.stats.synthesized.fetch_add(1, Ordering::Relaxed);
+                        (None, def)
+                    }
+                    None => {
+                        self.unmatched(parent, FNLIKE, pos, &name);
+                        return None;
+                    }
+                },
+            };
             let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(mcall));
             let ctxt = self.ctxt(db, file, path_range);
             let depth = self.depth(db, file);
             let id = if matches!(def.kind, MacroDefKind::BuiltInEager(..)) {
-                self.consume_descendants(j);
-                let resolver = |path: &ModPath| self.resolve_eager_path(sema, j, path);
+                if let Some(j) = j {
+                    self.consume_descendants(j);
+                }
+                let resolver = |path: &ModPath| match j {
+                    Some(j) => self.resolve_eager_path(sema, j, path),
+                    None => self.sys_def(sema, path.segments().last()?.as_str()),
+                };
                 expand_eager_macro_input(
                     db,
                     self.krate,
@@ -737,7 +1012,12 @@ impl Unit {
                     depth,
                 )
             };
-            self.record(id, j);
+            match j {
+                Some(j) => self.record(id, j),
+                None => {
+                    self.state.lock().unwrap().synthetic.insert(id);
+                }
+            }
             Some(id)
         })();
         self.cache(key, result)
@@ -866,7 +1146,7 @@ impl Unit {
         self.cache(key, result)
     }
 
-    /// Resolves the derives of a top-level `#[derive(...)]` meta of `adt`, in order. Returns
+    /// Resolves the derives of a top-level `#[derive(...)]` or `#[derive_const(...)]` meta of `adt`, in order. Returns
     /// `None` if `meta` is not a derive attribute expanded by rustc.
     pub fn resolve_derives(
         &self,
@@ -876,28 +1156,54 @@ impl Unit {
     ) -> Option<Vec<DeriveExpansion>> {
         let db = sema.db;
         let path = meta.path()?;
-        if path.syntax().text() != "derive" {
+        let name = path.segment()?.name_ref()?;
+        if !matches!(&*name.text(), "derive" | "derive_const") {
             return None;
         }
         let file = sema.hir_file_for(adt.syntax());
         let parent = self.parent_of(file)?;
         let ((f, lo), _) = self.abs_extent(db, file, meta.syntax());
+        let paths = derive_paths(meta);
+        let first = paths
+            .first()
+            .map(|t| self.abs_pos(db, file, t.text_range().start()));
+        let derives_of = |j: usize| -> &[usize] {
+            self.children
+                .get(&self.capture.expns[j].id)
+                .map_or(&[], Vec::as_slice)
+        };
         let d = {
             let state = self.state.lock().unwrap();
-            self.derive_attrs.get(&parent)?.iter().copied().find(|&j| {
-                !state.consumed[j]
-                    && self.capture.expns[j]
+            let cands: Vec<usize> = self
+                .derive_attrs
+                .get(&parent)?
+                .iter()
+                .copied()
+                .filter(|&j| !state.consumed[j])
+                .collect();
+            // the attribute span may come from a different macro than the meta tokens (e.g.
+            // `$(#$attr)*` forwarding), so fall back to the derive paths, then uniqueness
+            cands
+                .iter()
+                .copied()
+                .find(|&j| {
+                    self.capture.expns[j]
                         .call
                         .is_some_and(|(cf, clo, chi, _)| cf == f && clo <= lo && lo <= chi)
-            })?
+                })
+                .or_else(|| {
+                    cands.iter().copied().find(|&j| {
+                        derives_of(j).iter().any(|&c| {
+                            self.capture.expns[c]
+                                .call
+                                .is_some_and(|(cf, clo, _, _)| Some((cf, clo)) == first)
+                        })
+                    })
+                })
+                .or_else(|| (cands.len() == 1).then(|| cands[0]))?
         };
         self.mark_consumed(d);
-        let derives: Vec<usize> = self
-            .children
-            .get(&self.capture.expns[d].id)
-            .cloned()
-            .unwrap_or_default();
-        let paths = derive_paths(meta);
+        let derives = derives_of(d).to_vec();
         let item: ast::Item = adt.clone().into();
         let mut out = Vec::new();
         for (i, start) in paths.iter().enumerate() {

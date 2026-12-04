@@ -42,6 +42,18 @@ pub struct Expn {
     pub toks: Option<serde_json::Value>,
     #[serde(default)]
     pub env: Option<(String, Option<String>)>,
+    /// For foreign macros defined by other macros' expansions, the generating expansions,
+    /// innermost first.
+    #[serde(default)]
+    pub r#gen: Vec<Gen>,
+}
+
+#[derive(Deserialize)]
+pub struct Gen {
+    pub name: String,
+    pub ed: String,
+    pub call: Option<Sp>,
+    pub def: Option<Sp>,
 }
 
 impl Expn {
