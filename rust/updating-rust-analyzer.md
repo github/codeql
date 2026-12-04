@@ -1,9 +1,9 @@
 # Updating rust-analyzer
 
-Here's a rundown of the typical actions to perform to do a rust-analyzer (and
-other dependencies) update. A one-time setup consists in installing
+Here's a rundown of the typical actions to perform a rust-analyzer
+dependency update. A one-time setup consists in installing
 [`cargo-edit`](https://crates.io/crates/cargo-edit) with `cargo install
-cargo-edit`. On Ubuntu that also requires `sudo apt install libssl-dev
+cargo-edit --locked`. On Ubuntu that also requires `sudo apt install libssl-dev
 pkg-config`.
 
 > [!TIP]
@@ -11,21 +11,26 @@ pkg-config`.
 > any errors) carried out by the script `rust/scripts/update_rust_analyzer.py`.
 > Prefer using the script.
 
-1. Update dependencies.
-   1. From the root of the `codeql` repo checkout, run a Cargo upgrade:
-      ```
-      cargo upgrade --incompatible --pinned
-      ```
-   2. Look at a diff of the `Cargo.toml` files: if all `ra_ap_` prefixed
+1. Update rust-analyzer dependencies.
+   1. From the root of the `codeql` repo checkout, run
+      `cargo upgrade --compatible=ignore --incompatible --pinned`, passing
+      `--package <name>` for each `ra_ap_` dependency in
+      `rust/extractor/Cargo.toml`. Without these package filters, Cargo
+      upgrades unrelated dependencies throughout the workspace, even if
+      `--manifest-path` points at the extractor. Disabling compatible upgrades
+      prevents older cargo-edit versions from updating unrelated Git
+      dependencies. Rust-analyzer's `0.0.x` releases are all incompatible.
+   2. Look at the diff of `rust/extractor/Cargo.toml`: if all `ra_ap_` prefixed
       dependencies have been updated to the same number, go on to the next
       step. Otherwise, it means the latest `rust-analyzer` update has not been
       fully rolled out to all its crates in `crates.io`. _All `ra_ap_` versions
       must agree!_
-      Downgrade by hand to the minimum one you see, and run a `cargo update`
+      Downgrade by hand to the minimum one you see, and run
+      `cargo update --package codeql-rust`
       after that to fix the `Cargo.lock` file.
    3. Commit the changes, skipping `pre-commit` hooks if you have them enabled:
       ```
-      git commit -am 'Cargo: upgrade dependencies' --no-verify
+      git commit -am 'Rust: Upgrade rust-analyzer dependencies' --no-verify
       ```
 
 2. Update the rust-analyzer sources used by the AST generator.

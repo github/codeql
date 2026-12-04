@@ -232,10 +232,35 @@ def main() -> None:
     if status:
         raise RuntimeError("the working tree must be clean")
 
-    print_step(1, "Update dependencies")
+    print_step(1, "Update rust-analyzer dependencies")
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
+    dependencies = {
+        name: version
+        for name, version in tomllib.loads(manifest)["dependencies"].items()
+        if name.startswith("ra_ap_")
+    }
+    # Disabling compatible upgrades avoids updating excluded Git dependencies
+    # in older cargo-edit versions. Every 0.0.x release is incompatible.
+    if any(
+        not re.fullmatch(r"0\.0\.\d+", version) for version in dependencies.values()
+    ):
+        raise RuntimeError("expected rust-analyzer dependencies to use 0.0.x versions")
+
     old_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
-    run("cargo", "upgrade", "--incompatible", "--pinned")
+    # cargo upgrade selects dependencies across the entire workspace.
+    packages = [
+        argument
+        for name in dependencies
+        for argument in ("--package", name)
+    ]
+    run(
+        "cargo",
+        "upgrade",
+        "--compatible=ignore",
+        "--incompatible",
+        "--pinned",
+        *packages,
+    )
     # Re-read the (potentially) changed manifest
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
     new_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
@@ -252,8 +277,8 @@ def main() -> None:
     aligned_manifest, manifest_changed = align_rust_analyzer_versions(manifest)
     if manifest_changed:
         RUST_EXTRACTOR_MANIFEST.write_text(aligned_manifest)
-        run("cargo", "update")
-    commit_all("Cargo: Upgrade dependencies")
+        run("cargo", "update", "--package", "codeql-rust")
+    commit_all("Rust: Upgrade rust-analyzer dependencies")
 
     print_step(2, "Update the rust-analyzer sources used by the AST generator")
     update_rust_analyzer_sources(
