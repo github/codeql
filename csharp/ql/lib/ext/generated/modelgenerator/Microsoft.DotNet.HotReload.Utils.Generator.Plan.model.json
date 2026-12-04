@@ -1,0 +1,27 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Plan", "Change", false, "Create<TDoc,TUpdate>", "(TDoc,TUpdate)", "", "Argument[0]", "ReturnValue.Property[Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change`2.Document]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Plan", "Change", false, "Create<TDoc,TUpdate>", "(TDoc,TUpdate)", "", "Argument[1]", "ReturnValue.Property[Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change`2.Update]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Plan", "Change<TDoc,TUpdate>", false, "Change", "(TDoc,TUpdate)", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change`2.Document]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Plan", "Change<TDoc,TUpdate>", false, "Change", "(TDoc,TUpdate)", "", "Argument[1]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change`2.Update]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Plan", "Change<TDoc,TUpdate>", "op_Equality", "(Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<TDoc,TUpdate>,Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<TDoc,TUpdate>)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Plan", "Change<TDoc,TUpdate>", "op_Inequality", "(Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<TDoc,TUpdate>,Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<TDoc,TUpdate>)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}
