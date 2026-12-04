@@ -24,8 +24,6 @@ use std::path::{Path, PathBuf};
 
 use crate::toolchain::select_toolchain;
 
-const MAX_PROC_MACRO_PROCESSES: usize = 4;
-
 #[derive(Debug, PartialEq, Eq, Default, Serialize, Deserialize, Clone, Copy)]
 #[serde(rename_all = "lowercase")]
 pub enum Compression {
@@ -205,8 +203,7 @@ impl Config {
         }
     }
 
-    /// Builds the rust-analyzer loading configuration for extracting on `threads` threads.
-    pub fn to_cargo_config(&self, dir: &AbsPath, threads: usize) -> (CargoConfig, LoadCargoConfig) {
+    pub fn to_cargo_config(&self, dir: &AbsPath) -> (CargoConfig, LoadCargoConfig) {
         let sysroot = self.sysroot(dir);
         let mut extra_args = self.cargo_extra_args.clone();
         // The fixed toolchain may be older than the project's declared minimum.
@@ -260,9 +257,7 @@ impl Config {
                 with_proc_macro_server: self.proc_macro_server_choice(dir),
                 prefill_caches: false,
                 num_worker_threads: 1,
-                // each process serves one expansion at a time and loads every proc-macro dylib,
-                // so a few processes are shared by all extraction threads to bound memory
-                proc_macro_processes: threads.clamp(1, MAX_PROC_MACRO_PROCESSES),
+                proc_macro_processes: 1,
             },
         )
     }
@@ -308,27 +303,4 @@ fn join_path_buf(lhs: &AbsPath, rhs: &Path) -> AbsPathBuf {
         panic!("non utf8 input: {}", rhs.display())
     };
     lhs.join(path)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn proc_macro_processes_follow_threads_up_to_cap() {
-        let dir = AbsPathBuf::assert_utf8(std::env::temp_dir());
-        // explicit sysroot paths avoid toolchain discovery
-        let config = Config {
-            sysroot: Some(dir.clone().into()),
-            sysroot_src: Some(dir.clone().into()),
-            ..Default::default()
-        };
-        for (threads, expected) in [(0, 1), (1, 1), (2, 2), (4, 4), (32, 4)] {
-            let (_, load_config) = config.to_cargo_config(&dir, threads);
-            assert_eq!(
-                load_config.proc_macro_processes, expected,
-                "{threads} threads"
-            );
-        }
-    }
 }
