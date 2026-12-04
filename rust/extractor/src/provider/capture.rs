@@ -42,6 +42,9 @@ pub struct Expn {
     pub toks: Option<serde_json::Value>,
     #[serde(default)]
     pub env: Option<(String, Option<String>)>,
+    /// Hash of a function-like call's input tokens (see [`input_hash`]).
+    #[serde(default, deserialize_with = "hex")]
+    pub ih: Option<u64>,
     /// For foreign macros defined by other macros' expansions, the generating expansions,
     /// innermost first.
     #[serde(default)]
@@ -82,4 +85,29 @@ impl Capture {
             .get("CARGO_MANIFEST_DIR")
             .is_none_or(|d| d.contains("/lib/rustlib/src/rust/library/"))
     }
+}
+
+fn hex<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+    Option::<String>::deserialize(d)?
+        .map(|s| u64::from_str_radix(&s, 16).map_err(serde::de::Error::custom))
+        .transpose()
+}
+
+/// FNV-1a hash of the non-whitespace text of the tokens between a macro call's delimiters,
+/// skipping comments; the driver computes the same from rustc's view of the input.
+pub fn input_hash(tt: &ra_ap_syntax::ast::TokenTree) -> u64 {
+    use ra_ap_syntax::{AstNode, SyntaxKind};
+    let mut h: u64 = 0xcbf29ce484222325;
+    let toks: Vec<_> = tt
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(|e| e.into_token())
+        .filter(|t| !matches!(t.kind(), SyntaxKind::WHITESPACE | SyntaxKind::COMMENT))
+        .collect();
+    for t in toks.iter().skip(1).take(toks.len().saturating_sub(2)) {
+        for b in t.text().bytes().filter(|b| !b.is_ascii_whitespace()) {
+            h = (h ^ b as u64).wrapping_mul(0x100000001b3);
+        }
+    }
+    h
 }

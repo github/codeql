@@ -542,10 +542,31 @@ impl Unit {
         }
     }
 
-    fn take(&self, parent: i64, class: u8, pos: (usize, u32), name: &str) -> Option<usize> {
+    /// `ih` disambiguates sibling calls sharing a call position (e.g. a `macro_rules` emitting
+    /// the same call repeatedly), which rust-analyzer may resolve in any order.
+    fn take(
+        &self,
+        parent: i64,
+        class: u8,
+        pos: (usize, u32),
+        name: &str,
+        ih: Option<u64>,
+    ) -> Option<usize> {
         let mut guard = self.state.lock().unwrap();
         let state = &mut *guard;
         let consumed = &mut state.consumed;
+        if let Some(ih) = ih
+            && let Some(q) = state.exact.get_mut(&(parent, class, pos.0, pos.1))
+            && q.len() > 1
+            && let Some(k) = q
+                .iter()
+                .position(|&j| !consumed[j] && self.capture.expns[j].ih == Some(ih))
+        {
+            let j = q.remove(k).unwrap();
+            consumed[j] = true;
+            self.stats.matched.fetch_add(1, Ordering::Relaxed);
+            return Some(j);
+        }
         let mut pop = |q: Option<&mut VecDeque<usize>>| {
             let q = q?;
             while let Some(j) = q.pop_front() {
@@ -960,9 +981,14 @@ impl Unit {
             let path = mcall.path()?;
             let parent = self.parent_of(file)?;
             let path_range = path.syntax().text_range();
-            let pos = self.abs_pos(db, file, path_range.start());
+            let mut pos = self.abs_pos(db, file, path_range.start());
+            if path.syntax().first_token().is_some_and(|t| t.text() == "$crate") {
+                // rustc's call span starts at the `$`, rust-analyzer's `$crate` at the `crate`
+                pos.1 = pos.1.saturating_sub(1);
+            }
             let name = path.segment()?.name_ref()?.text().to_string();
-            let (j, def) = match self.take(parent, FNLIKE, pos, &name) {
+            let ih = mcall.token_tree().map(|tt| super::capture::input_hash(&tt));
+            let (j, def) = match self.take(parent, FNLIKE, pos, &name, ih) {
                 Some(j) => (Some(j), self.def_for(sema, j)?),
                 None => match self.synthetic_def(sema, parent, &name) {
                     Some(def) => {
