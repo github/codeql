@@ -32,7 +32,7 @@ module Ast implements AstSig<Location> {
     or
     e instanceof Operator
     or
-    not e.fromSource()
+    not e.getFile().fromSource()
   }
 
   private AstNode adjustedGetChild(AstNode n, int index) { deferScope(n, index, result) }
@@ -55,7 +55,7 @@ module Ast implements AstSig<Location> {
   Callable getEnclosingCallable(AstNode node) { result = node.getEnclosingCallable() }
 
   class Callable extends U::Callable {
-    Callable() { this.fromSource() }
+    Callable() { this.getFile().fromSource() }
   }
 
   AstNode callableGetBody(Callable c) { result = c.getBody() }
