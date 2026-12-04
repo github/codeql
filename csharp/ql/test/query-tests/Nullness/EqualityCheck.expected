@@ -48,6 +48,8 @@
 | C.cs:41:22:41:30 | ... == ... | true | C.cs:41:27:41:30 | null | C.cs:41:22:41:22 | access to local variable s |
 | C.cs:45:22:45:30 | ... != ... | false | C.cs:45:22:45:22 | access to local variable s | C.cs:45:27:45:30 | null |
 | C.cs:45:22:45:30 | ... != ... | false | C.cs:45:27:45:30 | null | C.cs:45:22:45:22 | access to local variable s |
+| C.cs:88:18:88:23 | access to type String | match | C.cs:88:13:88:13 | access to local variable o | C.cs:88:18:88:23 | access to type String |
+| C.cs:88:18:88:23 | access to type String | match | C.cs:88:18:88:23 | access to type String | C.cs:88:13:88:13 | access to local variable o |
 | C.cs:113:22:113:36 | ... == ... | true | C.cs:113:22:113:28 | access to local variable colours | C.cs:113:33:113:36 | null |
 | C.cs:113:22:113:36 | ... == ... | true | C.cs:113:33:113:36 | null | C.cs:113:22:113:28 | access to local variable colours |
 | C.cs:113:41:113:59 | ... == ... | true | C.cs:113:41:113:54 | access to property Length | C.cs:113:59:113:59 | 0 |
@@ -80,12 +82,16 @@
 | C.cs:235:24:235:32 | ... == ... | true | C.cs:235:29:235:32 | null | C.cs:235:24:235:24 | access to local variable s |
 | D.cs:28:13:28:25 | ... != ... | false | D.cs:28:13:28:17 | access to parameter param | D.cs:28:22:28:25 | null |
 | D.cs:28:13:28:25 | ... != ... | false | D.cs:28:22:28:25 | null | D.cs:28:13:28:17 | access to parameter param |
+| D.cs:37:18:37:23 | access to type String | match | D.cs:37:13:37:13 | access to parameter x | D.cs:37:18:37:23 | access to type String |
+| D.cs:37:18:37:23 | access to type String | match | D.cs:37:18:37:23 | access to type String | D.cs:37:13:37:13 | access to parameter x |
 | D.cs:38:13:38:21 | ... == ... | true | D.cs:38:13:38:13 | access to parameter x | D.cs:38:18:38:21 | null |
 | D.cs:38:13:38:21 | ... == ... | true | D.cs:38:18:38:21 | null | D.cs:38:13:38:13 | access to parameter x |
 | D.cs:39:16:39:24 | ... == ... | true | D.cs:39:16:39:16 | access to parameter x | D.cs:39:21:39:24 | null |
 | D.cs:39:16:39:24 | ... == ... | true | D.cs:39:21:39:24 | null | D.cs:39:16:39:16 | access to parameter x |
 | D.cs:45:13:45:22 | ... != ... | false | D.cs:45:13:45:14 | access to local variable o1 | D.cs:45:19:45:22 | null |
 | D.cs:45:13:45:22 | ... != ... | false | D.cs:45:19:45:22 | null | D.cs:45:13:45:14 | access to local variable o1 |
+| D.cs:48:19:48:24 | access to type String | match | D.cs:48:13:48:14 | access to local variable o2 | D.cs:48:19:48:24 | access to type String |
+| D.cs:48:19:48:24 | access to type String | match | D.cs:48:19:48:24 | access to type String | D.cs:48:13:48:14 | access to local variable o2 |
 | D.cs:51:13:51:44 | ... != ... | false | D.cs:51:14:51:35 | ... = ... | D.cs:51:41:51:44 | null |
 | D.cs:51:13:51:44 | ... != ... | false | D.cs:51:41:51:44 | null | D.cs:51:14:51:35 | ... = ... |
 | D.cs:55:13:55:42 | ... != ... | false | D.cs:55:14:55:32 | ... && ... | D.cs:55:38:55:42 | false |
@@ -136,6 +142,8 @@
 | D.cs:242:13:242:25 | ... == ... | true | D.cs:242:22:242:25 | null | D.cs:242:13:242:17 | access to local variable other |
 | D.cs:244:13:244:25 | ... != ... | false | D.cs:244:13:244:17 | access to local variable other | D.cs:244:22:244:25 | null |
 | D.cs:244:13:244:25 | ... != ... | false | D.cs:244:22:244:25 | null | D.cs:244:13:244:17 | access to local variable other |
+| D.cs:266:22:266:27 | access to type String | match | D.cs:266:13:266:17 | access to local variable other | D.cs:266:22:266:27 | access to type String |
+| D.cs:266:22:266:27 | access to type String | match | D.cs:266:22:266:27 | access to type String | D.cs:266:13:266:17 | access to local variable other |
 | D.cs:274:17:274:26 | ... == ... | true | D.cs:274:17:274:20 | access to array element | D.cs:274:25:274:26 | 42 |
 | D.cs:274:17:274:26 | ... == ... | true | D.cs:274:25:274:26 | 42 | D.cs:274:17:274:20 | access to array element |
 | D.cs:299:17:299:22 | ... != ... | false | D.cs:299:17:299:17 | access to local variable i | D.cs:299:22:299:22 | 0 |
@@ -210,6 +218,8 @@
 | E.cs:180:13:180:23 | ... == ... | true | E.cs:180:20:180:23 | null | E.cs:180:13:180:15 | access to parameter obj |
 | E.cs:184:13:184:22 | ... == ... | true | E.cs:184:13:184:14 | (...) ... | E.cs:184:19:184:22 | null |
 | E.cs:184:13:184:22 | ... == ... | true | E.cs:184:19:184:22 | null | E.cs:184:13:184:14 | (...) ... |
+| E.cs:208:18:208:23 | access to type String | match | E.cs:208:13:208:13 | access to parameter s | E.cs:208:18:208:23 | access to type String |
+| E.cs:208:18:208:23 | access to type String | match | E.cs:208:18:208:23 | access to type String | E.cs:208:13:208:13 | access to parameter s |
 | E.cs:252:13:252:21 | ... != ... | false | E.cs:252:13:252:13 | access to parameter i | E.cs:252:18:252:21 | null |
 | E.cs:252:13:252:21 | ... != ... | false | E.cs:252:18:252:21 | null | E.cs:252:13:252:13 | access to parameter i |
 | E.cs:259:13:259:21 | ... == ... | true | E.cs:259:13:259:13 | access to parameter i | E.cs:259:18:259:21 | null |
@@ -218,12 +228,14 @@
 | E.cs:274:17:274:25 | ... != ... | false | E.cs:274:22:274:25 | null | E.cs:274:17:274:17 | access to local variable o |
 | E.cs:293:13:293:24 | ... == ... | true | E.cs:293:13:293:19 | call to method M2 | E.cs:293:24:293:24 | (...) ... |
 | E.cs:293:13:293:24 | ... == ... | true | E.cs:293:24:293:24 | (...) ... | E.cs:293:13:293:19 | call to method M2 |
-| E.cs:321:13:321:30 | ... is ... | true | E.cs:321:14:321:21 | ... ?? ... | E.cs:321:27:321:30 | null |
-| E.cs:321:13:321:30 | ... is ... | true | E.cs:321:27:321:30 | null | E.cs:321:14:321:21 | ... ?? ... |
+| E.cs:321:27:321:30 | null | match | E.cs:321:14:321:21 | ... ?? ... | E.cs:321:27:321:30 | null |
+| E.cs:321:27:321:30 | null | match | E.cs:321:27:321:30 | null | E.cs:321:14:321:21 | ... ?? ... |
 | E.cs:355:13:355:21 | dynamic call to operator != | false | E.cs:355:13:355:13 | access to local variable x | E.cs:355:18:355:21 | null |
 | E.cs:355:13:355:21 | dynamic call to operator != | false | E.cs:355:18:355:21 | null | E.cs:355:13:355:13 | access to local variable x |
 | E.cs:362:13:362:29 | ... != ... | false | E.cs:362:13:362:13 | access to local variable x | E.cs:362:18:362:29 | (...) ... |
 | E.cs:362:13:362:29 | ... != ... | false | E.cs:362:18:362:29 | (...) ... | E.cs:362:13:362:13 | access to local variable x |
+| E.cs:372:18:372:23 | access to type String | match | E.cs:372:13:372:13 | access to parameter o | E.cs:372:18:372:23 | access to type String |
+| E.cs:372:18:372:23 | access to type String | match | E.cs:372:18:372:23 | access to type String | E.cs:372:13:372:13 | access to parameter o |
 | E.cs:382:14:382:23 | ... == ... | true | E.cs:382:14:382:15 | access to parameter e1 | E.cs:382:20:382:23 | null |
 | E.cs:382:14:382:23 | ... == ... | true | E.cs:382:20:382:23 | null | E.cs:382:14:382:15 | access to parameter e1 |
 | E.cs:382:28:382:37 | ... != ... | false | E.cs:382:28:382:29 | access to parameter e2 | E.cs:382:34:382:37 | null |
@@ -246,22 +258,42 @@
 | E.cs:430:34:430:45 | ... == ... | true | E.cs:430:39:430:45 | access to property Value | E.cs:430:34:430:34 | access to parameter j |
 | E.cs:437:13:437:18 | ... == ... | true | E.cs:437:13:437:13 | access to parameter i | E.cs:437:18:437:18 | 0 |
 | E.cs:437:13:437:18 | ... == ... | true | E.cs:437:18:437:18 | 0 | E.cs:437:13:437:13 | access to parameter i |
-| E.cs:437:23:437:31 | ... is ... | true | E.cs:437:23:437:23 | access to parameter s | E.cs:437:28:437:31 | null |
-| E.cs:437:23:437:31 | ... is ... | true | E.cs:437:28:437:31 | null | E.cs:437:23:437:23 | access to parameter s |
+| E.cs:437:28:437:31 | null | match | E.cs:437:23:437:23 | access to parameter s | E.cs:437:28:437:31 | null |
+| E.cs:437:28:437:31 | null | match | E.cs:437:28:437:31 | null | E.cs:437:23:437:23 | access to parameter s |
 | E.cs:442:13:442:18 | ... == ... | true | E.cs:442:13:442:13 | access to parameter i | E.cs:442:18:442:18 | 1 |
 | E.cs:442:13:442:18 | ... == ... | true | E.cs:442:18:442:18 | 1 | E.cs:442:13:442:13 | access to parameter i |
+| E.cs:442:28:442:39 | not ... | match | E.cs:442:23:442:23 | access to parameter s | E.cs:442:28:442:39 | not ... |
+| E.cs:442:28:442:39 | not ... | match | E.cs:442:28:442:39 | not ... | E.cs:442:23:442:23 | access to parameter s |
+| E.cs:442:32:442:39 | not ... | match | E.cs:442:23:442:23 | access to parameter s | E.cs:442:32:442:39 | not ... |
+| E.cs:442:32:442:39 | not ... | match | E.cs:442:32:442:39 | not ... | E.cs:442:23:442:23 | access to parameter s |
+| E.cs:442:36:442:39 | null | match | E.cs:442:23:442:23 | access to parameter s | E.cs:442:36:442:39 | null |
+| E.cs:442:36:442:39 | null | match | E.cs:442:36:442:39 | null | E.cs:442:23:442:23 | access to parameter s |
 | E.cs:447:13:447:18 | ... == ... | true | E.cs:447:13:447:13 | access to parameter i | E.cs:447:18:447:18 | 2 |
 | E.cs:447:13:447:18 | ... == ... | true | E.cs:447:18:447:18 | 2 | E.cs:447:13:447:13 | access to parameter i |
-| E.cs:447:23:447:35 | ... is ... | false | E.cs:447:23:447:23 | access to parameter s | E.cs:447:32:447:35 | null |
-| E.cs:447:23:447:35 | ... is ... | false | E.cs:447:32:447:35 | null | E.cs:447:23:447:23 | access to parameter s |
+| E.cs:447:28:447:35 | not ... | match | E.cs:447:23:447:23 | access to parameter s | E.cs:447:28:447:35 | not ... |
+| E.cs:447:28:447:35 | not ... | match | E.cs:447:28:447:35 | not ... | E.cs:447:23:447:23 | access to parameter s |
+| E.cs:447:32:447:35 | null | match | E.cs:447:23:447:23 | access to parameter s | E.cs:447:32:447:35 | null |
+| E.cs:447:32:447:35 | null | match | E.cs:447:32:447:35 | null | E.cs:447:23:447:23 | access to parameter s |
 | E.cs:452:13:452:18 | ... == ... | true | E.cs:452:13:452:13 | access to parameter i | E.cs:452:18:452:18 | 3 |
 | E.cs:452:13:452:18 | ... == ... | true | E.cs:452:18:452:18 | 3 | E.cs:452:13:452:13 | access to parameter i |
+| E.cs:452:28:452:33 | access to type Object | match | E.cs:452:23:452:23 | access to parameter s | E.cs:452:28:452:33 | access to type Object |
+| E.cs:452:28:452:33 | access to type Object | match | E.cs:452:28:452:33 | access to type Object | E.cs:452:23:452:23 | access to parameter s |
+| E.cs:457:18:457:27 | not ... | match | E.cs:457:13:457:13 | access to parameter s | E.cs:457:18:457:27 | not ... |
+| E.cs:457:18:457:27 | not ... | match | E.cs:457:18:457:27 | not ... | E.cs:457:13:457:13 | access to parameter s |
+| E.cs:457:22:457:27 | access to type Object | match | E.cs:457:13:457:13 | access to parameter s | E.cs:457:22:457:27 | access to type Object |
+| E.cs:457:22:457:27 | access to type Object | match | E.cs:457:22:457:27 | access to type Object | E.cs:457:13:457:13 | access to parameter s |
 | E.cs:471:18:471:25 | String s | match | E.cs:469:17:469:21 | access to parameter value | E.cs:471:18:471:25 | String s |
 | E.cs:471:18:471:25 | String s | match | E.cs:471:18:471:25 | String s | E.cs:469:17:469:21 | access to parameter value |
 | E.cs:474:18:474:21 | null | match | E.cs:469:17:469:21 | access to parameter value | E.cs:474:18:474:21 | null |
 | E.cs:474:18:474:21 | null | match | E.cs:474:18:474:21 | null | E.cs:469:17:469:21 | access to parameter value |
+| E.cs:483:22:483:33 | Object captured | match | E.cs:483:13:483:17 | access to local variable value | E.cs:483:22:483:33 | Object captured |
+| E.cs:483:22:483:33 | Object captured | match | E.cs:483:22:483:33 | Object captured | E.cs:483:13:483:17 | access to local variable value |
 | E.cs:494:22:494:22 | _ | match | E.cs:492:17:492:21 | access to local variable value | E.cs:494:22:494:22 | _ |
 | E.cs:494:22:494:22 | _ | match | E.cs:494:22:494:22 | _ | E.cs:492:17:492:21 | access to local variable value |
+| Forwarding.cs:45:21:45:26 | access to type String | match | Forwarding.cs:45:16:45:16 | access to parameter o | Forwarding.cs:45:21:45:26 | access to type String |
+| Forwarding.cs:45:21:45:26 | access to type String | match | Forwarding.cs:45:21:45:26 | access to type String | Forwarding.cs:45:16:45:16 | access to parameter o |
+| Forwarding.cs:50:18:50:23 | access to type String | match | Forwarding.cs:50:13:50:13 | access to parameter o | Forwarding.cs:50:18:50:23 | access to type String |
+| Forwarding.cs:50:18:50:23 | access to type String | match | Forwarding.cs:50:18:50:23 | access to type String | Forwarding.cs:50:13:50:13 | access to parameter o |
 | Forwarding.cs:59:13:59:21 | ... == ... | true | Forwarding.cs:59:13:59:13 | access to parameter o | Forwarding.cs:59:18:59:21 | null |
 | Forwarding.cs:59:13:59:21 | ... == ... | true | Forwarding.cs:59:18:59:21 | null | Forwarding.cs:59:13:59:13 | access to parameter o |
 | Forwarding.cs:78:16:78:39 | call to method ReferenceEquals | true | Forwarding.cs:78:32:78:32 | access to parameter o | Forwarding.cs:78:35:78:38 | null |
@@ -278,28 +310,236 @@
 | NullAlwaysGood.cs:9:17:9:25 | ... != ... | false | NullAlwaysGood.cs:9:22:9:25 | null | NullAlwaysGood.cs:9:17:9:17 | access to parameter s |
 | NullMaybeGood.cs:7:13:7:21 | ... != ... | false | NullMaybeGood.cs:7:13:7:13 | access to parameter o | NullMaybeGood.cs:7:18:7:21 | null |
 | NullMaybeGood.cs:7:13:7:21 | ... != ... | false | NullMaybeGood.cs:7:18:7:21 | null | NullMaybeGood.cs:7:13:7:13 | access to parameter o |
-| Patterns.cs:57:13:57:33 | ... is ... | true | Patterns.cs:57:13:57:17 | access to parameter value | Patterns.cs:57:22:57:33 | access to constant NullConstant |
-| Patterns.cs:57:13:57:33 | ... is ... | true | Patterns.cs:57:22:57:33 | access to constant NullConstant | Patterns.cs:57:13:57:17 | access to parameter value |
-| Patterns.cs:60:13:60:29 | ... is ... | true | Patterns.cs:60:13:60:17 | access to parameter value | Patterns.cs:60:22:60:29 | access to constant NullText |
-| Patterns.cs:60:13:60:29 | ... is ... | true | Patterns.cs:60:22:60:29 | access to constant NullText | Patterns.cs:60:13:60:17 | access to parameter value |
-| Patterns.cs:69:13:69:36 | ... is ... | true | Patterns.cs:69:13:69:17 | access to parameter value | Patterns.cs:69:22:69:36 | default(...) |
-| Patterns.cs:69:13:69:36 | ... is ... | true | Patterns.cs:69:22:69:36 | default(...) | Patterns.cs:69:13:69:17 | access to parameter value |
+| Patterns.cs:12:22:12:27 | access to type String | match | Patterns.cs:12:13:12:17 | access to parameter value | Patterns.cs:12:22:12:27 | access to type String |
+| Patterns.cs:12:22:12:27 | access to type String | match | Patterns.cs:12:22:12:27 | access to type String | Patterns.cs:12:13:12:17 | access to parameter value |
+| Patterns.cs:12:22:12:34 | ... or ... | match | Patterns.cs:12:13:12:17 | access to parameter value | Patterns.cs:12:22:12:34 | ... or ... |
+| Patterns.cs:12:22:12:34 | ... or ... | match | Patterns.cs:12:22:12:34 | ... or ... | Patterns.cs:12:13:12:17 | access to parameter value |
+| Patterns.cs:12:32:12:34 | access to type Int32 | match | Patterns.cs:12:13:12:17 | access to parameter value | Patterns.cs:12:32:12:34 | access to type Int32 |
+| Patterns.cs:12:32:12:34 | access to type Int32 | match | Patterns.cs:12:32:12:34 | access to type Int32 | Patterns.cs:12:13:12:17 | access to parameter value |
+| Patterns.cs:17:22:17:25 | null | match | Patterns.cs:17:13:17:17 | access to parameter value | Patterns.cs:17:22:17:25 | null |
+| Patterns.cs:17:22:17:25 | null | match | Patterns.cs:17:22:17:25 | null | Patterns.cs:17:13:17:17 | access to parameter value |
+| Patterns.cs:17:22:17:35 | ... or ... | match | Patterns.cs:17:13:17:17 | access to parameter value | Patterns.cs:17:22:17:35 | ... or ... |
+| Patterns.cs:17:22:17:35 | ... or ... | match | Patterns.cs:17:22:17:35 | ... or ... | Patterns.cs:17:13:17:17 | access to parameter value |
+| Patterns.cs:17:30:17:35 | access to type String | match | Patterns.cs:17:13:17:17 | access to parameter value | Patterns.cs:17:30:17:35 | access to type String |
+| Patterns.cs:17:30:17:35 | access to type String | match | Patterns.cs:17:30:17:35 | access to type String | Patterns.cs:17:13:17:17 | access to parameter value |
+| Patterns.cs:22:22:22:27 | access to type String | match | Patterns.cs:22:13:22:17 | access to parameter value | Patterns.cs:22:22:22:27 | access to type String |
+| Patterns.cs:22:22:22:27 | access to type String | match | Patterns.cs:22:22:22:27 | access to type String | Patterns.cs:22:13:22:17 | access to parameter value |
+| Patterns.cs:22:22:22:35 | ... or ... | match | Patterns.cs:22:13:22:17 | access to parameter value | Patterns.cs:22:22:22:35 | ... or ... |
+| Patterns.cs:22:22:22:35 | ... or ... | match | Patterns.cs:22:22:22:35 | ... or ... | Patterns.cs:22:13:22:17 | access to parameter value |
+| Patterns.cs:22:32:22:35 | null | match | Patterns.cs:22:13:22:17 | access to parameter value | Patterns.cs:22:32:22:35 | null |
+| Patterns.cs:22:32:22:35 | null | match | Patterns.cs:22:32:22:35 | null | Patterns.cs:22:13:22:17 | access to parameter value |
+| Patterns.cs:25:22:25:44 | ... or ... | match | Patterns.cs:25:13:25:17 | access to parameter value | Patterns.cs:25:22:25:44 | ... or ... |
+| Patterns.cs:25:22:25:44 | ... or ... | match | Patterns.cs:25:22:25:44 | ... or ... | Patterns.cs:25:13:25:17 | access to parameter value |
+| Patterns.cs:25:23:25:26 | null | match | Patterns.cs:25:13:25:17 | access to parameter value | Patterns.cs:25:23:25:26 | null |
+| Patterns.cs:25:23:25:26 | null | match | Patterns.cs:25:23:25:26 | null | Patterns.cs:25:13:25:17 | access to parameter value |
+| Patterns.cs:25:23:25:36 | ... or ... | match | Patterns.cs:25:13:25:17 | access to parameter value | Patterns.cs:25:23:25:36 | ... or ... |
+| Patterns.cs:25:23:25:36 | ... or ... | match | Patterns.cs:25:23:25:36 | ... or ... | Patterns.cs:25:13:25:17 | access to parameter value |
+| Patterns.cs:25:31:25:36 | access to type String | match | Patterns.cs:25:13:25:17 | access to parameter value | Patterns.cs:25:31:25:36 | access to type String |
+| Patterns.cs:25:31:25:36 | access to type String | match | Patterns.cs:25:31:25:36 | access to type String | Patterns.cs:25:13:25:17 | access to parameter value |
+| Patterns.cs:25:42:25:44 | access to type Int32 | match | Patterns.cs:25:13:25:17 | access to parameter value | Patterns.cs:25:42:25:44 | access to type Int32 |
+| Patterns.cs:25:42:25:44 | access to type Int32 | match | Patterns.cs:25:42:25:44 | access to type Int32 | Patterns.cs:25:13:25:17 | access to parameter value |
+| Patterns.cs:28:22:28:27 | access to type String | match | Patterns.cs:28:13:28:17 | access to parameter value | Patterns.cs:28:22:28:27 | access to type String |
+| Patterns.cs:28:22:28:27 | access to type String | match | Patterns.cs:28:22:28:27 | access to type String | Patterns.cs:28:13:28:17 | access to parameter value |
+| Patterns.cs:28:22:28:32 | ... or ... | match | Patterns.cs:28:13:28:17 | access to parameter value | Patterns.cs:28:22:28:32 | ... or ... |
+| Patterns.cs:28:22:28:32 | ... or ... | match | Patterns.cs:28:22:28:32 | ... or ... | Patterns.cs:28:13:28:17 | access to parameter value |
+| Patterns.cs:28:32:28:32 | _ | match | Patterns.cs:28:13:28:17 | access to parameter value | Patterns.cs:28:32:28:32 | _ |
+| Patterns.cs:28:32:28:32 | _ | match | Patterns.cs:28:32:28:32 | _ | Patterns.cs:28:13:28:17 | access to parameter value |
+| Patterns.cs:31:22:31:27 | access to type String | match | Patterns.cs:31:13:31:17 | access to parameter value | Patterns.cs:31:22:31:27 | access to type String |
+| Patterns.cs:31:22:31:27 | access to type String | match | Patterns.cs:31:22:31:27 | access to type String | Patterns.cs:31:13:31:17 | access to parameter value |
+| Patterns.cs:31:22:31:36 | ... or ... | match | Patterns.cs:31:13:31:17 | access to parameter value | Patterns.cs:31:22:31:36 | ... or ... |
+| Patterns.cs:31:22:31:36 | ... or ... | match | Patterns.cs:31:22:31:36 | ... or ... | Patterns.cs:31:13:31:17 | access to parameter value |
+| Patterns.cs:31:36:31:36 | _ | match | Patterns.cs:31:13:31:17 | access to parameter value | Patterns.cs:31:36:31:36 | _ |
+| Patterns.cs:31:36:31:36 | _ | match | Patterns.cs:31:36:31:36 | _ | Patterns.cs:31:13:31:17 | access to parameter value |
+| Patterns.cs:34:22:34:33 | Object captured | match | Patterns.cs:34:13:34:17 | access to parameter value | Patterns.cs:34:22:34:33 | Object captured |
+| Patterns.cs:34:22:34:33 | Object captured | match | Patterns.cs:34:22:34:33 | Object captured | Patterns.cs:34:13:34:17 | access to parameter value |
+| Patterns.cs:37:22:37:50 | ... or ... | match | Patterns.cs:37:13:37:17 | access to parameter value | Patterns.cs:37:22:37:50 | ... or ... |
+| Patterns.cs:37:22:37:50 | ... or ... | match | Patterns.cs:37:22:37:50 | ... or ... | Patterns.cs:37:13:37:17 | access to parameter value |
+| Patterns.cs:37:23:37:32 | not ... | match | Patterns.cs:37:13:37:17 | access to parameter value | Patterns.cs:37:23:37:32 | not ... |
+| Patterns.cs:37:23:37:32 | not ... | match | Patterns.cs:37:23:37:32 | not ... | Patterns.cs:37:13:37:17 | access to parameter value |
+| Patterns.cs:37:23:37:42 | ... and ... | match | Patterns.cs:37:13:37:17 | access to parameter value | Patterns.cs:37:23:37:42 | ... and ... |
+| Patterns.cs:37:23:37:42 | ... and ... | match | Patterns.cs:37:23:37:42 | ... and ... | Patterns.cs:37:13:37:17 | access to parameter value |
+| Patterns.cs:37:27:37:32 | access to type String | match | Patterns.cs:37:13:37:17 | access to parameter value | Patterns.cs:37:27:37:32 | access to type String |
+| Patterns.cs:37:27:37:32 | access to type String | match | Patterns.cs:37:27:37:32 | access to type String | Patterns.cs:37:13:37:17 | access to parameter value |
+| Patterns.cs:37:42:37:42 | _ | match | Patterns.cs:37:13:37:17 | access to parameter value | Patterns.cs:37:42:37:42 | _ |
+| Patterns.cs:37:42:37:42 | _ | match | Patterns.cs:37:42:37:42 | _ | Patterns.cs:37:13:37:17 | access to parameter value |
+| Patterns.cs:37:48:37:50 | access to type Int32 | match | Patterns.cs:37:13:37:17 | access to parameter value | Patterns.cs:37:48:37:50 | access to type Int32 |
+| Patterns.cs:37:48:37:50 | access to type Int32 | match | Patterns.cs:37:48:37:50 | access to type Int32 | Patterns.cs:37:13:37:17 | access to parameter value |
+| Patterns.cs:40:22:40:62 | ... or ... | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:22:40:62 | ... or ... |
+| Patterns.cs:40:22:40:62 | ... or ... | match | Patterns.cs:40:22:40:62 | ... or ... | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:23:40:41 | not ... | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:23:40:41 | not ... |
+| Patterns.cs:40:23:40:41 | not ... | match | Patterns.cs:40:23:40:41 | not ... | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:23:40:51 | ... and ... | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:23:40:51 | ... and ... |
+| Patterns.cs:40:23:40:51 | ... and ... | match | Patterns.cs:40:23:40:51 | ... and ... | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:28:40:33 | access to type String | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:28:40:33 | access to type String |
+| Patterns.cs:40:28:40:33 | access to type String | match | Patterns.cs:40:28:40:33 | access to type String | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:28:40:40 | ... or ... | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:28:40:40 | ... or ... |
+| Patterns.cs:40:28:40:40 | ... or ... | match | Patterns.cs:40:28:40:40 | ... or ... | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:38:40:40 | access to type Int32 | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:38:40:40 | access to type Int32 |
+| Patterns.cs:40:38:40:40 | access to type Int32 | match | Patterns.cs:40:38:40:40 | access to type Int32 | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:51:40:51 | _ | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:51:40:51 | _ |
+| Patterns.cs:40:51:40:51 | _ | match | Patterns.cs:40:51:40:51 | _ | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:40:57:40:62 | access to type String | match | Patterns.cs:40:13:40:17 | access to parameter value | Patterns.cs:40:57:40:62 | access to type String |
+| Patterns.cs:40:57:40:62 | access to type String | match | Patterns.cs:40:57:40:62 | access to type String | Patterns.cs:40:13:40:17 | access to parameter value |
+| Patterns.cs:43:22:43:66 | ... or ... | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:22:43:66 | ... or ... |
+| Patterns.cs:43:22:43:66 | ... or ... | match | Patterns.cs:43:22:43:66 | ... or ... | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:23:43:28 | access to type String | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:23:43:28 | access to type String |
+| Patterns.cs:43:23:43:28 | access to type String | match | Patterns.cs:43:23:43:28 | access to type String | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:23:43:48 | ... and ... | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:23:43:48 | ... and ... |
+| Patterns.cs:43:23:43:48 | ... and ... | match | Patterns.cs:43:23:43:48 | ... and ... | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:34:43:48 | { ... } | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:34:43:48 | { ... } |
+| Patterns.cs:43:34:43:48 | { ... } | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:34:43:48 | { ... } |
+| Patterns.cs:43:34:43:48 | { ... } | match | Patterns.cs:43:34:43:48 | { ... } | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:34:43:48 | { ... } | match | Patterns.cs:43:34:43:48 | { ... } | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:55:43:57 | access to type Int32 | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:55:43:57 | access to type Int32 |
+| Patterns.cs:43:55:43:57 | access to type Int32 | match | Patterns.cs:43:55:43:57 | access to type Int32 | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:55:43:65 | ... and ... | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:55:43:65 | ... and ... |
+| Patterns.cs:43:55:43:65 | ... and ... | match | Patterns.cs:43:55:43:65 | ... and ... | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:43:63:43:65 | > ... | match | Patterns.cs:43:13:43:17 | access to parameter value | Patterns.cs:43:63:43:65 | > ... |
+| Patterns.cs:43:63:43:65 | > ... | match | Patterns.cs:43:63:43:65 | > ... | Patterns.cs:43:13:43:17 | access to parameter value |
+| Patterns.cs:46:22:46:56 | ... or ... | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:22:46:56 | ... or ... |
+| Patterns.cs:46:22:46:56 | ... or ... | match | Patterns.cs:46:22:46:56 | ... or ... | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:46:23:46:30 | not ... | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:23:46:30 | not ... |
+| Patterns.cs:46:23:46:30 | not ... | match | Patterns.cs:46:23:46:30 | not ... | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:46:23:46:45 | ... and ... | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:23:46:45 | ... and ... |
+| Patterns.cs:46:23:46:45 | ... and ... | match | Patterns.cs:46:23:46:45 | ... and ... | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:46:27:46:30 | null | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:27:46:30 | null |
+| Patterns.cs:46:27:46:30 | null | match | Patterns.cs:46:27:46:30 | null | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:46:36:46:45 | not ... | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:36:46:45 | not ... |
+| Patterns.cs:46:36:46:45 | not ... | match | Patterns.cs:46:36:46:45 | not ... | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:46:40:46:45 | access to type String | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:40:46:45 | access to type String |
+| Patterns.cs:46:40:46:45 | access to type String | match | Patterns.cs:46:40:46:45 | access to type String | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:46:51:46:56 | access to type String | match | Patterns.cs:46:13:46:17 | access to parameter value | Patterns.cs:46:51:46:56 | access to type String |
+| Patterns.cs:46:51:46:56 | access to type String | match | Patterns.cs:46:51:46:56 | access to type String | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:49:22:49:40 | not ... | match | Patterns.cs:49:13:49:17 | access to parameter value | Patterns.cs:49:22:49:40 | not ... |
+| Patterns.cs:49:22:49:40 | not ... | match | Patterns.cs:49:22:49:40 | not ... | Patterns.cs:49:13:49:17 | access to parameter value |
+| Patterns.cs:49:27:49:32 | access to type String | match | Patterns.cs:49:13:49:17 | access to parameter value | Patterns.cs:49:27:49:32 | access to type String |
+| Patterns.cs:49:27:49:32 | access to type String | match | Patterns.cs:49:27:49:32 | access to type String | Patterns.cs:49:13:49:17 | access to parameter value |
+| Patterns.cs:49:27:49:39 | ... or ... | match | Patterns.cs:49:13:49:17 | access to parameter value | Patterns.cs:49:27:49:39 | ... or ... |
+| Patterns.cs:49:27:49:39 | ... or ... | match | Patterns.cs:49:27:49:39 | ... or ... | Patterns.cs:49:13:49:17 | access to parameter value |
+| Patterns.cs:49:37:49:39 | access to type Int32 | match | Patterns.cs:49:13:49:17 | access to parameter value | Patterns.cs:49:37:49:39 | access to type Int32 |
+| Patterns.cs:49:37:49:39 | access to type Int32 | match | Patterns.cs:49:37:49:39 | access to type Int32 | Patterns.cs:49:13:49:17 | access to parameter value |
+| Patterns.cs:54:22:54:33 | access to constant NullConstant | match | Patterns.cs:54:13:54:17 | access to parameter value | Patterns.cs:54:22:54:33 | access to constant NullConstant |
+| Patterns.cs:54:22:54:33 | access to constant NullConstant | match | Patterns.cs:54:22:54:33 | access to constant NullConstant | Patterns.cs:54:13:54:17 | access to parameter value |
+| Patterns.cs:54:22:54:40 | ... or ... | match | Patterns.cs:54:13:54:17 | access to parameter value | Patterns.cs:54:22:54:40 | ... or ... |
+| Patterns.cs:54:22:54:40 | ... or ... | match | Patterns.cs:54:22:54:40 | ... or ... | Patterns.cs:54:13:54:17 | access to parameter value |
+| Patterns.cs:54:38:54:40 | access to type Int32 | match | Patterns.cs:54:13:54:17 | access to parameter value | Patterns.cs:54:38:54:40 | access to type Int32 |
+| Patterns.cs:54:38:54:40 | access to type Int32 | match | Patterns.cs:54:38:54:40 | access to type Int32 | Patterns.cs:54:13:54:17 | access to parameter value |
+| Patterns.cs:57:22:57:33 | access to constant NullConstant | match | Patterns.cs:57:13:57:17 | access to parameter value | Patterns.cs:57:22:57:33 | access to constant NullConstant |
+| Patterns.cs:57:22:57:33 | access to constant NullConstant | match | Patterns.cs:57:22:57:33 | access to constant NullConstant | Patterns.cs:57:13:57:17 | access to parameter value |
+| Patterns.cs:60:22:60:29 | access to constant NullText | match | Patterns.cs:60:13:60:17 | access to parameter value | Patterns.cs:60:22:60:29 | access to constant NullText |
+| Patterns.cs:60:22:60:29 | access to constant NullText | match | Patterns.cs:60:22:60:29 | access to constant NullText | Patterns.cs:60:13:60:17 | access to parameter value |
+| Patterns.cs:63:22:63:29 | access to constant NullText | match | Patterns.cs:63:13:63:17 | access to parameter value | Patterns.cs:63:22:63:29 | access to constant NullText |
+| Patterns.cs:63:22:63:29 | access to constant NullText | match | Patterns.cs:63:22:63:29 | access to constant NullText | Patterns.cs:63:13:63:17 | access to parameter value |
+| Patterns.cs:63:22:63:36 | ... or ... | match | Patterns.cs:63:13:63:17 | access to parameter value | Patterns.cs:63:22:63:36 | ... or ... |
+| Patterns.cs:63:22:63:36 | ... or ... | match | Patterns.cs:63:22:63:36 | ... or ... | Patterns.cs:63:13:63:17 | access to parameter value |
+| Patterns.cs:63:34:63:36 | access to type Int32 | match | Patterns.cs:63:13:63:17 | access to parameter value | Patterns.cs:63:34:63:36 | access to type Int32 |
+| Patterns.cs:63:34:63:36 | access to type Int32 | match | Patterns.cs:63:34:63:36 | access to type Int32 | Patterns.cs:63:13:63:17 | access to parameter value |
+| Patterns.cs:66:22:66:36 | default(...) | match | Patterns.cs:66:13:66:17 | access to parameter value | Patterns.cs:66:22:66:36 | default(...) |
+| Patterns.cs:66:22:66:36 | default(...) | match | Patterns.cs:66:22:66:36 | default(...) | Patterns.cs:66:13:66:17 | access to parameter value |
+| Patterns.cs:66:22:66:43 | ... or ... | match | Patterns.cs:66:13:66:17 | access to parameter value | Patterns.cs:66:22:66:43 | ... or ... |
+| Patterns.cs:66:22:66:43 | ... or ... | match | Patterns.cs:66:22:66:43 | ... or ... | Patterns.cs:66:13:66:17 | access to parameter value |
+| Patterns.cs:66:41:66:43 | access to type Int32 | match | Patterns.cs:66:13:66:17 | access to parameter value | Patterns.cs:66:41:66:43 | access to type Int32 |
+| Patterns.cs:66:41:66:43 | access to type Int32 | match | Patterns.cs:66:41:66:43 | access to type Int32 | Patterns.cs:66:13:66:17 | access to parameter value |
+| Patterns.cs:69:22:69:36 | default(...) | match | Patterns.cs:69:13:69:17 | access to parameter value | Patterns.cs:69:22:69:36 | default(...) |
+| Patterns.cs:69:22:69:36 | default(...) | match | Patterns.cs:69:22:69:36 | default(...) | Patterns.cs:69:13:69:17 | access to parameter value |
+| Patterns.cs:72:22:72:53 | not ... | match | Patterns.cs:72:13:72:17 | access to parameter value | Patterns.cs:72:22:72:53 | not ... |
+| Patterns.cs:72:22:72:53 | not ... | match | Patterns.cs:72:22:72:53 | not ... | Patterns.cs:72:13:72:17 | access to parameter value |
+| Patterns.cs:72:27:72:42 | not ... | match | Patterns.cs:72:13:72:17 | access to parameter value | Patterns.cs:72:27:72:42 | not ... |
+| Patterns.cs:72:27:72:42 | not ... | match | Patterns.cs:72:27:72:42 | not ... | Patterns.cs:72:13:72:17 | access to parameter value |
+| Patterns.cs:72:27:72:52 | ... or ... | match | Patterns.cs:72:13:72:17 | access to parameter value | Patterns.cs:72:27:72:52 | ... or ... |
+| Patterns.cs:72:27:72:52 | ... or ... | match | Patterns.cs:72:27:72:52 | ... or ... | Patterns.cs:72:13:72:17 | access to parameter value |
+| Patterns.cs:72:31:72:42 | access to constant NullConstant | match | Patterns.cs:72:13:72:17 | access to parameter value | Patterns.cs:72:31:72:42 | access to constant NullConstant |
+| Patterns.cs:72:31:72:42 | access to constant NullConstant | match | Patterns.cs:72:31:72:42 | access to constant NullConstant | Patterns.cs:72:13:72:17 | access to parameter value |
+| Patterns.cs:72:47:72:52 | access to type String | match | Patterns.cs:72:13:72:17 | access to parameter value | Patterns.cs:72:47:72:52 | access to type String |
+| Patterns.cs:72:47:72:52 | access to type String | match | Patterns.cs:72:47:72:52 | access to type String | Patterns.cs:72:13:72:17 | access to parameter value |
+| Patterns.cs:75:22:75:56 | not ... | match | Patterns.cs:75:13:75:17 | access to parameter value | Patterns.cs:75:22:75:56 | not ... |
+| Patterns.cs:75:22:75:56 | not ... | match | Patterns.cs:75:22:75:56 | not ... | Patterns.cs:75:13:75:17 | access to parameter value |
+| Patterns.cs:75:27:75:45 | not ... | match | Patterns.cs:75:13:75:17 | access to parameter value | Patterns.cs:75:27:75:45 | not ... |
+| Patterns.cs:75:27:75:45 | not ... | match | Patterns.cs:75:27:75:45 | not ... | Patterns.cs:75:13:75:17 | access to parameter value |
+| Patterns.cs:75:27:75:55 | ... or ... | match | Patterns.cs:75:13:75:17 | access to parameter value | Patterns.cs:75:27:75:55 | ... or ... |
+| Patterns.cs:75:27:75:55 | ... or ... | match | Patterns.cs:75:27:75:55 | ... or ... | Patterns.cs:75:13:75:17 | access to parameter value |
+| Patterns.cs:75:31:75:45 | default(...) | match | Patterns.cs:75:13:75:17 | access to parameter value | Patterns.cs:75:31:75:45 | default(...) |
+| Patterns.cs:75:31:75:45 | default(...) | match | Patterns.cs:75:31:75:45 | default(...) | Patterns.cs:75:13:75:17 | access to parameter value |
+| Patterns.cs:75:50:75:55 | access to type String | match | Patterns.cs:75:13:75:17 | access to parameter value | Patterns.cs:75:50:75:55 | access to type String |
+| Patterns.cs:75:50:75:55 | access to type String | match | Patterns.cs:75:50:75:55 | access to type String | Patterns.cs:75:13:75:17 | access to parameter value |
+| Patterns.cs:78:22:78:53 | ... or ... | match | Patterns.cs:78:13:78:17 | access to parameter value | Patterns.cs:78:22:78:53 | ... or ... |
+| Patterns.cs:78:22:78:53 | ... or ... | match | Patterns.cs:78:22:78:53 | ... or ... | Patterns.cs:78:13:78:17 | access to parameter value |
+| Patterns.cs:78:23:78:34 | not ... | match | Patterns.cs:78:13:78:17 | access to parameter value | Patterns.cs:78:23:78:34 | not ... |
+| Patterns.cs:78:23:78:34 | not ... | match | Patterns.cs:78:23:78:34 | not ... | Patterns.cs:78:13:78:17 | access to parameter value |
+| Patterns.cs:78:23:78:42 | ... and ... | match | Patterns.cs:78:13:78:17 | access to parameter value | Patterns.cs:78:23:78:42 | ... and ... |
+| Patterns.cs:78:23:78:42 | ... and ... | match | Patterns.cs:78:23:78:42 | ... and ... | Patterns.cs:78:13:78:17 | access to parameter value |
+| Patterns.cs:78:27:78:34 | access to constant NullText | match | Patterns.cs:78:13:78:17 | access to parameter value | Patterns.cs:78:27:78:34 | access to constant NullText |
+| Patterns.cs:78:27:78:34 | access to constant NullText | match | Patterns.cs:78:27:78:34 | access to constant NullText | Patterns.cs:78:13:78:17 | access to parameter value |
+| Patterns.cs:78:40:78:42 | access to type Int32 | match | Patterns.cs:78:13:78:17 | access to parameter value | Patterns.cs:78:40:78:42 | access to type Int32 |
+| Patterns.cs:78:40:78:42 | access to type Int32 | match | Patterns.cs:78:40:78:42 | access to type Int32 | Patterns.cs:78:13:78:17 | access to parameter value |
+| Patterns.cs:78:48:78:53 | access to type String | match | Patterns.cs:78:13:78:17 | access to parameter value | Patterns.cs:78:48:78:53 | access to type String |
+| Patterns.cs:78:48:78:53 | access to type String | match | Patterns.cs:78:48:78:53 | access to type String | Patterns.cs:78:13:78:17 | access to parameter value |
+| Patterns.cs:83:18:83:23 | access to type String | match | Patterns.cs:81:17:81:21 | access to parameter value | Patterns.cs:83:18:83:23 | access to type String |
+| Patterns.cs:83:18:83:23 | access to type String | match | Patterns.cs:83:18:83:23 | access to type String | Patterns.cs:81:17:81:21 | access to parameter value |
 | Patterns.cs:83:18:83:30 | ... or ... | match | Patterns.cs:81:17:81:21 | access to parameter value | Patterns.cs:83:18:83:30 | ... or ... |
 | Patterns.cs:83:18:83:30 | ... or ... | match | Patterns.cs:83:18:83:30 | ... or ... | Patterns.cs:81:17:81:21 | access to parameter value |
+| Patterns.cs:83:28:83:30 | access to type Int32 | match | Patterns.cs:81:17:81:21 | access to parameter value | Patterns.cs:83:28:83:30 | access to type Int32 |
+| Patterns.cs:83:28:83:30 | access to type Int32 | match | Patterns.cs:83:28:83:30 | access to type Int32 | Patterns.cs:81:17:81:21 | access to parameter value |
 | Patterns.cs:86:18:86:21 | null | match | Patterns.cs:81:17:81:21 | access to parameter value | Patterns.cs:86:18:86:21 | null |
 | Patterns.cs:86:18:86:21 | null | match | Patterns.cs:86:18:86:21 | null | Patterns.cs:81:17:81:21 | access to parameter value |
+| Patterns.cs:93:13:93:18 | access to type String | match | Patterns.cs:91:13:91:17 | access to parameter value | Patterns.cs:93:13:93:18 | access to type String |
+| Patterns.cs:93:13:93:18 | access to type String | match | Patterns.cs:93:13:93:18 | access to type String | Patterns.cs:91:13:91:17 | access to parameter value |
 | Patterns.cs:93:13:93:25 | ... or ... | match | Patterns.cs:91:13:91:17 | access to parameter value | Patterns.cs:93:13:93:25 | ... or ... |
 | Patterns.cs:93:13:93:25 | ... or ... | match | Patterns.cs:93:13:93:25 | ... or ... | Patterns.cs:91:13:91:17 | access to parameter value |
+| Patterns.cs:93:23:93:25 | access to type Int32 | match | Patterns.cs:91:13:91:17 | access to parameter value | Patterns.cs:93:23:93:25 | access to type Int32 |
+| Patterns.cs:93:23:93:25 | access to type Int32 | match | Patterns.cs:93:23:93:25 | access to type Int32 | Patterns.cs:91:13:91:17 | access to parameter value |
 | Patterns.cs:94:13:94:16 | null | match | Patterns.cs:91:13:91:17 | access to parameter value | Patterns.cs:94:13:94:16 | null |
 | Patterns.cs:94:13:94:16 | null | match | Patterns.cs:94:13:94:16 | null | Patterns.cs:91:13:91:17 | access to parameter value |
 | Patterns.cs:95:13:95:13 | _ | match | Patterns.cs:91:13:91:17 | access to parameter value | Patterns.cs:95:13:95:13 | _ |
 | Patterns.cs:95:13:95:13 | _ | match | Patterns.cs:95:13:95:13 | _ | Patterns.cs:91:13:91:17 | access to parameter value |
+| Patterns.cs:101:22:101:24 | < ... | match | Patterns.cs:101:13:101:17 | access to parameter value | Patterns.cs:101:22:101:24 | < ... |
+| Patterns.cs:101:22:101:24 | < ... | match | Patterns.cs:101:22:101:24 | < ... | Patterns.cs:101:13:101:17 | access to parameter value |
+| Patterns.cs:101:22:101:31 | ... or ... | match | Patterns.cs:101:13:101:17 | access to parameter value | Patterns.cs:101:22:101:31 | ... or ... |
+| Patterns.cs:101:22:101:31 | ... or ... | match | Patterns.cs:101:22:101:31 | ... or ... | Patterns.cs:101:13:101:17 | access to parameter value |
+| Patterns.cs:101:29:101:31 | > ... | match | Patterns.cs:101:13:101:17 | access to parameter value | Patterns.cs:101:29:101:31 | > ... |
+| Patterns.cs:101:29:101:31 | > ... | match | Patterns.cs:101:29:101:31 | > ... | Patterns.cs:101:13:101:17 | access to parameter value |
+| Patterns.cs:109:18:109:23 | access to type String | match | Patterns.cs:107:17:107:21 | access to parameter value | Patterns.cs:109:18:109:23 | access to type String |
+| Patterns.cs:109:18:109:23 | access to type String | match | Patterns.cs:109:18:109:23 | access to type String | Patterns.cs:107:17:107:21 | access to parameter value |
 | Patterns.cs:109:18:109:32 | ... or ... | match | Patterns.cs:107:17:107:21 | access to parameter value | Patterns.cs:109:18:109:32 | ... or ... |
 | Patterns.cs:109:18:109:32 | ... or ... | match | Patterns.cs:109:18:109:32 | ... or ... | Patterns.cs:107:17:107:21 | access to parameter value |
+| Patterns.cs:109:32:109:32 | _ | match | Patterns.cs:107:17:107:21 | access to parameter value | Patterns.cs:109:32:109:32 | _ |
+| Patterns.cs:109:32:109:32 | _ | match | Patterns.cs:109:32:109:32 | _ | Patterns.cs:107:17:107:21 | access to parameter value |
+| Patterns.cs:116:13:116:16 | null | match | Patterns.cs:114:13:114:17 | access to parameter value | Patterns.cs:116:13:116:16 | null |
+| Patterns.cs:116:13:116:16 | null | match | Patterns.cs:116:13:116:16 | null | Patterns.cs:114:13:114:17 | access to parameter value |
 | Patterns.cs:116:13:116:26 | ... or ... | match | Patterns.cs:114:13:114:17 | access to parameter value | Patterns.cs:116:13:116:26 | ... or ... |
 | Patterns.cs:116:13:116:26 | ... or ... | match | Patterns.cs:116:13:116:26 | ... or ... | Patterns.cs:114:13:114:17 | access to parameter value |
+| Patterns.cs:116:21:116:26 | access to type String | match | Patterns.cs:114:13:114:17 | access to parameter value | Patterns.cs:116:21:116:26 | access to type String |
+| Patterns.cs:116:21:116:26 | access to type String | match | Patterns.cs:116:21:116:26 | access to type String | Patterns.cs:114:13:114:17 | access to parameter value |
 | Patterns.cs:117:13:117:13 | _ | match | Patterns.cs:114:13:114:17 | access to parameter value | Patterns.cs:117:13:117:13 | _ |
 | Patterns.cs:117:13:117:13 | _ | match | Patterns.cs:117:13:117:13 | _ | Patterns.cs:114:13:114:17 | access to parameter value |
+| Patterns.cs:134:22:134:27 | access to type String | match | Patterns.cs:134:13:134:17 | access to parameter value | Patterns.cs:134:22:134:27 | access to type String |
+| Patterns.cs:134:22:134:27 | access to type String | match | Patterns.cs:134:22:134:27 | access to type String | Patterns.cs:134:13:134:17 | access to parameter value |
+| Patterns.cs:134:22:134:34 | ... or ... | match | Patterns.cs:134:13:134:17 | access to parameter value | Patterns.cs:134:22:134:34 | ... or ... |
+| Patterns.cs:134:22:134:34 | ... or ... | match | Patterns.cs:134:22:134:34 | ... or ... | Patterns.cs:134:13:134:17 | access to parameter value |
+| Patterns.cs:134:32:134:34 | access to type Int32 | match | Patterns.cs:134:13:134:17 | access to parameter value | Patterns.cs:134:32:134:34 | access to type Int32 |
+| Patterns.cs:134:32:134:34 | access to type Int32 | match | Patterns.cs:134:32:134:34 | access to type Int32 | Patterns.cs:134:13:134:17 | access to parameter value |
+| Patterns.cs:137:22:137:25 | null | match | Patterns.cs:137:13:137:17 | access to parameter value | Patterns.cs:137:22:137:25 | null |
+| Patterns.cs:137:22:137:25 | null | match | Patterns.cs:137:22:137:25 | null | Patterns.cs:137:13:137:17 | access to parameter value |
+| Patterns.cs:137:22:137:32 | ... or ... | match | Patterns.cs:137:13:137:17 | access to parameter value | Patterns.cs:137:22:137:32 | ... or ... |
+| Patterns.cs:137:22:137:32 | ... or ... | match | Patterns.cs:137:22:137:32 | ... or ... | Patterns.cs:137:13:137:17 | access to parameter value |
+| Patterns.cs:137:30:137:32 | access to type Int32 | match | Patterns.cs:137:13:137:17 | access to parameter value | Patterns.cs:137:30:137:32 | access to type Int32 |
+| Patterns.cs:137:30:137:32 | access to type Int32 | match | Patterns.cs:137:30:137:32 | access to type Int32 | Patterns.cs:137:13:137:17 | access to parameter value |
+| Patterns.cs:143:22:143:27 | access to type String | match | Patterns.cs:143:13:143:17 | access to parameter value | Patterns.cs:143:22:143:27 | access to type String |
+| Patterns.cs:143:22:143:27 | access to type String | match | Patterns.cs:143:22:143:27 | access to type String | Patterns.cs:143:13:143:17 | access to parameter value |
+| Patterns.cs:143:22:143:36 | ... or ... | match | Patterns.cs:143:13:143:17 | access to parameter value | Patterns.cs:143:22:143:36 | ... or ... |
+| Patterns.cs:143:22:143:36 | ... or ... | match | Patterns.cs:143:22:143:36 | ... or ... | Patterns.cs:143:13:143:17 | access to parameter value |
+| Patterns.cs:143:36:143:36 | _ | match | Patterns.cs:143:13:143:17 | access to parameter value | Patterns.cs:143:36:143:36 | _ |
+| Patterns.cs:143:36:143:36 | _ | match | Patterns.cs:143:36:143:36 | _ | Patterns.cs:143:13:143:17 | access to parameter value |
+| Patterns.cs:149:22:149:53 | not ... | match | Patterns.cs:149:13:149:17 | access to parameter value | Patterns.cs:149:22:149:53 | not ... |
+| Patterns.cs:149:22:149:53 | not ... | match | Patterns.cs:149:22:149:53 | not ... | Patterns.cs:149:13:149:17 | access to parameter value |
+| Patterns.cs:149:27:149:42 | not ... | match | Patterns.cs:149:13:149:17 | access to parameter value | Patterns.cs:149:27:149:42 | not ... |
+| Patterns.cs:149:27:149:42 | not ... | match | Patterns.cs:149:27:149:42 | not ... | Patterns.cs:149:13:149:17 | access to parameter value |
+| Patterns.cs:149:27:149:52 | ... or ... | match | Patterns.cs:149:13:149:17 | access to parameter value | Patterns.cs:149:27:149:52 | ... or ... |
+| Patterns.cs:149:27:149:52 | ... or ... | match | Patterns.cs:149:27:149:52 | ... or ... | Patterns.cs:149:13:149:17 | access to parameter value |
+| Patterns.cs:149:31:149:42 | access to constant NullConstant | match | Patterns.cs:149:13:149:17 | access to parameter value | Patterns.cs:149:31:149:42 | access to constant NullConstant |
+| Patterns.cs:149:31:149:42 | access to constant NullConstant | match | Patterns.cs:149:31:149:42 | access to constant NullConstant | Patterns.cs:149:13:149:17 | access to parameter value |
+| Patterns.cs:149:47:149:52 | access to type String | match | Patterns.cs:149:13:149:17 | access to parameter value | Patterns.cs:149:47:149:52 | access to type String |
+| Patterns.cs:149:47:149:52 | access to type String | match | Patterns.cs:149:47:149:52 | access to type String | Patterns.cs:149:13:149:17 | access to parameter value |
 | StringConcatenation.cs:15:16:15:22 | ... != ... | false | StringConcatenation.cs:15:16:15:16 | access to local variable s | StringConcatenation.cs:15:21:15:22 | "" |
 | StringConcatenation.cs:15:16:15:22 | ... != ... | false | StringConcatenation.cs:15:21:15:22 | "" | StringConcatenation.cs:15:16:15:16 | access to local variable s |
 | StringConcatenation.cs:22:16:22:22 | ... != ... | false | StringConcatenation.cs:22:16:22:16 | access to local variable s | StringConcatenation.cs:22:21:22:22 | "" |

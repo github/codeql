@@ -14,18 +14,12 @@ query predicate negationOutcomes(NotPatternExpr pattern, boolean matches, boolea
   pattern.getFile().getStem() = "Negations" and
   pattern.isLive() and
   (
-    if
-      exists(ControlFlowNode node |
-        node.isAfterValue(pattern, any(MatchingSuccessor ms | ms.getValue() = true))
-      )
+    if exists(ControlFlowNode node | node.isAfterMatch(pattern))
     then matches = true
     else matches = false
   ) and
   (
-    if
-      exists(ControlFlowNode node |
-        node.isAfterValue(pattern, any(MatchingSuccessor ms | ms.getValue() = false))
-      )
+    if exists(ControlFlowNode node | node.isAfterNonMatch(pattern))
     then fails = true
     else fails = false
   )
@@ -43,33 +37,27 @@ query predicate sliceOutcomes(
       exists(ControlFlowNode before, ControlFlowNode after |
         before.isBefore(pattern) and
         before.getASuccessor() = after and
-        after.isAfterValue(pattern, any(MatchingSuccessor ms | ms.getValue() = false))
+        after.isAfterNonMatch(pattern)
       )
     then directFailure = true
     else directFailure = false
   ) and
   (
-    if
-      exists(ControlFlowNode node |
-        node.isAfterValue(pattern, any(MatchingSuccessor ms | ms.getValue() = true))
-      )
+    if exists(ControlFlowNode node | node.isAfterMatch(pattern))
     then matches = true
     else matches = false
   ) and
   (
-    if
-      exists(ControlFlowNode node |
-        node.isAfterValue(pattern, any(MatchingSuccessor ms | ms.getValue() = false))
-      )
+    if exists(ControlFlowNode node | node.isAfterNonMatch(pattern))
     then fails = true
     else fails = false
   ) and
   (
     if
       exists(ControlFlowNode child, ControlFlowNode after |
-        child.isAfterValue(pattern.getPattern(), any(MatchingSuccessor ms | ms.getValue() = false)) and
+        child.isAfterNonMatch(pattern.getPattern()) and
         child.getASuccessor() = after and
-        after.isAfterValue(pattern, any(MatchingSuccessor ms | ms.getValue() = false))
+        after.isAfterNonMatch(pattern)
       )
     then childFailure = true
     else childFailure = false
