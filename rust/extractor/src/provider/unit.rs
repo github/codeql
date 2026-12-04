@@ -1215,23 +1215,21 @@ impl Unit {
         };
         let d = {
             let state = self.state.lock().unwrap();
-            let cands: Vec<usize> = self
-                .derive_attrs
-                .get(&parent)?
+            let all = self.derive_attrs.get(&parent)?;
+            // an exact position match may be resolved again (e.g. by later semantic queries)
+            let exact = all.iter().copied().find(|&j| {
+                self.capture.expns[j]
+                    .call
+                    .is_some_and(|(cf, clo, chi, _)| cf == f && clo <= lo && lo <= chi)
+            });
+            let cands: Vec<usize> = all
                 .iter()
                 .copied()
                 .filter(|&j| !state.consumed[j])
                 .collect();
             // the attribute span may come from a different macro than the meta tokens (e.g.
             // `$(#$attr)*` forwarding), so fall back to the derive paths, then uniqueness
-            cands
-                .iter()
-                .copied()
-                .find(|&j| {
-                    self.capture.expns[j]
-                        .call
-                        .is_some_and(|(cf, clo, chi, _)| cf == f && clo <= lo && lo <= chi)
-                })
+            exact
                 .or_else(|| {
                     cands.iter().copied().find(|&j| {
                         derives_of(j).iter().any(|&c| {
