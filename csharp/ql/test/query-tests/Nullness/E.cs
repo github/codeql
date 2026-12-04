@@ -441,7 +441,7 @@ public class E
 
         if (i == 1 && s is not not null)
         {
-            s.ToString(); // $ Alert[cs/dereferenced-value-may-be-null] MISSING: Alert[cs/dereferenced-value-is-always-null]
+            s.ToString(); // $ Alert[cs/dereferenced-value-is-always-null]
         }
 
         if (i == 2 && s is not null)
@@ -482,7 +482,7 @@ public class E
         object value = null;
         if (value is var captured)
         {
-            value.ToString(); // $ MISSING: Alert[cs/dereferenced-value-is-always-null]
+            value.ToString(); // $ Alert[cs/dereferenced-value-is-always-null]
         }
     }
 
@@ -492,7 +492,7 @@ public class E
         switch (value)
         {
             case var _:
-                value.ToString(); // $ MISSING: Alert[cs/dereferenced-value-is-always-null]
+                value.ToString(); // $ Alert[cs/dereferenced-value-is-always-null]
                 break;
         }
     }

@@ -710,9 +710,11 @@
 | not null | Guards.cs:138:20:138:27 | access to property Length |
 | not null | Guards.cs:139:16:139:23 | access to property Length |
 | not null | Guards.cs:144:13:144:25 | ... is ... |
+| not null | Guards.cs:144:18:144:25 | String s |
 | not null | Guards.cs:145:20:145:20 | access to local variable s |
 | not null | Guards.cs:153:18:153:31 | access to type Action<Object> |
 | not null | Guards.cs:154:24:154:24 | access to parameter o |
+| not null | Guards.cs:155:18:155:33 | Action<String> a |
 | not null | Guards.cs:156:24:156:24 | access to local variable a |
 | not null | Guards.cs:157:18:157:19 | "" |
 | not null | Guards.cs:158:24:158:24 | access to parameter o |
@@ -812,6 +814,7 @@
 | not null | Guards.cs:270:30:270:31 | access to parameter o2 |
 | not null | Guards.cs:278:13:278:26 | access to type Action<Object> |
 | not null | Guards.cs:279:17:279:17 | access to parameter o |
+| not null | Guards.cs:280:13:280:28 | Action<String> a |
 | not null | Guards.cs:281:17:281:17 | access to local variable a |
 | not null | Guards.cs:282:13:282:14 | "" |
 | not null | Guards.cs:283:17:283:17 | access to parameter o |
@@ -894,6 +897,9 @@
 | not null | PatternTest.cs:1:7:1:10 | call to method <object initializer> |
 | not null | PatternTest.cs:1:7:1:10 | this access |
 | not null | PatternTest.cs:7:13:7:52 | ... is ... |
+| not null | PatternTest.cs:7:22:7:27 | access to type String |
+| not null | PatternTest.cs:7:22:7:52 | { ... } |
+| not null | PatternTest.cs:7:29:7:52 | { ... } |
 | not null | PatternTest.cs:7:39:7:41 | > ... |
 | not null | PatternTest.cs:7:39:7:50 | ... and ... |
 | not null | PatternTest.cs:7:41:7:41 | 1 |

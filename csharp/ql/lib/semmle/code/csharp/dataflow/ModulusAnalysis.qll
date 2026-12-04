@@ -16,10 +16,10 @@ private import internal.rangeanalysis.SsaReadPositionCommon
 private predicate valueFlowStepSsa(SsaVariable v, SsaReadPosition pos, Expr e, int delta) {
   ssaUpdateStep(v, e, delta) and pos.hasReadOfVar(v)
   or
-  exists(Guard guard, boolean testIsTrue |
+  exists(Guard guard, GuardValue testValue |
     pos.hasReadOfVar(v) and
-    guard = eqFlowCond(v, e, delta, true, testIsTrue) and
-    guardControlsSsaRead(guard, pos, testIsTrue)
+    guard = eqFlowCond(v, e, delta, true, testValue) and
+    guardControlsSsaRead(guard, pos, testValue)
   )
 }
 
@@ -65,18 +65,18 @@ private Expr modExpr(Expr arg, int mod) {
 }
 
 /**
- * Gets a guard that tests whether `v` is congruent with `val` modulo `mod` on
- * its `testIsTrue` branch.
+ * Gets a guard that tests whether `v` is congruent with `val` modulo `mod`
+ * when evaluating to `testValue`.
  */
-private Guard moduloCheck(SsaVariable v, int val, int mod, boolean testIsTrue) {
-  exists(Expr rem, ConstantIntegerExpr c, int r, boolean polarity |
+private Guard moduloCheck(SsaVariable v, int val, int mod, GuardValue testValue) {
+  exists(Expr rem, ConstantIntegerExpr c, int r, GuardValue polarity |
     result.isEquality(rem, c, polarity) and
     c.getIntValue() = r and
     rem = modExpr(v.getAUse(), mod) and
     (
-      testIsTrue = polarity and val = r
+      testValue = polarity and val = remainder(r, mod)
       or
-      testIsTrue = polarity.booleanNot() and
+      testValue = polarity.getDualValue() and
       mod = 2 and
       val = 1 - r and
       (r = 0 or r = 1)
@@ -88,10 +88,10 @@ private Guard moduloCheck(SsaVariable v, int val, int mod, boolean testIsTrue) {
  * Holds if a guard ensures that `v` at `pos` is congruent with `val` modulo `mod`.
  */
 private predicate moduloGuardedRead(SsaVariable v, SsaReadPosition pos, int val, int mod) {
-  exists(Guard guard, boolean testIsTrue |
+  exists(Guard guard, GuardValue testValue |
     pos.hasReadOfVar(v) and
-    guard = moduloCheck(v, val, mod, testIsTrue) and
-    guardControlsSsaRead(guard, pos, testIsTrue)
+    guard = moduloCheck(v, val, mod, testValue) and
+    guardControlsSsaRead(guard, pos, testValue)
   )
 }
 

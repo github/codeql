@@ -141,13 +141,13 @@ class PatternNullGuards
     static void DereferenceDiscard(object value)
     {
         if (value is string or var _)
-            value.ToString(); // $ MISSING: Alert[cs/dereferenced-value-may-be-null]
+            value.ToString(); // $ Alert[cs/dereferenced-value-may-be-null]
     }
 
     static void DereferenceNullConstant(object value)
     {
         if (value is not (not NullConstant or string))
-            value.ToString(); // $ MISSING: Alert[cs/dereferenced-value-may-be-null]
+            value.ToString(); // $ Alert[cs/dereferenced-value-may-be-null]
     }
 
     static void CallDereference()
