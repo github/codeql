@@ -23,12 +23,12 @@ private predicate isSubclassOf(ClassLikeDeclaration cls, string baseName) {
   // TODO: if we want this predicate, it should probably be in a library?
   // TODO: share code with `getSimpleNameFromExpr` or `getQualifiedNameFromExpr` in `LegacyMaD.qll`???
   exists(ClassLikeDeclaration ancestor | ancestor = cls.getABaseClass*() |
-     ancestor.getName() = baseName
-     or
-     ancestor.getABaseType().getType().(Identifier).getValue() = baseName
-     or
-     ancestor.getABaseType().getType().(MemberAccessExpr).getMemberName() = baseName
-   )
+    ancestor.getName() = baseName
+    or
+    ancestor.getABaseType().getType().(Identifier).getValue() = baseName
+    or
+    ancestor.getABaseType().getType().(MemberAccessExpr).getMemberName() = baseName
+  )
 }
 
 /**
