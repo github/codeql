@@ -15,6 +15,29 @@ module Unified {
   private import Ast::Unified as G
   import G
 
+  private string getTypeReferenceName(Expr expr) {
+    result = expr.(Identifier).getValue()
+    or
+    expr =
+      any(MemberAccessExpr access |
+        result = getTypeReferenceName(access.getBase()) + "." + access.getMemberName()
+      )
+    or
+    exists(GenericTypeExpr generic |
+      expr = generic and
+      result = getTypeReferenceName(generic.getBase())
+    )
+  }
+
+  private string getExpandedTypeReferenceName(Expr expr) {
+    exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode() |
+      result = getExpandedTypeReferenceName(alias.getType())
+    )
+    or
+    not exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode()) and
+    result = getTypeReferenceName(expr)
+  }
+
   /** The base class for all AST nodes. */
   class AstNode extends G::AstNode {
     /** Gets the file containing this AST node. */
@@ -225,13 +248,56 @@ module Unified {
     string getQualifiedName(Member m) {
       result = getQualifiedName(getDeclaringClass(m)) + "." + m.getNameOrFallback()
       or
+      exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        m = nested and
+        nested = extension.getAMember() and
+        not exists(getDeclaringClass(m))
+      |
+        result =
+          getExpandedTypeReferenceName(extension.getExtensionTarget()) + "." +
+            nested.getNameOrFallback()
+      )
+      or
       not exists(getDeclaringClass(m)) and
+      not exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        nested = m and
+        nested = extension.getAMember() and
+        exists(getExpandedTypeReferenceName(extension.getExtensionTarget()))
+      ) and
+      result = m.getNameOrFallback()
+    }
+  }
+
+  private module QualifiedNameForToString<getDeclaringClassSig/1 getDeclaringClass> {
+    string getQualifiedName(Member m) {
+      result = getQualifiedName(getDeclaringClass(m)) + "." + m.getNameOrFallback()
+      or
+      exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        m = nested and
+        nested = extension.getAMember() and
+        not exists(getDeclaringClass(m))
+      |
+        result =
+          getTypeReferenceName(extension.getExtensionTarget()) + "." + nested.getNameOrFallback()
+      )
+      or
+      not exists(getDeclaringClass(m)) and
+      not exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
+        nested = m and
+        nested = extension.getAMember() and
+        exists(getTypeReferenceName(extension.getExtensionTarget()))
+      ) and
       result = m.getNameOrFallback()
     }
   }
 
   private ClassLikeDeclaration getParentClass(Member m) {
-    result.getAMemberIncludingExtensions() = m
+    exists(ClassLikeDeclaration cls | cls.getAMember() = m |
+      not exists(cls.getExtensionTarget()) and
+      result = cls
+      or
+      result = NameBinding::getExtendedDeclaration(cls)
+    )
   }
 
   private ClassLikeDeclaration getEnclosingClass(Member m) { result.getAMember() = m }
@@ -241,7 +307,7 @@ module Unified {
    * it suitable for use in `toString` predicates.
    */
   private predicate getQualifiedNameForToString =
-    QualifiedName<getEnclosingClass/1>::getQualifiedName/1;
+    QualifiedNameForToString<getEnclosingClass/1>::getQualifiedName/1;
 
   class ClassLikeDeclaration extends G::ClassLikeDeclaration {
     /** Gets the name of this declaration. */
@@ -254,6 +320,12 @@ module Unified {
     }
 
     /**
+     * Gets the class-like element declared by this declaration, or extended by it if
+     * this is an extension.
+     */
+    U::ClassLikeElement getClassLikeElement() { this = result.getADeclaration() }
+
+    /**
      * Gets the target of this extension class, or this class itself if it is not an extension.
      */
     pragma[nomagic]
@@ -261,20 +333,7 @@ module Unified {
       not exists(this.getExtensionTarget()) and
       result = this
       or
-      exists(NameBinding::NamespaceNode ns |
-        ns.isStaticMemberNamespace(result) and
-        ns.getAnExtension().isStaticMemberNamespace(this)
-      )
-    }
-
-    /**
-     * Gets a member of this class, including members from extensions.
-     */
-    Member getAMemberIncludingExtensions() {
-      exists(ClassLikeDeclaration cls |
-        this = cls.resolve() and
-        result = cls.getAMember()
-      )
+      result = NameBinding::getExtendedDeclaration(this)
     }
 
     override string toString() {
