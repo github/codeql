@@ -13,9 +13,11 @@ private import codeql.controlflow.Guards as SharedGuards
 private import codeql.controlflow.SuccessorType
 
 /**
+ * DEPRECATED: Use `Guard` instead.
+ *
  * A basic block that terminates in a condition, splitting the subsequent control flow.
  */
-class ConditionBlock extends BasicBlock {
+deprecated class ConditionBlock extends BasicBlock {
   ConditionBlock() { this.getLastNode() instanceof ConditionNode }
 
   /** Gets the last node of this basic block. */

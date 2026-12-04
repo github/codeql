@@ -676,8 +676,12 @@ private module Input implements InputSig1, InputSig2 {
   }
 }
 
-/** A control-flow node that branches based on a boolean condition. */
-class ConditionNode extends ControlFlowNode {
+/**
+ * DEPRECATED: Use `Guard` from `semmle.code.java.controlflow.Guards` instead.
+ *
+ * A control-flow node that branches based on a boolean condition.
+ */
+deprecated class ConditionNode extends ControlFlowNode {
   ConditionNode() { exists(this.getASuccessor(any(BooleanSuccessor t))) }
 
   /** Gets a true- or false-successor of the `ConditionNode`. */

@@ -12,10 +12,7 @@ private import semmle.code.java.controlflow.Guards
  * Holds if the given `ComparisonExpr` is thought to be true when `VarAccess` is accessed.
  */
 private predicate conditionHolds(ComparisonExpr ce, VarAccess va) {
-  exists(ConditionBlock cond |
-    cond.getCondition() = ce and
-    cond.controls(va.getBasicBlock(), true)
-  )
+  ce.(Guard).controls(va.getBasicBlock(), true)
 }
 
 /**
