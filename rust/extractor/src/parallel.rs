@@ -177,6 +177,30 @@ mod tests {
     }
 
     #[test]
+    fn workers_run_concurrently() {
+        let started = AtomicUsize::new(0);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let (_, overlapped) = parallel_map(
+            2,
+            &[(), ()],
+            || (),
+            |(), drive| {
+                drive(&mut |()| {
+                    started.fetch_add(1, Ordering::SeqCst);
+                    while started.load(Ordering::SeqCst) < 2 {
+                        if std::time::Instant::now() > deadline {
+                            return false;
+                        }
+                        std::thread::yield_now();
+                    }
+                    true
+                });
+            },
+        );
+        assert_eq!(overlapped, [true, true]);
+    }
+
+    #[test]
     fn panic_propagates() {
         let items: Vec<usize> = (0..100).collect();
         let result = std::panic::catch_unwind(|| {

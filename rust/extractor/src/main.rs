@@ -223,6 +223,30 @@ impl<'a> Extractor<'a> {
         results
     }
 
+    /// Runs `extract_without_semantics` on `files` using up to `threads` workers.
+    fn extract_without_semantics_parallel<P: AsRef<Path> + Sync>(
+        &mut self,
+        threads: usize,
+        files: &[P],
+        source_kind: SourceKind,
+        err: &RustAnalyzerNoSemantics,
+    ) {
+        let (archiver, traps) = (self.archiver, self.traps);
+        let (steps, _) = parallel::parallel_map(
+            threads,
+            files,
+            || (),
+            |(), drive| {
+                let mut extractor = Extractor::new(archiver, traps);
+                drive(&mut |file| {
+                    extractor.extract_without_semantics(file.as_ref(), source_kind, err.clone());
+                });
+                extractor.steps
+            },
+        );
+        self.steps.extend(steps.into_iter().flatten());
+    }
+
     pub fn find_manifests(&mut self, files: &[PathBuf]) -> anyhow::Result<Vec<ProjectManifest>> {
         let before = Instant::now();
         let ret = rust_analyzer::find_project_manifests(files);
@@ -230,15 +254,20 @@ impl<'a> Extractor<'a> {
         ret
     }
 
+    /// Groups `files` by workspace, also returning the files that belong to none.
+    #[allow(clippy::type_complexity)]
     fn group_files<'b>(
-        &mut self,
         manifests: &'b [ProjectManifest],
         files: &'b [PathBuf],
-    ) -> BTreeMap<&'b Path, (&'b ProjectManifest, Vec<&'b Path>)> {
+    ) -> (
+        BTreeMap<&'b Path, (&'b ProjectManifest, Vec<&'b Path>)>,
+        Vec<&'b Path>,
+    ) {
         let mut workspaces: BTreeMap<&Path, (&ProjectManifest, Vec<&Path>)> = manifests
             .iter()
             .map(|manifest| (manifest_parent(manifest), (manifest, Vec::new())))
             .collect();
+        let mut unmanaged = Vec::new();
 
         'outer: for file in files {
             for ancestor in file.as_path().ancestors() {
@@ -247,15 +276,11 @@ impl<'a> Extractor<'a> {
                     continue 'outer;
                 }
             }
-            self.extract_without_semantics(
-                file,
-                SourceKind::Source,
-                RustAnalyzerNoSemantics::warning("no manifest found"),
-            );
+            unmanaged.push(file.as_path());
         }
 
         workspaces.retain(|_, (_, files)| !files.is_empty());
-        workspaces
+        (workspaces, unmanaged)
     }
 }
 
@@ -321,7 +346,7 @@ fn main() -> anyhow::Result<()> {
         .unique()
         .collect::<Vec<_>>();
     let manifests = extractor.find_manifests(&files)?;
-    let workspaces = extractor.group_files(&manifests, &files);
+    let (workspaces, unmanaged) = Extractor::group_files(&manifests, &files);
     let cwd = cwd()?;
     log_project_toolchain();
     let (cargo_config, load_cargo_config) = config.to_cargo_config(&cwd);
@@ -338,6 +363,12 @@ fn main() -> anyhow::Result<()> {
     let source_files = HashSet::from_iter(files.iter().cloned());
     let threads = parallel::extraction_threads();
     info!("extraction threads: {threads}");
+    extractor.extract_without_semantics_parallel(
+        threads,
+        &unmanaged,
+        SourceKind::Source,
+        &RustAnalyzerNoSemantics::warning("no manifest found"),
+    );
 
     let mut dependencies = DependencyFiles::default();
 
@@ -383,13 +414,12 @@ fn main() -> anyhow::Result<()> {
                 dependencies.add_manifest(manifest, &semantics, &vfs, &source_files);
             }
         } else {
-            for file in files {
-                extractor.extract_without_semantics(
-                    file,
-                    SourceKind::Source,
-                    RustAnalyzerNoSemantics::warning("unable to load manifest"),
-                );
-            }
+            extractor.extract_without_semantics_parallel(
+                threads,
+                files,
+                SourceKind::Source,
+                &RustAnalyzerNoSemantics::warning("unable to load manifest"),
+            );
         }
     }
 
@@ -443,13 +473,14 @@ fn main() -> anyhow::Result<()> {
                     }
                 }
             } else {
-                for file in files {
-                    extractor.extract_without_semantics(
-                        &file,
-                        library_mode,
-                        RustAnalyzerNoSemantics::warning("unable to reload manifest"),
-                    );
-                    dependencies.extracted(&file);
+                extractor.extract_without_semantics_parallel(
+                    threads,
+                    &files,
+                    library_mode,
+                    &RustAnalyzerNoSemantics::warning("unable to reload manifest"),
+                );
+                for file in &files {
+                    dependencies.extracted(file);
                 }
             }
         }
