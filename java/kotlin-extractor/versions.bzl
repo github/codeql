@@ -13,6 +13,7 @@ VERSIONS = [
     "2.3.20",
     "2.4.0",
     "2.4.20",
+    "2.5.0",
 ]
 
 def _version_to_tuple(v):
@@ -42,6 +43,6 @@ def get_compatilibity_sources(version, dir):
         compat_version = d[len(prefix):].replace("_", ".")
         if version_less(version, compat_version):
             break
-        files = native.glob(["%s/*.kt" % d])
+        files = native.glob(["%s/*.kt" % d], allow_empty = True)
         srcs |= {_basename(f): f for f in files}
     return srcs.values()
