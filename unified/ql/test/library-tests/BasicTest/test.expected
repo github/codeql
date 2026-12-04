@@ -6,6 +6,11 @@ identifier
 | strings.swift:3:5:3:6 | x3 | x3 |
 | strings.swift:3:19:3:21 | arg | arg |
 | strings.swift:4:5:4:6 | x4 | x4 |
+| strings.swift:5:5:5:6 | x5 | x5 |
+| strings.swift:6:5:6:6 | x6 | x6 |
+| strings.swift:7:5:7:6 | x7 | x7 |
+| strings.swift:12:5:12:6 | x8 | x8 |
+| strings.swift:13:16:13:16 | x | x |
 | test.swift:1:8:1:17 | Foundation | Foundation |
 | test.swift:1:8:1:17 | Foundation | Foundation |
 | test.swift:4:8:4:16 | Container | Container |
@@ -172,6 +177,12 @@ rawStringValue
 | strings.swift:3:28:3:33 |  world |  world |
 | strings.swift:4:11:4:16 | hello  | hello  |
 | strings.swift:4:27:4:32 |  world |  world |
+| strings.swift:5:10:5:49 | "tab\\t \\"quoted\\" \\\\ \\u{41}\\u{1F600} \\0" | "tab\\t \\"quoted\\" \\\\ \\u{41}\\u{1F600} \\0" |
+| strings.swift:6:10:6:32 | #"raw \\n "quoted" \\#t"# | #"raw \\n "quoted" \\#t"# |
+| strings.swift:7:10:11:7 | """\n    first\n      second \\\n    third\n    """ | """\n    first\n      second \\\n    third\n    """ |
+| strings.swift:13:3:13:11 | raw \\(x)  | raw \\(x)  |
+| strings.swift:13:18:13:26 |  \\#n \\##n |  \\#n \\##n |
+| strings.swift:13:27:13:26 |  |  |
 | test.swift:90:17:90:23 | "hello" | "hello" |
 | test.swift:91:15:91:29 | "parenthesized" | "parenthesized" |
 | test.swift:92:16:92:37 | "double-parenthesized" | "double-parenthesized" |
@@ -183,6 +194,12 @@ exprStringValue
 | strings.swift:3:28:3:33 |  world |  world |
 | strings.swift:4:11:4:16 | hello  | hello  |
 | strings.swift:4:27:4:32 |  world |  world |
+| strings.swift:5:10:5:49 | "tab\\t \\"quoted\\" \\\\ \\u{41}\\u{1F600} \\0" | tab\t "quoted" \\ A\ud83d\ude00 \u0000 |
+| strings.swift:6:10:6:32 | #"raw \\n "quoted" \\#t"# | raw \\n "quoted" \t |
+| strings.swift:7:10:11:7 | """\n    first\n      second \\\n    third\n    """ | first\n  second third |
+| strings.swift:13:3:13:11 | raw \\(x)  | raw \\(x)  |
+| strings.swift:13:18:13:26 |  \\#n \\##n |  \\#n \n |
+| strings.swift:13:27:13:26 |  |  |
 | test.swift:90:17:90:23 | "hello" | hello |
 | test.swift:91:15:91:29 | "parenthesized" | parenthesized |
 | test.swift:92:16:92:37 | "double-parenthesized" | double-parenthesized |
