@@ -133,6 +133,7 @@ pub struct Translator<'db> {
     file_id: Option<EditionedFileId>,
     pub semantics: Option<&'db Semantics<'db, RootDatabase>>,
     source_kind: SourceKind,
+    /// Files referenced by built-in `include!` calls, which must be added to the source archive.
     pub(crate) included_files: BTreeSet<FileId>,
     pub(crate) macro_context_depth: usize,
     parenthesized_expr_attrs: HashMap<SyntaxNode, Vec<Label<generated::AnyAttr>>>,
@@ -436,13 +437,10 @@ impl<'db> Translator<'db> {
             // the semantics cache, so it cannot (and need not) be expanded further
             return;
         }
-        if let Some(expanded) = self
-            .semantics
-            .as_ref()
-            .and_then(|s| s.expand_macro_call(mcall))
+        if let Some(semantics) = self.semantics
+            && let Some(expanded) = semantics.expand_macro_call(mcall)
         {
-            if let Some(semantics) = self.semantics
-                && let Some(id) = semantics.hir_file_for(&expanded.value).macro_file()
+            if let Some(id) = semantics.hir_file_for(&expanded.value).macro_file()
                 && id.is_include_macro(semantics.db)
                 && let Some(file_id) = id.loc(semantics.db).include_file_id(semantics.db, id)
             {
@@ -580,13 +578,6 @@ impl<'db> Translator<'db> {
 
     pub(crate) fn should_skip_bodies(&self) -> bool {
         self.source_kind == SourceKind::Library
-    }
-
-    pub(crate) fn is_include_macro(node: &ast::MacroCall) -> bool {
-        node.path()
-            .and_then(|path| path.segment())
-            .and_then(|segment| segment.name_ref())
-            .is_some_and(|name| name.text() == "include")
     }
 
     pub(crate) fn extract_types_from_path_segment(
@@ -881,4 +872,11 @@ impl<'db> Translator<'db> {
             &mut self.trap.writer,
         );
     }
+}
+
+pub(crate) fn is_include_macro(node: &ast::MacroCall) -> bool {
+    node.path()
+        .and_then(|path| path.segment())
+        .and_then(|segment| segment.name_ref())
+        .is_some_and(|name| name.text() == "include")
 }

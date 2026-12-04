@@ -1738,7 +1738,7 @@ impl Translator<'_> {
         let mut attrs = self.take_parenthesized_expr_attrs(node.syntax());
         attrs.extend(node.attrs_with_doc().filter_map(|x| self.emit_any_attr(&x)));
         let path = node.path().and_then(|x| self.emit_path(&x));
-        let token_tree = if self.should_skip_bodies() && !Self::is_include_macro(node) {
+        let token_tree = if self.should_skip_bodies() && !super::base::is_include_macro(node) {
             None
         } else {
             node.token_tree().and_then(|x| self.emit_token_tree(&x))

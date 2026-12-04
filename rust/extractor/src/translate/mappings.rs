@@ -39,7 +39,7 @@ impl TextValue for ast::NameRef {
 }
 impl TextValue for ast::TokenTree {
     fn try_get_text(&self) -> Option<String> {
-        Some(self.syntax().text().to_string())
+        self.syntax().text().to_string().into()
     }
 }
 impl TextValue for ast::Abi {
