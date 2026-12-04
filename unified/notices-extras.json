@@ -1,0 +1,22 @@
+{
+  "swift.org/swift-runtime": {
+    "name": "Swift runtime libraries (Swift standard library, libdispatch and BlocksRuntime)",
+    "version": "6.3.3",
+    "origin": "https://github.com/swiftlang/swift",
+    "license": "Apache-2.0 WITH Swift-exception",
+    "license_files": ["apache-2.0.txt", "swift-exception.txt"],
+    "covers": [
+      "//unified/swift-syntax-rs:static_runtime_group_end",
+      "//unified/swift-syntax-rs:static_runtime_group_start"
+    ]
+  },
+  "swift.org/swift-syntax": {
+    "name": "swift-syntax",
+    "version": "604.0.0",
+    "origin": "https://github.com/swiftlang/swift-syntax",
+    "license": "Apache-2.0 WITH Swift-exception",
+    "license_files": ["apache-2.0.txt", "swift-exception.txt"],
+    "copyright": ["Copyright (c) 2014 - 2024 Apple Inc. and the Swift project authors"],
+    "covers": ["//unified/swift-syntax-rs:swift_syntax_ffi"]
+  }
+}

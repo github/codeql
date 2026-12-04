@@ -1,6 +1,7 @@
 load("@rules_pkg//pkg:mappings.bzl", "pkg_filegroup")
 load("//misc/bazel:os.bzl", "codeql_platform_select")
 load("//misc/bazel:pkg.bzl", "codeql_pack", "codeql_pkg_files")
+load("//misc/bazel:rust_notices.bzl", "rust_notices")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -34,6 +35,7 @@ codeql_pkg_files(
     name = "codeql-extractor-yml",
     srcs = [
         "codeql-extractor.yml",
+        ":checked-notices",
         "//:LICENSE",
     ],
     strip_prefix = None,
@@ -46,6 +48,11 @@ codeql_pkg_files(
         win64 = ["//unified/extractor-unsupported-os:extractor"],
     ),
     prefix = "{CODEQL_PLATFORM}",
+)
+
+rust_notices(
+    components = [":extractor-arch"],
+    extras = "notices-extras.json",
 )
 
 pkg_filegroup(
