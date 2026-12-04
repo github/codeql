@@ -11,6 +11,7 @@ private import python
 private import semmle.python.Concepts
 private import semmle.python.ApiGraphs
 private import semmle.python.security.dataflow.UrlRedirectCustomizations
+private import codeql.util.Boolean
 
 /**
  * Provides models for the `urllib` module, part of
@@ -150,8 +151,7 @@ private module Urllib {
      * collection literal used directly in the membership test, with known host elements or keys.
      * Empty strings are accepted only when `allowEmpty` is true.
      */
-    private predicate membershipChecksKnownHosts(Expr e, boolean allowEmpty) {
-      allowEmpty in [true, false] and
+    private predicate membershipChecksKnownHosts(Expr e, Boolean allowEmpty) {
       forex(DataFlow::LocalSourceNode source | source = DataFlow::exprNode(e).getALocalSource() |
         exists(Expr collection | collection = source.asExpr() |
           (collection instanceof List or collection instanceof Tuple or collection instanceof Set) and
