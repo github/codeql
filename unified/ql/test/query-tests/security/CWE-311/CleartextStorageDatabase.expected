@@ -36,6 +36,8 @@
 | testCoreData2.swift:93:2:93:14 | ... .myValue | testCoreData2.swift:91:10:91:22 | bankAccountNo | testCoreData2.swift:93:2:93:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:91:10:91:22 | bankAccountNo | bankAccountNo |
 | testCoreData2.swift:98:2:98:14 | ... .myValue | testCoreData2.swift:95:10:95:22 | bankAccountNo | testCoreData2.swift:98:2:98:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:95:10:95:22 | bankAccountNo | bankAccountNo |
 | testCoreData2.swift:104:2:104:14 | ... .myValue | testCoreData2.swift:101:10:101:22 | bankAccountNo | testCoreData2.swift:104:2:104:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:101:10:101:22 | bankAccountNo | bankAccountNo |
+| testCoreData3.swift:45:2:45:18 | ... .myValue | testCoreData3.swift:45:22:45:40 | myBankAccountNumber | testCoreData3.swift:45:2:45:18 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:45:22:45:40 | myBankAccountNumber | myBankAccountNumber |
+| testCoreData3.swift:46:2:46:41 | ... .myValue | testCoreData3.swift:46:45:46:63 | myBankAccountNumber | testCoreData3.swift:46:2:46:41 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:46:45:46:63 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData.swift:19:12:19:16 | value | testCoreData.swift:61:25:61:32 | password | testCoreData.swift:19:12:19:16 | value | This database operation may read or write unencrypted sensitive data from $@. | testCoreData.swift:61:25:61:32 | password | password |
 | testCoreData.swift:32:13:32:20 | newValue | testCoreData.swift:64:16:64:23 | password | testCoreData.swift:32:13:32:20 | newValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData.swift:64:16:64:23 | password | password |
 | testCoreData.swift:48:15:48:22 | password | testCoreData.swift:48:15:48:22 | password | testCoreData.swift:48:15:48:22 | password | This database operation may read or write unencrypted sensitive data from $@. | testCoreData.swift:48:15:48:22 | password | password |
@@ -109,6 +111,8 @@ edges
 | testCoreData2.swift:103:13:103:19 | ... .value | testCoreData2.swift:103:2:103:9 | ... .value | provenance |  |
 | testCoreData2.swift:104:18:104:18 | f [value] | testCoreData2.swift:104:18:104:24 | ... .value | provenance |  |
 | testCoreData2.swift:104:18:104:24 | ... .value | testCoreData2.swift:104:2:104:14 | ... .myValue | provenance |  |
+| testCoreData3.swift:45:22:45:40 | myBankAccountNumber | testCoreData3.swift:45:2:45:18 | ... .myValue | provenance |  |
+| testCoreData3.swift:46:45:46:63 | myBankAccountNumber | testCoreData3.swift:46:2:46:41 | ... .myValue | provenance |  |
 | testCoreData.swift:18:19:18:23 | value | testCoreData.swift:19:12:19:16 | value | provenance |  |
 | testCoreData.swift:61:25:61:32 | password | testCoreData.swift:18:19:18:23 | value | provenance |  |
 | testCoreData.swift:64:2:64:12 | ... .myValue | testCoreData.swift:32:13:32:20 | newValue | provenance |  |
@@ -205,6 +209,10 @@ nodes
 | testCoreData2.swift:104:2:104:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:104:18:104:18 | f [value] | semmle.label | f [value] |
 | testCoreData2.swift:104:18:104:24 | ... .value | semmle.label | ... .value |
+| testCoreData3.swift:45:2:45:18 | ... .myValue | semmle.label | ... .myValue |
+| testCoreData3.swift:45:22:45:40 | myBankAccountNumber | semmle.label | myBankAccountNumber |
+| testCoreData3.swift:46:2:46:41 | ... .myValue | semmle.label | ... .myValue |
+| testCoreData3.swift:46:45:46:63 | myBankAccountNumber | semmle.label | myBankAccountNumber |
 | testCoreData.swift:18:19:18:23 | value | semmle.label | value |
 | testCoreData.swift:19:12:19:16 | value | semmle.label | value |
 | testCoreData.swift:32:13:32:20 | newValue | semmle.label | newValue |
