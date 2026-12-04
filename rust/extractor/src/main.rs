@@ -330,8 +330,12 @@ fn main() -> anyhow::Result<()> {
             }
             // Fast path when there is no ambiguity in dependency extraction.
             if dependency_extraction_ambiguity {
-                for (_, file) in dependency_files(&db, &vfs, &source_files) {
-                    extractor.extract_with_semantics(file, &semantics, &vfs, library_mode);
+                for (file_id, file) in dependency_files(&db, &vfs, &source_files) {
+                    // Dependency files outside any crate's module tree (e.g.
+                    // tests, examples or cfg-disabled modules) are skipped.
+                    if semantics.file_to_module_def(file_id).is_some() {
+                        extractor.extract_with_semantics(file, &semantics, &vfs, library_mode);
+                    }
                 }
             } else {
                 dependencies.add_manifest(manifest, &semantics, &vfs, &source_files);
@@ -366,13 +370,15 @@ fn main() -> anyhow::Result<()> {
                     // the case `file_to_module_def` will return `None` for the
                     // file. When this is the case and there are alternatives we
                     // do not extract the file yet. Instead the file will be
-                    // considered again in the next iteration of the loop.
-                    if !dependencies.has_alternative(&file)
-                        || path_to_file_id(&file, &vfs)
-                            .and_then(|id| semantics.file_to_module_def(id))
-                            .is_some()
-                    {
+                    // considered again in the next iteration of the loop. If
+                    // no configuration includes the file, it is not extracted.
+                    let in_module = path_to_file_id(&file, &vfs)
+                        .and_then(|id| semantics.file_to_module_def(id))
+                        .is_some();
+                    if in_module {
                         extractor.extract_with_semantics(&file, &semantics, &vfs, library_mode);
+                    }
+                    if in_module || !dependencies.has_alternative(&file) {
                         dependencies.extracted(&file);
                     }
                 }

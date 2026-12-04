@@ -35,7 +35,10 @@ def test_dependency_features(codeql, rust, cwd, configurations, reverse):
     |-- dependencies/
     |   |-- alpha/
     |   |   |-- Cargo.toml
-    |   |   `-- src/lib.rs       # feature-gated functions and invoke! macro
+    |   |   `-- src/
+    |   |       |-- lib.rs       # feature-gated functions and invoke! macro
+    |   |       |-- only_a.rs    # feature-gated module
+    |   |       `-- orphan.rs    # not in the module tree
     |   `-- beta/
     |       |-- Cargo.toml
     |       `-- src/lib.rs       # feature-gated functions and invoke! macro
@@ -55,7 +58,8 @@ def test_dependency_features(codeql, rust, cwd, configurations, reverse):
 
     Alpha's `only_a` module is disabled by feature `b`. Its item macro must still
     be expanded using a configuration in which the module is enabled, even when
-    a richer configuration wins for alpha's other files.
+    a richer configuration wins for alpha's other files. Alpha's `orphan.rs` is
+    not in the module tree of any configuration, so it must not be extracted.
     """
     if reverse:
         configurations = configurations[::-1]
