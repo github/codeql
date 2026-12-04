@@ -18,10 +18,10 @@ module Unified {
   private string getTypeReferenceName(Expr expr) {
     result = expr.(Identifier).getValue()
     or
-    exists(MemberAccessExpr access |
-      expr = access and
-      result = getTypeReferenceName(access.getBase()) + "." + access.getMemberName()
-    )
+    expr =
+      any(MemberAccessExpr access |
+        result = getTypeReferenceName(access.getBase()) + "." + access.getMemberName()
+      )
     or
     exists(GenericTypeExpr generic |
       expr = generic and
