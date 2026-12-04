@@ -1,0 +1,680 @@
+Generated file; regenerate with the extractor's notices script.
+Legal texts are provided in the CLI's Open-Source-Notices directory.
+Extractor-only archives require that shared directory.
+
+Dependency: crates.io/adler2/2.0.1
+Name: adler2
+Version: 2.0.1
+Origin: https://github.com/oyvindln/adler2
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/aho-corasick/1.1.5
+Name: aho-corasick
+Version: 1.1.5
+Origin: https://github.com/BurntSushi/aho-corasick
+License: MIT
+Copyright: Copyright (c) 2015 Andrew Gallant
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/allocator-api2/0.2.21
+Name: allocator-api2
+Version: 0.2.21
+Origin: https://github.com/zakarumych/allocator-api2
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/anstream/1.0.0
+Name: anstream
+Version: 1.0.0
+Origin: https://github.com/rust-cli/anstyle.git
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/anstyle-parse/1.0.0
+Name: anstyle-parse
+Version: 1.0.0
+Origin: https://github.com/rust-cli/anstyle.git
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/anstyle-query/1.1.5
+Name: anstyle-query
+Version: 1.1.5
+Origin: https://github.com/rust-cli/anstyle.git
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/anstyle-wincon/3.0.11
+Name: anstyle-wincon
+Version: 3.0.11
+Origin: https://github.com/rust-cli/anstyle.git
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/anstyle/1.0.14
+Name: anstyle
+Version: 1.0.14
+Origin: https://github.com/rust-cli/anstyle.git
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/bstr/1.12.1
+Name: bstr
+Version: 1.12.1
+Origin: https://github.com/BurntSushi/bstr
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/cfg-if/1.0.4
+Name: cfg-if
+Version: 1.0.4
+Origin: https://github.com/rust-lang/cfg-if
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/chrono/0.4.45
+Name: chrono
+Version: 0.4.45
+Origin: https://github.com/chronotope/chrono
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/clap/4.6.7
+Name: clap
+Version: 4.6.7
+Origin: https://github.com/clap-rs/clap
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/clap_builder/4.6.7
+Name: clap_builder
+Version: 4.6.7
+Origin: https://github.com/clap-rs/clap
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/clap_lex/1.1.1
+Name: clap_lex
+Version: 1.1.1
+Origin: https://github.com/clap-rs/clap
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/colorchoice/1.0.5
+Name: colorchoice
+Version: 1.0.5
+Origin: https://github.com/rust-cli/anstyle.git
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/core-foundation-sys/0.8.7
+Name: core-foundation-sys
+Version: 0.8.7
+Origin: https://github.com/servo/core-foundation-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/crc32fast/1.5.4
+Name: crc32fast
+Version: 1.5.4
+Origin: https://github.com/srijs/rust-crc32fast
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/crossbeam-deque/0.8.8
+Name: crossbeam-deque
+Version: 0.8.8
+Origin: https://github.com/crossbeam-rs/crossbeam
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/crossbeam-epoch/0.9.21
+Name: crossbeam-epoch
+Version: 0.9.21
+Origin: https://github.com/crossbeam-rs/crossbeam
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/crossbeam-utils/0.8.23
+Name: crossbeam-utils
+Version: 0.8.23
+Origin: https://github.com/crossbeam-rs/crossbeam
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/deranged/0.5.8
+Name: deranged
+Version: 0.5.8
+Origin: https://github.com/jhpratt/deranged
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/either/1.19.0
+Name: either
+Version: 1.19.0
+Origin: https://github.com/rayon-rs/either
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/encoding-index-japanese/1.20141219.5
+Name: encoding-index-japanese
+Version: 1.20141219.5
+Origin: https://crates.io/crates/encoding-index-japanese
+License: CC0-1.0
+License-File: ../Open-Source-Notices/cc-0.txt
+
+Dependency: crates.io/encoding-index-korean/1.20141219.5
+Name: encoding-index-korean
+Version: 1.20141219.5
+Origin: https://crates.io/crates/encoding-index-korean
+License: CC0-1.0
+License-File: ../Open-Source-Notices/cc-0.txt
+
+Dependency: crates.io/encoding-index-simpchinese/1.20141219.5
+Name: encoding-index-simpchinese
+Version: 1.20141219.5
+Origin: https://crates.io/crates/encoding-index-simpchinese
+License: CC0-1.0
+License-File: ../Open-Source-Notices/cc-0.txt
+
+Dependency: crates.io/encoding-index-singlebyte/1.20141219.5
+Name: encoding-index-singlebyte
+Version: 1.20141219.5
+Origin: https://crates.io/crates/encoding-index-singlebyte
+License: CC0-1.0
+License-File: ../Open-Source-Notices/cc-0.txt
+
+Dependency: crates.io/encoding-index-tradchinese/1.20141219.5
+Name: encoding-index-tradchinese
+Version: 1.20141219.5
+Origin: https://crates.io/crates/encoding-index-tradchinese
+License: CC0-1.0
+License-File: ../Open-Source-Notices/cc-0.txt
+
+Dependency: crates.io/encoding/0.2.33
+Name: encoding
+Version: 0.2.33
+Origin: https://github.com/lifthrasiir/rust-encoding
+License: MIT
+Copyright: Copyright (c) 2013, Kang Seonghoon.
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/encoding_index_tests/0.1.4
+Name: encoding_index_tests
+Version: 0.1.4
+Origin: https://crates.io/crates/encoding_index_tests
+License: CC0-1.0
+License-File: ../Open-Source-Notices/cc-0.txt
+
+Dependency: crates.io/equivalent/1.0.2
+Name: equivalent
+Version: 1.0.2
+Origin: https://github.com/indexmap-rs/equivalent
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/flate2/1.1.9
+Name: flate2
+Version: 1.1.9
+Origin: https://github.com/rust-lang/flate2-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/foldhash/0.2.0
+Name: foldhash
+Version: 0.2.0
+Origin: https://github.com/orlp/foldhash
+License: Zlib
+Copyright: Copyright (c) 2024 Orson Peters
+License-File: ../Open-Source-Notices/zlib-license.txt
+
+Dependency: crates.io/globset/0.4.18
+Name: globset
+Version: 0.4.18
+Origin: https://github.com/BurntSushi/ripgrep/tree/master/crates/globset
+License: MIT
+Copyright: Copyright (c) 2015 Andrew Gallant
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/hashbrown/0.17.1
+Name: hashbrown
+Version: 0.17.1
+Origin: https://github.com/rust-lang/hashbrown
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/iana-time-zone/0.1.65
+Name: iana-time-zone
+Version: 0.1.65
+Origin: https://github.com/strawlab/iana-time-zone
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/indexmap/2.14.2
+Name: indexmap
+Version: 2.14.2
+Origin: https://github.com/indexmap-rs/indexmap
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/is_terminal_polyfill/1.70.2
+Name: is_terminal_polyfill
+Version: 1.70.2
+Origin: https://github.com/polyfill-rs/is_terminal_polyfill
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/itoa/1.0.18
+Name: itoa
+Version: 1.0.18
+Origin: https://github.com/dtolnay/itoa
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/lazy_static/1.5.1
+Name: lazy_static
+Version: 1.5.1
+Origin: https://github.com/rust-lang-nursery/lazy-static.rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/libc/0.2.189
+Name: libc
+Version: 0.2.189
+Origin: https://github.com/rust-lang/libc
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/log/0.4.34
+Name: log
+Version: 0.4.34
+Origin: https://github.com/rust-lang/log
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/matchers/0.2.0
+Name: matchers
+Version: 0.2.0
+Origin: https://github.com/hawkw/matchers
+License: MIT
+Copyright: Copyright (c) 2019 Eliza Weisman
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/memchr/2.8.3
+Name: memchr
+Version: 2.8.3
+Origin: https://github.com/BurntSushi/memchr
+License: MIT
+Copyright: Copyright (c) 2015 Andrew Gallant
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/miniz_oxide/0.8.9
+Name: miniz_oxide
+Version: 0.8.9
+Origin: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/nu-ansi-term/0.50.3
+Name: nu-ansi-term
+Version: 0.50.3
+Origin: https://github.com/nushell/nu-ansi-term
+License: MIT
+Copyright: Copyright (c) 2014 Benjamin Sago
+Copyright: Copyright (c) 2021-2022 The Nushell Project Developers
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/num-conv/0.2.2
+Name: num-conv
+Version: 0.2.2
+Origin: https://github.com/jhpratt/num-conv
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/num-traits/0.2.19
+Name: num-traits
+Version: 0.2.19
+Origin: https://github.com/rust-num/num-traits
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/num_cpus/1.17.0
+Name: num_cpus
+Version: 1.17.0
+Origin: https://github.com/seanmonstar/num_cpus
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/num_threads/0.1.7
+Name: num_threads
+Version: 0.1.7
+Origin: https://github.com/jhpratt/num_threads
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/once_cell/1.21.4
+Name: once_cell
+Version: 1.21.4
+Origin: https://github.com/matklad/once_cell
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/once_cell_polyfill/1.70.2
+Name: once_cell_polyfill
+Version: 1.70.2
+Origin: https://github.com/polyfill-rs/once_cell_polyfill
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/pin-project-lite/0.2.17
+Name: pin-project-lite
+Version: 0.2.17
+Origin: https://github.com/taiki-e/pin-project-lite
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/powerfmt/0.2.0
+Name: powerfmt
+Version: 0.2.0
+Origin: https://github.com/jhpratt/powerfmt
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/rayon-core/1.13.0
+Name: rayon-core
+Version: 1.13.0
+Origin: https://github.com/rayon-rs/rayon
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/rayon/1.12.0
+Name: rayon
+Version: 1.12.0
+Origin: https://github.com/rayon-rs/rayon
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/regex-automata/0.4.18
+Name: regex-automata
+Version: 0.4.18
+Origin: https://github.com/rust-lang/regex
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/regex-syntax/0.8.11
+Name: regex-syntax
+Version: 0.8.11
+Origin: https://github.com/rust-lang/regex
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/regex/1.13.1
+Name: regex
+Version: 1.13.1
+Origin: https://github.com/rust-lang/regex
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/ryu/1.0.23
+Name: ryu
+Version: 1.0.23
+Origin: https://github.com/dtolnay/ryu
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/serde/1.0.229
+Name: serde
+Version: 1.0.229
+Origin: https://github.com/serde-rs/serde
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/serde_core/1.0.229
+Name: serde_core
+Version: 1.0.229
+Origin: https://github.com/serde-rs/serde
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/serde_json/1.0.154
+Name: serde_json
+Version: 1.0.154
+Origin: https://github.com/serde-rs/json
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/serde_yaml/0.9.34+deprecated
+Name: serde_yaml
+Version: 0.9.34+deprecated
+Origin: https://github.com/dtolnay/serde-yaml
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/sharded-slab/0.1.7
+Name: sharded-slab
+Version: 0.1.7
+Origin: https://github.com/hawkw/sharded-slab
+License: MIT
+Copyright: Copyright (c) 2019 Eliza Weisman
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/simd-adler32/0.3.10
+Name: simd-adler32
+Version: 0.3.10
+Origin: https://github.com/mcountryman/simd-adler32
+License: MIT
+Copyright: Copyright (c) [2021] [Marvin Countryman]
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/smallvec/1.16.1
+Name: smallvec
+Version: 1.16.1
+Origin: https://github.com/servo/rust-smallvec
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/streaming-iterator/0.1.9
+Name: streaming-iterator
+Version: 0.1.9
+Origin: https://github.com/sfackler/streaming-iterator
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/strsim/0.11.1
+Name: strsim
+Version: 0.11.1
+Origin: https://github.com/rapidfuzz/strsim-rs
+License: MIT
+Copyright: Copyright (c) 2015 Danny Guo
+Copyright: Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
+Copyright: Copyright (c) 2018 Akash Kurdekar
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/thread_local/1.1.10
+Name: thread_local
+Version: 1.1.10
+Origin: https://github.com/Amanieu/thread_local-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/time-core/0.1.9
+Name: time-core
+Version: 0.1.9
+Origin: https://github.com/time-rs/time
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/time/0.3.55
+Name: time
+Version: 0.3.55
+Origin: https://github.com/time-rs/time
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/tracing-core/0.1.36
+Name: tracing-core
+Version: 0.1.36
+Origin: https://github.com/tokio-rs/tracing
+License: MIT
+Copyright: Copyright (c) 2019 Tokio Contributors
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tracing-log/0.2.0
+Name: tracing-log
+Version: 0.2.0
+Origin: https://github.com/tokio-rs/tracing
+License: MIT
+Copyright: Copyright (c) 2019 Tokio Contributors
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tracing-subscriber/0.3.23
+Name: tracing-subscriber
+Version: 0.3.23
+Origin: https://github.com/tokio-rs/tracing
+License: MIT
+Copyright: Copyright (c) 2019 Tokio Contributors
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tracing/0.1.44
+Name: tracing
+Version: 0.1.44
+Origin: https://github.com/tokio-rs/tracing
+License: MIT
+Copyright: Copyright (c) 2019 Tokio Contributors
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tree-sitter-embedded-template/0.25.0
+Name: tree-sitter-embedded-template
+Version: 0.25.0
+Origin: https://github.com/tree-sitter/tree-sitter-embedded-template
+License: MIT
+Copyright: Copyright (c) 2018 Max Brunsfeld
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tree-sitter-language/0.1.7
+Name: tree-sitter-language
+Version: 0.1.7
+Origin: https://github.com/tree-sitter/tree-sitter
+License: MIT
+Copyright: Copyright (c) 2018-2024 Max Brunsfeld
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tree-sitter-python/0.25.0
+Name: tree-sitter-python
+Version: 0.25.0
+Origin: https://github.com/tree-sitter/tree-sitter-python
+License: MIT
+Copyright: Copyright (c) 2016 Max Brunsfeld
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tree-sitter-ruby/0.23.1
+Name: tree-sitter-ruby
+Version: 0.23.1
+Origin: https://github.com/tree-sitter/tree-sitter-ruby
+License: MIT
+Copyright: Copyright (c) 2016 Rob Rix
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/tree-sitter/0.26.9
+Name: tree-sitter
+Version: 0.26.9
+Origin: https://github.com/tree-sitter/tree-sitter
+License: MIT
+Copyright: Copyright (c) 2018-2024 Max Brunsfeld
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/unsafe-libyaml/0.2.11
+Name: unsafe-libyaml
+Version: 0.2.11
+Origin: https://github.com/dtolnay/unsafe-libyaml
+License: MIT
+Copyright: Copyright (c) David Tolnay
+Copyright: Copyright (c) 2017-2020 Ingy döt Net
+Copyright: Copyright (c) 2006-2016 Kirill Simonov
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/utf8parse/0.2.2
+Name: utf8parse
+Version: 0.2.2
+Origin: https://github.com/alacritty/vte
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/windows-link/0.2.1
+Name: windows-link
+Version: 0.2.1
+Origin: https://github.com/microsoft/windows-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/windows-sys/0.60.2
+Name: windows-sys
+Version: 0.60.2
+Origin: https://github.com/microsoft/windows-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/windows-targets/0.53.5
+Name: windows-targets
+Version: 0.53.5
+Origin: https://github.com/microsoft/windows-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/windows_x86_64_msvc/0.53.1
+Name: windows_x86_64_msvc
+Version: 0.53.1
+Origin: https://github.com/microsoft/windows-rs
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+
+Dependency: crates.io/zlib-rs/0.6.8
+Name: zlib-rs
+Version: 0.6.8
+Origin: https://github.com/trifectatechfoundation/zlib-rs
+License: Zlib
+Copyright: (C) 2024 Trifecta Tech Foundation
+Copyright: Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler
+License-File: ../Open-Source-Notices/zlib-license.txt
+
+Dependency: crates.io/zmij/1.0.23
+Name: zmij
+Version: 1.0.23
+Origin: https://github.com/dtolnay/zmij
+License: MIT
+Copyright: Copyright (c) David Tolnay
+Copyright: Copyright (c) 2025 Victor Zverovich
+License-File: ../Open-Source-Notices/mit.txt
+
+Dependency: crates.io/zstd-safe/8.1.0
+Name: zstd-safe
+Version: 8.1.0
+Origin: https://github.com/gyscos/zstd-rs
+License: BSD-3-Clause
+Copyright: Copyright (c) 2026, Alexandre Bury
+License-File: ../Open-Source-Notices/bsd-3-clause.txt
+
+Dependency: crates.io/zstd-sys/2.1.1+zstd.1.5.7
+Name: zstd-sys
+Version: 2.1.1+zstd.1.5.7
+Origin: https://github.com/gyscos/zstd-rs
+License: BSD-3-Clause
+Copyright: Copyright (c) 2026, Alexandre Bury
+Copyright: Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+License-File: ../Open-Source-Notices/bsd-3-clause.txt
+
+Dependency: crates.io/zstd/0.14.2
+Name: zstd
+Version: 0.14.2
+Origin: https://github.com/gyscos/zstd-rs
+License: BSD-3-Clause
+Copyright: Copyright (c) 2026, Alexandre Bury
+License-File: ../Open-Source-Notices/bsd-3-clause.txt
+
+Dependency: rust-std
+Name: Rust standard library
+Version: 1.101.0
+Origin: https://github.com/rust-lang/rust
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
