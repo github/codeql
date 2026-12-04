@@ -12,7 +12,7 @@ use ra_ap_ide_db::RootDatabase;
 use ra_ap_ide_db::line_index::{LineCol, LineIndex};
 use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
 use ra_ap_project_model::ProjectManifest;
-use ra_ap_vfs::Vfs;
+use ra_ap_vfs::{FileId, Vfs};
 use rust_analyzer::{ParseResult, RustAnalyzer};
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
@@ -391,10 +391,12 @@ fn main() -> anyhow::Result<()> {
             extractor
                 .steps
                 .push(ExtractionStep::crate_graph(before_crate_graph));
-            let mut items: Vec<(&Path, bool)> = files.iter().map(|f| (*f, true)).collect();
+            // dependency files carry their `FileId`
+            let mut items: Vec<(&Path, Option<FileId>)> =
+                files.iter().map(|f| (*f, None)).collect();
             // Fast path when there is no ambiguity in dependency extraction.
             if dependency_extraction_ambiguity {
-                items.extend(dependency_files(db, vfs, &source_files).map(|(_, f)| (f, false)));
+                items.extend(dependency_files(db, vfs, &source_files).map(|(id, f)| (f, Some(id))));
             }
             prime_def_maps(db, vfs, items.iter().map(|(f, _)| *f), threads);
             debug_assert!(items.iter().map(|(f, _)| f).all_unique());
@@ -403,9 +405,13 @@ fn main() -> anyhow::Result<()> {
                 vfs,
                 threads,
                 &items,
-                |extractor, semantics, vfs, &(file, is_source)| {
-                    if !is_source {
-                        extractor.extract_with_semantics(file, semantics, vfs, library_mode);
+                |extractor, semantics, vfs, &(file, dependency)| {
+                    if let Some(file_id) = dependency {
+                        // Dependency files outside any crate's module tree (e.g.
+                        // tests, examples or cfg-disabled modules) are skipped.
+                        if semantics.file_to_module_def(file_id).is_some() {
+                            extractor.extract_with_semantics(file, semantics, vfs, library_mode);
+                        }
                         return;
                     }
                     match extractor.load_source(file, semantics, vfs) {
@@ -456,7 +462,7 @@ fn main() -> anyhow::Result<()> {
                     })
                     .collect();
                 debug_assert!(items.iter().map(|(f, _)| f).all_unique());
-                let extracted = extractor.run_parallel(
+                let done = extractor.run_parallel(
                     db,
                     vfs,
                     threads,
@@ -467,19 +473,19 @@ fn main() -> anyhow::Result<()> {
                         // the case `file_to_module_def` will return `None` for the
                         // file. When this is the case and there are alternatives we
                         // do not extract the file yet. Instead the file will be
-                        // considered again in the next iteration of the loop.
-                        let extract = !has_alternative
-                            || path_to_file_id(file, vfs)
-                                .and_then(|id| semantics.file_to_module_def(id))
-                                .is_some();
-                        if extract {
+                        // considered again in the next iteration of the loop. If
+                        // no configuration includes the file, it is not extracted.
+                        let in_module = path_to_file_id(file, vfs)
+                            .and_then(|id| semantics.file_to_module_def(id))
+                            .is_some();
+                        if in_module {
                             extractor.extract_with_semantics(file, semantics, vfs, library_mode);
                         }
-                        extract
+                        in_module || !has_alternative
                     },
                 );
-                for ((file, _), extracted) in items.iter().zip(extracted) {
-                    if extracted {
+                for ((file, _), done) in items.iter().zip(done) {
+                    if done {
                         dependencies.extracted(file);
                     }
                 }
