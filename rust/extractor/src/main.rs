@@ -40,6 +40,10 @@ pub mod trap;
 mod util;
 mod workspaces;
 
+#[cfg(codeql_jemalloc)]
+#[global_allocator]
+static GLOBAL: codeql_jemalloc::Jemalloc = codeql_jemalloc::Jemalloc;
+
 struct Extractor<'a> {
     archiver: &'a Archiver,
     traps: &'a trap::TrapFileProvider,
