@@ -1,5 +1,6 @@
 load("@rules_pkg//pkg:mappings.bzl", "pkg_filegroup", "pkg_files")
 load("//misc/bazel:pkg.bzl", "codeql_pack", "codeql_pkg_files")
+load("//misc/bazel:rust_notices.bzl", "rust_notices")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -34,6 +35,7 @@ pkg_files(
     name = "resources",
     srcs = [
         "codeql-extractor.yml",
+        ":checked-notices",
         "//:LICENSE",
     ],
     strip_prefix = None,
@@ -46,6 +48,11 @@ codeql_pkg_files(
         "//python/extractor/yeast-python",
     ],
     prefix = "tools/{CODEQL_PLATFORM}",
+)
+
+rust_notices(
+    components = [":extractor-arch"],
+    extras = "notices-extras.json",
 )
 
 codeql_pack(

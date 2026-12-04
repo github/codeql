@@ -1,0 +1,41 @@
+{
+  "vendored/blib2to3": {
+    "name": "blib2to3 (from the Black code formatter and CPython's lib2to3)",
+    "version": "vendored",
+    "origin": "https://github.com/psf/black/tree/main/src/blib2to3",
+    "license": "MIT AND PSF-2.0",
+    "license_files": ["mit.txt", "python3.txt"],
+    "copyright": ["Copyright (c) 2018 Łukasz Langa"]
+  },
+  "vendored/cpython": {
+    "name": "CPython (imp.py, ast.py and built-in object models)",
+    "version": "vendored",
+    "origin": "https://github.com/python/cpython",
+    "license": "PSF-2.0",
+    "license_files": ["python3.txt"]
+  },
+  "vendored/lark": {
+    "name": "Lark",
+    "version": "0.6.3",
+    "origin": "https://github.com/lark-parser/lark",
+    "license": "MIT",
+    "license_files": ["mit.txt"],
+    "copyright": ["Copyright © 2017 Erez Shinan"]
+  },
+  "vendored/six-stubs": {
+    "name": "six (analysis stubs)",
+    "version": "vendored",
+    "origin": "https://github.com/benjaminp/six",
+    "license": "MIT",
+    "license_files": ["mit.txt"],
+    "copyright": ["Copyright (c) 2010-2019 Benjamin Peterson"]
+  },
+  "vendored/tree-sitter-python": {
+    "name": "tree-sitter-python",
+    "version": "0.19.0",
+    "origin": "https://github.com/tree-sitter/tree-sitter-python",
+    "license": "MIT",
+    "license_files": ["mit.txt"],
+    "copyright": ["Copyright (c) 2016 Max Brunsfeld"]
+  }
+}
