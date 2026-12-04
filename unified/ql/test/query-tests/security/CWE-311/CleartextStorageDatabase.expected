@@ -82,41 +82,27 @@ edges
 | testCoreData2.swift:37:16:37:28 | bankAccountNo | testCoreData2.swift:37:2:37:12 | ... .myValue | provenance |  |
 | testCoreData2.swift:79:18:79:40 | ... .bankAccountNo | testCoreData2.swift:79:2:79:14 | ... .myValue | provenance |  |
 | testCoreData2.swift:80:18:80:41 | ... .bankAccountNo2 | testCoreData2.swift:80:2:80:14 | ... .myValue | provenance |  |
-| testCoreData2.swift:82:18:82:30 | bankAccountNo | testCoreData2.swift:82:18:82:36 | ... .value | provenance |  |
-| testCoreData2.swift:82:18:82:30 | bankAccountNo | testCoreData2.swift:82:18:82:36 | ... .value | provenance | Config |
-| testCoreData2.swift:82:18:82:36 | ... .value | testCoreData2.swift:82:2:82:14 | ... .myValue | provenance |  |
-| testCoreData2.swift:83:18:83:30 | bankAccountNo | testCoreData2.swift:83:18:83:37 | ... .value2 | provenance |  |
-| testCoreData2.swift:83:18:83:30 | bankAccountNo | testCoreData2.swift:83:18:83:37 | ... .value2 | provenance | Config |
-| testCoreData2.swift:83:18:83:37 | ... .value2 | testCoreData2.swift:83:2:83:14 | ... .myValue | provenance |  |
-| testCoreData2.swift:84:18:84:31 | bankAccountNo2 | testCoreData2.swift:84:18:84:37 | ... .value | provenance |  |
-| testCoreData2.swift:84:18:84:31 | bankAccountNo2 | testCoreData2.swift:84:18:84:37 | ... .value | provenance | Config |
-| testCoreData2.swift:84:18:84:37 | ... .value | testCoreData2.swift:84:2:84:14 | ... .myValue | provenance |  |
-| testCoreData2.swift:85:18:85:31 | bankAccountNo2 | testCoreData2.swift:85:18:85:38 | ... .value2 | provenance |  |
-| testCoreData2.swift:85:18:85:31 | bankAccountNo2 | testCoreData2.swift:85:18:85:38 | ... .value2 | provenance | Config |
-| testCoreData2.swift:85:18:85:38 | ... .value2 | testCoreData2.swift:85:2:85:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:82:18:82:30 | bankAccountNo | testCoreData2.swift:82:2:82:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:83:18:83:30 | bankAccountNo | testCoreData2.swift:83:2:83:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:84:18:84:31 | bankAccountNo2 | testCoreData2.swift:84:2:84:14 | ... .myValue | provenance |  |
+| testCoreData2.swift:85:18:85:31 | bankAccountNo2 | testCoreData2.swift:85:2:85:14 | ... .myValue | provenance |  |
 | testCoreData2.swift:91:6:91:6 | a | testCoreData2.swift:92:10:92:10 | a | provenance |  |
 | testCoreData2.swift:91:10:91:22 | bankAccountNo | testCoreData2.swift:91:6:91:6 | a | provenance |  |
 | testCoreData2.swift:92:6:92:6 | b | testCoreData2.swift:93:18:93:18 | b | provenance |  |
-| testCoreData2.swift:92:10:92:10 | a | testCoreData2.swift:92:10:92:16 | ... .value | provenance |  |
-| testCoreData2.swift:92:10:92:10 | a | testCoreData2.swift:92:10:92:16 | ... .value | provenance | Config |
-| testCoreData2.swift:92:10:92:16 | ... .value | testCoreData2.swift:92:6:92:6 | b | provenance |  |
+| testCoreData2.swift:92:10:92:10 | a | testCoreData2.swift:92:6:92:6 | b | provenance |  |
 | testCoreData2.swift:93:18:93:18 | b | testCoreData2.swift:93:2:93:14 | ... .myValue | provenance |  |
 | testCoreData2.swift:95:6:95:6 | c | testCoreData2.swift:97:12:97:12 | c | provenance |  |
 | testCoreData2.swift:95:10:95:22 | bankAccountNo | testCoreData2.swift:95:6:95:6 | c | provenance |  |
 | testCoreData2.swift:97:2:97:2 | [post] d [value] | testCoreData2.swift:98:18:98:18 | d [value] | provenance |  |
 | testCoreData2.swift:97:2:97:8 | ... .value | testCoreData2.swift:97:2:97:2 | [post] d [value] | provenance |  |
-| testCoreData2.swift:97:12:97:12 | c | testCoreData2.swift:97:12:97:18 | ... .value | provenance |  |
-| testCoreData2.swift:97:12:97:12 | c | testCoreData2.swift:97:12:97:18 | ... .value | provenance | Config |
-| testCoreData2.swift:97:12:97:18 | ... .value | testCoreData2.swift:97:2:97:8 | ... .value | provenance |  |
+| testCoreData2.swift:97:12:97:12 | c | testCoreData2.swift:97:2:97:8 | ... .value | provenance |  |
 | testCoreData2.swift:98:18:98:18 | d [value] | testCoreData2.swift:98:18:98:24 | ... .value | provenance |  |
 | testCoreData2.swift:98:18:98:24 | ... .value | testCoreData2.swift:98:2:98:14 | ... .myValue | provenance |  |
 | testCoreData2.swift:101:6:101:6 | e | testCoreData2.swift:103:13:103:13 | e | provenance |  |
 | testCoreData2.swift:101:10:101:22 | bankAccountNo | testCoreData2.swift:101:6:101:6 | e | provenance |  |
 | testCoreData2.swift:103:2:103:2 | [post] f [value] | testCoreData2.swift:104:18:104:18 | f [value] | provenance |  |
 | testCoreData2.swift:103:2:103:9 | ... .value | testCoreData2.swift:103:2:103:2 | [post] f [value] | provenance |  |
-| testCoreData2.swift:103:13:103:13 | e | testCoreData2.swift:103:13:103:19 | ... .value | provenance |  |
-| testCoreData2.swift:103:13:103:13 | e | testCoreData2.swift:103:13:103:19 | ... .value | provenance | Config |
-| testCoreData2.swift:103:13:103:19 | ... .value | testCoreData2.swift:103:2:103:9 | ... .value | provenance |  |
+| testCoreData2.swift:103:13:103:13 | e | testCoreData2.swift:103:2:103:9 | ... .value | provenance |  |
 | testCoreData2.swift:104:18:104:18 | f [value] | testCoreData2.swift:104:18:104:24 | ... .value | provenance |  |
 | testCoreData2.swift:104:18:104:24 | ... .value | testCoreData2.swift:104:2:104:14 | ... .myValue | provenance |  |
 | testCoreData3.swift:41:20:41:38 | myBankAccountNumber | testCoreData3.swift:41:2:41:16 | ... .myValue | provenance |  |
@@ -186,21 +172,16 @@ nodes
 | testCoreData2.swift:80:18:80:41 | ... .bankAccountNo2 | semmle.label | ... .bankAccountNo2 |
 | testCoreData2.swift:82:2:82:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:82:18:82:30 | bankAccountNo | semmle.label | bankAccountNo |
-| testCoreData2.swift:82:18:82:36 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:83:2:83:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:83:18:83:30 | bankAccountNo | semmle.label | bankAccountNo |
-| testCoreData2.swift:83:18:83:37 | ... .value2 | semmle.label | ... .value2 |
 | testCoreData2.swift:84:2:84:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:84:18:84:31 | bankAccountNo2 | semmle.label | bankAccountNo2 |
-| testCoreData2.swift:84:18:84:37 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:85:2:85:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:85:18:85:31 | bankAccountNo2 | semmle.label | bankAccountNo2 |
-| testCoreData2.swift:85:18:85:38 | ... .value2 | semmle.label | ... .value2 |
 | testCoreData2.swift:91:6:91:6 | a | semmle.label | a |
 | testCoreData2.swift:91:10:91:22 | bankAccountNo | semmle.label | bankAccountNo |
 | testCoreData2.swift:92:6:92:6 | b | semmle.label | b |
 | testCoreData2.swift:92:10:92:10 | a | semmle.label | a |
-| testCoreData2.swift:92:10:92:16 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:93:2:93:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:93:18:93:18 | b | semmle.label | b |
 | testCoreData2.swift:95:6:95:6 | c | semmle.label | c |
@@ -208,7 +189,6 @@ nodes
 | testCoreData2.swift:97:2:97:2 | [post] d [value] | semmle.label | [post] d [value] |
 | testCoreData2.swift:97:2:97:8 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:97:12:97:12 | c | semmle.label | c |
-| testCoreData2.swift:97:12:97:18 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:98:2:98:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:98:18:98:18 | d [value] | semmle.label | d [value] |
 | testCoreData2.swift:98:18:98:24 | ... .value | semmle.label | ... .value |
@@ -217,7 +197,6 @@ nodes
 | testCoreData2.swift:103:2:103:2 | [post] f [value] | semmle.label | [post] f [value] |
 | testCoreData2.swift:103:2:103:9 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:103:13:103:13 | e | semmle.label | e |
-| testCoreData2.swift:103:13:103:19 | ... .value | semmle.label | ... .value |
 | testCoreData2.swift:104:2:104:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:104:18:104:18 | f [value] | semmle.label | f [value] |
 | testCoreData2.swift:104:18:104:24 | ... .value | semmle.label | ... .value |

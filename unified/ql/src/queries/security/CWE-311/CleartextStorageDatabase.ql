@@ -98,11 +98,6 @@ module CleartextStorageDatabaseConfig implements DataFlow::ConfigSig {
 
   predicate isBarrierIn(DataFlow::Node node) { isSource(node) }
 
-  predicate isAdditionalFlowStep(DataFlow::Node nodeFrom, DataFlow::Node nodeTo) {
-    // propagate the taint from the base to the member access, e.g. from `sentitive` to `sensitive.field`
-    nodeTo.asExpr().(MemberAccessExpr).getBase() = nodeFrom.asExpr()
-  }
-
   // TODO: original Swift had two cases in `allowImplicitRead` we may wish to port over.
   predicate observeDiffInformedIncrementalMode() { any() }
 }
