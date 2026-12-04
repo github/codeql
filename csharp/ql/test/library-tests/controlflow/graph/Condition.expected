@@ -494,6 +494,16 @@ conditionBlock
 | LoopUnrolling.cs:94:10:94:12 | Entry | LoopUnrolling.cs:97:22:97:22 | Before String x | false |
 | LoopUnrolling.cs:94:10:94:12 | Entry | LoopUnrolling.cs:97:27:97:28 | After access to local variable xs [empty] | true |
 | LoopUnrolling.cs:94:10:94:12 | Entry | LoopUnrolling.cs:97:27:97:28 | After access to local variable xs [non-empty] | false |
+| Negations.cs:5:17:5:22 | Entry | Negations.cs:7:13:7:38 | After ... is ... [false] | false |
+| Negations.cs:5:17:5:22 | Entry | Negations.cs:7:13:7:38 | [MatchTrue] ... is ... | true |
+| Negations.cs:14:17:14:29 | Entry | Negations.cs:16:13:16:34 | After ... is ... [false] | false |
+| Negations.cs:14:17:14:29 | Entry | Negations.cs:16:13:16:34 | [MatchTrue] ... is ... | true |
+| Negations.cs:23:17:23:25 | Entry | Negations.cs:25:13:25:50 | After ... is ... [false] | false |
+| Negations.cs:23:17:23:25 | Entry | Negations.cs:25:13:25:50 | [MatchTrue] ... is ... | true |
+| Negations.cs:32:17:32:31 | Entry | Negations.cs:34:13:34:36 | After ... is ... [false] | false |
+| Negations.cs:32:17:32:31 | Entry | Negations.cs:34:13:34:36 | [MatchTrue] ... is ... | true |
+| Negations.cs:41:17:41:33 | Entry | Negations.cs:43:13:43:46 | After ... is ... [false] | false |
+| Negations.cs:41:17:41:33 | Entry | Negations.cs:43:13:43:46 | [MatchTrue] ... is ... | true |
 | NullCoalescing.cs:3:9:3:10 | Entry | NullCoalescing.cs:3:23:3:23 | After access to parameter i [non-null] | false |
 | NullCoalescing.cs:3:9:3:10 | Entry | NullCoalescing.cs:3:23:3:23 | After access to parameter i [null] | true |
 | NullCoalescing.cs:5:9:5:10 | Entry | NullCoalescing.cs:5:25:5:25 | After access to parameter b [non-null] | false |
@@ -624,6 +634,12 @@ conditionBlock
 | PostDominance.cs:10:10:10:11 | Entry | PostDominance.cs:12:13:12:21 | [MatchTrue] ... is ... | true |
 | PostDominance.cs:17:10:17:11 | Entry | PostDominance.cs:19:13:19:21 | After ... is ... [false] | false |
 | PostDominance.cs:17:10:17:11 | Entry | PostDominance.cs:19:13:19:21 | [MatchTrue] ... is ... | true |
+| Slices.cs:3:17:3:20 | Entry | Slices.cs:3:38:3:56 | [MatchTrue] ... is ... | true |
+| Slices.cs:5:17:5:23 | Entry | Slices.cs:5:41:5:68 | [MatchTrue] ... is ... | true |
+| Slices.cs:7:17:7:23 | Entry | Slices.cs:7:41:7:61 | [MatchTrue] ... is ... | true |
+| Slices.cs:9:17:9:24 | Entry | Slices.cs:9:42:9:74 | [MatchTrue] ... is ... | true |
+| Slices.cs:11:17:11:20 | Entry | Slices.cs:11:38:11:60 | [MatchTrue] ... is ... | true |
+| Slices.cs:13:17:13:27 | Entry | Slices.cs:13:45:13:71 | [MatchTrue] ... is ... | true |
 | Switch.cs:10:10:10:11 | Entry | Switch.cs:10:10:10:11 | Exceptional Exit | false |
 | Switch.cs:10:10:10:11 | Entry | Switch.cs:14:18:14:20 | After "a" [match] | true |
 | Switch.cs:10:10:10:11 | Entry | Switch.cs:14:18:14:20 | After "a" [no-match] | false |
@@ -1324,6 +1340,21 @@ conditionFlow
 | LoopUnrolling.cs:69:14:69:23 | After call to method Any<String> [true] | LoopUnrolling.cs:69:13:69:23 | After !... [false] | false |
 | LoopUnrolling.cs:69:14:69:23 | call to method Any<String> | LoopUnrolling.cs:69:14:69:23 | After call to method Any<String> [false] | false |
 | LoopUnrolling.cs:69:14:69:23 | call to method Any<String> | LoopUnrolling.cs:69:14:69:23 | After call to method Any<String> [true] | true |
+| Negations.cs:7:13:7:38 | ... is ... | Negations.cs:7:13:7:38 | After ... is ... [false] | false |
+| Negations.cs:7:13:7:38 | ... is ... | Negations.cs:7:13:7:38 | [MatchTrue] ... is ... | true |
+| Negations.cs:7:22:7:38 | After not ... | Negations.cs:7:13:7:38 | After ... is ... [true] | true |
+| Negations.cs:16:13:16:34 | ... is ... | Negations.cs:16:13:16:34 | After ... is ... [false] | false |
+| Negations.cs:16:13:16:34 | ... is ... | Negations.cs:16:13:16:34 | [MatchTrue] ... is ... | true |
+| Negations.cs:16:22:16:34 | After not ... | Negations.cs:16:13:16:34 | After ... is ... [true] | true |
+| Negations.cs:25:13:25:50 | ... is ... | Negations.cs:25:13:25:50 | After ... is ... [false] | false |
+| Negations.cs:25:13:25:50 | ... is ... | Negations.cs:25:13:25:50 | [MatchTrue] ... is ... | true |
+| Negations.cs:25:22:25:50 | After not ... | Negations.cs:25:13:25:50 | After ... is ... [true] | true |
+| Negations.cs:34:13:34:36 | ... is ... | Negations.cs:34:13:34:36 | After ... is ... [false] | false |
+| Negations.cs:34:13:34:36 | ... is ... | Negations.cs:34:13:34:36 | [MatchTrue] ... is ... | true |
+| Negations.cs:34:22:34:36 | After not ... | Negations.cs:34:13:34:36 | After ... is ... [true] | true |
+| Negations.cs:43:13:43:46 | ... is ... | Negations.cs:43:13:43:46 | After ... is ... [false] | false |
+| Negations.cs:43:13:43:46 | ... is ... | Negations.cs:43:13:43:46 | [MatchTrue] ... is ... | true |
+| Negations.cs:43:22:43:46 | After not ... | Negations.cs:43:13:43:46 | After ... is ... [true] | true |
 | NullCoalescing.cs:5:25:5:25 | After access to parameter b [non-null] | NullCoalescing.cs:5:25:5:34 | After ... ?? ... [false] | false |
 | NullCoalescing.cs:5:25:5:25 | After access to parameter b [non-null] | NullCoalescing.cs:5:25:5:34 | After ... ?? ... [true] | true |
 | NullCoalescing.cs:5:30:5:34 | After false [false] | NullCoalescing.cs:5:25:5:34 | After ... ?? ... [false] | false |
@@ -1374,6 +1405,12 @@ conditionFlow
 | PostDominance.cs:19:13:19:21 | ... is ... | PostDominance.cs:19:13:19:21 | After ... is ... [false] | false |
 | PostDominance.cs:19:13:19:21 | ... is ... | PostDominance.cs:19:13:19:21 | [MatchTrue] ... is ... | true |
 | PostDominance.cs:19:18:19:21 | null | PostDominance.cs:19:13:19:21 | After ... is ... [true] | true |
+| Slices.cs:3:38:3:56 | ... is ... | Slices.cs:3:38:3:56 | [MatchTrue] ... is ... | true |
+| Slices.cs:5:41:5:68 | ... is ... | Slices.cs:5:41:5:68 | [MatchTrue] ... is ... | true |
+| Slices.cs:7:41:7:61 | ... is ... | Slices.cs:7:41:7:61 | [MatchTrue] ... is ... | true |
+| Slices.cs:9:42:9:74 | ... is ... | Slices.cs:9:42:9:74 | [MatchTrue] ... is ... | true |
+| Slices.cs:11:38:11:60 | ... is ... | Slices.cs:11:38:11:60 | [MatchTrue] ... is ... | true |
+| Slices.cs:13:45:13:71 | ... is ... | Slices.cs:13:45:13:71 | [MatchTrue] ... is ... | true |
 | Switch.cs:21:21:21:29 | ... == ... | Switch.cs:21:21:21:29 | After ... == ... [false] | false |
 | Switch.cs:21:21:21:29 | ... == ... | Switch.cs:21:21:21:29 | After ... == ... [true] | true |
 | Switch.cs:24:32:24:43 | ... > ... | Switch.cs:24:32:24:43 | After ... > ... [false] | false |
