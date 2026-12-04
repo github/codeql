@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Components.Forms, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Components.Forms, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -11,6 +11,7 @@ namespace Microsoft
                 public class DataAnnotationsValidator : Microsoft.AspNetCore.Components.ComponentBase, System.IDisposable
                 {
                     public DataAnnotationsValidator() => throw null;
+                    public bool DisableClientValidation { get => throw null; set { } }
                     protected virtual void Dispose(bool disposing) => throw null;
                     void System.IDisposable.Dispose() => throw null;
                     protected override void OnInitialized() => throw null;
@@ -28,6 +29,12 @@ namespace Microsoft
                     public bool IsModified(System.Linq.Expressions.Expression<System.Func<object>> accessor) => throw null;
                     public bool IsValid(in Microsoft.AspNetCore.Components.Forms.FieldIdentifier fieldIdentifier) => throw null;
                     public bool IsValid(System.Linq.Expressions.Expression<System.Func<object>> accessor) => throw null;
+                    public bool IsValidationFaulted(in Microsoft.AspNetCore.Components.Forms.FieldIdentifier fieldIdentifier) => throw null;
+                    public bool IsValidationFaulted<TField>(System.Linq.Expressions.Expression<System.Func<TField>> accessor) => throw null;
+                    public bool IsValidationFaulted() => throw null;
+                    public bool IsValidationPending(in Microsoft.AspNetCore.Components.Forms.FieldIdentifier fieldIdentifier) => throw null;
+                    public bool IsValidationPending<TField>(System.Linq.Expressions.Expression<System.Func<TField>> accessor) => throw null;
+                    public bool IsValidationPending() => throw null;
                     public void MarkAsUnmodified(in Microsoft.AspNetCore.Components.Forms.FieldIdentifier fieldIdentifier) => throw null;
                     public void MarkAsUnmodified() => throw null;
                     public object Model { get => throw null; }
@@ -37,13 +44,13 @@ namespace Microsoft
                     public event System.EventHandler<Microsoft.AspNetCore.Components.Forms.ValidationRequestedEventArgs> OnValidationRequested;
                     public event System.EventHandler<Microsoft.AspNetCore.Components.Forms.ValidationStateChangedEventArgs> OnValidationStateChanged;
                     public Microsoft.AspNetCore.Components.Forms.EditContextProperties Properties { get => throw null; }
+                    public void RegisterAsyncFieldValidator(in Microsoft.AspNetCore.Components.Forms.FieldIdentifier fieldIdentifier, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task> validator) => throw null;
                     public bool ShouldUseFieldIdentifiers { get => throw null; set { } }
                     public bool Validate() => throw null;
+                    public System.Threading.Tasks.Task<bool> ValidateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 }
                 public static partial class EditContextDataAnnotationsExtensions
                 {
-                    public static Microsoft.AspNetCore.Components.Forms.EditContext AddDataAnnotationsValidation(this Microsoft.AspNetCore.Components.Forms.EditContext editContext) => throw null;
-                    public static System.IDisposable EnableDataAnnotationsValidation(this Microsoft.AspNetCore.Components.Forms.EditContext editContext) => throw null;
                     public static System.IDisposable EnableDataAnnotationsValidation(this Microsoft.AspNetCore.Components.Forms.EditContext editContext, System.IServiceProvider serviceProvider) => throw null;
                 }
                 public sealed class EditContextProperties
@@ -83,6 +90,7 @@ namespace Microsoft
                 }
                 public sealed class ValidationRequestedEventArgs : System.EventArgs
                 {
+                    public void AddAsyncValidator(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task> validator) => throw null;
                     public ValidationRequestedEventArgs() => throw null;
                     public static readonly Microsoft.AspNetCore.Components.Forms.ValidationRequestedEventArgs Empty;
                 }
