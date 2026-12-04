@@ -167,7 +167,7 @@ module CfgImpl {
     class Parameter extends AstNode {
       Parameter() { this = any(Go::Parameter p).getDeclaration() }
 
-      AstNode getPattern() { result = this }
+      AstNode getPattern() { none() }
 
       Expr getDefaultValue() { none() }
     }
