@@ -45,7 +45,7 @@ public class Test {
 
     switch(i) {
       case WrapperWrapper(Wrapper(Object o)) -> { }
-      default -> i.take(source()); // Can't call WrapperWrapper.take
+      default -> i.take(source()); // Can call WrapperWrapper.take when its w component is null.
     }
 
     switch(i) {

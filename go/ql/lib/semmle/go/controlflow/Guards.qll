@@ -104,6 +104,34 @@ private module GuardsInput implements
     AstNode getAPattern() { result = this.(G::CaseClause).getAnExpr() }
   }
 
+  class Pattern extends AstNode {
+    Pattern() { none() }
+
+    Pattern getASubPattern() { none() }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class PatternMatchExpr extends Expr {
+    PatternMatchExpr() { none() }
+
+    Expr getExpr() { none() }
+
+    AstNode getPattern() { none() }
+  }
+
   additional predicate caseExpressionBranch(
     Expr caseExpr, CfgImpl::Cfg::BasicBlock bb, MatchingSuccessor successor
   ) {

@@ -2,3 +2,10 @@
 | A.java:15:11:15:15 | ... > ... | $@ might not terminate, as this loop condition is constant within the loop. | A.java:14:5:14:19 | for (...;...;...) | Loop |
 | A.java:29:20:29:32 | ... < ... | $@ might not terminate, as this loop condition is constant within the loop. | A.java:29:5:29:38 | for (...;...;...) | Loop |
 | A.java:36:12:36:15 | cond | $@ might not terminate, as this loop condition is constant within the loop. | A.java:36:5:36:16 | while (...) | Loop |
+| Test.java:7:11:7:33 | ...instanceof... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:6:5:6:16 | while (...) | Loop |
+| Test.java:13:11:13:38 | ...instanceof... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:12:5:12:16 | while (...) | Loop |
+| Test.java:19:11:19:41 | !... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:18:5:18:16 | while (...) | Loop |
+| Test.java:19:13:19:40 | ...instanceof... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:18:5:18:16 | while (...) | Loop |
+| Test.java:25:11:25:52 | ...instanceof... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:24:5:24:16 | while (...) | Loop |
+| Test.java:31:11:31:55 | !... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:30:5:30:16 | while (...) | Loop |
+| Test.java:37:11:37:35 | ...instanceof... | $@ might not terminate, as this loop condition is constant within the loop. | Test.java:36:5:36:16 | while (...) | Loop |
