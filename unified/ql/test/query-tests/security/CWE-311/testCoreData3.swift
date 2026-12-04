@@ -38,10 +38,10 @@ func test1(baseObj : NSManagedObject,
 	direct1.setValue(myBankAccountNumber, forKey: "myKey") // $ MISSING: Alert[unified/swift/cleartext-storage-database]
 	direct1.setPrimitiveValue(myBankAccountNumber, forKey: "myKey") // $ MISSING: Alert[unified/swift/cleartext-storage-database]
 
-	direct1.myValue = myBankAccountNumber // $ MISSING: Alert[unified/swift/cleartext-storage-database]
-	direct2.myValue = myBankAccountNumber // $ MISSING: Alert[unified/swift/cleartext-storage-database]
-	indirect1.myValue = myBankAccountNumber // $ MISSING: Alert[unified/swift/cleartext-storage-database]
-	unrelated.myValue = myBankAccountNumber // good
+	direct1.myValue = myBankAccountNumber // $ Alert[unified/swift/cleartext-storage-database]
+	direct2.myValue = myBankAccountNumber // $ Alert[unified/swift/cleartext-storage-database]
+	indirect1.myValue = myBankAccountNumber // $ Alert[unified/swift/cleartext-storage-database]
+	unrelated.myValue = myBankAccountNumber // $ SPURIOUS: Alert[unified/swift/cleartext-storage-database]
 	contained.myValue = myBankAccountNumber // $ SPURIOUS: Alert[unified/swift/cleartext-storage-database]
 	MyManagedObjectContainer.Child().myValue = myBankAccountNumber // $ SPURIOUS: Alert[unified/swift/cleartext-storage-database]
 }
