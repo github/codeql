@@ -1738,7 +1738,7 @@ impl Translator<'_> {
         let mut attrs = self.take_parenthesized_expr_attrs(node.syntax());
         attrs.extend(node.attrs_with_doc().filter_map(|x| self.emit_any_attr(&x)));
         let path = node.path().and_then(|x| self.emit_path(&x));
-        let token_tree = if self.should_skip_bodies() {
+        let token_tree = if self.should_skip_bodies() && !super::base::is_include_macro(node) {
             None
         } else {
             node.token_tree().and_then(|x| self.emit_token_tree(&x))
@@ -2799,7 +2799,11 @@ impl Translator<'_> {
         &mut self,
         node: &ast::TokenTree,
     ) -> Option<Label<generated::TokenTree>> {
-        let label = self.trap.emit(generated::TokenTree { id: TrapId::Star });
+        let text = node.try_get_text();
+        let label = self.trap.emit(generated::TokenTree {
+            id: TrapId::Star,
+            text,
+        });
         self.emit_location(label, node);
         self.emit_tokens(node, label.into(), node.syntax().children_with_tokens());
         Some(label)
