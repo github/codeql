@@ -18,12 +18,13 @@ use ra_ap_hir_expand::eager::expand_eager_macro_input;
 use ra_ap_hir_expand::mod_path::ModPath;
 use ra_ap_hir_expand::name::Name;
 use ra_ap_hir_expand::proc_macro::{
-    CustomProcMacroExpander, ProcMacro, ProcMacroExpander, ProcMacroExpansionError, ProcMacroKind, ProcMacrosBuilder,
+    CustomProcMacroExpander, ProcMacro, ProcMacroExpander, ProcMacroExpansionError, ProcMacroKind,
+    ProcMacrosBuilder,
 };
 use ra_ap_hir_expand::tt;
 use ra_ap_hir_expand::{
-    AstId, AttrMacroAttrIds, ExpandTo, HirFileId, InFile, MacroCallId,
-    MacroCallKind, MacroDefId, MacroDefKind, resolve_span,
+    AstId, AttrMacroAttrIds, ExpandTo, HirFileId, InFile, MacroCallId, MacroCallKind, MacroDefId,
+    MacroDefKind, resolve_span,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_intern::Symbol;
@@ -45,8 +46,10 @@ const ATTR: u8 = 1;
 /// handled separately, test attributes are skipped with `cfg(test)`); their outputs are
 /// transparent for the purpose of matching nested calls.
 fn transparent_builtin_attr(name: &str) -> bool {
-    matches!(name, "derive" | "derive_const" | "test" | "bench" | "test_case")
-        || find_builtin_attr(&Name::new_root(name)).is_none()
+    matches!(
+        name,
+        "derive" | "derive_const" | "test" | "bench" | "test_case"
+    ) || find_builtin_attr(&Name::new_root(name)).is_none()
 }
 
 fn class(e: &Expn) -> Option<u8> {
@@ -118,11 +121,19 @@ impl SysMacros {
     pub fn add(&mut self, capture: &Capture) {
         for e in &capture.expns {
             let name = e.last_segment();
-            let Some((f, lo, hi, _)) = e.def else { continue };
-            if !SYS_MACROS.contains(&name) || !matches!(e.mk.as_str(), "macro_rules" | "builtin-bang") {
+            let Some((f, lo, hi, _)) = e.def else {
+                continue;
+            };
+            if !SYS_MACROS.contains(&name)
+                || !matches!(e.mk.as_str(), "macro_rules" | "builtin-bang")
+            {
                 continue;
             }
-            let Some(path) = capture.files.get(f).filter(|p| p.contains("/library/core/src/")) else {
+            let Some(path) = capture
+                .files
+                .get(f)
+                .filter(|p| p.contains("/library/core/src/"))
+            else {
                 continue;
             };
             self.0.entry(name.to_owned()).or_insert_with(|| SysMacro {
@@ -176,10 +187,7 @@ impl TextCache {
             .map(|b| String::from_utf8_lossy(&b).into_owned())
             .unwrap_or_default()
             .into();
-        self.0
-            .lock()
-            .unwrap()
-            .insert(path.to_owned(), text.clone());
+        self.0.lock().unwrap().insert(path.to_owned(), text.clone());
         text
     }
 }
@@ -354,7 +362,8 @@ impl Unit {
             .enumerate()
             .map(|(j, e)| (e.id, j))
             .collect();
-        let transparent = |e: &Expn| e.mk == "builtin-attr" && transparent_builtin_attr(e.last_segment());
+        let transparent =
+            |e: &Expn| e.mk == "builtin-attr" && transparent_builtin_attr(e.last_segment());
         // Calls in a file loaded by a macro-generated `mod foo;` or by `include!` have that macro
         // as their rustc parent, while rust-analyzer sees them at file level: so is any call whose
         // file is not part of any ancestor's call or definition.
@@ -369,9 +378,7 @@ impl Unit {
                 && guard < 256
             {
                 let a = &capture.expns[k];
-                if a.call.is_some_and(|c| c.0 == f)
-                    || a.def.is_some_and(|d| d.0 == f)
-                {
+                if a.call.is_some_and(|c| c.0 == f) || a.def.is_some_and(|d| d.0 == f) {
                     return false;
                 }
                 p = a.p;
@@ -435,7 +442,9 @@ impl Unit {
                         .push_back(j);
                 }
                 Some(ATTR) => {
-                    if e.mk == "builtin-attr" && matches!(e.last_segment(), "derive" | "derive_const") {
+                    if e.mk == "builtin-attr"
+                        && matches!(e.last_segment(), "derive" | "derive_const")
+                    {
                         derive_attrs.entry(parent).or_default().push(j);
                     } else if !transparent(e) {
                         attr_cands.entry(parent).or_default().push(j);
@@ -631,9 +640,10 @@ impl Unit {
         if let Some(d) = self.state.lock().unwrap().sys_defs.get(name) {
             return *d;
         }
-        let def = self.sys.get(name).and_then(|(f, m)| {
-            self.make_def(sema, *f, m.lo, m.hi, name, &m.mk, edition(&m.ed))
-        });
+        let def = self
+            .sys
+            .get(name)
+            .and_then(|(f, m)| self.make_def(sema, *f, m.lo, m.hi, name, &m.mk, edition(&m.ed)));
         self.state
             .lock()
             .unwrap()
@@ -748,8 +758,7 @@ impl Unit {
             .iter()
             .find(|m| {
                 at.is_some()
-                    && macro_keyword(m)
-                        .map(|kw| self.abs_pos(db, file, kw.text_range().start()))
+                    && macro_keyword(m).map(|kw| self.abs_pos(db, file, kw.text_range().start()))
                         == at
             })
             .or(cands.last())?;
@@ -777,11 +786,8 @@ impl Unit {
             };
             let (hir, mcall) = match file {
                 None => {
-                    let hir = HirFileId::from(EditionedFileId::new(
-                        db,
-                        FileId::from_raw(cf as u32),
-                        ed,
-                    ));
+                    let hir =
+                        HirFileId::from(EditionedFileId::new(db, FileId::from_raw(cf as u32), ed));
                     (hir, hir.parse_or_expand(db))
                 }
                 Some(f) => (f, f.parse_or_expand(db)),
@@ -904,7 +910,8 @@ impl Unit {
                         .filter_map(ast::Macro::cast)
                         .filter(|m| {
                             m.name().is_some_and(|n| n.text() == cname)
-                                && m.syntax().text_range().end() <= mcall.syntax().text_range().start()
+                                && m.syntax().text_range().end()
+                                    <= mcall.syntax().text_range().start()
                         })
                         .last()
                     && let Some(cdef) = self.def_from(
@@ -982,7 +989,11 @@ impl Unit {
             let parent = self.parent_of(file)?;
             let path_range = path.syntax().text_range();
             let mut pos = self.abs_pos(db, file, path_range.start());
-            if path.syntax().first_token().is_some_and(|t| t.text() == "$crate") {
+            if path
+                .syntax()
+                .first_token()
+                .is_some_and(|t| t.text() == "$crate")
+            {
                 // rustc's call span starts at the `$`, rust-analyzer's `$crate` at the `crate`
                 pos.1 = pos.1.saturating_sub(1);
             }
@@ -1131,20 +1142,24 @@ impl Unit {
             let name = e.last_segment();
             let mut index = 0u32;
             let mut found = None;
-            collect_item_tree_attrs(item, || &self.cfg, |meta, top_attr| {
-                if top_attr.syntax().text_range() == attr.syntax().text_range()
-                    && meta
-                        .path()
-                        .and_then(|p| p.segment())
-                        .and_then(|s| s.name_ref())
-                        .is_some_and(|n| n.text() == name)
-                {
-                    found = Some((index, meta));
-                    return ControlFlow::Break(());
-                }
-                index += 1;
-                ControlFlow::Continue(())
-            });
+            collect_item_tree_attrs(
+                item,
+                || &self.cfg,
+                |meta, top_attr| {
+                    if top_attr.syntax().text_range() == attr.syntax().text_range()
+                        && meta
+                            .path()
+                            .and_then(|p| p.segment())
+                            .and_then(|s| s.name_ref())
+                            .is_some_and(|n| n.text() == name)
+                    {
+                        found = Some((index, meta));
+                        return ControlFlow::Break(());
+                    }
+                    index += 1;
+                    ControlFlow::Continue(())
+                },
+            );
             let (index, meta) = found?;
             self.mark_consumed(j);
             self.stats.matched.fetch_add(1, Ordering::Relaxed);
@@ -1309,14 +1324,18 @@ impl Unit {
         }
         let mut index = 0u32;
         let mut found = None;
-        collect_item_tree_attrs(item, || &self.cfg, |m, _| {
-            if m.syntax().text_range() == meta.syntax().text_range() {
-                found = Some(index);
-                return ControlFlow::Break(());
-            }
-            index += 1;
-            ControlFlow::Continue(())
-        });
+        collect_item_tree_attrs(
+            item,
+            || &self.cfg,
+            |m, _| {
+                if m.syntax().text_range() == meta.syntax().text_range() {
+                    found = Some(index);
+                    return ControlFlow::Break(());
+                }
+                index += 1;
+                ControlFlow::Continue(())
+            },
+        );
         let attr_id = AttrId::from_item_tree_index(found?);
         let def = self.def_for(sema, d)?;
         let ctxt = self.ctxt(db, file, meta.syntax().text_range());
@@ -1380,7 +1399,10 @@ fn builtin_name(mac: &ast::Macro) -> Option<String> {
     let default = mac.name().map(|n| n.text().to_string());
     for attr in mac.attrs() {
         let Some(meta) = attr.meta() else { continue };
-        if meta.path().is_none_or(|p| p.syntax().text() != "rustc_builtin_macro") {
+        if meta
+            .path()
+            .is_none_or(|p| p.syntax().text() != "rustc_builtin_macro")
+        {
             continue;
         }
         if let ast::Meta::KeyValueMeta(kv) = &meta
@@ -1389,14 +1411,12 @@ fn builtin_name(mac: &ast::Macro) -> Option<String> {
             return Some(lit.syntax().text().to_string().trim_matches('"').to_owned());
         }
         if let ast::Meta::TokenTreeMeta(tt) = &meta
-            && let Some(ident) = tt
-                .token_tree()
-                .and_then(|t| {
-                    t.syntax()
-                        .children_with_tokens()
-                        .filter_map(NodeOrToken::into_token)
-                        .find(|t| t.kind() == SyntaxKind::IDENT)
-                })
+            && let Some(ident) = tt.token_tree().and_then(|t| {
+                t.syntax()
+                    .children_with_tokens()
+                    .filter_map(NodeOrToken::into_token)
+                    .find(|t| t.kind() == SyntaxKind::IDENT)
+            })
         {
             return Some(ident.text().to_owned());
         }
@@ -1452,12 +1472,13 @@ impl Replay {
         sp: &serde_json::Value,
         call_site: Span,
         maps: &mut HashMap<usize, Option<(u32, &'a ra_ap_span::RealSpanMap)>>,
+        input: &HashMap<(ra_ap_span::SpanAnchor, TextRange), Span>,
     ) -> Span {
         let Some(a) = sp.as_array() else {
             return call_site;
         };
         let get = |i: usize| a.get(i).and_then(serde_json::Value::as_u64);
-        let (Some(f), Some(lo), Some(hi), Some(1)) = (get(0), get(1), get(2), get(3)) else {
+        let (Some(f), Some(lo), Some(hi), Some(root)) = (get(0), get(1), get(2), get(3)) else {
             return call_site;
         };
         let f = f as usize;
@@ -1474,7 +1495,16 @@ impl Replay {
         });
         match entry {
             Some((len, map)) if hi as u32 <= *len && lo <= hi => {
-                map.span_for_range(TextRange::new((lo as u32).into(), (hi as u32).into()))
+                let span =
+                    map.span_for_range(TextRange::new((lo as u32).into(), (hi as u32).into()));
+                // a token the proc macro took from its input keeps the input token's span (and
+                // hygiene), like with rust-analyzer's proc-macro server; a macro-produced token
+                // only matches a macro-produced input token, ruling out e.g. call-site spans
+                match input.get(&(span.anchor, span.range)) {
+                    Some(s) if root == 1 || !s.ctx.is_root() => *s,
+                    _ if root == 1 => span,
+                    _ => call_site,
+                }
             }
             _ => call_site,
         }
@@ -1485,8 +1515,8 @@ impl ProcMacroExpander for Replay {
     fn expand(
         &self,
         db: &dyn SourceDatabase,
-        _subtree: &tt::TopSubtree,
-        _attrs: Option<&tt::TopSubtree>,
+        subtree: &tt::TopSubtree,
+        attrs: Option<&tt::TopSubtree>,
         _env: &Env,
         _def_site: Span,
         call_site: Span,
@@ -1494,6 +1524,19 @@ impl ProcMacroExpander for Replay {
         _current_dir: String,
     ) -> Result<tt::TopSubtree, ProcMacroExpansionError> {
         let mut maps = HashMap::new();
+        let mut input = HashMap::new();
+        for t in std::iter::once(subtree)
+            .chain(attrs)
+            .flat_map(|t| t.token_trees().iter_flat_tokens())
+        {
+            let spans = match &t {
+                tt::TokenTree::Leaf(l) => [Some(*l.span()), None],
+                tt::TokenTree::Subtree(s) => [Some(s.delimiter.open), Some(s.delimiter.close)],
+            };
+            for s in spans.into_iter().flatten() {
+                input.entry((s.anchor, s.range)).or_insert(s);
+            }
+        }
         let mut b = tt::TopSubtreeBuilder::new(tt::Delimiter::invisible_spanned(call_site));
         let mut depth = 0usize;
         for tok in self.toks.as_array().into_iter().flatten() {
@@ -1501,11 +1544,20 @@ impl ProcMacroExpander for Replay {
             let tag = a.first().and_then(|v| v.as_str()).unwrap_or("");
             let text = a.get(1).and_then(|v| v.as_str()).unwrap_or("");
             let span = |maps: &mut _, i: usize| {
-                self.span(db, a.get(i).unwrap_or(&serde_json::Value::Null), call_site, maps)
+                self.span(
+                    db,
+                    a.get(i).unwrap_or(&serde_json::Value::Null),
+                    call_site,
+                    maps,
+                    &input,
+                )
             };
             match tag {
                 "I" => b.push(tt::Leaf::Ident(tt::Ident::new(text, span(&mut maps, 2)))),
-                "L" => b.push(tt::Leaf::Literal(tt::token_to_literal(text, span(&mut maps, 2)))),
+                "L" => b.push(tt::Leaf::Literal(tt::token_to_literal(
+                    text,
+                    span(&mut maps, 2),
+                ))),
                 "P" => {
                     let joint = a.get(2).and_then(|v| v.as_u64()) == Some(1);
                     if let Some(c) = text.chars().next() {
@@ -1546,7 +1598,10 @@ impl ProcMacroExpander for Replay {
                     b.open(tt::DelimiterKind::Bracket, s);
                     b.push(tt::Leaf::Ident(tt::Ident::new("doc", s)));
                     b.push(punct('='));
-                    b.push(tt::Leaf::Literal(tt::token_to_literal(&format!("{body:?}"), s)));
+                    b.push(tt::Leaf::Literal(tt::token_to_literal(
+                        &format!("{body:?}"),
+                        s,
+                    )));
                     b.close(s);
                 }
                 "O" => {

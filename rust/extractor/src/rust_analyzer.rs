@@ -113,7 +113,11 @@ impl<'a> RustAnalyzer<'a> {
                 let file_id = unit
                     .file_id(semantics.db, path)
                     .ok_or_else(|| RustAnalyzerNoSemantics::warning("file not found in crate"))?;
-                Ok((*semantics, file_id, semantics.db.file_text(file_id.file_id(semantics.db))))
+                Ok((
+                    *semantics,
+                    file_id,
+                    semantics.db.file_text(file_id.file_id(semantics.db)),
+                ))
             }
             RustAnalyzer::WithoutSemantics { severity, reason } => Err(RustAnalyzerNoSemantics {
                 severity: *severity,

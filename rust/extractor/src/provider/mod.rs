@@ -78,6 +78,10 @@ impl Provider {
                 stage: &stage,
                 texts: TextCache::default(),
                 claimed: Mutex::default(),
+                deferred: Mutex::default(),
+                superseded: Mutex::default(),
+                deferred_crates: Mutex::default(),
+                released: Mutex::default(),
                 crates: Mutex::default(),
                 queue: Mutex::default(),
                 ready: Condvar::new(),
@@ -128,6 +132,8 @@ struct Queue {
     builds: VecDeque<(PathBuf, bool)>,
     files: Vec<FileTask>,
     busy: usize,
+    /// Build tasks in progress.
+    building: usize,
     producing: bool,
 }
 
@@ -143,6 +149,8 @@ struct CrateInfo {
     output: String,
     implicit: Vec<&'static str>,
     sysroot: bool,
+    /// For lib/bin unit tests, the key of the lib/bin unit (see [`Run::deferred`]).
+    unit_test: Option<(PathBuf, String, PathBuf)>,
 }
 
 #[derive(Default)]
@@ -165,6 +173,13 @@ struct Run<'a> {
     texts: TextCache,
     /// Files claimed for extraction, and whether they were loaded as modules.
     claimed: Mutex<HashMap<PathBuf, bool>>,
+    /// Captures of workspace lib/bin units, held back until cargo is done: their unit tests'
+    /// captures (keyed by workspace, crate name and root), which see dev-dependencies, take precedence.
+    deferred: Mutex<Vec<(PathBuf, (PathBuf, String, PathBuf))>>,
+    superseded: Mutex<HashSet<(PathBuf, String, PathBuf)>>,
+    /// Output stems and dependencies of the deferred lib/bin units, by key.
+    deferred_crates: Mutex<HashMap<(PathBuf, String, PathBuf), Vec<(String, Vec<String>)>>>,
+    released: Mutex<HashSet<PathBuf>>,
     crates: Mutex<Vec<CrateInfo>>,
     queue: Mutex<Queue>,
     ready: Condvar,
@@ -202,7 +217,10 @@ impl Run<'_> {
         set_env(&mut rustc, &env);
         let version = rustc.arg("--version").output()?;
         let version = String::from_utf8_lossy(&version.stdout);
-        if !version.starts_with(&format!("rustc {} ", crate::toolchain::FIXED_RUST_TOOLCHAIN)) {
+        if !version.starts_with(&format!(
+            "rustc {} ",
+            crate::toolchain::FIXED_RUST_TOOLCHAIN
+        )) {
             bail!("unsupported compiler {version}");
         }
         let mut rustc = Command::new("rustc");
@@ -252,6 +270,8 @@ impl Run<'_> {
             let produced = self.produce(&env, &sysroot, &mut steps);
             if produced.is_err() {
                 self.cancelled.store(true, Ordering::Relaxed);
+            } else {
+                self.release_deferred();
             }
             self.queue.lock().unwrap().producing = false;
             self.ready.notify_all();
@@ -298,8 +318,7 @@ impl Run<'_> {
                 .args(["--message-format=json", "--manifest-path"])
                 .arg(manifest.manifest_path().as_str())
                 .arg("--ignore-rust-version");
-            if config.cargo_features.is_empty() || config.cargo_features.iter().any(|f| f == "*")
-            {
+            if config.cargo_features.is_empty() || config.cargo_features.iter().any(|f| f == "*") {
                 cmd.arg("--all-features");
             } else {
                 let features = config
@@ -409,6 +428,7 @@ impl Run<'_> {
             }
             if let Some((path, sysroot)) = queue.builds.pop_front() {
                 queue.busy += 1;
+                queue.building += 1;
                 return Some(Task::Build(path, sysroot));
             }
             if !queue.producing && queue.busy == 0 {
@@ -418,9 +438,10 @@ impl Run<'_> {
         }
     }
 
-    fn done(&self, files: Vec<FileTask>) {
+    fn done(&self, files: Vec<FileTask>, build: bool) {
         let mut queue = self.queue.lock().unwrap();
         queue.busy -= 1;
+        queue.building -= build as usize;
         queue.files.extend(files);
         self.ready.notify_all();
     }
@@ -428,6 +449,7 @@ impl Run<'_> {
     fn work(&self, ex: &mut Extractor) {
         while let Some(task) = self.next() {
             let mut files = Vec::new();
+            let build = matches!(task, Task::Build(..));
             match task {
                 Task::Build(path, sysroot) => match self.build(&path, sysroot) {
                     Ok(f) => files = f,
@@ -469,8 +491,27 @@ impl Run<'_> {
                     }
                 }
             }
-            self.done(files);
+            self.done(files, build);
         }
+    }
+
+    /// Queues the deferred captures not superseded by a unit test's, once all captures are loaded.
+    fn release_deferred(&self) {
+        let mut queue = self.queue.lock().unwrap();
+        while (!queue.builds.is_empty() || queue.building > 0)
+            && !self.cancelled.load(Ordering::Relaxed)
+        {
+            queue = self.ready.wait(queue).unwrap();
+        }
+        let superseded = self.superseded.lock().unwrap();
+        let mut released = self.released.lock().unwrap();
+        for (path, key) in self.deferred.lock().unwrap().drain(..) {
+            if !superseded.contains(&key) {
+                released.insert(path.clone());
+                queue.builds.push_back((path, false));
+            }
+        }
+        self.ready.notify_all();
     }
 
     fn retire(&self, unit: &Unit) {
@@ -494,13 +535,42 @@ impl Run<'_> {
             .get("CARGO_MANIFEST_DIR")
             .map(|d| canonical(Path::new(d)));
         let home = cargo_home();
-        let library = sysroot || manifest_dir.as_ref().is_some_and(|d| is_dependency(d, &home));
+        let library = sysroot
+            || manifest_dir
+                .as_ref()
+                .is_some_and(|d| is_dependency(d, &home));
         // files generated by a dependency's build script are part of that library
         let out_dir = capture
             .env
             .get("OUT_DIR")
             .filter(|_| library)
             .map(|d| canonical(Path::new(d)));
+        if !library && let Some(name) = capture.arg_after("--crate-name").next() {
+            // lib/bin units are superseded by their unit test in the same workspace only
+            let dir = path.parent().unwrap_or(path).to_owned();
+            let key = (
+                dir,
+                name.to_owned(),
+                capture.root_file().unwrap_or_default(),
+            );
+            if capture.arg_after("--crate-type").next().is_none() {
+                // a lib/bin unit test (or an integration test, which supersedes nothing)
+                self.superseded.lock().unwrap().insert(key);
+            } else if !self.released.lock().unwrap().contains(path) {
+                let info = self.crate_info(&capture, path, false);
+                if let Some(info) = info {
+                    let externs = info.externs.into_iter().map(|(n, _)| n).collect();
+                    self.deferred_crates
+                        .lock()
+                        .unwrap()
+                        .entry(key.clone())
+                        .or_default()
+                        .push((info.output, externs));
+                }
+                self.deferred.lock().unwrap().push((path.to_owned(), key));
+                return Ok(vec![]);
+            }
+        }
         let mods: HashSet<usize> = capture.mods.iter().copied().collect();
         let mut wanted = Vec::new();
         for &i in &capture.local {
@@ -526,7 +596,7 @@ impl Run<'_> {
             };
             wanted.push((file, kind, mods.contains(&i)));
         }
-        self.record_crate(&capture, sysroot);
+        self.record_crate(&capture, path, sysroot);
         let mut files = Vec::new();
         {
             let mut claimed = self.claimed.lock().unwrap();
@@ -540,17 +610,25 @@ impl Run<'_> {
         if files.is_empty() {
             return Ok(vec![]);
         }
-        let unit = Arc::new(Unit::new(capture, &self.texts, self.sys_macros.get().unwrap())?);
+        let unit = Arc::new(Unit::new(
+            capture,
+            &self.texts,
+            self.sys_macros.get().unwrap(),
+        )?);
         Ok(files
             .into_iter()
             .map(|(file, kind)| (unit.clone(), file, kind))
             .collect())
     }
 
-    fn record_crate(&self, capture: &Capture, sysroot: bool) {
-        let Some(root) = capture.root_file() else {
-            return;
-        };
+    fn record_crate(&self, capture: &Capture, path: &Path, sysroot: bool) {
+        if let Some(info) = self.crate_info(capture, path, sysroot) {
+            self.crates.lock().unwrap().push(info);
+        }
+    }
+
+    fn crate_info(&self, capture: &Capture, path: &Path, sysroot: bool) -> Option<CrateInfo> {
+        let root = capture.root_file()?;
         let cfg = capture
             .cfg
             .iter()
@@ -588,7 +666,12 @@ impl Run<'_> {
             "build_script_build" => "build-script-build".to_owned(),
             name => name.to_owned(),
         };
-        self.crates.lock().unwrap().push(CrateInfo {
+        let unit_test =
+            (!sysroot && capture.arg_after("--crate-type").next().is_none()).then(|| {
+                let dir = path.parent().unwrap_or(path).to_owned();
+                (dir, capture.krate.clone(), root.clone())
+            });
+        Some(CrateInfo {
             name,
             version: capture.env.get("CARGO_PKG_VERSION").cloned(),
             root: canonical(&root),
@@ -597,7 +680,8 @@ impl Run<'_> {
             output: format!("lib{}{extra}", capture.krate),
             implicit,
             sysroot,
-        });
+            unit_test,
+        })
     }
 
     /// Extracts input files no crate loaded, unused files of dependencies (mirroring
@@ -646,7 +730,11 @@ impl Run<'_> {
                     && !self.inputs.source_files.contains(&file)
                     && seen.insert(file.clone())
                 {
-                    rest.push((file, self.inputs.library_mode, RustAnalyzerNoSemantics::default()));
+                    rest.push((
+                        file,
+                        self.inputs.library_mode,
+                        RustAnalyzerNoSemantics::default(),
+                    ));
                 }
             }
         }
@@ -677,10 +765,31 @@ impl Run<'_> {
 
     fn emit_crates(&self) {
         let crates = self.crates.lock().unwrap();
+        // unit tests standing in for their lib/bin unit take its identity; dev-dependencies
+        // depending on that lib are dropped, as rust-analyzer does to keep the graph acyclic
+        let deferred = self.deferred_crates.lock().unwrap();
+        let mut lib_externs: HashMap<usize, HashSet<&str>> = HashMap::new();
+        let mut aliases: Vec<(&str, usize)> = vec![];
+        for (i, c) in crates.iter().enumerate() {
+            for (output, externs) in c
+                .unit_test
+                .as_ref()
+                .and_then(|k| deferred.get(k))
+                .into_iter()
+                .flatten()
+            {
+                aliases.push((output, i));
+                lib_externs
+                    .entry(i)
+                    .or_default()
+                    .extend(externs.iter().map(String::as_str));
+            }
+        }
         let by_output: HashMap<&str, usize> = crates
             .iter()
             .enumerate()
             .map(|(i, c)| (c.output.as_str(), i))
+            .chain(aliases)
             .collect();
         let by_name: HashMap<&str, usize> = crates
             .iter()
@@ -702,7 +811,15 @@ impl Run<'_> {
                 c.externs
                     .iter()
                     .filter_map(|(name, stem)| {
-                        Some((name.clone(), resolve(*by_output.get(stem.as_str())?)))
+                        let Some(d) = by_output.get(stem.as_str()) else {
+                            if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG")
+                                .is_some()
+                            {
+                                tracing::info!("unresolved extern {} {name}={stem}", c.name);
+                            }
+                            return None;
+                        };
+                        Some((name.clone(), resolve(*d)))
                     })
                     .chain(
                         c.implicit
@@ -710,6 +827,31 @@ impl Run<'_> {
                             .filter_map(|name| Some((name.to_string(), *by_name.get(*name)?))),
                     )
                     .collect()
+            })
+            .collect();
+        let reaches = |from: usize, to: usize| {
+            let mut seen = HashSet::new();
+            let mut stack = vec![from];
+            while let Some(i) = stack.pop() {
+                if i == to {
+                    return true;
+                }
+                if seen.insert(i) {
+                    stack.extend(deps[i].iter().map(|(_, d)| *d));
+                }
+            }
+            false
+        };
+        let deps: Vec<Vec<(String, usize)>> = deps
+            .iter()
+            .enumerate()
+            .map(|(i, ds)| match lib_externs.get(&i) {
+                Some(lib) => ds
+                    .iter()
+                    .filter(|(name, d)| lib.contains(name.as_str()) || !reaches(*d, i))
+                    .cloned()
+                    .collect(),
+                None => ds.clone(),
             })
             .collect();
         let mut hashes: Vec<Option<u64>> = vec![None; crates.len()];
@@ -839,7 +981,10 @@ fn failing_units(stdout: impl std::io::Read) -> Vec<(String, bool)> {
             continue;
         }
         let target = &msg["target"];
-        let name = target["name"].as_str().unwrap_or_default().replace('-', "_");
+        let name = target["name"]
+            .as_str()
+            .unwrap_or_default()
+            .replace('-', "_");
         let leaf = target["kind"].as_array().is_some_and(|kinds| {
             kinds
                 .iter()
