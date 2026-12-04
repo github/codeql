@@ -40,11 +40,9 @@ predicate associatedTypeParameterInherited(
   name = a.getName()
 }
 
-private predicate isNestedType(Member m, Identifier nested, ClassLikeDeclaration parent) {
-  exists(parent.getNameNode()) and
+private predicate isNestedType(Member m, Identifier nested, ClassLikeElement parent) {
   nested = m.getNameNode() and
-  parent = parent.getClassLikeElement().asClassLikeDeclaration() and
-  m = parent.getClassLikeElement().getAMember() and
+  m = parent.getAMember() and
   (
     exists(m.(ClassLikeDeclaration).getNameNode())
     or
@@ -100,8 +98,7 @@ abstract private class TypeImpl extends TType {
 
   /** Gets the parent type of this nested type, if any. */
   ClassLikeType getParentType() {
-    result.getClassLikeDeclaration() =
-      this.getATypeParameter().(ParentTypeParameterType).getParent()
+    result.getClassLikeElement() = this.getATypeParameter().(ParentTypeParameterType).getParent()
   }
 
   /** Gets the name node of this type, if any. */
@@ -319,7 +316,7 @@ class ParentTypeParameterType extends TypeParameter, TParentTypeParameterType {
 
   ParentTypeParameterType() { this = TParentTypeParameterType(m) }
 
-  ClassLikeDeclaration getParent() { isNestedType(m, _, result) }
+  ClassLikeElement getParent() { isNestedType(m, _, result) }
 
   override Member getDeclaringItem() { result = m }
 
