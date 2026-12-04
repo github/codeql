@@ -1,0 +1,51 @@
+Generated file; regenerate with the extractor's notices script.
+Legal texts are provided in the CLI's Open-Source-Notices directory.
+Extractor-only archives require that shared directory.
+
+Dependency: go
+Name: Go
+Version: 1.27.4
+Origin: https://go.dev/
+License: BSD-3-Clause
+License-File: ../Open-Source-Notices/go-license.txt
+Notice-File: ../Open-Source-Notices/go-patents.txt
+
+Dependency: golang.org/x/mod
+Name: Go mod libraries
+Version: v0.43.0
+Origin: https://go.googlesource.com/mod/
+License: BSD-3-Clause
+License-File: ../Open-Source-Notices/go-license.txt
+Notice-File: ../Open-Source-Notices/go-patents.txt
+
+Dependency: golang.org/x/sync
+Name: Go sync libraries
+Version: v0.25.0
+Origin: https://go.googlesource.com/sync/
+License: BSD-3-Clause
+License-File: ../Open-Source-Notices/go-license.txt
+Notice-File: ../Open-Source-Notices/go-patents.txt
+
+Dependency: golang.org/x/sys
+Name: Go sys libraries
+Version: v0.50.0
+Origin: https://go.googlesource.com/sys/
+License: BSD-3-Clause
+License-File: ../Open-Source-Notices/go-license.txt
+Notice-File: ../Open-Source-Notices/go-patents.txt
+
+Dependency: golang.org/x/tools
+Name: Go tools libraries
+Version: v0.53.0
+Origin: https://go.googlesource.com/tools/
+License: BSD-3-Clause
+License-File: ../Open-Source-Notices/go-license.txt
+Notice-File: ../Open-Source-Notices/go-patents.txt
+
+Dependency: opencsv
+Name: OpenCSV
+Version: vendored source
+Origin: https://opencsv.sourceforge.net/
+License: Apache-2.0
+License-File: ../Open-Source-Notices/apache-2.0.txt
+Notice-File: ../Open-Source-Notices/opencsv-notice.txt

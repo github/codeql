@@ -1,0 +1,14 @@
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
+
+py_library(
+    name = "notices",
+    srcs = ["notices.py"],
+    visibility = ["//visibility:public"],
+)
+
+py_test(
+    name = "notices_test",
+    size = "small",
+    srcs = ["notices_test.py"],
+    deps = [":notices"],
+)

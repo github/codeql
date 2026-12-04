@@ -25,6 +25,36 @@ Contributions are welcome! Please see our [contribution guidelines](CONTRIBUTING
 
 The code in this repository is licensed under the [MIT license](LICENSE).
 
+### Extractor dependency notices
+
+The generated [NOTICES](NOTICES) lists the third-party components shipped with the
+extractor. It contains only metadata and references: legal texts are shared in the
+CLI distribution's `Open-Source-Notices` directory, not copied into this repository.
+Extractor-only archives rely on that directory from the CLI.
+
+When adding or updating dependencies, run from this repository's root:
+
+```sh
+bazel run //go:generate-notices -- --write
+bazel build //go:checked-notices
+```
+
+Commit `go/NOTICES` with the dependency change. For a new dependency, review its
+licensing and add reference-only metadata to `CATALOG` in
+`go/generate_notices.py`. Reuse existing legal-file references wherever they cover
+the dependency's requirements. This common path needs no corresponding change
+to the shared legal-text inventory. A new required license, copyright statement,
+or supplementary notice that is not already covered must be manually added to
+that inventory before a CLI bundle can ship.
+
+Discovery follows the shipped Go binaries across all supported platforms, including
+both macOS architectures, and accounts for the tokenizer's copied Java sources.
+Test-only dependencies and compile-only Java API stubs are excluded. The normal
+packaging path checks that NOTICES is current. The public check needs no private
+files; CLI bundle packaging separately requires every referenced legal file to
+exist and be nonempty. To also check references while regenerating, supply
+`--legal-dir=/path/to/Open-Source-Notices`.
+
 ## Resources
 
 - [Writing CodeQL queries](https://codeql.github.com/docs/writing-codeql-queries/codeql-queries/)

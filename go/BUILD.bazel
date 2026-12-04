@@ -1,6 +1,7 @@
 load("@gazelle//:def.bzl", "gazelle")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
-load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("//misc/bazel:go_notices.bzl", "go_notice_inventory")
 load("//misc/bazel:pkg.bzl", "codeql_pack", "codeql_pkg_files")
 
 gazelle(
@@ -32,11 +33,87 @@ genrule(
     tools = ["//go/extractor/cli/go-gen-dbscheme"],
 )
 
+_binaries = [
+    "//go/extractor/cli/go-autobuilder",
+    "//go/extractor/cli/go-bootstrap",
+    "//go/extractor/cli/go-build-runner",
+    "//go/extractor/cli/go-configure-baseline",
+    "//go/extractor/cli/go-extractor",
+    "//go/extractor/cli/go-gen-dbscheme",
+    "//go/extractor/cli/go-tokenizer",
+]
+
+_components = [
+    ":extractor-pack-arch",
+    "//go/codeql-tools",
+    "//go/downgrades",
+    "//go/extractor:tokenizer",
+]
+
+go_notice_inventory(
+    name = "notice-inventory",
+    components = _components,
+)
+
+py_binary(
+    name = "generate-notices",
+    srcs = ["generate_notices.py"],
+    args = [
+        "--inventory=$(location :notice-inventory)",
+        "--go-mod=$(location //go/extractor:go.mod)",
+        "--checked-in=$(location :NOTICES)",
+    ],
+    data = [
+        "NOTICES",
+        ":notice-inventory",
+        "//go/extractor:go.mod",
+    ],
+    main = "generate_notices.py",
+    deps = ["//misc/notices"],
+)
+
+py_test(
+    name = "generate_notices_test",
+    size = "small",
+    srcs = [
+        "generate_notices.py",
+        "generate_notices_test.py",
+    ],
+    args = [
+        "$(location :notice-inventory)",
+        "$(location //go/extractor:go.mod)",
+        "$(location :NOTICES)",
+    ],
+    data = [
+        "NOTICES",
+        ":notice-inventory",
+        "//go/extractor:go.mod",
+    ],
+    deps = ["//misc/notices"],
+)
+
+genrule(
+    name = "checked-notices",
+    srcs = [
+        "NOTICES",
+        ":notice-inventory",
+        "//go/extractor:go.mod",
+    ],
+    outs = ["checked/NOTICES"],
+    cmd = "$(execpath :generate-notices) " +
+          "--inventory=$(location :notice-inventory) " +
+          "--go-mod=$(location //go/extractor:go.mod) " +
+          "--checked-in=$(location :NOTICES) --output=$@",
+    tools = [":generate-notices"],
+    visibility = ["//visibility:public"],
+)
+
 pkg_files(
     name = "resources",
     srcs = [
         "codeql-extractor.yml",
         "ql/lib/go.dbscheme.stats",
+        ":checked-notices",
         ":dbscheme",
         "//:LICENSE",
     ],
@@ -44,25 +121,11 @@ pkg_files(
 
 codeql_pkg_files(
     name = "extractor-pack-arch",
-    exes = [
-        "//go/extractor/cli/go-autobuilder",
-        "//go/extractor/cli/go-bootstrap",
-        "//go/extractor/cli/go-build-runner",
-        "//go/extractor/cli/go-configure-baseline",
-        "//go/extractor/cli/go-extractor",
-        "//go/extractor/cli/go-gen-dbscheme",
-        "//go/extractor/cli/go-tokenizer",
-    ],
+    exes = _binaries,
     prefix = "tools/{CODEQL_PLATFORM}",
 )
 
 codeql_pack(
     name = "go",
-    srcs = [
-        ":extractor-pack-arch",
-        ":resources",
-        "//go/codeql-tools",
-        "//go/downgrades",
-        "//go/extractor:tokenizer",
-    ],
+    srcs = _components + [":resources"],
 )
