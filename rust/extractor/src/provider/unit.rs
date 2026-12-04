@@ -41,6 +41,7 @@ use std::sync::{Arc, Mutex};
 
 const FNLIKE: u8 = 0;
 const ATTR: u8 = 1;
+const DERIVE: u8 = 2;
 
 /// Built-in attributes that rust-analyzer does not expand as attribute macros (derives are
 /// handled separately, test attributes are skipped with `cfg(test)`); their outputs are
@@ -660,12 +661,14 @@ impl Unit {
 
     /// The definition of a call rustc never expanded (e.g. `#[cfg]`-disabled), which
     /// rust-analyzer still expands: borrowed from captured calls written with the same path, if
-    /// these agree on one definition.
+    /// these agree on one definition, or else for a plain name the last `macro_rules!` of that
+    /// name before the call in its source file.
     fn borrowed_def(
         &self,
         sema: &Semantics<'_, RootDatabase>,
         path: &ast::Path,
         name: &str,
+        pos: (usize, u32),
     ) -> Option<MacroDefId> {
         let text: String = path
             .syntax()
@@ -673,7 +676,48 @@ impl Unit {
             .to_string()
             .split_whitespace()
             .collect();
-        if let Some(d) = self.state.lock().unwrap().borrowed_defs.get(&text) {
+        self.captured_def(sema, &text, name).or_else(|| {
+            (text == name && self.capture.files.get(pos.0)?.starts_with('/'))
+                .then(|| self.textual_def(sema, pos, name))
+                .flatten()
+        })
+    }
+
+    fn textual_def(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        (f, offset): (usize, u32),
+        name: &str,
+    ) -> Option<MacroDefId> {
+        let db = sema.db;
+        let efid = EditionedFileId::new(db, FileId::from_raw(f as u32), self.edition);
+        let tree = efid.parse(db).tree();
+        let mac = tree
+            .syntax()
+            .descendants()
+            .filter_map(ast::MacroRules::cast)
+            .filter(|m| {
+                m.name().is_some_and(|n| n.text() == name)
+                    && u32::from(m.syntax().text_range().end()) <= offset
+            })
+            .last()?;
+        let hir = HirFileId::from(efid);
+        let mac = ast::Macro::from(mac);
+        self.def_from(
+            sema,
+            InFile::new(hir, hir.ast_id_map(db).ast_id(&mac)),
+            "macro_rules",
+            self.edition,
+        )
+    }
+
+    fn captured_def(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        text: &str,
+        name: &str,
+    ) -> Option<MacroDefId> {
+        if let Some(d) = self.state.lock().unwrap().borrowed_defs.get(text) {
             return *d;
         }
         let db = sema.db;
@@ -689,7 +733,7 @@ impl Unit {
             let Some((call_path, _)) = call.split_once('!') else {
                 continue;
             };
-            if call_path.split_whitespace().collect::<String>() != text {
+            if call_path.split_whitespace().collect::<String>() != *text {
                 continue;
             }
             match (def, self.def_for(sema, j)) {
@@ -702,7 +746,11 @@ impl Unit {
                 }
             }
         }
-        self.state.lock().unwrap().borrowed_defs.insert(text, def);
+        self.state
+            .lock()
+            .unwrap()
+            .borrowed_defs
+            .insert(text.to_owned(), def);
         def
     }
 
@@ -1110,7 +1158,7 @@ impl Unit {
                         self.stats.synthesized.fetch_add(1, Ordering::Relaxed);
                         (None, def)
                     }
-                    None => match self.borrowed_def(sema, &path, &name) {
+                    None => match self.borrowed_def(sema, &path, &name, pos) {
                         Some(def) => {
                             self.stats.borrowed.fetch_add(1, Ordering::Relaxed);
                             (None, def)
@@ -1318,10 +1366,15 @@ impl Unit {
         let first = paths
             .first()
             .map(|t| self.abs_pos(db, file, t.text_range().start()));
-        let derives_of = |j: usize| -> &[usize] {
+        // the derived item's own macro calls are children too
+        let derives_of = |j: usize| -> Vec<usize> {
             self.children
                 .get(&self.capture.expns[j].id)
-                .map_or(&[], Vec::as_slice)
+                .into_iter()
+                .flatten()
+                .copied()
+                .filter(|&c| self.capture.expns[c].kind == "derive macro")
+                .collect()
         };
         let d = {
             let state = self.state.lock().unwrap();
@@ -1352,7 +1405,7 @@ impl Unit {
                 .or_else(|| (cands.len() == 1).then(|| cands[0]))?
         };
         self.mark_consumed(d);
-        let derives = derives_of(d).to_vec();
+        let derives = derives_of(d);
         let item: ast::Item = adt.clone().into();
         let mut out = Vec::new();
         for (i, start) in paths.iter().enumerate() {
@@ -1367,7 +1420,7 @@ impl Unit {
                 })
                 .or_else(|| (derives.len() == paths.len()).then(|| derives[i]));
             let Some(c) = c else {
-                self.stats.unmatched_calls.fetch_add(1, Ordering::Relaxed);
+                self.unmatched(parent, DERIVE, pos, &start.to_string());
                 out.push(DeriveExpansion::Missing);
                 continue;
             };
