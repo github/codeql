@@ -60,3 +60,4 @@ private import implementations.CRegKey
 private import implementations.WinHttp
 private import implementations.Http
 private import implementations.BdlbStringRef
+private import implementations.Optional
