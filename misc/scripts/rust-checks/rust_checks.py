@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Select root-workspace packages affected by a PR or push, and lint them with Clippy."""
+"""Select root-workspace packages affected by a PR or push, then run Rust checks.
+
+When changing this script, run its tests with:
+    python3 -m unittest discover -s misc/scripts/rust-checks
+"""
 
 import argparse
 import json
@@ -16,9 +20,11 @@ GLOBAL_INPUTS = (
     "rust-toolchain.toml",
     "clippy.toml",
     ".clippy.toml",
+    "rustfmt.toml",
+    ".rustfmt.toml",
     ".cargo/",
-    ".github/workflows/cargo-clippy.yml",
-    "misc/scripts/cargo-clippy/",
+    ".github/workflows/rust-checks.yml",
+    "misc/scripts/rust-checks/",
 )
 
 # Inputs read by build scripts outside their package's directory.
@@ -29,6 +35,14 @@ EXTERNAL_INPUTS = {
     ".bazelrc": "rust/ast-generator",
     ".bazelversion": "rust/ast-generator",
 }
+
+# We skip running tests for:
+# - The unified extractor and swift-syntax-rs: the tests link the swift-syntax
+#   parser, which needs a Swift toolchain that this workflow does not install.
+# - The ast-generator: its only test comes from the injected rust-analyzer
+#   sources. They make no sense to run and expect the rust-analyzer repository
+#   layout.
+UNTESTED_PACKAGES = {"codeql-extractor-unified", "swift-syntax-rs", "ast-generator"}
 
 
 # Read workspace packages and map each package to its path dependents.
@@ -111,7 +125,28 @@ def lint(packages):
     return subprocess.run([*args, "--", "-D", "warnings"]).returncode
 
 
-# Parse the command and dispatch selection or linting.
+# Run rustfmt on the selected packages and return its exit code.
+def check_format(packages):
+    if not packages:
+        return 0
+    args = ["cargo", "fmt"]
+    for package in packages:
+        args.extend(["--package", package])
+    return subprocess.run([*args, "--", "--check"]).returncode
+
+
+# Run tests for the selected packages and return Cargo's exit code.
+def test(packages):
+    packages = [package for package in packages if package not in UNTESTED_PACKAGES]
+    if not packages:
+        return 0
+    args = ["cargo", "test", "--locked", "--no-fail-fast"]
+    for package in packages:
+        args.extend(["--package", package])
+    return subprocess.run(args).returncode
+
+
+# Parse the command and dispatch selection or checks.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -122,14 +157,27 @@ def main():
         "--base", required=True,
         help="PR merge's first parent, or push event's before SHA (zero for a new branch)",
     )
+
     lint_parser = commands.add_parser("lint", help="run Clippy on the given packages")
     lint_parser.add_argument("packages", help="JSON list printed by the select command")
+
+    format_parser = commands.add_parser("format", help="check formatting of the given packages")
+    format_parser.add_argument("packages", help="JSON list printed by the select command")
+
+    test_parser = commands.add_parser("test", help="run tests for the given packages")
+    test_parser.add_argument("packages", help="JSON list printed by the select command")
+
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
+
     if args.command == "select":
         print(json.dumps(select(root, changed_files(root, args.base))))
-    else:
+    elif args.command == "lint":
         raise SystemExit(lint(json.loads(args.packages)))
+    elif args.command == "format":
+        raise SystemExit(check_format(json.loads(args.packages)))
+    else:
+        raise SystemExit(test(json.loads(args.packages)))
 
 if __name__ == "__main__":
     main()
