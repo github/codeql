@@ -1,0 +1,66 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["ILLink.CodeFix", "AddSafetyCommentCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddSafetyCommentCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddSafetyCommentCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToExternCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToExternCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToExternCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToFieldCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToFieldCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToFieldCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToLibraryImportCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToLibraryImportCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToLibraryImportCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToPointerSignatureCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToPointerSignatureCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "AddUnsafeToPointerSignatureCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "BaseAttributeCodeFixProvider", "BaseRegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "BaseAttributeCodeFixProvider", "GetAttributeArguments", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Editing.SyntaxGenerator,Microsoft.CodeAnalysis.Diagnostic)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "BaseAttributeCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "BaseAttributeCodeFixProvider", "HasPublicAccessibility", "(Microsoft.CodeAnalysis.ISymbol)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "DynamicallyAccessedMembersCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "DynamicallyAccessedMembersCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "DynamicallyAccessedMembersCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "DynamicallyAccessedMembersCodeFixProvider", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "MatchPartialSafetyModifierCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "MatchPartialSafetyModifierCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "MatchPartialSafetyModifierCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RemoveInvalidUnsafeCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RemoveInvalidUnsafeCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RemoveInvalidUnsafeCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RemoveUndocumentedUnsafeCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RemoveUndocumentedUnsafeCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RemoveUndocumentedUnsafeCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresAssemblyFilesCodeFixProvider", "GetAttributeArguments", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Editing.SyntaxGenerator,Microsoft.CodeAnalysis.Diagnostic)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresAssemblyFilesCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresAssemblyFilesCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresAssemblyFilesCodeFixProvider", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresDynamicCodeCodeFixProvider", "GetAttributeArguments", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Editing.SyntaxGenerator,Microsoft.CodeAnalysis.Diagnostic)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresDynamicCodeCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresDynamicCodeCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresDynamicCodeCodeFixProvider", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresUnreferencedCodeCodeFixProvider", "GetAttributeArguments", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Editing.SyntaxGenerator,Microsoft.CodeAnalysis.Diagnostic)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresUnreferencedCodeCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresUnreferencedCodeCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "RequiresUnreferencedCodeCodeFixProvider", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "SynchronizeUnsafeContractCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "SynchronizeUnsafeContractCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "SynchronizeUnsafeContractCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "UnconditionalSuppressMessageCodeFixProvider", "GetAttributeArguments", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Editing.SyntaxGenerator,Microsoft.CodeAnalysis.Diagnostic)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "UnconditionalSuppressMessageCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "UnconditionalSuppressMessageCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "UnsafeContextCodeFixProvider", "GetFixAllProvider", "()", "summary", "df-generated"],
+        ["ILLink.CodeFix", "UnsafeContextCodeFixProvider", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
+        ["ILLink.CodeFix", "UnsafeContextCodeFixProvider", "get_FixableDiagnosticIds", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

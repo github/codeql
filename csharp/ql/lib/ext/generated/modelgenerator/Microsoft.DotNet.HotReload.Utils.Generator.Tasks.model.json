@@ -1,0 +1,15 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Tasks", "HotReloadDeltaGeneratorComputeScriptOutputs", "Execute", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Tasks", "HotReloadDeltaGeneratorComputeScriptOutputs", "Parse", "(System.String,System.Threading.CancellationToken)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}
