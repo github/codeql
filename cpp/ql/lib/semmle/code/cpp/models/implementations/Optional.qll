@@ -2,11 +2,14 @@
 
 private import cpp
 private import semmle.code.cpp.dataflow.internal.FlowSummaryImpl::Public
+private import semmle.code.cpp.PODType03
 
 private predicate isOptional(Class c) {
   c.hasQualifiedName(["std", "bsl"], "optional") or
   c.hasQualifiedName("BloombergLP::bslstl", "Optional_Base")
 }
+
+private predicate isScalar(Type t) { isScalarType03(t) or t instanceof NullPointerType }
 
 /** Restrict value operations to types that need no user-defined conversion. */
 private class OptionalValueOperation extends SummarizedCallable {
@@ -34,13 +37,12 @@ private class OptionalValueOperation extends SummarizedCallable {
           sourceType = argType.(Class).getTemplateArgument(0).(Type).getUnspecifiedType()
           or
           copy = false and
-          sourceType = argType and
-          (sourceType = targetType or sourceType instanceof ArithmeticType)
+          sourceType = argType
         )
         or
         this.hasName("emplace") and
         this.getNumberOfParameters() = 1 and
-        (targetType instanceof ArithmeticType or targetType instanceof PointerType) and
+        isScalar(targetType) and
         copy = false and
         sourceType = argType
       )
@@ -48,7 +50,7 @@ private class OptionalValueOperation extends SummarizedCallable {
     (
       sourceType = targetType
       or
-      sourceType instanceof ArithmeticType and targetType instanceof ArithmeticType
+      isScalar(sourceType) and isScalar(targetType)
     )
   }
 

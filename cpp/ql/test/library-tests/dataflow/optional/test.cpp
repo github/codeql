@@ -54,3 +54,42 @@ void scalarEmplacement() {
   sink(b.emplace(source())); // $ ir
   sink(*b); // $ ir
 }
+
+int **storage();
+
+template<template<class> class O> void nestedWrites() {
+  O<int**> a{storage()};
+  **a.value() = source();
+  sink(***a); // $ ir
+  O<int**> b{storage()};
+  ***b = source();
+  sink(***b.operator->()); // $ ir
+  O<int**> c{storage()};
+  ***c.operator->() = source();
+  sink(**c.value()); // $ ir
+}
+
+struct Base {};
+struct Derived : Base {};
+enum Count { zero, one };
+Derived *source(Derived);
+Count source(Count);
+void sink(Base *);
+
+template<template<class> class O> void scalarConversions() {
+  O<Base*> base(source(Derived{}));
+  sink(base.value()); // $ ir
+  O<bool> flag;
+  flag = source(Derived{});
+  sink(*flag); // $ ir
+  O<int> count;
+  sink(count.emplace(source(zero))); // $ ir
+  sink(*count); // $ ir
+}
+
+void regressions() {
+  nestedWrites<std::optional>();
+  nestedWrites<bsl::optional>();
+  scalarConversions<std::optional>();
+  scalarConversions<bsl::optional>();
+}
