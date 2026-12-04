@@ -1,4 +1,36 @@
-load("@rules_python//python:defs.bzl", "py_library", "py_test")
+load("@rules_cc//cc:defs.bzl", "cc_toolchain")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("@rules_swift//swift/toolchains:swift_toolchain.bzl", "swift_toolchain")
+load(":stub_cc_toolchain.bzl", "stub_cc_toolchain_config")
+
+# Notice inventories analyze, but never build, every shipped platform from any host. Only their
+# platforms carry this constraint, so normal builds can never select the stub toolchains below.
+constraint_setting(name = "inventory_setting")
+
+constraint_value(
+    name = "inventory",
+    constraint_setting = ":inventory_setting",
+)
+
+# The platforms shipped by the CodeQL bundle, for inventories that must cover all of them.
+[
+    platform(
+        name = "%s_%s" % (os, cpu),
+        constraint_values = [
+            "@platforms//os:" + os,
+            "@platforms//cpu:" + cpu,
+            ":inventory",
+        ] + (["//:static_swift_runtime"] if os == "linux" else []),
+        visibility = ["//visibility:public"],
+    )
+    for os, cpu in [
+        ("linux", "x86_64"),
+        ("linux", "arm64"),
+        ("macos", "x86_64"),
+        ("macos", "arm64"),
+        ("windows", "x86_64"),
+    ]
+]
 
 py_library(
     name = "notices",
@@ -12,3 +44,81 @@ py_test(
     srcs = ["notices_test.py"],
     deps = [":notices"],
 )
+
+py_binary(
+    name = "cargo_facts",
+    srcs = ["cargo_facts.py"],
+    visibility = ["//visibility:public"],
+)
+
+py_binary(
+    name = "cargo_notices",
+    srcs = [
+        "cargo_notices.py",
+        "crate_reviews.py",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":notices"],
+)
+
+py_test(
+    name = "cargo_notices_test",
+    size = "small",
+    srcs = ["cargo_notices_test.py"],
+    deps = [":cargo_notices"],
+)
+
+filegroup(name = "empty")
+
+stub_cc_toolchain_config(name = "stub_cc_toolchain_config")
+
+cc_toolchain(
+    name = "stub_cc_toolchain",
+    all_files = ":empty",
+    compiler_files = ":empty",
+    dwp_files = ":empty",
+    linker_files = ":empty",
+    objcopy_files = ":empty",
+    strip_files = ":empty",
+    toolchain_config = ":stub_cc_toolchain_config",
+)
+
+toolchain(
+    name = "stub_cc",
+    target_compatible_with = [":inventory"],
+    toolchain = ":stub_cc_toolchain",
+    toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+)
+
+exports_files(["cargo_notices.py"])
+
+# rules_swift needs a resolved Swift toolchain to analyse `swift_library` targets; this one only
+# serves notice inventories and cannot compile anything.
+[
+    (
+        swift_toolchain(
+            name = "stub_swift_toolchain_%s_%s" % (os, cpu),
+            arch = arch,
+            os = os,
+            parsed_version = "6.3.3",
+            root = "/notice-inventory-stub",
+            version_file = "stub-swift-version",
+        ),
+        toolchain(
+            name = "stub_swift_%s_%s" % (os, cpu),
+            target_compatible_with = [
+                "@platforms//os:" + os,
+                "@platforms//cpu:" + cpu,
+                ":inventory",
+            ],
+            toolchain = ":stub_swift_toolchain_%s_%s" % (os, cpu),
+            toolchain_type = "@rules_swift//toolchains:toolchain_type",
+        ),
+    )
+    for os, cpu, arch in [
+        ("linux", "x86_64", "x86_64"),
+        ("linux", "arm64", "aarch64"),
+        ("macos", "x86_64", "x86_64"),
+        ("macos", "arm64", "arm64"),
+    ]
+]
