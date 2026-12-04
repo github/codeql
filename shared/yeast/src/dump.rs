@@ -216,47 +216,16 @@ fn dump_node<Id: TreeId>(
 
     let prefix = "  ".repeat(indent);
 
-    // Node kind
-    write!(out, "{}{}", prefix, node.kind_name()).unwrap();
-
-    // Location
-    if options.show_locations {
-        let start = node.start_position();
-        let end = node.end_position();
-        write!(
-            out,
-            " [{},{}]-[{},{}]",
-            start.row + 1,
-            start.column + 1,
-            end.row + 1,
-            end.column + 1
-        )
-        .unwrap();
-    }
-
-    // Content for leaf nodes
-    if options.show_content && node.is_named() && is_leaf(node) {
-        let content = node_content(node, source);
-        if !content.is_empty() {
-            write!(out, " {content:?}").unwrap();
-        }
-    }
-
-    if options.show_abridged_source {
-        write_source_skeleton(ast, node, source, out);
-        if external_to_parent {
-            write!(out, " (external)").unwrap();
-        }
-    }
-
-    if let Some(context) = type_check
-        && let Some(err) =
-            type_error_for_node(context.schema, node, context.expected, context.parent_field)
-    {
-        write!(out, " <-- ERROR: {err}").unwrap();
-    }
-
-    writeln!(out).unwrap();
+    write!(out, "{prefix}").unwrap();
+    dump_node_header(
+        ast,
+        node,
+        source,
+        options,
+        type_check,
+        external_to_parent,
+        out,
+    );
 
     // Named fields first, in the schema's declared order when available
     // (front-end-independent), else in field-id order. Any present fields not
@@ -315,17 +284,11 @@ fn dump_node<Id: TreeId>(
             // Inline single child
             let child = ast.get_node(children[0]);
             let external = child.is_some_and(|child| is_external_child(node, child));
-            if child.is_some_and(is_leaf) {
+            if let Some(child) = child
+                && is_leaf(child)
+            {
                 write!(out, " ").unwrap();
-                dump_node_inline(
-                    ast,
-                    children[0],
-                    source,
-                    options,
-                    child_type_check,
-                    external,
-                    out,
-                );
+                dump_node_header(ast, child, source, options, child_type_check, external, out);
             } else {
                 writeln!(out).unwrap();
                 dump_node(
@@ -410,20 +373,16 @@ fn dump_node<Id: TreeId>(
     }
 }
 
-/// Dump a leaf node inline (no newline prefix, caller provides context).
-fn dump_node_inline<Id: TreeId>(
+/// Dump a node header, including its terminating newline but not indentation.
+fn dump_node_header<Id: TreeId>(
     ast: &Ast<Id>,
-    id: Id,
+    node: &Node<Id>,
     source: &str,
     options: &DumpOptions,
     type_check: Option<TypeCheckContext<'_>>,
     external_to_parent: bool,
     out: &mut String,
 ) {
-    let Some(node) = ast.get_node(id) else {
-        return;
-    };
-
     write!(out, "{}", node.kind_name()).unwrap();
 
     if options.show_locations {
@@ -440,7 +399,8 @@ fn dump_node_inline<Id: TreeId>(
         .unwrap();
     }
 
-    if options.show_content && node.is_named() {
+    // Content for leaf nodes
+    if options.show_content && node.is_named() && is_leaf(node) {
         let content = node_content(node, source);
         if !content.is_empty() {
             write!(out, " {content:?}").unwrap();
