@@ -68,7 +68,7 @@ namespace Semmle.Extraction.CSharp
         /// <summary>
         /// The compression algorithm used for trap files.
         /// </summary>
-        public TrapWriter.CompressionMode TrapCompression { get; private set; } = TrapWriter.CompressionMode.Brotli;
+        public TrapWriter.CompressionMode TrapCompression { get; private set; } = TrapWriter.CompressionMode.Zstd;
 
         public virtual bool HandleOption(string key, string value)
         {

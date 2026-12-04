@@ -292,8 +292,8 @@ module ControlFlow {
     }
 
     /**
-     * DEPRECATED: Use `guardEnsuresLeq` from `semmle.go.controlflow.Guards`
-     * instead.
+     * DEPRECATED: Use `guardValueEnsuresLeq` from `semmle.go.controlflow.Guards`
+     * together with `Guard.valueControls` instead.
      *
      * Holds if this guard ensures that `lesser <= greater + bias` holds.
      */
@@ -311,8 +311,8 @@ module ControlFlow {
     }
 
     /**
-     * DEPRECATED: Use `guardEnsuresEq` from `semmle.go.controlflow.Guards`
-     * instead.
+     * DEPRECATED: Use `guardValueEnsuresEq` from `semmle.go.controlflow.Guards`
+     * together with `Guard.valueControls` instead.
      *
      * Holds if this guard ensures that `i = j` holds.
      */
@@ -324,8 +324,8 @@ module ControlFlow {
     }
 
     /**
-     * DEPRECATED: Use `guardEnsuresNeq` from `semmle.go.controlflow.Guards`
-     * instead.
+     * DEPRECATED: Use `guardValueEnsuresNeq` from `semmle.go.controlflow.Guards`
+     * together with `Guard.valueControls` instead.
      *
      * Holds if this guard ensures that `i != j` holds.
      */

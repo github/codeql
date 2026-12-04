@@ -35,6 +35,49 @@ macro_rules! build_tree_from_template {
     }};
 }
 
+yeast::query_match_schema! {
+    test_input,
+    "tests/input-types.yml",
+}
+
+yeast::query_match_schema! {
+    test_output,
+    "tests/node-types.yml",
+}
+
+use test_input::query_match as schema_query_match;
+use test_input::query_match_with_context as schema_query_match_with_context;
+use test_output::query_match as schema_output_query_match;
+
+macro_rules! match_forwarded_input_node {
+    ($node:ident, $context:expr) => {{
+        let builder = $context;
+        schema_query_match_with_context!(
+            builder,
+            $node,
+            (program child: (assignment) @assignment)
+            where *ctx && ast.get_node(assignment).is_some()
+            => {
+                assignment
+            },
+        )
+    }};
+}
+
+macro_rules! match_forwarded_block {
+    ($node:ident, $context:expr, $body:block) => {{
+        let ctx = $context;
+        schema_query_match_with_context!(ctx, $node, (program) => $body)
+    }};
+}
+
+macro_rules! match_forwarded_block_expr {
+    ($node:ident, $context:expr, $body:expr) => {{
+        let ctx = $context;
+        schema_query_match_with_context!(ctx, $node, (program) => $body)
+    }};
+}
+
 /// Helper: parse Ruby source with no rules, return dump.
 fn parse_and_dump(input: &str) -> String {
     let ast = parse_input(input);
@@ -98,12 +141,12 @@ fn with_passthrough_rules<C: Clone + 'static>(mut rules: Vec<Rule<C>>) -> Vec<Ru
         (assignment left: {left} right: {right})
     );
     let identifier_rule: Rule<C> = yeast::rule!(
-        (identifier) @@node
+        (identifier) @node
         =>
         (identifier #{node})
     );
     let integer_rule: Rule<C> = yeast::rule!(
-        (integer) @@node
+        (integer) @node
         =>
         (integer #{node})
     );
@@ -370,6 +413,339 @@ fn test_query_match() {
     assert!(matched);
     assert!(captures.get_var("left").is_ok());
     assert!(captures.get_var("right").is_ok());
+}
+
+#[test]
+fn test_query_match_binds_raw_captures() {
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut user_ctx);
+
+    let assignment = schema_query_match!(
+        ast.get_root(),
+        (program child: (assignment) @assignment)
+        => {
+            assignment
+        }
+    );
+
+    let (left, right) = schema_query_match!(
+        assignment,
+        (assignment
+            left: (_) @left
+            right: (_) @right)
+        => {
+            (left, right)
+        }
+    );
+    assert_eq!(ast.get_node(left).unwrap().kind_name(), "identifier");
+    assert_eq!(ast.get_node(right).unwrap().kind_name(), "integer");
+
+    let call = schema_query_match!(
+        ast.get_root(),
+        (program child: (call)? @call)
+        => {
+            call
+        }
+    );
+    assert!(call.is_none());
+
+    let children = schema_query_match!(
+        ast.get_root(),
+        (program child: (_)* @children)
+        => {
+            children
+        }
+    );
+    assert_eq!(children, vec![assignment]);
+}
+
+#[test]
+#[deny(unused_braces)]
+fn test_query_match_tries_arms_in_order() {
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut user_ctx);
+    let assignment = schema_query_match!(
+        ast.get_root(),
+        (program child: (assignment) @assignment) => {
+            assignment
+        },
+    );
+
+    let mut attempted_call = false;
+    let mut second_assignment_ran = false;
+    let left = schema_query_match!(
+        assignment,
+        (call) => {
+            attempted_call = true;
+            assignment
+        },
+        (assignment left: (_) @left) => {
+            left
+        },
+        (assignment) => {
+            second_assignment_ran = true;
+            assignment
+        },
+    );
+    assert!(!attempted_call);
+    assert!(!second_assignment_ran);
+    assert_eq!(ast.get_node(left).unwrap().kind_name(), "identifier");
+
+    let mut unmatched_body_ran = false;
+    let result = schema_query_match!(
+        assignment,
+        (call) => {
+            unmatched_body_ran = true;
+            Some(())
+        },
+        _ => {
+            None
+        },
+    );
+    assert!(result.is_none());
+    assert!(!unmatched_body_ran);
+}
+
+#[test]
+fn test_query_match_guards() {
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut enabled = true;
+    let ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut enabled);
+
+    let children = schema_query_match!(
+        ast.get_root(),
+        (program child: (_)* @children)
+        where children
+            .into_iter()
+            .all(|child| ast.get_node(child).unwrap().is_named())
+        => {
+            children
+        },
+    );
+    let assignment = children[0];
+
+    let mut guarded_body_ran = false;
+    let right = schema_query_match!(
+        assignment,
+        (assignment left: (_) @left)
+        where false
+        => {
+            guarded_body_ran = true;
+            left
+        },
+        (assignment right: (_) @right)
+        where ast.get_node(right).is_some()
+        => {
+            right
+        },
+    );
+    assert!(!guarded_body_ran);
+
+    let left = schema_query_match!(
+        assignment,
+        (assignment left: (_) @left)
+        where *ctx
+        => {
+            left
+        },
+    );
+    assert_eq!(ast.get_node(left).unwrap().kind_name(), "identifier");
+    assert_eq!(ast.get_node(right).unwrap().kind_name(), "integer");
+}
+
+#[test]
+fn test_query_match_allows_return_from_body() {
+    #[allow(clippy::needless_return)]
+    fn matched_left(ast: &Ast, assignment: Id) -> Id {
+        let mut output = empty_output_ast("x = 1");
+        let mut user_ctx = ();
+        let ctx = yeast::build::BuildCtx::new(ast, &mut output, &mut user_ctx);
+        schema_query_match!(
+            assignment,
+            (assignment left: (_) @left)
+            => {
+                return left;
+            }
+        );
+    }
+
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut user_ctx);
+    let assignment = schema_query_match!(
+        ast.get_root(),
+        (program child: (assignment) @assignment) => {
+            assignment
+        },
+    );
+    assert_eq!(
+        ast.get_node(matched_left(&ast, assignment))
+            .unwrap()
+            .kind_name(),
+        "identifier"
+    );
+}
+
+#[test]
+#[allow(clippy::needless_continue)]
+fn test_query_match_allows_continue_from_body() {
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut user_ctx);
+    let assignment = schema_query_match!(
+        ast.get_root(),
+        (program child: (assignment) @assignment) => {
+            assignment
+        },
+    );
+
+    let mut continued = false;
+    for node in [assignment] {
+        schema_query_match!(
+            node,
+            (assignment)
+            => {
+                continued = true;
+                continue;
+            }
+        );
+    }
+    assert!(continued);
+}
+
+#[test]
+#[should_panic(expected = "no query arm matched node of kind `program`")]
+fn test_query_match_panics_when_no_arm_matches() {
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut user_ctx);
+
+    schema_query_match!(
+        ast.get_root(),
+        (call) => {}
+    );
+}
+
+#[test]
+fn test_query_match_binds_output_captures_and_releases_borrow() {
+    let ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let mut ctx = yeast::build::BuildCtx::new(&ast, &mut output, &mut user_ctx);
+    let assignment = tree!((assignment
+        left: (identifier "x")
+        right: (integer "1")));
+
+    let (left, right, call) = schema_output_query_match!(
+        assignment,
+        (assignment
+            left: (identifier) @left
+            right: (integer) @right)
+        where ast.get_node(left).unwrap().kind_name() == "identifier"
+        => {
+            let call = tree!((call method: {left}));
+            (left, right, call)
+        },
+    );
+
+    assert_eq!(ctx.output.get_node(left).unwrap().kind_name(), "identifier");
+    assert_eq!(ctx.output.get_node(right).unwrap().kind_name(), "integer");
+    assert_eq!(ctx.output.get_node(call).unwrap().kind_name(), "call");
+}
+
+#[test]
+fn test_explicit_context_uses_selected_user_context() {
+    let input_ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut enabled = true;
+    let root = input_ast.get_root();
+    let ctx = &false;
+
+    let assignment = match_forwarded_input_node!(
+        root,
+        yeast::build::BuildCtx::new(&input_ast, &mut output, &mut enabled)
+    );
+
+    assert_eq!(
+        input_ast.get_node(assignment).unwrap().kind_name(),
+        "assignment"
+    );
+    assert!(!*ctx);
+}
+
+#[test]
+fn test_explicit_context_accepts_ast_identifier() {
+    let input_ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut enabled = true;
+    let root = input_ast.get_root();
+    let ast = yeast::build::BuildCtx::new(&input_ast, &mut output, &mut enabled);
+
+    let assignment = schema_query_match_with_context!(
+        ast,
+        root,
+        (program child: (assignment) @assignment)
+        where *ctx && ast.get_node(assignment).is_some()
+        => {
+            assignment
+        },
+    );
+
+    assert_eq!(
+        input_ast.get_node(assignment).unwrap().kind_name(),
+        "assignment"
+    );
+}
+
+#[test]
+fn test_explicit_context_accepts_ctx_identifier() {
+    let input_ast = parse_input("x = 1");
+    let mut output = empty_output_ast("x = 1");
+    let mut enabled = true;
+    let root = input_ast.get_root();
+    let ctx = yeast::build::BuildCtx::new(&input_ast, &mut output, &mut enabled);
+
+    assert!(schema_query_match_with_context!(
+        ctx,
+        root,
+        (program)
+        where *ctx
+        => {
+            true
+        },
+    ));
+}
+
+#[test]
+fn test_explicit_context_accepts_forwarded_bodies() {
+    let input_ast = parse_input("x = 1");
+
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let root = input_ast.get_root();
+    let value = match_forwarded_block!(
+        root,
+        yeast::build::BuildCtx::new(&input_ast, &mut output, &mut user_ctx),
+        { 41 }
+    );
+    assert_eq!(value, 41);
+
+    let mut output = empty_output_ast("x = 1");
+    let mut user_ctx = ();
+    let value = match_forwarded_block_expr!(
+        root,
+        yeast::build::BuildCtx::new(&input_ast, &mut output, &mut user_ctx),
+        { 42 }
+    );
+    assert_eq!(value, 42);
 }
 
 #[test]
@@ -844,6 +1220,12 @@ fn test_tree_schema_namespace() {
 }
 
 #[test]
+fn test_query_match_schema_namespace() {
+    assert_eq!(test_input::SCHEMA, include_str!("input-types.yml"));
+    assert_eq!(test_output::SCHEMA, OUTPUT_SCHEMA_YAML);
+}
+
+#[test]
 fn test_explicit_context_builders_support_forwarded_templates() {
     let input_ast = parse_input("x = 1");
 
@@ -993,10 +1375,7 @@ fn test_choice_fallback_can_reuse_consumed_splice() {
 
     let mut user_ctx = ();
     let mut ctx = yeast::build::BuildCtx::new(&input_ast, &mut ast, &mut user_ctx);
-    let items = vec![
-        tree!((identifier "x")),
-        tree!((identifier "y")),
-    ];
+    let items = vec![tree!((identifier "x")), tree!((identifier "y"))];
     let use_first = false;
     let root = tree!(
         (assignment
@@ -1178,8 +1557,7 @@ fn test_location_interpolation_materializes_context_iterator() {
     let mut ast = empty_output_ast(input);
     let mut user_ctx = BorrowedInterpolationContext::default();
     let mut ctx = yeast::build::BuildCtx::new(&input_ast, &mut ast, &mut user_ctx);
-    let location =
-        tree!((identifier "location" location: {input_ast.get_root()}));
+    let location = tree!((identifier "location" location: {input_ast.get_root()}));
     ctx.locations.push(location);
 
     let call = tree!((call location: {ctx.locations.drain(..)}));
@@ -1433,7 +1811,7 @@ struct GuardTestContext {
 fn guarded_integer_rules() -> Vec<Rule<GuardTestContext>> {
     vec![
         yeast::rule!(
-            (integer) @@raw
+            (integer) @raw
             where ctx.enabled && ast.source_text(raw) == "1"
             =>
             identifier {
@@ -1490,7 +1868,7 @@ fn test_rule_guard_binds_optional_and_repeated_raw_captures() {
     fn rules() -> Vec<Rule> {
         vec![
             yeast::rule!(
-                (array (_)? @@first (_)* @@rest)
+                (array (_)? @first (_)* @rest)
                 where first.is_some() && rest.is_empty()
                 =>
                 (identifier "single")
@@ -1698,19 +2076,15 @@ fn test_guard_runs_before_capture_translation() {
 }
 
 #[test]
-fn test_transform_context_propagates_to_nested_guard_without_mutating_caller() {
+fn test_interpolation_context_propagates_to_nested_guard_without_mutating_caller() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
     let rules: Vec<Rule<GuardTestContext>> = vec![
         yeast::rule!(
-            (program (_) @@stmt)
+            (program (_) @stmt)
             =>
-            program {
-                ctx.enabled = true;
-                let stmt = ctx.translate(stmt);
-                tree!((program stmt: {stmt}))
-            }
+            (program stmt: {ctx.enabled = true; stmt})
         ),
         yeast::rule!(
             (integer)
@@ -1828,13 +2202,9 @@ fn test_translation_does_not_recurse_into_wrapper_output() {
     );
 }
 
-/// Verify that `@@name` capture markers skip the auto-translate prefix:
-/// the body sees the *raw* (input-schema) `OutputId` and can read its
-/// source text or call `ctx.translate(...)` explicitly. Compare with
-/// the bare `@name` form, where the auto-translate prefix runs the
-/// same translation up front and the body sees the post-translate id.
+/// Captures remain raw until they are consumed by a structural interpolation.
 #[test]
-fn test_raw_capture_marker() {
+fn test_capture_is_translated_when_interpolated() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -1844,11 +2214,8 @@ fn test_raw_capture_marker() {
             =>
             (program stmt: {stmts})
         ),
-        // `@@raw_lhs` is untranslated: the body reads its source text
-        // ("x") and embeds it directly as the identifier content. `@rhs`
-        // is auto-translated (rhs already points to (integer "INT")).
         yeast::rule!(
-            (assignment left: (_) @@raw_lhs right: (_) @rhs)
+            (assignment left: (_) @raw_lhs right: (_) @rhs)
             =>
             call {
                 let text = ctx.source_text(raw_lhs);
@@ -1866,13 +2233,6 @@ fn test_raw_capture_marker() {
     let input = "x = 1";
     let ast = runner.run(input).unwrap();
     let dump = dump_ast(&ast, ast.get_root(), input);
-    // `method:` uses the raw source text ("x"); if `@@` were broken and
-    // auto-translation ran on `raw_lhs`, it would still produce the
-    // string "x" (source_text inherits the input range), so the dump
-    // wouldn't change here. The companion test
-    // `test_raw_capture_marker_explicit_translate` exercises the
-    // stronger property that `ctx.translate(raw_lhs)` succeeds and
-    // produces the translated `(identifier "ID")`.
     assert_dump_eq(
         &dump,
         r#"
@@ -1885,14 +2245,10 @@ fn test_raw_capture_marker() {
     );
 }
 
-/// Companion to `test_raw_capture_marker`: confirms that calling
-/// `ctx.translate(raw)` on a `@@`-captured `Id` from the rule body
-/// produces the correctly-translated output-schema node. With `@`, the
-/// translation has already happened, so `ctx.translate(...)` inside the
-/// body would attempt to re-translate an output node (which has no
-/// matching rule and would error).
+/// Calling `ctx.translate(...)` explicitly translates a capture before it is
+/// consumed by an output template.
 #[test]
-fn test_raw_capture_marker_explicit_translate() {
+fn test_capture_can_be_translated_explicitly() {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
         yeast::node_types_yaml::schema_from_yaml_with_language(OUTPUT_SCHEMA_YAML, &lang).unwrap();
@@ -1903,7 +2259,7 @@ fn test_raw_capture_marker_explicit_translate() {
             (program stmt: {stmts})
         ),
         yeast::rule!(
-            (assignment left: (_) @@raw_lhs right: (_) @rhs)
+            (assignment left: (_) @raw_lhs right: (_) @rhs)
             =>
             call {
                 let translated_lhs = ctx.translate(raw_lhs);
@@ -2022,7 +2378,7 @@ fn test_choice_accepts_optional_translated_capture() {
 #[test]
 fn test_hash_brace_renders_integer_expression() {
     let rule: Rule = rule!(
-        (identifier) @@_
+        (identifier) @_
         =>
         (identifier #{1 + 2})
     );
@@ -2445,7 +2801,7 @@ fn test_explicit_recursive_translation_keeps_nested_rule_location() {
         (program stmt: {stmts})
     );
     let unwrap: Rule = rule!(
-        (call method: (identifier) @@name)
+        (call method: (identifier) @name)
         =>
         identifier {
             ctx.translate(name)
@@ -2454,7 +2810,7 @@ fn test_explicit_recursive_translation_keeps_nested_rule_location() {
                 .expect("identifier translation produced no result")
         }
     );
-    let translate_identifier: Rule = rule!((identifier) @@identifier => (identifier #{identifier}));
+    let translate_identifier: Rule = rule!((identifier) @identifier => (identifier #{identifier}));
 
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
@@ -2481,7 +2837,7 @@ fn test_location_field_assigns_capture_range_to_node_only() {
         (call
             method: (identifier) @name
             receiver: (identifier) @recv
-        ) @@source
+        ) @source
         =>
         call {
             let arguments = tree!((argument_list
@@ -2551,8 +2907,8 @@ fn test_multiple_location_fields_assign_union_to_node_only() {
 fn test_explicitly_located_multiple_results_keep_their_ranges() {
     let rule: Rule = rule!(
         (assignment
-            left: (identifier) @@left
-            right: (integer) @@right)
+            left: (identifier) @left
+            right: (integer) @right)
         =>
         identifier* {
             let left_text = ctx.source_text(left);
@@ -2590,7 +2946,7 @@ fn test_range_backed_result_keeps_its_range() {
     use std::collections::BTreeMap;
 
     let rule: Rule = rule!(
-        (assignment left: (identifier) @@left)
+        (assignment left: (identifier) @left)
         =>
         identifier {
             let range = ctx.source_range(left).unwrap();
@@ -2659,7 +3015,7 @@ fn test_rules_macro_accepts_bare_guarded_rule() {
         input: "tests/input-types.yml",
         output: "tests/node-types.yml",
         [
-            (integer) @@raw
+            (integer) @raw
             where ast.source_text(raw) == "1"
             =>
             (identifier "guarded"),
@@ -2764,10 +3120,10 @@ fn test_rule_annotation_repeated() {
     // top-level `assignment` nodes should appear as siblings.
     let mut count = 0usize;
     for id in ast.reachable_node_ids() {
-        if let Some(n) = ast.get_node(id) {
-            if n.kind_name() == "assignment" {
-                count += 1;
-            }
+        if let Some(n) = ast.get_node(id)
+            && n.kind_name() == "assignment"
+        {
+            count += 1;
         }
     }
     assert!(
@@ -2783,7 +3139,7 @@ fn test_rule_annotation_repeated() {
 fn test_rule_annotation_optional_none() {
     // Delete every `integer` (returning None yields no output nodes).
     let r: Rule = rule!(
-        (integer) @@lit
+        (integer) @lit
         =>
         integer? {
             let _ = lit;
@@ -2813,10 +3169,10 @@ fn test_rule_annotation_single() {
     let ast = run_and_ast("x = 1", vec![r]);
     let mut has_assignment = false;
     for id in ast.reachable_node_ids() {
-        if let Some(n) = ast.get_node(id) {
-            if n.kind_name() == "assignment" {
-                has_assignment = true;
-            }
+        if let Some(n) = ast.get_node(id)
+            && n.kind_name() == "assignment"
+        {
+            has_assignment = true;
         }
     }
     assert!(has_assignment, "expected an assignment node");

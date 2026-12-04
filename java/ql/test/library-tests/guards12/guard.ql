@@ -16,5 +16,7 @@ from Guard g, BasicBlock bb, GuardValue branch, Expr e1, Expr e2, GuardValue eqv
 where
   g.valueControls(bb, branch) and
   g.isEquality(e1, e2, eqval) and
-  not e1 instanceof Literal
+  not e1 instanceof Literal and
+  not e1 instanceof PatternExpr and
+  not e2 instanceof PatternExpr
 select g, e1, e2, eqval, branch, getFirstAstNodeOrSynth(bb)

@@ -1,10 +1,12 @@
 use proc_macro2::{Ident, Span, TokenStream, TokenTree};
-use quote::{quote, ToTokens};
+use quote::{ToTokens, quote, quote_spanned};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use syn::spanned::Spanned;
 
 use crate::ast::{
-    Alternative, Cardinality, Content, Field, Node, Pattern, Replacement, Rule, Template,
+    Alternative, Cardinality, Content, Field, Node, Pattern, QueryMatch, QueryMatchArm,
+    Replacement, Rule, Template,
 };
 
 #[derive(Clone, Copy)]
@@ -42,34 +44,145 @@ fn fresh_prepared_ident(suffix: &str) -> Ident {
 #[derive(Clone)]
 struct CaptureBinding {
     name: Ident,
-    raw: bool,
     cardinality: Cardinality,
+}
+
+#[derive(Clone, Copy)]
+struct QueryMatchLoweringContext<'a> {
+    build_ctx: &'a Ident,
+    ctx: &'a Ident,
+    ast: &'a Ident,
+    ast_expr: &'a TokenStream,
+}
+
+impl QueryMatch {
+    pub(crate) fn lower(self, explicit_ctx: Option<Ident>) -> TokenStream {
+        let node_span = self.node.span();
+        let has_explicit_ctx = explicit_ctx.is_some();
+        let hygiene_span = explicit_ctx.as_ref().map_or(node_span, Ident::span);
+        let ctx = Ident::new("ctx", hygiene_span);
+        let ast = Ident::new("ast", hygiene_span);
+        let build_ctx = explicit_ctx.unwrap_or_else(|| ctx.clone());
+        let ast_expr = quote! { yeast::query::QueryTarget::query_ast(__node, &#build_ctx) };
+        let context = QueryMatchLoweringContext {
+            build_ctx: &build_ctx,
+            ctx: &ctx,
+            ast: &ast,
+            ast_expr: &ast_expr,
+        };
+        let fallback = if has_explicit_ctx {
+            quote! { ::core::panic!("no query arm matched") }
+        } else {
+            let node_ident = Ident::new("__node", Span::call_site());
+            let matched_node_ident = Ident::new("__matched_node", Span::call_site());
+            let panic = quote_spanned! {node_span=>
+                ::core::panic!(
+                    "no query arm matched node of kind `{}` in {}:{}:{}",
+                    #matched_node_ident.kind_name(),
+                    ::core::file!(),
+                    ::core::line!(),
+                    ::core::column!(),
+                )
+            };
+            quote! {
+                {
+                    let __ast = #ast_expr;
+                    let #matched_node_ident = __ast
+                        .get_node(#node_ident)
+                        .expect("query_match! node must exist in its AST");
+                    #panic
+                }
+            }
+        };
+        let matching = self
+            .arms
+            .into_iter()
+            .rev()
+            .fold(fallback, |fallback, arm| arm.lower(&fallback, context));
+
+        let node = self.node;
+        quote! {
+            {
+                let __node = #node;
+                #matching
+            }
+        }
+    }
+}
+
+impl QueryMatchArm {
+    fn lower(self, fallback: &TokenStream, context: QueryMatchLoweringContext<'_>) -> TokenStream {
+        let Self {
+            pattern,
+            guard,
+            body,
+        } = self;
+        let query = pattern.lower();
+        let captures_ident = Ident::new("__captures", Span::call_site());
+        let captures = pattern.captures();
+        let id_type = quote! { _ };
+        // Give guards and bodies independent bindings so either can consume a
+        // repeated capture without affecting the other.
+        let body_bindings = capture_bindings(captures.iter(), &id_type, &captures_ident);
+        let QueryMatchLoweringContext {
+            build_ctx,
+            ctx,
+            ast,
+            ast_expr,
+        } = context;
+        let guard = guard.map_or_else(
+            || quote! { true },
+            |guard| {
+                let guard_bindings = capture_bindings(captures.iter(), &id_type, &captures_ident);
+                let guard_values = Ident::new("__yeast_query_guard_values", Span::mixed_site());
+                quote! {
+                    {
+                        let #guard_values = (#ast_expr, &*#build_ctx.user_ctx);
+                        #(#guard_bindings)*
+                        #[allow(unused_variables)]
+                        let #ast = #guard_values.0;
+                        #[allow(unused_variables)]
+                        let #ctx = #guard_values.1;
+                        let __guard: bool = #guard;
+                        __guard
+                    }
+                }
+            },
+        );
+        let statements = &body.stmts;
+        let body = quote!({ #(#statements)* });
+
+        quote! {
+            {
+                let __query = #query;
+                let mut __captures = yeast::captures::Captures::new();
+                let __matched = {
+                    let __ast = #ast_expr;
+                    __query.do_match(__ast, __node, &mut __captures)
+                };
+                if __matched && #guard {
+                    #(#body_bindings)*
+                    #[allow(unreachable_code)]
+                    {
+                        #body
+                    }
+                } else {
+                    #fallback
+                }
+            }
+        }
+    }
 }
 
 impl Rule {
     pub(crate) fn lower(&self) -> TokenStream {
         let query = self.pattern.lower();
         let captures = self.pattern.captures();
-        let (raw_captures, translated_captures): (Vec<_>, Vec<_>) =
-            captures.iter().partition(|capture| capture.raw);
-        let raw_capture_names = raw_captures
-            .iter()
-            .map(|capture| capture.name.to_string())
-            .collect::<Vec<_>>();
         let captures_ident = Ident::new("__captures", Span::call_site());
-        let translated_captures_ident = Ident::new("__translated_captures", Span::call_site());
         let guard_bindings =
             capture_bindings(captures.iter(), &quote! { yeast::Id }, &captures_ident);
-        let raw_bindings = capture_bindings(
-            raw_captures.into_iter(),
-            &quote! { yeast::Id },
-            &captures_ident,
-        );
-        let translated_bindings = capture_bindings(
-            translated_captures.into_iter(),
-            &quote! { yeast::OutputId },
-            &translated_captures_ident,
-        );
+        let transform_bindings =
+            capture_bindings(captures.iter(), &quote! { yeast::Id }, &captures_ident);
         let ctx = Ident::new("ctx", Span::call_site());
         let replacement = self.replacement.lower(&ctx);
         let guard = self
@@ -90,11 +203,7 @@ impl Rule {
                         __guard
                     }),
                     Box::new(|__ast: &yeast::Ast, __output: &mut yeast::OutputAst, __captures: yeast::captures::Captures, __source_range: Option<yeast::Range>, __user_ctx: &mut _, __translator: yeast::TranslatorHandle<'_, _>| {
-                        let __skip: &[&str] = &[#(#raw_capture_names),*];
-                        let __translated_captures =
-                            __translator.translate_captures(&__captures, __ast, __output, __user_ctx, __skip);
-                        #(#raw_bindings)*
-                        #(#translated_bindings)*
+                        #(#transform_bindings)*
                         let mut #ctx = yeast::build::BuildCtx::with_translator(__ast, __output, __source_range, __user_ctx, __translator);
                         let __result: Vec<yeast::OutputId> = { #replacement };
                         #ctx.finish_rule(__result)
@@ -189,9 +298,9 @@ impl Pattern {
                     vec![captured]
                 } else {
                     let repetition = match (cardinality.multiple, cardinality.required) {
-                        (true, false) => quote! { yeast::query::Rep::ZeroOrMore },
-                        (true, true) => quote! { yeast::query::Rep::OneOrMore },
-                        (false, false) => quote! { yeast::query::Rep::ZeroOrOne },
+                        (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
+                        (true, true) => quote! { yeast::query::Repetition::OneOrMore },
+                        (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
                         (false, true) => unreachable!("single cardinality handled above"),
                     };
                     vec![quote! {
@@ -208,9 +317,9 @@ impl Pattern {
             } => {
                 let children = pattern.lower_list();
                 let repetition = match (cardinality.multiple, cardinality.required) {
-                    (true, false) => quote! { yeast::query::Rep::ZeroOrMore },
-                    (true, true) => quote! { yeast::query::Rep::OneOrMore },
-                    (false, false) => quote! { yeast::query::Rep::ZeroOrOne },
+                    (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
+                    (true, true) => quote! { yeast::query::Repetition::OneOrMore },
+                    (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
                     (false, true) => unreachable!("single patterns are not wrapped as repeated"),
                 };
                 vec![quote! {
@@ -243,7 +352,6 @@ impl Pattern {
             }
             Pattern::Capture {
                 name,
-                raw,
                 pattern,
                 cardinality: captured,
             } => {
@@ -251,7 +359,6 @@ impl Pattern {
                 pattern.collect_captures(cardinality, captures);
                 captures.push(CaptureBinding {
                     name: name.clone(),
-                    raw: *raw,
                     cardinality,
                 });
             }
@@ -285,20 +392,23 @@ fn capture_bindings<'a>(
     captures
         .map(|capture| {
             let name_string = capture.name.to_string();
-            let name = Ident::new(&name_string, Span::call_site());
+            let name = &capture.name;
             match (capture.cardinality.multiple, capture.cardinality.required) {
                 (true, _) => {
                     quote! {
+                        #[allow(unused_variables)]
                         let #name: Vec<#id_type> = #captures_ident.get_all(#name_string);
                     }
                 }
                 (false, false) => {
                     quote! {
+                        #[allow(unused_variables)]
                         let #name: Option<#id_type> = #captures_ident.get_opt(#name_string);
                     }
                 }
                 (false, true) => {
                     quote! {
+                        #[allow(unused_variables)]
                         let #name: #id_type = #captures_ident.get_var(#name_string).unwrap();
                     }
                 }

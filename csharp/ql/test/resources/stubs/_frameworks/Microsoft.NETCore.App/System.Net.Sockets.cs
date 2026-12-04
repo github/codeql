@@ -1,11 +1,16 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.Sockets, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Net.Sockets, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Net
     {
         namespace Sockets
         {
+            public enum ConnectAlgorithm
+            {
+                Default = 0,
+                Parallel = 1,
+            }
             public enum IOControlCode : long
             {
                 EnableCircularQueuing = 671088642,
@@ -273,6 +278,7 @@ namespace System
                 public System.Threading.Tasks.ValueTask ConnectAsync(System.Net.IPAddress[] addresses, int port, System.Threading.CancellationToken cancellationToken) => throw null;
                 public bool ConnectAsync(System.Net.Sockets.SocketAsyncEventArgs e) => throw null;
                 public static bool ConnectAsync(System.Net.Sockets.SocketType socketType, System.Net.Sockets.ProtocolType protocolType, System.Net.Sockets.SocketAsyncEventArgs e) => throw null;
+                public static bool ConnectAsync(System.Net.Sockets.SocketType socketType, System.Net.Sockets.ProtocolType protocolType, System.Net.Sockets.SocketAsyncEventArgs e, System.Net.Sockets.ConnectAlgorithm connectAlgorithm) => throw null;
                 public System.Threading.Tasks.Task ConnectAsync(string host, int port) => throw null;
                 public System.Threading.Tasks.ValueTask ConnectAsync(string host, int port, System.Threading.CancellationToken cancellationToken) => throw null;
                 public bool Connected { get => throw null; }

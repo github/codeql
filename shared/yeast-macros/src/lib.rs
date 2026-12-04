@@ -6,6 +6,13 @@ mod lower;
 mod parse;
 mod rule_parse;
 mod template_parse;
+mod tokens;
+
+fn expand(input: TokenStream, parse: fn(TokenStream2) -> syn::Result<TokenStream2>) -> TokenStream {
+    parse(input.into())
+        .unwrap_or_else(|err| err.to_compile_error())
+        .into()
+}
 
 /// Proc macro for constructing a tree-sitter-inspired `yeast::query::QueryNode`.
 ///
@@ -43,11 +50,41 @@ mod template_parse;
 /// ```
 #[proc_macro]
 pub fn query(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_query_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_query_top)
+}
+
+#[doc(hidden)]
+#[proc_macro]
+pub fn query_match_with_schema(input: TokenStream) -> TokenStream {
+    expand(input, parse::parse_query_match_with_schema_top)
+}
+
+#[doc(hidden)]
+#[proc_macro]
+pub fn query_match_with_schema_and_context(input: TokenStream) -> TokenStream {
+    expand(input, parse::parse_query_match_with_schema_and_context_top)
+}
+
+/// Declare a matcher namespace for one AST schema.
+///
+/// ```ignore
+/// yeast::query_match_schema! {
+///     swift_input,
+///     "swift_node_types.yml",
+/// }
+///
+/// use swift_input::{query_match, query_match_with_context};
+///
+/// yeast::query_match_schema! {
+///     swift_output,
+///     "ast_types.yml",
+/// }
+///
+/// use swift_output::query_match as output_query_match;
+/// ```
+#[proc_macro]
+pub fn query_match_schema(input: TokenStream) -> TokenStream {
+    expand(input, parse::parse_query_match_schema_top)
 }
 
 /// Build a single AST node from a template, returning its `OutputId`.
@@ -107,21 +144,13 @@ pub fn query(input: TokenStream) -> TokenStream {
 #[doc(hidden)]
 #[proc_macro]
 pub fn tree_with_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_tree_with_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_tree_with_schema_top)
 }
 
 #[doc(hidden)]
 #[proc_macro]
 pub fn trees_with_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_trees_with_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_trees_with_schema_top)
 }
 
 /// Declare an output-schema namespace with importable `tree!`, `trees!`,
@@ -140,11 +169,7 @@ pub fn trees_with_schema(input: TokenStream) -> TokenStream {
 /// ```
 #[proc_macro]
 pub fn tree_schema(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_tree_schema_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_tree_schema_top)
 }
 
 /// Define a desugaring rule with query and transform in one declaration.
@@ -156,8 +181,7 @@ pub fn tree_schema(input: TokenStream) -> TokenStream {
 ///     (output_template field: {name} {repeated})
 /// )
 ///
-/// // A guard filters a successful query match. Every capture is raw in the
-/// // guard because guards run before capture translation.
+/// // A guard filters a successful query match.
 /// rule!(
 ///     (query_pattern field: _? @value)
 ///     where value.is_none()
@@ -168,28 +192,21 @@ pub fn tree_schema(input: TokenStream) -> TokenStream {
 /// ```
 ///
 /// Captures become Rust variables automatically:
-/// - `@name` (no quantifier) → `name: OutputId`
-/// - `@name` (after `*`/`+`) → `name: Vec<OutputId>`
-/// - `@name` (after `?`) → `name: Option<OutputId>`
-///
-/// Raw `@@name` captures use the corresponding input `Id` types instead.
+/// - `@name` (no quantifier) → `name: Id`
+/// - `@name` (after `*`/`+`) → `name: Vec<Id>`
+/// - `@name` (after `?`) → `name: Option<Id>`
 ///
 /// A guard is an optional Rust condition between the query and `=>`. It is
-/// evaluated after the query matches and before any `@` captures are
-/// translated. Returning false makes the driver try the next rule. All
-/// captures are therefore raw in the guard; `@` versus `@@` controls only
-/// whether the capture is translated for the transform. Both `ctx` and `ast`
-/// provide read-only access. Omitting the guard is equivalent to writing
-/// `where true`.
+/// evaluated after the query matches and before the transform. Returning false
+/// makes the driver try the next rule. Both `ctx` and `ast` provide read-only
+/// access. Omitting the guard is equivalent to writing `where true`.
 ///
-/// `tree!` and `trees!` use the rule transform's `ctx` binding inside `{...}`.
+/// Captures are translated when returned from the transform or structurally
+/// interpolated with `{...}`. `tree!` and `trees!` use the rule transform's
+/// `ctx` binding inside interpolations.
 #[proc_macro]
 pub fn rule(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_rule_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_rule_top)
 }
 
 /// Bundle a list of YEAST rewrite rules with input/output node-types
@@ -211,8 +228,8 @@ pub fn rule(input: TokenStream) -> TokenStream {
 ///     output: "ast_types.yml",
 ///     [
 ///         (source_file (_)* @cs) => (top_level body: {..cs}),
-///         (simple_identifier) @@id => (name_expr identifier: (identifier #{id})),
-///         rule!((integer_literal) @@lit => (int_literal #{lit})),
+///         (simple_identifier) @id => (name_expr identifier: (identifier #{id})),
+///         rule!((integer_literal) @lit => (int_literal #{lit})),
 ///         helper_fn(),
 ///     ]
 /// };
@@ -235,9 +252,5 @@ pub fn rule(input: TokenStream) -> TokenStream {
 /// unambiguous input node from which to inherit a value.
 #[proc_macro]
 pub fn rules(input: TokenStream) -> TokenStream {
-    let input2: TokenStream2 = input.into();
-    match parse::parse_rules_top(input2) {
-        Ok(output) => output.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    expand(input, parse::parse_rules_top)
 }

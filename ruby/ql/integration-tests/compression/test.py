@@ -2,15 +2,18 @@ import pytest
 
 
 @pytest.mark.parametrize(("compression", "suffix"), [
+    pytest.param(None, [".zst"], id="default"),
     pytest.param("none", [], id="none"),
     pytest.param("gzip", [".gz"], id="gzip"),
     pytest.param("zstd", [".zst"], id="zstd"),
 ])
-def test(codeql, ruby, compression, suffix, cwd):
+def test(codeql, ruby, compression, suffix, cwd, monkeypatch):
+    # Ensure the default case does not inherit a compression setting from the environment.
+    monkeypatch.delenv("CODEQL_EXTRACTOR_RUBY_OPTION_TRAP_COMPRESSION", raising=False)
     codeql.database.create(
         _env={
             "CODEQL_EXTRACTOR_RUBY_OPTION_TRAP_COMPRESSION": compression,
-        }
+        } if compression is not None else {}
     )
     trap_files = [*(cwd / "test-db" / "trap").rglob("*.trap*")]
     assert trap_files, "No trap files found"

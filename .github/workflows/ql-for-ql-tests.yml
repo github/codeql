@@ -39,8 +39,6 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ runner.os }}-${{ steps.os_version.outputs.version }}-qltest-cargo-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Check formatting
-        run: cd ql; cargo fmt -p codeql-extractor-ql -p buramu -p tree-sitter-blame -- --check
       - name: Build extractor
         run: |
           cd ql;
