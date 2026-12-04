@@ -16,6 +16,9 @@ pkg-config`.
       ```
       cargo upgrade --incompatible --pinned
       ```
+
+      If `cargo upgrade` stops on the workspace's ambiguous `tree-sitter-ql` dependency after updating manifests, run `cargo update` at the repository root, then continue with the manual version-alignment check.
+
    2. Look at a diff of the `Cargo.toml` files: if all `ra_ap_` prefixed
       dependencies have been updated to the same number, go on to the next
       step. Otherwise, it means the latest `rust-analyzer` update has not been
