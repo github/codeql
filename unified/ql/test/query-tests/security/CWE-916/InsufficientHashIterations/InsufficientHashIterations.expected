@@ -1,19 +1,19 @@
 #select
-| test.swift:37:84:37:96 | lowIterations | test.swift:20:45:20:49 | 99999 | test.swift:37:84:37:96 | lowIterations | The value '99999' is an insufficient number of iterations for secure password hashing. |
-| test.swift:38:84:38:88 | 80000 | test.swift:38:84:38:88 | 80000 | test.swift:38:84:38:88 | 80000 | The value '80000' is an insufficient number of iterations for secure password hashing. |
-| test.swift:47:84:47:96 | lowIterations | test.swift:20:45:20:49 | 99999 | test.swift:47:84:47:96 | lowIterations | The value '99999' is an insufficient number of iterations for secure password hashing. |
-| test.swift:48:84:48:88 | 80000 | test.swift:48:84:48:88 | 80000 | test.swift:48:84:48:88 | 80000 | The value '80000' is an insufficient number of iterations for secure password hashing. |
+| test.swift:43:57:43:69 | lowIterations | test.swift:25:45:25:49 | 99999 | test.swift:43:57:43:69 | lowIterations | The value '99999' is an insufficient number of iterations for secure password hashing. |
+| test.swift:45:57:45:61 | 80000 | test.swift:45:57:45:61 | 80000 | test.swift:45:57:45:61 | 80000 | The value '80000' is an insufficient number of iterations for secure password hashing. |
+| test.swift:56:57:56:69 | lowIterations | test.swift:25:45:25:49 | 99999 | test.swift:56:57:56:69 | lowIterations | The value '99999' is an insufficient number of iterations for secure password hashing. |
+| test.swift:58:57:58:61 | 80000 | test.swift:58:57:58:61 | 80000 | test.swift:58:57:58:61 | 80000 | The value '80000' is an insufficient number of iterations for secure password hashing. |
 edges
-| test.swift:20:45:20:49 | 99999 | test.swift:33:22:33:43 | getLowIterationCount(...) | provenance |  |
-| test.swift:33:6:33:18 | lowIterations | test.swift:37:84:37:96 | lowIterations | provenance |  |
-| test.swift:33:6:33:18 | lowIterations | test.swift:47:84:47:96 | lowIterations | provenance |  |
-| test.swift:33:22:33:43 | getLowIterationCount(...) | test.swift:33:6:33:18 | lowIterations | provenance |  |
+| test.swift:25:45:25:49 | 99999 | test.swift:38:22:38:43 | getLowIterationCount(...) | provenance |  |
+| test.swift:38:6:38:18 | lowIterations | test.swift:43:57:43:69 | lowIterations | provenance |  |
+| test.swift:38:6:38:18 | lowIterations | test.swift:56:57:56:69 | lowIterations | provenance |  |
+| test.swift:38:22:38:43 | getLowIterationCount(...) | test.swift:38:6:38:18 | lowIterations | provenance |  |
 nodes
-| test.swift:20:45:20:49 | 99999 | semmle.label | 99999 |
-| test.swift:33:6:33:18 | lowIterations | semmle.label | lowIterations |
-| test.swift:33:22:33:43 | getLowIterationCount(...) | semmle.label | getLowIterationCount(...) |
-| test.swift:37:84:37:96 | lowIterations | semmle.label | lowIterations |
-| test.swift:38:84:38:88 | 80000 | semmle.label | 80000 |
-| test.swift:47:84:47:96 | lowIterations | semmle.label | lowIterations |
-| test.swift:48:84:48:88 | 80000 | semmle.label | 80000 |
+| test.swift:25:45:25:49 | 99999 | semmle.label | 99999 |
+| test.swift:38:6:38:18 | lowIterations | semmle.label | lowIterations |
+| test.swift:38:22:38:43 | getLowIterationCount(...) | semmle.label | getLowIterationCount(...) |
+| test.swift:43:57:43:69 | lowIterations | semmle.label | lowIterations |
+| test.swift:45:57:45:61 | 80000 | semmle.label | 80000 |
+| test.swift:56:57:56:69 | lowIterations | semmle.label | lowIterations |
+| test.swift:58:57:58:61 | 80000 | semmle.label | 80000 |
 subpaths
