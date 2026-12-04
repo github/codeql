@@ -1,4 +1,3 @@
-use codeql_extractor::options::parse_codeql_threads;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::num::NonZero;
@@ -21,6 +20,14 @@ fn threads_from(value: Option<&str>, cores: usize) -> usize {
         warn!("ignoring invalid CODEQL_THREADS value '{value}'");
         1
     })
+}
+
+/// Same as `codeql_extractor::options::parse_codeql_threads`, which this crate no longer depends on.
+fn parse_codeql_threads(value: &str, cores: usize) -> Option<usize> {
+    match value.parse::<i32>().ok()? {
+        num if num <= 0 => Some(cores.saturating_sub(num.unsigned_abs() as usize).max(1)),
+        num => Some(num as usize),
+    }
 }
 
 /// Extraction recurses deeply on nested code, so workers need more than the default 2 MiB stack.
