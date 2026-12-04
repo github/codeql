@@ -1,4 +1,3 @@
-use codeql_extractor::options::parse_codeql_threads;
 use std::num::NonZero;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tracing::warn;
@@ -14,10 +13,15 @@ pub fn extraction_threads() -> usize {
 
 fn threads_from(value: Option<&str>, cores: usize) -> usize {
     let Some(value) = value else { return 1 };
-    parse_codeql_threads(value.trim(), cores).unwrap_or_else(|| {
-        warn!("ignoring invalid CODEQL_THREADS value '{value}'");
-        1
-    })
+    // As in the extractor spec, zero or negative values are relative to `cores`, with a minimum of 1.
+    match value.trim().parse::<i32>() {
+        Ok(n) if n > 0 => n.unsigned_abs() as usize,
+        Ok(n) => cores.saturating_sub(n.unsigned_abs() as usize).max(1),
+        Err(_) => {
+            warn!("ignoring invalid CODEQL_THREADS value '{value}'");
+            1
+        }
+    }
 }
 
 /// Extraction recurses deeply on nested code, so workers need more than the default 2 MiB stack.
