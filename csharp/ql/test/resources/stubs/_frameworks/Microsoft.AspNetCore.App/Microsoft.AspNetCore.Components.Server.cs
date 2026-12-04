@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Components.Server, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Components.Server, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -36,6 +36,7 @@ namespace Microsoft
                     public System.TimeSpan DisconnectedCircuitRetentionPeriod { get => throw null; set { } }
                     public Microsoft.Extensions.Caching.Hybrid.HybridCache HybridPersistenceCache { get => throw null; set { } }
                     public System.TimeSpan JSInteropDefaultCallTimeout { get => throw null; set { } }
+                    public System.Collections.Generic.IList<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver> JsonTypeInfoResolvers { get => throw null; }
                     public int MaxBufferedUnacknowledgedRenderBatches { get => throw null; set { } }
                     public System.TimeSpan? PersistedCircuitDistributedRetentionPeriod { get => throw null; set { } }
                     public int PersistedCircuitInMemoryMaxRetained { get => throw null; set { } }
@@ -53,6 +54,7 @@ namespace Microsoft
                     public sealed class Circuit
                     {
                         public string Id { get => throw null; }
+                        public System.Threading.Tasks.Task<bool> RequestCircuitPauseAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                     }
                     public abstract class CircuitHandler
                     {
@@ -103,6 +105,7 @@ namespace Microsoft
                 }
                 public class ServerComponentsEndpointOptions
                 {
+                    public System.Action<Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions> ConfigureConnection { get => throw null; set { } }
                     public System.Func<Microsoft.AspNetCore.Http.HttpContext, Microsoft.AspNetCore.Http.WebSocketAcceptContext, System.Threading.Tasks.Task> ConfigureWebSocketAcceptContext { get => throw null; set { } }
                     public string ContentSecurityFrameAncestorsPolicy { get => throw null; set { } }
                     public ServerComponentsEndpointOptions() => throw null;

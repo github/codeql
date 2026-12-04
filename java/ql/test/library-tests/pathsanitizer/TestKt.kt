@@ -184,6 +184,15 @@ class TestKt {
             allowListGuardValidation(source)
             sink(source) // Safe
         }
+        // Unrelated `..` guard does not sanitize
+        run {
+            val source = source() as String?
+            val other = source() as String?
+            if (!other!!.contains("..") && source!!.startsWith("/safe"))
+                sink(source) // $ hasTaintFlow
+            else
+                sink(source) // $ hasTaintFlow
+        }
         // PathInjectionSanitizer + partial string match is considered unsafe
         run {
             val source = source() as String?
@@ -301,6 +310,23 @@ class TestKt {
             val source = source() as String?
             dotDotCheckGuardValidation(source)
             sink(source) // Safe
+        }
+        // Unrelated prefix or blocklist guard does not sanitize
+        run {
+            val source = source() as String?
+            val route = source() as String?
+            if (route!!.startsWith("/safe") && !source!!.contains(".."))
+                sink(source) // $ hasTaintFlow
+            else
+                sink(source) // $ hasTaintFlow
+        }
+        run {
+            val source = source() as String?
+            val other = source() as String?
+            if (!other!!.startsWith("/data") && !source!!.contains(".."))
+                sink(source) // $ hasTaintFlow
+            else
+                sink(source) // $ hasTaintFlow
         }
     }
 
@@ -427,6 +453,15 @@ class TestKt {
             val source = source() as String?
             blockListGuardValidation(source)
             sink(source) // Safe
+        }
+        // Unrelated `..` guard does not sanitize
+        run {
+            val source = source() as String?
+            val other = source() as String?
+            if (!other!!.contains("..") && !source!!.startsWith("/data"))
+                sink(source) // $ hasTaintFlow
+            else
+                sink(source) // $ hasTaintFlow
         }
         // PathInjectionSanitizer + partial string match with disallowed words
         run {

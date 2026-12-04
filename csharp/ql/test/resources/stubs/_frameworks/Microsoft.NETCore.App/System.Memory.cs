@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Memory, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
+// Generated from `System.Memory, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
 namespace System
 {
     namespace Buffers
@@ -23,6 +23,8 @@ namespace System
         {
             public static class BinaryPrimitives
             {
+                public static System.Numerics.BFloat16 ReadBFloat16BigEndian(System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Numerics.BFloat16 ReadBFloat16LittleEndian(System.ReadOnlySpan<byte> source) => throw null;
                 public static double ReadDoubleBigEndian(System.ReadOnlySpan<byte> source) => throw null;
                 public static double ReadDoubleLittleEndian(System.ReadOnlySpan<byte> source) => throw null;
                 public static System.Half ReadHalfBigEndian(System.ReadOnlySpan<byte> source) => throw null;
@@ -71,6 +73,8 @@ namespace System
                 public static void ReverseEndianness(System.ReadOnlySpan<System.UInt128> source, System.Span<System.UInt128> destination) => throw null;
                 public static void ReverseEndianness(System.ReadOnlySpan<ulong> source, System.Span<ulong> destination) => throw null;
                 public static void ReverseEndianness(System.ReadOnlySpan<ushort> source, System.Span<ushort> destination) => throw null;
+                public static bool TryReadBFloat16BigEndian(System.ReadOnlySpan<byte> source, out System.Numerics.BFloat16 value) => throw null;
+                public static bool TryReadBFloat16LittleEndian(System.ReadOnlySpan<byte> source, out System.Numerics.BFloat16 value) => throw null;
                 public static bool TryReadDoubleBigEndian(System.ReadOnlySpan<byte> source, out double value) => throw null;
                 public static bool TryReadDoubleLittleEndian(System.ReadOnlySpan<byte> source, out double value) => throw null;
                 public static bool TryReadHalfBigEndian(System.ReadOnlySpan<byte> source, out System.Half value) => throw null;
@@ -97,6 +101,8 @@ namespace System
                 public static bool TryReadUInt64LittleEndian(System.ReadOnlySpan<byte> source, out ulong value) => throw null;
                 public static bool TryReadUIntPtrBigEndian(System.ReadOnlySpan<byte> source, out nuint value) => throw null;
                 public static bool TryReadUIntPtrLittleEndian(System.ReadOnlySpan<byte> source, out nuint value) => throw null;
+                public static bool TryWriteBFloat16BigEndian(System.Span<byte> destination, System.Numerics.BFloat16 value) => throw null;
+                public static bool TryWriteBFloat16LittleEndian(System.Span<byte> destination, System.Numerics.BFloat16 value) => throw null;
                 public static bool TryWriteDoubleBigEndian(System.Span<byte> destination, double value) => throw null;
                 public static bool TryWriteDoubleLittleEndian(System.Span<byte> destination, double value) => throw null;
                 public static bool TryWriteHalfBigEndian(System.Span<byte> destination, System.Half value) => throw null;
@@ -123,6 +129,8 @@ namespace System
                 public static bool TryWriteUInt64LittleEndian(System.Span<byte> destination, ulong value) => throw null;
                 public static bool TryWriteUIntPtrBigEndian(System.Span<byte> destination, nuint value) => throw null;
                 public static bool TryWriteUIntPtrLittleEndian(System.Span<byte> destination, nuint value) => throw null;
+                public static void WriteBFloat16BigEndian(System.Span<byte> destination, System.Numerics.BFloat16 value) => throw null;
+                public static void WriteBFloat16LittleEndian(System.Span<byte> destination, System.Numerics.BFloat16 value) => throw null;
                 public static void WriteDoubleBigEndian(System.Span<byte> destination, double value) => throw null;
                 public static void WriteDoubleLittleEndian(System.Span<byte> destination, double value) => throw null;
                 public static void WriteHalfBigEndian(System.Span<byte> destination, System.Half value) => throw null;
@@ -215,6 +223,31 @@ namespace System
             public System.ReadOnlyMemory<T> Memory { get => throw null; set { } }
             public System.Buffers.ReadOnlySequenceSegment<T> Next { get => throw null; set { } }
             public long RunningIndex { get => throw null; set { } }
+        }
+        public sealed class ReadOnlySequenceStream : System.IO.Stream
+        {
+            public override bool CanRead { get => throw null; }
+            public override bool CanSeek { get => throw null; }
+            public override bool CanWrite { get => throw null; }
+            public override void CopyTo(System.IO.Stream destination, int bufferSize) => throw null;
+            public override System.Threading.Tasks.Task CopyToAsync(System.IO.Stream destination, int bufferSize, System.Threading.CancellationToken cancellationToken) => throw null;
+            public ReadOnlySequenceStream(System.Buffers.ReadOnlySequence<byte> source) => throw null;
+            protected override void Dispose(bool disposing) => throw null;
+            public override void Flush() => throw null;
+            public override System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken) => throw null;
+            public override long Length { get => throw null; }
+            public override long Position { get => throw null; set { } }
+            public override int Read(byte[] buffer, int offset, int count) => throw null;
+            public override int Read(System.Span<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            public override int ReadByte() => throw null;
+            public override long Seek(long offset, System.IO.SeekOrigin origin) => throw null;
+            public override void SetLength(long value) => throw null;
+            public override void Write(byte[] buffer, int offset, int count) => throw null;
+            public override void Write(System.ReadOnlySpan<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask WriteAsync(System.ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
         }
         public struct SequenceReader<T> where T : unmanaged, System.IEquatable<T>
         {
@@ -402,6 +435,7 @@ namespace System
         public static bool ContainsAnyExceptInRange<T>(this System.Span<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
         public static bool ContainsAnyInRange<T>(this System.ReadOnlySpan<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
         public static bool ContainsAnyInRange<T>(this System.Span<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
+        public static bool ContainsAnyWhiteSpace(this System.ReadOnlySpan<char> span) => throw null;
         public static void CopyTo<T>(this T[] source, System.Memory<T> destination) => throw null;
         public static void CopyTo<T>(this T[] source, System.Span<T> destination) => throw null;
         public static int Count<T>(this System.Span<T> span, T value) where T : System.IEquatable<T> => throw null;
@@ -460,8 +494,10 @@ namespace System
         public static int IndexOfAnyExcept<T>(this System.ReadOnlySpan<T> span, System.ReadOnlySpan<T> values, System.Collections.Generic.IEqualityComparer<T> comparer = default(System.Collections.Generic.IEqualityComparer<T>)) => throw null;
         public static int IndexOfAnyExceptInRange<T>(this System.ReadOnlySpan<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
         public static int IndexOfAnyExceptInRange<T>(this System.Span<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
+        public static int IndexOfAnyExceptWhiteSpace(this System.ReadOnlySpan<char> span) => throw null;
         public static int IndexOfAnyInRange<T>(this System.ReadOnlySpan<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
         public static int IndexOfAnyInRange<T>(this System.Span<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
+        public static int IndexOfAnyWhiteSpace(this System.ReadOnlySpan<char> span) => throw null;
         public static bool IsWhiteSpace(this System.ReadOnlySpan<char> span) => throw null;
         public static int LastIndexOf(this System.ReadOnlySpan<char> span, System.ReadOnlySpan<char> value, System.StringComparison comparisonType) => throw null;
         public static int LastIndexOf<T>(this System.ReadOnlySpan<T> span, System.ReadOnlySpan<T> value) where T : System.IEquatable<T> => throw null;
@@ -497,8 +533,14 @@ namespace System
         public static int LastIndexOfAnyExcept<T>(this System.ReadOnlySpan<T> span, System.ReadOnlySpan<T> values, System.Collections.Generic.IEqualityComparer<T> comparer = default(System.Collections.Generic.IEqualityComparer<T>)) => throw null;
         public static int LastIndexOfAnyExceptInRange<T>(this System.ReadOnlySpan<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
         public static int LastIndexOfAnyExceptInRange<T>(this System.Span<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
+        public static int LastIndexOfAnyExceptWhiteSpace(this System.ReadOnlySpan<char> span) => throw null;
         public static int LastIndexOfAnyInRange<T>(this System.ReadOnlySpan<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
         public static int LastIndexOfAnyInRange<T>(this System.Span<T> span, T lowInclusive, T highInclusive) where T : System.IComparable<T> => throw null;
+        public static int LastIndexOfAnyWhiteSpace(this System.ReadOnlySpan<char> span) => throw null;
+        public static T Max<T>(this System.ReadOnlySpan<T> span) => throw null;
+        public static T Max<T>(this System.ReadOnlySpan<T> span, System.Collections.Generic.IComparer<T> comparer) => throw null;
+        public static T Min<T>(this System.ReadOnlySpan<T> span) => throw null;
+        public static T Min<T>(this System.ReadOnlySpan<T> span, System.Collections.Generic.IComparer<T> comparer) => throw null;
         public static bool Overlaps<T>(this System.ReadOnlySpan<T> span, System.ReadOnlySpan<T> other) => throw null;
         public static bool Overlaps<T>(this System.ReadOnlySpan<T> span, System.ReadOnlySpan<T> other, out int elementOffset) => throw null;
         public static bool Overlaps<T>(this System.Span<T> span, System.ReadOnlySpan<T> other) => throw null;
@@ -551,8 +593,10 @@ namespace System
         public static bool StartsWith<T>(this System.ReadOnlySpan<T> span, T value, System.Collections.Generic.IEqualityComparer<T> comparer = default(System.Collections.Generic.IEqualityComparer<T>)) => throw null;
         public static int ToLower(this System.ReadOnlySpan<char> source, System.Span<char> destination, System.Globalization.CultureInfo culture) => throw null;
         public static int ToLowerInvariant(this System.ReadOnlySpan<char> source, System.Span<char> destination) => throw null;
+        public static int ToLowerOrdinal(this System.ReadOnlySpan<char> source, System.Span<char> destination) => throw null;
         public static int ToUpper(this System.ReadOnlySpan<char> source, System.Span<char> destination, System.Globalization.CultureInfo culture) => throw null;
         public static int ToUpperInvariant(this System.ReadOnlySpan<char> source, System.Span<char> destination) => throw null;
+        public static int ToUpperOrdinal(this System.ReadOnlySpan<char> source, System.Span<char> destination) => throw null;
         public static System.Memory<char> Trim(this System.Memory<char> memory) => throw null;
         public static System.ReadOnlyMemory<char> Trim(this System.ReadOnlyMemory<char> memory) => throw null;
         public static System.ReadOnlySpan<char> Trim(this System.ReadOnlySpan<char> span) => throw null;

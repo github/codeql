@@ -137,9 +137,7 @@ Node getNodeFromCaptureSsaNode(CaptureSsaOutput::ClosureNode n) {
   exists(CaptureSsaOutput::ThisParameterNode thisParam, Callable callable |
     n = thisParam and
     callable = thisParam.getCallable() and
-    result
-        .(BuilderNode)
-        .isImplicitParameter(toDataFlowCallable(callable), any(ParameterPosition p | p.isCallee()))
+    result.(BuilderNode).asParameterEx().isImplicitCalleeParameter(callable)
   )
 }
 

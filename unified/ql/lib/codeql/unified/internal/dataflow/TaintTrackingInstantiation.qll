@@ -8,6 +8,10 @@ module TaintTrackingInput implements InputSig<Location, DataFlowInput> {
   predicate defaultAdditionalTaintStep(Node src, Node sink, string model) {
     step(src, any(Step s | s.taint()), sink) and model = ""
     or
+    // Read steps give rise to taint steps.
+    // TODO: Restrict this to contents that may carry taint.
+    DataFlowInput::readStep(src, _, sink) and model = ""
+    or
     FlowSummaryOutput::summaryLocalStep(src, sink, false, model)
   }
 

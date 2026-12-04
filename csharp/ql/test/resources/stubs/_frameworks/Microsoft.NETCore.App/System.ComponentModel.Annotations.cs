@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.ComponentModel.Annotations, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.ComponentModel.Annotations, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace ComponentModel
@@ -30,6 +30,16 @@ namespace System
                 public string ThisKey { get => throw null; }
                 public System.Collections.Generic.IEnumerable<string> ThisKeyMembers { get => throw null; }
             }
+            public abstract class AsyncValidationAttribute : System.ComponentModel.DataAnnotations.ValidationAttribute
+            {
+                protected AsyncValidationAttribute() => throw null;
+                protected AsyncValidationAttribute(System.Func<string> errorMessageAccessor) => throw null;
+                protected AsyncValidationAttribute(string errorMessage) => throw null;
+                public System.Threading.Tasks.Task<System.ComponentModel.DataAnnotations.ValidationResult> GetValidationResultAsync(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public override sealed bool IsValid(object value) => throw null;
+                protected abstract override System.ComponentModel.DataAnnotations.ValidationResult IsValid(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext);
+                protected abstract System.Threading.Tasks.Task<System.ComponentModel.DataAnnotations.ValidationResult> IsValidAsync(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Threading.CancellationToken cancellationToken);
+            }
             [System.AttributeUsage((System.AttributeTargets)2432, AllowMultiple = false)]
             public class Base64StringAttribute : System.ComponentModel.DataAnnotations.ValidationAttribute
             {
@@ -41,6 +51,7 @@ namespace System
             {
                 public CompareAttribute(string otherProperty) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 protected override System.ComponentModel.DataAnnotations.ValidationResult IsValid(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext) => throw null;
                 public string OtherProperty { get => throw null; }
                 public string OtherPropertyDisplayName { get => throw null; }
@@ -174,6 +185,7 @@ namespace System
                 public FileExtensionsAttribute() : base(default(System.ComponentModel.DataAnnotations.DataType)) => throw null;
                 public string Extensions { get => throw null; set { } }
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
             }
             [System.AttributeUsage((System.AttributeTargets)384, AllowMultiple = false)]
@@ -187,6 +199,10 @@ namespace System
                 public string FilterUIHint { get => throw null; }
                 public override int GetHashCode() => throw null;
                 public string PresentationLayer { get => throw null; }
+            }
+            public interface IAsyncValidatableObject : System.ComponentModel.DataAnnotations.IValidatableObject
+            {
+                System.Collections.Generic.IAsyncEnumerable<System.ComponentModel.DataAnnotations.ValidationResult> ValidateAsync(System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
             }
             public interface IValidatableObject
             {
@@ -202,6 +218,7 @@ namespace System
             {
                 public LengthAttribute(int minimumLength, int maximumLength) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
                 public int MaximumLength { get => throw null; }
                 public int MinimumLength { get => throw null; }
@@ -212,6 +229,7 @@ namespace System
                 public MaxLengthAttribute() => throw null;
                 public MaxLengthAttribute(int length) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
                 public int Length { get => throw null; }
             }
@@ -226,6 +244,7 @@ namespace System
             {
                 public MinLengthAttribute(int length) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
                 public int Length { get => throw null; }
             }
@@ -243,6 +262,7 @@ namespace System
                 public RangeAttribute(int minimum, int maximum) => throw null;
                 public RangeAttribute(System.Type type, string minimum, string maximum) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
                 public object Maximum { get => throw null; }
                 public bool MaximumIsExclusive { get => throw null; set { } }
@@ -256,6 +276,7 @@ namespace System
             {
                 public RegularExpressionAttribute(string pattern) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
                 public System.TimeSpan MatchTimeout { get => throw null; }
                 public int MatchTimeoutInMilliseconds { get => throw null; set { } }
@@ -332,6 +353,7 @@ namespace System
             {
                 public StringLengthAttribute(int maximumLength) => throw null;
                 public override string FormatErrorMessage(string name) => throw null;
+                public override string FormatMessage(string format, string name) => throw null;
                 public override bool IsValid(object value) => throw null;
                 public int MaximumLength { get => throw null; }
                 public int MinimumLength { get => throw null; set { } }
@@ -369,6 +391,7 @@ namespace System
                 public System.Type ErrorMessageResourceType { get => throw null; set { } }
                 protected string ErrorMessageString { get => throw null; }
                 public virtual string FormatErrorMessage(string name) => throw null;
+                public virtual string FormatMessage(string format, string name) => throw null;
                 public System.ComponentModel.DataAnnotations.ValidationResult GetValidationResult(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext) => throw null;
                 public virtual bool IsValid(object value) => throw null;
                 protected virtual System.ComponentModel.DataAnnotations.ValidationResult IsValid(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext) => throw null;
@@ -416,12 +439,20 @@ namespace System
             {
                 public static bool TryValidateObject(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults) => throw null;
                 public static bool TryValidateObject(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults, bool validateAllProperties) => throw null;
+                public static System.Threading.Tasks.Task<bool> TryValidateObjectAsync(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.Task<bool> TryValidateObjectAsync(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults, bool validateAllProperties, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool TryValidateProperty(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults) => throw null;
+                public static System.Threading.Tasks.Task<bool> TryValidatePropertyAsync(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool TryValidateValue(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults, System.Collections.Generic.IEnumerable<System.ComponentModel.DataAnnotations.ValidationAttribute> validationAttributes) => throw null;
+                public static System.Threading.Tasks.Task<bool> TryValidateValueAsync(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.ICollection<System.ComponentModel.DataAnnotations.ValidationResult> validationResults, System.Collections.Generic.IEnumerable<System.ComponentModel.DataAnnotations.ValidationAttribute> validationAttributes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static void ValidateObject(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext) => throw null;
                 public static void ValidateObject(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, bool validateAllProperties) => throw null;
+                public static System.Threading.Tasks.Task ValidateObjectAsync(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.Task ValidateObjectAsync(object instance, System.ComponentModel.DataAnnotations.ValidationContext validationContext, bool validateAllProperties, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static void ValidateProperty(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext) => throw null;
+                public static System.Threading.Tasks.Task ValidatePropertyAsync(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static void ValidateValue(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.IEnumerable<System.ComponentModel.DataAnnotations.ValidationAttribute> validationAttributes) => throw null;
+                public static System.Threading.Tasks.Task ValidateValueAsync(object value, System.ComponentModel.DataAnnotations.ValidationContext validationContext, System.Collections.Generic.IEnumerable<System.ComponentModel.DataAnnotations.ValidationAttribute> validationAttributes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
         }
     }

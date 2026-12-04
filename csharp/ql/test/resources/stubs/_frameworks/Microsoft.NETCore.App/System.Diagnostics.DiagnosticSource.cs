@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Diagnostics.DiagnosticSource, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
+// Generated from `System.Diagnostics.DiagnosticSource, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
 namespace System
 {
     namespace Diagnostics
@@ -37,6 +37,7 @@ namespace System
             public string GetBaggageItem(string key) => throw null;
             public object GetCustomProperty(string propertyName) => throw null;
             public object GetTagItem(string key) => throw null;
+            public bool HasRandomizedTraceId { get => throw null; }
             public bool HasRemoteParent { get => throw null; }
             public string Id { get => throw null; }
             public System.Diagnostics.ActivityIdFormat IdFormat { get => throw null; }
@@ -148,6 +149,7 @@ namespace System
             public ActivityListener() => throw null;
             public void Dispose() => throw null;
             public System.Diagnostics.ExceptionRecorder ExceptionRecorder { get => throw null; set { } }
+            public void RefreshSources() => throw null;
             public System.Diagnostics.SampleActivity<System.Diagnostics.ActivityContext> Sample { get => throw null; set { } }
             public System.Diagnostics.SampleActivity<string> SampleUsingParentId { get => throw null; set { } }
             public System.Func<System.Diagnostics.ActivitySource, bool> ShouldListenTo { get => throw null; set { } }
@@ -159,7 +161,7 @@ namespace System
             AllData = 2,
             AllDataAndRecorded = 3,
         }
-        public sealed class ActivitySource : System.IDisposable
+        public class ActivitySource : System.IDisposable
         {
             public static void AddActivityListener(System.Diagnostics.ActivityListener listener) => throw null;
             public System.Diagnostics.Activity CreateActivity(string name, System.Diagnostics.ActivityKind kind) => throw null;
@@ -170,8 +172,10 @@ namespace System
             public ActivitySource(string name, string version = default(string), System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>> tags = default(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>>)) => throw null;
             public ActivitySource(System.Diagnostics.ActivitySourceOptions options) => throw null;
             public void Dispose() => throw null;
+            protected virtual void Dispose(bool disposing) => throw null;
             public bool HasListeners() => throw null;
             public string Name { get => throw null; }
+            public object Scope { get => throw null; }
             public System.Diagnostics.Activity StartActivity(string name = default(string), System.Diagnostics.ActivityKind kind = default(System.Diagnostics.ActivityKind)) => throw null;
             public System.Diagnostics.Activity StartActivity(string name, System.Diagnostics.ActivityKind kind, System.Diagnostics.ActivityContext parentContext, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>> tags = default(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>>), System.Collections.Generic.IEnumerable<System.Diagnostics.ActivityLink> links = default(System.Collections.Generic.IEnumerable<System.Diagnostics.ActivityLink>), System.DateTimeOffset startTime = default(System.DateTimeOffset)) => throw null;
             public System.Diagnostics.Activity StartActivity(string name, System.Diagnostics.ActivityKind kind, string parentId, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>> tags = default(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>>), System.Collections.Generic.IEnumerable<System.Diagnostics.ActivityLink> links = default(System.Collections.Generic.IEnumerable<System.Diagnostics.ActivityLink>), System.DateTimeOffset startTime = default(System.DateTimeOffset)) => throw null;
@@ -180,10 +184,20 @@ namespace System
             public string TelemetrySchemaUrl { get => throw null; }
             public string Version { get => throw null; }
         }
+        public abstract class ActivitySourceFactory : System.IDisposable
+        {
+            public System.Diagnostics.ActivitySource Create(System.Diagnostics.ActivitySourceOptions options) => throw null;
+            public System.Diagnostics.ActivitySource Create(string name, string version = default(string), System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>> tags = default(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>>)) => throw null;
+            protected abstract System.Diagnostics.ActivitySource CreateCore(System.Diagnostics.ActivitySourceOptions options);
+            protected ActivitySourceFactory() => throw null;
+            public void Dispose() => throw null;
+            protected virtual void Dispose(bool disposing) => throw null;
+        }
         public class ActivitySourceOptions
         {
             public ActivitySourceOptions(string name) => throw null;
             public string Name { get => throw null; set { } }
+            public object Scope { get => throw null; set { } }
             public System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>> Tags { get => throw null; set { } }
             public string TelemetrySchemaUrl { get => throw null; set { } }
             public string Version { get => throw null; set { } }
@@ -244,6 +258,7 @@ namespace System
         {
             None = 0,
             Recorded = 1,
+            RandomTraceId = 2,
         }
         public struct ActivityTraceId : System.IEquatable<System.Diagnostics.ActivityTraceId>
         {

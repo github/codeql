@@ -3,7 +3,7 @@ name = "codeql-extractor-unified"
 description = "CodeQL Unified extractor"
 version = "0.1.0"
 authors = ["GitHub"]
-edition = "2024"
+edition.workspace = true
 
 [lints]
 workspace = true
@@ -19,5 +19,6 @@ serde = "1.0.229"
 serde_json = { version = "1.0.154", features = ["unbounded_depth"] }
 
 codeql-extractor = { path = "../../shared/tree-sitter-extractor" }
+extractor-common = { path = "../../shared/extractor-common" }
 yeast = { path = "../../shared/yeast" }
 swift-syntax-rs = { path = "../swift-syntax-rs" }

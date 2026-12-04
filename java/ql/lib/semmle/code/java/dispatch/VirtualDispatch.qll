@@ -194,11 +194,11 @@ private module Dispatch {
    */
   private predicate impossibleDispatchTarget(MethodCall source, Method tgt) {
     tgt = viableImpl_v1_cand(source) and
-    exists(Guard typeTest, Base::SsaDefinition v, Expr q, RefType t |
+    exists(Guard typeTest, Base::SsaDefinition v, Expr q, RefType t, GuardValue gv |
       source.getQualifier() = q and
       v.getARead() = q and
-      typeTest.appliesTypeTest(v.getARead(), t, false) and
-      guardControls_v1(typeTest, q.getBasicBlock(), false) and
+      typeTest.appliesTypeTest(v.getARead(), t, false, gv) and
+      guardControls_v1(typeTest, q.getBasicBlock(), gv.getDualValue()) and
       tgt.getDeclaringType().getSourceDeclaration().getASourceSupertype*() = t.getErasure()
     )
   }
