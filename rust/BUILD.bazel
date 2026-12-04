@@ -4,6 +4,7 @@ load(
     "codeql_pack",
     "codeql_pkg_files",
 )
+load("//misc/bazel:rust_notices.bzl", "rust_notices")
 
 package(default_visibility = ["//rust:__subpackages__"])
 
@@ -31,6 +32,10 @@ codeql_pkg_files(
     prefix = "{CODEQL_PLATFORM}",
 )
 
+rust_notices(
+    components = [":tools-arch"],
+)
+
 pkg_filegroup(
     name = "tools",
     srcs = [
@@ -47,6 +52,7 @@ codeql_pkg_files(
         "codeql-extractor.yml",
         "ql/lib/rust.dbscheme",
         "ql/lib/rust.dbscheme.stats",
+        ":checked-notices",
         "//:LICENSE",
     ],
 )
