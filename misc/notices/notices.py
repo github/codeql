@@ -22,6 +22,8 @@ class Attribution:
     license: str
     license_files: tuple[str, ...]
     notice_files: tuple[str, ...] = ()
+    # Copyright lines the license requires to accompany the shared legal text (e.g. MIT, BSD).
+    copyright: tuple[str, ...] = ()
 
 
 def reference(file_name: str) -> str:
@@ -51,6 +53,10 @@ def render(inventory: dict[str, str], catalog: dict[str, Attribution]) -> str:
             if not value or "\n" in value or "\r" in value:
                 raise ValueError(f"{identity}: missing or invalid {field}")
             lines.append(f"{field}: {value}")
+        for value in entry.copyright:
+            if not value.strip() or "\n" in value or "\r" in value:
+                raise ValueError(f"{identity}: invalid Copyright {value!r}")
+            lines.append(f"Copyright: {value}")
         if not entry.license_files:
             raise ValueError(f"{identity}: no license file; review its license")
         for file_name in sorted(set(entry.license_files)):
@@ -84,7 +90,7 @@ def referenced_files(content: str) -> set[str]:
             seen = set()
             continue
         field, separator, value = line.partition(": ")
-        if not separator or field not in fields | {"License-File", "Notice-File"}:
+        if not separator or field not in fields | {"Copyright", "License-File", "Notice-File"}:
             raise ValueError(f"Invalid NOTICES field: {line!r}")
         if field == "Dependency":
             if dependency is not None:

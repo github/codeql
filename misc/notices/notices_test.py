@@ -30,6 +30,16 @@ class NoticesTest(unittest.TestCase):
         self.assertEqual(referenced_files(content), {"example.txt", "example-notice.txt"})
         self.assertNotIn("Copyright", content)
 
+    def test_copyright_lines(self):
+        entry = Attribution(
+            "Example", "https://example.org/", "MIT", ("mit.txt",), copyright=("Copyright (c) 2024 A",)
+        )
+        content = render({"example": "1"}, {"example": entry})
+        self.assertIn("License: MIT\nCopyright: Copyright (c) 2024 A\nLicense-File:", content)
+        self.assertEqual(referenced_files(content), {"mit.txt"})
+        with self.assertRaisesRegex(ValueError, "invalid Copyright"):
+            render({"example": "1"}, {"example": Attribution("E", "o", "MIT", ("mit.txt",), copyright=("a\nb",))})
+
     def test_missing_dependency_metadata(self):
         with self.assertRaisesRegex(ValueError, "new distributed dependencies: new"):
             render({"new": "1"}, {})
@@ -76,7 +86,7 @@ class NoticesTest(unittest.TestCase):
     def test_reject_legal_bodies_and_broken_entries(self):
         content = render({"example": "1"}, {"example": self.entry})
         for broken in (
-            content.replace("Notice-File:", "Copyright:"),
+            content.replace("Notice-File:", "Permission:"),
             content.replace("Name: Example\n", ""),
             content.replace("License-File:", "Notice-File:"),
             content.replace("../Open-Source-Notices/example.txt", "../../example.txt"),
