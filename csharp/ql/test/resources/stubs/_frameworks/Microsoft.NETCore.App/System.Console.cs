@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Console, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Console, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     public static class Console
@@ -32,10 +32,13 @@ namespace System
         public static bool NumberLock { get => throw null; }
         public static System.IO.Stream OpenStandardError() => throw null;
         public static System.IO.Stream OpenStandardError(int bufferSize) => throw null;
+        public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenStandardErrorHandle() => throw null;
         public static System.IO.Stream OpenStandardInput() => throw null;
         public static System.IO.Stream OpenStandardInput(int bufferSize) => throw null;
+        public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenStandardInputHandle() => throw null;
         public static System.IO.Stream OpenStandardOutput() => throw null;
         public static System.IO.Stream OpenStandardOutput(int bufferSize) => throw null;
+        public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenStandardOutputHandle() => throw null;
         public static System.IO.TextWriter Out { get => throw null; }
         public static System.Text.Encoding OutputEncoding { get => throw null; set { } }
         public static int Read() => throw null;

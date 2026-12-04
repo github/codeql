@@ -43,6 +43,15 @@ isSink
 | test.swift:276:15:276:20 | string | optional-mixed-sink |
 | test.swift:279:29:279:34 | string | optional-init-sink |
 | test.swift:280:29:280:34 | string | optional-init-sink |
+| test.swift:286:22:286:27 | string | instance-sink |
+| test.swift:287:27:287:32 | string | static-sink |
+| test.swift:290:29:290:34 | string | instance-sink |
+| test.swift:291:20:291:25 | string | static-sink |
+| test.swift:347:5:347:21 | ... .arguments | command-injection |
+| test.swift:348:34:348:39 | string | optional-init-sink |
+| test.swift:349:30:349:35 | string | model-only-init-sink |
+| test.swift:350:35:350:40 | string | model-only-init-sink |
+| test.swift:351:40:351:45 | string | model-only-init-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |
@@ -57,7 +66,16 @@ isSource
 | test.swift:89:9:89:24 | ... .text | local |
 | test.swift:176:13:176:16 | text | local |
 | test.swift:177:13:177:21 | ... .text | local |
-| test.swift:209:5:213:5 | [self param] func ShorthandTestSub.sourceParams | shorthand-source |
+| test.swift:209:5:213:5 | self | shorthand-source |
 | test.swift:210:11:210:11 | x | shorthand-source |
 | test.swift:232:13:232:13 | v | subscript-setter-source |
 | test.swift:253:11:253:11 | x | optional-source |
+| test.swift:295:9:295:24 | ... .instanceProp | instance-prop-source |
+| test.swift:305:33:305:33 | x | static-subtype-source |
+matchesCryptoCallable
+| test.swift:315:5:315:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
+| test.swift:316:5:316:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
+| test.swift:327:5:327:111 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:328:5:328:119 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:329:5:329:131 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:330:5:330:139 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |

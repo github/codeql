@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Formats.Cbor, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
+// Generated from `System.Formats.Cbor, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
 namespace System
 {
     namespace Formats
@@ -25,7 +25,10 @@ namespace System
                 public int BytesRemaining { get => throw null; }
                 public System.Formats.Cbor.CborConformanceMode ConformanceMode { get => throw null; }
                 public CborReader(System.ReadOnlyMemory<byte> data, System.Formats.Cbor.CborConformanceMode conformanceMode = default(System.Formats.Cbor.CborConformanceMode), bool allowMultipleRootLevelValues = default(bool)) => throw null;
+                public CborReader(System.ReadOnlyMemory<byte> data, System.Formats.Cbor.CborReaderOptions options) => throw null;
+                public CborReader(System.ReadOnlyMemory<byte> data, System.Formats.Cbor.CborReaderOptions options, bool isFinalBlock) => throw null;
                 public int CurrentDepth { get => throw null; }
+                public int MaxDepth { get => throw null; }
                 public System.Formats.Cbor.CborReaderState PeekState() => throw null;
                 public System.Formats.Cbor.CborTag PeekTag() => throw null;
                 public System.Numerics.BigInteger ReadBigInteger() => throw null;
@@ -58,10 +61,21 @@ namespace System
                 public ulong ReadUInt64() => throw null;
                 public System.DateTimeOffset ReadUnixTimeSeconds() => throw null;
                 public void Reset(System.ReadOnlyMemory<byte> data) => throw null;
+                public void Reset(System.ReadOnlyMemory<byte> data, bool isFinalBlock) => throw null;
                 public void SkipToParent(bool disableConformanceModeChecks = default(bool)) => throw null;
                 public void SkipValue(bool disableConformanceModeChecks = default(bool)) => throw null;
+                public void SlideData(System.ReadOnlyMemory<byte> data, bool isFinalBlock) => throw null;
                 public bool TryReadByteString(System.Span<byte> destination, out int bytesWritten) => throw null;
                 public bool TryReadTextString(System.Span<char> destination, out int charsWritten) => throw null;
+                public bool TrySkipToParent(bool disableConformanceModeChecks = default(bool)) => throw null;
+                public bool TrySkipValue(bool disableConformanceModeChecks = default(bool)) => throw null;
+            }
+            public sealed class CborReaderOptions
+            {
+                public bool AllowMultipleRootLevelValues { get => throw null; set { } }
+                public System.Formats.Cbor.CborConformanceMode ConformanceMode { get => throw null; set { } }
+                public CborReaderOptions() => throw null;
+                public int MaxDepth { get => throw null; set { } }
             }
             public enum CborReaderState
             {
@@ -86,6 +100,7 @@ namespace System
                 Null = 18,
                 Boolean = 19,
                 Finished = 20,
+                NeedsMoreData = 21,
             }
             public enum CborSimpleValue : byte
             {
@@ -121,10 +136,12 @@ namespace System
                 public bool ConvertIndefiniteLengthEncodings { get => throw null; }
                 public CborWriter(System.Formats.Cbor.CborConformanceMode conformanceMode, bool convertIndefiniteLengthEncodings, bool allowMultipleRootLevelValues) => throw null;
                 public CborWriter(System.Formats.Cbor.CborConformanceMode conformanceMode = default(System.Formats.Cbor.CborConformanceMode), bool convertIndefiniteLengthEncodings = default(bool), bool allowMultipleRootLevelValues = default(bool), int initialCapacity = default(int)) => throw null;
+                public CborWriter(System.Formats.Cbor.CborWriterOptions options) => throw null;
                 public int CurrentDepth { get => throw null; }
                 public byte[] Encode() => throw null;
                 public int Encode(System.Span<byte> destination) => throw null;
                 public bool IsWriteCompleted { get => throw null; }
+                public int MaxDepth { get => throw null; }
                 public void Reset() => throw null;
                 public bool TryEncode(System.Span<byte> destination, out int bytesWritten) => throw null;
                 public void WriteBigInteger(System.Numerics.BigInteger value) => throw null;
@@ -157,6 +174,15 @@ namespace System
                 public void WriteUInt64(ulong value) => throw null;
                 public void WriteUnixTimeSeconds(double seconds) => throw null;
                 public void WriteUnixTimeSeconds(long seconds) => throw null;
+            }
+            public sealed class CborWriterOptions
+            {
+                public bool AllowMultipleRootLevelValues { get => throw null; set { } }
+                public System.Formats.Cbor.CborConformanceMode ConformanceMode { get => throw null; set { } }
+                public bool ConvertIndefiniteLengthEncodings { get => throw null; set { } }
+                public CborWriterOptions() => throw null;
+                public int InitialCapacity { get => throw null; set { } }
+                public int MaxDepth { get => throw null; set { } }
             }
         }
     }

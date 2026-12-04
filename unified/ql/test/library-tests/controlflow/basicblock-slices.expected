@@ -433,8 +433,10 @@
 | 447 | cfg.swift:447:10:447:10 | MyLocalEnum.B | 'MyLocalEnum.B -V B' |
 | 450 | cfg.swift:450:3:450:22 | var myLocalVar | 'var myLocalVar -V myLocalVar -> Int' |
 | 452 | cfg.swift:452:10:452:10 | 0 | '0 -^ ReturnExpr' |
+| 455 | cfg.swift:455:1:455:0 | B.init | 'B.init' |
 | 455 | cfg.swift:455:1:457:1 | struct B | 'struct B -V B' |
 | 456 | cfg.swift:456:3:456:13 | var B.x | 'var B.x -V x -> Int' |
+| 459 | cfg.swift:459:1:459:0 | A.init | 'A.init' |
 | 459 | cfg.swift:459:1:463:1 | struct A | 'struct A -V A' |
 | 460 | cfg.swift:460:3:460:11 | var A.b | 'var A.b -V b -> B' |
 | 461 | cfg.swift:461:3:461:14 | var A.bs | 'var A.bs -V bs -> Array -> B -^ GenericTypeExpr' |
@@ -523,6 +525,7 @@
 | 574 | cfg.swift:574:1:576:1 | protocol MyProtocol | 'protocol MyProtocol -V MyProtocol' |
 | 575 | cfg.swift:575:2:575:1 | Block | 'Block' |
 | 575 | cfg.swift:575:2:575:21 | func MyProtocol.source | 'func MyProtocol.source -V source' |
+| 578 | cfg.swift:578:1:578:0 | MyProcotolImpl.init | 'MyProcotolImpl.init' |
 | 578 | cfg.swift:578:1:580:1 | class MyProcotolImpl | 'class MyProcotolImpl -V MyProcotolImpl -> BaseType -V MyProtocol' |
 | 579 | cfg.swift:579:2:579:34 | func MyProcotolImpl.source | 'func MyProcotolImpl.source -V source' |
 | 579 | cfg.swift:579:23:579:34 | Block | 'Block -V 0 -^ ReturnExpr' |
@@ -548,6 +551,7 @@
 | 600 | cfg.swift:600:9:601:18 | IfExpr | 'IfExpr -V x -> 42 -^ ... < ...' |
 | 600 | cfg.swift:600:21:600:25 | Block | 'Block -V 1' |
 | 601 | cfg.swift:601:14:601:18 | Block | 'Block -V 2' |
+| 605 | cfg.swift:605:1:605:0 | ValueGenericsStruct.init | 'ValueGenericsStruct.init' |
 | 605 | cfg.swift:605:1:607:1 | struct ValueGenericsStruct | 'struct ValueGenericsStruct -V ValueGenericsStruct -> TypeParameter -V N -> Int' |
 | 606 | cfg.swift:606:5:606:13 | var ValueGenericsStruct.x | 'var ValueGenericsStruct.x -V x -> N' |
 | 609 | cfg.swift:609:1:613:1 | func valueGenericsFn | 'func valueGenericsFn -V valueGenericsFn' |

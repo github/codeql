@@ -11,6 +11,7 @@ private newtype TParameterEx =
   TImplicitReceiverParameter(Callable c) {
     exists(LocalVariable v | v.isImplicitReceiverParameter(c))
   } or
+  TImplicitCalleeParameter(Callable c) or
   TImplicitFunctionExprParameter(FunctionExpr fe, int i) {
     i = [0 .. fe.getNumberOfImplicitParameters() - 1]
   } or
@@ -39,6 +40,13 @@ abstract private class ParameterExImpl extends TParameterEx {
    * Holds if this entity represents an implicit receiver parameter of `c`.
    */
   predicate isImplicitReceiverParameter(Callable c) { this = TImplicitReceiverParameter(c) }
+
+  /**
+   * Holds if this entity represents an implicit callee parameter of `c`.
+   *
+   * Only used to model variable capture.
+   */
+  predicate isImplicitCalleeParameter(Callable c) { this = TImplicitCalleeParameter(c) }
 
   /** Holds if this entity represents implicit parameter `i` of `fe`. */
   predicate isImplicitFunctionExprParameter(FunctionExpr fe, int i) {
@@ -75,6 +83,8 @@ abstract private class ParameterExImpl extends TParameterEx {
     this.isImplicitFunctionExprParameter(result, _)
     or
     this.isDefaultConstructorParameter(result, _, _)
+    or
+    this.isImplicitCalleeParameter(result)
   }
 
   /** Gets the external name of this parameter, if any. */
@@ -85,6 +95,11 @@ abstract private class ParameterExImpl extends TParameterEx {
 
   /** Gets the type declaration of this parameter, if any. */
   abstract AstNode getType();
+
+  /**
+   * Gets the control flow node associated with this parameter.
+   */
+  abstract ControlFlowNode getControlFlowNode();
 
   /** Gets a textual representation of this parameter. */
   abstract string toString();
@@ -104,6 +119,13 @@ private class AstParameterEx extends ParameterExImpl, TAstParameter {
 
   override AstNode getType() { result = p.getType() }
 
+  override ControlFlowNode getControlFlowNode() {
+    result.injects(p.getPattern())
+    or
+    not exists(p.getPattern()) and
+    result.injects(p)
+  }
+
   override string toString() { result = p.toString() }
 
   override Location getLocation() { result = p.getLocation() }
@@ -120,12 +142,36 @@ private class ImplicitReceiverParameterEx extends ParameterExImpl, TImplicitRece
 
   override AstNode getType() { none() }
 
+  override ControlFlowNode getControlFlowNode() {
+    result.(ControlFlow::EntryNode).getEnclosingCallable() = c
+  }
+
   override string toString() {
     exists(LocalVariable v |
       v.isImplicitReceiverParameter(c) and
       result = v.getName()
     )
   }
+
+  override Location getLocation() { result = c.getLocation() }
+}
+
+private class ImplicitCalleeParameter extends ParameterExImpl, TImplicitCalleeParameter {
+  Callable c;
+
+  ImplicitCalleeParameter() { this = TImplicitCalleeParameter(c) }
+
+  override string getExternalName() { none() }
+
+  override predicate hasDefault() { none() }
+
+  override AstNode getType() { none() }
+
+  override ControlFlowNode getControlFlowNode() {
+    result.(ControlFlow::EntryNode).getEnclosingCallable() = c
+  }
+
+  override string toString() { result = "implicit callee parameter" }
 
   override Location getLocation() { result = c.getLocation() }
 }
@@ -148,6 +194,10 @@ private class ImplicitFunctionExprParameterEx extends ParameterExImpl,
 
   override AstNode getType() { none() }
 
+  override ControlFlowNode getControlFlowNode() {
+    result.(ControlFlow::EntryNode).getEnclosingCallable() = fe
+  }
+
   override string toString() { result = "implicit parameter " + i }
 
   override Location getLocation() { result = fe.getLocation() }
@@ -166,6 +216,10 @@ private class DefaultConstructorParameterEx extends ParameterExImpl, TDefaultCon
   override string getExternalName() { result = name }
 
   override predicate hasDefault() { hasDefault = true }
+
+  override ControlFlowNode getControlFlowNode() {
+    result.(ControlFlow::EntryNode).getEnclosingCallable() = cd
+  }
 
   override string toString() { result = name + " [" + cd.getName() + " default constructor]" }
 

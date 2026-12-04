@@ -269,7 +269,7 @@ fn main() -> anyhow::Result<()> {
     };
 
     tracing_subscriber::registry()
-        .with(codeql_extractor::extractor::default_subscriber_with_level(
+        .with(extractor_common::extractor::default_subscriber_with_level(
             "single_arch",
             &config.logging_verbosity,
         ))

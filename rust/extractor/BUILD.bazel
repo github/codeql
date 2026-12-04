@@ -20,6 +20,5 @@ codeql_rust_binary(
         normal = True,
     ) + [
         "//shared/extractor-common",
-        "//shared/tree-sitter-extractor",
     ],
 )

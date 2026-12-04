@@ -67,6 +67,23 @@ public class Test {
             throw new Exception();
     }
 
+    private void allowListUnrelatedValidation(String other, String path) throws Exception {
+        if (other.contains("..") || !path.startsWith("/safe"))
+            throw new Exception();
+    }
+
+    private void checkNoDotDot(String path) throws Exception {
+        // Use `indexOf` instead of `contains` because `ValidatedVariableAccess`
+        // treats any `void` helper calling `String.contains` on a parameter as a validator.
+        if (path.indexOf("..") != -1)
+            throw new Exception();
+    }
+
+    private void checkAllowedPrefix(String path) throws Exception {
+        if (!path.startsWith("/safe"))
+            throw new Exception();
+    }
+
     public void allowListGuard() throws Exception {
         // Prefix check by itself is not enough
         {
@@ -171,6 +188,77 @@ public class Test {
             allowListGuardValidation(source);
             sink(source); // Safe
         }
+        {
+            String source = (String) source();
+            String other = (String) source();
+            allowListUnrelatedValidation(other, source);
+            sink(source); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            checkNoDotDot(source);
+            sink(source); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            checkAllowedPrefix(source);
+            sink(source); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            String other = (String) source();
+            checkNoDotDot(other);
+            checkAllowedPrefix(source);
+            sink(source); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            checkNoDotDot(source);
+            checkAllowedPrefix(source);
+            sink(source); // Safe
+        }
+        // Unrelated `..` guard does not sanitize
+        {
+            String source = (String) source();
+            String other = (String) source();
+            if (!other.contains("..") && source.startsWith("/safe"))
+                sink(source); // $ hasTaintFlow
+            else
+                sink(source); // $ hasTaintFlow
+        }
+        {
+            String a = (String) source();
+            String b = (String) source();
+            String combined = "/safe/" + a + b;
+            if (!a.contains("..") && combined.startsWith("/safe/"))
+                sink(combined); // $ hasTaintFlow
+        }
+        // Derived expressions in guards
+        {
+            Path source = (Path) source();
+            if (!source.toString().contains("..") && source.startsWith("/safe"))
+                sink(source); // Safe
+            else
+                sink(source); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            if (!source.contains("..") && Paths.get("/safe").resolve(source).startsWith("/safe"))
+                sink(Paths.get("/safe").resolve(source)); // Safe
+            else
+                sink(Paths.get("/safe").resolve(source)); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            Path resolved = Paths.get("/safe").resolve(source);
+            if (!source.contains("..") && resolved.startsWith("/safe")) {
+                sink(source); // Safe
+                sink(resolved); // $ SPURIOUS: hasTaintFlow
+            } else {
+                sink(source); // $ hasTaintFlow
+                sink(resolved); // $ hasTaintFlow
+            }
+        }
         // PathInjectionSanitizer + partial string match is considered unsafe
         {
             String source = (String) source();
@@ -209,6 +297,13 @@ public class Test {
 
     private void dotDotCheckGuardValidation(String path) throws Exception {
         if (!path.startsWith("/safe") || path.contains(".."))
+            throw new Exception();
+    }
+
+    private void dotDotUnrelatedValidation(String route, String path) throws Exception {
+        // Use `indexOf` instead of `contains` because `ValidatedVariableAccess`
+        // treats any `void` helper calling `String.contains` on a parameter as a validator.
+        if (!route.startsWith("/safe") || path.indexOf("..") != -1)
             throw new Exception();
     }
 
@@ -291,6 +386,37 @@ public class Test {
             String source = (String) source();
             dotDotCheckGuardValidation(source);
             sink(source); // Safe
+        }
+        {
+            String source = (String) source();
+            String route = (String) source();
+            dotDotUnrelatedValidation(route, source);
+            sink(source); // $ hasTaintFlow
+        }
+        // Unrelated prefix or blocklist guard does not sanitize
+        {
+            String source = (String) source();
+            String route = (String) source();
+            if (route.startsWith("/safe") && !source.contains(".."))
+                sink(source); // $ hasTaintFlow
+            else
+                sink(source); // $ hasTaintFlow
+        }
+        {
+            String source = (String) source();
+            String other = (String) source();
+            if (!other.startsWith("/data") && !source.contains(".."))
+                sink(source); // $ hasTaintFlow
+            else
+                sink(source); // $ hasTaintFlow
+        }
+        {
+            String s = (String) source();
+            if (s.startsWith("/safe")) {
+                s = (String) source();
+                if (!s.contains(".."))
+                    sink(s); // $ hasTaintFlow
+            }
         }
     }
 
@@ -402,6 +528,15 @@ public class Test {
             String source = (String) source();
             blockListGuardValidation(source);
             sink(source); // Safe
+        }
+        // Unrelated `..` guard does not sanitize
+        {
+            String source = (String) source();
+            String other = (String) source();
+            if (!other.contains("..") && !source.startsWith("/data"))
+                sink(source); // $ hasTaintFlow
+            else
+                sink(source); // $ hasTaintFlow
         }
         // PathInjectionSanitizer + partial string match with disallowed words
         {

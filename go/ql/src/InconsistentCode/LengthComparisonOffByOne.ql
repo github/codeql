@@ -42,29 +42,29 @@ DataFlow::CallNode arrayLen(DataFlow::SsaNode array) {
 }
 
 /**
- * Holds if `guard` evaluating to `branch` checks that `index` is less than or equal to
+ * Holds if `guard` evaluating to `value` checks that `index` is less than or equal to
  * `array.length`.
  */
-predicate lengthLeGuard(Guard guard, boolean branch, Index index, DataFlow::SsaNode array) {
-  guardEnsuresLeq(guard, branch, getAUse(index), arrayLen(array), 0)
+predicate lengthLeGuard(Guard guard, GuardValue value, Index index, DataFlow::SsaNode array) {
+  guardValueEnsuresLeq(guard, value, getAUse(index), arrayLen(array), 0)
   or
   exists(int i, int bias | index = ConstantIndex(i) |
-    guardEnsuresLeq(guard, branch, getAUse(ConstantIndex(i + bias)), arrayLen(array), bias)
+    guardValueEnsuresLeq(guard, value, getAUse(ConstantIndex(i + bias)), arrayLen(array), bias)
   )
 }
 
 predicate isControllingLengthLeGuard(
-  Guard guard, boolean branch, Index index, DataFlow::SsaNode array, BasicBlock bb
+  Guard guard, GuardValue value, Index index, DataFlow::SsaNode array, BasicBlock bb
 ) {
-  lengthLeGuard(guard, branch, index, array) and
-  guard.controls(bb, branch)
+  lengthLeGuard(guard, value, index, array) and
+  guard.valueControls(bb, value)
 }
 
 /**
- * Holds if `guard` evaluating to `branch` checks that `index` is not equal to `array.length`.
+ * Holds if `guard` evaluating to `value` checks that `index` is not equal to `array.length`.
  */
-predicate lengthNeGuard(Guard guard, boolean branch, Index index, DataFlow::SsaNode array) {
-  guardEnsuresNeq(guard, branch, getAUse(index), arrayLen(array))
+predicate lengthNeGuard(Guard guard, GuardValue value, Index index, DataFlow::SsaNode array) {
+  guardValueEnsuresNeq(guard, value, getAUse(index), arrayLen(array))
 }
 
 /**
@@ -87,21 +87,21 @@ predicate isRegexpMethodCall(DataFlow::MethodCallNode c) {
 }
 
 from
-  Guard cond, boolean branch, DataFlow::SsaNode array, Index index, DataFlow::ElementReadNode ea,
+  Guard cond, GuardValue value, DataFlow::SsaNode array, Index index, DataFlow::ElementReadNode ea,
   BasicBlock bb
 where
   // there is a read from `array[index]`
   elementRead(ea, array, index, bb) and
   // and it is guarded by a comparison `index <= len(array)`
-  isControllingLengthLeGuard(cond, branch, index, array, bb) and
+  isControllingLengthLeGuard(cond, value, index, array, bb) and
   // and report the innermost guard that establishes the comparison
   not exists(Guard innerCond |
     isControllingLengthLeGuard(innerCond, _, index, array, bb) and
     innerCond.(Expr).getParent+() = cond.(Expr)
   ) and
   // but the read is not guarded by another check that `index != len(array)`
-  not exists(Guard ne, boolean neBranch |
-    lengthNeGuard(ne, neBranch, index, array) and ne.controls(bb, neBranch)
+  not exists(Guard ne, GuardValue neValue |
+    lengthNeGuard(ne, neValue, index, array) and ne.valueControls(bb, neValue)
   ) and
   // and it is not additionally guarded by a stronger index check
   not exists(Index index2, int i, int i2 |
