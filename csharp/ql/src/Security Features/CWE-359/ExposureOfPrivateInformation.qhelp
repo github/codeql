@@ -19,22 +19,9 @@ Ensure that private information is only stored in secure data locations.
 </p>
 
 <p>
-If your application uses a custom method to redact private information, you can model its return
-value as a barrier for this query. For example, add the following data extension to a model pack
-for a <code>CodeQLDocs.Redaction.Redact(string)</code> method that removes the private information
-from its result.
-</p>
-
-<pre>extensions:
-  - addsTo:
-      pack: codeql/csharp-all
-      extensible: barrierModel
-    data:
-      - ["CodeQLDocs", "Redaction", false, "Redact", "(System.String)", "", "ReturnValue", "file-content-store", "manual"]</pre>
-
-<p>
-The <code>ReturnValue</code> access path applies the barrier to the return value of the method.
-The <code>file-content-store</code> kind is used by this query when tracking flow to external locations.
+Custom methods that redact private information can be modeled as barriers for this query using
+the <code>file-content-store</code> kind. See the references below for details on defining these
+models.
 </p>
 
 </recommendation>
