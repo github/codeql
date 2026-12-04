@@ -1,5 +1,6 @@
 load("@rules_rust//rust:defs.bzl", "rust_test")
 load("//misc/bazel:rust.bzl", "codeql_rust_binary")
+load("//misc/bazel:rust_notices.bzl", "rust_notices")
 load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "all_crate_deps")
 
 exports_files([
@@ -12,6 +13,10 @@ codeql_rust_binary(
     proc_macro_deps = all_crate_deps(proc_macro = True),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
+)
+
+rust_notices(
+    components = [":bmn"],
 )
 
 rust_test(
