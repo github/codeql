@@ -68,6 +68,7 @@ fn edition(s: &str) -> Edition {
 pub struct Stats {
     pub matched: AtomicUsize,
     pub synthesized: AtomicUsize,
+    pub borrowed: AtomicUsize,
     pub matched_by_name: AtomicUsize,
     pub unmatched_calls: AtomicUsize,
     pub missing_defs: AtomicUsize,
@@ -89,6 +90,7 @@ struct State {
     /// Calls that only rust-analyzer's built-in expanders produce (see [`SysMacros`]).
     synthetic: HashSet<MacroCallId>,
     sys_defs: HashMap<String, Option<MacroDefId>>,
+    borrowed_defs: HashMap<String, Option<MacroDefId>>,
 }
 
 /// Standard library macros that rust-analyzer's built-in expanders call but rustc's do not
@@ -165,6 +167,8 @@ pub struct Unit {
     by_id: HashMap<u32, usize>,
     eff_parent: Vec<i64>,
     children: HashMap<u32, Vec<usize>>,
+    /// Function-like calls written in real files, by last path segment.
+    by_segment: HashMap<String, Vec<usize>>,
     attr_cands: HashMap<i64, Vec<usize>>,
     derive_attrs: HashMap<i64, Vec<usize>>,
     proc_idx: HashMap<usize, u32>,
@@ -413,6 +417,7 @@ impl Unit {
             ..Default::default()
         };
         let mut children: HashMap<u32, Vec<usize>> = HashMap::new();
+        let mut by_segment: HashMap<String, Vec<usize>> = HashMap::new();
         let mut attr_cands: HashMap<i64, Vec<usize>> = HashMap::new();
         let mut derive_attrs: HashMap<i64, Vec<usize>> = HashMap::new();
         for &j in &order {
@@ -434,6 +439,12 @@ impl Unit {
                             .entry((FNLIKE, f, lo, e.last_segment().to_owned()))
                             .or_default()
                             .push(j);
+                        if capture.files[f].starts_with('/') {
+                            by_segment
+                                .entry(e.last_segment().to_owned())
+                                .or_default()
+                                .push(j);
+                        }
                     }
                     state
                         .by_name
@@ -464,6 +475,7 @@ impl Unit {
             by_id,
             eff_parent,
             children,
+            by_segment,
             attr_cands,
             derive_attrs,
             proc_idx,
@@ -598,11 +610,21 @@ impl Unit {
             self.stats.matched.fetch_add(1, Ordering::Relaxed);
             return Some(j);
         }
-        let j = pop(state.by_name.get_mut(&(parent, class, name.to_owned())));
-        if j.is_some() {
-            self.stats.matched_by_name.fetch_add(1, Ordering::Relaxed);
-        }
-        j
+        // a top-level capture anchored at another source position belongs to that call (e.g. this
+        // one is cfg-disabled and was never expanded by rustc)
+        let foreign = |j: usize| {
+            parent == 0
+                && self.capture.expns[j]
+                    .call
+                    .is_some_and(|(f, lo, ..)| (f, lo) != pos)
+        };
+        let q = state.by_name.get_mut(&(parent, class, name.to_owned()))?;
+        q.retain(|&j| !consumed[j]);
+        let k = q.iter().position(|&j| !foreign(j))?;
+        let j = q.remove(k).unwrap();
+        consumed[j] = true;
+        self.stats.matched_by_name.fetch_add(1, Ordering::Relaxed);
+        Some(j)
     }
 
     fn unmatched(&self, parent: i64, class: u8, pos: (usize, u32), name: &str) {
@@ -634,6 +656,54 @@ impl Unit {
             return None;
         }
         self.sys_def(sema, name)
+    }
+
+    /// The definition of a call rustc never expanded (e.g. `#[cfg]`-disabled), which
+    /// rust-analyzer still expands: borrowed from captured calls written with the same path, if
+    /// these agree on one definition.
+    fn borrowed_def(
+        &self,
+        sema: &Semantics<'_, RootDatabase>,
+        path: &ast::Path,
+        name: &str,
+    ) -> Option<MacroDefId> {
+        let text: String = path
+            .syntax()
+            .text()
+            .to_string()
+            .split_whitespace()
+            .collect();
+        if let Some(d) = self.state.lock().unwrap().borrowed_defs.get(&text) {
+            return *d;
+        }
+        let db = sema.db;
+        let mut def = None;
+        for &j in self.by_segment.get(name).into_iter().flatten().take(64) {
+            let Some((f, lo, hi, _)) = self.capture.expns[j].call else {
+                continue;
+            };
+            let file_text = db.file_text(FileId::from_raw(f as u32)).text(db);
+            let Some(call) = file_text.get(lo as usize..hi as usize) else {
+                continue;
+            };
+            let Some((call_path, _)) = call.split_once('!') else {
+                continue;
+            };
+            if call_path.split_whitespace().collect::<String>() != text {
+                continue;
+            }
+            match (def, self.def_for(sema, j)) {
+                (_, None) => {}
+                (None, Some(d)) => def = Some(d),
+                (Some(a), Some(b)) if a == b => {}
+                _ => {
+                    def = None;
+                    break;
+                }
+            }
+        }
+        self.state.lock().unwrap().borrowed_defs.insert(text, def);
+        def
     }
 
     fn sys_def(&self, sema: &Semantics<'_, RootDatabase>, name: &str) -> Option<MacroDefId> {
@@ -681,10 +751,29 @@ impl Unit {
             return *d;
         }
         let def = self.compute_def(sema, j);
-        if def.is_none() {
+        // a failed lookup may succeed once more expansions are known, so only cache successes
+        if def.is_some() {
+            self.state.lock().unwrap().defs.insert(j, def);
+        } else {
             self.stats.missing_defs.fetch_add(1, Ordering::Relaxed);
+            if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG").is_some() {
+                let e = &self.capture.expns[j];
+                let file = |s: Option<(usize, u32, u32, u8)>| {
+                    s.map(|(f, lo, ..)| {
+                        let name = self.capture.files.get(f).map_or("?", String::as_str);
+                        format!("{name}:{lo}")
+                    })
+                };
+                tracing::warn!(
+                    "missing def {} {}! ({}) call {:?} def {:?}",
+                    self.capture.krate,
+                    e.last_segment(),
+                    e.mk,
+                    file(e.call),
+                    file(e.def),
+                );
+            }
         }
-        self.state.lock().unwrap().defs.insert(j, def);
         def
     }
 
@@ -933,11 +1022,26 @@ impl Unit {
         let pick = |v: &Vec<(String, AstId<ast::Macro>)>| {
             v.iter().rev().find(|(n, _)| n == name).map(|(_, id)| *id)
         };
-        state
+        let found = state
             .gen_macros
             .get(&(f, lo))
             .and_then(pick)
-            .or_else(|| state.gen_macros.values().find_map(pick))
+            .or_else(|| state.gen_macros.values().find_map(pick));
+        if found.is_none()
+            && std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG").is_some()
+        {
+            let keys: Vec<_> = state
+                .gen_macros
+                .iter()
+                .filter(|(_, v)| v.iter().any(|(n, _)| n == name))
+                .map(|(k, _)| *k)
+                .collect();
+            tracing::warn!(
+                "find_macro {name} at {f}:{lo}..{hi} failed; generated with that name at {keys:?}; {} calls scanned",
+                state.scanned.len()
+            );
+        }
+        found
     }
 
     fn scan_generated_macros(&self, db: &RootDatabase) {
@@ -1006,10 +1110,16 @@ impl Unit {
                         self.stats.synthesized.fetch_add(1, Ordering::Relaxed);
                         (None, def)
                     }
-                    None => {
-                        self.unmatched(parent, FNLIKE, pos, &name);
-                        return None;
-                    }
+                    None => match self.borrowed_def(sema, &path, &name) {
+                        Some(def) => {
+                            self.stats.borrowed.fetch_add(1, Ordering::Relaxed);
+                            (None, def)
+                        }
+                        None => {
+                            self.unmatched(parent, FNLIKE, pos, &name);
+                            return None;
+                        }
+                    },
                 },
             };
             let ast_id = InFile::new(file, file.ast_id_map(db).ast_id(mcall));

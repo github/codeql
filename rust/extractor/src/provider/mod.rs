@@ -159,6 +159,7 @@ struct RunStats {
     matched: usize,
     matched_by_name: usize,
     synthesized: usize,
+    borrowed: usize,
     unmatched_calls: usize,
     missing_defs: usize,
     unconsumed: usize,
@@ -287,12 +288,13 @@ impl Run<'_> {
         let stats = self.stats.lock().unwrap();
         info!(
             "rustc provider: {} units, {} calls matched by position, {} by name, {} synthesized, \
-             {} unmatched, \
+             {} with borrowed definitions, {} unmatched, \
              {} missing definitions, {} captured expansions unused",
             stats.units,
             stats.matched,
             stats.matched_by_name,
             stats.synthesized,
+            stats.borrowed,
             stats.unmatched_calls,
             stats.missing_defs,
             stats.unconsumed
@@ -521,6 +523,7 @@ impl Run<'_> {
         stats.matched += s.matched.load(Ordering::Relaxed);
         stats.matched_by_name += s.matched_by_name.load(Ordering::Relaxed);
         stats.synthesized += s.synthesized.load(Ordering::Relaxed);
+        stats.borrowed += s.borrowed.load(Ordering::Relaxed);
         stats.unmatched_calls += s.unmatched_calls.load(Ordering::Relaxed);
         stats.missing_defs += s.missing_defs.load(Ordering::Relaxed);
         stats.unconsumed += unit.unconsumed();
