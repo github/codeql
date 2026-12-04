@@ -20,6 +20,9 @@
         "extensible": "neutralModel"
       },
       "data": [
+        ["Microsoft.NET.Build.Tasks", "CachedToolTask", "ExecuteTool", "(System.String,System.String,System.String)", "summary", "df-generated"],
+        ["Microsoft.NET.Build.Tasks", "CachedToolTask", "ExecuteToolCore", "(System.String,System.String,System.String)", "summary", "df-generated"],
+        ["Microsoft.NET.Build.Tasks", "CachedToolTask", "StartToolProcess", "(System.Diagnostics.Process)", "summary", "df-generated"],
         ["Microsoft.NET.Build.Tasks", "PrepareForReadyToRunCompilation", "ExecuteCore", "()", "summary", "df-generated"],
         ["Microsoft.NET.Build.Tasks", "PrepareForReadyToRunCompilation", "get_ReadyToRunAssembliesToReference", "()", "summary", "df-generated"],
         ["Microsoft.NET.Build.Tasks", "PrepareForReadyToRunCompilation", "get_ReadyToRunCompileList", "()", "summary", "df-generated"],

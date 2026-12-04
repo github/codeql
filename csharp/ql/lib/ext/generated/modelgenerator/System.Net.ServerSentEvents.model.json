@@ -11,8 +11,9 @@
         ["System.Net.ServerSentEvents", "SseItem<T>", false, "SseItem", "(T,System.String)", "", "Argument[1]", "Argument[this].SyntheticField[System.Net.ServerSentEvents.SseItem`1._eventType]", "value", "dfc-generated"],
         ["System.Net.ServerSentEvents", "SseItem<T>", false, "get_EventType", "()", "", "Argument[this].SyntheticField[System.Net.ServerSentEvents.SseItem`1._eventType]", "ReturnValue", "value", "dfc-generated"],
         ["System.Net.ServerSentEvents", "SseParser", false, "Create", "(System.IO.Stream)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
-        ["System.Net.ServerSentEvents", "SseParser<T>", false, "Enumerate", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
-        ["System.Net.ServerSentEvents", "SseParser<T>", false, "EnumerateAsync", "(System.Threading.CancellationToken)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+        ["System.Net.ServerSentEvents", "SseParser", false, "Create<T>", "(System.IO.Stream,System.Net.ServerSentEvents.SseParserOptions<T>)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["System.Net.ServerSentEvents", "SseParser", false, "Create<T>", "(System.IO.Stream,System.Net.ServerSentEvents.SseParserOptions<T>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["System.Net.ServerSentEvents", "SseParserOptions<T>", false, "SseParserOptions", "(System.Net.ServerSentEvents.SseItemParser<T>)", "", "Argument[0]", "Argument[this].Property[System.Net.ServerSentEvents.SseParserOptions`1.ItemParser]", "value", "dfc-generated"]
       ]
     },
     {
@@ -24,7 +25,10 @@
         ["System.Net.ServerSentEvents", "SseFormatter", "WriteAsync", "(System.Collections.Generic.IAsyncEnumerable<System.Net.ServerSentEvents.SseItem<System.String>>,System.IO.Stream,System.Threading.CancellationToken)", "summary", "df-generated"],
         ["System.Net.ServerSentEvents", "SseFormatter", "WriteAsync<T>", "(System.Collections.Generic.IAsyncEnumerable<System.Net.ServerSentEvents.SseItem<T>>,System.IO.Stream,System.Action<System.Net.ServerSentEvents.SseItem<T>,System.Buffers.IBufferWriter<System.Byte>>,System.Threading.CancellationToken)", "summary", "df-generated"],
         ["System.Net.ServerSentEvents", "SseItem<T>", "get_Data", "()", "summary", "df-generated"],
-        ["System.Net.ServerSentEvents", "SseParser", "Create<T>", "(System.IO.Stream,System.Net.ServerSentEvents.SseItemParser<T>)", "summary", "df-generated"]
+        ["System.Net.ServerSentEvents", "SseParser", "Create<T>", "(System.IO.Stream,System.Net.ServerSentEvents.SseItemParser<T>)", "summary", "df-generated"],
+        ["System.Net.ServerSentEvents", "SseParser<T>", "Enumerate", "()", "summary", "df-generated"],
+        ["System.Net.ServerSentEvents", "SseParser<T>", "EnumerateAsync", "(System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["System.Net.ServerSentEvents", "SseParserOptions<T>", "get_ItemParser", "()", "summary", "df-generated"]
       ]
     }
   ]

@@ -37,6 +37,7 @@
         ["System.Runtime.Loader", "AssemblyLoadContext", "LoadFromStream", "(System.IO.Stream,System.IO.Stream)", "summary", "df-generated"],
         ["System.Runtime.Loader", "AssemblyLoadContext", "LoadUnmanagedDll", "(System.String)", "summary", "df-generated"],
         ["System.Runtime.Loader", "AssemblyLoadContext", "LoadUnmanagedDllFromPath", "(System.String)", "summary", "df-generated"],
+        ["System.Runtime.Loader", "AssemblyLoadContext", "SetAssemblyLocationOverride", "(System.Func<System.Reflection.Assembly,System.String,System.String>)", "summary", "df-generated"],
         ["System.Runtime.Loader", "AssemblyLoadContext", "SetProfileOptimizationRoot", "(System.String)", "summary", "df-generated"],
         ["System.Runtime.Loader", "AssemblyLoadContext", "StartProfileOptimization", "(System.String)", "summary", "df-generated"],
         ["System.Runtime.Loader", "AssemblyLoadContext", "Unload", "()", "summary", "df-generated"],
