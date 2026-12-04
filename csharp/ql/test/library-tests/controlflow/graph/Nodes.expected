@@ -142,6 +142,12 @@
 | MultiImplementationA.cs:36:9:36:10 | M1 | MultiImplementationA.cs:36:14:36:28 | {...} |
 | MultiImplementationA.cs:36:9:36:10 | M1 | MultiImplementationB.cs:32:17:32:17 | 0 |
 | MultiImplementationA.cs:37:9:37:10 | M2 | MultiImplementationA.cs:37:14:37:28 | {...} |
+| Negations.cs:3:17:3:20 | Sink | Negations.cs:3:29:3:33 | label |
+| Negations.cs:5:17:5:22 | Double | Negations.cs:5:31:5:35 | value |
+| Negations.cs:14:17:14:29 | DoubleDiscard | Negations.cs:14:38:14:42 | value |
+| Negations.cs:23:17:23:25 | Quadruple | Negations.cs:23:34:23:38 | value |
+| Negations.cs:32:17:32:31 | DoubleRefutable | Negations.cs:32:40:32:44 | value |
+| Negations.cs:41:17:41:33 | DoubleDisjunction | Negations.cs:41:42:41:46 | value |
 | NullCoalescing.cs:3:9:3:10 | M1 | NullCoalescing.cs:3:17:3:17 | i |
 | NullCoalescing.cs:5:9:5:10 | M2 | NullCoalescing.cs:5:18:5:18 | b |
 | NullCoalescing.cs:7:12:7:13 | M3 | NullCoalescing.cs:7:22:7:23 | s1 |
@@ -165,6 +171,12 @@
 | Qualifiers.cs:7:16:7:21 | Method | Qualifiers.cs:7:28:7:31 | null |
 | Qualifiers.cs:8:23:8:34 | StaticMethod | Qualifiers.cs:8:41:8:44 | null |
 | Qualifiers.cs:10:10:10:10 | M | Qualifiers.cs:11:5:31:5 | {...} |
+| Slices.cs:3:17:3:20 | Bare | Slices.cs:3:28:3:32 | value |
+| Slices.cs:5:17:5:23 | Capture | Slices.cs:5:31:5:35 | value |
+| Slices.cs:7:17:7:23 | Discard | Slices.cs:7:31:7:35 | value |
+| Slices.cs:9:17:9:24 | Property | Slices.cs:9:32:9:36 | value |
+| Slices.cs:11:17:11:20 | List | Slices.cs:11:28:11:32 | value |
+| Slices.cs:13:17:13:27 | NegatedList | Slices.cs:13:35:13:39 | value |
 | Switch.cs:5:10:5:11 | M1 | Switch.cs:5:20:5:20 | o |
 | Switch.cs:10:10:10:11 | M2 | Switch.cs:10:20:10:20 | o |
 | Switch.cs:35:10:35:11 | M3 | Switch.cs:36:5:42:5 | {...} |

@@ -858,6 +858,28 @@
 | MultiImplementationB.cs:25:7:25:8 | Before call to method <object initializer> | MultiImplementationB.cs:25:7:25:8 | {...} | 8 |
 | MultiImplementationB.cs:30:15:30:16 | Before call to method <object initializer> | MultiImplementationB.cs:30:15:30:16 | {...} | 8 |
 | MultiImplementationB.cs:32:17:32:17 | 0 | MultiImplementationA.cs:36:9:36:10 | Normal Exit | 2 |
+| Negations.cs:1:7:1:15 | Entry | Negations.cs:1:7:1:15 | Exit | 11 |
+| Negations.cs:3:17:3:20 | Entry | Negations.cs:3:17:3:20 | Exit | 5 |
+| Negations.cs:5:17:5:22 | Entry | Negations.cs:7:13:7:38 | ... is ... | 7 |
+| Negations.cs:7:9:10:37 | After if (...) ... | Negations.cs:5:17:5:22 | Exit | 10 |
+| Negations.cs:7:13:7:38 | After ... is ... [false] | Negations.cs:10:13:10:37 | After ...; | 7 |
+| Negations.cs:7:13:7:38 | [MatchTrue] ... is ... | Negations.cs:8:13:8:33 | After ...; | 15 |
+| Negations.cs:14:17:14:29 | Entry | Negations.cs:16:13:16:34 | ... is ... | 7 |
+| Negations.cs:16:9:19:45 | After if (...) ... | Negations.cs:14:17:14:29 | Exit | 10 |
+| Negations.cs:16:13:16:34 | After ... is ... [false] | Negations.cs:19:13:19:45 | After ...; | 7 |
+| Negations.cs:16:13:16:34 | [MatchTrue] ... is ... | Negations.cs:17:13:17:41 | After ...; | 15 |
+| Negations.cs:23:17:23:25 | Entry | Negations.cs:25:13:25:50 | ... is ... | 7 |
+| Negations.cs:25:9:28:40 | After if (...) ... | Negations.cs:23:17:23:25 | Exit | 10 |
+| Negations.cs:25:13:25:50 | After ... is ... [false] | Negations.cs:28:13:28:40 | After ...; | 7 |
+| Negations.cs:25:13:25:50 | [MatchTrue] ... is ... | Negations.cs:26:13:26:36 | After ...; | 21 |
+| Negations.cs:32:17:32:31 | Entry | Negations.cs:34:13:34:36 | ... is ... | 7 |
+| Negations.cs:34:9:37:40 | After if (...) ... | Negations.cs:32:17:32:31 | Exit | 10 |
+| Negations.cs:34:13:34:36 | After ... is ... [false] | Negations.cs:37:13:37:40 | After ...; | 7 |
+| Negations.cs:34:13:34:36 | [MatchTrue] ... is ... | Negations.cs:35:13:35:36 | After ...; | 15 |
+| Negations.cs:41:17:41:33 | Entry | Negations.cs:43:13:43:46 | ... is ... | 7 |
+| Negations.cs:43:9:46:42 | After if (...) ... | Negations.cs:41:17:41:33 | Exit | 10 |
+| Negations.cs:43:13:43:46 | After ... is ... [false] | Negations.cs:46:13:46:42 | After ...; | 7 |
+| Negations.cs:43:13:43:46 | [MatchTrue] ... is ... | Negations.cs:44:13:44:38 | After ...; | 19 |
 | NullCoalescing.cs:1:7:1:20 | Entry | NullCoalescing.cs:1:7:1:20 | Exit | 11 |
 | NullCoalescing.cs:3:9:3:10 | Entry | NullCoalescing.cs:3:23:3:23 | access to parameter i | 4 |
 | NullCoalescing.cs:3:23:3:23 | After access to parameter i [non-null] | NullCoalescing.cs:3:23:3:23 | After access to parameter i [non-null] | 1 |
@@ -996,6 +1018,25 @@
 | Qualifiers.cs:7:16:7:21 | Entry | Qualifiers.cs:7:16:7:21 | Exit | 4 |
 | Qualifiers.cs:8:23:8:34 | Entry | Qualifiers.cs:8:23:8:34 | Exit | 4 |
 | Qualifiers.cs:10:10:10:10 | Entry | Qualifiers.cs:10:10:10:10 | Exit | 149 |
+| Slices.cs:1:7:1:12 | Entry | Slices.cs:1:7:1:12 | Exit | 11 |
+| Slices.cs:3:17:3:20 | Entry | Slices.cs:3:38:3:56 | ... is ... | 5 |
+| Slices.cs:3:38:3:56 | After ... is ... | Slices.cs:3:17:3:20 | Exit | 3 |
+| Slices.cs:3:38:3:56 | [MatchTrue] ... is ... | Slices.cs:3:47:3:56 | After [ ... ] | 7 |
+| Slices.cs:5:17:5:23 | Entry | Slices.cs:5:41:5:68 | ... is ... | 5 |
+| Slices.cs:5:41:5:68 | After ... is ... | Slices.cs:5:17:5:23 | Exit | 3 |
+| Slices.cs:5:41:5:68 | [MatchTrue] ... is ... | Slices.cs:5:50:5:68 | After [ ... ] | 13 |
+| Slices.cs:7:17:7:23 | Entry | Slices.cs:7:41:7:61 | ... is ... | 5 |
+| Slices.cs:7:41:7:61 | After ... is ... | Slices.cs:7:17:7:23 | Exit | 3 |
+| Slices.cs:7:41:7:61 | [MatchTrue] ... is ... | Slices.cs:7:50:7:61 | After [ ... ] | 10 |
+| Slices.cs:9:17:9:24 | Entry | Slices.cs:9:42:9:74 | ... is ... | 5 |
+| Slices.cs:9:42:9:74 | After ... is ... | Slices.cs:9:17:9:24 | Exit | 3 |
+| Slices.cs:9:42:9:74 | [MatchTrue] ... is ... | Slices.cs:9:51:9:74 | After [ ... ] | 16 |
+| Slices.cs:11:17:11:20 | Entry | Slices.cs:11:38:11:60 | ... is ... | 5 |
+| Slices.cs:11:38:11:60 | After ... is ... | Slices.cs:11:17:11:20 | Exit | 3 |
+| Slices.cs:11:38:11:60 | [MatchTrue] ... is ... | Slices.cs:11:47:11:60 | After [ ... ] | 13 |
+| Slices.cs:13:17:13:27 | Entry | Slices.cs:13:45:13:71 | ... is ... | 5 |
+| Slices.cs:13:45:13:71 | After ... is ... | Slices.cs:13:17:13:27 | Exit | 3 |
+| Slices.cs:13:45:13:71 | [MatchTrue] ... is ... | Slices.cs:13:54:13:71 | After [ ... ] | 16 |
 | Switch.cs:3:7:3:12 | Entry | Switch.cs:3:7:3:12 | Exit | 11 |
 | Switch.cs:5:10:5:11 | Entry | Switch.cs:5:10:5:11 | Exit | 9 |
 | Switch.cs:10:10:10:11 | Entry | Switch.cs:14:18:14:20 | "a" | 7 |
