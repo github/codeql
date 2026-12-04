@@ -293,6 +293,22 @@ fn cwd() -> anyhow::Result<AbsPathBuf> {
     Ok(abs_path)
 }
 
+/// Canonicalizes `inputs`, dropping repeated files.
+fn canonical_files(inputs: &[PathBuf]) -> Vec<PathBuf> {
+    inputs
+        .iter()
+        .map(|file| {
+            let file = std::path::absolute(file).unwrap_or_else(|_| file.clone());
+            // On Windows, rust analyzer expects non-`//?/` prefixed paths (see [1]), which is what
+            // `std::fs::canonicalize` returns. So we use `dunce::canonicalize` instead.
+            // [1]: https://github.com/rust-lang/rust-analyzer/issues/18894#issuecomment-2580014730
+            dunce::canonicalize(&file).unwrap_or(file)
+        })
+        // each file must be extracted at most once at a time, as trap and archive writes are not atomic
+        .unique()
+        .collect()
+}
+
 #[allow(clippy::too_many_lines)]
 fn main() -> anyhow::Result<()> {
     let start = Instant::now();
@@ -333,18 +349,7 @@ fn main() -> anyhow::Result<()> {
         root: config.source_archive_dir.clone(),
     };
     let mut extractor = Extractor::new(&archiver, &traps);
-    let files = inputs
-        .iter()
-        .map(|file| {
-            let file = std::path::absolute(file).unwrap_or_else(|_| file.clone());
-            // On Windows, rust analyzer expects non-`//?/` prefixed paths (see [1]), which is what
-            // `std::fs::canonicalize` returns. So we use `dunce::canonicalize` instead.
-            // [1]: https://github.com/rust-lang/rust-analyzer/issues/18894#issuecomment-2580014730
-            dunce::canonicalize(&file).unwrap_or(file)
-        })
-        // each file must be extracted at most once at a time, as trap and archive writes are not atomic
-        .unique()
-        .collect::<Vec<_>>();
+    let files = canonical_files(&inputs);
     let manifests = extractor.find_manifests(&files)?;
     let (workspaces, unmanaged) = Extractor::group_files(&manifests, &files);
     let cwd = cwd()?;
@@ -502,4 +507,32 @@ fn main() -> anyhow::Result<()> {
     }
 
     extractor.emit_extraction_diagnostics(start, &config)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canonical_files_drops_repeated_and_aliased_inputs() {
+        let dir = env::temp_dir().join(format!(
+            "codeql-rust-canonical-files-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(dir.join("sub")).unwrap();
+        let file = dir.join("a.rs");
+        fs::write(&file, "").unwrap();
+        let missing = dir.join("missing.rs");
+        let files = canonical_files(&[
+            file.clone(),
+            dir.join("sub").join("..").join("a.rs"),
+            dir.join(".").join("a.rs"),
+            file,
+            missing.clone(),
+            missing,
+        ]);
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(files.len(), 2, "{files:?}");
+        assert!(files[0].ends_with("a.rs") && files[1].ends_with("missing.rs"));
+    }
 }
