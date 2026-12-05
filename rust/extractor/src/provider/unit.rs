@@ -1329,7 +1329,7 @@ impl Unit {
         let result = (|| {
             let parent = self.parent_of(file)?;
             let cands = self.attr_cands.get(&parent)?;
-            let (attr, j) = ast::attrs_including_inner(item).find_map(|attr| {
+            let by_pos = ast::attrs_including_inner(item).find_map(|attr| {
                 let ((f, lo), (_, hi)) = self.abs_extent(db, file, attr.syntax());
                 let state = self.state.lock().unwrap();
                 cands
@@ -1342,7 +1342,25 @@ impl Unit {
                                 .is_some_and(|(cf, clo, _, _)| cf == f && lo <= clo && clo <= hi)
                     })
                     .map(|j| (attr, j))
-            })?;
+            });
+            // an attribute produced by a proc macro has no source position of its own, while
+            // rustc records it at the producing call site: match it by name within its parent
+            let by_name = || {
+                (parent != 0).then_some(())?;
+                ast::attrs_including_inner(item).find_map(|attr| {
+                    let name = attr.path()?.segment()?.name_ref()?;
+                    let state = self.state.lock().unwrap();
+                    cands
+                        .iter()
+                        .copied()
+                        .find(|&j| {
+                            !state.consumed[j]
+                                && self.capture.expns[j].last_segment() == name.text()
+                        })
+                        .map(|j| (attr, j))
+                })
+            };
+            let (attr, j) = by_pos.or_else(by_name)?;
             let e = &self.capture.expns[j];
             let name = e.last_segment();
             let mut index = 0u32;
