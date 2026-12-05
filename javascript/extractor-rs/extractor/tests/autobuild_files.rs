@@ -207,6 +207,12 @@ fn skip_files_in_tsconfig_out_dir() {
     tsconfig_out_dir("dist", false);
 }
 
+/// Java's `Path#startsWith` ignores case on Windows only.
+#[test]
+fn skip_files_in_tsconfig_out_dir_differing_in_case() {
+    tsconfig_out_dir("Dist", cfg!(not(windows)));
+}
+
 #[test]
 fn skip_files_in_tsconfig_out_dir_pointing_to_parent() {
     tsconfig_out_dir("..", true);

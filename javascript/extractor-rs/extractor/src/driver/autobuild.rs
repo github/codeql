@@ -22,6 +22,7 @@ use super::overlay;
 use super::pipeline::Pipeline;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
 use super::xml;
+use crate::extract::textual::java_file_equals;
 use crate::text::Charset;
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
@@ -85,12 +86,18 @@ impl<'a> AutoBuild<'a> {
         files.retain(|f| !self.is_file_too_large(f));
         files.sort_by(|a, b| path_ordering(a, b));
         // Exclude the output directories of `tsconfig.json` files.
-        let out_dirs: HashSet<PathBuf> = tsconfigs
+        let out_dirs: Vec<PathBuf> = tsconfigs
             .iter()
             .filter_map(|tsconfig| self.out_dir(tsconfig))
             .collect();
-        // Java: `f.startsWith(dir)` for each output directory.
-        files.retain(|f| !f.ancestors().any(|dir| out_dirs.contains(dir)));
+        // Java: `f.startsWith(dir)` for each output directory, which ignores case on Windows.
+        files.retain(|f| {
+            !f.ancestors().any(|dir| {
+                out_dirs
+                    .iter()
+                    .any(|out_dir| java_file_equals(dir, out_dir))
+            })
+        });
 
         let planned: Vec<PlannedFile> = files
             .into_iter()
