@@ -155,14 +155,13 @@ pub fn normalise_path(path: &str) -> String {
 /// Windows `subst` drives are not resolved.
 pub fn try_make_canonical(file: &Path) -> PathBuf {
     let absolute = absolute(file);
-    if let Ok(canonical) = fs::canonicalize(&absolute) {
-        return strip_verbatim(canonical);
+    if let Ok(canonical) = real_path(&absolute) {
+        return canonical;
     }
     let components: Vec<_> = absolute.components().collect();
     for split in (1..components.len()).rev() {
         let existing: PathBuf = components[..split].iter().collect();
-        if let Ok(mut canonical) = fs::canonicalize(&existing) {
-            canonical = strip_verbatim(canonical);
+        if let Ok(mut canonical) = real_path(&existing) {
             canonical.extend(&components[split..]);
             return lexically_normalise(&canonical);
         }
@@ -200,7 +199,12 @@ pub fn lexically_normalise(path: &Path) -> PathBuf {
     result
 }
 
-/// `fs::canonicalize` returns `\\?\` verbatim paths on Windows; the JDK does not.
+/// `Path#toRealPath`: the canonical path, without the `\\?\` verbatim prefix that
+/// `fs::canonicalize` adds on Windows (the JDK does not).
+pub fn real_path(path: &Path) -> io::Result<PathBuf> {
+    fs::canonicalize(path).map(strip_verbatim)
+}
+
 fn strip_verbatim(path: PathBuf) -> PathBuf {
     if cfg!(windows) {
         let s = path.to_string_lossy();

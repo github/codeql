@@ -10,7 +10,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -19,7 +18,7 @@ use codeql_js_java::string::trim;
 use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::OutputError;
-use codeql_js_trap::paths::java_file_path;
+use codeql_js_trap::paths::{self, java_file_path};
 use codeql_js_trap::{ExtractorOutputConfig, PathTransformer};
 
 use super::filetype::FileType;
@@ -327,7 +326,7 @@ pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
 
 /// Port of `AutoBuild#toRealPath`, failing with its `ResourceError`.
 fn real_path(path: &Path) -> Result<PathBuf, ConfigError> {
-    to_real_path(path).map_err(|e| {
+    paths::real_path(path).map_err(|e| {
         let (class, message) = java::io_exception_parts(path, &e);
         ConfigError::Uncaught(java::nested_message(
             &format!("Could not compute real path for {}.", path.display()),
@@ -335,21 +334,6 @@ fn real_path(path: &Path) -> Result<PathBuf, ConfigError> {
             Some(&message),
         ))
     })
-}
-
-/// `Path#toRealPath`: the canonical path (without Windows' `\\?\` prefix).
-pub fn to_real_path(path: &Path) -> io::Result<PathBuf> {
-    let real = fs::canonicalize(path)?;
-    if cfg!(windows) {
-        let s = real.to_string_lossy();
-        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
-            return Ok(PathBuf::from(format!(r"\\{rest}")));
-        }
-        if let Some(rest) = s.strip_prefix(r"\\?\") {
-            return Ok(PathBuf::from(rest));
-        }
-    }
-    Ok(real)
 }
 
 /// Port of `EnvironmentVariables#getMegabyteCountFromPrefixedEnv`.
@@ -450,7 +434,7 @@ fn add_path_pattern(
         return false;
     }
     let path = PathBuf::from(java_file_path(&base.join(pattern).to_string_lossy()));
-    match to_real_path(&path) {
+    match paths::real_path(&path) {
         Ok(real) => add_unique(paths, real),
         Err(_) => out.err(&format!(
             "Skipping path {}, which does not exist.",
@@ -507,7 +491,7 @@ fn repository_folders(
             },
             None => Some(java_file_path(folder)),
         };
-        match path.map(|p| to_real_path(Path::new(&p))) {
+        match path.map(|p| paths::real_path(Path::new(&p))) {
             Some(Ok(real)) => add_unique(excludes, real),
             _ => out.err(&format!(
                 "Ignoring '{class}' classification for {folder}, which is not a valid path."
