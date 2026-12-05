@@ -13,6 +13,7 @@ void encrypt(EVP_CIPHER_CTX *ctx, unsigned char *iv) {
   EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, key, iv);
 
   // GOOD: the key is filled from a cryptographically secure generator.
-  RAND_bytes(key, 16);
+  if (RAND_bytes(key, sizeof(key)) != 1)
+    return;
   EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, key, iv);
 }

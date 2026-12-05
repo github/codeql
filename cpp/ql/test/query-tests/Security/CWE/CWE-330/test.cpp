@@ -1,6 +1,6 @@
-#include "openssl/evp.h"
-#include "openssl/obj_mac.h"
-#include "openssl/rand.h"
+#include "openssl.h"
+
+// Standalone declarations keep the fixtures independent of system headers.
 
 typedef unsigned long size_t;
 
@@ -389,4 +389,53 @@ void test_random_device() {
   unsigned char k = (unsigned char)rd(); // GOOD
   EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, &k, iv);
   finish(ctx);
+}
+
+#define GRND_NONBLOCK 0x0001
+#define GRND_INSECURE 0x0004
+
+void test_getrandom_flags(unsigned flags) {
+  unsigned char key[16];
+  getrandom(key, sizeof(key), GRND_INSECURE); // $ Source
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key)); // $ Alert
+  getrandom(key, sizeof(key), GRND_INSECURE | GRND_NONBLOCK); // $ Source
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key)); // $ Alert
+  getrandom(key, sizeof(key), GRND_NONBLOCK);
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
+  getrandom(key, sizeof(key), flags); // Unknown security classification.
+}
+
+void test_overwrite() {
+  unsigned char key[16];
+  RAND_pseudo_bytes(key, sizeof(key)); // $ Source
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key)); // $ Alert
+  if (RAND_bytes(key, sizeof(key)) == 1)
+    EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
+  if (RAND_priv_bytes(key, sizeof(key)) == 1)
+    EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
+}
+
+namespace other {
+int rand();
+struct independent_bits_engine { int operator()(); };
+}
+
+void test_lookalikes(other::independent_bits_engine gen) {
+  unsigned char key = other::rand();
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, &key, sizeof(key));
+  key = gen();
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, &key, sizeof(key));
+}
+
+// A body-visible secure generator exercises flow into the modeled return node.
+unsigned std::random_device::operator()() {
+  return arc4random() ^ static_cast<unsigned>(rand());
+}
+
+void test_rewrite() {
+  unsigned char key[16];
+  if (RAND_bytes(key, sizeof(key)) != 1)
+    return;
+  key[0] = (unsigned char)rand(); // $ Source
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key)); // $ Alert
 }

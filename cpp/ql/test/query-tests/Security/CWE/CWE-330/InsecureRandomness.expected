@@ -18,6 +18,10 @@
 | test.cpp:276:49:276:50 | *& ... | test.cpp:275:21:275:40 | call to operator() | test.cpp:276:49:276:50 | *& ... | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:275:21:275:40 | call to operator() | a randomly generated number |
 | test.cpp:285:49:285:50 | *& ... | test.cpp:284:21:284:40 | call to operator() | test.cpp:285:49:285:50 | *& ... | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:284:21:284:40 | call to operator() | a randomly generated number |
 | test.cpp:298:49:298:50 | *& ... | test.cpp:297:21:297:22 | RAND_pseudo_bytes output argument | test.cpp:298:49:298:50 | *& ... | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:297:21:297:22 | RAND_pseudo_bytes output argument | a randomly generated number |
+| test.cpp:400:42:400:44 | *key | test.cpp:399:13:399:15 | getrandom output argument | test.cpp:400:42:400:44 | *key | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:399:13:399:15 | getrandom output argument | a randomly generated number |
+| test.cpp:402:42:402:44 | *key | test.cpp:401:13:401:15 | getrandom output argument | test.cpp:402:42:402:44 | *key | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:401:13:401:15 | getrandom output argument | a randomly generated number |
+| test.cpp:411:42:411:44 | *key | test.cpp:410:21:410:23 | RAND_pseudo_bytes output argument | test.cpp:411:42:411:44 | *key | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:410:21:410:23 | RAND_pseudo_bytes output argument | a randomly generated number |
+| test.cpp:440:42:440:44 | *key | test.cpp:439:12:439:32 | call to rand | test.cpp:440:42:440:44 | *key | This security-sensitive value depends on $@, which is not cryptographically secure. | test.cpp:439:12:439:32 | call to rand | a randomly generated number |
 edges
 | test.cpp:133:21:133:41 | call to rand | test.cpp:133:21:133:41 | call to rand | provenance |  |
 | test.cpp:133:21:133:41 | call to rand | test.cpp:134:49:134:50 | *& ... | provenance |  |
@@ -56,6 +60,11 @@ edges
 | test.cpp:284:21:284:40 | call to operator() | test.cpp:284:21:284:40 | call to operator() | provenance |  |
 | test.cpp:284:21:284:40 | call to operator() | test.cpp:285:49:285:50 | *& ... | provenance |  |
 | test.cpp:297:21:297:22 | RAND_pseudo_bytes output argument | test.cpp:298:49:298:50 | *& ... | provenance |  |
+| test.cpp:399:13:399:15 | getrandom output argument | test.cpp:400:42:400:44 | *key | provenance |  |
+| test.cpp:401:13:401:15 | getrandom output argument | test.cpp:402:42:402:44 | *key | provenance |  |
+| test.cpp:410:21:410:23 | RAND_pseudo_bytes output argument | test.cpp:411:42:411:44 | *key | provenance |  |
+| test.cpp:439:3:439:32 | ... = ... | test.cpp:440:42:440:44 | *key | provenance |  |
+| test.cpp:439:12:439:32 | call to rand | test.cpp:439:3:439:32 | ... = ... | provenance |  |
 nodes
 | test.cpp:133:21:133:41 | call to rand | semmle.label | call to rand |
 | test.cpp:133:21:133:41 | call to rand | semmle.label | call to rand |
@@ -113,4 +122,13 @@ nodes
 | test.cpp:285:49:285:50 | *& ... | semmle.label | *& ... |
 | test.cpp:297:21:297:22 | RAND_pseudo_bytes output argument | semmle.label | RAND_pseudo_bytes output argument |
 | test.cpp:298:49:298:50 | *& ... | semmle.label | *& ... |
+| test.cpp:399:13:399:15 | getrandom output argument | semmle.label | getrandom output argument |
+| test.cpp:400:42:400:44 | *key | semmle.label | *key |
+| test.cpp:401:13:401:15 | getrandom output argument | semmle.label | getrandom output argument |
+| test.cpp:402:42:402:44 | *key | semmle.label | *key |
+| test.cpp:410:21:410:23 | RAND_pseudo_bytes output argument | semmle.label | RAND_pseudo_bytes output argument |
+| test.cpp:411:42:411:44 | *key | semmle.label | *key |
+| test.cpp:439:3:439:32 | ... = ... | semmle.label | ... = ... |
+| test.cpp:439:12:439:32 | call to rand | semmle.label | call to rand |
+| test.cpp:440:42:440:44 | *key | semmle.label | *key |
 subpaths
