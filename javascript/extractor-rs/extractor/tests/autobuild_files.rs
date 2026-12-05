@@ -187,8 +187,7 @@ fn skip_js_files_derived_from_typescript_files() {
     t.run();
 }
 
-fn tsconfig_out_dir(out_dir: &str, extracted: bool) {
-    let mut t = Test::new();
+fn tsconfig_out_dir(mut t: Test, out_dir: &str, extracted: bool) {
     let config = t.src_file(true, "tsconfig.json");
     fs::write(
         config,
@@ -204,28 +203,35 @@ fn tsconfig_out_dir(out_dir: &str, extracted: bool) {
 
 #[test]
 fn skip_files_in_tsconfig_out_dir() {
-    tsconfig_out_dir("dist", false);
+    tsconfig_out_dir(Test::new(), "dist", false);
 }
 
 /// Java's `Path#startsWith` ignores case on Windows only.
 #[test]
 fn skip_files_in_tsconfig_out_dir_differing_in_case() {
-    tsconfig_out_dir("Dist", cfg!(not(windows)));
+    tsconfig_out_dir(Test::new(), "Dist", cfg!(not(windows)));
+}
+
+#[test]
+fn skip_files_in_absolute_tsconfig_out_dir_differing_in_case() {
+    let t = Test::new();
+    let out_dir = t.src.join("dist").to_string_lossy().to_uppercase();
+    tsconfig_out_dir(t, &out_dir.replace('\\', "/"), cfg!(not(windows)));
 }
 
 #[test]
 fn skip_files_in_tsconfig_out_dir_pointing_to_parent() {
-    tsconfig_out_dir("..", true);
+    tsconfig_out_dir(Test::new(), "..", true);
 }
 
 #[test]
 fn skip_files_in_tsconfig_out_dir_pointing_to_source_root() {
-    tsconfig_out_dir(".", true);
+    tsconfig_out_dir(Test::new(), ".", true);
 }
 
 #[test]
 fn skip_files_in_tsconfig_out_dir_with_relative_path() {
-    tsconfig_out_dir("somedir/..", true);
+    tsconfig_out_dir(Test::new(), "somedir/..", true);
 }
 
 /// A test with `tst.js` (extracted) and `vendor/leftpad/index.js` (not extracted).
