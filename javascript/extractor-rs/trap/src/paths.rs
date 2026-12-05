@@ -321,6 +321,26 @@ mod tests {
         assert_eq!(java_file_parent(""), None);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_files() {
+        assert_eq!(java_file_path("//server/share//x/"), r"\\server\share\x");
+        assert_eq!(
+            java_file_parent(r"\\server\share\x"),
+            Some(r"\\server\share")
+        );
+        assert_eq!(java_file_parent(r"C:\a"), Some(r"C:\"));
+        assert_eq!(java_file_parent(r"C:\"), None);
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\UNC\server\share\x")),
+            Path::new(r"\\server\share\x")
+        );
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\C:\a")),
+            Path::new(r"C:\a")
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn appends_absolute_paths() {
