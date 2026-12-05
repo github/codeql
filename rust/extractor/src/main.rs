@@ -584,7 +584,9 @@ fn main() -> anyhow::Result<()> {
     let dependency_extraction_ambiguity = workspaces.len() == 1;
     let mut loaded = LoadedWorkspaces::new(cargo_config, load_cargo_config, threads);
 
-    let provided = provider::Provider::from_env().is_some_and(|provider| {
+    // without a Cargo workspace there is nothing to compile; loose files are extracted below
+    let provider = provider::Provider::from_env().filter(|_| !workspaces.is_empty());
+    let provided = provider.is_some_and(|provider| {
         let inputs = provider::Inputs {
             config: &config,
             workspaces: workspaces

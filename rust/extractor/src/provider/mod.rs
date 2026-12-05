@@ -191,6 +191,27 @@ struct Run<'a> {
     sys_macros: std::sync::OnceLock<SysMacros>,
 }
 
+static TIMELINE: std::sync::OnceLock<Option<(Instant, Mutex<std::fs::File>)>> =
+    std::sync::OnceLock::new();
+
+/// Appends an event to the file named by `CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_TIMELINE`, if set.
+fn mark(event: impl FnOnce() -> String) {
+    let timeline = TIMELINE.get_or_init(|| {
+        let path = std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_TIMELINE")?;
+        let file = std::fs::File::create(path).ok()?;
+        Some((Instant::now(), Mutex::new(file)))
+    });
+    if let Some((start, file)) = timeline {
+        use std::io::Write;
+        let _ = writeln!(
+            file.lock().unwrap(),
+            "{} {}",
+            start.elapsed().as_millis(),
+            event()
+        );
+    }
+}
+
 fn cargo_home() -> PathBuf {
     std::env::var_os("CARGO_HOME").map_or_else(
         || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cargo"),
@@ -208,6 +229,7 @@ fn is_dependency(dir: &Path, home: &Path) -> bool {
 
 impl Run<'_> {
     fn run(&self) -> anyhow::Result<Vec<ExtractionStep>> {
+        mark(|| "start".into());
         for (manifest, _) in &self.inputs.workspaces {
             if !matches!(manifest, ProjectManifest::CargoToml(_)) {
                 bail!("unsupported manifest {manifest}");
@@ -251,6 +273,7 @@ impl Run<'_> {
             sys_macros.add(&capture);
         }
         let _ = self.sys_macros.set(sys_macros);
+        mark(|| "std macros loaded".into());
         {
             let mut queue = self.queue.lock().unwrap();
             queue.producing = true;
@@ -269,10 +292,12 @@ impl Run<'_> {
                 })
                 .collect();
             let produced = self.produce(&env, &sysroot, &mut steps);
+            mark(|| "cargo done".into());
             if produced.is_err() {
                 self.cancelled.store(true, Ordering::Relaxed);
             } else {
                 self.release_deferred();
+                mark(|| "deferred released".into());
             }
             self.queue.lock().unwrap().producing = false;
             self.ready.notify_all();
@@ -284,7 +309,20 @@ impl Run<'_> {
         if self.cancelled.load(Ordering::Relaxed) {
             bail!("extraction of captured crates failed");
         }
+        mark(|| "workers done".into());
         self.finish(&library, &mut steps);
+        mark(|| {
+            // utime, stime, cutime, cstime in clock ticks
+            let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
+            let fields: Vec<&str> = stat
+                .rsplit_once(')')
+                .map_or(vec![], |(_, r)| r.split_whitespace().collect());
+            format!(
+                "finished cpu ticks self={:?} children={:?}",
+                fields.get(11..13),
+                fields.get(13..15)
+            )
+        });
         let stats = self.stats.lock().unwrap();
         info!(
             "rustc provider: {} units, {} calls matched by position, {} by name, {} synthesized, \
@@ -408,6 +446,7 @@ impl Run<'_> {
                 bail!("expansion capture failed: {name}");
             }
             if name.ends_with(".json") && !name.starts_with('.') && seen.insert(path.clone()) {
+                mark(|| format!("captured {name}"));
                 new.push((path, false));
             }
         }
@@ -454,13 +493,17 @@ impl Run<'_> {
             let build = matches!(task, Task::Build(..));
             match task {
                 Task::Build(path, sysroot) => match self.build(&path, sysroot) {
-                    Ok(f) => files = f,
+                    Ok(f) => {
+                        mark(|| format!("built {} {} files", path.display(), f.len()));
+                        files = f
+                    }
                     Err(e) => {
                         warn!("rustc provider: {}: {e:#}", path.display());
                         self.cancelled.store(true, Ordering::Relaxed);
                     }
                 },
                 Task::File((unit, path, kind)) => {
+                    let before = Instant::now();
                     let module = self.claimed.lock().unwrap().get(&path).copied();
                     if module == Some(true) {
                         let db = unit.db();
@@ -492,7 +535,12 @@ impl Run<'_> {
                             RustAnalyzerNoSemantics::default(),
                         );
                     }
+                    let elapsed = before.elapsed().as_millis();
+                    if elapsed >= 100 {
+                        mark(|| format!("file {elapsed}ms {}", path.display()));
+                    }
                     if Arc::strong_count(&unit) == 1 {
+                        mark(|| format!("retired {}", unit.capture.krate));
                         self.retire(&unit);
                     }
                 }
