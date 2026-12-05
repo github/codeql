@@ -607,7 +607,7 @@ mod tests {
                 false,
             )
             .unwrap();
-            let file = format!("{dir}/a.js");
+            let file = Path::new(dir).join("a.js").to_string_lossy().into_owned();
             runner.extract_concurrently(&planned(&[&file, &file]), false, &Panicking);
             std::process::exit(99);
         }
@@ -638,8 +638,8 @@ mod tests {
             assert!(jsonl.contains(r#""source":{"id":"js/internal-error","name":"Internal error","extractorName":"javascript"}"#), "{jsonl}");
             assert!(
                 jsonl.contains(&format!(
-                    r#""markdownMessage":"Internal error: boom in {}""#,
-                    file.display()
+                    r#""markdownMessage":{}"#,
+                    serde_json::json!(format!("Internal error: boom in {}", file.display()))
                 )),
                 "{jsonl}"
             );

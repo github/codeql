@@ -12,7 +12,7 @@ mod common;
 
 use std::path::Path;
 
-use codeql_js_trap::paths::real_path;
+use codeql_js_trap::paths::{normalise_path, real_path};
 
 /// Drops the non-deterministic `extraction_data` and `extraction_time` tuples.
 fn deterministic(trap: &str) -> String {
@@ -31,9 +31,11 @@ fn after_prelude(text: &str) -> String {
     deterministic(&text[start..])
 }
 
-/// The name of the TRAP file of `file` in [`common::extract`]'s result.
+/// The name of the TRAP file of `file` in [`common::extract`]'s result: its database path, laid
+/// out like `append_absolute_path` (a drive's `:` becomes `_`).
 fn trap_name(file: &Path) -> String {
-    format!("{}.trap", file.strip_prefix("/").unwrap().display())
+    let path = normalise_path(&file.to_string_lossy()).replace(':', "_");
+    format!("{}.trap", path.trim_start_matches('/'))
 }
 
 #[test]
@@ -77,7 +79,10 @@ fn fixtures_match_java() {
     );
     // Its TRAP belongs to the Vue file, at the script's position, as an inline module script.
     let snippet = &traps[&trap_name(&vue_ts)];
-    let vue = format!("files(#10000,\"{}\")", dir.join("component.vue").display());
+    let vue = format!(
+        "files(#10000,\"{}\")",
+        normalise_path(&dir.join("component.vue").to_string_lossy())
+    );
     for tuple in [
         vue.as_str(),
         "#20001=@\"script;{#10000},7,19\"",

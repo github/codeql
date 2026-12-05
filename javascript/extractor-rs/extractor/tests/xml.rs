@@ -9,7 +9,7 @@ use codeql_js_extractor::markup::xml::{self, XmlLog, XmlOutput};
 use codeql_js_trap::PathTransformer;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::read_trap;
-use codeql_js_trap::paths::real_path;
+use codeql_js_trap::paths::{normalise_path, real_path};
 
 fn relative_files(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
@@ -20,7 +20,9 @@ fn relative_files(root: &Path) -> Vec<String> {
             if p.is_dir() {
                 dirs.push(p);
             } else {
-                out.push(p.strip_prefix(root).unwrap().to_string_lossy().into_owned());
+                out.push(normalise_path(
+                    &p.strip_prefix(root).unwrap().to_string_lossy(),
+                ));
             }
         }
     }
@@ -32,7 +34,10 @@ fn relative_files(root: &Path) -> Vec<String> {
 fn normalise_log(log: &str, input: &Path) -> Vec<String> {
     log.lines()
         .map(|l| {
-            let l = l.replace(&format!("{}/", input.display()), "<input>/");
+            let l = l.replace(
+                &format!("{}{}", input.display(), std::path::MAIN_SEPARATOR),
+                "<input>/",
+            );
             let l = match l.find(" in ") {
                 Some(a) if l.starts_with("[XMLExtractor] Processed") => {
                     format!("{} in T ms; produced B bytes of compressed TRAP", &l[..a])
@@ -44,6 +49,17 @@ fn normalise_log(log: &str, input: &Path) -> Vec<String> {
         .collect()
 }
 
+/// Woodstox ends the lines of its messages with the platform's line separator, which is `\n` in
+/// the goldens (written on Linux). On Windows, where it is `\r\n`, `NestedError` keeps the `\r`
+/// of a message it cuts at the `\n`, which the log then breaks the line at, as Java does there.
+fn without_carriage_returns(log: XmlLog) -> XmlLog {
+    match log {
+        XmlLog::Warn(m) => XmlLog::Warn(m.replace('\r', "")),
+        XmlLog::Error(m) => XmlLog::Error(m.replace('\r', "")),
+        other => other,
+    }
+}
+
 #[test]
 fn matches_java_xml_extractor() {
     let tests = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/xml");
@@ -53,19 +69,18 @@ fn matches_java_xml_extractor() {
     let files = xml::resolve_files(&input, &["xml".to_owned()], xml::SIZE_LIMIT);
     let names: Vec<String> = files
         .iter()
-        .map(|f| {
-            f.strip_prefix(&input)
-                .unwrap()
-                .to_string_lossy()
-                .into_owned()
-        })
+        .map(|f| normalise_path(&f.strip_prefix(&input).unwrap().to_string_lossy()))
         .collect();
     let expected_names = std::fs::read_to_string(expected.join("files.txt")).unwrap();
     assert_eq!(names, expected_names.lines().collect::<Vec<_>>());
 
     let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("xml-extraction");
     let _ = std::fs::remove_dir_all(&out_dir);
-    let layout = ProjectLayout::parse(&format!("{}//\n", input.display()), None).unwrap();
+    let layout = ProjectLayout::parse(
+        &format!("{}//\n", normalise_path(&input.to_string_lossy())),
+        None,
+    )
+    .unwrap();
     let out = XmlOutput {
         trap_dir: out_dir.join("trap"),
         source_archive_dir: out_dir.join("src"),
@@ -73,6 +88,11 @@ fn matches_java_xml_extractor() {
     };
     let mut log = String::new();
     xml::extract_files(&files, &out, None, &mut |l: XmlLog| {
+        let l = if cfg!(windows) {
+            without_carriage_returns(l)
+        } else {
+            l
+        };
         log.push_str(&l.format(""));
         log.push('\n');
     });

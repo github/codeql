@@ -8,6 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use codeql_js_trap::paths::append_absolute_path;
 use common::{stderr, stdout};
 
 struct Fixture {
@@ -83,10 +84,7 @@ impl Fixture {
 
 /// Where `file` goes in an output directory that mirrors absolute paths.
 fn under(root: &Path, file: &Path, extension: &str) -> PathBuf {
-    root.join(format!(
-        "{}{extension}",
-        file.strip_prefix("/").unwrap().display()
-    ))
+    append_absolute_path(root, &format!("{}{extension}", file.display()))
 }
 
 #[test]
@@ -262,7 +260,7 @@ fn extracts_only_the_changed_files_of_an_overlay() {
     let changed = f.src().join("b.js");
     fs::write(
         &changes,
-        format!("{{\"changes\": [\"{}\"]}}", changed.display()),
+        serde_json::json!({ "changes": [changed] }).to_string(),
     )
     .unwrap();
     let out = f.run(

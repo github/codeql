@@ -749,7 +749,8 @@ mod tests {
 
     #[test]
     fn file_uris() {
-        assert_eq!(file_uri_path("/a%20b/c").unwrap(), "/a b/c");
+        let expected = if cfg!(windows) { r"\a b\c" } else { "/a b/c" };
+        assert_eq!(file_uri_path("/a%20b/c").unwrap(), expected);
         assert!(matches!(file_uri_path("/a b"), Err(UriError::Invalid)));
         assert!(matches!(
             file_uri_path("host/a"),

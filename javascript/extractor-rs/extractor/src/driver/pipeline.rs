@@ -473,13 +473,17 @@ mod tests {
     #[test]
     fn read_errors_match_java() {
         let missing = Path::new("/nonexistent/a.json");
+        let reason = if cfg!(windows) {
+            "The system cannot find the path specified."
+        } else {
+            "No such file or directory"
+        };
         assert_eq!(
             read(missing),
-            Err(FileError::Exception(
+            Err(FileError::Exception(format!(
                 "Failed to read file /nonexistent/a.json\n(eventual cause: FileNotFoundException \
-                 \"/nonexistent/a.json (No such file or directory)\")"
-                    .to_owned()
-            ))
+                 \"/nonexistent/a.json ({reason})\")"
+            )))
         );
     }
 }

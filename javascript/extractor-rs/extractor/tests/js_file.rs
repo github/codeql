@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use codeql_js_trap::paths::real_path;
+use codeql_js_trap::paths::{normalise_path, real_path};
 
 /// Restricts TRAP text to the relations owned by AST and scope extraction: tuples of other
 /// relations are dropped, `hasLocation` is kept for entities that occur in a kept tuple, and label
@@ -173,7 +173,11 @@ fn synthetic_fixtures_match_java() {
         args.push(fixtures.join(name).to_string_lossy().into_owned());
     }
     let layout = root.join("project-layout");
-    fs::write(&layout, format!("{}//\n", root.display())).unwrap();
+    fs::write(
+        &layout,
+        format!("{}//\n", normalise_path(&root.to_string_lossy())),
+    )
+    .unwrap();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let traps = common::extract(
         &args,

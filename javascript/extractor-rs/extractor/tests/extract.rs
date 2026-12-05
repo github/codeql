@@ -6,6 +6,7 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use codeql_js_trap::paths::append_absolute_path;
 use common::{stderr, stdout};
 
 struct Fixture {
@@ -35,10 +36,10 @@ impl Fixture {
     }
 
     fn trap(&self, file: &Path) -> PathBuf {
-        let relative = file.strip_prefix("/").unwrap();
-        self.root
-            .join("trap")
-            .join(format!("{}.trap.zst", relative.display()))
+        append_absolute_path(
+            &self.root.join("trap"),
+            &format!("{}.trap.zst", file.display()),
+        )
     }
 }
 
@@ -62,9 +63,7 @@ fn extracts_named_files_and_the_typescript_scripts_of_html() {
     assert!(snippet.is_file());
     assert!(f.trap(&snippet).is_file());
     assert!(
-        f.root
-            .join("archive")
-            .join(src.join("a.js").strip_prefix("/").unwrap())
+        append_absolute_path(&f.root.join("archive"), &src.join("a.js").to_string_lossy())
             .is_file()
     );
 }
@@ -121,7 +120,7 @@ fn aborting_on_parse_errors_extracts_no_ast() {
 fn reports_progress_and_usage_like_java() {
     let f = Fixture::new(&[("a.js", "var x = 1;")]);
     let out = f.run(&["a.js"]);
-    let file = f.root.join("src/a.js");
+    let file = f.root.join("src").join("a.js");
     assert_eq!(
         stdout(&out),
         format!("Extracting {}... done (0 seconds).\n", file.display())

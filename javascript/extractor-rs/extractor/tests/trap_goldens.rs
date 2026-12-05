@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use codeql_js_trap::output::read_trap;
-use codeql_js_trap::paths::real_path;
+use codeql_js_trap::paths::{normalise_path, real_path};
 
 /// Goldens compared after replacing U+FFFD by `?` in the Rust TRAP: Java's golden test converted
 /// its TRAP text to UTF-8 and back, turning lone surrogates into `?`, while its production TRAP
@@ -184,7 +184,7 @@ fn trap_goldens_match() {
         trap_files(&group.join("output/trap"), &mut goldens);
     }
     let id = |golden: &PathBuf| {
-        let rel = golden.strip_prefix(&tests).unwrap().to_string_lossy();
+        let rel = normalise_path(&golden.strip_prefix(&tests).unwrap().to_string_lossy());
         rel.replace("/output/trap/", "/")
             .trim_end_matches(".trap")
             .to_owned()
