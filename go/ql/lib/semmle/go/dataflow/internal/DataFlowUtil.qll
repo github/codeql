@@ -377,6 +377,38 @@ module BarrierGuard<guardChecksSig/3 guardChecks> {
 }
 
 /**
+ * Holds if `drNode` is a `DeferReadInstruction` node that restores `savedNode`
+ * outside a loop, and `savedNode` is a use of `var`.
+ */
+pragma[noinline]
+private predicate deferSavedUse(Node drNode, Node savedNode, SsaWithFields var) {
+  exists(IR::DeferReadInstruction dr |
+    savedNode = instructionNode(dr.getSavedInstruction()) and
+    not dr.isSavedInLoop() and
+    drNode = instructionNode(pragma[only_bind_out](dr)) and
+    savedNode = var.getAUse()
+  )
+}
+
+/**
+ * Holds if `drNode` restores a direct read of SSA variable `var`, which has no
+ * indirect references, outside a loop.
+ */
+pragma[noinline]
+private predicate deferSavedDirectVarUse(Node drNode, SsaWithFields var) {
+  exists(Node savedNode, SsaSourceVariable v |
+    deferSavedUse(drNode, savedNode, var) and
+    v = var.getBaseDefinition().getSourceVariable() and
+    pragma[only_bind_out](savedNode).asInstruction().reads(v) and
+    not v.mayHaveIndirectReferences()
+  )
+}
+
+bindingset[n1, n2]
+pragma[inline_late]
+private predicate sameGvn(Node n1, Node n2) { globalValueNumber(n1) = globalValueNumber(n2) }
+
+/**
  * Provides a set of barrier nodes for a guard that validates an expression.
  *
  * This is expected to be used in `isBarrier`/`isSanitizer` definitions
@@ -405,26 +437,16 @@ module ParameterizedBarrierGuardValue<
       (
         result = pragma[only_bind_out](var).getAUse()
         or
-        exists(IR::DeferReadInstruction dr, DataFlow::Node savedNode |
-          result.asInstruction() = dr and
-          not dr.isSavedInLoop() and
-          savedNode = DataFlow::instructionNode(dr.getSavedInstruction()) and
-          savedNode = pragma[only_bind_out](var).getAUse() and
-          (
-            exists(SsaSourceVariable v |
-              v = var.getBaseDefinition().getSourceVariable() and
-              savedNode.asInstruction().reads(v) and
-              not v.mayHaveIndirectReferences()
-            )
-            or
-            exists(DataFlow::Node guardedNode |
-              guards(guardCheck, guard, value, guardedNode, var, param) and
-              globalValueNumber(savedNode) = globalValueNumber(guardedNode)
-            )
-          )
-        )
-      ) and
-      guardControlsBlock(guard, result.getBasicBlock(), value)
+        deferSavedDirectVarUse(result, var)
+      )
+      or
+      exists(Node savedNode, Node guardedNode |
+        guards(guardCheck, guard, value, guardedNode, var, param) and
+        deferSavedUse(result, savedNode, var) and
+        sameGvn(savedNode, guardedNode)
+      )
+    |
+      guardControlsBlock(guard, pragma[only_bind_out](result).getBasicBlock(), value)
     )
   }
 
