@@ -96,6 +96,9 @@ impl Provider {
             anyhow::Ok(steps)
         })();
         let _ = std::fs::remove_dir_all(&stage);
+        if let Err(e) = &result {
+            mark(|| format!("failed: {e:#}"));
+        }
         extractor.steps.extend(result?);
         Ok(())
     }
@@ -744,7 +747,7 @@ impl Run<'_> {
         let implicit = if sysroot {
             vec![]
         } else {
-            vec!["alloc", "core", "proc_macro", "std", "test"]
+            vec!["proc_macro", "alloc", "core", "std", "test"]
         };
         let name = match capture.krate.as_str() {
             "build_script_build" => "build-script-build".to_owned(),
@@ -889,12 +892,16 @@ impl Run<'_> {
                 .and_then(|n| by_name.get(n).copied())
         };
         let resolve = |i: usize| shim(i).unwrap_or(i);
+        // like rust-analyzer, implicit sysroot dependencies come before `--extern` ones
         let deps: Vec<Vec<(String, usize)>> = crates
             .iter()
             .map(|c| {
-                c.externs
+                let implicit = c
+                    .implicit
                     .iter()
-                    .filter_map(|(name, stem)| {
+                    .filter_map(|name| Some((name.to_string(), *by_name.get(*name)?)));
+                implicit
+                    .chain(c.externs.iter().filter_map(|(name, stem)| {
                         let Some(d) = by_output.get(stem.as_str()) else {
                             if std::env::var_os("CODEQL_EXTRACTOR_RUST_RUSTC_PROVIDER_DEBUG")
                                 .is_some()
@@ -904,12 +911,7 @@ impl Run<'_> {
                             return None;
                         };
                         Some((name.clone(), resolve(*d)))
-                    })
-                    .chain(
-                        c.implicit
-                            .iter()
-                            .filter_map(|name| Some((name.to_string(), *by_name.get(*name)?))),
-                    )
+                    }))
                     .collect()
             })
             .collect();
