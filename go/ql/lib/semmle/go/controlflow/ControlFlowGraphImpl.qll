@@ -936,8 +936,10 @@ module CfgImpl {
     }
 
     /** Holds if `fd` contains at least one `defer` statement. */
+    cached
     additional predicate funcHasDefer(Go::FuncDef fd) {
-      exists(Go::DeferStmt s | s.getEnclosingFunction() = fd)
+      exists(Go::DeferStmt s | s.getEnclosingFunction() = fd) and
+      CfgCachedStage::ref()
     }
 
     /**
@@ -948,13 +950,14 @@ module CfgImpl {
     private predicate hasResultSlot(Go::FuncDef fd, int i) {
       exists(fd.getResultVar(i))
       or
-      funcHasDefer(fd) and exists(fd.getType().getResultType(i))
+      hasUnnamedResultTemp(fd, i)
     }
 
     /**
      * Holds if `fd` has an unnamed result at index `i` that uses a synthetic
      * temporary because `fd` contains a `defer` statement.
      */
+    cached
     additional predicate hasUnnamedResultTemp(Go::FuncDef fd, int i) {
       funcHasDefer(fd) and
       not exists(fd.getResultVar(i)) and
@@ -972,6 +975,7 @@ module CfgImpl {
     }
 
     /** Holds if `d` saves a method-call receiver at registration. */
+    cached
     additional predicate deferHasSavedReceiver(Go::DeferStmt d) {
       exists(Go::SelectorExpr sel |
         sel = unwrapCallee(d.getCall().getCalleeExpr()) and
@@ -979,16 +983,20 @@ module CfgImpl {
         not Ast::isSkipped(sel.getBase().stripParens()) and
         sel.getSelector() = any(Go::Method m).getAReference() and
         sel.getBase().stripParens() instanceof Go::ValueExpr
-      )
+      ) and
+      CfgCachedStage::ref()
     }
 
     /** Holds if `d` saves a dynamically evaluated callee at registration. */
+    cached
     additional predicate deferHasSavedCallee(Go::DeferStmt d) {
       not unwrapCallee(d.getCall().getCalleeExpr()) = any(Go::Function fn).getAReference() and
-      not Ast::isSkipped(d.getCall().getCalleeExpr().stripParens())
+      not Ast::isSkipped(d.getCall().getCalleeExpr().stripParens()) and
+      CfgCachedStage::ref()
     }
 
     /** Holds if `d` saves syntactic argument `arg` at index `i` (when not tuple-spread). */
+    cached
     additional predicate deferSavedExprArg(Go::DeferStmt d, int i, Go::Expr arg) {
       not extractNodeCondition(d.getCall(), _) and
       arg =
@@ -998,14 +1006,19 @@ module CfgImpl {
         |
           a order by j
         ) and
-      not Ast::isSkipped(arg.stripParens())
+      not Ast::isSkipped(arg.stripParens()) and
+      CfgCachedStage::ref()
     }
 
     /** Holds if `d` saves an argument (either syntactic or tuple-extracted) at index `i`. */
+    cached
     additional predicate deferHasSavedArg(Go::DeferStmt d, int i) {
-      extractNodeCondition(d.getCall(), i)
-      or
-      deferSavedExprArg(d, i, _)
+      (
+        extractNodeCondition(d.getCall(), i)
+        or
+        deferSavedExprArg(d, i, _)
+      ) and
+      CfgCachedStage::ref()
     }
 
     /**
@@ -1079,6 +1092,7 @@ module CfgImpl {
      * In Go, `recover` only stops panicking when called directly by a deferred
      * function (and built-in functions cannot be used as function values).
      */
+    cached
     additional predicate deferMayRecover(Go::DeferStmt d) {
       exists(Go::CallExpr call | call = d.getCall() |
         not call.getTarget() instanceof Go::BuiltinFunction and
@@ -1102,7 +1116,8 @@ module CfgImpl {
             )
           )
         )
-      )
+      ) and
+      CfgCachedStage::ref()
     }
 
     /**
@@ -1246,6 +1261,7 @@ module CfgImpl {
     /**
      * Holds if `d` may be entered while panicking and recover that panic.
      */
+    cached
     additional predicate deferRecoversPanic(Go::DeferStmt d) {
       deferEnteredPanicking(d) and
       deferMayRecover(d) and
