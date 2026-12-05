@@ -1,4 +1,5 @@
 @echo off
+setlocal DisableDelayedExpansion
 
 rem The extractor reads CODEQL_THREADS itself; it does not bound its memory by CODEQL_RAM.
 set "LGTM_SRC=%CD%"

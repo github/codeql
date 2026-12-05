@@ -52,6 +52,7 @@ fn fixtures_match_java() {
     ];
     let dir = real_path(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html")).unwrap();
     let scratch = tempfile::tempdir().unwrap();
+    let root = real_path(scratch.path()).unwrap();
     // `AutoBuild`'s parser and HTML configuration; with a database, the TypeScript script of the
     // Vue file is set aside under `<db>/working` and extracted in the TypeScript phase.
     let mut args = vec!["--experimental", "--html", "elements", "--typescript"];
@@ -59,8 +60,8 @@ fn fixtures_match_java() {
         .map(|name| dir.join(name).to_string_lossy().into_owned())
         .collect();
     args.extend(files.iter().map(String::as_str));
-    let db = scratch.path().join("db");
-    let traps = common::extract(&args, &[("ODASA_DB", &db)], &scratch.path().join("out"));
+    let db = root.join("db");
+    let traps = common::extract(&args, &[("ODASA_DB", &db)], &root.join("out"));
     let mut failures = Vec::new();
     for name in FIXTURES {
         let expected = std::fs::read_to_string(dir.join(format!("{name}.trap"))).unwrap();
