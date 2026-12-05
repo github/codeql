@@ -188,6 +188,7 @@ private module Urllib {
     }
 
     /** Holds if comparing against `e` using `op` cannot accept `""`. */
+    pragma[inline]
     private predicate comparisonExcludesEmptyString(Cmpop op, Expr e) {
       op.getSymbol() in ["in", "not in"] and membershipChecksKnownHosts(e, false)
       or
