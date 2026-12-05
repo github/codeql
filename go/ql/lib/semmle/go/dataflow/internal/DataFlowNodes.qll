@@ -102,19 +102,17 @@ module Private {
   Node getNodeFromTempSsaNode(TempSsaFlow::Node n) {
     result.(TempSsaNode).getSsaNode() = n
     or
-    exists(IR::Instruction insn, IR::TempVariable v |
-      n.(TempSsaFlow::ReadNode).readsAt(insn, v) and
-      insn.readsTemp(v) and
+    exists(ControlFlow::Node insn |
+      n.(TempSsaFlow::ReadNode).readsAt(insn, _) and
       result.asInstruction() = insn
     )
     or
-    exists(IR::Instruction insn, IR::TempVariable v |
-      n.(TempSsaFlow::PostUpdateReadNode).readsAt(insn, v) and
-      insn.readsTemp(v) and
+    exists(ControlFlow::Node insn |
+      n.(TempSsaFlow::PostUpdateReadNode).readsAt(insn, _) and
       result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
     )
     or
-    exists(BasicBlock bb, int i, IR::TempVariable v, IR::Instruction rhs |
+    exists(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs |
       n.(TempSsaFlow::WriteDefSourceNode).getDefinition().definesAt(v, bb, i) and
       SsaImpl::tempDefAt(bb, i, v, rhs) and
       result.asInstruction() = rhs

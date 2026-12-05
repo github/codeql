@@ -532,16 +532,16 @@ private DataFlow::Node deferOrResultSavedNode(DataFlow::Node nd) {
       result = DataFlow::instructionNode(saved)
     )
     or
-    exists(IR::ReadUnnamedResultInstruction rr, IR::Instruction rhs |
+    exists(IR::ReadUnnamedResultInstruction rr, ControlFlow::Node rhs |
       rr = nd.asInstruction() and
       not SsaImpl::unnamedResultMayBeZeroedByRecover(rr) and
-      rhs = unique(IR::Instruction r | SsaImpl::tempDefUseStep(r, rr)) and
+      rhs = unique(ControlFlow::Node r | SsaImpl::tempDefUseStep(r, rr)) and
       (
         rr.getResultType().getUnderlyingType() instanceof BasicType or
         rr.getResultType().getUnderlyingType() instanceof SignatureType or
         mostRecentSideEffectUnique(rr) = mostRecentSideEffectUnique(rhs)
       ) and
-      result = DataFlow::instructionNode(rhs)
+      result.asInstruction() = rhs
     )
   )
 }

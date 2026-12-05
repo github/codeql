@@ -1287,10 +1287,14 @@ module IR {
       exists(retStmt.getAnExpr())
     }
 
-    private ReturnInstruction getReturnInstruction() { result.getReturnStmt() = retStmt }
-
     /** Gets the instruction computing the returned value. */
-    Instruction getRhs() { result = this.getReturnInstruction().getResult(idx) }
+    Instruction getRhs() {
+      result.isAdditional(retStmt, "extract:" + idx.toString()) and
+      result instanceof ExtractTupleElementInstruction
+      or
+      not exists(ExtractTupleElementInstruction ext | ext.isAdditional(retStmt, _)) and
+      result = evalExprInstructionBound(retStmt.getExpr(idx).stripParens())
+    }
 
     /** Gets the enclosing function. */
     FuncDef getFunction() { result = fd }
