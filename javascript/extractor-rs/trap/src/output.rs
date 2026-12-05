@@ -259,7 +259,7 @@ mod tests {
         let dir = env::temp_dir().join(format!("codeql-js-trap-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        fs::canonicalize(dir).unwrap()
+        crate::paths::real_path(&dir).unwrap()
     }
 
     #[cfg(unix)]

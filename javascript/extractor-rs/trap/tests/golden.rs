@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeql_js_trap::layout::ProjectLayout;
+use codeql_js_trap::paths::real_path;
 use codeql_js_trap::{Label, LocationManager, PathTransformer, TrapWriter, Value};
 
 #[derive(Debug)]
@@ -190,7 +191,7 @@ fn find_file(dir: &Path, name: &std::ffi::OsStr) -> Option<PathBuf> {
 fn golden_trap_files() {
     let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests");
     // The goldens' paths: `<tests>/<group>/input/<path>` maps to `/<path>`.
-    let tests = fs::canonicalize(tests).unwrap();
+    let tests = real_path(&tests).unwrap();
     let layout = ProjectLayout::parse(&format!("{}/*/input//\n", tests.display()), None).unwrap();
     let paths = Arc::new(PathTransformer::new(Some(layout), false));
     let mut goldens: Vec<PathBuf> = fs::read_dir(&tests)

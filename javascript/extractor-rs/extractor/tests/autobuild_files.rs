@@ -14,6 +14,7 @@ use codeql_js_extractor::driver::autobuild::AutoBuild;
 use codeql_js_extractor::driver::config::{ConfigError, Env};
 use codeql_js_extractor::driver::filetype::FileType;
 use codeql_js_extractor::driver::output::CapturedOutput;
+use codeql_js_trap::paths::real_path;
 
 struct Test {
     _dirs: Vec<tempfile::TempDir>,
@@ -29,8 +30,8 @@ impl Test {
     fn new() -> Test {
         let dist_dir = tempfile::tempdir().unwrap();
         let src_dir = tempfile::tempdir().unwrap();
-        let dist = fs::canonicalize(dist_dir.path()).unwrap();
-        let src = fs::canonicalize(src_dir.path()).unwrap();
+        let dist = real_path(dist_dir.path()).unwrap();
+        let src = real_path(src_dir.path()).unwrap();
         let scratch = dist.join("scratch");
         fs::create_dir_all(&scratch).unwrap();
         let env = [

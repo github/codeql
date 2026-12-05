@@ -642,7 +642,7 @@ mod tests {
         }
 
         let dir = tempfile::tempdir().unwrap();
-        let root = fs::canonicalize(dir.path()).unwrap();
+        let root = codeql_js_trap::paths::real_path(dir.path()).unwrap();
         let (src, scratch) = (root.join("src"), root.join("scratch"));
         fs::create_dir_all(&src).unwrap();
         fs::create_dir_all(&scratch).unwrap();

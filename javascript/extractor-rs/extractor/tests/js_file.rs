@@ -10,6 +10,8 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use codeql_js_trap::paths::real_path;
+
 /// Restricts TRAP text to the relations owned by AST and scope extraction: tuples of other
 /// relations are dropped, `hasLocation` is kept for entities that occur in a kept tuple, and label
 /// definitions are kept if a kept tuple (or a kept key) refers to them.
@@ -162,20 +164,21 @@ fn synthetic_fixtures_match_java() {
     const FIXTURES: [&str; 4] = ["scopes.js", "extensions.js", "components.jsx", "types.ts"];
     // The files are extracted as `/fixtures/<name>`, like the baseline's.
     let scratch = tempfile::tempdir().unwrap();
-    let fixtures = scratch.path().join("fixtures");
+    let root = real_path(scratch.path()).unwrap();
+    let fixtures = root.join("fixtures");
     fs::create_dir(&fixtures).unwrap();
     let mut args = vec!["--experimental".to_owned(), "--typescript".to_owned()];
     for name in FIXTURES {
         fs::copy(test_dir().join(name), fixtures.join(name)).unwrap();
         args.push(fixtures.join(name).to_string_lossy().into_owned());
     }
-    let layout = scratch.path().join("project-layout");
-    fs::write(&layout, format!("{}//\n", scratch.path().display())).unwrap();
+    let layout = root.join("project-layout");
+    fs::write(&layout, format!("{}//\n", root.display())).unwrap();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let traps = common::extract(
         &args,
         &[("CODEQL_PATH_TRANSFORMER", &layout)],
-        &scratch.path().join("out"),
+        &root.join("out"),
     );
     assert_eq!(traps.len(), FIXTURES.len(), "{:?}", traps.keys());
     for name in FIXTURES {

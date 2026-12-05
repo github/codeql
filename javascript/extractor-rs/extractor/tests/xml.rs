@@ -9,6 +9,7 @@ use codeql_js_extractor::markup::xml::{self, XmlLog, XmlOutput};
 use codeql_js_trap::PathTransformer;
 use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::read_trap;
+use codeql_js_trap::paths::real_path;
 
 fn relative_files(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
@@ -46,7 +47,7 @@ fn normalise_log(log: &str, input: &Path) -> Vec<String> {
 #[test]
 fn matches_java_xml_extractor() {
     let tests = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/xml");
-    let input = std::fs::canonicalize(tests.join("input")).unwrap();
+    let input = real_path(&tests.join("input")).unwrap();
     let expected = tests.join("output");
 
     let files = xml::resolve_files(&input, &["xml".to_owned()], xml::SIZE_LIMIT);

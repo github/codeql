@@ -12,6 +12,8 @@ mod common;
 
 use std::path::Path;
 
+use codeql_js_trap::paths::real_path;
+
 /// Drops the non-deterministic `extraction_data` and `extraction_time` tuples.
 fn deterministic(trap: &str) -> String {
     trap.split_inclusive('\n')
@@ -46,7 +48,7 @@ fn fixtures_match_java() {
         "pkg/widget.js",
         "component.ts",
     ];
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html");
+    let dir = real_path(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/html")).unwrap();
     let scratch = tempfile::tempdir().unwrap();
     // `AutoBuild`'s parser and HTML configuration; with a database, the TypeScript script of the
     // Vue file is set aside under `<db>/working` and extracted in the TypeScript phase.

@@ -346,7 +346,7 @@ mod tests {
             Path::new("/a/c.js")
         );
         // Missing files: the existing prefix is canonicalised, the rest normalised lexically.
-        let root = fs::canonicalize(env::temp_dir()).unwrap();
+        let root = real_path(&env::temp_dir()).unwrap();
         let missing = root.join("codeql-js-trap-no-such-dir/./a/../b.js");
         assert_eq!(
             pt.file_as_database_string(&missing),
