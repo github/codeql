@@ -152,7 +152,8 @@ pub fn normalise_path(path: &str) -> String {
 ///
 /// Like the JDK on Unix, this resolves symbolic links in the longest existing prefix of the
 /// absolute path and appends the rest, then removes `.` and `..` components lexically.
-/// Windows `subst` drives are not resolved.
+/// On Windows, a `subst` drive resolves to the directory it maps, as in Java (see the
+/// `subst` integration test).
 pub fn try_make_canonical(file: &Path) -> PathBuf {
     let absolute = absolute(file);
     if let Ok(canonical) = real_path(&absolute) {
