@@ -126,7 +126,9 @@ private module Internal {
 
     cached
     predicate ssaCachedStageRevRef() {
-      Ssa::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
+      Ssa::ssaCachedStageRevRef1() and
+      DataFlowIntegrationImpl::ssaCachedStageRevRef2() and
+      (exists(insnReadsSsaDef(_)) implies any())
     }
   }
 }
@@ -222,6 +224,18 @@ module Consistency = Impl::Consistency;
  */
 predicate ssaDefReachesRead(SsaSourceVariable v, Definition def, BasicBlock bb, int i) {
   Impl::ssaDefReachesRead(v, def, bb, i)
+}
+
+/**
+ * Gets an SSA definition read by control-flow node `insn`.
+ */
+cached
+Definition insnReadsSsaDef(ControlFlow::Node insn) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    Impl::ssaDefReachesRead(v, result, bb, i) and
+    useAt(bb, i, v) and
+    insn = bb.getNode(i)
+  )
 }
 
 /**

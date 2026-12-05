@@ -96,11 +96,7 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
 }
 
 private SsaDefinition insnReadsSsaDef(IR::Instruction insn) {
-  exists(SsaSourceVariable v, BasicBlock bb, int i |
-    insn = bb.getNode(i) and
-    insn.reads(v) and
-    SsaImpl::ssaDefReachesRead(v, result, bb, i)
-  )
+  result = SsaImpl::insnReadsSsaDef(insn)
 }
 
 private ControlFlow::Node epilogueNodeAfterDefer(DeferStmt d) {
