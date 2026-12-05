@@ -1146,9 +1146,15 @@ module IR {
     override Instruction getRhs() { result = deferSavedArgInstruction(d, i) }
   }
 
+  bindingset[insn]
+  pragma[inline_late]
+  private BasicBlock getInstructionBasicBlock(Instruction insn) { result = insn.getBasicBlock() }
+
   private BasicBlock reachableFromDeferSave(BasicBlock start) {
-    exists(DeferReadInstruction dr | start = dr.getSavedInstruction().getBasicBlock()) and
-    result = start.getASuccessor()
+    exists(DeferReadInstruction dr |
+      start = getInstructionBasicBlock(dr.getSavedInstruction()) and
+      result = start.getASuccessor()
+    )
     or
     result = reachableFromDeferSave(start).getASuccessor()
   }
