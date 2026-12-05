@@ -24,15 +24,24 @@ env:
     -p codeql-js-java -p codeql-js-trap -p codeql-js-ast -p codeql-js-parser -p codeql-js-ts
     -p codeql-js-extractor
 
+defaults:
+  run:
+    shell: bash
+
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest-xl
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest-xl, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - name: Check formatting
+        if: matrix.os == 'ubuntu-latest-xl'
         run: cargo fmt $CRATES --check
       - name: Run clippy
         run: cargo clippy $CRATES --all-targets -- -D warnings
