@@ -356,7 +356,7 @@ impl Run<'_> {
         // fresh is not recompiled, and hence not captured, unless an earlier workspace of this
         // run built (and captured) it.
         let mut targets = HashSet::new();
-        for (i, (manifest, _)) in self.inputs.workspaces.iter().enumerate() {
+        for (i, (manifest, files)) in self.inputs.workspaces.iter().enumerate() {
             let before = Instant::now();
             let target = crate::configuration::manifest_parent(manifest)
                 .join(config.cargo_target_dir())
@@ -373,7 +373,12 @@ impl Run<'_> {
             let dir = self.stage.join(format!("capture-{i}"));
             std::fs::create_dir_all(&dir)?;
             let mut cmd = Command::new("cargo");
-            cmd.args(["check", "--workspace", "--all-targets", "--keep-going"])
+            cmd.arg("check");
+            match selected_packages(manifest, files, env)? {
+                Some(packages) => cmd.args(packages.iter().flat_map(|p| ["-p", p])),
+                None => cmd.arg("--workspace"),
+            };
+            cmd.args(["--all-targets", "--keep-going"])
                 .args(["--message-format=json", "--manifest-path"])
                 .arg(manifest.manifest_path().as_str())
                 .arg("--ignore-rust-version");
@@ -1022,6 +1027,67 @@ impl Run<'_> {
             }
         }
     }
+}
+
+/// The workspace members owning `files`, or `None` if that is all of them (or none, when
+/// `--workspace` is the conservative choice). Unlike rust-analyzer, which only builds what is
+/// needed for expansion, `cargo check --workspace` checks every member, which in large
+/// workspaces is both slower and more likely to hit unrelated build failures.
+fn selected_packages(
+    manifest: &ProjectManifest,
+    files: &[&Path],
+    env: &ra_ap_ide_db::FxHashMap<String, Option<String>>,
+) -> anyhow::Result<Option<Vec<String>>> {
+    let mut cmd = Command::new("cargo");
+    cmd.args([
+        "metadata",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path",
+    ])
+    .arg(manifest.manifest_path().as_str())
+    .stdin(Stdio::null())
+    .stderr(Stdio::null());
+    set_env(&mut cmd, env);
+    let output = cmd.output().context("running cargo metadata")?;
+    if !output.status.success() {
+        bail!("cargo metadata failed for {manifest}");
+    }
+    let metadata: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+    let members: HashSet<&str> = metadata["workspace_members"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m.as_str())
+        .collect();
+    let packages: Vec<(&str, &Path)> = metadata["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            Some((
+                p["id"].as_str()?,
+                Path::new(p["manifest_path"].as_str()?).parent()?,
+            ))
+        })
+        .filter(|(id, _)| members.contains(id))
+        .collect();
+    let selected: HashSet<&str> = files
+        .iter()
+        .filter_map(|file| {
+            packages
+                .iter()
+                .filter(|(_, dir)| file.starts_with(dir))
+                .max_by_key(|(_, dir)| dir.as_os_str().len())
+                .map(|(id, _)| *id)
+        })
+        .collect();
+    if selected.is_empty() || selected.len() == members.len() {
+        return Ok(None);
+    }
+    Ok(Some(
+        selected.into_iter().sorted().map(String::from).collect(),
+    ))
 }
 
 fn set_env(cmd: &mut Command, env: &ra_ap_ide_db::FxHashMap<String, Option<String>>) {
