@@ -390,6 +390,62 @@ func (multiGuard) validate(p string) (string, error) {
 	return p, nil
 }
 
+func clearRetStructPtr(r **retStruct) {
+	*r = nil
+}
+
+func makeRetStructWithDeferredNil() (r *retStruct) {
+	defer func() { r = nil }()
+	return &retStruct{"overwritten"}
+}
+
+func makeRetStructWithDeferredPtrClear() (r *retStruct) {
+	defer clearRetStructPtr(&r)
+	return &retStruct{"overwritten"}
+}
+
+func makeRetStructWithRecoverNil(xs []int) *retStruct {
+	defer func() { recover() }()
+	_ = xs[0]
+	return &retStruct{"panics before return"}
+}
+
+func noopDeferCleanup() {}
+
+func makeRetStructWithSafeDefer(xs []int) *retStruct {
+	defer noopDeferCleanup()
+	_ = xs[0]
+	return &retStruct{"safe"}
+}
+
+func fakeGuardViaDeferredNil(p string) *retStruct {
+	if isBad(p) {
+		return makeRetStructWithDeferredNil()
+	}
+	return nil
+}
+
+func fakeGuardViaDeferredPtrClear(p string) *retStruct {
+	if isBad(p) {
+		return makeRetStructWithDeferredPtrClear()
+	}
+	return nil
+}
+
+func fakeGuardViaRecoverNil(p string, xs []int) *retStruct {
+	if isBad(p) {
+		return makeRetStructWithRecoverNil(xs)
+	}
+	return nil
+}
+
+func realGuardViaSafeDefer(p string, xs []int) *retStruct {
+	if isBad(p) {
+		return makeRetStructWithSafeDefer(xs)
+	}
+	return nil
+}
+
 // Finally, actually test the functions -- try sinking a tainted value in the is-true/false
 // or is-nil/non-nil case for each candidate:
 
@@ -975,6 +1031,25 @@ func test() {
 		s := source()
 		_, err := (multiGuard{}).validate(s)
 		if err == nil {
+			sink(s)
+		} else {
+			sink(s) // $ hasValueFlow="s"
+		}
+	}
+
+	{
+		xs := []int{1}
+		s := source()
+		if fakeGuardViaDeferredNil(s) == nil {
+			sink(s) // $ hasValueFlow="s"
+		}
+		if fakeGuardViaDeferredPtrClear(s) == nil {
+			sink(s) // $ hasValueFlow="s"
+		}
+		if fakeGuardViaRecoverNil(s, xs) == nil {
+			sink(s) // $ hasValueFlow="s"
+		}
+		if realGuardViaSafeDefer(s, xs) == nil {
 			sink(s)
 		} else {
 			sink(s) // $ hasValueFlow="s"

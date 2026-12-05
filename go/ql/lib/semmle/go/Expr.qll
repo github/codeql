@@ -840,6 +840,16 @@ class ConversionExpr extends CallOrConversionExpr {
   override string getAPrimaryQlClass() { result = "ConversionExpr" }
 }
 
+private Expr unwrapCalleeExpr(Expr e) {
+  result = unwrapCalleeExpr(e.(ParenExpr).getExpr())
+  or
+  result = unwrapCalleeExpr(e.(GenericFunctionInstantiationExpr).getBase())
+  or
+  not e instanceof ParenExpr and
+  not e instanceof GenericFunctionInstantiationExpr and
+  result = e
+}
+
 /**
  * A function call expression.
  *
@@ -923,8 +933,10 @@ class CallExpr extends CallOrConversionExpr {
    */
   SignatureType getCalleeType() { result = this.getCalleeExpr().getType() }
 
+  private Expr getUnwrappedCalleeExpr() { result = unwrapCalleeExpr(this.getChildExpr(0)) }
+
   /** Gets the declared target of this call. */
-  Function getTarget() { this.getCalleeExpr() = result.getAReference() }
+  Function getTarget() { this.getUnwrappedCalleeExpr() = result.getAReference() }
 
   /** Holds if this call has an ellipsis after its last argument. */
   predicate hasEllipsis() { has_ellipsis(this) }

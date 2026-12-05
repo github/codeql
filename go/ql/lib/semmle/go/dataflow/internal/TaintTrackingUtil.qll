@@ -5,9 +5,11 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import FlowSummaryImpl as FlowSummaryImpl
 private import codeql.util.Unit
 private import DataFlowPrivate as DataFlowPrivate
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 
 /**
  * Holds if taint can flow from `src` to `sink` in zero or more
@@ -411,7 +413,37 @@ private predicate mustPassConstantCaseTestToReach(
 predicate functionEnsuresInputIsConstant(
   Function f, FunctionInput inp, FunctionOutput outp, DataFlow::Property p
 ) {
-  exists(FuncDecl fd | fd.getFunction() = f |
+  exists(FuncDecl fd |
+    fd.getFunction() = f and
+    not exists(int i | outp.isResult(i) |
+      (p.isBoolean(false) or p.isNil()) and
+      exists(IR::ReadUnnamedResultInstruction rr |
+        rr.getFunction() = fd and
+        rr.getIndex() = i and
+        SsaImpl::unnamedResultMayBeZeroedByRecover(rr)
+      )
+      or
+      exists(ResultVariable rv, DataFlow::ReadNode rrNode |
+        rv = fd.getResultVar(i) and
+        rrNode.asInstruction().(IR::ReadResultInstruction).reads(rv)
+      |
+        exists(IR::ReturnInstruction ri |
+          ri.getRoot() = fd and not exists(ri.getReturnStmt().getAnExpr())
+        )
+        or
+        exists(DeferStmt d | d.getEnclosingFunction() = fd and CfgImpl::deferRecoversPanic(d))
+        or
+        DataFlowPrivate::deferredPostUpdateFlowStepForDefer(_, _, rrNode)
+        or
+        rv.(SsaSourceVariable).mayHaveIndirectReferences()
+        or
+        exists(SsaDefinition def |
+          rrNode.readsSsaDefinition(def) and
+          def.getAnUltimateDefinition() instanceof SsaUncertainWrite
+        )
+      )
+    )
+  |
     exists(boolean b |
       p.isBoolean(b) and
       forex(DataFlow::Node ret, IR::ReturnInstruction ri |
@@ -484,18 +516,155 @@ class ListOfConstantsComparisonSanitizerGuard extends TaintTracking::DefaultTain
   }
 }
 
+private predicate isNilSliceOrMapNode(DataFlow::Node n) {
+  exprRefersToNil(n.asExpr())
+  or
+  exists(ConversionExpr ce |
+    ce = n.asExpr() and
+    exprRefersToNil(ce.getOperand().stripParens())
+  )
+}
+
+/**
+ * Holds if `use` is guaranteed to refer to the same slice or map header that
+ * `clearUse` evaluated for `var` (where `isDeferredClear` indicates whether
+ * `clearUse` was evaluated earlier at `defer clear(...)` registration time).
+ */
+private predicate sameClearedValue(
+  SsaWithFields var, DataFlow::Node clearUse, boolean isDeferredClear, DataFlow::Node use
+) {
+  clearUse = var.getAUse() and
+  use = var.getAUse() and
+  (
+    isDeferredClear = false
+    or
+    isDeferredClear = true and
+    (
+      exists(SsaSourceVariable v |
+        v = var.getBaseDefinition().getSourceVariable() and
+        clearUse.asInstruction().reads(v) and
+        not v.mayHaveIndirectReferences()
+      )
+      or
+      exists(SsaSourceVariable v |
+        exists(var.getField()) and
+        v = var.getBaseDefinition().getSourceVariable() and
+        not v.mayHaveIndirectReferences() and
+        not v.isCaptured() and
+        forall(SsaWithFields q | q = var.getQualifier+() |
+          not q.getType().getUnderlyingType() instanceof PointerType
+        ) and
+        forall(SsaWithFields step, DataFlow::Write w |
+          step = var.getQualifier*() and
+          w.getRoot() = clearUse.getRoot() and
+          w.writesFieldPreUpdate(_, step.getField(), _)
+        |
+          w.dominatesNode(clearUse.asInstruction()) and
+          w != clearUse.asInstruction()
+        )
+      )
+      or
+      globalValueNumber(clearUse) = globalValueNumber(use)
+    )
+  )
+}
+
+/**
+ * Holds if ultimate definition `ult` of a named result read `rr` is cleared by
+ * `call` (evaluating `clearUse` for `var`) along every path to `rr`.
+ */
+bindingset[var, clearUse, isDeferredClear, arg, call, rr, ult]
+pragma[inline]
+private predicate namedResultUltCleared(
+  SsaWithFields var, DataFlow::Node clearUse, boolean isDeferredClear, DataFlow::Node arg,
+  DataFlow::CallNode call, IR::ReadResultInstruction rr, SsaDefinition ult
+) {
+  not SsaImpl::ssaWriteReachesReadWithoutClear(ult, rr, call.asInstruction()) and
+  not arg.asInstruction().(IR::DeferReadArgInstruction).isSavedInLoop() and
+  (
+    ult = var.getBaseDefinition().getAnUltimateDefinition() and
+    not exists(var.getField()) and
+    sameClearedValue(var, clearUse, isDeferredClear, clearUse)
+    or
+    exists(DataFlow::Node rhsNode |
+      rhsNode.asInstruction() = ult.(SsaExplicitWrite).getDefinition().getRhs() and
+      sameClearedValue(var, clearUse, isDeferredClear, rhsNode)
+    )
+  )
+}
+
 /**
  * The `clear` built-in function deletes or zeroes out all elements of a map or slice
  * and therefore acts as a general sanitizer for taint flow to any uses dominated by it.
  */
 private class ClearSanitizer extends DefaultTaintSanitizer {
   ClearSanitizer() {
-    exists(SsaWithFields var, DataFlow::CallNode call, DataFlow::Node arg | this = var.getAUse() |
+    exists(
+      SsaWithFields var, DataFlow::CallNode call, DataFlow::Node arg, DataFlow::Node clearUse,
+      boolean isDeferredClear
+    |
       call = Builtin::clear().getACall() and
       arg = call.getAnArgument() and
-      arg = var.getAUse() and
+      (
+        not arg.asInstruction() instanceof IR::DeferReadArgInstruction and
+        clearUse = arg and
+        isDeferredClear = false
+        or
+        clearUse.asInstruction() =
+          arg.asInstruction().(IR::DeferReadArgInstruction).getSavedInstruction() and
+        isDeferredClear = true
+      ) and
+      clearUse = var.getAUse() and
       arg != this and
-      arg.getBasicBlock().(ReachableBasicBlock).dominates(this.getBasicBlock())
+      call.getBasicBlock() instanceof ReachableBasicBlock and
+      call.getEnclosingCallable() = this.getEnclosingCallable()
+    |
+      not this.asInstruction() instanceof IR::ReadResultInstruction and
+      call.asInstruction().dominatesNode(this.asInstruction()) and
+      call.asInstruction() != this.asInstruction() and
+      sameClearedValue(var, clearUse, isDeferredClear, this)
+      or
+      exists(IR::DeferReadInstruction dr |
+        this.asInstruction() = dr and
+        call.asInstruction().dominatesNode(dr) and
+        call.asInstruction() != dr and
+        not dr.isSavedInLoop() and
+        sameClearedValue(var, clearUse, isDeferredClear,
+          DataFlow::instructionNode(dr.getSavedInstruction()))
+      )
+      or
+      exists(IR::ReadUnnamedResultInstruction rr |
+        this.asInstruction() = rr and
+        exists(IR::Instruction retRhs | SsaImpl::tempDefUseStep(retRhs, rr) |
+          sameClearedValue(var, clearUse, isDeferredClear, DataFlow::instructionNode(retRhs)) and
+          not SsaImpl::tempWriteReachesReadWithoutClear(retRhs, rr, call.asInstruction())
+        ) and
+        forex(IR::Instruction retRhs | SsaImpl::tempDefUseStep(retRhs, rr) |
+          sameClearedValue(var, clearUse, isDeferredClear, DataFlow::instructionNode(retRhs)) and
+          not SsaImpl::tempWriteReachesReadWithoutClear(retRhs, rr, call.asInstruction())
+          or
+          isNilSliceOrMapNode(DataFlow::instructionNode(retRhs))
+        )
+      )
+      or
+      exists(IR::ReadResultInstruction rr, SsaDefinition def |
+        this.asInstruction() = rr and
+        not rr instanceof IR::ReadUnnamedResultInstruction and
+        this.(DataFlow::ReadNode).readsSsaDefinition(def) and
+        exists(SsaDefinition ult | ult = def.getAnUltimateDefinition() |
+          namedResultUltCleared(var, clearUse, isDeferredClear, arg, call, rr, ult)
+        ) and
+        forall(SsaDefinition ult | ult = def.getAnUltimateDefinition() |
+          ult.(SsaExplicitWrite).getDefinition() instanceof IR::EvalImplicitInitInstruction
+          or
+          exists(DataFlow::Node rhsNode |
+            rhsNode.asInstruction() = ult.(SsaExplicitWrite).getDefinition().getRhs() and
+            isNilSliceOrMapNode(rhsNode)
+          )
+          or
+          namedResultUltCleared(var, clearUse, isDeferredClear, arg, call, rr, ult)
+        )
+      )
     )
   }
 }

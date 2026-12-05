@@ -31,6 +31,11 @@ class SsaSourceVariable extends LocalVariable {
       mrn.getMethod().getReceiverType() instanceof PointerType
     )
     or
+    exists(IR::DeferReadReceiverInstruction dr |
+      dr.getSavedInstruction() = this.getARead().asInstruction() and
+      dr.getDeferStmt().getCall().getTarget().(Method).getReceiverType() instanceof PointerType
+    )
+    or
     // variables where there is an unresolved reference with the same name in the same
     // scope or a nested scope, suggesting that name resolution information may be incomplete
     exists(FunctionScope scope, FuncDef inner |
@@ -228,6 +233,12 @@ class SsaWithFields extends TSsaWithFields {
 
   /** Gets a use that refers to this SSA variable with fields. */
   DataFlow::Node getAUse() { this = accessPath(result.asInstruction()) }
+
+  /** Gets the base SSA-with-fields variable if this represents a field step. */
+  SsaWithFields getQualifier() { this = TStep(result, _) }
+
+  /** Gets the field accessed by the final step of this SSA-with-fields variable, if any. */
+  Field getField() { this = TStep(_, result) }
 
   /** Gets the type of this SSA variable with fields. */
   Type getType() {

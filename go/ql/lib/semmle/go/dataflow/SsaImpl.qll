@@ -126,7 +126,9 @@ private module Internal {
 
     cached
     predicate ssaCachedStageRevRef() {
-      Ssa::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
+      Ssa::ssaCachedStageRevRef1() and
+      DataFlowIntegrationImpl::ssaCachedStageRevRef2() and
+      (exists(insnReadsSsaDef(_)) implies any())
     }
   }
 }
@@ -225,6 +227,18 @@ predicate ssaDefReachesRead(SsaSourceVariable v, Definition def, BasicBlock bb, 
 }
 
 /**
+ * Gets an SSA definition read by control-flow node `insn`.
+ */
+cached
+Definition insnReadsSsaDef(ControlFlow::Node insn) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    Impl::ssaDefReachesRead(v, result, bb, i) and
+    useAt(bb, i, v) and
+    insn = bb.getNode(i)
+  )
+}
+
+/**
  * Holds if the SSA definition of `v` at `def` reaches the end of basic block `bb`.
  */
 predicate ssaDefReachesEndOfBlock(BasicBlock bb, Definition def, SsaSourceVariable v) {
@@ -266,5 +280,247 @@ predicate adjacentUseUse(IR::Instruction use1, IR::Instruction use2) {
     Impl::adjacentUseUse(bb1, i1, bb2, i2, _, _) and
     use1 = bb1.getNode(i1) and
     use2 = bb2.getNode(i2)
+  )
+}
+
+cached
+private module TempInternal {
+  /** Holds if the `i`th node of `bb` writes `rhs` to synthetic temporary `v`. */
+  cached
+  predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs) {
+    exists(ControlFlow::Node insn |
+      (
+        insn.(IR::DeferWriteInstruction).writesTemp(v, rhs)
+        or
+        insn.(IR::WriteUnnamedResultInstruction).writesTemp(v, rhs)
+      ) and
+      insn = bb.getNode(i)
+    )
+  }
+
+  /** Holds if the `i`th node of `bb` (`read`) reads synthetic temporary `v`. */
+  cached
+  predicate tempUseAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node read) {
+    (
+      read.(IR::DeferReadInstruction).readsTemp(v)
+      or
+      read.(IR::ReadUnnamedResultInstruction).readsTemp(v)
+    ) and
+    read = bb.getNode(i)
+  }
+
+  private predicate tempEntryNode(FuncDef f, BasicBlock bb, int i) {
+    f = bb.getScope() and
+    bb.getNode(i).(ControlFlow::Node).isEntryNode()
+  }
+
+  /** SSA input for synthetic temporary variables. */
+  cached
+  module TempSsaInput implements SsaImplCommon::InputSig<Location, BasicBlock> {
+    class SourceVariable = IR::TempVariable;
+
+    cached
+    predicate variableWrite(BasicBlock bb, int i, SourceVariable v, boolean certain) {
+      (
+        tempDefAt(bb, i, v, _)
+        or
+        // Uninitialized entry definition so conditional/loop `defer`s and
+        // `panic`/`recover` paths satisfy SSA dominance without bogus values.
+        tempEntryNode(v.getEnclosingFunction(), bb, i)
+      ) and
+      certain = true
+    }
+
+    cached
+    predicate variableRead(BasicBlock bb, int i, SourceVariable v, boolean certain) {
+      tempUseAt(bb, i, v, _) and certain = true
+    }
+
+    cached
+    predicate ssaCachedStageRevRef() {
+      TempDataFlowIntegrationImpl::ssaCachedStageRevRef2() and
+      (TempDataFlowIntegration::localFlowStep(_, _, _, _) implies any()) and
+      (tempDefUseStep(_, _) implies any())
+    }
+  }
+}
+
+import TempInternal
+private import SsaImplCommon::Make<Location, CfgImpl::Cfg, TempSsaInput> as TempImpl
+
+private module TempDataFlowIntegrationInput implements TempImpl::DataFlowIntegrationInputSig {
+  private import codeql.util.Void
+
+  predicate ssaDefHasSource(TempImpl::WriteDefinition def) {
+    exists(BasicBlock bb, int i, IR::TempVariable v |
+      def.definesAt(v, bb, i) and
+      tempDefAt(bb, i, v, _)
+    )
+  }
+
+  predicate allowFlowIntoUncertainDef(TempImpl::UncertainWriteDefinition def) { none() }
+
+  class GuardValue = Void;
+
+  class Guard extends Void {
+    string toString() { none() }
+
+    predicate hasValueBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue val) { none() }
+
+    predicate valueControlsBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue val) { none() }
+  }
+
+  predicate guardDirectlyControlsBlock(Guard guard, BasicBlock bb, GuardValue val) { none() }
+
+  predicate supportBarrierGuardsOnPhiEdges() { none() }
+
+  predicate includeWriteDefsInFlowStep() { none() }
+}
+
+private module TempDataFlowIntegrationImpl =
+  TempImpl::DataFlowIntegration<TempDataFlowIntegrationInput>;
+
+/** Provides SSA nodes and local flow steps for synthetic temporary variables. */
+cached
+module TempDataFlowIntegration {
+  import TempDataFlowIntegrationImpl
+
+  /**
+   * Holds if the value of `v` flows from `nodeFrom` to `nodeTo` in one local SSA step.
+   */
+  cached
+  predicate localFlowStep(IR::TempVariable v, Node nodeFrom, Node nodeTo, boolean isUseStep) {
+    TempDataFlowIntegrationImpl::localFlowStep(v, nodeFrom, nodeTo, isUseStep)
+  }
+}
+
+module TempConsistency = TempImpl::Consistency;
+
+private TempImpl::WriteDefinition getATempOriginWrite(TempImpl::Definition def) {
+  result = def
+  or
+  exists(TempImpl::Definition inp |
+    TempImpl::phiHasInputFromBlock(def, inp, _) and
+    result = getATempOriginWrite(inp)
+  )
+}
+
+/**
+ * Holds if `rhs` is saved into a synthetic temporary variable and reaches
+ * `read` (possibly through phi nodes).
+ */
+cached
+predicate tempDefUseStep(ControlFlow::Node rhs, ControlFlow::Node read) {
+  exists(
+    IR::TempVariable v, TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbDef,
+    int iDef, BasicBlock bbRead, int iRead
+  |
+    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    tempUseAt(bbRead, iRead, v, read) and
+    w = getATempOriginWrite(def) and
+    w.definesAt(v, bbDef, iDef) and
+    tempDefAt(bbDef, iDef, v, rhs)
+  )
+}
+
+/**
+ * Holds if unnamed result read `rr` can be reached along a `panic` path without
+ * an explicit `return` assignment and a deferred call in `rr.getFunction()` may
+ * recover that panic, leaving the result at its zero value.
+ */
+predicate unnamedResultMayBeZeroedByRecover(IR::ReadUnnamedResultInstruction rr) {
+  exists(DeferStmt d |
+    d.getEnclosingFunction() = rr.getFunction() and
+    CfgImpl::deferRecoversPanic(d)
+  ) and
+  exists(
+    IR::TempVariable v, TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbDef,
+    int iDef, BasicBlock bbRead, int iRead
+  |
+    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    rr = bbRead.getNode(iRead) and
+    rr.readsTemp(v) and
+    w = getATempOriginWrite(def) and
+    w.definesAt(v, bbDef, iDef) and
+    not tempDefAt(bbDef, iDef, v, _)
+  )
+}
+
+private predicate isClearInstruction(IR::Instruction clearInstr) {
+  exists(CallExpr ce |
+    ce.getTarget() = Builtin::clear() and
+    clearInstr = IR::evalExprInstruction(ce)
+  )
+}
+
+private predicate tempWriteReachesDefWithoutClear(
+  TempImpl::Definition def, IR::Instruction rhs, IR::Instruction clearInstr
+) {
+  isClearInstruction(clearInstr) and
+  def.getBasicBlock().getScope() = clearInstr.getRoot() and
+  (
+    exists(IR::TempVariable v, BasicBlock bbDef, int iDef |
+      def.(TempImpl::WriteDefinition).definesAt(v, bbDef, iDef) and
+      tempDefAt(bbDef, iDef, v, rhs) and
+      not clearInstr.dominatesNode(bbDef.getNode(iDef))
+    )
+    or
+    exists(TempImpl::Definition inp, BasicBlock predBb |
+      TempImpl::phiHasInputFromBlock(def, inp, predBb) and
+      tempWriteReachesDefWithoutClear(inp, rhs, clearInstr) and
+      not clearInstr.getBasicBlock().dominates(predBb)
+    )
+  )
+}
+
+/**
+ * Holds if `rhs` is saved into an unnamed result temporary and can reach `rr`
+ * along a control-flow path that does not execute `clearInstr`.
+ */
+predicate tempWriteReachesReadWithoutClear(
+  IR::Instruction rhs, IR::ReadUnnamedResultInstruction rr, IR::Instruction clearInstr
+) {
+  exists(IR::TempVariable v, TempImpl::Definition def, BasicBlock bbRead, int iRead |
+    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    rr = bbRead.getNode(iRead) and
+    rr.readsTemp(v) and
+    tempWriteReachesDefWithoutClear(def, rhs, clearInstr) and
+    not clearInstr.dominatesNode(rr)
+  )
+}
+
+private predicate ssaWriteReachesDefWithoutClear(
+  Impl::Definition def, Impl::Definition writeDef, IR::Instruction clearInstr
+) {
+  isClearInstruction(clearInstr) and
+  def.getBasicBlock().getScope() = clearInstr.getRoot() and
+  (
+    exists(BasicBlock bbDef, int iDef |
+      def = writeDef and
+      writeDef.(Impl::WriteDefinition).definesAt(_, bbDef, iDef) and
+      not clearInstr.dominatesNode(bbDef.getNode(iDef))
+    )
+    or
+    exists(Impl::Definition inp, BasicBlock predBb |
+      Impl::phiHasInputFromBlock(def, inp, predBb) and
+      ssaWriteReachesDefWithoutClear(inp, writeDef, clearInstr) and
+      not clearInstr.getBasicBlock().dominates(predBb)
+    )
+  )
+}
+
+/**
+ * Holds if `writeDef` can reach result read `rr` along a control-flow path that
+ * does not execute `clearInstr`.
+ */
+predicate ssaWriteReachesReadWithoutClear(
+  Ssa::SsaDefinition writeDef, IR::ReadResultInstruction rr, IR::Instruction clearInstr
+) {
+  exists(SsaSourceVariable v, Impl::Definition def, BasicBlock bbRead, int iRead |
+    Impl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    rr = bbRead.getNode(iRead) and
+    rr.reads(v) and
+    ssaWriteReachesDefWithoutClear(def, writeDef, clearInstr) and
+    not clearInstr.dominatesNode(rr)
   )
 }

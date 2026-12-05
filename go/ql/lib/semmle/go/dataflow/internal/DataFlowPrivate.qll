@@ -75,6 +75,141 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
     nodeFrom = getNodeFromSsaNode(pred) and
     nodeTo = getNodeFromSsaNode(succ)
   )
+  or
+  exists(SsaImpl::TempDataFlowIntegration::Node pred, SsaImpl::TempDataFlowIntegration::Node succ |
+    SsaImpl::TempDataFlowIntegration::localFlowStep(_, pred, succ, _) and
+    nodeFrom = getNodeFromTempSsaNode(pred) and
+    nodeTo = getNodeFromTempSsaNode(succ)
+  )
+  or
+  exists(IR::DeferReadInstruction invInsn |
+    (
+      invInsn instanceof IR::DeferReadArgInstruction or
+      invInsn instanceof IR::DeferReadReceiverInstruction
+    ) and
+    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = invInsn and
+    nodeTo.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() =
+      invInsn.getSavedInstruction()
+  )
+  or
+  deferredPostUpdateFlowStep(nodeFrom, nodeTo)
+}
+
+private SsaDefinition insnReadsSsaDef(IR::Instruction insn) {
+  result = SsaImpl::insnReadsSsaDef(insn)
+}
+
+private ControlFlow::Node epilogueNodeAfterDefer(DeferStmt d) {
+  result = IR::evalExprInstruction(d.getCall()).getASuccessor()
+  or
+  exists(ControlFlow::Node mid |
+    mid = epilogueNodeAfterDefer(d) and
+    (
+      mid instanceof IR::DeferReadInstruction or
+      mid = IR::evalExprInstruction(any(DeferStmt d2).getCall()) or
+      mid.isAdditional(any(DeferStmt d2), "catch-defer-panic") or
+      mid instanceof IR::ReadResultInstruction or
+      mid instanceof IR::ReadUnnamedResultInstruction
+    ) and
+    result = mid.getASuccessor()
+  )
+}
+
+private predicate deferReceiverTakesImplicitAddress(DeferStmt d, IR::Instruction savedInsn) {
+  exists(IR::DeferReadReceiverInstruction invInsn |
+    invInsn.getDeferStmt() = d and
+    savedInsn = invInsn.getSavedInstruction() and
+    d.getCall().getTarget().(Method).getReceiverType() instanceof PointerType and
+    not savedInsn.getResultType().getUnderlyingType() instanceof PointerType and
+    not savedInsn.(IR::ImplicitFieldReadInstruction).getField().getType().getUnderlyingType()
+      instanceof PointerType
+  )
+}
+
+/**
+ * Holds if `anc` is on a saved access path of `d` where `d` mutates `anc` in
+ * place (via `&` or an implicit pointer-receiver address without crossing a
+ * pointer, slice, map, or channel indirection).
+ */
+private predicate deferMutatesInPlace(DeferStmt d, IR::Instruction anc) {
+  exists(AddressExpr ae |
+    DataFlow::isDeferSavedArgOrReceiver(d, IR::evalExprInstruction(ae)) and
+    (
+      anc = IR::evalExprInstruction(ae) or
+      anc = IR::evalExprInstruction(ae.getOperand().stripParens())
+    )
+  )
+  or
+  deferReceiverTakesImplicitAddress(d, anc)
+  or
+  exists(IR::Instruction child | deferMutatesInPlace(d, child) |
+    exists(IR::FieldReadInstruction fr |
+      fr = child and
+      not fr.getBase().getResultType().getUnderlyingType() instanceof PointerType and
+      not fr.(IR::ImplicitFieldReadInstruction).getField().getType().getUnderlyingType() instanceof
+        PointerType and
+      anc = fr.getBase()
+    )
+    or
+    exists(IR::ElementReadInstruction er |
+      er = child and
+      er.getBase().getResultType().getUnderlyingType() instanceof ArrayType and
+      anc = er.getBase()
+    )
+  )
+}
+
+/**
+ * Holds if `nodeFrom` is a post-update node along the saved access path of
+ * `d`'s receiver or argument, and `nodeTo` is a subsequent epilogue read of
+ * the mutated state (either a later-running `defer` or a function result read).
+ */
+predicate deferredPostUpdateFlowStepForDefer(DeferStmt d, Node nodeFrom, Node nodeTo) {
+  exists(IR::Instruction anc, IR::Instruction laterRead |
+    DataFlow::isOnDeferSavedAccessPath(d, anc) and
+    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
+    laterRead = epilogueNodeAfterDefer(d) and
+    nodeTo = instructionNode(laterRead)
+  |
+    not deferMutatesInPlace(d, anc) and
+    exists(SsaWithFields var, Node laterUse |
+      instructionNode(anc) = var.getAUse() and
+      laterUse = var.getAUse()
+    |
+      laterUse = nodeTo
+      or
+      laterUse.asInstruction() = laterRead.(IR::DeferReadInstruction).getSavedInstruction()
+      or
+      laterRead instanceof IR::ReadUnnamedResultInstruction and
+      SsaImpl::tempDefUseStep(laterUse.asInstruction(), laterRead)
+      or
+      exists(SsaDefinition readDef, SsaExplicitWrite ult |
+        laterRead instanceof IR::ReadResultInstruction and
+        not laterRead instanceof IR::ReadUnnamedResultInstruction and
+        nodeTo.(DataFlow::ReadNode).readsSsaDefinition(readDef) and
+        ult = readDef.getAnUltimateDefinition() and
+        laterUse.asInstruction() = ult.getDefinition().(IR::WriteResultInstruction).getRhs()
+      )
+    )
+    or
+    exists(ResultVariable rv |
+      deferMutatesInPlace(d, anc) and
+      anc.reads(rv) and
+      laterRead instanceof IR::ReadResultInstruction and
+      not laterRead instanceof IR::ReadUnnamedResultInstruction and
+      laterRead.reads(rv)
+    )
+  )
+}
+
+/**
+ * Holds if `nodeFrom` is a post-update node along the saved access path of a
+ * deferred call's receiver or argument, and `nodeTo` is a subsequent epilogue
+ * read of the mutated state (either a later-running `defer` or a function
+ * result read).
+ */
+private predicate deferredPostUpdateFlowStep(Node nodeFrom, Node nodeTo) {
+  deferredPostUpdateFlowStepForDefer(_, nodeFrom, nodeTo)
 }
 
 pragma[noinline]
@@ -118,6 +253,18 @@ predicate jumpStep(Node n1, Node n2) {
     |
       n1 = instructionNode(lastUse) or
       n1.(DataFlow::PostUpdateNode).getPreUpdateNode() = instructionNode(lastUse)
+    )
+    or
+    exists(DeferStmt d, IR::Instruction anc |
+      DataFlow::isOnDeferSavedAccessPath(d, anc) and
+      n1.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
+      (
+        not deferMutatesInPlace(d, anc) and
+        insnReadsSsaDef(anc).getAnUltimateDefinition() = def
+        or
+        deferMutatesInPlace(d, anc) and
+        anc.reads(def.getSourceVariable())
+      )
     )
   )
   or
@@ -337,23 +484,24 @@ class DataFlowCall extends Expr {
   Location getLocation() { result = super.getLocation() }
 }
 
-/** Holds if `e` is an expression that always has the same Boolean value `val`. */
-private predicate constantBooleanExpr(Expr e, boolean val) {
-  e.getBoolValue() = val
+/** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
+private predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
+  insn.getBoolValue() = val
   or
-  exists(SsaExplicitWrite def, Expr src |
-    e = def.getARead() and
-    IR::evalExprInstruction(src) = def.getDefinition().getRhs() and
-    constantBooleanExpr(src, val)
+  exists(SsaExplicitWrite def |
+    def = insnReadsSsaDef(insn) and
+    constantBooleanInstruction(def.getDefinition().getRhs(), val)
   )
+  or
+  constantBooleanInstruction(insn.(IR::DeferReadInstruction).getSavedInstruction(), val)
 }
 
 /** An argument that always has the same Boolean value. */
-private class ConstantBooleanArgumentNode extends ArgumentNode, ExprNode {
-  ConstantBooleanArgumentNode() { constantBooleanExpr(this.getExpr(), _) }
+private class ConstantBooleanArgumentNode extends ArgumentNode {
+  ConstantBooleanArgumentNode() { constantBooleanInstruction(this.asInstruction(), _) }
 
-  /** Gets the Boolean value of this expression. */
-  boolean getBooleanValue() { constantBooleanExpr(this.getExpr(), result) }
+  /** Gets the Boolean value of this argument. */
+  boolean getBooleanValue() { constantBooleanInstruction(this.asInstruction(), result) }
 }
 
 /**
@@ -416,7 +564,15 @@ predicate nodeIsHidden(Node n) {
   or
   n instanceof SsaSynthReadNode
   or
+  n instanceof TempSsaNode
+  or
   n.(SsaNode).getDefinition() instanceof SsaImpl::PhiNode
+  or
+  n.asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.(PostUpdateNode).getPreUpdateNode().asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.asInstruction() instanceof IR::ReadUnnamedResultInstruction
 }
 
 class LambdaCallKind = Unit;
