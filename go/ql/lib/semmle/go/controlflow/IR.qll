@@ -1049,7 +1049,7 @@ module IR {
       )
       or
       exists(FuncDef fd, int i | this = MkUnnamedResultTemp(fd, i) |
-        result = fd.getType().getResultType(i)
+        result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](i))
       )
     }
 
