@@ -349,8 +349,24 @@ impl Run<'_> {
         steps: &mut Vec<ExtractionStep>,
     ) -> anyhow::Result<()> {
         let config = self.inputs.config;
+        // Target directories used so far. Each is cleared on first use: a unit cargo considers
+        // fresh is not recompiled, and hence not captured, unless an earlier workspace of this
+        // run built (and captured) it.
+        let mut targets = HashSet::new();
         for (i, (manifest, _)) in self.inputs.workspaces.iter().enumerate() {
             let before = Instant::now();
+            let target = crate::configuration::manifest_parent(manifest)
+                .join(config.cargo_target_dir())
+                .join("rustc-provider");
+            let shared = !targets.insert(target.clone());
+            if !shared {
+                match std::fs::remove_dir_all(&target) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                        return Err(e).context("clearing the provider target directory");
+                    }
+                    _ => {}
+                }
+            }
             let dir = self.stage.join(format!("capture-{i}"));
             std::fs::create_dir_all(&dir)?;
             let mut cmd = Command::new("cargo");
@@ -383,7 +399,7 @@ impl Run<'_> {
                     .filter(|a| *a != "--ignore-rust-version"),
             );
             set_env(&mut cmd, env);
-            cmd.env("CARGO_TARGET_DIR", config.cargo_target_dir())
+            cmd.env("CARGO_TARGET_DIR", &target)
                 .env("RUSTC_WRAPPER", &self.provider.driver)
                 .env("LD_LIBRARY_PATH", sysroot.join("lib"))
                 .env("EXPN_CAPTURE", &dir)
@@ -412,8 +428,11 @@ impl Run<'_> {
                 }
                 std::thread::sleep(Duration::from_millis(50));
             };
-            let failing = messages.join().unwrap_or_default();
+            let (failing, fresh) = messages.join().unwrap_or_default();
             steps.push(ExtractionStep::load_manifest(before, manifest));
+            if fresh && !shared {
+                bail!("cargo did not rebuild (and hence capture) all units of {manifest}");
+            }
             if !status.success() {
                 // only leaf units (tests, binaries, ...) failing after their capture are tolerated,
                 // as nothing else depends on them
@@ -1036,12 +1055,16 @@ fn rust_files(root: &Path) -> Vec<PathBuf> {
 }
 
 /// Reads cargo's JSON messages, returning the units with errors as `(crate name, is leaf)`.
-fn failing_units(stdout: impl std::io::Read) -> Vec<(String, bool)> {
+/// Reads cargo's JSON messages, returning the failing units (by crate name, and whether they are
+/// leaves) and whether any unit was fresh.
+fn failing_units(stdout: impl std::io::Read) -> (Vec<(String, bool)>, bool) {
     let mut out = Vec::new();
+    let mut fresh = false;
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         let Ok(msg) = serde_json::from_str::<serde_json::Value>(&line) else {
             continue;
         };
+        fresh |= msg["reason"] == "compiler-artifact" && msg["fresh"] == true;
         if msg["reason"] != "compiler-message" || msg["message"]["level"] != "error" {
             continue;
         }
@@ -1059,7 +1082,7 @@ fn failing_units(stdout: impl std::io::Read) -> Vec<(String, bool)> {
             out.push((name, leaf));
         }
     }
-    out
+    (out, fresh)
 }
 
 /// The Cargo target name of a non-library crate (e.g. `my-bin`), which rust-analyzer uses as
