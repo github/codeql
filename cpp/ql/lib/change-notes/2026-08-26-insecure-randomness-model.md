@@ -1,4 +1,4 @@
 ---
 category: minorAnalysis
 ---
-* Added models of random number generation from the C standard library, POSIX/BSD, the Windows CryptoAPI/CNG, and the C++ `<random>` engines as instances of the `Crypto::RandomNumberGenerationInstance` concept, each classified as cryptographically secure or insecure. The set of generators is defined as data through the new `randomNumberGeneratorModel` extensible predicate, so it can be extended by data-extension packs. The OpenSSL `RAND_pseudo_bytes` function is now classified as insecure, while `RAND_bytes` and `RAND_priv_bytes` are classified as secure.
+* Added C++ random number generator models for the C standard library, POSIX/BSD, Windows, OpenSSL, and C++ engines. The models identify the output and its cryptographic security and are also available through the quantum library. Data extensions can register additional generators with `randomNumberGeneratorModel`.

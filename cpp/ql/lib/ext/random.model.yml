@@ -19,11 +19,14 @@ extensions:
       - ["", "", "arc4random_uniform", "", true]
       # Generators writing to a buffer argument (secure).
       - ["", "", "arc4random_buf", "0", true]
-      - ["", "", "getrandom", "0", true]
       - ["", "", "getentropy", "0", true]
       - ["", "", "RtlGenRandom", "0", true]
       - ["", "", "BCryptGenRandom", "1", true]
       - ["", "", "CryptGenRandom", "2", true]
+      # OpenSSL byte generators.
+      - ["", "", "RAND_bytes", "0", true]
+      - ["", "", "RAND_priv_bytes", "0", true]
+      - ["", "", "RAND_pseudo_bytes", "0", false]
       # C++ <random> engines (insecure) and std::random_device (secure).
       - ["std", "mersenne_twister_engine", "operator()", "", false]
       - ["std", "linear_congruential_engine", "operator()", "", false]

@@ -21,7 +21,7 @@ some output, or who can reconstruct the seed, may be able to predict future valu
 <recommendation>
 <p>
 Use a cryptographically secure random number generator when the output is used in a security-sensitive
-context. Suitable choices include <code>getrandom</code>, <code>getentropy</code>, the
+context. Suitable choices include <code>getrandom</code> without <code>GRND_INSECURE</code>, <code>getentropy</code>, the
 <code>arc4random</code> family, OpenSSL's <code>RAND_bytes</code>, the Windows
 <code>BCryptGenRandom</code> function, and C++'s <code>std::random_device</code> (where it is backed by a
 secure source).
