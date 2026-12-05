@@ -409,10 +409,12 @@ impl Run<'_> {
                 .current_dir(crate::configuration::manifest_parent(manifest))
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
-                .stderr(Stdio::null());
+                .stderr(Stdio::piped());
             let mut child = cmd.spawn().context("running cargo")?;
             let stdout = child.stdout.take().unwrap();
             let messages = std::thread::spawn(move || failing_units(stdout));
+            let stderr = child.stderr.take().unwrap();
+            let errors = std::thread::spawn(move || non_rustc_errors(stderr));
             let mut seen = HashSet::new();
             let status = loop {
                 let exited = child.try_wait()?;
@@ -432,11 +434,17 @@ impl Run<'_> {
                 std::thread::sleep(Duration::from_millis(50));
             };
             let (failing, fresh) = messages.join().unwrap_or_default();
+            let errors = errors.join().unwrap_or_default();
             steps.push(ExtractionStep::load_manifest(before, manifest));
             if fresh && !shared {
                 bail!("cargo did not rebuild (and hence capture) all units of {manifest}");
             }
             if !status.success() {
+                // failures outside rustc (e.g. build scripts) silently skip their dependents with
+                // `--keep-going`, so the capture would be incomplete
+                if !errors.is_empty() {
+                    bail!("cargo check failed for {manifest}: {}", errors.join("; "));
+                }
                 // only leaf units (tests, binaries, ...) failing after their capture are tolerated,
                 // as nothing else depends on them
                 let captured: HashSet<&str> = seen
@@ -1056,7 +1064,16 @@ fn rust_files(root: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// Reads cargo's JSON messages, returning the units with errors as `(crate name, is leaf)`.
+/// `error:` lines of cargo's stderr not due to rustc diagnostics (which are handled via
+/// `failing_units`)
+fn non_rustc_errors(stderr: impl std::io::Read) -> Vec<String> {
+    std::io::BufReader::new(stderr)
+        .lines()
+        .map_while(Result::ok)
+        .filter(|l| l.starts_with("error") && !l.starts_with("error: could not compile `"))
+        .collect()
+}
+
 /// Reads cargo's JSON messages, returning the failing units (by crate name, and whether they are
 /// leaves) and whether any unit was fresh.
 fn failing_units(stdout: impl std::io::Read) -> (Vec<(String, bool)>, bool) {
