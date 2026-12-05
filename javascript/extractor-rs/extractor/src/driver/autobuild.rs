@@ -6,6 +6,7 @@
 //! where JavaScript files with a TypeScript file of the same name are skipped. The bundled externs
 //! follow if any code was seen.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::fs;
@@ -22,7 +23,6 @@ use super::overlay;
 use super::pipeline::Pipeline;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
 use super::xml;
-use crate::extract::textual::java_file_equals;
 use crate::text::Charset;
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
@@ -86,18 +86,13 @@ impl<'a> AutoBuild<'a> {
         files.retain(|f| !self.is_file_too_large(f));
         files.sort_by(|a, b| path_ordering(a, b));
         // Exclude the output directories of `tsconfig.json` files.
-        let out_dirs: Vec<PathBuf> = tsconfigs
+        // Java: `f.startsWith(dir)` for each output directory, which ignores case on Windows.
+        let out_dirs: HashSet<PathBuf> = tsconfigs
             .iter()
             .filter_map(|tsconfig| self.out_dir(tsconfig))
+            .map(|out_dir| fold_case(&out_dir).into_owned())
             .collect();
-        // Java: `f.startsWith(dir)` for each output directory, which ignores case on Windows.
-        files.retain(|f| {
-            !f.ancestors().any(|dir| {
-                out_dirs
-                    .iter()
-                    .any(|out_dir| java_file_equals(dir, out_dir))
-            })
-        });
+        files.retain(|f| !fold_case(f).ancestors().any(|dir| out_dirs.contains(dir)));
 
         let planned: Vec<PlannedFile> = files
             .into_iter()
@@ -552,6 +547,16 @@ pub(crate) fn path_ordering(a: &Path, b: &Path) -> Ordering {
     java::name_count(b)
         .cmp(&java::name_count(a))
         .then_with(|| a.as_os_str().cmp(b.as_os_str()))
+}
+
+/// `path` with its case folded where Java's `Path` comparisons ignore case (Windows), else
+/// `path` itself.
+fn fold_case(path: &Path) -> Cow<'_, Path> {
+    if cfg!(windows) {
+        Cow::Owned(path.to_string_lossy().to_lowercase().into())
+    } else {
+        Cow::Borrowed(path)
+    }
 }
 
 /// Whether `path` is a JavaScript file whose TypeScript counterpart (same directory and stem)

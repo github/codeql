@@ -193,7 +193,7 @@ pub fn adjust_source_map(lm: &LocationManager, map: SourceMap) -> SourceMap {
 }
 
 /// Port of `java.io.File#equals`: path strings are compared exactly, ignoring case on Windows.
-pub(crate) fn java_file_equals(a: &Path, b: &Path) -> bool {
+fn java_file_equals(a: &Path, b: &Path) -> bool {
     if cfg!(windows) {
         a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
     } else {
