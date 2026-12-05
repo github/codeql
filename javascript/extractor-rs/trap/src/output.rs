@@ -250,7 +250,8 @@ impl SourceArchive {
     }
 }
 
-#[cfg(test)]
+// The expected paths are Unix paths.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::writer::TrapWriter;
@@ -259,10 +260,9 @@ mod tests {
         let dir = env::temp_dir().join(format!("codeql-js-trap-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        fs::canonicalize(dir).unwrap()
+        crate::paths::real_path(&dir).unwrap()
     }
 
-    #[cfg(unix)]
     #[test]
     fn creates_only_the_directories_of_the_normalised_path() {
         let dir = temp_dir("mkdirs");
@@ -280,7 +280,6 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
     }
 
-    #[cfg(unix)]
     #[test]
     fn writes_trap_files_and_archive() {
         let dir = temp_dir("output");

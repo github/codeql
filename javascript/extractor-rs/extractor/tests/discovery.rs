@@ -55,10 +55,15 @@ impl Fixture {
     }
 }
 
+/// `expected` with the platform's separator: the output names files by their native path.
+fn native(expected: &str) -> String {
+    expected.replace('/', std::path::MAIN_SEPARATOR_STR)
+}
+
 const BINARY: &[u8] = b"\x00\x01binary";
 
 fn tree() -> Fixture {
-    Fixture::new(&[
+    let fixture = Fixture::new(&[
         ("a.js", b""),
         ("a.ts", b""),
         ("b.js", b""),
@@ -104,7 +109,11 @@ fn tree() -> Fixture {
         ("db/x.js", b""),
         ("a.txt", b""),
         ("big.js", &[b' '; 3000]),
-    ])
+    ]);
+    for hidden in [".hidden", ".hidden.js", ".github"] {
+        common::hide(&fixture.src().join(hidden));
+    }
+    fixture
 }
 
 #[test]
@@ -116,7 +125,8 @@ fn plans_like_autobuild() {
     assert_eq!(status, 0);
     assert_eq!(
         out,
-        "Single-threaded extraction.
+        native(
+            "Single-threaded extraction.
 html\thtml\t$/src/index.html
 html\thtml\t$/src/t.html.erb
 typescript\ttypescript\t$/src/sub/s.ts
@@ -137,6 +147,7 @@ rest\tjavascript\t$/src/script
 rest\tjson\t$/src/tsconfig.json
 rest\tjavascript\t$/src/\u{e9}.js
 externs\tjavascript\t$/dist/tools/data/externs/web/dom.js"
+        )
     );
 }
 
@@ -154,26 +165,28 @@ fn applies_environment_options() {
     assert_eq!(status, 0);
     assert_eq!(
         out,
-        "err: Skipping path $/src/missing, which does not exist.
+        native(
+            "err: Skipping path $/src/missing, which does not exist.
 Parallel extraction with 3 threads.
 rest\tjavascript\t$/src/.hidden/h.js
 externs\tjavascript\t$/dist/tools/data/externs/web/dom.js"
+        )
     );
     let (_, out) = fixture.discover(&[
         ("LGTM_INDEX_FILETYPES", ".txt:js"),
         ("CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES", "true"),
         ("LGTM_INDEX_DEFAULT_ENCODING", "latin1"),
     ]);
-    assert!(out.contains("rest\tjavascript\t$/src/a.txt\n"));
-    assert!(out.contains("rest\tjavascript\t$/src/x.min.js\n"));
+    assert!(out.contains(&native("rest\tjavascript\t$/src/a.txt\n")));
+    assert!(out.contains(&native("rest\tjavascript\t$/src/x.min.js\n")));
     // Binary files are only recognised with UTF-8.
-    assert!(out.contains("rest\tjavascript\t$/src/bin.js\n"));
+    assert!(out.contains(&native("rest\tjavascript\t$/src/bin.js\n")));
     // 0.4 MB rounds to 0 MB.
     let (_, out) = fixture.discover(&[("LGTM_MAX_FILE_SIZE", "0.4")]);
     assert!(
-        out.contains(
+        out.contains(&native(
             "err: Skipping $/src/big.js because it is too large (0.003 MB). The limit is 0 MB.\n"
-        ),
+        )),
         "{out}"
     );
 }
@@ -183,16 +196,10 @@ fn filters_overlay_changes() {
     let fixture = tree();
     let changes = fixture.dir.join("changes.json");
     let src = fixture.src();
-    fs::write(
-        &changes,
-        format!(
-            r#"{{"changes": ["{}/b.js", "{}/sub/s.ts", "{}/./a.ts"]}}"#,
-            src.display(),
-            src.display(),
-            src.display()
-        ),
-    )
-    .unwrap();
+    let changes_json = serde_json::json!({
+        "changes": [src.join("b.js"), src.join("sub/s.ts"), src.join("./a.ts")]
+    });
+    fs::write(&changes, changes_json.to_string()).unwrap();
     let (status, out) = fixture.discover(&[(
         "CODEQL_EXTRACTOR_JAVASCRIPT_OVERLAY_CHANGES",
         &changes.to_string_lossy(),
@@ -201,10 +208,12 @@ fn filters_overlay_changes() {
     // No externs in an overlay change run.
     assert_eq!(
         out,
-        "Single-threaded extraction.
+        native(
+            "Single-threaded extraction.
 Overlay filter removed 20 out of 22 files from extraction.
 typescript\ttypescript\t$/src/sub/s.ts
 rest\tjavascript\t$/src/b.js"
+        )
     );
 }
 
@@ -218,8 +227,10 @@ fn reports_errors_like_java() {
     check(&[("LGTM_SRC", "")], "err: LGTM_SRC must be set.");
     check(
         &[("LGTM_SRC", "$/nope//")],
-        "err: Exception in thread \"main\" Could not compute real path for $/nope.
+        &native(
+            "err: Exception in thread \"main\" Could not compute real path for $/nope.
 (eventual cause: NoSuchFileException \"$/nope\")",
+        ),
     );
     check(
         &[("LGTM_INDEX_FILETYPES", ".a:foo")],

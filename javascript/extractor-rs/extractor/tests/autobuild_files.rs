@@ -5,6 +5,8 @@
 //! the files the driver plans to extract (with the type of files whose type is set by
 //! `LGTM_INDEX_FILETYPES`), the bundled externs, and the files the XML phase would extract.
 
+mod common;
+
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::fs;
@@ -14,6 +16,7 @@ use codeql_js_extractor::driver::autobuild::AutoBuild;
 use codeql_js_extractor::driver::config::{ConfigError, Env};
 use codeql_js_extractor::driver::filetype::FileType;
 use codeql_js_extractor::driver::output::CapturedOutput;
+use codeql_js_trap::paths::{java_file_path, real_path};
 
 struct Test {
     _dirs: Vec<tempfile::TempDir>,
@@ -29,8 +32,8 @@ impl Test {
     fn new() -> Test {
         let dist_dir = tempfile::tempdir().unwrap();
         let src_dir = tempfile::tempdir().unwrap();
-        let dist = fs::canonicalize(dist_dir.path()).unwrap();
-        let src = fs::canonicalize(src_dir.path()).unwrap();
+        let dist = real_path(dist_dir.path()).unwrap();
+        let src = real_path(src_dir.path()).unwrap();
         let scratch = dist.join("scratch");
         fs::create_dir_all(&scratch).unwrap();
         let env = [
@@ -75,7 +78,8 @@ impl Test {
         root: &Path,
         path: &str,
     ) -> PathBuf {
-        let file = root.join(path);
+        // The native path, as the driver reports it.
+        let file = PathBuf::from(java_file_path(&root.join(path).to_string_lossy()));
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, "").unwrap();
         if extracted {
@@ -201,6 +205,12 @@ fn tsconfig_out_dir(out_dir: &str, extracted: bool) {
 #[test]
 fn skip_files_in_tsconfig_out_dir() {
     tsconfig_out_dir("dist", false);
+}
+
+/// Java's `Path#startsWith` ignores case on Windows only.
+#[test]
+fn skip_files_in_tsconfig_out_dir_differing_in_case() {
+    tsconfig_out_dir("Dist", cfg!(not(windows)));
 }
 
 #[test]
@@ -338,8 +348,13 @@ fn exclude_by_classification() {
         &mut t,
         &[
             format!("thirdparty,{}", src.join("vendor").display()),
-            // Java `Path#toUri`.
-            format!("external,file://{}", src.join("foo/bar").display()),
+            // Java `Path#toUri`. The extractor does not convert Windows file URIs
+            // (`file:///C:/...`), so there the folder is named by its path.
+            if cfg!(windows) {
+                format!("external,{}", src.join("foo/bar").display())
+            } else {
+                format!("external,file://{}", src.join("foo/bar").display())
+            },
             format!("metadata,{}", src.join(".git").display()),
         ],
     );
@@ -445,13 +460,15 @@ fn exclude_by_classification_bad_path() {
 fn hidden_folders() {
     let mut t = Test::new();
     t.src_file(false, ".DS_Store/tst.js");
+    common::hide(&t.src.join(".DS_Store"));
     t.run();
 }
 
 #[test]
 fn hidden_files() {
     let mut t = Test::new();
-    t.src_file(true, ".eslintrc.json");
+    let file = t.src_file(true, ".eslintrc.json");
+    common::hide(&file);
     t.run();
 }
 
@@ -614,6 +631,7 @@ fn skip_codeql_databases() {
 fn hidden_github_folders_are_included() {
     let mut t = Test::new();
     t.src_file(true, ".github/workflows/test.yml");
+    common::hide(&t.src.join(".github"));
     t.run();
 }
 

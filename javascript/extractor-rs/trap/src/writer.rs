@@ -538,7 +538,6 @@ fn push_i64(buf: &mut Vec<u8>, n: i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::ProjectLayout;
 
     fn writer() -> TrapWriter {
         TrapWriter::in_memory(Arc::default())
@@ -611,7 +610,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn populates_files_and_folders() {
-        let layout = ProjectLayout::parse("#/root\n/no-such-codeql-dir//\n", None).unwrap();
+        let layout =
+            crate::layout::ProjectLayout::parse("#/root\n/no-such-codeql-dir//\n", None).unwrap();
         let mut w = TrapWriter::in_memory(Arc::new(PathTransformer::new(Some(layout), false)));
         let f = w.populate_file(Path::new("/no-such-codeql-dir/a{b}/x.js"));
         assert_eq!(

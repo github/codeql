@@ -152,17 +152,17 @@ pub fn normalise_path(path: &str) -> String {
 ///
 /// Like the JDK on Unix, this resolves symbolic links in the longest existing prefix of the
 /// absolute path and appends the rest, then removes `.` and `..` components lexically.
-/// Windows `subst` drives are not resolved.
+/// On Windows, a `subst` drive resolves to the directory it maps, as in Java (see the
+/// `subst` integration test).
 pub fn try_make_canonical(file: &Path) -> PathBuf {
     let absolute = absolute(file);
-    if let Ok(canonical) = fs::canonicalize(&absolute) {
-        return strip_verbatim(canonical);
+    if let Ok(canonical) = real_path(&absolute) {
+        return canonical;
     }
     let components: Vec<_> = absolute.components().collect();
     for split in (1..components.len()).rev() {
         let existing: PathBuf = components[..split].iter().collect();
-        if let Ok(mut canonical) = fs::canonicalize(&existing) {
-            canonical = strip_verbatim(canonical);
+        if let Ok(mut canonical) = real_path(&existing) {
             canonical.extend(&components[split..]);
             return lexically_normalise(&canonical);
         }
@@ -200,7 +200,12 @@ pub fn lexically_normalise(path: &Path) -> PathBuf {
     result
 }
 
-/// `fs::canonicalize` returns `\\?\` verbatim paths on Windows; the JDK does not.
+/// `Path#toRealPath`: the canonical path, without the `\\?\` verbatim prefix that
+/// `fs::canonicalize` adds on Windows (the JDK does not).
+pub fn real_path(path: &Path) -> io::Result<PathBuf> {
+    fs::canonicalize(path).map(strip_verbatim)
+}
+
 fn strip_verbatim(path: PathBuf) -> PathBuf {
     if cfg!(windows) {
         let s = path.to_string_lossy();
@@ -316,6 +321,26 @@ mod tests {
         assert_eq!(java_file_parent(""), None);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_files() {
+        assert_eq!(java_file_path("//server/share//x/"), r"\\server\share\x");
+        assert_eq!(
+            java_file_parent(r"\\server\share\x"),
+            Some(r"\\server\share")
+        );
+        assert_eq!(java_file_parent(r"C:\a"), Some(r"C:\"));
+        assert_eq!(java_file_parent(r"C:\"), None);
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\UNC\server\share\x")),
+            Path::new(r"\\server\share\x")
+        );
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\C:\a")),
+            Path::new(r"C:\a")
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn appends_absolute_paths() {
@@ -342,7 +367,7 @@ mod tests {
             Path::new("/a/c.js")
         );
         // Missing files: the existing prefix is canonicalised, the rest normalised lexically.
-        let root = fs::canonicalize(env::temp_dir()).unwrap();
+        let root = real_path(&env::temp_dir()).unwrap();
         let missing = root.join("codeql-js-trap-no-such-dir/./a/../b.js");
         assert_eq!(
             pt.file_as_database_string(&missing),

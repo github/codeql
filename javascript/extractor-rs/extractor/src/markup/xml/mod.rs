@@ -527,7 +527,7 @@ mod tests {
     #[test]
     fn a_panic_ends_the_xml_extraction_without_a_partial_trap_file() {
         let dir = tempfile::tempdir().unwrap();
-        let root = fs::canonicalize(dir.path()).unwrap();
+        let root = codeql_js_trap::paths::real_path(dir.path()).unwrap();
         let files = [root.join("a.xml"), root.join("b.xml")];
         for f in &files {
             fs::write(f, "<a/>").unwrap();

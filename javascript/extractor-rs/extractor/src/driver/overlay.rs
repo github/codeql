@@ -97,22 +97,17 @@ mod tests {
 
     #[test]
     fn retains_changed_files() {
-        let mut files = vec![
-            PathBuf::from("/src/a.js"),
-            PathBuf::from("/src/b.js"),
-            PathBuf::from("/src/c/d.ts"),
-        ];
+        let src = java_file_path(if cfg!(windows) { "C:/src" } else { "/src" });
+        let file = |name: &str| PathBuf::from(java_file_path(&format!("{src}/{name}")));
+        let mut files = vec![file("a.js"), file("b.js"), file("c/d.ts")];
         let out = CapturedOutput::default();
         let changes = [
-            "/src/a.js".to_owned(),
+            format!("{src}/a.js"),
             "c//d.ts/".to_owned(),
-            "/src/./b.js".to_owned(),
+            format!("{src}/./b.js"),
         ];
-        retain_changed(&mut files, &changes, Path::new("/src"), &out);
-        assert_eq!(
-            files,
-            [PathBuf::from("/src/a.js"), PathBuf::from("/src/c/d.ts")]
-        );
+        retain_changed(&mut files, &changes, Path::new(&src), &out);
+        assert_eq!(files, [file("a.js"), file("c/d.ts")]);
         assert_eq!(
             out.lines(),
             ["Overlay filter removed 1 out of 3 files from extraction."]
