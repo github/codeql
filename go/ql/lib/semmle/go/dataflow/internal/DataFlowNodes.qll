@@ -1009,19 +1009,6 @@ module Public {
     insn = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
   }
 
-  /**
-   * Holds if `insn` has a post-update node for a state update that occurs
-   * synchronously when `insn` is evaluated.
-   */
-  predicate insnHasSyncPostUpdateNode(IR::Instruction insn) {
-    insnDirectlyHasSyncPostUpdateNode(insn)
-    or
-    exists(IR::Instruction succ |
-      insnHasSyncPostUpdateNode(succ) and
-      insn = getAccessPathPredecessorInsn(succ)
-    )
-  }
-
   private predicate insnDirectlyHasDeferredPostUpdateNode(IR::Instruction insn) {
     exists(AddressExpr ae |
       isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
@@ -1041,17 +1028,37 @@ module Public {
     mutableType(insn.getResultType())
   }
 
-  /** Holds if the node corresponding to `insn` has a post-update node. */
-  predicate insnHasPostUpdateNode(IR::Instruction insn) {
-    insnDirectlyHasSyncPostUpdateNode(insn)
-    or
-    insnDirectlyHasDeferredPostUpdateNode(insn)
-    or
-    exists(IR::Instruction succ |
-      insnHasPostUpdateNode(succ) and
-      insn = getAccessPathPredecessorInsn(succ)
-    )
+  cached
+  private module PostUpdateCached {
+    /**
+     * Holds if `insn` has a post-update node for a state update that occurs
+     * synchronously when `insn` is evaluated.
+     */
+    cached
+    predicate insnHasSyncPostUpdateNode(IR::Instruction insn) {
+      insnDirectlyHasSyncPostUpdateNode(insn)
+      or
+      exists(IR::Instruction succ |
+        insnHasSyncPostUpdateNode(succ) and
+        insn = getAccessPathPredecessorInsn(succ)
+      )
+    }
+
+    /** Holds if the node corresponding to `insn` has a post-update node. */
+    cached
+    predicate insnHasPostUpdateNode(IR::Instruction insn) {
+      insnHasSyncPostUpdateNode(insn)
+      or
+      insnDirectlyHasDeferredPostUpdateNode(insn)
+      or
+      exists(IR::Instruction succ |
+        insnHasPostUpdateNode(succ) and
+        insn = getAccessPathPredecessorInsn(succ)
+      )
+    }
   }
+
+  import PostUpdateCached
 
   private class DefaultPostUpdateNode extends PostUpdateNode, MkDefaultPostUpdateNode {
     Node preupd;
