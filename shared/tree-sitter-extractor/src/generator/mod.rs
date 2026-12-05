@@ -3,10 +3,9 @@ use std::collections::BTreeSet as Set;
 use std::fs::File;
 use std::io::LineWriter;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::node_types;
-use yeast;
 
 pub mod dbscheme;
 pub mod language;
@@ -14,14 +13,15 @@ pub mod ql;
 pub mod ql_gen;
 
 /// Generate a dbscheme and QL library for the given languages.
+#[allow(clippy::too_many_lines)]
 pub fn generate(
     languages: Vec<language::Language>,
-    dbscheme_path: PathBuf,
+    dbscheme_path: impl AsRef<Path>,
     ql_library_path: PathBuf,
     use_facade_ast: bool,
     regenerate_instructions: &str,
 ) -> std::io::Result<()> {
-    let dbscheme_file = File::create(dbscheme_path).map_err(|e| {
+    let dbscheme_file = File::create(dbscheme_path.as_ref()).map_err(|e| {
         tracing::error!("Failed to create dbscheme file: {}", e);
         e
     })?;
@@ -65,14 +65,14 @@ pub fn generate(
 
     for language in languages {
         let prefix = node_types::to_snake_case(&language.name);
-        let ast_node_name = format!("{}_ast_node", &prefix);
-        let node_location_table_name = format!("{}_ast_node_location", &prefix);
-        let node_parent_table_name = format!("{}_ast_node_parent", &prefix);
-        let token_name = format!("{}_token", &prefix);
-        let tokeninfo_name = format!("{}_tokeninfo", &prefix);
-        let trivia_token_name = format!("{}_trivia_token", &prefix);
-        let trivia_tokeninfo_name = format!("{}_trivia_tokeninfo", &prefix);
-        let reserved_word_name = format!("{}_reserved_word", &prefix);
+        let ast_node_name = format!("{prefix}_ast_node");
+        let node_location_table_name = format!("{prefix}_ast_node_location");
+        let node_parent_table_name = format!("{prefix}_ast_node_parent");
+        let token_name = format!("{prefix}_token");
+        let tokeninfo_name = format!("{prefix}_tokeninfo");
+        let trivia_token_name = format!("{prefix}_trivia_token");
+        let trivia_tokeninfo_name = format!("{prefix}_trivia_tokeninfo");
+        let reserved_word_name = format!("{prefix}_reserved_word");
         // When a desugaring is configured, comments and other `extra` nodes are
         // preserved from the original parse tree as `TriviaToken`s.
         let has_trivia_tokens = language.desugar.is_some();
@@ -97,7 +97,7 @@ pub fn generate(
         }
         writeln!(&mut dbscheme_writer, "/*- {} dbscheme -*/", language.name)?;
         dbscheme::write(&mut dbscheme_writer, &dbscheme_entries)?;
-        let token_case = create_token_case(&token_name, token_kinds);
+        let token_case = create_token_case(&token_name, &token_kinds);
         let mut dbscheme_tail = vec![
             dbscheme::Entry::Table(create_tokeninfo(&tokeninfo_name, &token_name)),
             dbscheme::Entry::Case(token_case),
@@ -125,7 +125,7 @@ pub fn generate(
         let mut body = vec![];
 
         let facade_import_name = if use_facade_ast {
-            format!("FacadeAst::{}", &language.name)
+            format!("FacadeAst::{}", language.name)
         } else {
             language.name.clone() // If not using a facade AST, treat the module itself as the facade module.
         };
@@ -265,7 +265,7 @@ fn make_field_type<'a>(
         node_types::FieldTypeInfo::Multiple {
             types,
             dbscheme_union,
-            ql_class: _,
+            ..
         } => {
             // This field can have one of several types. Create an ad-hoc QL union
             // type to represent them.
@@ -346,11 +346,7 @@ fn add_field_for_table_storage<'a>(
         },
         // In addition to the field being unique, the combination of
         // parent+index is unique, so add a keyset for them.
-        keysets: if has_index {
-            Some(vec![parent_name, "index"])
-        } else {
-            None
-        },
+        keysets: has_index.then(|| vec![parent_name, "index"]),
     };
     (field_table, field_type_entry)
 }
@@ -389,8 +385,8 @@ fn convert_nodes(
     let mut entries = Vec::new();
     let mut ast_node_members: Set<&str> = Set::new();
     let token_kinds: Map<&str, usize> = nodes
-        .iter()
-        .filter_map(|(_, node)| match &node.kind {
+        .values()
+        .filter_map(|node| match &node.kind {
             node_types::EntryKind::Token { kind_id } => {
                 Some((node.dbscheme_name.as_str(), *kind_id))
             }
@@ -399,7 +395,9 @@ fn convert_nodes(
         .collect();
     for node in nodes.values() {
         match &node.kind {
-            node_types::EntryKind::Union { members: n_members } => {
+            node_types::EntryKind::Union {
+                members: n_members, ..
+            } => {
                 // It's a tree-sitter supertype node, for which we create a union
                 // type.
                 let members: Set<&str> = n_members
@@ -590,7 +588,7 @@ fn create_tokeninfo<'a>(name: &'a str, type_name: &'a str) -> dbscheme::Table<'a
     }
 }
 
-fn create_token_case<'a>(name: &'a str, token_kinds: Map<&'a str, usize>) -> dbscheme::Case<'a> {
+fn create_token_case<'a>(name: &'a str, token_kinds: &Map<&'a str, usize>) -> dbscheme::Case<'a> {
     let branches: Vec<(usize, &str)> = token_kinds
         .iter()
         .map(|(&name, kind_id)| (*kind_id, name))

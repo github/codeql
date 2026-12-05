@@ -152,29 +152,6 @@ class Entity extends @object {
     or
     result = any(CaseClause cc | this = cc.getImplicitlyDeclaredVariable()).getLocation()
   }
-
-  /**
-   * DEPRECATED: Use `getLocation()` instead.
-   *
-   * Holds if this element is at the specified location.
-   * The location spans column `startcolumn` of line `startline` to
-   * column `endcolumn` of line `endline` in file `filepath`.
-   * For more information, see
-   * [Locations](https://codeql.github.com/docs/writing-codeql-queries/providing-locations-in-codeql-queries/).
-   */
-  deprecated predicate hasLocationInfo(
-    string filepath, int startline, int startcolumn, int endline, int endcolumn
-  ) {
-    this.getLocation().hasLocationInfo(filepath, startline, startcolumn, endline, endcolumn)
-    or
-    // otherwise fall back on dummy location
-    not exists(this.getLocation()) and
-    filepath = "" and
-    startline = 0 and
-    startcolumn = 0 and
-    endline = 0 and
-    endcolumn = 0
-  }
 }
 
 /** A declared entity (that is, type, constant, variable or function). */
@@ -209,14 +186,8 @@ class DeclaredTypeEntity extends TypeEntity, DeclaredEntity, TypeParamParentEnti
   TypeSpec getSpec() { result.getNameExpr() = this.getDeclaration() }
 }
 
-/** DEPRECATED: Use `DeclaredTypeEntity` instead. */
-deprecated class DeclaredType = DeclaredTypeEntity;
-
 /** A built-in type. */
 class BuiltinTypeEntity extends TypeEntity, BuiltinEntity, @builtintypeobject { }
-
-/** DEPRECATED: Use `BuiltinTypeEntity` instead. */
-deprecated class BuiltinType = BuiltinTypeEntity;
 
 /** A built-in or declared constant, variable, field, method or function. */
 class ValueEntity extends Entity, @valueobject {
@@ -437,11 +408,12 @@ class Function extends ValueEntity, @functionobject {
    * This predicate is an over-approximation: it may hold for functions that can never
    * return normally, but it never fails to hold for functions that can.
    *
-   * Note this is declared here and not in `DeclaredFunction` so that library models can override this
-   * by extending `Function` rather than having to remember to extend `DeclaredFunction`.
+   * Library models should not override this predicate; override `mustNotReturnNormally`
+   * instead, so that the control-flow graph construction can take the model into account.
    */
   predicate mayReturnNormally() {
     not this.mustPanic() and
+    not this.mustNotReturnNormally() and
     (ControlFlow::mayReturnNormally(this.getFuncDecl()) or not exists(this.getBody()))
   }
 
@@ -460,6 +432,16 @@ class Function extends ValueEntity, @functionobject {
    * cause a runtime panic, but it never holds for functions that do not.
    */
   predicate mustPanic() { none() }
+
+  /**
+   * Holds if calling this function never returns normally (for example because it
+   * always panics, exits the process, or loops forever).
+   *
+   * Unlike `mayReturnNormally`, this predicate must be defined without reference to
+   * the control-flow graph, so that it can be used during CFG construction to
+   * suppress normal-flow successors of calls to this function.
+   */
+  predicate mustNotReturnNormally() { none() }
 
   /** Gets the number of parameters of this function. */
   int getNumParameter() { result = this.getType().(SignatureType).getNumParameter() }
@@ -690,19 +672,6 @@ class Callable extends TCallable {
   /** Gets the location of this callable. */
   Location getLocation() {
     result = this.asFunction().getLocation() or result = this.asFuncLit().getLocation()
-  }
-
-  /**
-   * DEPRECATED: Use `getLocation()` instead.
-   *
-   * Holds if this element is at the specified location.
-   * The location spans column `sc` of line `sl` to
-   * column `ec` of line `el` in file `fp`.
-   * For more information, see
-   * [Locations](https://codeql.github.com/docs/writing-codeql-queries/providing-locations-in-codeql-queries/).
-   */
-  deprecated predicate hasLocationInfo(string fp, int sl, int sc, int el, int ec) {
-    this.getLocation().hasLocationInfo(fp, sl, sc, el, ec)
   }
 }
 

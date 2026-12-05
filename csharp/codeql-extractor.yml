@@ -7,6 +7,9 @@ column_kind: "utf16"
 overlay_support_version: 20250626
 extra_env_vars:
   DOTNET_GENERATE_ASPNET_CERTIFICATE: "false"
+  # The MSBuild server may have been started outside the traced build.
+  DOTNET_CLI_USE_MSBUILD_SERVER: "false"
+  MSBUILDDISABLENODEREUSE: "1"
 build_modes:
   - autobuild
   - manual
@@ -32,10 +35,10 @@ options:
         title: Controls compression for the TRAP files written by the extractor.
         description: >
           This option is only intended for use in debugging the extractor. Accepted
-          values are 'brotli' (the default, to write brotli-compressed TRAP), 'gzip', and 'none'
+          values are 'zstd' (the default, to write zstd-compressed TRAP), 'brotli', 'gzip', and 'none'
           (to write uncompressed TRAP).
         type: string
-        pattern: "^(none|gzip|brotli)$"
+        pattern: "^(none|gzip|brotli|zstd)$"
   buildless:
     title: DEPRECATED - Whether to use buildless (standalone) extraction.
     description: >

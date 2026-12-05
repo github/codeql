@@ -295,9 +295,9 @@ private module Ast implements AstSig<Location> {
     AstNode getUpdate(int index) { none() }
   }
 
-  // `ForExpr` would be a match for `ForeachStmt`, but it is desugared.
-  class ForeachStmt extends LoopStmt {
-    ForeachStmt() { none() }
+  // `ForExpr` would be a match for `ForEachStmt`, but it is desugared.
+  class ForEachStmt extends LoopStmt {
+    ForEachStmt() { none() }
 
     Expr getVariable() { none() }
 
@@ -307,6 +307,16 @@ private module Ast implements AstSig<Location> {
   class BreakStmt extends Stmt instanceof R::Ast::BreakStmt { }
 
   class ContinueStmt extends Stmt instanceof R::Ast::NextStmt { }
+
+  class FallthroughStmt extends Stmt {
+    FallthroughStmt() { none() }
+  }
+
+  class LabeledStmt extends Stmt {
+    LabeledStmt() { none() }
+
+    Stmt getStmt() { none() }
+  }
 
   class GotoStmt extends Stmt {
     GotoStmt() { none() }

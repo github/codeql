@@ -15,7 +15,7 @@ module NetHttp {
     SsaWithFields v;
 
     StdlibResponseWriter() {
-      this = v.getBaseVariable().getSourceVariable() and
+      this = v.getBaseDefinition().getSourceVariable() and
       exists(Type t | t.implements("net/http", "ResponseWriter") | v.getType() = t)
     }
 
@@ -112,21 +112,20 @@ module NetHttp {
     }
   }
 
+  // Filter summary stacks to array elements before joining them with call-site arguments.
+  pragma[noinline]
+  private SummaryComponentStack getVarargsArgumentStack(int lastParamIndex) {
+    result =
+      SummaryComponentStack::push(SummaryComponent::content(any(DataFlow::ArrayContent c)
+              .asContentSet()), SummaryComponentStack::argument(lastParamIndex))
+  }
+
   private DataFlow::Node getSummaryInputOrOutputNode(
     DataFlow::CallNode call, SummaryComponentStack stack
   ) {
     exists(int n | result = call.getSyntacticArgument(n) |
       if result = call.getImplicitVarargsArgument(_)
-      then
-        exists(
-          int lastParamIndex, SummaryComponentStack varArgsSliceArgument,
-          SummaryComponent arrayContentSC, DataFlow::ArrayContent arrayContent
-        |
-          lastParamIndex = call.getCall().getCalleeType().getNumParameter() - 1 and
-          varArgsSliceArgument = SummaryComponentStack::argument(lastParamIndex) and
-          arrayContentSC = SummaryComponent::content(arrayContent.asContentSet()) and
-          stack = SummaryComponentStack::push(arrayContentSC, varArgsSliceArgument)
-        )
+      then stack = getVarargsArgumentStack(call.getCall().getCalleeType().getNumParameter() - 1)
       else stack = SummaryComponentStack::argument(n)
     )
     or
@@ -278,22 +277,6 @@ module NetHttp {
     }
 
     override predicate guardedBy(DataFlow::Node check) { check = handlerReg.getArgument(0) }
-  }
-
-  /**
-   * DEPRECATED: Use `FileSystemAccess::Range` instead.
-   *
-   * The File system access sinks
-   */
-  deprecated class HttpServeFile extends FileSystemAccess::Range, DataFlow::CallNode {
-    HttpServeFile() {
-      exists(Function f |
-        f.hasQualifiedName("net/http", "ServeFile") and
-        this = f.getACall()
-      )
-    }
-
-    override DataFlow::Node getAPathArgument() { result = this.getArgument(2) }
   }
 
   private class CookieWrite extends Http::CookieWrite::Range, DataFlow::CallNode {

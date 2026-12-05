@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Linq.Expressions, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Linq.Expressions, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Dynamic
@@ -1101,6 +1101,12 @@ namespace System
             public static class CallSiteHelpers
             {
                 public static bool IsInternalFrame(System.Reflection.MethodBase mb) => throw null;
+            }
+            public sealed class Closure
+            {
+                public readonly object[] Constants;
+                public Closure(object[] constants, object[] locals) => throw null;
+                public readonly object[] Locals;
             }
             public abstract class DebugInfoGenerator
             {

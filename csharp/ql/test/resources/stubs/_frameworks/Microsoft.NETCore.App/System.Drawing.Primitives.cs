@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Drawing.Primitives, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Drawing.Primitives, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Drawing
@@ -57,6 +57,7 @@ namespace System
             public static System.Drawing.Color FloralWhite { get => throw null; }
             public static System.Drawing.Color ForestGreen { get => throw null; }
             public static System.Drawing.Color FromArgb(int argb) => throw null;
+            public static System.Drawing.Color FromArgb(System.Numerics.Colors.Argb<byte> argb) => throw null;
             public static System.Drawing.Color FromArgb(int alpha, System.Drawing.Color baseColor) => throw null;
             public static System.Drawing.Color FromArgb(int red, int green, int blue) => throw null;
             public static System.Drawing.Color FromArgb(int alpha, int red, int green, int blue) => throw null;
@@ -127,6 +128,8 @@ namespace System
             public static System.Drawing.Color Olive { get => throw null; }
             public static System.Drawing.Color OliveDrab { get => throw null; }
             public static bool operator ==(System.Drawing.Color left, System.Drawing.Color right) => throw null;
+            public static explicit operator System.Numerics.Colors.Argb<byte>(in System.Drawing.Color color) => throw null;
+            public static implicit operator System.Drawing.Color(System.Numerics.Colors.Argb<byte> argb) => throw null;
             public static bool operator !=(System.Drawing.Color left, System.Drawing.Color right) => throw null;
             public static System.Drawing.Color Orange { get => throw null; }
             public static System.Drawing.Color OrangeRed { get => throw null; }
@@ -164,6 +167,7 @@ namespace System
             public static System.Drawing.Color Teal { get => throw null; }
             public static System.Drawing.Color Thistle { get => throw null; }
             public int ToArgb() => throw null;
+            public System.Numerics.Colors.Argb<byte> ToArgbValue() => throw null;
             public System.Drawing.KnownColor ToKnownColor() => throw null;
             public static System.Drawing.Color Tomato { get => throw null; }
             public override string ToString() => throw null;

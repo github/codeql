@@ -19,25 +19,25 @@ so that CodeQL queries only need to reason about the `.each` form.
 ## Architecture
 
 ```
-Source code
-    │
-    ▼
-┌──────────────┐
-│  tree-sitter │  Parse source into a concrete syntax tree
-│    parser    │
-└──────┬───────┘
-       │ tree_sitter::Tree
-       ▼
-┌──────────────┐
-│    YEAST     │  Apply desugaring rules, producing a new AST
-│   Runner     │
-└──────┬───────┘
-       │ yeast::Ast
-       ▼
-┌──────────────┐
-│    TRAP      │  Walk the (possibly rewritten) AST and emit TRAP tuples
-│  extractor   │
-└──────────────┘
+     Source code
+         │
+         ▼
+  ┌──────────────┐
+  │  tree-sitter │  Parse source into a concrete syntax tree
+  │    parser    │
+  └──────┬───────┘
+         │ tree_sitter::Tree
+         ▼
+  ┌──────────────┐
+  │    YEAST     │  Apply desugaring rules, producing a new AST
+  │   Runner     │
+  └──────┬───────┘
+         │ yeast::Ast
+         ▼
+  ┌──────────────┐
+  │    TRAP      │  Walk the (possibly rewritten) AST and emit TRAP tuples
+  │  extractor   │
+  └──────────────┘
 ```
 
 The entry point is `extract()` in the shared tree-sitter extractor. When
@@ -53,29 +53,18 @@ A YEAST `Rule` has two parts:
    pattern language.
 2. A **transform** that produces replacement nodes from the match captures.
 
-The `Runner` applies rules by walking the tree top-down. At each node, it
-tries each rule in order. If a rule's query matches, the node is replaced by
-the transform's output, and the rules are re-applied to the result. If no
-rule matches, the node is kept and its children are processed recursively.
+The `Runner` translates the root with the first matching rule. Before the
+rule's transform runs, captured input nodes are recursively translated with
+the same rules. Every visited input node must match a rule; a missing match is
+an error.
 
 A rule can replace one node with zero nodes (deletion), one node (rewriting),
 or multiple nodes (expansion).
 
-By default a rule fires **at most once on a given node**: after firing, the
-engine will not re-try that same rule on the result root. Other rules may
-still fire on the result, and the rule may still fire on different nodes
-(including the result's children). To opt into iterative behaviour — when a
-rule's output is intentionally re-matched by the same rule — call
-`.repeated()` on the constructed `Rule`:
-
-```rust
-let r = yeast::rule!((foo ...) => (foo ...)).repeated();
-```
-
-Without `.repeated()`, a rule whose output happens to match its own query
-simply fires once and stops. With `.repeated()`, the rule is allowed to
-re-match indefinitely; the runner still enforces a global rewrite-depth
-limit (currently 100) as a safety net against accidental cycles.
+A rule's output is final for the current phase: it is not matched or traversed
+again. This allows rule queries to describe the input schema while transforms
+build nodes from a different output schema. Use another named phase when the
+output of one exhaustive translation must become the input to another.
 
 ## Query language
 
@@ -124,6 +113,107 @@ Captures bind matched nodes to names for use in the transform. A capture
 _ @anything                 // capture any node, named or unnamed
 ```
 
+### `query_match!` schema namespaces
+
+Instantiate a matcher namespace for each AST schema being queried:
+
+```rust
+yeast::query_match_schema! {
+    swift_input,
+    "swift_node_types.yml",
+}
+
+yeast::query_match_schema! {
+    swift_output,
+    "ast_types.yml",
+}
+
+use swift_input::{query_match, query_match_with_context};
+use swift_output::{query_match as output_query_match, SCHEMA as OUTPUT_SCHEMA};
+```
+
+Use `query_match!` when matching a query imperatively and consuming its
+captures immediately:
+
+```rust
+let result = query_match!(
+    node,
+    (assignment
+        left: (_) @left
+        type: _? @annotation
+        right: (_) @right)
+    => {
+        (left, annotation, right)
+    },
+    (call function: (_) @function)
+    => {
+        (function, None, function)
+    },
+);
+```
+
+Query arms are tried in order. The result is the expression from the first
+matching arm, and the macro panics when none match. Add a catch-all arm such as
+`_ => { None }` when an unmatched node is expected. Captures are bound as raw
+input ids: a required capture is an `Id`, an optional capture is an
+`Option<Id>`, and a repeated capture is a `Vec<Id>`. Like `tree!` and `trees!`,
+`query_match!` uses the ambient `BuildCtx` binding named `ctx`.
+
+An arm may include a rule-style `where` guard:
+
+```rust
+query_match!(
+    node,
+    (tuple element: _* @elements)
+    where elements.is_empty()
+    => {
+        // ...
+    },
+);
+```
+
+The guard receives raw captures, the input AST as `ast`, and the user context
+as read-only `ctx`. Guard bindings are independent of body bindings, so the
+guard may consume a repeated capture without affecting the body's `Vec<Id>`.
+A false guard continues with the next arm.
+
+Passing an `OutputId` makes `query_match!` match against the current output
+tree. Its captures are then raw `OutputId` values, and `ast` in a guard refers
+to the output AST. The output-tree borrow used for matching and guard evaluation
+ends before the body runs, so the body may construct or mutate output nodes.
+
+Each namespace exports a `query_match!` macro alongside its `SCHEMA` constant.
+The node ID selects the input or output tree. Aliasing allows both macros to be
+used together without repeating the paths:
+
+```rust
+query_match!(node, (identifier) => { node });
+output_query_match!(output_node, (Name) => { output_node });
+```
+
+Each generated namespace exposes its schema as the `SCHEMA` constant. Multiple
+schema namespaces may coexist in one crate. `rules!` continues to specify both
+of its schema paths explicitly.
+
+The default matcher infers the hygiene of the ambient `ctx` binding from the
+matched node expression. A macro that forwards that expression must use
+`query_match_with_context!` to pass its local context explicitly. Otherwise the
+generated code may fail to resolve `ctx`, or silently use an unrelated `ctx`
+from the scope where the node expression originated:
+
+```rust
+macro_rules! match_node {
+    ($node:expr, $context:expr) => {{
+        let ctx = $context;
+        query_match_with_context!(
+            ctx,
+            $node,
+            (identifier) => { $node },
+        )
+    }};
+}
+```
+
 ### Named vs unnamed children
 
 The two wildcard forms `(_)` and bare `_` differ:
@@ -163,7 +253,31 @@ queries, are not supported.
 (_)+                   // one or more
 (_)?                   // zero or one
 (identifier)* @names   // capture each repeated match
+"+"* @operators        // repeat and capture an unnamed token
 ```
+
+When a parenthesized query starts with a node-kind identifier, it is always
+parsed as that node pattern, and every remaining token must belong to that
+node's fields or children. Otherwise, two or more sibling patterns form a
+sequence. A sequence may be repeated, but it cannot itself be captured because
+the sequence does not correspond to one AST node:
+
+```rust
+((identifier) @items (integer) @items)*  // explicit flattened captures
+((identifier) (integer))* @items         // error: sequence capture
+```
+
+Literal- and wildcard-led sequences are valid and unambiguous because neither
+can introduce node fields:
+
+```rust
+("+" ",")*  // repeat a two-token sequence
+(_ ",")*    // repeat a wildcard followed by a comma
+```
+
+Single-pattern and empty query groups are rejected as redundant or meaningless.
+This does not affect the empty output template `()`, which intentionally means
+“emit no replacement nodes.”
 
 ## Template language
 
@@ -171,22 +285,52 @@ Templates construct new AST nodes using the `tree!` and `trees!` macros.
 All children in a template must be in named fields — output AST nodes are
 always fully fielded.
 
-When used inside a `rule!` macro, the context is implicit — no explicit
-`BuildCtx` argument is needed. When used standalone, they take a `BuildCtx`
-as the first argument:
+Declare the output schema and import its builders:
 
 ```rust
-// Inside rule! — implicit context, captures are Rust variables
+yeast::tree_schema! {
+    swift_tree,
+    "ast_types.yml",
+}
+
+use swift_tree::{
+    tree, tree_with_context, trees, trees_with_context, SCHEMA as OUTPUT_SCHEMA,
+};
+```
+
+The generated namespace exposes the schema contents as `SCHEMA` for runtime
+configuration.
+
+The default builders infer the hygiene of the ambient `ctx` binding from the
+template tokens. A macro that forwards any of those tokens must use
+`tree_with_context!` or `trees_with_context!` to pass its local context
+explicitly. Otherwise the generated code may fail to resolve `ctx`, or silently
+use an unrelated `ctx` from the scope where the forwarded tokens originated:
+
+```rust
+macro_rules! build_kind {
+    ($kind:ident, $context:expr) => {{
+        let mut ctx = $context;
+        tree_with_context!(ctx, ($kind "generated"))
+    }};
+}
+```
+
+The macros use a `BuildCtx` binding named `ctx` from the surrounding scope.
+`rule!` provides this binding automatically; standalone uses must create it:
+
+```rust
+// Inside rule! — ctx is provided automatically, captures are Rust variables
 yeast::rule!(
     (assignment left: (_) @left right: (_) @right)
     =>
     (assignment left: {right} right: {left})
 );
 
-// Standalone — explicit context
-let fresh = yeast::tree_builder::FreshScope::new();
-let mut ctx = BuildCtx::new(ast, &captures, &fresh);
-let id = yeast::tree!(ctx,
+// Standalone — create a binding named ctx
+let mut user_ctx = ();
+let mut ctx = BuildCtx::new(ast, &captures, &mut user_ctx);
+let id = tree!(
     (assignment
         left: {ctx.capture("lhs")}
         right: {ctx.capture("rhs")}
@@ -199,7 +343,7 @@ let id = yeast::tree!(ctx,
 `tree!(...)` returns a single node `Id`:
 
 ```rust
-yeast::tree!(ctx,
+tree!(
     (assignment
         left: {ctx.capture("lhs")}
         right: {ctx.capture("rhs")}
@@ -212,7 +356,7 @@ yeast::tree!(ctx,
 `trees!(...)` returns `Vec<Id>`:
 
 ```rust
-yeast::trees!(ctx,
+trees!(
     (assignment left: {tmp} right: {right})
     {body}
 )
@@ -235,66 +379,159 @@ yeast::trees!(ctx,
 (identifier #{name})         // an identifier from a Rust variable
 ```
 
-### Optional fields (`?`)
+### Source locations
 
-A `?` on a field's value makes that field fallible. If a `#{expr}` anywhere
-beneath it interpolates an absent value — an `Option` that is `None` — the
-subtree is abandoned and the field is left unset:
-
-```rust
-rule!((breakStmt label: _? @@lbl) => (break_expr label: (identifier #{lbl})?))
-```
-
-Here an optional capture is being wrapped in a leaf, which without `?` needs
-an `Option::map` to build the leaf only in the `Some` case:
+Captured nodes keep the locations assigned by their own translations. New
+nodes in an output template derive their locations from their children. A
+source-less nested node receives an empty location at the start of the matched
+input node. After the transform completes, the full matched range is added only
+to locally-created nodes returned as rule results:
 
 ```rust
-// Equivalent, but the intent is buried in the closure:
-(break_expr label: {lbl.map(|l| tree!((identifier #{l})))})
+rule!(
+    (wrapper child: (_) @child)
+    =>
+    (outer nested: (inner value: {child}))
+)
 ```
 
-The marker mirrors the query language, where a quantifier likewise follows the
-value it applies to (`label: _? @@lbl`). Note that the schema puts it on the
-other side of the colon — `external_name?: identifier` — because it is
-*declaring* a field's cardinality rather than supplying a value for it.
+Here `inner` derives its range from `child`, while the returned `outer` node
+also includes the full `wrapper` range. A nested node with no located children
+would instead receive an empty range at the start of `wrapper`. This lets
+replacement roots include elided keywords or delimiters without assigning the
+same broad range to every synthetic descendant. A transform that simply
+returns a translated capture does not widen that capture to the wrapper's
+range.
 
-Absence propagates outwards through as many levels as necessary, and a nested
-`?` catches first, so an inner absent value need not discard the outer node:
+The special `location` field overrides the location of the node on which it
+appears. Its value must be a Rust block and uses the same node-splicing rules
+as an ordinary field block, but is metadata and is not added to the output AST:
+
+```rust
+rule!(
+    (wrapper
+        first: (_) @first
+        second: (_) @second
+        child: (_) @child)
+    =>
+    (synthetic_node
+        child: {child}
+        location: {[first, second]})
+)
+```
+
+If a `location` value yields several nodes, their locations are combined into
+the smallest range containing all of them. Multiple `location` fields on the
+same node are combined in the same way. The field can also be used on literal
+leaf nodes:
+
+```rust
+(identifier "synthetic" location: {source_node})
+```
+
+The block may also yield a `Range` or `Option<Range>` directly, allowing an
+exact or computed source range:
+
+```rust
+(identifier "synthetic"
+    location: {ctx.source_range(source_node).map(|range| range.empty_at_end())})
+```
+
+The override applies only to the node carrying the `location` field; nested
+nodes still derive their locations normally.
+
+As an exception to the Rust-block requirement above, use `location: none` for a
+synthetic node that intentionally has no source location. The field-combination
+rules above apply only to block-valued fields: `location: none` cannot be
+combined with any other `location` field on the same node. A locationless node
+does not contribute to its parent's derived range, and a returned rule result
+marked this way does not inherit the matched input range:
+
+```rust
+(metadata_node location: none)
+```
+
+For input fields whose leading or trailing syntax should never belong to rule
+results, configure them once with
+`DesugaringConfig::with_ignored_location_fields(...)`. For example, ignoring
+`trailingComma` retains the rest of each matched list element without requiring
+every rule to capture or handle the comma.
+
+For literals, `ctx.literal_at_start_of(...)` creates an empty range at another
+node's start.
+
+For reviewing locations, `DumpOptions::show_abridged_source` prints each node's
+source range with every direct child replaced by its field name in Unicode
+angle brackets. This keeps delimiters and other parent-owned syntax visible
+without repeating entire subtrees:
+
+```text
+return_expr source="return ⟨value⟩"
+  value:
+    call_expr source="⟨callee⟩(⟨argument⟩)"
+```
+
+Children outside the node's source range retain their own locations and are
+annotated where they are printed rather than being treated as errors:
+
+```text
+accessor_declaration source="⟨accessor_kind⟩"
+  name_node: identifier "value" source="value" (external)
+```
+
+Node and child ranges are still validated against the source text and UTF-8
+boundaries.
+
+### Template choices (`[]`)
+
+Brackets contain one or more ordered template alternatives. For each
+alternative, Yeast evaluates its optional `if {guard}` and preflights every
+`#{expr}` beneath it. If the guard is false or an interpolation produces
+`None`, that alternative is skipped without constructing any of its template
+nodes. The first alternative that can be constructed is emitted:
+
+```rust
+rule!((breakStmt label: _? @lbl) => (break_expr label: [(identifier #{lbl})]))
+```
+
+Here an optional capture is being wrapped in a leaf. A multi-way choice can
+provide a fallback, and alternatives can have explicit guards:
+
+```rust
+(import_declaration
+    pattern: [
+        (identifier #{last}) if { kind.is_some() }
+        (bulk_importing_pattern)
+    ])
+```
+
+A choice may contain any nonzero number of alternatives. A single-alternative
+choice expresses an optional tree. Nested choices handle their own
+dependencies, so an inner absent value need not discard the outer node:
 
 ```rust
 // If `name` is absent, `pattern` is left unset — but `type` is still set.
-(parameter pattern: (name_pattern identifier: (identifier #{name}))? type: {ty})
+(parameter
+    pattern: [
+        (name_pattern identifier: [(identifier #{name})])
+    ]
+    type: {ty})
 ```
 
 Only `#{expr}` propagates absence, because it supplies a node's *content*: with
 no value there is no leaf to build. A `{expr}` splice supplies *children*, where
-yielding nothing already leaves the field unset (see below), so `?` is rejected
-on one. Repetition has no marker at all, in templates or elsewhere: how many
-children a `{expr}` contributes is a property of the expression rather than of
-the syntax.
+yielding nothing already leaves the field unset (see below). How many children
+a `{expr}` contributes is a property of the expression rather than of the
+template syntax.
 
-Outside a `?`, interpolating an `Option` with `#{expr}` remains a compile error.
-That is deliberate: it keeps the choice between "leave the field unset" and
-"unwrap it" explicit at every interpolation.
+Outside a choice, interpolating an `Option` with `#{expr}` remains a compile
+error. That is deliberate: it keeps the choice between rejecting an
+alternative and unwrapping the value explicit at every interpolation.
 
-### Fresh identifiers
-
-`(kind $name)` creates a leaf node with an auto-generated unique name. All
-occurrences of the same `$name` within one `BuildCtx` share the same value:
-
-```rust
-(block
-    parameters: (block_parameters
-        (identifier $tmp)         // generates e.g. "$tmp-0"
-    )
-    body: (block_body
-        (assignment
-            left: {pat}
-            right: (identifier $tmp)   // same "$tmp-0" value
-        )
-    )
-)
-```
+Choice dependencies are evaluated before construction begins. A rejected
+alternative therefore leaves no partially constructed template nodes in the
+AST. Guards and dependencies are evaluated once, in source order. A nested
+choice is a separate dependency boundary.
 
 ### Embedded Rust expressions
 
@@ -302,9 +539,10 @@ occurrences of the same `$name` within one `BuildCtx` share the same value:
 enclosing field (or to the rule body's id list). Dispatch happens via
 the [`IntoFieldIds`] trait, which is implemented for:
 
-- `Id` — pushes the single id.
-- Any `IntoIterator<Item: Into<Id>>` — extends with all yielded ids
-  (covers `Vec<Id>`, `Option<Id>`, iterator chains, etc.).
+- `OutputId` — appends the output node directly.
+- `Id` — recursively translates the input node before appending its results.
+- Any `IntoIterator` of either type — appends or translates every yielded id
+  (covering `Vec`, `Option`, iterator chains, etc.).
 
 So the same `{expr}` syntax handles single ids, splices, and zero-or-many
 options uniformly:
@@ -315,16 +553,17 @@ options uniformly:
     right: {rhs}               // a captured value (inside rule!)
 )
 
-yeast::trees!(ctx,
+trees!(
     (assignment left: {tmp} right: {right})
     {extra_nodes}              // splices a Vec<Id>
 )
 ```
 
 Because an `Option<Id>` splices as zero or one id, `field: {opt}` already
-leaves the field unset when `opt` is `None`. Use [`?`](#optional-fields-)
-instead when the optional value has to be *wrapped* in a node first, so that
-there is nothing to wrap when it is absent.
+leaves the field unset when `opt` is `None`. Use a
+[single-alternative template choice](#template-choices-) instead when the
+optional value has to be *wrapped* in a node first, so that there is nothing
+to wrap when it is absent.
 
 The contents of `{…}` are treated as a Rust block, so multi-statement
 expressions (with `let` bindings) work too:
@@ -349,28 +588,21 @@ rule!(
 )
 ```
 
-### Raw captures (`@@name`)
+### Capture translation
 
-The default `@name` capture marker is *auto-translated*: in OneShot
-phases the macro recursively translates the captured node before
-binding it, so `{name}` in the output template splices a node that
-already conforms to the output schema.
+Every capture binds the original input-schema `Id`. Captures are recursively
+translated when returned from a transform or structurally interpolated into an
+output template. This allows each interpolation to apply its own user context.
 
-For rules that need the raw (input-schema) capture — typically to read
-its source text or to translate it explicitly with mutable context
-state between calls — use `@@name` instead. The body sees the original
-input-schema `Id`. Because these rules always have a Rust block body,
-they use the annotation form (see [the `rule!` macro
-section](#the-rule-macro) for the full grammar):
+Imperative transforms can inspect a capture before translating it or call
+`ctx.translate(...)` explicitly:
 
 ```rust
 yeast::rule!(
-    (assignment left: (_) @@raw_lhs right: (_) @rhs)
+    (assignment left: (_) @lhs right: (_) @rhs)
     =>
     call {
-        // raw_lhs is untranslated: read its original source text.
-        let text = ctx.ast.source_text(raw_lhs);
-        // rhs is already translated by the auto-translate prefix.
+        let text = ctx.source_text(lhs);
         tree!((call
             method: (identifier #{text.as_str()})
             receiver: {rhs}))
@@ -378,51 +610,10 @@ yeast::rule!(
 );
 ```
 
-Mix `@` and `@@` freely in the same rule. In a Repeating phase both
-markers are equivalent (auto-translation is a no-op for repeating
-rules).
-
-## Complete example: for-loop desugaring
-
-This rule rewrites Ruby's `for pat in val do body end` into
-`val.each { |tmp| pat = tmp; body }`:
-
-```rust
-let for_rule = yeast::rule!(
-    (for
-        pattern: (_) @pat
-        value: (in (_) @val)
-        body: (do (_)* @body)
-    )
-    =>
-    (call
-        receiver: {val}
-        method: (identifier "each")
-        block: (block
-            parameters: (block_parameters
-                (identifier $tmp)
-            )
-            body: (block_body
-                (assignment
-                    left: {pat}
-                    right: (identifier $tmp)
-                )
-                {..body}
-            )
-        )
-    )
-);
-```
-
-Captures from the query (`@pat`, `@val`, `@body`) become Rust variables
-automatically: single captures bind as `Id`, repeated captures (after
-`*` or `+`) as `Vec<Id>`, and optional captures (after `?`) as
-`Option<Id>`.
-
 ## The `rule!` macro
 
 `rule!` combines a query and a transform into a single declaration.
-There are three transform forms, each suited to a different level of
+There are two transform forms, each suited to a different level of
 rule complexity:
 
 ```rust
@@ -433,30 +624,61 @@ yeast::rule!(
     (output_template field: {capture})
 )
 
-// 2. Shorthand form — captures become fields on a bare output kind.
+// 2. Annotation form — a Rust block body preceded by the output kind.
 yeast::rule!(
-    (query_pattern field: (_) @capture)
-    => output_kind
-)
-
-// 3. Annotation form — a Rust block body preceded by the output kind.
-yeast::rule!(
-    (query_pattern child: (_)+ @@children)
+    (query_pattern child: (_)+ @children)
     =>
     output_kind* {
         // arbitrary Rust; must evaluate to a value compatible with the
         // declared multiplicity (see below).
         let mut result = Vec::new();
         for child in children {
-            result.extend(ctx.translate(child)?);
+            result.extend(ctx.translate(child));
         }
         result
     }
 )
 ```
 
-The shorthand `=> kind` form auto-generates the template, mapping each
-capture name to a field of the same name on the output node.
+### Guards
+
+A rule may include a Rust guard between its query and `=>`. The guard runs
+after the query matches and before the transform. If it returns `false`, the
+rule is treated as a non-match and the driver tries the next rule.
+Omitting the guard is equivalent to writing `where true`:
+
+```rust
+rule!(
+    (tupleExpr
+        elements: (labeledExpr
+            label: _? @label
+            expression: @inner)
+        elements: _* @rest)
+    where label.is_none() && rest.is_empty()
+    =>
+    expr { inner }
+)
+```
+
+Every capture is a raw input-schema id in both the guard and transform. In this
+example `label` and `rest` are empty whenever the guard succeeds, so only
+`inner` is translated when the transform returns it.
+
+Guards receive the user context as read-only `ctx` and the raw AST as `ast`.
+The transform receives a private clone of the context after the guard succeeds:
+
+```rust
+rule!(
+    (tupleExpr elements: _* @elements)
+    where ctx.in_pattern
+        && elements
+            .first()
+            .and_then(|element| ast.get_node(*element))
+            .is_some()
+    =>
+    (tuple_pattern element: {elements})
+)
+```
 
 ### Annotation form
 
@@ -465,11 +687,11 @@ iteration, computing intermediate values, or looping over captures —
 use the annotation form. It has three shapes distinguished by a suffix
 on the output-kind identifier:
 
-| Syntax              | Body must evaluate to               | Meaning                        |
-|---------------------|-------------------------------------|--------------------------------|
-| `=> kind { ... }`   | a single node id of `kind`          | Emit exactly one node.         |
-| `=> kind? { ... }`  | an `Option` of a node id of `kind`  | Emit 0 or 1 nodes (`None`/`Some`). |
-| `=> kind* { ... }`  | an iterable of node ids of `kind`   | Emit 0+ nodes; flattens into the enclosing splice slot. |
+| Syntax             | Body must evaluate to              | Meaning                                                 |
+| ------------------ | ---------------------------------- | ------------------------------------------------------- |
+| `=> kind { ... }`  | a single node id of `kind`         | Emit exactly one node.                                  |
+| `=> kind? { ... }` | an `Option` of a node id of `kind` | Emit 0 or 1 nodes (`None`/`Some`).                      |
+| `=> kind* { ... }` | an iterable of node ids of `kind`  | Emit 0+ nodes; flattens into the enclosing splice slot. |
 
 The suffix mirrors the `?` / `*` markers used elsewhere in the schema
 DSL (see [`ast_types.yml`](../../../unified/extractor/ast_types.yml)):
@@ -489,25 +711,22 @@ having to inspect the block's expression.
 Prefer the simplest form that fits:
 
 - If the whole transform is a tree literal, use the **template form**.
-- If the transform is a template whose root matches a query capture
-  1:1, use the **shorthand form**.
 - If the transform needs Rust logic (loops, `let` bindings, calls to
   `ctx.translate`, etc.), use the **annotation form**.
 
 ## Integration with the extractor
 
-A YEAST desugaring pass is configured with a [`DesugaringConfig`], which
-carries one or more named [`Phase`]s of rules and an optional output
-node-types schema (in YAML format). Each phase is a complete traversal
-that runs to completion before the next phase starts; only the current
-phase's rules are considered during that traversal. Attach the config to
-a language spec
-to enable rewriting:
+A YEAST translation pass is configured with a [`DesugaringConfig`], which
+carries one or more named [`Phase`]s of exhaustive rules and an optional
+output node-types schema (in YAML format). Each phase translates the previous
+phase's root before the next phase starts; only the current phase's rules are
+considered during that translation. Attach the config to a language spec to
+enable rewriting:
 
 ```rust
 let desugar = yeast::DesugaringConfig::new()
-    .add_phase("cleanup", yeast::PhaseKind::Repeating, cleanup_rules())
-    .add_phase("translate", yeast::PhaseKind::OneShot, translate_rules())
+    .add_phase("normalize", normalization_rules())
+    .add_phase("translate", translation_rules())
     .with_output_node_types_yaml(include_str!("output-node-types.yml"));
 
 let lang = simple::LanguageSpec {
@@ -522,14 +741,10 @@ let lang = simple::LanguageSpec {
 A single-phase config is just `.add_phase(...)` called once. Phase names
 appear in error messages so you can tell which phase failed.
 
-There are two kinds of phases:
-- **Repeating**:
-    Each node is re-processed until none of the rules in the phase matches.
-    When a node no longer matches any rules, its children are recursively processed. In practice this is used to desugar or simplify an AST, while staying mostly within the same schema.
-- **One-shot**:
-    Each node is processed by the first matching rule, and the engine panics if no rule matches.
-    Rules are then recursively applied to every captured node.
-    In practice this is used when translating from one AST schema to another, where an exhaustive match is required.
+Every phase uses one-shot translation: each visited input node is processed by
+the first matching rule, captured nodes are recursively translated, and the
+phase errors if no rule matches. Output nodes are not reprocessed in the same
+phase.
 
 The same YAML node-types is used for both the runtime yeast `Schema` (so
 rules can refer to output-only kinds and fields) and TRAP validation (it
@@ -567,8 +782,7 @@ let translation_rules: Vec<yeast::Rule> = yeast::rules! {
 Each comma-separated item in the bracketed list may be:
 
 - A **bare rule body** `(query) => (template)` — no `rule!(...)` wrapper.
-- An explicit `rule!(...)` invocation, with optional postfix calls such
-  as `rule!(...).repeated()`.
+- An explicit `rule!(...)` invocation.
 - Any other expression returning a `Rule` (helper functions, etc.).
 
 Schema paths are resolved relative to the consuming crate's

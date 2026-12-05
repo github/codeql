@@ -48,6 +48,7 @@ private import codeql.rust.elements.internal.CallExprImpl::Impl as CallExprImpl
 private import codeql.rust.internal.CachedStages
 private import codeql.rust.frameworks.stdlib.Builtins as Builtins
 private import codeql.util.Option
+private import codeql.util.SemVer
 
 private newtype TNamespace =
   TTypeNamespace() or
@@ -168,6 +169,16 @@ private ItemNode getAChildSuccessor(ItemNode item, string name, SuccessorKind ki
 private module UseOption = Option<Use>;
 
 private class UseOption = UseOption::Option;
+
+private predicate isDerivedExpansionItem(TypeItem type, Item item) {
+  item = type.getDeriveMacroExpansion(_).getItem(_)
+  or
+  exists(Item wrapper | isDerivedExpansionItem(type, wrapper) |
+    item = wrapper.(MacroCall).getMacroCallExpansion().(MacroItems).getItem(_)
+    or
+    item = wrapper.getAttributeMacroExpansion().getItem(_)
+  )
+}
 
 /**
  * An item that may be referred to by a path, and which is a node in
@@ -299,9 +310,17 @@ abstract class ItemNode extends Locatable {
     )
   }
 
+  private ItemNode getDerivedTypeItemParent() { isDerivedExpansionItem(result, this) }
+
   /** Gets the immediately enclosing item of this item, if any. */
   pragma[nomagic]
-  ItemNode getImmediateParent() { this = result.getADescendant() }
+  ItemNode getImmediateParent() {
+    // If this item is a derived type expansion, its immediate parent is the immediate parent of the derived type item.
+    result = this.getDerivedTypeItemParent().getImmediateParent()
+    or
+    not exists(this.getDerivedTypeItemParent()) and
+    result.getADescendant() = this
+  }
 
   /** Gets a child item of this item, if any. */
   ItemNode getAChild() { this = result.getImmediateParent() }
@@ -426,7 +445,7 @@ abstract class ItemNode extends Locatable {
       if
         this instanceof Module or
         this instanceof Enum or
-        this instanceof Struct or
+        this instanceof Trait or
         this instanceof Crate
       then (
         kind.isBoth() and
@@ -566,6 +585,16 @@ class CrateItemNode extends NamedItemNode instanceof Crate {
       fileImport(mod, result) and
       not result = any(Crate other).getSourceFile()
     )
+  }
+
+  pragma[nomagic]
+  predicate isLatestVersion(string name) {
+    this =
+      max(CrateItemNode c, string ver |
+        name = c.getName() and ver = padSemVer(c.(Crate).getVersion())
+      |
+        c order by ver
+      )
   }
 
   override string getName() { result = Crate.super.getName() }
@@ -1105,25 +1134,31 @@ final class TraitItemNode extends ImplOrTraitItemNode, NamedItemNode, TypeItemNo
   bindingset[c]
   private string getCanonicalPathPart(Crate c, int i) {
     i = 0 and
-    result = this.getCanonicalPathPrefix(c)
+    result = "<"
     or
     i = 1 and
-    result = "::"
+    result = this.getCanonicalPathPrefix(c)
     or
     i = 2 and
+    result = "::"
+    or
+    i = 3 and
     result = this.getName()
+    or
+    i = 4 and
+    result = ">"
   }
 
   language[monotonicAggregates]
   override string getCanonicalPath(Crate c) {
     this.hasCanonicalPath(c) and
-    result = strictconcat(int i | i in [0 .. 2] | this.getCanonicalPathPart(c, i) order by i)
+    result = strictconcat(int i | i in [1 .. 3] | this.getCanonicalPathPart(c, i) order by i)
   }
 
   language[monotonicAggregates]
   override string getCanonicalPathPrefixFor(Crate c, ItemNode child) {
     this.providesCanonicalPathPrefixFor(c, child) and
-    result = this.getCanonicalPath(c)
+    result = strictconcat(int i | i in [0 .. 4] | this.getCanonicalPathPart(c, i) order by i)
   }
 }
 
@@ -1383,7 +1418,7 @@ private predicate fileModuleInlineLate(SourceFile f, string name, Folder folder)
  * [1]: https://doc.rust-lang.org/reference/items/modules.html#r-items.mod.outlined.path
  */
 private Meta getPathAttrMeta(Module m) {
-  result = m.getAnAttr().getMeta() and
+  result = m.getAnAttr().(Attr).getMeta() and
   result.getMetaPath().getText() = "path"
 }
 
@@ -1523,11 +1558,11 @@ private predicate crateDependencyEdge(SourceFileItemNode file, string name, Crat
   crateDependency(file, name, dep)
   or
   // As a fallback, give all files access to crates that do not conflict with known dependencies
-  // and declarations. This is in order to workaround incomplete crate dependency information
-  // provided by the extractor, as well as `CrateItemNode.getASourceFile()` being unable to map
-  // a given file to its crate (for example, if the file is `mod` imported inside a macro that the
-  // extractor is unable to expand).
-  name = dep.getName() and
+  // and declarations, as long as those crates have a unique latest version.
+  // This is in order to workaround incomplete crate dependency information provided by the extractor,
+  // as well as `CrateItemNode.getASourceFile()` being unable to map a given file to its crate (for
+  // example, if the file is `mod` imported inside a macro that the extractor is unable to expand).
+  dep = unique(CrateItemNode dep0 | dep0.isLatestVersion(name)) and
   not hasDeclOrDep(file, name)
 }
 
@@ -1966,7 +2001,7 @@ private predicate pathUsesNamespace(PathExt p, Namespace n) {
   or
   n.isType() and
   (
-    p = any(Visibility v).getPath()
+    p = any(Visibility v).getVisibilityInner().getPath()
     or
     p = any(StructExpr re).getPath()
     or
@@ -2224,7 +2259,7 @@ private predicate useImportEdge(Use use, string name, ItemNode item, SuccessorKi
     if tree.isGlob()
     then
       exists(ItemNode encl, Namespace ns, SuccessorKind kind1, UseOption useOpt |
-        encl.getADescendant() = use and
+        encl = use.(ItemNode).getImmediateParent() and
         item = getASuccessor(used, name, ns, kind1, useOpt) and
         checkQualifiedVisibility(use, item, kind1, useOpt) and
         // glob imports can be shadowed
@@ -2336,7 +2371,7 @@ private module Debug {
   Locatable getRelevantLocatable() {
     exists(string filepath, int startline, int startcolumn, int endline, int endcolumn |
       result.getLocation().hasLocationInfo(filepath, startline, startcolumn, endline, endcolumn) and
-      filepath.matches("%/main.rs") and
+      filepath.endsWith("/main.rs") and
       startline = 52
     )
   }
@@ -2379,6 +2414,11 @@ private module Debug {
     useImportEdge(use, name, item, kind)
   }
 
+  predicate debugCrateDependencyEdge(SourceFileItemNode file, string name, CrateItemNode dep) {
+    file = getRelevantLocatable() and
+    crateDependencyEdge(file, name, dep)
+  }
+
   ItemNode debugGetASuccessor(ItemNode i, string name, SuccessorKind kind) {
     i = getRelevantLocatable() and
     result = i.getASuccessor(name, kind, _)
@@ -2402,5 +2442,11 @@ private module Debug {
   string debugGetCanonicalPath(ItemNode i, Crate c) {
     result = i.getCanonicalPath(c) and
     i = getRelevantLocatable()
+  }
+
+  predicate debugCallTargetCanonicalPath(Call call, Function f, string path) {
+    call = getRelevantLocatable() and
+    f = call.getStaticTarget() and
+    path = f.getCanonicalPath()
   }
 }

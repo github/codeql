@@ -3,6 +3,7 @@ imp.find_module to Module subclass'''
 
 import semmle.python.parser.tokenizer
 import semmle.python.parser.tsg_parser
+import semmle.python.parser.yeast_parser
 import re
 import os
 from blib2to3.pgen2 import tokenize
@@ -18,7 +19,7 @@ class PythonSourceModule(object):
 
     kind = None
 
-    def __init__(self, name, path, logger, bytes_source = None):
+    def __init__(self, name, path, logger, diagnostics_writer, bytes_source = None):
         assert isinstance(path, str), path
         self.name = name # May be None
         self.path = path
@@ -34,6 +35,7 @@ class PythonSourceModule(object):
         self._line_types = None
         self._comments = None
         self._tokens = None
+        self.diagnostics_writer = diagnostics_writer
         self.logger = logger
         with timers["decode"]:
             self.encoding, self.bytes_source  = semmle.python.parser.tokenizer.encoding_from_source(bytes_source)
@@ -113,12 +115,35 @@ class PythonSourceModule(object):
                 self.logger.debug("Trying old parser on %s", self.path)
                 self._py_ast = semmle.python.parser.parse(self.tokens, self.logger)
                 self.logger.debug("Old parser successful on %s", self.path)
+                self.diagnostics_writer.record_old_parser()
         else:
             self.logger.debug("Found (during old_py_ast) parse tree for %s in cache", self.path)
         return self._py_ast
 
     @property
     def py_ast(self):
+        if self._py_ast is None and not os.environ.get(
+            "CODEQL_PYTHON_DISABLE_YEAST_PARSER"
+        ):
+            with timers["yeast_py_ast"]:
+                self.logger.debug("Trying yeast parser on %s", self.path)
+                try:
+                    self._py_ast = semmle.python.parser.yeast_parser.parse(
+                        self.path, self.source, self.logger
+                    )
+                except Exception as ex:
+                    self.logger.debug(
+                        "Yeast parser failed on %s: %s", self.path, ex
+                    )
+                    self._py_ast = None
+                if self._py_ast is not None:
+                    self.logger.debug("Yeast parser successful on %s", self.path)
+                    self.diagnostics_writer.record_tree_sitter_parser()
+                    return self._py_ast
+        elif self._py_ast is None:
+            self.logger.debug(
+                "Yeast parser disabled, skipping parse attempt for %s", self.path
+            )
         try:
             # If the `CODEQL_PYTHON_DISABLE_OLD_PARSER` flag is present, we do not try to use the
             # old parser, and instead jump straight to the exception handler.
@@ -147,6 +172,7 @@ class PythonSourceModule(object):
                             self.logger.debug("Trying tsg-python on %s", self.path)
                             self._py_ast = semmle.python.parser.tsg_parser.parse(self.path, self.logger)
                             self.logger.debug("tsg-python successful on %s", self.path)
+                            self.diagnostics_writer.record_tree_sitter_parser()
                         else:
                             self.logger.debug("Found (during py_ast) parse tree for %s in cache", self.path)
                     return self._py_ast

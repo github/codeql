@@ -1,0 +1,81 @@
+isSink
+| test.swift:9:28:9:33 | string | path-injection |
+| test.swift:11:25:11:30 | string | path-injection |
+| test.swift:14:25:14:30 | string | path-injection |
+| test.swift:18:17:18:22 | string | path-injection |
+| test.swift:21:5:21:16 | [self arg] ... .md5(...) | weak-hash-input-MD5 |
+| test.swift:23:20:23:25 | string | regex-use |
+| test.swift:24:20:24:25 | string | regex-use |
+| test.swift:55:5:55:45 | ... .tlsMaximumSupportedProtocol | tls-protocol-version |
+| test.swift:56:5:56:45 | ... .tlsMinimumSupportedProtocol | tls-protocol-version |
+| test.swift:57:5:57:52 | ... .tlsMaximumSupportedProtocolVersion | tls-protocol-version |
+| test.swift:58:5:58:52 | ... .tlsMinimumSupportedProtocolVersion | tls-protocol-version |
+| test.swift:93:5:93:22 | ... .launchPath | command-injection |
+| test.swift:94:5:94:21 | ... .arguments | command-injection |
+| test.swift:95:5:95:21 | [post] ... .arguments | command-injection |
+| test.swift:96:5:96:23 | ... .arguments | command-injection |
+| test.swift:111:5:111:20 | ... .encryptionKey | encryption-key |
+| test.swift:114:5:114:20 | ... .encryptionKey | encryption-key |
+| test.swift:123:37:123:49 | encodedOffset | string-length |
+| test.swift:124:42:124:54 | encodedOffset | string-length |
+| test.swift:127:18:127:24 | fileURL | path-injection |
+| test.swift:130:24:130:36 | encryptionKey | encryption-key |
+| test.swift:139:18:139:24 | fileURL | path-injection |
+| test.swift:142:24:142:36 | encryptionKey | encryption-key |
+| test.swift:151:18:151:24 | fileURL | path-injection |
+| test.swift:154:24:154:36 | encryptionKey | encryption-key |
+| test.swift:161:23:161:34 | seedFilePath | path-injection |
+| test.swift:171:29:171:34 | string | path-injection |
+| test.swift:183:9:183:18 | launchPath | command-injection |
+| test.swift:184:9:184:17 | arguments | command-injection |
+| test.swift:185:9:185:17 | [post] arguments | command-injection |
+| test.swift:191:9:191:18 | launchPath | command-injection |
+| test.swift:217:5:219:5 | [self arg] ... .sinkArgs(...) | shorthand-sink |
+| test.swift:218:9:218:14 | string | shorthand-sink |
+| test.swift:239:13:239:13 | 0 | subscript-getter-sink |
+| test.swift:240:5:240:10 | ... .subscript(...) | subscript-setter-sink |
+| test.swift:263:18:263:23 | string | optional-named-sink |
+| test.swift:264:18:264:23 | string | optional-named-sink |
+| test.swift:268:18:268:23 | string | required-named-sink |
+| test.swift:270:20:270:25 | string | optional-positional-sink |
+| test.swift:271:20:271:25 | string | optional-positional-sink |
+| test.swift:275:15:275:20 | string | optional-mixed-sink |
+| test.swift:276:15:276:20 | string | optional-mixed-sink |
+| test.swift:279:29:279:34 | string | optional-init-sink |
+| test.swift:280:29:280:34 | string | optional-init-sink |
+| test.swift:286:22:286:27 | string | instance-sink |
+| test.swift:287:27:287:32 | string | static-sink |
+| test.swift:290:29:290:34 | string | instance-sink |
+| test.swift:291:20:291:25 | string | static-sink |
+| test.swift:347:5:347:21 | ... .arguments | command-injection |
+| test.swift:348:34:348:39 | string | optional-init-sink |
+| test.swift:349:30:349:35 | string | model-only-init-sink |
+| test.swift:350:35:350:40 | string | model-only-init-sink |
+| test.swift:351:40:351:45 | string | model-only-init-sink |
+isSource
+| test.swift:4:5:4:27 | String(...) | remote |
+| test.swift:5:5:5:44 | String(...) | remote |
+| test.swift:6:5:6:48 | String(...) | remote |
+| test.swift:7:5:7:32 | ... .init(...) | remote |
+| test.swift:9:5:9:34 | String(...) | local |
+| test.swift:10:5:12:24 | String(...) | local |
+| test.swift:13:5:15:28 | String(...) | local |
+| test.swift:29:29:29:32 | text | local |
+| test.swift:52:9:52:20 | ... .count | string-length |
+| test.swift:53:9:53:22 | ... .text | local |
+| test.swift:89:9:89:24 | ... .text | local |
+| test.swift:176:13:176:16 | text | local |
+| test.swift:177:13:177:21 | ... .text | local |
+| test.swift:209:5:213:5 | self | shorthand-source |
+| test.swift:210:11:210:11 | x | shorthand-source |
+| test.swift:232:13:232:13 | v | subscript-setter-source |
+| test.swift:253:11:253:11 | x | optional-source |
+| test.swift:295:9:295:24 | ... .instanceProp | instance-prop-source |
+| test.swift:305:33:305:33 | x | static-subtype-source |
+matchesCryptoCallable
+| test.swift:315:5:315:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
+| test.swift:316:5:316:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
+| test.swift:327:5:327:111 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:328:5:328:119 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:329:5:329:131 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:330:5:330:139 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |

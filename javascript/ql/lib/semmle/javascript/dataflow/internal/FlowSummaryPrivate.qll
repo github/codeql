@@ -24,13 +24,9 @@ class SummarizedCallableBase extends string {
   Location getLocation() { none() }
 }
 
-class SourceBase extends Void {
+class FlowSummaryCallBase extends Void {
   Location getLocation() { none() }
 }
-
-class SinkBase = SourceBase;
-
-class FlowSummaryCallBase = SourceBase;
 
 DataFlowCallable getSummarizedCallableAsDataFlowCallable(SummarizedCallableBase c) {
   result.asLibraryCallable() = c
@@ -256,7 +252,10 @@ ArgumentPosition decodeUnknownArgumentPosition(AccessPathSyntax::AccessPathToken
  * `encodeContent` predicate.
  */
 bindingset[token]
-ContentSet decodeUnknownContent(AccessPathSyntax::AccessPathTokenBase token) { none() }
+ContentSet decodeUnknownContent(AccessPathSyntax::AccessPathTokenBase token) {
+  token.getName() = "Member" and
+  result.asPropertyName() = token.getAnArgument()
+}
 
 /**
  * Gets a return kind corresponding to the unknown token `token`.

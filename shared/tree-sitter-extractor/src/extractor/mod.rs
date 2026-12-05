@@ -1,19 +1,11 @@
 use crate::diagnostics;
-use crate::file_paths;
 use crate::node_types::{self, EntryKind, Field, NodeTypeMap, Storage, TypeName};
-use crate::trap;
-use std::collections::BTreeMap as Map;
+use extractor_common::extractor::{location_label, populate_file};
+use extractor_common::{file_paths, trap};
+use std::collections::BTreeMap;
 use std::collections::BTreeSet as Set;
-use std::env;
 use std::path::Path;
 
-use tracing_subscriber::EnvFilter;
-use tracing_subscriber::Layer;
-use tracing_subscriber::filter::Filtered;
-use tracing_subscriber::fmt::format::DefaultFields;
-use tracing_subscriber::fmt::format::Format;
-use tracing_subscriber::layer::SubscriberExt;
-use tracing_subscriber::util::SubscriberInitExt;
 use tree_sitter::{Language, Node, Parser, Range, Tree};
 
 pub mod desugaring;
@@ -39,7 +31,7 @@ trait AstNode {
     }
 }
 
-impl<'a> AstNode for Node<'a> {
+impl AstNode for Node<'_> {
     fn kind(&self) -> &str {
         Node::kind(self)
     }
@@ -66,7 +58,7 @@ impl<'a> AstNode for Node<'a> {
     }
 }
 
-impl AstNode for yeast::Node {
+impl<I: yeast::TreeId> AstNode for yeast::Node<I> {
     fn kind(&self) -> &str {
         yeast::Node::kind_name(self)
     }
@@ -104,202 +96,13 @@ impl AstNode for yeast::Node {
     }
 }
 
-/// Sets the tracing level based on the environment variables
-/// `RUST_LOG` and `CODEQL_VERBOSITY` (prioritized in that order),
-/// falling back to `warn` if neither is set.
-pub fn set_tracing_level(language: &str) {
-    let verbosity = env::var("CODEQL_VERBOSITY").ok();
-    tracing_subscriber::registry()
-        .with(default_subscriber_with_level(language, &verbosity))
-        .init();
-}
-
-/// Create a `Subscriber` configured with the tracing level based on the environment variables
-/// `RUST_LOG` and `verbosity` (prioritized in that order), falling back to `warn` if neither is set.
-pub fn default_subscriber_with_level(
-    language: &str,
-    verbosity: &Option<String>,
-) -> Filtered<
-    tracing_subscriber::fmt::Layer<
-        tracing_subscriber::Registry,
-        DefaultFields,
-        Format<tracing_subscriber::fmt::format::Full, ()>,
-    >,
-    EnvFilter,
-    tracing_subscriber::Registry,
-> {
-    tracing_subscriber::fmt::layer()
-        .with_target(false)
-        .without_time()
-        .with_level(true)
-        .with_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(
-                |_| -> tracing_subscriber::EnvFilter {
-                    let verbosity = verbosity
-                        .as_ref()
-                        .map(|v| match v.to_lowercase().as_str() {
-                            "off" | "errors" => "error",
-                            "warnings" => "warn",
-                            "info" | "progress" => "info",
-                            "debug" | "progress+" => "debug",
-                            "trace" | "progress++" | "progress+++" => "trace",
-                            _ => "warn",
-                        })
-                        .unwrap_or_else(|| "warn");
-                    tracing_subscriber::EnvFilter::new(format!(
-                        "{language}_extractor={verbosity},codeql_extractor={verbosity}"
-                    ))
-                },
-            ),
-        )
-}
-pub fn populate_file(
-    writer: &mut trap::Writer,
-    absolute_path: &Path,
-    transformer: Option<&file_paths::PathTransformer>,
-) -> trap::Label {
-    let (file_label, fresh) = writer.global_id(&trap::full_id_for_file(
-        &file_paths::normalize_and_transform_path(absolute_path, transformer),
-    ));
-    if fresh {
-        writer.add_tuple(
-            "files",
-            vec![
-                trap::Arg::Label(file_label),
-                trap::Arg::String(file_paths::normalize_and_transform_path(
-                    absolute_path,
-                    transformer,
-                )),
-            ],
-        );
-        populate_parent_folders(writer, file_label, absolute_path.parent(), transformer);
-    }
-    file_label
-}
-
-fn populate_empty_file(writer: &mut trap::Writer) -> trap::Label {
-    let (file_label, fresh) = writer.global_id("empty;sourcefile");
-    if fresh {
-        writer.add_tuple(
-            "files",
-            vec![
-                trap::Arg::Label(file_label),
-                trap::Arg::String("".to_string()),
-            ],
-        );
-    }
-    file_label
-}
-
-pub fn populate_empty_location(writer: &mut trap::Writer) {
-    let file_label = populate_empty_file(writer);
-    let loc_label = global_location(
-        writer,
-        trap::Location {
-            file_label,
-            start_line: 0,
-            start_column: 0,
-            end_line: 0,
-            end_column: 0,
-        },
-    );
-    writer.add_tuple("empty_location", vec![trap::Arg::Label(loc_label)]);
-}
-
-pub fn populate_parent_folders(
-    writer: &mut trap::Writer,
-    child_label: trap::Label,
-    path: Option<&Path>,
-    transformer: Option<&file_paths::PathTransformer>,
-) {
-    let mut path = path;
-    let mut child_label = child_label;
-    loop {
-        match path {
-            None => break,
-            Some(folder) => {
-                let parent = folder.parent();
-                let folder = file_paths::normalize_and_transform_path(folder, transformer);
-                let (folder_label, fresh) = writer.global_id(&trap::full_id_for_folder(&folder));
-                writer.add_tuple(
-                    "containerparent",
-                    vec![
-                        trap::Arg::Label(folder_label),
-                        trap::Arg::Label(child_label),
-                    ],
-                );
-                if fresh {
-                    writer.add_tuple(
-                        "folders",
-                        vec![trap::Arg::Label(folder_label), trap::Arg::String(folder)],
-                    );
-                    path = parent;
-                    child_label = folder_label;
-                } else {
-                    break;
-                }
-            }
-        }
-    }
-}
-
-/** Get the label for the given location, defining it a global ID if it doesn't exist yet. */
-fn global_location(writer: &mut trap::Writer, location: trap::Location) -> trap::Label {
-    let (loc_label, fresh) = writer.global_id(&format!(
-        "loc,{{{}}},{},{},{},{}",
-        location.file_label,
-        location.start_line,
-        location.start_column,
-        location.end_line,
-        location.end_column
-    ));
-    if fresh {
-        writer.add_tuple(
-            "locations_default",
-            vec![
-                trap::Arg::Label(loc_label),
-                trap::Arg::Label(location.file_label),
-                trap::Arg::Int(location.start_line),
-                trap::Arg::Int(location.start_column),
-                trap::Arg::Int(location.end_line),
-                trap::Arg::Int(location.end_column),
-            ],
-        );
-    }
-    loc_label
-}
-
-/** Get the label for the given location, creating it as a fresh ID if we haven't seen the location
- * yet for this file. */
-pub fn location_label(writer: &mut trap::Writer, location: trap::Location) -> trap::Label {
-    let (loc_label, fresh) = writer.location_label(location);
-    if fresh {
-        writer.add_tuple(
-            "locations_default",
-            vec![
-                trap::Arg::Label(loc_label),
-                trap::Arg::Label(location.file_label),
-                trap::Arg::Int(location.start_line),
-                trap::Arg::Int(location.start_column),
-                trap::Arg::Int(location.end_line),
-                trap::Arg::Int(location.end_column),
-            ],
-        );
-    }
-    loc_label
-}
-
-/// Extracts the source file at `path`, which is assumed to be canonicalized.
-/// When `desugarer` is `Some`, the parsed tree is first transformed
-/// through the supplied yeast desugarer before TRAP extraction. Building
-/// the desugarer (which parses YAML and constructs the schema) is the
-/// caller's responsibility, allowing it to be done once and shared across
-/// files.
-#[allow(clippy::too_many_arguments)]
 /// Extract a file with a tree-sitter grammar, walking the parse tree directly.
+///
+/// `path` is assumed to be canonicalized.
 /// Comments and other `extra` nodes are emitted inline as tokens. This is the
 /// path for languages that don't desugar their syntax tree (and hence have no
-/// `extra` side channel); desugaring languages use [`extract_parsed`] instead.
+/// `extra` side channel); desugaring languages use [`desugaring::LanguageSpec`].
+#[allow(clippy::too_many_arguments)]
 pub fn extract(
     language: &Language,
     language_prefix: &str,
@@ -356,8 +159,10 @@ pub struct ParsedTree {
 }
 
 /// A piece of side-channel `extra` content (a comment or unexpected text)
-/// recovered by a parser. `kind` is a language-defined id written verbatim into
-/// the `<lang>_trivia_tokeninfo` table (the tree-sitter parser uses the
+/// recovered by a parser.
+///
+/// `kind` is a language-defined id written verbatim into the
+/// `<lang>_trivia_tokeninfo` table (the tree-sitter parser uses the
 /// grammar's node kind id here; a custom parser supplies its own stable
 /// enumeration).
 pub struct ExtraToken {
@@ -366,8 +171,9 @@ pub struct ExtraToken {
     pub text: String,
 }
 
-/// Build a parser closure that parses `source` with a tree-sitter `language`,
-/// producing a [`ParsedTree`]: a `yeast::Ast` (via [`yeast::Ast::from_tree`])
+/// Build a parser closure that produces a [`ParsedTree`] using a tree-sitter language.
+///
+/// Parses `source` with `language`, producing a `yeast::Ast` (via [`yeast::Ast::from_tree`])
 /// plus the `extra` nodes (comments and similar) recovered as side-channel
 /// tokens. This lets a tree-sitter language plug into the same
 /// `ParsedTree`-producing interface as a custom parser.
@@ -413,16 +219,13 @@ fn collect_extras(node: Node<'_>, source: &[u8], out: &mut Vec<ExtraToken>) {
     }
 }
 
-/// Extract a file from a [`ParsedTree`]-producing parser that desugars. The
-/// parser yields a `yeast::Ast` plus side-channel `extra` tokens; the AST is
-/// rewritten through `desugarer` ([`yeast::Desugarer::run_from_ast`]) before
-/// TRAP extraction, and the `extra` tokens (comments and similar, which the
-/// desugared AST does not carry) are emitted from the side channel. Both
-/// tree-sitter grammars (via [`tree_sitter_parser`]) and custom parsers plug in
-/// here; languages that don't desugar use [`extract`] instead.
+/// Extract a desugared YEAST AST and its side-channel `extra` tokens.
+///
+/// Returns every TRAP label allocated for each reachable [`yeast::OutputId`].
+/// A single output id may have multiple labels when it occurs in multiple
+/// structural positions.
 #[allow(clippy::too_many_arguments)]
-pub fn extract_parsed(
-    parse: &(dyn Fn(&[u8]) -> Result<ParsedTree, String> + Send + Sync),
+pub fn extract_output_ast(
     language_prefix: &str,
     schema: &NodeTypeMap,
     diagnostics_writer: &mut diagnostics::LogWriter,
@@ -430,16 +233,14 @@ pub fn extract_parsed(
     transformer: Option<&file_paths::PathTransformer>,
     path: &Path,
     source: &[u8],
-    desugarer: &dyn yeast::Desugarer,
-) {
+    ast: &yeast::OutputAst,
+    extras: &[ExtraToken],
+) -> Result<BTreeMap<yeast::OutputId, Vec<trap::Label>>, String> {
     let path_str = file_paths::normalize_and_transform_path(path, transformer);
     let source_root = std::env::current_dir()
         .ok()
         .and_then(|d| d.canonicalize().ok());
     let diagnostics_path = file_paths::relativize_for_diagnostic(path, source_root.as_deref());
-    let span = tracing::span!(tracing::Level::TRACE, "extract", file = %path_str);
-    let _enter = span.enter();
-    tracing::debug!("extracting: {}", path_str);
 
     trap_writer.comment(format!("Auto-generated TRAP file for {path_str}"));
     let file_label = populate_file(trap_writer, path, transformer);
@@ -453,16 +254,13 @@ pub fn extract_parsed(
         schema,
     );
 
-    let parsed = parse(source).unwrap_or_else(|e| panic!("Parsing failed for {path_str}: {e}"));
-    let ast = desugarer
-        .run_from_ast(parsed.ast)
-        .unwrap_or_else(|e| panic!("Desugaring failed for {path_str}: {e}"));
-    traverse_yeast(&ast, &mut visitor);
+    traverse_yeast(ast, &mut visitor);
     // Comments and other `extra` tokens are not part of the desugared AST; emit
     // them directly from the parser's side channel.
-    for extra in &parsed.extras {
+    for extra in extras {
         visitor.emit_extra(extra);
     }
+    Ok(visitor.output_labels)
 }
 
 /// A lightweight [`AstNode`] over a piece of side-channel `extra` content
@@ -474,7 +272,7 @@ struct ExtraNode {
 }
 
 impl AstNode for ExtraNode {
-    fn kind(&self) -> &str {
+    fn kind(&self) -> &'static str {
         "extra"
     }
     fn is_named(&self) -> bool {
@@ -524,9 +322,9 @@ struct Visitor<'a> {
     file_label: trap::Label,
     /// The source code as a UTF-8 byte array
     source: &'a [u8],
-    /// A diagnostics::LogWriter to write diagnostic messages
+    /// A `diagnostics::LogWriter` to write diagnostic messages
     diagnostics_writer: &'a mut diagnostics::LogWriter,
-    /// A trap::Writer to accumulate trap entries
+    /// A `trap::Writer` to accumulate trap entries
     trap_writer: &'a mut trap::Writer,
     /// Language-specific name of the AST location table
     ast_node_location_table_name: String,
@@ -543,8 +341,9 @@ struct Visitor<'a> {
     /// All children append their data to the list. When the visitor leaves a
     /// node the list containing the child data is popped from the stack and
     /// matched against the dbscheme for the node. If the expectations are met
-    /// the corresponding row definitions are added to the trap_output.
+    /// the corresponding row definitions are added to the trap output.
     stack: Vec<(trap::Label, usize, Vec<ChildNode>)>,
+    output_labels: BTreeMap<yeast::OutputId, Vec<trap::Label>>,
 }
 
 impl<'a> Visitor<'a> {
@@ -569,7 +368,17 @@ impl<'a> Visitor<'a> {
             trivia_tokeninfo_table_name: format!("{language_prefix}_trivia_tokeninfo"),
             schema,
             stack: Vec::new(),
+            output_labels: BTreeMap::new(),
         }
+    }
+
+    fn enter_output_node<N: AstNode>(&mut self, id: yeast::OutputId, node: &N) -> bool {
+        let recurse = self.enter_node(node);
+        if recurse {
+            let label = self.stack.last().expect("entered node must be on stack").0;
+            self.output_labels.entry(id).or_default().push(label);
+        }
+        recurse
     }
 
     /// Emit an `extra` token (a location row plus a `trivia_tokeninfo` row) for
@@ -619,7 +428,7 @@ impl<'a> Visitor<'a> {
                 trap::Arg::Label(id),
                 trap::Arg::Int(severity_code),
                 trap::Arg::String("parse_error".to_string()),
-                trap::Arg::String(mesg.plaintext_message.to_owned()),
+                trap::Arg::String(mesg.plaintext_message.clone()),
                 trap::Arg::String(full_error_message),
                 trap::Arg::Label(loc),
             ],
@@ -672,7 +481,7 @@ impl<'a> Visitor<'a> {
                 true,
             );
             return false;
-        };
+        }
 
         let id = self.trap_writer.fresh_id();
 
@@ -680,6 +489,7 @@ impl<'a> Visitor<'a> {
         true
     }
 
+    #[allow(clippy::too_many_lines)]
     fn leave_node<N: AstNode>(&mut self, field_name: Option<&'static str>, node: &N) {
         if node.is_error() || node.is_missing() {
             return;
@@ -718,7 +528,7 @@ impl<'a> Visitor<'a> {
                             trap::Arg::Int(parent_index),
                         ],
                     );
-                };
+                }
                 self.trap_writer.add_tuple(
                     &self.tokeninfo_table_name,
                     vec![
@@ -746,13 +556,13 @@ impl<'a> Visitor<'a> {
                                 trap::Arg::Int(parent_index),
                             ],
                         );
-                    };
+                    }
                     let mut all_args = vec![trap::Arg::Label(id)];
                     all_args.extend(args);
                     self.trap_writer.add_tuple(table_name, all_args);
                 }
             }
-            _ => {
+            EntryKind::Union { .. } => {
                 self.record_parse_error(
                     loc_label,
                     self.diagnostics_writer
@@ -789,7 +599,7 @@ impl<'a> Visitor<'a> {
                         named: node.is_named(),
                     },
                 });
-            };
+            }
         }
     }
 
@@ -800,7 +610,7 @@ impl<'a> Visitor<'a> {
         child_nodes: &[ChildNode],
         parent_id: trap::Label,
     ) -> Option<Vec<trap::Arg>> {
-        let mut map: Map<&Option<String>, (&Field, Vec<trap::Arg>)> = Map::new();
+        let mut map: BTreeMap<&Option<String>, (&Field, Vec<trap::Arg>)> = BTreeMap::new();
         for field in fields {
             map.insert(&field.name, (field, Vec::new()));
         }
@@ -870,7 +680,7 @@ impl<'a> Visitor<'a> {
                 Storage::Table {
                     name: table_name,
                     has_index,
-                    column_name: _,
+                    ..
                 } => {
                     for (index, child_value) in child_values.iter().enumerate() {
                         if !*has_index && index > 0 {
@@ -887,7 +697,7 @@ impl<'a> Visitor<'a> {
                         }
                         let mut args = vec![trap::Arg::Label(parent_id)];
                         if *has_index {
-                            args.push(trap::Arg::Int(index))
+                            args.push(trap::Arg::Int(index));
                         }
                         args.push(child_value.clone());
                         self.trap_writer.add_tuple(table_name, args);
@@ -895,7 +705,7 @@ impl<'a> Visitor<'a> {
                 }
             }
         }
-        if is_valid { Some(args) } else { None }
+        is_valid.then_some(args)
     }
 
     fn type_matches(&self, tp: &TypeName, type_info: &node_types::FieldTypeInfo) -> bool {
@@ -904,7 +714,8 @@ impl<'a> Visitor<'a> {
                 if tp == single_type {
                     return true;
                 }
-                if let EntryKind::Union { members } = &self.schema.get(single_type).unwrap().kind
+                if let EntryKind::Union { members, .. } =
+                    &self.schema.get(single_type).unwrap().kind
                     && self.type_matches_set(tp, members)
                 {
                     return true;
@@ -925,8 +736,8 @@ impl<'a> Visitor<'a> {
         if types.contains(tp) {
             return true;
         }
-        for other in types.iter() {
-            if let EntryKind::Union { members } = &self.schema.get(other).unwrap().kind
+        for other in types {
+            if let EntryKind::Union { members, .. } = &self.schema.get(other).unwrap().kind
                 && self.type_matches_set(tp, members)
             {
                 return true;
@@ -940,7 +751,7 @@ impl<'a> Visitor<'a> {
 fn sliced_source_arg<N: AstNode>(source: &[u8], n: &N) -> trap::Arg {
     trap::Arg::String(n.opt_string_content().unwrap_or_else(|| {
         let range = n.byte_range();
-        String::from_utf8_lossy(&source[range.start..range.end]).into_owned()
+        String::from_utf8_lossy(&source[range]).into_owned()
     }))
 }
 
@@ -1038,23 +849,132 @@ fn traverse(tree: &Tree, visitor: &mut Visitor) {
     }
 }
 
-fn traverse_yeast(tree: &yeast::Ast, visitor: &mut Visitor) {
+fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
     let mut cursor = tree.walk();
-    visitor.enter_node(cursor.node());
+    visitor.enter_output_node(cursor.node_id(), cursor.node());
     let mut recurse = true;
     loop {
         if recurse && cursor.goto_first_child() {
-            recurse = visitor.enter_node(cursor.node());
+            recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
         } else {
             visitor.leave_node(cursor.field_name(), cursor.node());
 
             if cursor.goto_next_sibling() {
-                recurse = visitor.enter_node(cursor.node());
+                recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
             } else if cursor.goto_parent() {
                 recurse = false;
             } else {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reused_output_node_gets_label_for_each_occurrence() {
+        const OUTPUT_SCHEMA: &str = r"
+    named:
+      root:
+        node*: container
+      container:
+        value: string_literal
+      string_literal:
+    ";
+
+        let output_schema = yeast::node_types_yaml::schema_from_yaml(OUTPUT_SCHEMA).unwrap();
+        let node_types_json = yeast::node_types_yaml::convert(OUTPUT_SCHEMA).unwrap();
+        let node_types = node_types::read_node_types_str("test", &node_types_json).unwrap();
+        let mut ast = yeast::OutputAst::with_schema(output_schema);
+        let node_field = ast.register_field("node");
+        let value_field = ast.register_field("value");
+        let container_kind = ast.register_kind("container");
+        let root_kind = ast.register_kind("root");
+
+        let literal = ast.create_named_token("string_literal", "value".to_owned());
+        let first_container = ast.create_node(
+            container_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(value_field, vec![literal])]),
+            true,
+        );
+        let second_container = ast.create_node(
+            container_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(value_field, vec![literal])]),
+            true,
+        );
+        let root = ast.create_node(
+            root_kind,
+            yeast::NodeContent::DynamicString(String::new()),
+            BTreeMap::from([(node_field, vec![first_container, second_container])]),
+            true,
+        );
+        ast.set_root(root);
+
+        let mut diagnostics_writer = diagnostics::DiagnosticLoggers::new("test").logger();
+        let mut trap_writer = trap::Writer::new();
+        let labels = extract_output_ast(
+            "test",
+            &node_types,
+            &mut diagnostics_writer,
+            &mut trap_writer,
+            None,
+            Path::new("test.swift"),
+            b"",
+            &ast,
+            &[],
+        )
+        .unwrap();
+
+        let literal_labels = &labels[&literal];
+        assert_eq!(literal_labels.len(), 2);
+        assert_ne!(literal_labels[0], literal_labels[1]);
+        let root_label = labels[&root][0];
+        let first_container_label = labels[&first_container][0];
+        let second_container_label = labels[&second_container][0];
+
+        for label in literal_labels {
+            trap_writer.add_tuple(
+                "test_string_literal_interpreted",
+                vec![(*label).into(), "value".into()],
+            );
+        }
+
+        let trap_path = std::env::temp_dir().join(format!(
+            "codeql-output-reuse-{}.trap",
+            rand::random::<u64>()
+        ));
+        trap_writer
+            .write_to_file(&trap_path, trap::Compression::None)
+            .unwrap();
+        let trap = std::fs::read_to_string(&trap_path).unwrap();
+        std::fs::remove_file(trap_path).unwrap();
+
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({first_container_label},{root_label},0)"
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({second_container_label},{root_label},1)"
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({},{first_container_label},0)",
+            literal_labels[0]
+        )));
+        assert!(trap.contains(&format!(
+            "test_ast_node_parent({},{second_container_label},0)",
+            literal_labels[1]
+        )));
+        assert!(trap.contains(&format!(
+            "test_string_literal_interpreted({},\"value\")",
+            literal_labels[0]
+        )));
+        assert!(trap.contains(&format!(
+            "test_string_literal_interpreted({},\"value\")",
+            literal_labels[1]
+        )));
     }
 }

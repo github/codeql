@@ -78,7 +78,6 @@ nonNullExpressions
 | NullableRefTypes.cs:87:9:87:9 | access to local variable x |
 | NullableRefTypes.cs:88:9:88:9 | access to local variable y |
 | NullableRefTypes.cs:88:9:88:14 | ... = ... |
-| NullableRefTypes.cs:88:13:88:13 | access to local variable x |
 | NullableRefTypes.cs:88:13:88:14 | ...! |
 assignableTypes
 | NullableRefTypes.cs:9:14:9:14 | A | NullableRefTypes.cs:6:7:6:13 | MyClass? | ? |

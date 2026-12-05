@@ -4,16 +4,23 @@ module;
 private import go
 private import semmle.go.dataflow.FunctionInputsAndOutputs
 private import semmle.go.dataflow.FlowSummary
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 private import DataFlowPrivate
 private import FlowSummaryImpl as FlowSummaryImpl
 private import semmle.go.dataflow.ExternalFlow
+
+private module SsaFlow = SsaImpl::DataFlowIntegration;
 
 cached
 private newtype TNode =
   MkInstructionNode(IR::Instruction insn) or
   MkSsaNode(SsaDefinition ssa) or
+  MkSsaSynthReadNode(SsaFlow::SsaSynthReadNode ssa) or
   MkGlobalFunctionNode(Function f) or
-  MkImplicitVarargsSlice(CallExpr c) { c.hasImplicitVarargs() } or
+  MkImplicitVarargsSlice(IR::EvalInstruction ins) {
+    // We only use CallExprs with an EvalInstruction to guarantee reachability.
+    ins.getExpr().(CallExpr).hasImplicitVarargs()
+  } or
   MkSliceElementNode(SliceExpr se) or
   MkFlowSummaryNode(FlowSummaryImpl::Private::SummaryNode sn) or
   MkDefaultPostUpdateNode(IR::Instruction insn) { insnHasPostUpdateNode(insn) }
@@ -21,6 +28,49 @@ private newtype TNode =
 /** Nodes intended for only use inside the data-flow libraries. */
 module Private {
   private import DataFlowDispatch
+
+  /** A synthetic SSA read at a control-flow merge. */
+  class SsaSynthReadNode extends Node, MkSsaSynthReadNode {
+    private SsaFlow::SsaSynthReadNode ssa;
+
+    SsaSynthReadNode() { this = MkSsaSynthReadNode(ssa) }
+
+    SsaFlow::SsaSynthReadNode getSsaNode() { result = ssa }
+
+    override ControlFlow::Root getRoot() { result = ssa.getBasicBlock().getScope() }
+
+    override BasicBlock getBasicBlock() { result = ssa.getBasicBlock() }
+
+    override Type getType() { result = ssa.getSourceVariable().getType() }
+
+    override string getNodeKind() { result = "SSA synthetic read" }
+
+    override string toString() { result = ssa.toString() }
+
+    override Location getLocation() { result = ssa.getLocation() }
+  }
+
+  /** Gets the Go data-flow node corresponding to `n`. */
+  Node getNodeFromSsaNode(SsaFlow::Node n) {
+    result.(SsaNode).getDefinition() = n.(SsaFlow::SsaDefinitionNode).getDefinition()
+    or
+    result.(SsaSynthReadNode).getSsaNode() = n
+    or
+    exists(IR::Instruction insn, SsaSourceVariable v |
+      n.(SsaFlow::ReadNode).readsAt(insn, v) and
+      insn.reads(v) and
+      result.asInstruction() = insn
+    )
+    or
+    exists(IR::Instruction insn, SsaSourceVariable v |
+      n.(SsaFlow::PostUpdateReadNode).readsAt(insn, v) and
+      insn.reads(v) and
+      result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
+    )
+    or
+    result.asInstruction() =
+      n.(SsaFlow::WriteDefSourceNode).getDefinition().(SsaExplicitWrite).getDefinition().getRhs()
+  }
 
   /** Gets the callable in which this node occurs. */
   DataFlowCallable nodeGetEnclosingCallable(Node n) {
@@ -145,21 +195,6 @@ module Public {
     /** Gets the location of this node. */
     Location getLocation() { none() }
 
-    /**
-     * DEPRECATED: Use `getLocation()` instead.
-     *
-     * Holds if this element is at the specified location.
-     * The location spans column `startcolumn` of line `startline` to
-     * column `endcolumn` of line `endline` in file `filepath`.
-     * For more information, see
-     * [Locations](https://codeql.github.com/docs/writing-codeql-queries/providing-locations-in-codeql-queries/).
-     */
-    deprecated predicate hasLocationInfo(
-      string filepath, int startline, int startcolumn, int endline, int endcolumn
-    ) {
-      this.getLocation().hasLocationInfo(filepath, startline, startcolumn, endline, endcolumn)
-    }
-
     /** Gets the file in which this node appears. */
     File getFile() { result = this.getLocation().getFile() }
 
@@ -283,19 +318,29 @@ module Public {
 
     SsaNode() { this = MkSsaNode(ssa) }
 
-    /** Gets the node whose value is stored in this SSA variable, if any. */
-    Node getInit() { result = DataFlow::instructionNode(ssa.(SsaExplicitDefinition).getRhs()) }
+    /** Gets the node whose value is stored in this SSA definition, if any. */
+    Node getInit() {
+      result = DataFlow::instructionNode(ssa.(SsaExplicitWrite).getDefinition().getRhs())
+    }
 
-    /** Gets a use of this SSA variable. */
-    InstructionNode getAUse() { result = DataFlow::instructionNode(ssa.getVariable().getAUse()) }
+    /** Gets a use of this SSA definition. */
+    InstructionNode getAUse() {
+      exists(BasicBlock bb, int i |
+        result.asInstruction() = bb.getNode(i) and
+        SsaImpl::ssaDefReachesRead(ssa.getSourceVariable(), ssa, bb, i) and
+        SsaImpl::useAt(bb, i, ssa.getSourceVariable())
+      )
+    }
 
-    /** Gets the program variable corresponding to this SSA variable. */
+    /** Gets the program variable corresponding to this SSA definition. */
     SsaSourceVariable getSourceVariable() { result = ssa.getSourceVariable() }
 
-    /** Gets the unique definition of this SSA variable. */
+    /** Gets this SSA definition. */
     SsaDefinition getDefinition() { result = ssa }
 
-    override ControlFlow::Root getRoot() { result = ssa.getRoot() }
+    override ControlFlow::Root getRoot() { result = SsaImpl::getSsaDefinitionRoot(ssa) }
+
+    override BasicBlock getBasicBlock() { result = ssa.getBasicBlock() }
 
     override Type getType() { result = ssa.getSourceVariable().getType() }
 
@@ -430,7 +475,7 @@ module Public {
   class ImplicitVarargsSlice extends Node, MkImplicitVarargsSlice {
     CallNode call;
 
-    ImplicitVarargsSlice() { this = MkImplicitVarargsSlice(call.getCall()) }
+    ImplicitVarargsSlice() { this = MkImplicitVarargsSlice(call.asInstruction()) }
 
     override ControlFlow::Root getRoot() { result = call.getRoot() }
 
@@ -729,7 +774,7 @@ module Public {
 
     UnusedParameterNode() {
       insn = IR::initParamInstruction(parm) and
-      not exists(SsaExplicitDefinition ssa | ssa.getInstruction() = insn)
+      not exists(SsaExplicitWrite ssa | ssa.getDefinition() = insn)
     }
 
     /** Gets the parameter this node initializes. */
@@ -742,10 +787,10 @@ module Public {
 
   /** A representation of a parameter initialization, defined in source via an SSA node. */
   class SsaParameterNode extends ParameterNode, SsaNode {
-    override SsaExplicitDefinition ssa;
+    override SsaParameterInit ssa;
     Parameter parm;
 
-    SsaParameterNode() { ssa.getInstruction() = IR::initParamInstruction(parm) }
+    SsaParameterNode() { ssa.getParameter() = parm }
 
     /** Gets the parameter this node initializes. */
     override Parameter asParameter() { result = parm }
@@ -766,26 +811,24 @@ module Public {
     predicate isReceiverOf(MethodDecl m) { parm.isReceiverOf(m) }
   }
 
-  private IR::Instruction getADirectlyWrittenInsn() {
-    exists(Write w | w.writesComponentInstruction(result, _))
-    or
-    result = IR::evalExprInstruction(any(SendStmt s).getChannel())
-  }
-
+  /**
+   * Gets an instruction from which `insn` is read in a single `readStep`
+   * (pointer dereference, field or element read, or channel receive).
+   */
   private IR::Instruction getAccessPathPredecessorInsn(IR::Instruction insn) {
     exists(Expr e1, Expr e2 |
-      insn = IR::evalExprInstruction(e1) and result = IR::evalExprInstruction(e2)
+      insn = IR::evalExprInstruction(e1) and result = IR::evalExprInstruction(e2.stripParens())
     |
-      e2 = e1.(DerefExpr).getOperand() or e2 = e1.(StarExpr).getBase()
+      e2 = e1.(DerefExpr).getOperand() or
+      e2 = e1.(StarExpr).getBase() or
+      e2 = e1.(RecvExpr).getOperand()
     )
     or
-    exists(Expr e | insn = IR::implicitDerefInstruction(e) and result = IR::evalExprInstruction(e))
+    exists(Expr e |
+      insn = IR::implicitDerefInstruction(e) and result = IR::evalExprInstruction(e.stripParens())
+    )
     or
     result = insn.(IR::ComponentReadInstruction).getBase()
-  }
-
-  private IR::Instruction getAWrittenInsn() {
-    result = getAccessPathPredecessorInsn*(getADirectlyWrittenInsn())
   }
 
   /**
@@ -822,37 +865,44 @@ module Public {
     abstract Node getPreUpdateNode();
   }
 
-  /** Holds if the node corresponding to `insn` has a post-update node. */
-  predicate insnHasPostUpdateNode(IR::Instruction insn) {
-    exists(Expr e | insn.(IR::EvalInstruction).getExpr() = e |
+  private predicate insnDirectlyHasPostUpdateNode(IR::Instruction insn) {
+    exists(Expr e | insn = IR::evalExprInstruction(e.stripParens()) |
       e instanceof AddressExpr or
-      e = any(AddressExpr ae).getOperand() or
-      e = any(StarExpr ae).getBase() or
-      e = any(DerefExpr ae).getOperand() or
-      e = any(IR::EvalImplicitDerefInstruction eidi).getOperand()
+      e = any(AddressExpr ae).getOperand()
     )
     or
-    exists(CallExpr ce |
-      ce.getArgument(0).getType() instanceof TupleType and
-      insn = IR::extractTupleElement(IR::evalExprInstruction(ce.getArgument(0)), _)
-      or
-      not ce.getArgument(0).getType() instanceof TupleType and
-      insn = IR::evalExprInstruction(ce.getAnArgument())
+    (
+      exists(CallExpr ce |
+        ce.getArgument(0).stripParens().getType() instanceof TupleType and
+        insn = IR::extractTupleElement(IR::evalExprInstruction(ce.getArgument(0).stripParens()), _)
+        or
+        not ce.getArgument(0).stripParens().getType() instanceof TupleType and
+        insn = IR::evalExprInstruction(ce.getAnArgument().stripParens())
+      )
       or
       // Receiver of a method call
-      exists(IR::MethodReadInstruction mri |
-        ce.getTarget() instanceof Method and
-        mri = IR::evalExprInstruction(ce.getCalleeExpr()) and
-        // If a.x is reading a promoted field, and it's equivalent to a.b.c.x,
-        // then mri.getReceiver() will give us the implicit field read a.b.c
-        // and we want to have post-update nodes for a, the implicit field
-        // read a.b and the implicit field read a.b.c.
-        insn = IR::lookThroughImplicitFieldRead*(mri.getReceiver())
+      exists(CallExpr call, IR::MethodReadInstruction methodRead |
+        methodRead = IR::evalExprInstruction(call.getCalleeExpr().stripParens()) and
+        insn = methodRead.getReceiver()
       )
     ) and
     mutableType(insn.getResultType())
     or
-    insn = getAWrittenInsn()
+    exists(Write w | w.writesComponentInstruction(insn, _))
+    or
+    insn = any(Write w).getLhs().(IR::PointerTarget).getBase()
+    or
+    insn = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
+  }
+
+  /** Holds if the node corresponding to `insn` has a post-update node. */
+  predicate insnHasPostUpdateNode(IR::Instruction insn) {
+    insnDirectlyHasPostUpdateNode(insn)
+    or
+    exists(IR::Instruction succ |
+      insnHasPostUpdateNode(succ) and
+      insn = getAccessPathPredecessorInsn(succ)
+    )
   }
 
   private class DefaultPostUpdateNode extends PostUpdateNode, MkDefaultPostUpdateNode {
@@ -961,9 +1011,18 @@ module Public {
     predicate reads(ValueEntity v) { insn.reads(v) }
 
     /**
+     * Holds if this data-flow node reads the value of SSA definition `def`.
+     */
+    predicate readsSsaDefinition(SsaDefinition def) {
+      exists(SsaNode ssa | ssa.getDefinition() = def and this = ssa.getAUse())
+    }
+
+    /**
+     * DEPRECATED: Use `readsSsaDefinition` instead.
+     *
      * Holds if this data-flow node reads the value of SSA variable `v`.
      */
-    predicate readsSsaVariable(SsaVariable v) { insn = v.getAUse() }
+    deprecated predicate readsSsaVariable(SsaVariable v) { this.readsSsaDefinition(v) }
 
     /**
      * Holds if this data-flow node reads the value of field `f` on the value of `base` or its
@@ -1123,15 +1182,6 @@ module Public {
         left = DataFlow::exprNode(assgn.getLhs()) and
         right = DataFlow::exprNode(assgn.getRhs()) and
         op = o.substring(0, o.length() - 1)
-      )
-      or
-      exists(IR::EvalIncDecRhsInstruction rhs, IncDecStmt ids |
-        rhs = this.asInstruction() and ids = rhs.getStmt()
-      |
-        left = DataFlow::exprNode(ids.getOperand()) and
-        right =
-          DataFlow::instructionNode(any(IR::EvalImplicitOneInstruction one | one.getStmt() = ids)) and
-        op = ids.getOperator().charAt(0)
       )
     }
 

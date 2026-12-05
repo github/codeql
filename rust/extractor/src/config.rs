@@ -2,7 +2,7 @@ mod deserialize;
 
 use anyhow::Context;
 use clap::Parser;
-use codeql_extractor::trap;
+use extractor_common::trap;
 use figment::{
     Figment,
     providers::{Env, Format, Serialized, Yaml},
@@ -17,16 +17,15 @@ use ra_ap_paths::{AbsPath, AbsPathBuf, Utf8PathBuf};
 use ra_ap_project_model::{
     CargoConfig, CargoFeatures, CfgOverrides, RustLibSource, Sysroot, TargetDirectoryConfig,
 };
-use rust_extractor_macros::extractor_cli_config;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::fmt::Debug;
 use std::ops::Not;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, PartialEq, Eq, Default, Serialize, Deserialize, Clone, Copy, clap::ValueEnum)]
+use crate::toolchain::select_toolchain;
+
+#[derive(Debug, PartialEq, Eq, Default, Serialize, Deserialize, Clone, Copy)]
 #[serde(rename_all = "lowercase")]
-#[clap(rename_all = "lowercase")]
 pub enum Compression {
     None,
     Gzip,
@@ -44,7 +43,24 @@ impl From<Compression> for trap::Compression {
     }
 }
 
-#[extractor_cli_config]
+#[derive(Parser, Serialize)]
+#[command(about, long_about = None)]
+struct CliConfig {
+    #[arg(long)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file_list: Option<PathBuf>,
+
+    #[arg(long)]
+    #[serde(skip_serializing_if = "<&bool>::not")]
+    qltest: bool,
+
+    #[arg(long)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    logging_verbosity: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub scratch_dir: PathBuf,
     pub trap_dir: PathBuf,
@@ -52,23 +68,31 @@ pub struct Config {
     pub diagnostic_dir: PathBuf,
     pub cargo_target_dir: Option<PathBuf>,
     pub cargo_target: Option<String>,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_vec")]
     pub cargo_features: Vec<String>,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_vec")]
     pub cargo_cfg_overrides: Vec<String>,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_map")]
     pub cargo_extra_env: FxHashMap<String, Option<String>>,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_vec")]
     pub cargo_extra_args: Vec<String>,
     pub cargo_all_targets: bool,
     pub logging_flamegraph: Option<PathBuf>,
     pub logging_verbosity: Option<String>,
     pub trap_compression: Compression,
-    pub inputs: Vec<PathBuf>,
+    pub file_list: Option<PathBuf>,
     pub qltest: bool,
     pub qltest_cargo_check: bool,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_vec")]
     pub qltest_dependencies: Vec<String>,
     pub qltest_use_nightly: bool,
+    pub qltest_edition: Option<String>,
     pub sysroot: Option<PathBuf>,
     pub sysroot_src: Option<PathBuf>,
     pub rustc_src: Option<PathBuf>,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_vec")]
     pub build_script_command: Vec<String>,
+    #[serde(deserialize_with = "deserialize::deserialize_newline_or_comma_separated_vec")]
     pub extra_includes: Vec<PathBuf>,
     pub proc_macro_server: Option<PathBuf>,
     pub extract_dependencies_as_source: bool,
@@ -76,18 +100,28 @@ pub struct Config {
 }
 
 impl Config {
+    /// Returns the directory where Cargo should place its build cache.
+    pub(crate) fn cargo_target_dir(&self) -> PathBuf {
+        self.cargo_target_dir.clone().unwrap_or_else(|| {
+            // When the `target` directory is not explicitly set, we default to
+            // the relative `target` directory (cargo's default) when running
+            // qltests. This directory is preserved, so subsequent builds
+            // benefit from the cache.
+            if self.qltest {
+                PathBuf::from("target")
+            } else {
+                self.scratch_dir.join("target")
+            }
+        })
+    }
+
     pub fn extract() -> anyhow::Result<Config> {
-        let args = argfile::expand_args(argfile::parse_fromfile, argfile::PREFIX)
-            .context("expanding parameter files")?;
-        let cli_args = CliConfig::parse_from(args);
+        let cli_args = CliConfig::parse();
         let mut figment = Figment::new()
-            .merge(Env::raw().filter_map(|f| {
-                if f.eq("CODEQL_VERBOSITY") {
-                    Some("LOGGING_VERBOSITY".into())
-                } else {
-                    None
-                }
-            }))
+            .merge(
+                Env::raw()
+                    .filter_map(|f| f.eq("CODEQL_VERBOSITY").then(|| "LOGGING_VERBOSITY".into())),
+            )
             .merge(Env::prefixed("CODEQL_EXTRACTOR_RUST_"))
             .merge(Env::prefixed("CODEQL_EXTRACTOR_RUST_OPTION_"))
             .merge(Serialized::defaults(cli_args));
@@ -108,12 +142,23 @@ impl Config {
         figment.extract().context("loading configuration")
     }
 
-    fn get_extra_env(&self) -> FxHashMap<String, Option<String>> {
+    pub(crate) fn get_extra_env(&self) -> FxHashMap<String, Option<String>> {
         let mut extra_env = FxHashMap::default();
         // RUSTUP_AUTO_INSTALL is set to 0 by rust-analyzer (https://github.com/rust-lang/rust-analyzer/issues/20719),
         // but we do want to allow rustup to auto-install toolchains if needed, so we set it to 1 here.
         extra_env.insert("RUSTUP_AUTO_INSTALL".to_owned(), Some("1".to_owned()));
+        if self.qltest_cargo_check {
+            // Match the `cargo check` invocation in `cargo_check` so Cargo reuses its
+            // cache (it does not when `RUSTFLAGS` differ). `--cap-lints=allow` keeps
+            // deny-by-default lints (e.g. `dangerous_implicit_autorefs` on recent
+            // toolchains) from failing extraction of otherwise valid test sources.
+            extra_env.insert(
+                "RUSTFLAGS".to_owned(),
+                Some("-Awarnings --cap-lints=allow".to_owned()),
+            );
+        }
         extra_env.extend(self.cargo_extra_env.clone());
+        extra_env.insert("RUSTUP_TOOLCHAIN".to_owned(), Some(select_toolchain()));
         extra_env
     }
 
@@ -160,6 +205,16 @@ impl Config {
 
     pub fn to_cargo_config(&self, dir: &AbsPath) -> (CargoConfig, LoadCargoConfig) {
         let sysroot = self.sysroot(dir);
+        let mut extra_args = self.cargo_extra_args.clone();
+        // The fixed toolchain may be older than the project's declared minimum.
+        // If that's the case `cargo` will error. Passing the flag below ensures
+        // that the project's speified Rust version is ignored. With this
+        // failures will only occur if the project actually uses Rust features
+        // that rust-analyzer and/or the fixed toolchain is incompatible with
+        // (which is the best we can hope for).
+        if !extra_args.iter().any(|arg| arg == "--ignore-rust-version") {
+            extra_args.push("--ignore-rust-version".to_owned());
+        }
         (
             CargoConfig {
                 all_targets: self.cargo_all_targets,
@@ -176,18 +231,13 @@ impl Config {
                     .map(RustLibSource::Path),
 
                 extra_env: self.get_extra_env(),
-                extra_args: self.cargo_extra_args.clone(),
+                extra_args,
                 extra_includes: self
                     .extra_includes
                     .iter()
                     .map(|p| join_path_buf(dir, p))
                     .collect(),
-                target_dir_config: Utf8PathBuf::from_path_buf(
-                    self.cargo_target_dir
-                        .clone()
-                        .unwrap_or_else(|| self.scratch_dir.join("target")),
-                )
-                .map_or(
+                target_dir_config: Utf8PathBuf::from_path_buf(self.cargo_target_dir()).map_or(
                     TargetDirectoryConfig::None,
                     TargetDirectoryConfig::Directory,
                 ),
@@ -214,7 +264,7 @@ impl Config {
 }
 
 fn to_cfg_override(spec: &str) -> CfgAtom {
-    if let Some((key, value)) = spec.split_once("=") {
+    if let Some((key, value)) = spec.split_once('=') {
         CfgAtom::KeyValue {
             key: Symbol::intern(key),
             value: Symbol::intern(value),

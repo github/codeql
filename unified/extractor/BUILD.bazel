@@ -1,6 +1,6 @@
 load("@rules_rust//rust:defs.bzl", "rust_test")
 load("//misc/bazel:rust.bzl", "codeql_rust_binary")
-load("//misc/bazel/3rdparty/tree_sitter_extractors_deps:defs.bzl", "aliases", "all_crate_deps")
+load("//misc/bazel/3rdparty/rust_workspace_deps:defs.bzl", "aliases", "all_crate_deps")
 load("//unified:platforms.bzl", "UNIFIED_SUPPORTED_PLATFORMS")
 
 exports_files(["Cargo.toml"])
@@ -11,6 +11,7 @@ codeql_rust_binary(
     aliases = aliases(),
     compile_data = [
         "ast_types.yml",
+        "string_values.dbscheme",
         "swift_node_types.yml",
     ],
     data = ["//unified/swift-syntax-rs:swift_runtime"],
@@ -22,6 +23,7 @@ codeql_rust_binary(
     deps = all_crate_deps(
         normal = True,
     ) + [
+        "//shared/extractor-common",
         "//shared/tree-sitter-extractor",
         "//shared/yeast",
         "//unified/swift-syntax-rs:swift_syntax_rs",
@@ -33,6 +35,11 @@ _TESTS = {
         "data": glob(["tests/corpus/**"]),
         "compile_data": [],
         "size": "medium",
+    },
+    "location_tests": {
+        "data": [],
+        "compile_data": [],
+        "size": "small",
     },
     # `include_str!`s a checked-in `parse_to_json` dump.
     "swift_syntax_pipeline": {
@@ -63,6 +70,7 @@ _TESTS = {
         deps = all_crate_deps(
             normal = True,
         ) + [
+            "//shared/extractor-common",
             "//shared/tree-sitter-extractor",
             "//shared/yeast",
             "//unified/swift-syntax-rs:swift_syntax_rs",

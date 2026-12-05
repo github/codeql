@@ -276,9 +276,19 @@ abstract class LabelCheck extends ControlCheck {
   }
 }
 
+/**
+ * A deployment environment that may serve as a sanitizer for
+ * various vulnerabilities.
+ *
+ * It is possible to customize which deployment environments apply. The default behavior
+ * of this model is for any environment to be considered a sanitizer.
+ * If values are provided then those names
+ * will be used to define the valid sanitizer set.
+ * To describe the situation where there is no acceptable sanitizer environment
+ * populate the predicate `enabledDeploymentEnvironmentDataModel` to contain a single empty string.
+ */
 class EnvironmentCheck extends ControlCheck instanceof Environment {
   EnvironmentCheck() {
-    // if there are any custom tuples use those
     if enabledDeploymentEnvironmentDataModel(_)
     then enabledDeploymentEnvironmentDataModel(this.(Environment).getName())
     else this instanceof Environment
@@ -320,7 +330,7 @@ class ActorIfCheck extends ActorCheck instanceof If {
       normalizeExpr(this.getCondition())
           .regexpFind(["\\bgithub\\.actor\\b", "\\bgithub\\.triggering_actor\\b",], _, _)
     ) and
-    not normalizeExpr(this.getCondition()).matches("%[bot]%")
+    not normalizeExpr(this.getCondition()).contains("[bot]")
   }
 }
 
@@ -452,7 +462,7 @@ class AssociationActionCheck extends AssociationCheck instanceof UsesStep {
     )
     or
     this.getCallee() = "actions/github-script" and
-    this.getArgument("script").splitAt("\n").matches("%getMembershipForUserInOrg%")
+    this.getArgument("script").splitAt("\n").contains("getMembershipForUserInOrg")
     or
     this.getCallee() = "octokit/request-action" and
     this.getArgument("route").regexpMatch("GET.*(memberships).*")
@@ -485,7 +495,7 @@ class PermissionActionCheck extends PermissionCheck instanceof UsesStep {
     )
     or
     this.getCallee() = "actions/github-script" and
-    this.getArgument("script").splitAt("\n").matches("%getCollaboratorPermissionLevel%")
+    this.getArgument("script").splitAt("\n").contains("getCollaboratorPermissionLevel")
     or
     this.getCallee() = "octokit/request-action" and
     this.getArgument("route").regexpMatch("GET.*(collaborators|permission).*")

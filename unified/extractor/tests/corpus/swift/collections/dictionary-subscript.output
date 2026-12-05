@@ -41,20 +41,19 @@ sourceFile
 
 ---
 
-top_level
+top_level source="⟨body⟩"
   body:
-    block
+    block source="⟨stmt⟩"
       stmt:
-        variable_declaration
-          modifier: modifier "let"
-          pattern:
-            name_pattern
-              identifier: identifier "v"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "v" source="v"
           value:
-            call_expr
+            call_expr source="⟨callee⟩⟨argument⟩]"
               callee:
-                name_expr
-                  identifier: identifier "d"
+                member_access_expr source="⟨base⟩⟨member_name_node⟩"
+                  base: identifier "d" source="d"
+                  member_name_node: identifier "subscript" source="["
               argument:
-                argument
-                  value: string_literal "\"key\""
+                argument source="⟨value⟩"
+                  value: string_literal "\"key\"" source="\"key\""

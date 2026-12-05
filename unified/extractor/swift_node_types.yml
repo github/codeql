@@ -1,3 +1,5 @@
+# GENERATED from swift-syntax by unified/swift-syntax-rs/schemagen.
+# Do not edit; run unified/scripts/regenerate-node-types.sh instead.
 supertypes:
   decl:
     - accessorDecl
@@ -271,7 +273,7 @@ named:
     endOfFileToken: _token
   accessorDecl:
     attributes*: [attribute, ifConfigDecl]
-    modifier?: declModifier
+    modifiers*: declModifier
     accessorSpecifier: _token
     parameters?: accessorParameters
     effectSpecifiers?: accessorEffectSpecifiers

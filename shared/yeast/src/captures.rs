@@ -1,19 +1,27 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::Id;
+use crate::TreeId;
+
+/// If `values` contains exactly one element, return it. Otherwise, return `None`.
+pub(crate) fn single_id<T: Copy>(values: &[T]) -> Option<T> {
+    match values {
+        [value] => Some(*value),
+        _ => None,
+    }
+}
 
 #[derive(Debug, Clone)]
-pub struct Captures {
+pub struct Captures<Id: TreeId = crate::Id> {
     captures: BTreeMap<&'static str, Vec<Id>>,
 }
 
-impl Default for Captures {
+impl<Id: TreeId> Default for Captures<Id> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl Captures {
+impl<Id: TreeId> Captures<Id> {
     pub fn new() -> Self {
         Captures {
             captures: BTreeMap::new(),
@@ -21,20 +29,16 @@ impl Captures {
     }
 
     pub fn get_var(&self, key: &str) -> Result<Id, String> {
-        let ids = self.captures.get(key);
-        if let Some(ids) = ids {
-            if ids.len() == 1 {
-                Ok(ids[0])
-            } else {
-                Err(format!(
-                    "Variable {} has {} matches, use * to allow repetition",
-                    key,
-                    ids.len()
-                ))
-            }
-        } else {
-            Err(format!("No variable named {key}"))
-        }
+        let ids = self
+            .captures
+            .get(key)
+            .ok_or_else(|| format!("No variable named {key}"))?;
+        single_id(ids).ok_or_else(|| {
+            format!(
+                "Variable {key} has {} matches, use * to allow repetition",
+                ids.len()
+            )
+        })
     }
 
     /// Get all values of a capture variable (for repeated captures).
@@ -42,46 +46,17 @@ impl Captures {
         self.captures.get(key).cloned().unwrap_or_default()
     }
 
-    /// Get an optional capture variable. Returns None if unmatched,
-    /// Some(id) if matched exactly once.
+    /// Get an optional capture variable. Returns `None` if unmatched,
+    /// `Some(id)` if matched exactly once.
     pub fn get_opt(&self, key: &str) -> Option<Id> {
-        self.captures
-            .get(key)
-            .and_then(|ids| if ids.len() == 1 { Some(ids[0]) } else { None })
+        self.captures.get(key).and_then(|ids| single_id(ids))
     }
 
     pub fn insert(&mut self, key: &'static str, id: Id) {
         self.captures.entry(key).or_default().push(id);
     }
 
-    /// Apply a fallible function to every captured id, replacing each id
-    /// with the results. A function returning an empty vector removes
-    /// the capture; returning multiple ids splices them into the
-    /// capture's value list (suitable for `*`/`+` captures). Captures
-    /// whose name appears in `skip` are left untouched. Stops and
-    /// returns the error on the first failure.
-    ///
-    /// Used by the `rule!` macro's auto-translate prefix to translate
-    /// every capture except those marked `@@name` (raw).
-    pub fn try_map_captures_except<E>(
-        &mut self,
-        skip: &[&str],
-        mut f: impl FnMut(Id) -> Result<Vec<Id>, E>,
-    ) -> Result<(), E> {
-        for (name, ids) in self.captures.iter_mut() {
-            if skip.contains(name) {
-                continue;
-            }
-            let mut new_ids = Vec::with_capacity(ids.len());
-            for &id in ids.iter() {
-                new_ids.extend(f(id)?);
-            }
-            *ids = new_ids;
-        }
-        Ok(())
-    }
-
-    pub fn merge(&mut self, other: &Captures) {
+    pub fn merge(&mut self, other: &Captures<Id>) {
         for (key, ids) in &other.captures {
             self.captures.entry(key).or_default().extend(ids);
         }
@@ -90,7 +65,7 @@ impl Captures {
     pub fn un_star<'a>(
         &'a self,
         children: &'a BTreeSet<&'static str>,
-    ) -> Result<impl Iterator<Item = Captures> + 'a, String> {
+    ) -> Result<impl Iterator<Item = Captures<Id>> + 'a, String> {
         let mut id_iter = children.iter();
 
         if let Some(fst) = id_iter.next() {
@@ -100,11 +75,11 @@ impl Captures {
                 .ok_or_else(|| format!("No variable named {fst}"))?
                 .len();
             // TODO: better error on missing capture
-            if id_iter.any(|id| self.captures.get(id).map(Vec::len).unwrap_or(0) != repeats) {
+            if id_iter.any(|id| self.captures.get(id).map_or(0, Vec::len) != repeats) {
                 return Err("Repeated captures must have the same number of matches".to_string());
             }
             Ok((0..repeats).map(move |iter| {
-                let mut new_vars: Captures = Captures::new();
+                let mut new_vars = Captures::new();
                 for id in children {
                     let child_capture = self.captures.get(id).unwrap()[iter];
                     new_vars.captures.insert(id, vec![child_capture]);

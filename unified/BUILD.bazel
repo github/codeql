@@ -42,12 +42,20 @@ codeql_pkg_files(
 codeql_pkg_files(
     name = "extractor-arch",
     exes = codeql_platform_select(
-        linux64 = ["//unified/extractor"],
-        linux_arm64 = ["//unified/extractor-unsupported-os:extractor"],
-        osx64 = ["//unified/extractor"],
+        otherwise = ["//unified/extractor"],
         win64 = ["//unified/extractor-unsupported-os:extractor"],
     ),
-    prefix = "tools/{CODEQL_PLATFORM}",
+    prefix = "{CODEQL_PLATFORM}",
+)
+
+pkg_filegroup(
+    name = "tools",
+    srcs = [
+        ":extractor-arch",
+        "//unified/tools",
+        "//unified/tools/builtins",
+    ],
+    prefix = "tools",
 )
 
 codeql_pack(
@@ -55,7 +63,7 @@ codeql_pack(
     srcs = [
         ":codeql-extractor-yml",
         ":dbscheme-group",
-        ":extractor-arch",
-        "//unified/tools",
+        ":tools",
     ],
+    experimental = True,
 )

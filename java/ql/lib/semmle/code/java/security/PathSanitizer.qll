@@ -68,9 +68,7 @@ private class AllowedPrefixGuard extends PathGuard instanceof MethodCall {
 }
 
 /**
- * Holds if `g` is a guard that considers a path safe because it is checked against trusted prefixes.
- * This requires additional protection against path traversal, either another guard (`PathTraversalGuard`)
- * or a sanitizer (`PathNormalizeSanitizer`), to ensure any internal `..` components are removed from the path.
+ * Holds if `g` is a guard that checks a path against trusted prefixes.
  */
 private predicate allowedPrefixGuard(Guard g, Expr e, boolean branch) {
   branch = true and
@@ -81,19 +79,24 @@ private predicate allowedPrefixGuard(Guard g, Expr e, boolean branch) {
   //  if (strPath.startsWith("/safe/dir"))
   //    sink(file);
   g instanceof AllowedPrefixGuard and
-  localTaintFlowToPathGuard(e, g) and
-  exists(Expr previousGuard |
-    localTaintFlowToPathGuard(previousGuard.(PathNormalizeSanitizer), g)
-    or
-    previousGuard
-        .(PathTraversalGuard)
-        .controls(g.getBasicBlock(), previousGuard.(PathTraversalGuard).getBranch())
-  )
+  localTaintFlowToPathGuard(e, g)
+}
+
+/**
+ * Holds if `g` is a guard that considers a path safe because it is checked against trusted prefixes
+ * after path normalization (`PathNormalizeSanitizer`) has removed any internal `..` components.
+ */
+private predicate normalizedAllowedPrefixGuard(Guard g, Expr e, boolean branch) {
+  allowedPrefixGuard(g, e, branch) and
+  localTaintFlowToPathGuard(any(PathNormalizeSanitizer p), g)
 }
 
 private class AllowedPrefixSanitizer extends PathInjectionSanitizer {
   AllowedPrefixSanitizer() {
-    this = DataFlow::BarrierGuard<allowedPrefixGuard/3>::getABarrierNode()
+    this = DataFlow::BarrierGuard<normalizedAllowedPrefixGuard/3>::getABarrierNode()
+    or
+    this = DataFlow::BarrierGuard<allowedPrefixGuard/3>::getABarrierNode() and
+    this = DataFlow::BarrierGuard<pathTraversalGuard/3>::getABarrierNode()
   }
 }
 
@@ -103,17 +106,10 @@ private class FileGetNameCall extends MethodCall {
 }
 
 /**
- * Holds if `g` is a guard that considers a path safe because it is checked for `..` components, having previously
- * been checked for a trusted prefix or been reduced to its final path component by `File.getName`.
+ * Holds if `g` is a guard that considers a path safe because it is checked for `..` components,
+ * having previously been reduced to its final path component by `File.getName`.
  */
 private predicate dotDotCheckGuard(Guard g, Expr e, boolean branch) {
-  pathTraversalGuard(g, e, branch) and
-  exists(Guard previousGuard |
-    previousGuard.(AllowedPrefixGuard).controls(g.getBasicBlock(), true)
-    or
-    previousGuard.(BlockListGuard).controls(g.getBasicBlock(), false)
-  )
-  or
   // `File.getName` strips any directory prefix, returning only the final path
   // component. The only remaining path traversal risk is when that component is
   // itself `..`, so a check for `..` components on the result of `getName`
@@ -128,22 +124,38 @@ private class DotDotCheckSanitizer extends PathInjectionSanitizer {
   DotDotCheckSanitizer() { this = DataFlow::BarrierGuard<dotDotCheckGuard/3>::getABarrierNode() }
 }
 
-private class BlockListGuard extends PathGuard instanceof MethodCall {
+private class BlockListGuard extends PathGuard {
+  Expr checkedExpr;
+  boolean branch;
+
   BlockListGuard() {
-    (isStringPartialMatch(this) or isPathPrefixMatch(this)) and
-    isDisallowedWord(super.getAnArgument())
+    exists(StringSubstringMatch match, boolean matchingBranch |
+      this = match and
+      checkedExpr = match.getInputString() and
+      isDisallowedWord(match.getMatchExpression()) and
+      match.hasSubstringOnBranch(matchingBranch) and
+      branch = matchingBranch.booleanNot()
+    )
+    or
+    exists(MethodCall ma |
+      this = ma and
+      (isStringPartialMatch(ma) or isPathPrefixMatch(ma)) and
+      isDisallowedWord(ma.getAnArgument()) and
+      checkedExpr = getVisualQualifier(ma).getUnderlyingExpr() and
+      branch = false
+    )
   }
 
-  override Expr getCheckedExpr() { result = getVisualQualifier(this).getUnderlyingExpr() }
+  override Expr getCheckedExpr() { result = checkedExpr }
+
+  boolean getBranch() { result = branch }
 }
 
 /**
- * Holds if `g` is a guard that considers a string safe because it is checked against a blocklist of known dangerous values.
- * This requires additional protection against path traversal, either another guard (`PathTraversalGuard`)
- * or a sanitizer (`PathNormalizeSanitizer`), to ensure any internal `..` components are removed from the path.
+ * Holds if `g` is a guard that checks a string against a blocklist of known dangerous values.
  */
 private predicate blockListGuard(Guard g, Expr e, boolean branch) {
-  branch = false and
+  branch = g.(BlockListGuard).getBranch() and
   // Local taint-flow is used here to handle cases where the validated expression comes from the
   // expression reaching the sink, but it's not the same one, e.g.:
   //  File file = source();
@@ -151,18 +163,26 @@ private predicate blockListGuard(Guard g, Expr e, boolean branch) {
   //  if (!strPath.contains("..") && !strPath.startsWith("/dangerous/dir"))
   //    sink(file);
   g instanceof BlockListGuard and
-  localTaintFlowToPathGuard(e, g) and
-  exists(Expr previousGuard |
-    localTaintFlowToPathGuard(previousGuard.(PathNormalizeSanitizer), g)
-    or
-    previousGuard
-        .(PathTraversalGuard)
-        .controls(g.getBasicBlock(), previousGuard.(PathTraversalGuard).getBranch())
-  )
+  localTaintFlowToPathGuard(e, g)
+}
+
+/**
+ * Holds if `g` is a guard that considers a string safe because it is checked against a blocklist of
+ * known dangerous values after path normalization (`PathNormalizeSanitizer`) has removed any
+ * internal `..` components.
+ */
+private predicate normalizedBlockListGuard(Guard g, Expr e, boolean branch) {
+  blockListGuard(g, e, branch) and
+  localTaintFlowToPathGuard(any(PathNormalizeSanitizer p), g)
 }
 
 private class BlockListSanitizer extends PathInjectionSanitizer {
-  BlockListSanitizer() { this = DataFlow::BarrierGuard<blockListGuard/3>::getABarrierNode() }
+  BlockListSanitizer() {
+    this = DataFlow::BarrierGuard<normalizedBlockListGuard/3>::getABarrierNode()
+    or
+    this = DataFlow::BarrierGuard<blockListGuard/3>::getABarrierNode() and
+    this = DataFlow::BarrierGuard<pathTraversalGuard/3>::getABarrierNode()
+  }
 }
 
 private class ConstantOrRegex extends Expr {
@@ -189,7 +209,7 @@ private predicate isStringPrefixMatch(MethodCall ma) {
     getVisualArgument(ma, 0).(CompileTimeConstantExpr).getIntValue() = 0
     or
     m.hasName("matches") and
-    not getVisualArgument(ma, 0).(ConstantOrRegex).getStringValue().matches(".*%")
+    not getVisualArgument(ma, 0).(ConstantOrRegex).getStringValue().startsWith(".*")
   )
 }
 
@@ -202,8 +222,10 @@ private predicate isStringPartialMatch(MethodCall ma) {
   exists(RefType t | t = ma.getMethod().getDeclaringType() |
     t instanceof TypeString or t instanceof StringsKt
   ) and
-  getSourceMethod(ma.getMethod())
-      .hasName(["contains", "matches", "regionMatches", "indexOf", "lastIndexOf"])
+  getSourceMethod(ma.getMethod()).hasName(["matches", "regionMatches", "indexOf", "lastIndexOf"])
+  or
+  ma.getMethod().getDeclaringType() instanceof StringsKt and
+  getSourceMethod(ma.getMethod()).hasName("contains")
 }
 
 /**
@@ -223,8 +245,17 @@ private predicate isDisallowedWord(ConstantOrRegex word) {
 /** A complementary guard that protects against path traversal, by looking for the literal `..`. */
 private class PathTraversalGuard extends PathGuard {
   Expr checkedExpr;
+  boolean branch;
 
   PathTraversalGuard() {
+    exists(StringSubstringMatch match, boolean matchingBranch |
+      this = match and
+      checkedExpr = match.getInputString() and
+      match.getMatchExpression().(CompileTimeConstantExpr).getStringValue() = ".." and
+      match.hasSubstringOnBranch(matchingBranch) and
+      branch = matchingBranch.booleanNot()
+    )
+    or
     exists(MethodCall ma, Method m, RefType t |
       m = ma.getMethod() and
       t = m.getDeclaringType() and
@@ -233,24 +264,23 @@ private class PathTraversalGuard extends PathGuard {
       ma.getAnArgument().(CompileTimeConstantExpr).getStringValue() = ".."
     |
       this = ma and
-      getSourceMethod(m).hasName("contains")
+      t instanceof StringsKt and
+      getSourceMethod(m).hasName("contains") and
+      branch = false
       or
       exists(EqualityTest eq |
         this = eq and
         getSourceMethod(m).hasName(["indexOf", "lastIndexOf"]) and
         eq.getAnOperand() = ma and
-        eq.getAnOperand().(CompileTimeConstantExpr).getIntValue() = -1
+        eq.getAnOperand().(CompileTimeConstantExpr).getIntValue() = -1 and
+        branch = eq.polarity()
       )
     )
   }
 
   override Expr getCheckedExpr() { result = checkedExpr }
 
-  boolean getBranch() {
-    this instanceof MethodCall and result = false
-    or
-    result = this.(EqualityTest).polarity()
-  }
+  boolean getBranch() { result = branch }
 }
 
 /** A complementary sanitizer that protects against path traversal using path normalization. */
@@ -344,16 +374,13 @@ private class FileConstructorChildArgumentStep extends AdditionalTaintStep {
   }
 }
 
-/** A call to `java.lang.String.replace` or `java.lang.String.replaceAll`. */
-private class StringReplaceOrReplaceAllCall extends MethodCall {
-  StringReplaceOrReplaceAllCall() {
-    this instanceof StringReplaceCall or
-    this instanceof StringReplaceAllCall
-  }
-}
-
 /** Gets a character used for replacement. */
 private string getAReplacementChar() { result = ["", "_", "-"] }
+
+/** Holds if `replacement` is a safe replacement value. */
+private predicate isSafeReplacement(Expr replacement) {
+  replacement.(CompileTimeConstantExpr).getStringOrCharValue() = getAReplacementChar()
+}
 
 /** Gets a directory character represented as regex. */
 private string getADirRegexChar() { result = ["\\.", "/", "\\\\"] }
@@ -361,26 +388,21 @@ private string getADirRegexChar() { result = ["\\.", "/", "\\\\"] }
 /** Gets a directory character represented as a char. */
 private string getADirChar() { result = [".", "/", "\\"] }
 
-/** Holds if `target` is the first argument of `replaceAllCall`. */
-private predicate isReplaceAllTarget(
-  StringReplaceAllCall replaceAllCall, CompileTimeConstantExpr target
-) {
-  target = replaceAllCall.getArgument(0)
+/** Holds if `value` contains every directory character. */
+bindingset[value]
+private predicate containsAllDirectoryCharacters(string value) {
+  forall(string directoryCharacter | directoryCharacter = getADirChar() |
+    exists(value.indexOf(directoryCharacter))
+  )
 }
 
-/** Holds if `target` is the first argument of `replaceCall`. */
-private predicate isReplaceTarget(StringReplaceCall replaceCall, CompileTimeConstantExpr target) {
-  target = replaceCall.getArgument(0)
-}
-
-/** Holds if a single `replaceAllCall` replaces all directory characters. */
-private predicate replacesDirectoryCharactersWithSingleReplaceAll(
-  StringReplaceAllCall replaceAllCall
-) {
+/** Holds if `replacement` replaces all directory characters. */
+private predicate replacesDirectoryCharactersWithSingleReplaceAll(StringReplacement replacement) {
   exists(CompileTimeConstantExpr target, string targetValue |
-    isReplaceAllTarget(replaceAllCall, target) and
+    replacement.matchExpressionIsRegex() and
+    target = replacement.getMatchExpression() and
     target.getStringValue() = targetValue and
-    replaceAllCall.getArgument(1).(CompileTimeConstantExpr).getStringValue() = getAReplacementChar()
+    isSafeReplacement(replacement.getReplacement())
   |
     not targetValue.matches("%[^%]%") and
     targetValue.matches("[%.%]") and
@@ -388,10 +410,23 @@ private predicate replacesDirectoryCharactersWithSingleReplaceAll(
     // Search for "\\\\" (needs extra backslashes to avoid escaping the '%')
     targetValue.matches("[%\\\\\\\\%]")
     or
-    targetValue.matches("%|%") and
+    targetValue.contains("|") and
     targetValue.matches("%" + ["[.]", "\\."] + "%") and
-    targetValue.matches("%/%") and
+    targetValue.contains("/") and
     targetValue.matches("%\\\\\\\\%")
+  )
+}
+
+/**
+ * Holds if a character-set replacement replaces all directory characters.
+ */
+private predicate replacesDirectoryCharactersWithCharacterSet(StringReplacement replacement) {
+  exists(CompileTimeConstantExpr target, string targetValue |
+    replacement.matchExpressionIsCharacterSet() and
+    target = replacement.getMatchExpression() and
+    target.getStringValue() = targetValue and
+    containsAllDirectoryCharacters(targetValue) and
+    isSafeReplacement(replacement.getReplacement())
   )
 }
 
@@ -399,35 +434,37 @@ private predicate replacesDirectoryCharactersWithSingleReplaceAll(
  * Holds if there are two chained replacement calls, `rc1` and `rc2`, that replace
  * '.' and one of '/' or '\'.
  */
-private predicate replacesDirectoryCharactersWithDoubleReplaceOrReplaceAll(
-  StringReplaceOrReplaceAllCall rc1
-) {
+private predicate replacesDirectoryCharactersWithDoubleReplaceOrReplaceAll(StringReplacement rc1) {
   exists(
-    CompileTimeConstantExpr target1, string targetValue1, StringReplaceOrReplaceAllCall rc2,
+    CompileTimeConstantExpr target1, string targetValue1, StringReplacement rc2,
     CompileTimeConstantExpr target2, string targetValue2
   |
-    rc1 instanceof StringReplaceAllCall and
-    isReplaceAllTarget(rc1, target1) and
-    isReplaceAllTarget(rc2, target2) and
+    rc1.matchExpressionIsRegex() and
+    rc2.matchExpressionIsRegex() and
+    target1 = rc1.getMatchExpression() and
+    target2 = rc2.getMatchExpression() and
     targetValue1 = getADirRegexChar() and
     targetValue2 = getADirRegexChar()
     or
-    rc1 instanceof StringReplaceCall and
-    isReplaceTarget(rc1, target1) and
-    isReplaceTarget(rc2, target2) and
+    not rc1.matchExpressionIsRegex() and
+    not rc1.matchExpressionIsCharacterSet() and
+    not rc2.matchExpressionIsRegex() and
+    not rc2.matchExpressionIsCharacterSet() and
+    target1 = rc1.getMatchExpression() and
+    target2 = rc2.getMatchExpression() and
     targetValue1 = getADirChar() and
     targetValue2 = getADirChar()
   |
-    rc2.getQualifier() = rc1 and
-    target1.getStringValue() = targetValue1 and
-    target2.getStringValue() = targetValue2 and
-    rc1.getArgument(1).(CompileTimeConstantExpr).getStringValue() = getAReplacementChar() and
-    rc2.getArgument(1).(CompileTimeConstantExpr).getStringValue() = getAReplacementChar() and
+    rc2.getInputString() = rc1 and
+    target1.getStringOrCharValue() = targetValue1 and
+    target2.getStringOrCharValue() = targetValue2 and
+    isSafeReplacement(rc1.getReplacement()) and
+    isSafeReplacement(rc2.getReplacement()) and
     // make sure the calls replace different characters
     targetValue2 != targetValue1 and
     // make sure one of the calls replaces '.'
     // then the other call must replace one of '/' or '\' if they are not equal
-    (targetValue2.matches("%.%") or targetValue1.matches("%.%"))
+    (targetValue2.contains(".") or targetValue1.contains("."))
   )
 }
 
@@ -435,10 +472,26 @@ private predicate replacesDirectoryCharactersWithDoubleReplaceOrReplaceAll(
  * A sanitizer that protects against path injection vulnerabilities by replacing
  * directory characters ('..', '/', and '\') with safe characters.
  */
-private class ReplaceDirectoryCharactersSanitizer extends StringReplaceOrReplaceAllCall {
+private class ReplaceDirectoryCharactersSanitizer extends StringReplacement {
   ReplaceDirectoryCharactersSanitizer() {
     replacesDirectoryCharactersWithSingleReplaceAll(this) or
+    replacesDirectoryCharactersWithCharacterSet(this) or
     replacesDirectoryCharactersWithDoubleReplaceOrReplaceAll(this)
+  }
+}
+
+/**
+ * A sanitizer that protects against path injection vulnerabilities by removing
+ * every directory character.
+ */
+private class RemoveDirectoryCharactersSanitizer extends StringRemoval {
+  RemoveDirectoryCharactersSanitizer() {
+    exists(CompileTimeConstantExpr target, string targetValue |
+      this.matchExpressionIsCharacterSet() and
+      target = this.getMatchExpression() and
+      target.getStringValue() = targetValue and
+      containsAllDirectoryCharacters(targetValue)
+    )
   }
 }
 
@@ -478,6 +531,23 @@ private predicate isMatchesCall(RegexMatch regexMatch, Expr checkedExpr, boolean
 }
 
 /**
+ * Holds if `match` confirms that `checkedExpr` does not contain any directory
+ * characters on `branch`.
+ */
+private predicate isCharacterSetMatch(
+  StringCharacterSetMatch match, Expr checkedExpr, boolean branch
+) {
+  exists(CompileTimeConstantExpr target, string targetValue, boolean matchingBranch |
+    target = match.getMatchExpression() and
+    target.getStringValue() = targetValue and
+    containsAllDirectoryCharacters(targetValue) and
+    checkedExpr = match.getInputString() and
+    match.hasMatchingCharacterOnBranch(matchingBranch) and
+    branch = matchingBranch.booleanNot()
+  )
+}
+
+/**
  * A guard that protects against path traversal by looking for patterns
  * that exclude directory characters: `..`, '/', and '\'.
  */
@@ -485,7 +555,10 @@ private class DirectoryCharactersGuard extends PathGuard {
   Expr checkedExpr;
   boolean branch;
 
-  DirectoryCharactersGuard() { isMatchesCall(this, checkedExpr, branch) }
+  DirectoryCharactersGuard() {
+    isMatchesCall(this, checkedExpr, branch) or
+    isCharacterSetMatch(this, checkedExpr, branch)
+  }
 
   override Expr getCheckedExpr() { result = checkedExpr }
 
@@ -509,6 +582,8 @@ private predicate directoryCharactersGuard(Guard g, Expr e, boolean branch) {
 private class DirectoryCharactersSanitizer extends PathInjectionSanitizer {
   DirectoryCharactersSanitizer() {
     this.asExpr() instanceof ReplaceDirectoryCharactersSanitizer
+    or
+    this.asExpr() instanceof RemoveDirectoryCharactersSanitizer
     or
     this = DataFlow::BarrierGuard<directoryCharactersGuard/3>::getABarrierNode()
   }

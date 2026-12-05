@@ -78,6 +78,11 @@ signature module InputSig<LocationSig Location, TypSig ControlFlowNode, TypSig B
     BasicBlock getBasicBlock();
   }
 
+  /** Holds if `node` indicates that `e` evaluates to the value `s`. */
+  default predicate nodeIsAfterValue(ControlFlowNode node, Expr e, ConditionalSuccessor s) {
+    none()
+  }
+
   class ConstantValue {
     /** Gets a textual representation of this constant value. */
     string toString();
@@ -98,14 +103,21 @@ signature module InputSig<LocationSig Location, TypSig ControlFlowNode, TypSig B
   class Case extends AstNode {
     Expr getSwitchExpr();
 
-    predicate isDefaultCase();
-
-    ConstantExpr asConstantCase();
-
-    predicate matchEdge(BasicBlock bb1, BasicBlock bb2);
-
-    predicate nonMatchEdge(BasicBlock bb1, BasicBlock bb2);
+    AstNode getAPattern();
   }
+
+  /** Holds if `c` is the default case in a legacy jump-table CFG. */
+  default predicate isDefaultCase(Case c) { none() }
+
+  /** Holds if the case `c` has a legacy jump-table CFG with a match edge from `bb1` to `bb2`. */
+  default predicate caseMatchEdge(Case c, BasicBlock bb1, BasicBlock bb2) { none() }
+
+  /**
+   * Holds if `subPattern` is a non-deconstructing sub-pattern of `pattern`,
+   * such that the value being matched against `pattern` is the same as the
+   * value being matched against `subPattern`.
+   */
+  default predicate nonDeconstructingSubPattern(AstNode pattern, AstNode subPattern) { none() }
 
   class AndExpr extends Expr {
     /** Gets an operand of this expression. */
@@ -216,6 +228,7 @@ module Make<
       bound != 2147483647 and
       bound != -2147483648
     } or
+    TMatch(Boolean matches) or
     TException(Boolean throws)
 
   private class AbstractSingleValue extends TAbstractSingleValue {
@@ -240,6 +253,7 @@ module Make<
      * - null vs. not null
      * - true vs. false
      * - evaluating to a specific value vs. evaluating to any other value
+     * - a pattern matching successfully vs. not matching
      * - throwing an exception vs. not throwing an exception
      */
     GuardValue getDualValue() {
@@ -260,6 +274,11 @@ module Make<
       |
         this = TIntRange(bound, pragma[only_bind_into](upper)) and
         result = TIntRange(bound + d, pragma[only_bind_into](upper.booleanNot()))
+      )
+      or
+      exists(boolean matches |
+        this = TMatch(matches) and
+        result = TMatch(matches.booleanNot())
       )
       or
       exists(boolean throws |
@@ -297,6 +316,12 @@ module Make<
      */
     predicate isIntRange(int bound, boolean upper) { this = TIntRange(bound, upper) }
 
+    /** Holds if this value represents a successful pattern match. */
+    predicate isMatch() { this = TMatch(true) }
+
+    /** Holds if this value represents a pattern match with the given outcome. */
+    predicate isMatch(boolean outcome) { this = TMatch(outcome) }
+
     /** Holds if this value represents throwing an exception (or exiting). */
     predicate isThrowsException() { this = TException(true) }
 
@@ -312,6 +337,12 @@ module Make<
         this = TIntRange(bound, true) and result = "Upper bound " + bound.toString()
         or
         this = TIntRange(bound, false) and result = "Lower bound " + bound.toString()
+      )
+      or
+      exists(boolean matches | this = TMatch(matches) |
+        matches = true and result = "match"
+        or
+        matches = false and result = "no match"
       )
       or
       exists(boolean throws | this = TException(throws) |
@@ -389,6 +420,8 @@ module Make<
       s instanceof NullnessSuccessor and v = TValue(TValueNull(), s.getValue())
       or
       s instanceof BooleanSuccessor and v = TValue(TValueBool(s.getValue()), true)
+      or
+      s instanceof MatchingSuccessor and v = TMatch(s.getValue())
     )
     or
     exceptionBranchPoint(bb1, bb2, _) and v = TException(false)
@@ -398,10 +431,7 @@ module Make<
 
   private predicate caseBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue v, Case c) {
     v.asBooleanValue() = true and
-    c.matchEdge(bb1, bb2)
-    or
-    v.asBooleanValue() = false and
-    c.nonMatchEdge(bb1, bb2)
+    caseMatchEdge(c, bb1, bb2)
   }
 
   private predicate equalityTestSymmetric(Expr eqtest, Expr e1, Expr e2, boolean eqval) {
@@ -410,11 +440,43 @@ module Make<
     equalityTest(eqtest, e2, e1, eqval)
   }
 
+  private predicate exprMatch(Expr e, AstNode pattern) {
+    exists(Case c |
+      e = c.getSwitchExpr() and
+      pattern = c.getAPattern()
+    )
+    or
+    exists(AstNode parent |
+      exprMatch(e, parent) and
+      nonDeconstructingSubPattern(parent, pattern)
+    )
+  }
+
+  // legacy C++ support
   private predicate constcaseEquality(PreGuard g, Expr e1, ConstantExpr e2) {
     exists(Case c |
+      caseMatchEdge(c, _, _) and
       g = c and
       e1 = c.getSwitchExpr() and
-      e2 = c.asConstantCase()
+      e2 = c.getAPattern()
+    )
+  }
+
+  /**
+   * Holds if the fact that `e` evaluates to the value `v` is represented by a
+   * node in the basic block `bb` and not by a branch edge.
+   *
+   * For example, this holds for short-circuiting boolean expressions like
+   * `a || b` where the control-flow branching happens at `a` and `b`, while
+   * the nodes for the implied value of the entire expression occur later
+   * within the subsequent basic blocks.
+   */
+  private predicate midBlockGuard(Expr e, BasicBlock bb, GuardValue v) {
+    exists(ControlFlowNode node, BooleanSuccessor s |
+      nodeIsAfterValue(node, e, s) and
+      bb.getNode(_) = node and
+      not e.(PreGuard).hasValueBranchEdge(_, bb, v) and
+      v.asBooleanValue() = s.getValue()
     )
   }
 
@@ -434,8 +496,10 @@ module Make<
      */
     predicate hasValueBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue v) {
       bb1.getLastNode() = this.(Expr).getControlFlowNode() and
-      branchEdge(bb1, bb2, v)
+      branchEdge(bb1, bb2, v) and
+      not this instanceof Case
       or
+      // legacy C++ support
       caseBranchEdge(bb1, bb2, v, this)
     }
 
@@ -449,6 +513,11 @@ module Make<
         this.hasValueBranchEdge(guard, succ, v) and
         dominatingEdge(guard, succ) and
         succ.dominates(bb)
+      )
+      or
+      exists(BasicBlock guard |
+        midBlockGuard(this, guard, v) and
+        guard.dominates(bb)
       )
     }
 
@@ -474,12 +543,17 @@ module Make<
      * Holds if this guard tests equality between `e1` and `e2` upon evaluating
      * to `eqval`.
      */
-    predicate isEquality(Expr e1, Expr e2, boolean eqval) {
-      equalityTestSymmetric(this, e1, e2, eqval)
+    predicate isEquality(Expr e1, Expr e2, GuardValue eqval) {
+      equalityTestSymmetric(this, e1, e2, eqval.asBooleanValue())
       or
-      constcaseEquality(this, e1, e2) and eqval = true
+      exprMatch(e1, this) and this = e2 and eqval.isMatch()
       or
-      constcaseEquality(this, e2, e1) and eqval = true
+      exprMatch(e2, this) and this = e1 and eqval.isMatch()
+      or
+      // legacy C++ support
+      constcaseEquality(this, e1, e2) and eqval.asBooleanValue() = true
+      or
+      constcaseEquality(this, e2, e1) and eqval.asBooleanValue() = true
     }
 
     /**
@@ -508,12 +582,21 @@ module Make<
     g1.(NotExpr).getOperand() = g2 and v1.asBooleanValue().booleanNot() = v2.asBooleanValue()
     or
     exists(GuardValue eqval, ConstantExpr constant, GuardValue cv |
-      g1.isEquality(g2, constant, eqval.asBooleanValue()) and
+      g1.isEquality(g2, constant, eqval) and
       constantHasValue(constant, cv)
     |
       v1 = eqval and v2 = cv
       or
       v1 = eqval.getDualValue() and v2 = cv.getDualValue()
+    )
+    or
+    exists(Case c |
+      // A switch without an explicit expression is treated as matching the boolean value 'true'.
+      // This is valid syntax in e.g. Go and Ruby
+      g1 = c.getAPattern() and
+      not exists(c.getSwitchExpr()) and
+      g2 = g1 and
+      v1 = TMatch(v2.asBooleanValue())
     )
     or
     exists(NonNullExpr nonnull |
@@ -524,7 +607,7 @@ module Make<
     or
     exists(Case c1, Expr switchExpr |
       g1 = c1 and
-      c1.isDefaultCase() and
+      isDefaultCase(c1) and
       c1.getSwitchExpr() = switchExpr and
       v1.asBooleanValue() = true and
       g2.(Case).getSwitchExpr() = switchExpr and
@@ -560,6 +643,32 @@ module Make<
 
     class SsaParameterInit extends SsaDefinition {
       Parameter getParameter();
+    }
+
+    /**
+     * Holds if `def` supplies an implicit return value of `method`.
+     *
+     * This supports languages where a return statement can return a named result
+     * without containing a return expression.
+     */
+    default predicate implicitReturnDefinition(NonOverridableMethod method, SsaDefinition def) {
+      none()
+    }
+
+    /**
+     * Holds if `def` has the known abstract value `value`, even though it does
+     * not expose a source expression through `SsaExplicitWrite`.
+     */
+    default predicate additionalSsaDefinitionValue(SsaDefinition def, GuardValue value) { none() }
+
+    /**
+     * Holds if `def` defines the implicit return value represented by `method`, or is an SSA
+     * definition traversed while determining that value.
+     */
+    default predicate relevantImplicitReturnSsaDefinition(
+      NonOverridableMethod method, SsaDefinition def
+    ) {
+      none()
     }
 
     /**
@@ -629,23 +738,31 @@ module Make<
       )
     }
 
+    private predicate ssaDefinitionHasValue(SsaDefinition def, GuardValue value) {
+      exists(SsaExplicitWrite write | def = write and exprHasValue(write.getValue(), value))
+      or
+      additionalSsaDefinitionValue(def, value)
+    }
+
     /**
-     * Holds if `phi` takes `input` exactly when `guard` is `v`. That is,
-     * `guard == v` directly controls `input` and `guard == v.getDualValue()`
+     * Holds if `phi` takes an input with value `inputValue` exactly when `guard`
+     * is `v`. That is, `guard == v` directly controls that input and
+     * `guard == v.getDualValue()`
      * directly controls all other inputs to `phi`.
      *
-     * This makes `phi` similar to the conditional `phi = guard==v ? input : ...`.
+     * This makes `phi` similar to the conditional
+     * `phi = guard==v ? inputValue : ...`.
      */
     private predicate guardDeterminesPhiInput(
-      Guard guard, GuardValue v, SsaPhiDefinition phi, Expr input
+      Guard guard, GuardValue v, SsaPhiDefinition phi, GuardValue inputValue
     ) {
-      exists(GuardValue dv, SsaExplicitWrite inp |
+      exists(GuardValue dv, SsaDefinition inp |
         // The `forall` below implies that there's only one `inp` guarded by
         // `guard == v`, but checking this upfront using `unique` as opposed to
         // merely stating `guardControlsPhiBranch(guard, v, phi, inp)` improves
         // performance of the `forall` check.
         inp = unique(SsaDefinition inp0 | guardControlsPhiBranch(guard, v, phi, inp0)) and
-        inp.getValue() = input and
+        ssaDefinitionHasValue(inp, inputValue) and
         dv = v.getDualValue() and
         forall(SsaDefinition other | phi.hasInputFromBlock(other, _) and other != inp |
           guardControlsPhiBranch(guard, dv, phi, other)
@@ -874,9 +991,8 @@ module Make<
       v1 = v2 and
       not trivialHasValue(g2, v2) // disregard trivial guard
       or
-      exists(Expr e, GuardValue ev |
-        guardDeterminesPhiInput(g2, v2.getDualValue(), def1, e) and
-        exprHasValue(e, ev) and
+      exists(GuardValue ev |
+        guardDeterminesPhiInput(g2, v2.getDualValue(), def1, ev) and
         disjointValues(v1, ev)
       )
     }
@@ -978,6 +1094,8 @@ module Make<
 
     private predicate hasAValueBranchEdge(Guard guard, GuardValue v) {
       guard.hasValueBranchEdge(_, _, v)
+      or
+      midBlockGuard(guard, _, v)
     }
 
     private module BranchImplies = ImpliesTC<hasAValueBranchEdge/2>;
@@ -987,6 +1105,13 @@ module Make<
     ) {
       exists(Guard g0, GuardValue v0 |
         g0.hasValueBranchEdge(bb1, bb2, v0) and
+        BranchImplies::guardControls(guard, v, g0, v0)
+      )
+    }
+
+    private predicate guardControlsBlock(Guard guard, BasicBlock bb, GuardValue v) {
+      exists(Guard g0, GuardValue v0 |
+        midBlockGuard(g0, bb, v0) and
         BranchImplies::guardControls(guard, v, g0, v0)
       )
     }
@@ -1013,6 +1138,12 @@ module Make<
         ssaControlsBranchEdge(def, guard, succ, v) and
         dominatingEdge(guard, succ) and
         succ.dominates(bb)
+      )
+      or
+      exists(Guard g0, BasicBlock guardbb, GuardValue v0 |
+        midBlockGuard(g0, guardbb, v0) and
+        BranchImplies::ssaControls(def, v, g0, v0) and
+        guardbb.dominates(bb)
       )
     }
 
@@ -1093,6 +1224,37 @@ module Make<
         tgtGuard.getBasicBlock() = bb
       }
 
+      pragma[nomagic]
+      private predicate relevantValue1(SsaDefinition def, GuardValue v1) {
+        DisjunctImplies::ssaControls(def, v1, _, _)
+      }
+
+      pragma[nomagic]
+      private predicate relevantValue2(SsaDefinition def, GuardValue v2) {
+        ssaControlsGuard(def, v2, _, _, _)
+      }
+
+      pragma[nomagic]
+      private predicate relevantDisjointValues(SsaDefinition def, GuardValue v1, GuardValue v2) {
+        relevantValue1(def, v1) and
+        relevantValue2(def, v2) and
+        disjointValues(v1, v2)
+      }
+
+      /**
+       * Holds if `tgtGuard` evaluating to `tgtVal` implies that `def`
+       * evaluates to a value disjoint from `v`. The basic block of `tgtGuard` is `bb`.
+       */
+      pragma[nomagic]
+      private predicate ssaControlsGuard2(
+        SsaDefinition def, GuardValue v, Guard tgtGuard, GuardValue tgtVal, BasicBlock bb
+      ) {
+        exists(GuardValue v2 |
+          ssaControlsGuard(def, v2, tgtGuard, tgtVal, bb) and
+          relevantDisjointValues(def, v, v2)
+        )
+      }
+
       /**
        * Holds if `tgtGuard` evaluating to `tgtVal` implies that `guard`
        * evaluates to `v`.
@@ -1101,13 +1263,11 @@ module Make<
       predicate disjunctiveGuardControls(
         Guard guard, GuardValue v, Guard tgtGuard, GuardValue tgtVal
       ) {
-        exists(SsaDefinition def, GuardValue v1, GuardValue v2, BasicBlock bb |
+        exists(SsaDefinition def, GuardValue v1, BasicBlock bb |
           // If `def==v1 || guard==v` controls `bb`,
           ssaDisjunctionControls(def, v1, guard, v, bb) and
-          // and `tgtGuard==tgtVal` in `bb` implies `def==v2`,
-          ssaControlsGuard(def, v2, tgtGuard, tgtVal, bb) and
-          // and `v1` and `v2` are disjoint,
-          disjointValues(v1, v2)
+          // and `tgtGuard==tgtVal` in `bb` implies `def` having some value `v2` disjoint from `v1`,
+          ssaControlsGuard2(def, v1, tgtGuard, tgtVal, bb)
           // then assuming `tgtGuard==tgtVal` it follows that `def` cannot be `v1`
           // and therefore we must have `guard==v`.
         )
@@ -1170,6 +1330,25 @@ module Make<
       }
 
       /**
+       * Holds if `def` evaluating to `defVal` implies that `guard` evaluates to `guardVal`.
+       */
+      predicate ssaImpliesGuard(
+        NonOverridableMethod method, SsaDefinition def, GuardValue defVal, Guard guard,
+        GuardValue guardVal
+      ) {
+        relevantReturnValue(method, defVal) and
+        relevantImplicitReturnSsaDefinition(method, def) and
+        (
+          impliesStepSsaGuard(def, defVal, guard, guardVal)
+          or
+          exists(SsaDefinition next |
+            impliesStepSsa(def, defVal, next) and
+            ssaImpliesGuard(method, next, defVal, guard, guardVal)
+          )
+        )
+      }
+
+      /**
        * Holds if a call to `m` having a return value of `retval` is reachable
        * by a chain of implications, and `ret` is a return expression in `m`
        * that could possibly have the value `retval`.
@@ -1185,6 +1364,12 @@ module Make<
 
       private predicate returnGuard(Guard guard, GuardValue val) {
         relevantReturnExprValue(_, guard, val)
+        or
+        exists(NonOverridableMethod m, SsaDefinition ret, GuardValue retval |
+          relevantReturnValue(m, retval) and
+          implicitReturnDefinition(m, ret) and
+          ssaImpliesGuard(m, ret, retval, guard, val)
+        )
       }
 
       module ReturnImplies = ImpliesTC<returnGuard/2>;
@@ -1262,6 +1447,13 @@ module Make<
         ParameterPosition ppos, GuardValue retval, GuardValue val
       ) {
         validReturnInCustomGuardToRank(maxRank(result), result, ppos, retval, val)
+        or
+        exists(SsaDefinition ret, SsaParameterInit param, Guard guard, GuardValue guardVal |
+          implicitReturnDefinition(result, ret) and
+          param.getParameter() = result.getParameter(ppos) and
+          ssaImpliesGuard(result, ret, retval, guard, guardVal) and
+          ReturnImplies::ssaControls(param, val, guard, guardVal)
+        )
         or
         exists(SsaParameterInit param, Guard g0, GuardValue v0 |
           param.getParameter() = result.getParameter(ppos) and
@@ -1362,6 +1554,13 @@ module Make<
           validReturnInValidationWrapper(ret, ppos, retval, par)
         )
         or
+        exists(SsaDefinition ret, SsaParameterInit param, Guard guard, GuardValue guardVal |
+          implicitReturnDefinition(result, ret) and
+          param.getParameter() = result.getParameter(ppos) and
+          ssaImpliesGuard(result, ret, retval, guard, guardVal) and
+          guardChecksDef(guard, param, guardVal, par)
+        )
+        or
         exists(SsaParameterInit param, BasicBlock bb, Guard guard, GuardValue val |
           param.getParameter() = result.getParameter(ppos) and
           guardChecksDef(guard, param, val, par) and
@@ -1426,6 +1625,11 @@ module Make<
           this.valueControlsBranchEdge(guard, succ, v) and
           dominatingEdge(guard, succ) and
           succ.dominates(bb)
+        )
+        or
+        exists(BasicBlock guard |
+          guardControlsBlock(this, guard, v) and
+          guard.dominates(bb)
         )
       }
 

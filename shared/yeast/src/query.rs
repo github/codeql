@@ -1,4 +1,21 @@
-use crate::{captures::Captures, Ast, Id};
+use crate::{Ast, TreeId, build::BuildCtx, captures::Captures};
+
+#[doc(hidden)]
+pub trait QueryTarget: TreeId {
+    fn query_ast<'a, C>(self, ctx: &'a BuildCtx<'_, C>) -> &'a Ast<Self>;
+}
+
+impl QueryTarget for crate::Id {
+    fn query_ast<'a, C>(self, ctx: &'a BuildCtx<'_, C>) -> &'a Ast<Self> {
+        ctx.ast()
+    }
+}
+
+impl QueryTarget for crate::OutputId {
+    fn query_ast<'a, C>(self, ctx: &'a BuildCtx<'_, C>) -> &'a Ast<Self> {
+        &*ctx.output
+    }
+}
 
 #[derive(Debug, Clone)]
 pub enum QueryNode {
@@ -39,15 +56,18 @@ impl QueryNode {
 pub enum QueryListElem {
     Repeated {
         children: Vec<QueryListElem>,
-        rep: Rep,
+        rep: Repetition,
     },
     SingleNode(QueryNode),
 }
 
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
-pub enum Rep {
+pub enum Repetition {
+    /// Corresponds to `*`
     ZeroOrMore,
+    /// Corresponds to `+`
     OneOrMore,
+    /// Corresponds to `?`
     ZeroOrOne,
 }
 
@@ -64,87 +84,85 @@ impl QueryNode {
         }
     }
 
-    pub fn do_match(&self, ast: &Ast, node: Id, matches: &mut Captures) -> Result<bool, String> {
+    pub fn do_match<Id: TreeId>(
+        &self,
+        ast: &Ast<Id>,
+        node: Id,
+        matches: &mut Captures<Id>,
+    ) -> bool {
         match self {
             QueryNode::Any { match_unnamed } => {
-                if *match_unnamed {
-                    Ok(true)
-                } else {
-                    // `(_)` only matches named nodes, matching tree-sitter
-                    // semantics. Bare `_` (with `match_unnamed = true`)
-                    // matches any node.
-                    let n = ast.get_node(node).unwrap();
-                    Ok(n.is_named())
-                }
+                // `(_)` only matches named nodes, matching tree-sitter
+                // semantics. Bare `_` (with `match_unnamed = true`)
+                // matches any node.
+                *match_unnamed || ast.get_node(node).unwrap().is_named()
             }
             QueryNode::Node { kind, children } => {
                 let node = ast.get_node(node).unwrap();
-                let target_kind = ast
-                    .id_for_node_kind(kind)
-                    .ok_or_else(|| format!("Node kind {kind} not found in language"))?;
+                let target_kind = ast.id_for_node_kind(kind).unwrap_or_else(|| {
+                    crate::translation_failure(format!("Node kind {kind} not found in language"))
+                });
                 if node.kind != target_kind {
-                    return Ok(false);
+                    return false;
                 }
                 for (field, field_children) in children {
-                    let field_id = ast
-                        .field_id_for_name(field)
-                        .ok_or_else(|| format!("Field {field} not found in language"))?;
+                    let field_id = ast.field_id_for_name(field).unwrap_or_else(|| {
+                        crate::translation_failure(format!("Field {field} not found in language"))
+                    });
                     let empty = Vec::new();
                     let mut child_iter =
-                        node.fields.get(&field_id).unwrap_or(&empty).iter().cloned();
-                    if !match_children(field_children.iter(), ast, &mut child_iter, matches)? {
-                        return Ok(false);
+                        node.fields.get(&field_id).unwrap_or(&empty).iter().copied();
+                    if !match_children(field_children.iter(), ast, &mut child_iter, matches) {
+                        return false;
                     }
                 }
-                Ok(true)
+                true
             }
             QueryNode::UnnamedNode { kind } => {
                 let node = ast.get_node(node).unwrap();
-                let target_kind = ast
-                    .id_for_unnamed_node_kind(kind)
-                    .ok_or_else(|| format!("unnamed Node kind {kind} not found in language"))?;
-                Ok(node.kind == target_kind)
+                let target_kind = ast.id_for_unnamed_node_kind(kind).unwrap_or_else(|| {
+                    crate::translation_failure(format!(
+                        "unnamed Node kind {kind} not found in language"
+                    ))
+                });
+                node.kind == target_kind
             }
             QueryNode::Capture {
                 capture,
                 node: sub_query,
             } => {
-                let matched = sub_query.do_match(ast, node, matches)?;
+                let matched = sub_query.do_match(ast, node, matches);
                 if matched {
                     matches.insert(capture, node);
                 }
-                Ok(matched)
+                matched
             }
         }
     }
 }
 
-fn match_children<'a>(
-    child_matchers: impl Iterator<Item = &'a QueryListElem>,
-    ast: &Ast,
+fn match_children<'a, Id: TreeId>(
+    mut child_matchers: impl Iterator<Item = &'a QueryListElem>,
+    ast: &Ast<Id>,
     remaining_children: &mut (impl Iterator<Item = Id> + Clone),
-    matches: &mut Captures,
-) -> Result<bool, String> {
-    for child in child_matchers {
-        if !child.do_match(ast, remaining_children, matches)? {
-            return Ok(false);
-        }
-    }
-    Ok(true)
+    matches: &mut Captures<Id>,
+) -> bool {
+    child_matchers.all(|child| child.do_match(ast, remaining_children, matches))
 }
 
 impl QueryListElem {
-    fn do_match(
+    fn do_match<Id: TreeId>(
         &self,
-        ast: &Ast,
+        ast: &Ast<Id>,
         remaining_children: &mut (impl Iterator<Item = Id> + Clone),
-        matches: &mut Captures,
-    ) -> Result<bool, String> {
+        matches: &mut Captures<Id>,
+    ) -> bool {
         match self {
             QueryListElem::Repeated { children, rep } => {
                 if children.is_empty() {
-                    // Empty repetition always succeeds without consuming
-                    return Ok(*rep != Rep::OneOrMore);
+                    // Macro parsing rejects empty groups. Retain safe
+                    // zero-width behavior for manually constructed queries.
+                    return *rep != Repetition::OneOrMore;
                 }
 
                 let mut iters = 0;
@@ -153,7 +171,7 @@ impl QueryListElem {
                     let matches_initial = matches.clone();
                     let start = remaining_children.clone();
                     let start_next = start.clone().next();
-                    if !match_children(children.iter(), ast, remaining_children, matches)? {
+                    if !match_children(children.iter(), ast, remaining_children, matches) {
                         *remaining_children = start;
                         *matches = matches_initial;
                         break;
@@ -165,16 +183,11 @@ impl QueryListElem {
                         break;
                     }
                     iters += 1;
-                    if *rep == Rep::ZeroOrOne {
+                    if *rep == Repetition::ZeroOrOne {
                         break;
                     }
                 }
-                if *rep == Rep::OneOrMore && iters == 0 {
-                    // We didn't match any children but we were supposed to
-                    Ok(false)
-                } else {
-                    Ok(true)
-                }
+                *rep != Repetition::OneOrMore || iters > 0
             }
             QueryListElem::SingleNode(sub_query) => {
                 // Forward-scan semantics: advance through the iterator until
@@ -186,7 +199,7 @@ impl QueryListElem {
                 let skip_unnamed = sub_query.matches_named_only();
                 loop {
                     let Some(child) = remaining_children.next() else {
-                        return Ok(false);
+                        return false;
                     };
                     let node = ast.get_node(child).unwrap();
                     // Skip tree-sitter `extras` (e.g. comments) during
@@ -199,8 +212,8 @@ impl QueryListElem {
                         continue;
                     }
                     let snapshot = matches.clone();
-                    if sub_query.do_match(ast, child, matches)? {
-                        return Ok(true);
+                    if sub_query.do_match(ast, child, matches) {
+                        return true;
                     }
                     *matches = snapshot;
                 }

@@ -5,8 +5,10 @@
  * @problem.severity warning
  * @precision high
  * @id cpp/rethrow-no-exception
- * @tags reliability
+ * @tags quality
+ *       reliability
  *       correctness
+ *       error-handling
  *       exceptions
  */
 
@@ -17,7 +19,7 @@ predicate isInCatch(Expr e) {
   or
   exists(Function f | f = e.getEnclosingFunction() |
     isInCatch(f.getACallToThisFunction()) or // as will dynamically enclosing catch blocks.
-    f.getName().toLowerCase().matches("%exception%") // We assume that rethrows are intended when the function is called *exception*.
+    f.getName().toLowerCase().contains("exception") // We assume that rethrows are intended when the function is called *exception*.
   )
 }
 

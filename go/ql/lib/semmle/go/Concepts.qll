@@ -377,7 +377,7 @@ class LoggerCall extends DataFlow::Node instanceof LoggerCall::Range {
       // We already know that `formatSpecifier` starts with `%`, so we check
       // that it ends with `T` to confirm that it is `%T` or possibly some
       // variation on it.
-      formatSpecifier.matches("%T")
+      formatSpecifier.endsWith("T")
     )
   }
 }
@@ -431,7 +431,7 @@ private class HeuristicLoggerFunction extends Method {
     )
   }
 
-  override predicate mayReturnNormally() { logFunctionPrefix != "Fatal" }
+  override predicate mustNotReturnNormally() { logFunctionPrefix = "Fatal" }
 
   override predicate mustPanic() { logFunctionPrefix = "Panic" }
 }

@@ -1,8 +1,8 @@
 import python
 import semmle.python.dataflow.new.TaintTracking
 import semmle.python.ApiGraphs
-import semmle.python.dataflow.new.RemoteFlowSources
 import semmle.python.dataflow.new.internal.DataFlowPublic
+import semmle.python.Concepts
 import FileAndFormRemoteFlowSource::FileAndFormRemoteFlowSource
 import codeql.util.Unit
 
@@ -155,7 +155,7 @@ module TarFile {
           .asExpr()
           .(StringLiteral)
           .getText()
-          .matches("r:%")
+          .startsWith("r:")
     )
   }
 
@@ -273,7 +273,7 @@ module Gzip {
               .asExpr()
               .(StringLiteral)
               .getText()
-              .matches("%r%")
+              .contains("r")
         )
       )
     }
@@ -315,7 +315,7 @@ module Bz2 {
               .asExpr()
               .(StringLiteral)
               .getText()
-              .matches("%r%")
+              .contains("r")
         )
       )
     }
@@ -357,7 +357,7 @@ module Lzma {
               .asExpr()
               .(StringLiteral)
               .getText()
-              .matches("%r%")
+              .contains("r")
         )
       )
     }
@@ -397,7 +397,7 @@ module Zstd {
               .asExpr()
               .(StringLiteral)
               .getText()
-              .matches("%r%")
+              .contains("r")
         )
       )
     }
@@ -426,7 +426,7 @@ predicate isAdditionalTaintStepTextIOWrapper(DataFlow::Node nodeFrom, DataFlow::
 
 module BombsConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node source) {
-    source instanceof RemoteFlowSource
+    source instanceof ActiveThreatModelSource
     or
     source instanceof FastApi
   }

@@ -6,14 +6,14 @@
  */
 
 private import unified
-private import codeql.unified.internal.StaticNameBinding
+private import codeql.unified.internal.NameBinding
 
 /**
  * Holds if `node` should be shown in the graph.
  */
 predicate relevantNode(AstNode node) {
   // Match an ancestor node by location so its whole subtree is shown.
-  node.getParent*().getLocation().toString().matches("%test.swift@13:%")
+  node.getParent*().getLocation().toString().contains("test.swift@13:")
 }
 
 import DebugGraph<relevantNode/1>

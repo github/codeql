@@ -1,9 +1,56 @@
 // This file contains auto-generated code.
-// Generated from `System.Numerics.Vectors, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Numerics.Vectors, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Numerics
     {
+        namespace Colors
+        {
+            public static class Argb
+            {
+                public static System.Numerics.Colors.Argb<byte> CreateBigEndian(uint color) => throw null;
+                public static System.Numerics.Colors.Argb<byte> CreateLittleEndian(uint color) => throw null;
+                public static uint ToUInt32BigEndian(this System.Numerics.Colors.Argb<byte> color) => throw null;
+                public static uint ToUInt32LittleEndian(this System.Numerics.Colors.Argb<byte> color) => throw null;
+            }
+            public struct Argb<T> : System.IEquatable<System.Numerics.Colors.Argb<T>> where T : struct
+            {
+                public T A { get => throw null; set { } }
+                public T B { get => throw null; set { } }
+                public void CopyTo(System.Span<T> destination) => throw null;
+                public Argb(System.ReadOnlySpan<T> values) => throw null;
+                public Argb(T a, T r, T g, T b) => throw null;
+                public bool Equals(System.Numerics.Colors.Argb<T> other) => throw null;
+                public override bool Equals(object obj) => throw null;
+                public T G { get => throw null; set { } }
+                public override int GetHashCode() => throw null;
+                public T R { get => throw null; set { } }
+                public System.Numerics.Colors.Rgba<T> ToRgba() => throw null;
+                public override string ToString() => throw null;
+            }
+            public static class Rgba
+            {
+                public static System.Numerics.Colors.Rgba<byte> CreateBigEndian(uint color) => throw null;
+                public static System.Numerics.Colors.Rgba<byte> CreateLittleEndian(uint color) => throw null;
+                public static uint ToUInt32BigEndian(this System.Numerics.Colors.Rgba<byte> color) => throw null;
+                public static uint ToUInt32LittleEndian(this System.Numerics.Colors.Rgba<byte> color) => throw null;
+            }
+            public struct Rgba<T> : System.IEquatable<System.Numerics.Colors.Rgba<T>> where T : struct
+            {
+                public T A { get => throw null; set { } }
+                public T B { get => throw null; set { } }
+                public void CopyTo(System.Span<T> destination) => throw null;
+                public Rgba(System.ReadOnlySpan<T> values) => throw null;
+                public Rgba(T r, T g, T b, T a) => throw null;
+                public bool Equals(System.Numerics.Colors.Rgba<T> other) => throw null;
+                public override bool Equals(object obj) => throw null;
+                public T G { get => throw null; set { } }
+                public override int GetHashCode() => throw null;
+                public T R { get => throw null; set { } }
+                public System.Numerics.Colors.Argb<T> ToArgb() => throw null;
+                public override string ToString() => throw null;
+            }
+        }
         public struct Matrix3x2 : System.IEquatable<System.Numerics.Matrix3x2>
         {
             public static System.Numerics.Matrix3x2 Add(System.Numerics.Matrix3x2 value1, System.Numerics.Matrix3x2 value2) => throw null;
@@ -273,6 +320,10 @@ namespace System
             public static System.Numerics.Vector<float> Ceiling(System.Numerics.Vector<float> value) => throw null;
             public static System.Numerics.Vector<T> Clamp<T>(System.Numerics.Vector<T> value, System.Numerics.Vector<T> min, System.Numerics.Vector<T> max) => throw null;
             public static System.Numerics.Vector<T> ClampNative<T>(System.Numerics.Vector<T> value, System.Numerics.Vector<T> min, System.Numerics.Vector<T> max) => throw null;
+            public static System.Numerics.Vector<T> ConcatLowerLower<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> ConcatLowerUpper<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> ConcatUpperLower<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> ConcatUpperUpper<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
             public static System.Numerics.Vector<float> ConditionalSelect(System.Numerics.Vector<int> condition, System.Numerics.Vector<float> left, System.Numerics.Vector<float> right) => throw null;
             public static System.Numerics.Vector<double> ConditionalSelect(System.Numerics.Vector<long> condition, System.Numerics.Vector<double> left, System.Numerics.Vector<double> right) => throw null;
             public static System.Numerics.Vector<T> ConditionalSelect<T>(System.Numerics.Vector<T> condition, System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
@@ -295,6 +346,9 @@ namespace System
             public static int CountWhereAllBitsSet<T>(System.Numerics.Vector<T> vector) => throw null;
             public static System.Numerics.Vector<T> Create<T>(T value) => throw null;
             public static System.Numerics.Vector<T> Create<T>(System.ReadOnlySpan<T> values) => throw null;
+            public static System.Numerics.Vector<T> CreateAlternatingSequence<T>(T even, T odd) => throw null;
+            public static System.Numerics.Vector<T> CreateGeometricSequence<T>(T initial, T multiplier) => throw null;
+            public static System.Numerics.Vector<T> CreateHarmonicSequence<T>(T start, T step) => throw null;
             public static System.Numerics.Vector<T> CreateScalar<T>(T value) => throw null;
             public static System.Numerics.Vector<T> CreateScalarUnsafe<T>(T value) => throw null;
             public static System.Numerics.Vector<T> CreateSequence<T>(T start, T step) => throw null;
@@ -319,6 +373,16 @@ namespace System
             public static System.Numerics.Vector<float> Floor(System.Numerics.Vector<float> value) => throw null;
             public static System.Numerics.Vector<double> FusedMultiplyAdd(System.Numerics.Vector<double> left, System.Numerics.Vector<double> right, System.Numerics.Vector<double> addend) => throw null;
             public static System.Numerics.Vector<float> FusedMultiplyAdd(System.Numerics.Vector<float> left, System.Numerics.Vector<float> right, System.Numerics.Vector<float> addend) => throw null;
+            public static System.Numerics.Vector<T> get_E<T>() where T : System.Numerics.IFloatingPointConstants<T> => throw null;
+            public static System.Numerics.Vector<T> get_Epsilon<T>() where T : System.Numerics.IFloatingPointIeee754<T> => throw null;
+            public static System.Numerics.Vector<T> get_NaN<T>() where T : System.Numerics.IFloatingPointIeee754<T> => throw null;
+            public static System.Numerics.Vector<T> get_NegativeInfinity<T>() where T : System.Numerics.IFloatingPointIeee754<T> => throw null;
+            public static System.Numerics.Vector<T> get_NegativeOne<T>() where T : System.Numerics.ISignedNumber<T> => throw null;
+            public static System.Numerics.Vector<T> get_NegativeZero<T>() where T : System.Numerics.IFloatingPointIeee754<T> => throw null;
+            public static System.Numerics.Vector<T> get_Pi<T>() where T : System.Numerics.IFloatingPointConstants<T> => throw null;
+            public static System.Numerics.Vector<T> get_PositiveInfinity<T>() where T : System.Numerics.IFloatingPointIeee754<T> => throw null;
+            public static System.Numerics.Vector<T> get_SignSequence<T>() where T : System.Numerics.ISignedNumber<T> => throw null;
+            public static System.Numerics.Vector<T> get_Tau<T>() where T : System.Numerics.IFloatingPointConstants<T> => throw null;
             public static T GetElement<T>(this System.Numerics.Vector<T> vector, int index) => throw null;
             public static float GetElement(this System.Numerics.Vector2 vector, int index) => throw null;
             public static float GetElement(this System.Numerics.Vector3 vector, int index) => throw null;
@@ -417,6 +481,7 @@ namespace System
             public static System.Numerics.Vector<T> OnesComplement<T>(System.Numerics.Vector<T> value) => throw null;
             public static System.Numerics.Vector<double> RadiansToDegrees(System.Numerics.Vector<double> radians) => throw null;
             public static System.Numerics.Vector<float> RadiansToDegrees(System.Numerics.Vector<float> radians) => throw null;
+            public static System.Numerics.Vector<T> Reverse<T>(System.Numerics.Vector<T> vector) => throw null;
             public static System.Numerics.Vector<double> Round(System.Numerics.Vector<double> vector) => throw null;
             public static System.Numerics.Vector<float> Round(System.Numerics.Vector<float> vector) => throw null;
             public static System.Numerics.Vector<double> Round(System.Numerics.Vector<double> vector, System.MidpointRounding mode) => throw null;
@@ -480,6 +545,9 @@ namespace System
             public static float ToScalar(this System.Numerics.Vector4 vector) => throw null;
             public static System.Numerics.Vector<double> Truncate(System.Numerics.Vector<double> vector) => throw null;
             public static System.Numerics.Vector<float> Truncate(System.Numerics.Vector<float> vector) => throw null;
+            public static (System.Numerics.Vector<T> Even, System.Numerics.Vector<T> Odd) Unzip<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> UnzipEven<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> UnzipOdd<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
             public static void Widen(System.Numerics.Vector<byte> source, out System.Numerics.Vector<ushort> low, out System.Numerics.Vector<ushort> high) => throw null;
             public static void Widen(System.Numerics.Vector<short> source, out System.Numerics.Vector<int> low, out System.Numerics.Vector<int> high) => throw null;
             public static void Widen(System.Numerics.Vector<int> source, out System.Numerics.Vector<long> low, out System.Numerics.Vector<long> high) => throw null;
@@ -506,6 +574,9 @@ namespace System
             public static System.Numerics.Vector3 WithElement(this System.Numerics.Vector3 vector, int index, float value) => throw null;
             public static System.Numerics.Vector4 WithElement(this System.Numerics.Vector4 vector, int index, float value) => throw null;
             public static System.Numerics.Vector<T> Xor<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static (System.Numerics.Vector<T> Lower, System.Numerics.Vector<T> Upper) Zip<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> ZipLower<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
+            public static System.Numerics.Vector<T> ZipUpper<T>(System.Numerics.Vector<T> left, System.Numerics.Vector<T> right) => throw null;
         }
         public struct Vector<T> : System.IEquatable<System.Numerics.Vector<T>>, System.IFormattable
         {
