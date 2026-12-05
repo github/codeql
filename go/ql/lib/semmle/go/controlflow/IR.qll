@@ -974,46 +974,61 @@ module IR {
     override Type getResultType() { result = var.getType() }
   }
 
-  private Instruction deferSavedCalleeInstruction(DeferStmt d) {
-    CfgImpl::deferHasSavedCallee(d) and
-    result = evalExprInstruction(d.getCall().getCalleeExpr().stripParens())
-  }
+  bindingset[e]
+  pragma[inline_late]
+  private Instruction evalExprInstructionBound(Expr e) { result = evalExprInstruction(e) }
 
-  private Instruction deferSavedReceiverInstruction(DeferStmt d) {
-    CfgImpl::deferHasSavedReceiver(d) and
-    result = selectorBase(CfgImpl::unwrapCallee(d.getCall().getCalleeExpr()))
-  }
+  bindingset[e]
+  pragma[inline_late]
+  private Instruction selectorBaseBound(Expr e) { result = selectorBase(e) }
 
-  private Instruction deferSavedArgInstruction(DeferStmt d, int i) {
-    exists(CallExpr call | call = d.getCall() |
-      call.getArgument(0).stripParens().getType() instanceof TupleType and
-      call.getNumArgument() = 1 and
-      result = extractTupleElement(evalExprInstruction(call.getArgument(0).stripParens()), i)
+  cached
+  private module TempVarCached {
+    cached
+    Instruction deferSavedCalleeInstruction(DeferStmt d) {
+      CfgImpl::deferHasSavedCallee(d) and
+      result = evalExprInstructionBound(d.getCall().getCalleeExpr().stripParens())
+    }
+
+    cached
+    Instruction deferSavedReceiverInstruction(DeferStmt d) {
+      CfgImpl::deferHasSavedReceiver(d) and
+      result = selectorBaseBound(CfgImpl::unwrapCallee(d.getCall().getCalleeExpr()))
+    }
+
+    cached
+    Instruction deferSavedArgInstruction(DeferStmt d, int i) {
+      CfgImpl::deferHasSavedArg(d, i) and
+      not CfgImpl::deferSavedExprArg(d, i, _) and
+      exists(evalExprInstructionBound(d.getCall().getArgument(0).stripParens())) and
+      result.(ExtractTupleElementInstruction).isAdditional(d.getCall(), "extract:" + i.toString())
       or
       exists(Expr arg |
         CfgImpl::deferSavedExprArg(d, i, arg) and
-        result = evalExprInstruction(arg.stripParens())
+        result = evalExprInstructionBound(arg.stripParens())
       )
-    )
+    }
+
+    /**
+     * INTERNAL: Do not use.
+     *
+     * A synthetic temporary variable used to save `defer` callees, receivers,
+     * and arguments at registration time, or unnamed function results before
+     * `defer` execution.
+     */
+    cached
+    newtype TTempVariable =
+      /** A synthetic temporary variable holding the saved callee of `d`. */
+      MkDeferCalleeTemp(DeferStmt d) { exists(deferSavedCalleeInstruction(d)) } or
+      /** A synthetic temporary variable holding the saved receiver of `d`. */
+      MkDeferReceiverTemp(DeferStmt d) { exists(deferSavedReceiverInstruction(d)) } or
+      /** A synthetic temporary variable holding the saved `i`th argument of `d`. */
+      MkDeferArgTemp(DeferStmt d, int i) { exists(deferSavedArgInstruction(d, i)) } or
+      /** A synthetic temporary variable holding the `i`th unnamed result of `fd`. */
+      MkUnnamedResultTemp(FuncDef fd, int i) { CfgImpl::hasUnnamedResultTemp(fd, i) }
   }
 
-  /**
-   * INTERNAL: Do not use.
-   *
-   * A synthetic temporary variable used to save `defer` callees, receivers,
-   * and arguments at registration time, or unnamed function results before
-   * `defer` execution.
-   */
-  cached
-  private newtype TTempVariable =
-    /** A synthetic temporary variable holding the saved callee of `d`. */
-    MkDeferCalleeTemp(DeferStmt d) { exists(deferSavedCalleeInstruction(d)) } or
-    /** A synthetic temporary variable holding the saved receiver of `d`. */
-    MkDeferReceiverTemp(DeferStmt d) { exists(deferSavedReceiverInstruction(d)) } or
-    /** A synthetic temporary variable holding the saved `i`th argument of `d`. */
-    MkDeferArgTemp(DeferStmt d, int i) { exists(deferSavedArgInstruction(d, i)) } or
-    /** A synthetic temporary variable holding the `i`th unnamed result of `fd`. */
-    MkUnnamedResultTemp(FuncDef fd, int i) { CfgImpl::hasUnnamedResultTemp(fd, i) }
+  private import TempVarCached
 
   /**
    * INTERNAL: Do not use.
