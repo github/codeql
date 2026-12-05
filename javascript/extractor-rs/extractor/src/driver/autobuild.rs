@@ -90,7 +90,6 @@ impl<'a> AutoBuild<'a> {
         let out_dirs: HashSet<PathBuf> = tsconfigs
             .iter()
             .filter_map(|tsconfig| self.out_dir(tsconfig))
-            .map(|out_dir| fold_case(&out_dir).into_owned())
             .collect();
         files.retain(|f| !fold_case(f).ancestors().any(|dir| out_dirs.contains(dir)));
 
@@ -385,8 +384,8 @@ impl<'a> AutoBuild<'a> {
         false
     }
 
-    /// The `compilerOptions.outDir` of a `tsconfig.json` file, if it is a proper subdirectory of
-    /// the source root. Malformed files are ignored.
+    /// The case-folded `compilerOptions.outDir` of a `tsconfig.json` file, if it is a proper
+    /// subdirectory of the source root. Malformed files are ignored.
     ///
     /// Port of the `outDir` collection in `AutoBuild#extractSource`.
     fn out_dir(&self, tsconfig: &Path) -> Option<PathBuf> {
@@ -396,10 +395,11 @@ impl<'a> AutoBuild<'a> {
             return None; // Java: `InvalidPathException`
         }
         let dir = lexically_normalise(&tsconfig.parent()?.join(java_path(&out_dir)));
-        let src = &self.config.src;
+        let dir = fold_case(&dir).into_owned();
+        let src = fold_case(&self.config.src);
         // Only proper subdirectories of the source root: an `outDir` at or above it would
         // exclude all code.
-        (dir.starts_with(src) && dir != *src).then_some(dir)
+        (dir.starts_with(&src) && dir != src).then_some(dir)
     }
 }
 
