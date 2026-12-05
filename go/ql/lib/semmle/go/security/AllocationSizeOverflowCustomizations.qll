@@ -81,14 +81,20 @@ module AllocationSizeOverflow {
     )
   }
 
+  private DataFlow::Node directAllocationSizeCheckBarrier() {
+    result = DataFlow::BarrierGuard<allocationSizeCheck/3>::getABarrierNode()
+  }
+
   /** A check of the allocation size, acting as a guard to prevent allocation-size overflow. */
   class AllocationSizeCheckBarrier extends DataFlow::Node {
     AllocationSizeCheckBarrier() {
-      this = DataFlow::BarrierGuard<allocationSizeCheck/3>::getABarrierNode()
+      this = directAllocationSizeCheckBarrier()
       or
-      DataFlow::instructionNode(this.asInstruction()
-            .(IR::DeferReadInstruction)
-            .getSavedInstruction()) instanceof AllocationSizeCheckBarrier
+      exists(IR::DeferReadInstruction dr |
+        this = DataFlow::instructionNode(dr) and
+        DataFlow::instructionNode(pragma[only_bind_out](dr).getSavedInstruction()) =
+          directAllocationSizeCheckBarrier()
+      )
     }
   }
 
