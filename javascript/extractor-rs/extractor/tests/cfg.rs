@@ -70,105 +70,25 @@ fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) {
 // ---------------------------------------------------------------------------------------------
 // TRAP parsing and normalisation
 
-#[derive(Debug, Clone)]
-enum Arg {
-    Label(u32),
-    Other(String),
-}
-
 #[derive(Default)]
-struct Trap {
-    keys: HashMap<u32, String>,
-    tuples: Vec<(String, Vec<Arg>)>,
+struct Trap<'a> {
+    keys: HashMap<u32, &'a str>,
+    tuples: Vec<(&'a str, Vec<&'a str>)>,
 }
 
-/// Parses TRAP text (label definitions and tuples; strings may span lines).
-fn parse_trap(text: &str) -> Trap {
-    let b = text.as_bytes();
-    let mut i = 0;
+/// Parses the CFG extractor's TRAP: one label definition (`#n=*` or `#n=@"key"`, where no key
+/// contains a quote) or tuple (`rel(a,b,…)`, whose arguments are labels and integers) per line.
+fn parse_trap(text: &str) -> Trap<'_> {
     let mut trap = Trap::default();
-    let number = |i: &mut usize| {
-        let s = *i;
-        while *i < b.len() && b[*i].is_ascii_digit() {
-            *i += 1;
-        }
-        text[s..*i].parse::<u32>().unwrap()
-    };
-    let string = |i: &mut usize| {
-        // at the opening quote
-        let mut out = String::new();
-        *i += 1;
-        loop {
-            let s = *i;
-            while b[*i] != b'"' {
-                *i += 1;
+    for line in text.lines() {
+        if let Some((n, def)) = line.strip_prefix('#').and_then(|l| l.split_once('=')) {
+            if let Some(key) = def.strip_prefix("@\"") {
+                trap.keys
+                    .insert(n.parse().unwrap(), key.strip_suffix('"').unwrap());
             }
-            out.push_str(&text[s..*i]);
-            if b.get(*i + 1) == Some(&b'"') {
-                out.push('"');
-                *i += 2;
-            } else {
-                *i += 1;
-                return out;
-            }
-        }
-    };
-    while i < b.len() {
-        match b[i] {
-            b' ' | b'\n' | b'\r' | b'\t' => i += 1,
-            b'/' if b.get(i + 1) == Some(&b'/') => {
-                while i < b.len() && b[i] != b'\n' {
-                    i += 1;
-                }
-            }
-            b'#' => {
-                i += 1;
-                let n = number(&mut i);
-                assert_eq!(b[i], b'=');
-                i += 1;
-                if b[i] == b'*' {
-                    i += 1;
-                } else {
-                    assert_eq!(b[i], b'@');
-                    i += 1;
-                    let key = string(&mut i);
-                    trap.keys.insert(n, key);
-                }
-            }
-            _ => {
-                let s = i;
-                while b[i] != b'(' {
-                    i += 1;
-                }
-                let rel = text[s..i].to_string();
-                i += 1;
-                let mut args = Vec::new();
-                loop {
-                    while b[i] == b' ' {
-                        i += 1;
-                    }
-                    if b[i] == b')' {
-                        i += 1;
-                        break;
-                    }
-                    if b[i] == b'#' {
-                        i += 1;
-                        args.push(Arg::Label(number(&mut i)));
-                    } else if b[i] == b'"' {
-                        args.push(Arg::Other(format!("{:?}", string(&mut i))));
-                    } else {
-                        let s = i;
-                        while b[i] != b',' && b[i] != b')' {
-                            i += 1;
-                        }
-                        args.push(Arg::Other(text[s..i].to_string()));
-                    }
-                    if b[i] == b',' {
-                        i += 1;
-                    }
-                }
-                trap.tuples.push((rel, args));
-            }
+        } else {
+            let (rel, args) = line.strip_suffix(')').unwrap().split_once('(').unwrap();
+            trap.tuples.push((rel, args.split(',').collect()));
         }
     }
     trap
@@ -204,31 +124,29 @@ fn normalise(trap: &Trap, names: &HashMap<u32, String>) -> Vec<String> {
             format!("?{l}")
         }
     }
-    let label = |a: &Arg| match a {
-        Arg::Label(l) => *l,
-        Arg::Other(o) => panic!("expected a label, got {o}"),
-    };
+    let label = |a: &str| a.strip_prefix('#').unwrap().parse::<u32>().unwrap();
     // synthetic nodes, in order of definition
     let mut synthetic: HashMap<u32, String> = HashMap::new();
     let mut ordinals: HashMap<String, usize> = HashMap::new();
     for (rel, args) in &trap.tuples {
-        let base = match rel.as_str() {
+        let base = match *rel {
             "entry_cfg_node" | "exit_cfg_node" => {
                 format!(
                     "{}({})",
                     &rel[..rel.len() - 9],
-                    plain_name(trap, names, label(&args[1]))
+                    plain_name(trap, names, label(args[1]))
                 )
             }
-            "guard_node" => {
-                let Arg::Other(kind) = &args[1] else { panic!() };
-                format!("guard{kind}({})", plain_name(trap, names, label(&args[2])))
-            }
+            "guard_node" => format!(
+                "guard{}({})",
+                args[1],
+                plain_name(trap, names, label(args[2]))
+            ),
             _ => continue,
         };
         let ord = ordinals.entry(base.clone()).or_default();
         *ord += 1;
-        synthetic.insert(label(&args[0]), format!("{base}#{ord}"));
+        synthetic.insert(label(args[0]), format!("{base}#{ord}"));
     }
     let name = |l: u32| {
         synthetic
@@ -238,8 +156,8 @@ fn normalise(trap: &Trap, names: &HashMap<u32, String>) -> Vec<String> {
     };
     let mut lines = Vec::new();
     for (rel, args) in &trap.tuples {
-        let keep = CFG_RELATIONS.contains(&rel.as_str())
-            || rel == "hasLocation" && synthetic.contains_key(&label(&args[0]));
+        let keep = CFG_RELATIONS.contains(rel)
+            || *rel == "hasLocation" && synthetic.contains_key(&label(args[0]));
         if !keep {
             continue;
         }
@@ -248,9 +166,9 @@ fn normalise(trap: &Trap, names: &HashMap<u32, String>) -> Vec<String> {
             if k > 0 {
                 line.push(',');
             }
-            match a {
-                Arg::Label(l) => line.push_str(&name(*l)),
-                Arg::Other(o) => line.push_str(o),
+            match a.strip_prefix('#') {
+                Some(l) => line.push_str(&name(l.parse().unwrap())),
+                None => line.push_str(a),
             }
         }
         line.push(')');
