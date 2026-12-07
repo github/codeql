@@ -92,14 +92,14 @@ impl ByteStream {
         ByteStream::new(std::rc::Rc::from(Vec::new()))
     }
 
-    /// `InputStream#read(byte[], int, int)`: -1 at the end.
-    fn read(&mut self, buf: &mut [u8], off: usize, len: usize) -> i32 {
+    /// `InputStream#read(byte[], int, int)` into `buf`: -1 at the end.
+    fn read(&mut self, buf: &mut [u8]) -> i32 {
         let rest = &self.data[self.pos..];
-        if rest.is_empty() {
-            return if len == 0 { 0 } else { -1 };
+        if rest.is_empty() && !buf.is_empty() {
+            return -1;
         }
-        let n = len.min(rest.len());
-        buf[off..off + n].copy_from_slice(&rest[..n]);
+        let n = buf.len().min(rest.len());
+        buf[..n].copy_from_slice(&rest[..n]);
         self.pos += n;
         n as i32
     }
@@ -156,27 +156,26 @@ impl Reader {
         }
     }
 
+    fn base_mut(&mut self) -> Option<&mut BaseReader> {
+        match self {
+            Reader::Utf8(r) => Some(&mut r.base),
+            Reader::Latin1(r) => Some(&mut r.base),
+            Reader::Ascii(r) => Some(&mut r.base),
+            Reader::Utf32(r) => Some(&mut r.base),
+            Reader::Decoded { .. } => None,
+        }
+    }
+
     /// Port of `BaseReader#freeBuffers` (and closing an `InputStreamReader`).
     pub fn free_buffers(&mut self, recycler: &mut Recycler) {
-        let base = match self {
-            Reader::Utf8(r) => &mut r.base,
-            Reader::Latin1(r) => &mut r.base,
-            Reader::Ascii(r) => &mut r.base,
-            Reader::Utf32(r) => &mut r.base,
-            Reader::Decoded { .. } => return,
-        };
-        base.free_buffers(recycler);
+        if let Some(base) = self.base_mut() {
+            base.free_buffers(recycler);
+        }
     }
 
     /// Byte buffers a reader released at the end of its input, to hand to the recycler.
     pub fn take_freed(&mut self) -> Option<Vec<u8>> {
-        match self {
-            Reader::Utf8(r) => r.base.freed.take(),
-            Reader::Latin1(r) => r.base.freed.take(),
-            Reader::Ascii(r) => r.base.freed.take(),
-            Reader::Utf32(r) => r.base.freed.take(),
-            Reader::Decoded { .. } => None,
-        }
+        self.base_mut()?.freed.take()
     }
 }
 
@@ -220,6 +219,47 @@ impl BaseReader {
 
     fn buf(&self) -> &[u8] {
         self.buffer.as_deref().unwrap_or(&[])
+    }
+
+    /// `mIn.read(mBuffer, offset, mBuffer.length - offset)`.
+    fn read_at(&mut self, offset: usize) -> i32 {
+        let input = &mut self.input;
+        self.buffer
+            .as_mut()
+            .map_or(-1, |buf| input.read(&mut buf[offset..]))
+    }
+
+    /// The start of `UTF8Reader#loadMore` and `UTF32Reader#loadMore`: moves the `available`
+    /// bytes to the start of the buffer or, with none, reads a new buffer; false at the end.
+    fn load_start(&mut self, available: usize) -> bool {
+        let ptr = std::mem::take(&mut self.ptr);
+        let count = if available > 0 {
+            if let Some(buf) = self.buffer.as_mut() {
+                buf.copy_within(ptr..ptr + available, 0);
+            }
+            available as i32
+        } else {
+            self.read_at(0)
+        };
+        self.length = count.max(0) as usize;
+        if count < 0 {
+            self.release();
+        }
+        count >= 0
+    }
+
+    /// The end of `UTF8Reader#loadMore` and `UTF32Reader#loadMore`: reads until the buffer
+    /// holds `needed` bytes; false at the end.
+    fn load_to(&mut self, needed: usize) -> bool {
+        while self.length < needed {
+            let count = self.read_at(self.length);
+            if count < 0 {
+                self.release();
+                return false;
+            }
+            self.length += count as usize;
+        }
+        true
     }
 }
 
@@ -417,33 +457,11 @@ impl Utf8Reader {
     }
 
     fn load_more(&mut self, available: usize) -> Res<bool> {
-        let b = &mut self.base;
-        self.byte_count += (b.length - available) as i64;
-        if available > 0 {
-            if b.ptr > 0 {
-                let ptr = b.ptr;
-                if let Some(buf) = b.buffer.as_mut() {
-                    buf.copy_within(ptr..ptr + available, 0);
-                }
-                b.ptr = 0;
-            }
-            b.length = available;
-        } else {
-            b.ptr = 0;
-            let Some(mut buf) = b.buffer.take() else {
-                return Ok(false);
-            };
-            let cap = buf.len();
-            let count = b.input.read(&mut buf, 0, cap);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.length = 0;
-                b.release();
-                return Ok(false);
-            }
-            b.length = count as usize;
+        self.byte_count += (self.base.length - available) as i64;
+        if !self.base.load_start(available) {
+            return Ok(false);
         }
-        let c = i32::from(b.buf()[0] as i8);
+        let c = i32::from(self.base.buf()[0] as i8);
         if c >= 0 {
             return Ok(true);
         }
@@ -456,24 +474,13 @@ impl Utf8Reader {
         } else {
             return Err(self.invalid_initial(c & 0xFF, 0));
         };
-        let b = &mut self.base;
-        while b.length < needed {
-            let Some(mut buf) = b.buffer.take() else {
-                return Ok(false);
-            };
-            let cap = buf.len();
-            let length = b.length;
-            let count = b.input.read(&mut buf, length, cap - length);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.release();
-                let byte_pos = self.byte_count + b.length as i64;
-                return Err(char_conversion(format!(
-                    "Unexpected EOF in the middle of a multi-byte char: got {}, needed {needed}, at char #{}, byte #{byte_pos})",
-                    b.length, self.char_count
-                )));
-            }
-            b.length += count as usize;
+        if !self.base.load_to(needed) {
+            let got = self.base.length;
+            let byte_pos = self.byte_count + got as i64;
+            return Err(char_conversion(format!(
+                "Unexpected EOF in the middle of a multi-byte char: got {got}, needed {needed}, at char #{}, byte #{byte_pos})",
+                self.char_count
+            )));
         }
         Ok(true)
     }
@@ -494,10 +501,7 @@ impl Latin1Reader {
         let mut avail = self.base.length as i64 - self.base.ptr as i64;
         if avail <= 0 {
             self.byte_count += self.base.length as i64;
-            let mut buf = self.base.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let count = self.base.input.read(&mut buf, 0, cap);
-            self.base.buffer = Some(buf);
+            let count = self.base.read_at(0);
             if count < 0 {
                 self.base.release();
                 return Ok(-1);
@@ -541,10 +545,7 @@ impl AsciiReader {
         }
         let mut avail = self.base.length as i64 - self.base.ptr as i64;
         if avail <= 0 {
-            let mut buf = self.base.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let count = self.base.input.read(&mut buf, 0, cap);
-            self.base.buffer = Some(buf);
+            let count = self.base.read_at(0);
             if count < 0 {
                 self.base.release();
                 return Ok(-1);
@@ -676,45 +677,17 @@ impl Utf32Reader {
     }
 
     fn load_more(&mut self, available: usize) -> Res<bool> {
-        let b = &mut self.base;
-        self.byte_count += (b.length - available) as i64;
-        if available > 0 {
-            if b.ptr > 0 {
-                let ptr = b.ptr;
-                if let Some(buf) = b.buffer.as_mut() {
-                    buf.copy_within(ptr..ptr + available, 0);
-                }
-                b.ptr = 0;
-            }
-            b.length = available;
-        } else {
-            b.ptr = 0;
-            let mut buf = b.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let count = b.input.read(&mut buf, 0, cap);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.length = 0;
-                b.release();
-                return Ok(false);
-            }
-            b.length = count as usize;
+        self.byte_count += (self.base.length - available) as i64;
+        if !self.base.load_start(available) {
+            return Ok(false);
         }
-        while b.length < 4 {
-            let mut buf = b.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let length = b.length;
-            let count = b.input.read(&mut buf, length, cap - length);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.release();
-                let byte_pos = self.byte_count + b.length as i64;
-                return Err(char_conversion(format!(
-                    "Unexpected EOF in the middle of a 4-byte UTF-32 char: got {}, needed 4, at char #{}, byte #{byte_pos})",
-                    b.length, self.char_count
-                )));
-            }
-            b.length += count as usize;
+        if !self.base.load_to(4) {
+            let got = self.base.length;
+            let byte_pos = self.byte_count + got as i64;
+            return Err(char_conversion(format!(
+                "Unexpected EOF in the middle of a 4-byte UTF-32 char: got {got}, needed 4, at char #{}, byte #{byte_pos})",
+                self.char_count
+            )));
         }
         Ok(true)
     }
@@ -1276,9 +1249,7 @@ impl StreamBootstrapper {
     fn ensure_loaded(&mut self, minimum: usize) -> bool {
         let mut gotten = self.input_len - self.input_ptr;
         while gotten < minimum {
-            let len = self.input_len;
-            let cap = self.buf.len();
-            let count = self.input.read(&mut self.buf, len, cap - len);
+            let count = self.input.read(&mut self.buf[self.input_len..]);
             if count < 1 {
                 return false;
             }
@@ -1292,8 +1263,7 @@ impl StreamBootstrapper {
         self.input_processed += self.input_len as i64;
         self.input_row_start -= self.input_len as i64;
         self.input_ptr = 0;
-        let cap = self.buf.len();
-        let n = self.input.read(&mut self.buf, 0, cap);
+        let n = self.input.read(&mut self.buf);
         self.input_len = n.max(0) as usize;
         if n < 1 {
             return Err(Exc::stream(
