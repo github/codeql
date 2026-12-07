@@ -17,7 +17,6 @@ use super::super::error::{
 };
 use super::super::input::{BufId, InputData, Inputs, SourceId};
 use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
-use super::super::text::TextBuffer;
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
     DtdSubset, NameKey, normalize_spaces,
@@ -25,7 +24,6 @@ use super::{
 
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
-const EXP_ENTITY_VALUE_LEN: usize = 500;
 
 /// Nested content-model groups beyond which Java's recursive `readContentSpec` overflowed the
 /// CLI's default thread stack: 5,234 nested groups parsed, 5,281 did not (a warm JIT did worse).
@@ -44,7 +42,6 @@ struct DtdState {
     /// The undeclared entities of the attribute default value being read (`mCurrAttrDefault`).
     curr_attr_default: Option<DefaultAttrValue>,
     expanding_pe: bool,
-    value_buffer: Option<TextBuffer>,
     surrogate_second: u16,
     include_count: i32,
     check_forbidden_pes: bool,
@@ -176,7 +173,6 @@ impl DtdReader {
                 elements: None,
                 curr_attr_default: None,
                 expanding_pe: false,
-                value_buffer: None,
                 surrogate_second: 0,
                 include_count: 0,
                 check_forbidden_pes: false,
@@ -615,34 +611,10 @@ impl DtdReader {
         Ok(CHAR_SPACE)
     }
 
-    fn value_buffer(&mut self) -> TextBuffer {
-        let mut tb = self
-            .st
-            .value_buffer
-            .take()
-            .unwrap_or_else(|| TextBuffer::temporary(EXP_ENTITY_VALUE_LEN));
-        tb.reset_initialized(&mut self.sc.io.recycler);
-        tb
-    }
-
-    /// Appends to the value buffer's current segment as Java's `outBuf[outPtr++] = c` does,
-    /// starting a new segment when it is full.
-    fn push_value(tb: &mut TextBuffer, out_ptr: &mut usize, c: u16) {
-        if *out_ptr >= tb.current_len() {
-            tb.set_current_length(*out_ptr);
-            tb.finish_current_segment();
-            *out_ptr = 0;
-        }
-        tb.cur_mut()[*out_ptr] = c;
-        *out_ptr += 1;
-    }
-
     /// Port of `FullDTDReader#parseEntityValue`: the replacement text.
     fn parse_entity_value(&mut self, id: &Name, loc: &Location, quote: u16) -> Res<Vec<u16>> {
         let curr_scope = self.sc.input;
-        let mut tb = self.value_buffer();
-        tb.get_current_segment(&self.sc.io.bufs, &mut self.sc.io.recycler);
-        let mut out_ptr = tb.current_segment_size();
+        let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
                 self.load_more_scoped(curr_scope, id, loc)?;
@@ -658,14 +630,14 @@ impl DtdReader {
                 if d != 0 {
                     c = d;
                     if self.st.surrogate_second != 0 {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         c = self.st.surrogate_second;
                         self.st.surrogate_second = 0;
                     }
                 } else {
                     let mut first = true;
                     loop {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         if self.sc.d.ptr >= self.sc.d.len {
                             self.load_more_scoped(curr_scope, id, loc)?;
                         }
@@ -701,16 +673,15 @@ impl DtdReader {
                     self.sc.mark_lf();
                 } else if c == ch(b'\r') {
                     if self.sc.skip_crlf(c)? {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         c = ch(b'\n');
                     }
                 } else if c != ch(b'\t') {
                     return Err(self.sc.invalid_space(i32::from(c)));
                 }
             }
-            Self::push_value(&mut tb, &mut out_ptr, c);
+            out.push(c);
         }
-        tb.set_current_length(out_ptr);
         let c = self.skip_dtd_ws(true)?;
         if c != ch(b'>') {
             return Err(self.dtd_unexpected_char(
@@ -718,9 +689,7 @@ impl DtdReader {
                 "; expected closing '>' after ENTITY declaration",
             ));
         }
-        let result = tb.contents(&self.sc.io.bufs);
-        self.st.value_buffer = Some(tb);
-        Ok(result)
+        Ok(out)
     }
 
     /// Port of `FullDTDReader#parseAttrDefaultValue`.
@@ -742,9 +711,7 @@ impl DtdReader {
             return Err(self.dtd_unexpected_char(i32::from(quote), &msg));
         }
         let curr_scope = self.sc.input;
-        let mut tb = self.value_buffer();
-        let mut out_ptr = 0;
-        tb.get_current_segment(&self.sc.io.bufs, &mut self.sc.io.recycler);
+        let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
                 let check = self.sc.input == curr_scope;
@@ -769,7 +736,7 @@ impl DtdReader {
                             self.sc.d.ptr -= 1;
                             c = ch(b'\r');
                         } else {
-                            Self::push_value(&mut tb, &mut out_ptr, ch(b'\r'));
+                            out.push(ch(b'\r'));
                         }
                         self.sc.mark_lf();
                     } else if c != CHAR_SPACE && c != ch(b'\t') {
@@ -801,7 +768,7 @@ impl DtdReader {
                         continue;
                     }
                     if self.st.surrogate_second != 0 {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         c = self.st.surrogate_second;
                         self.st.surrogate_second = 0;
                     }
@@ -809,11 +776,9 @@ impl DtdReader {
                     return Err(self.dtd_unexpected_char(i32::from(c), SUFFIX_IN_DEF_ATTR_VALUE));
                 }
             }
-            Self::push_value(&mut tb, &mut out_ptr, c);
+            out.push(c);
         }
-        tb.set_current_length(out_ptr);
-        def.value = Some(tb.contents_as_string(&self.sc.io.bufs));
-        self.st.value_buffer = Some(tb);
+        def.value = Some(String::from_utf16_lossy(&out));
         Ok(())
     }
 
