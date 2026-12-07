@@ -263,7 +263,7 @@ cached (README difference 9).
 - Most expected results are frozen output of the Java extractor, recorded before it was removed;
   nothing in the repository regenerates them:
   - the TRAP goldens in `javascript/extractor/tests/` (and the regexp facts of the unproduced
-    `ts/tsx.tsx` golden in `extractor/tests/regexp_goldens.rs`);
+    `ts/tsx.tsx` golden in `extractor/src/extract/regexp.rs`);
   - the AST dumps of `parser/tests/jcorn/expected*.jsonl` and `ts/tests/convert/*.json`
     (`ast/DUMP_SCHEMA.md`), and the JSDoc and regexp parse dumps under `parser/tests/{jsdoc,regexp}`;
   - the TRAP and CFG files next to the inputs of `extractor/tests/{ast,cfg,html,yaml}`, and the
