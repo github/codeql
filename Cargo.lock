@@ -561,6 +561,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "codeql-js-java",
+ "hashlink",
  "regex",
  "zstd",
 ]

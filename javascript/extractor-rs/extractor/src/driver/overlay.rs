@@ -29,12 +29,8 @@ pub fn read_changes(file: &str) -> Result<Option<Vec<String>>, String> {
     reader
         .read_to_end(&mut bytes)
         .map_err(|e| gson_error(format!("java.io.IOException: {}", java::os_error_text(&e))))?;
-    let text = String::from_utf8(bytes).map_err(|e| {
-        let len = e.utf8_error().error_len().unwrap_or(1);
-        gson_error(format!(
-            "java.nio.charset.MalformedInputException: Input length = {len}"
-        ))
-    })?;
+    let text = super::config::strict_utf8(bytes)
+        .map_err(|e| gson_error(format!("java.nio.charset.MalformedInputException: {e}")))?;
     let Some(overlay) = gson::overlay_changes(&text).map_err(|e| e.to_string())? else {
         return Ok(None);
     };

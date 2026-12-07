@@ -135,6 +135,8 @@ fn extracts_html_with_its_typescript_scripts_in_the_typescript_phase() {
             "b.vue",
             "<template><p/></template>\n<script lang=\"ts\">let y = 1;</script>\n",
         ),
+        ("c.ts", "let c;"),
+        ("d.js", "let d;"),
     ]);
     let out = f.run("out", &[]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
@@ -153,13 +155,13 @@ fn extracts_html_with_its_typescript_scripts_in_the_typescript_phase() {
         assert!(snippet.is_file(), "{}", snippet.display());
         assert!(under(&f.root.join("out/trap"), snippet, ".trap.zst").is_file());
         assert!(!under(&f.root.join("out/archive"), snippet, "").exists());
-        // After the HTML files, which come first.
-        let extracting = |file: &Path| stdout.find(&format!("Extracting {}\n", file.display()));
-        assert!(
-            extracting(snippet) > extracting(&f.src().join("b.vue")),
-            "{stdout}"
-        );
     }
+    // The HTML files come first, then the TypeScript files and the scripts, then the rest.
+    let pos = |file: &PathBuf| stdout.find(&format!("Extracting {}\n", file.display()));
+    let ([a, b], src) = (snippets, f.src());
+    let files = [src.join("b.vue"), src.join("c.ts"), a, b, src.join("d.js")];
+    let ordered = |x: &Option<usize>, y: &Option<usize>| x.is_some() && x < y;
+    assert!(files.iter().map(pos).is_sorted_by(ordered), "{stdout}");
 }
 
 #[test]
