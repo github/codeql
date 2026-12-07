@@ -45,6 +45,12 @@ OutNode getAnOutNode(DataFlowCall call, ReturnKind kind) {
   )
 }
 
+bindingset[insn]
+pragma[inline_late]
+private DataFlow::PostUpdateNode getPostUpdateNodeForInsn(IR::Instruction insn) {
+  result.getPreUpdateNode().asInstruction() = insn
+}
+
 /**
  * Holds if data flows from `nodeFrom` to `nodeTo` in exactly one local
  * (intra-procedural) step, not taking function models into account.
@@ -87,9 +93,8 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
       invInsn instanceof IR::DeferReadArgInstruction or
       invInsn instanceof IR::DeferReadReceiverInstruction
     ) and
-    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = invInsn and
-    nodeTo.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() =
-      invInsn.getSavedInstruction()
+    nodeFrom = getPostUpdateNodeForInsn(invInsn) and
+    nodeTo = getPostUpdateNodeForInsn(invInsn.getSavedInstruction())
   )
   or
   deferredPostUpdateFlowStep(nodeFrom, nodeTo)
@@ -163,6 +168,92 @@ private predicate deferMutatesInPlace(DeferStmt d, IR::Instruction anc) {
 
 cached
 private module DataFlowInsnCached {
+  private predicate relevantDeferForSsaPostUpdate(DeferStmt d, IR::Instruction anc) {
+    DataFlow::isOnDeferSavedAccessPath(d, anc) and
+    DataFlow::insnHasPostUpdateNode(anc) and
+    not deferMutatesInPlace(d, anc)
+  }
+
+  private IR::Instruction candidateDeferredLaterUse(IR::Instruction laterRead) {
+    exists(DeferStmt d |
+      relevantDeferForSsaPostUpdate(d, _) and
+      laterRead = epilogueNodeAfterDefer(d)
+    ) and
+    (
+      result = laterRead
+      or
+      result = laterRead.(IR::DeferReadInstruction).getSavedInstruction()
+      or
+      laterRead instanceof IR::ReadUnnamedResultInstruction and
+      SsaImpl::tempDefUseStep(result, laterRead)
+      or
+      exists(SsaDefinition readDef, SsaExplicitWrite ult |
+        laterRead instanceof IR::ReadResultInstruction and
+        readDef = insnReadsSsaDef(laterRead) and
+        ult = readDef.getAnUltimateDefinition() and
+        result = ult.getDefinition().(IR::WriteResultInstruction).getResultRhs()
+      )
+    )
+  }
+
+  bindingset[insn, var]
+  pragma[inline_late]
+  private predicate insnUsesSsaWithFields(IR::Instruction insn, SsaWithFields var) {
+    insn = var.getAUseInstruction()
+  }
+
+  /**
+   * Holds if `anc` has a post-update node along the saved access path of a
+   * deferred call's receiver or argument, and `laterRead` is a subsequent
+   * epilogue read of the mutated state (either a later-running `defer` or a
+   * function result read).
+   */
+  cached
+  predicate deferredPostUpdateInsnStep(IR::Instruction anc, IR::Instruction laterRead) {
+    exists(DeferStmt d |
+      laterRead = epilogueNodeAfterDefer(d) and
+      (
+        relevantDeferForSsaPostUpdate(d, anc) and
+        exists(SsaWithFields var, IR::Instruction laterUse |
+          anc = var.getAUseInstruction() and
+          laterUse = candidateDeferredLaterUse(laterRead) and
+          insnUsesSsaWithFields(laterUse, var)
+        )
+        or
+        exists(ResultVariable rv |
+          DataFlow::isOnDeferSavedAccessPath(d, anc) and
+          DataFlow::insnHasPostUpdateNode(anc) and
+          deferMutatesInPlace(d, anc) and
+          anc.reads(rv) and
+          laterRead instanceof IR::ReadResultInstruction and
+          laterRead.reads(rv)
+        )
+      )
+    )
+  }
+
+  /**
+   * Holds if `anc` has a post-update node along the saved access path of a
+   * deferred call's receiver or argument, and `def` is an ultimate explicit SSA
+   * write to the variable mutated via `anc` that also has an uncertain SSA write.
+   */
+  cached
+  predicate deferredUncertainJumpInsn(IR::Instruction anc, SsaExplicitWrite def) {
+    exists(DeferStmt d |
+      relevantDeferForSsaPostUpdate(d, anc) and
+      exists(SsaDefinition mid |
+        mid.getAnUltimateDefinition() = def and
+        anc = SsaImpl::getAReadOfSsaDef(mid)
+      )
+      or
+      DataFlow::isOnDeferSavedAccessPath(d, anc) and
+      DataFlow::insnHasPostUpdateNode(anc) and
+      deferMutatesInPlace(d, anc) and
+      anc.reads(def.getSourceVariable())
+    ) and
+    exists(SsaUncertainWrite succ | succ.getSourceVariable() = def.getSourceVariable())
+  }
+
   /** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
   cached
   predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
@@ -180,56 +271,17 @@ private module DataFlowInsnCached {
 import DataFlowInsnCached
 
 /**
- * Holds if `nodeFrom` is a post-update node along the saved access path of
- * `d`'s receiver or argument, and `nodeTo` is a subsequent epilogue read of
- * the mutated state (either a later-running `defer` or a function result read).
- */
-predicate deferredPostUpdateFlowStepForDefer(DeferStmt d, Node nodeFrom, Node nodeTo) {
-  exists(IR::Instruction anc, IR::Instruction laterRead |
-    DataFlow::isOnDeferSavedAccessPath(d, anc) and
-    nodeFrom.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
-    laterRead = epilogueNodeAfterDefer(d) and
-    nodeTo = instructionNode(laterRead)
-  |
-    not deferMutatesInPlace(d, anc) and
-    exists(SsaWithFields var, Node laterUse |
-      instructionNode(anc) = var.getAUse() and
-      laterUse = var.getAUse()
-    |
-      laterUse = nodeTo
-      or
-      laterUse.asInstruction() = laterRead.(IR::DeferReadInstruction).getSavedInstruction()
-      or
-      laterRead instanceof IR::ReadUnnamedResultInstruction and
-      SsaImpl::tempDefUseStep(laterUse.asInstruction(), laterRead)
-      or
-      exists(SsaDefinition readDef, SsaExplicitWrite ult |
-        laterRead instanceof IR::ReadResultInstruction and
-        not laterRead instanceof IR::ReadUnnamedResultInstruction and
-        nodeTo.(DataFlow::ReadNode).readsSsaDefinition(readDef) and
-        ult = readDef.getAnUltimateDefinition() and
-        laterUse.asInstruction() = ult.getDefinition().(IR::WriteResultInstruction).getRhs()
-      )
-    )
-    or
-    exists(ResultVariable rv |
-      deferMutatesInPlace(d, anc) and
-      anc.reads(rv) and
-      laterRead instanceof IR::ReadResultInstruction and
-      not laterRead instanceof IR::ReadUnnamedResultInstruction and
-      laterRead.reads(rv)
-    )
-  )
-}
-
-/**
  * Holds if `nodeFrom` is a post-update node along the saved access path of a
  * deferred call's receiver or argument, and `nodeTo` is a subsequent epilogue
  * read of the mutated state (either a later-running `defer` or a function
  * result read).
  */
 private predicate deferredPostUpdateFlowStep(Node nodeFrom, Node nodeTo) {
-  deferredPostUpdateFlowStepForDefer(_, nodeFrom, nodeTo)
+  exists(IR::Instruction anc, IR::Instruction laterRead |
+    deferredPostUpdateInsnStep(anc, laterRead) and
+    nodeFrom = getPostUpdateNodeForInsn(anc) and
+    nodeTo = instructionNode(laterRead)
+  )
 }
 
 pragma[noinline]
@@ -275,16 +327,9 @@ predicate jumpStep(Node n1, Node n2) {
       n1.(DataFlow::PostUpdateNode).getPreUpdateNode() = instructionNode(lastUse)
     )
     or
-    exists(DeferStmt d, IR::Instruction anc |
-      DataFlow::isOnDeferSavedAccessPath(d, anc) and
-      n1.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() = anc and
-      (
-        not deferMutatesInPlace(d, anc) and
-        insnReadsSsaDef(anc).getAnUltimateDefinition() = def
-        or
-        deferMutatesInPlace(d, anc) and
-        anc.reads(def.getSourceVariable())
-      )
+    exists(IR::Instruction anc |
+      deferredUncertainJumpInsn(anc, def) and
+      n1 = getPostUpdateNodeForInsn(anc)
     )
   )
   or

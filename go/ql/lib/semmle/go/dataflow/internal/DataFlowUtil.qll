@@ -540,7 +540,7 @@ predicate certainlyReturnsNonNil(Function f, FunctionOutput output) {
           rv = fd.getResultVar(i) and
           rrNode.asInstruction().(IR::ReadResultInstruction).reads(rv)
         |
-          deferredPostUpdateFlowStepForDefer(_, _, rrNode)
+          deferredPostUpdateInsnStep(_, rrNode.asInstruction())
           or
           rv.(SsaSourceVariable).mayHaveIndirectReferences()
           or

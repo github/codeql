@@ -231,8 +231,11 @@ class SsaWithFields extends TSsaWithFields {
    */
   deprecated SsaVariable getBaseVariable() { result = this.getBaseDefinition() }
 
+  /** Gets an instruction that refers to this SSA variable with fields. */
+  IR::Instruction getAUseInstruction() { this = accessPath(result) }
+
   /** Gets a use that refers to this SSA variable with fields. */
-  DataFlow::Node getAUse() { this = accessPath(result.asInstruction()) }
+  DataFlow::Node getAUse() { result.asInstruction() = this.getAUseInstruction() }
 
   /** Gets the base SSA-with-fields variable if this represents a field step. */
   SsaWithFields getQualifier() { this = TStep(result, _) }

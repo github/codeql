@@ -955,7 +955,10 @@ module IR {
 
     private ReturnInstruction getReturnInstruction() { result.getReturnStmt() = retStmt }
 
-    override Instruction getRhs() { result = this.getReturnInstruction().getResult(idx) }
+    /** Gets the instruction providing the result value being written. */
+    Instruction getResultRhs() { result = this.getReturnInstruction().getResult(idx) }
+
+    override Instruction getRhs() { result = this.getResultRhs() }
 
     /** Gets the result variable being assigned. */
     ResultVariable getResultVariable() { result = var }

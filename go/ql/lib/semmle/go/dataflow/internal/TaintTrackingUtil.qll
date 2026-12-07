@@ -433,7 +433,7 @@ predicate functionEnsuresInputIsConstant(
         or
         exists(DeferStmt d | d.getEnclosingFunction() = fd and CfgImpl::deferRecoversPanic(d))
         or
-        DataFlowPrivate::deferredPostUpdateFlowStepForDefer(_, _, rrNode)
+        DataFlowPrivate::deferredPostUpdateInsnStep(_, rrNode.asInstruction())
         or
         rv.(SsaSourceVariable).mayHaveIndirectReferences()
         or
