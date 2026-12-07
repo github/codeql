@@ -46,10 +46,6 @@ const TEXT_THRESHOLD: i32 = TOKEN_PARTIAL_SINGLE;
 /// `ReaderConfig#setShortestReportedTextSegment(16)` from `configureForSpeed`.
 const SHORTEST_TEXT_SEGMENT: usize = 16;
 
-const DOC_STANDALONE_UNKNOWN: i32 = 0;
-const DOC_STANDALONE_YES: i32 = 1;
-const DOC_STANDALONE_NO: i32 = 2;
-
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
@@ -61,7 +57,7 @@ const MASK_GET_TEXT: i32 = (1 << CHARACTERS) | (1 << CDATA) | (1 << SPACE) | (1 
 struct DocState {
     elem: ElemStack,
     general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    doc_standalone: i32,
+    doc_standalone: bool,
 }
 
 impl Hooks for DocState {
@@ -78,7 +74,7 @@ impl Hooks for DocState {
 
     /// Port of `BasicStreamReader#handleUndeclaredEntity`.
     fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        let pattern = if self.doc_standalone == DOC_STANDALONE_YES {
+        let pattern = if self.doc_standalone {
             "Undeclared general entity \"{0}\" (document in stand-alone mode; perhaps declared externally?)"
         } else {
             "Undeclared general entity \"{0}\""
@@ -152,18 +148,13 @@ impl StreamReader {
         let mut sc = Scanner::new(io, input, buf);
         sc.d.xml11 = xml11;
         sc.doc_xml_version = bs.declared_version;
-        let doc_standalone = match bs.standalone.as_deref() {
-            None => DOC_STANDALONE_UNKNOWN,
-            Some("yes") => DOC_STANDALONE_YES,
-            Some(_) => DOC_STANDALONE_NO,
-        };
         sc.io.init_input_location(input, &mut sc.d, 0);
         Ok(StreamReader {
             sc,
             st: DocState {
                 elem: ElemStack::new(),
                 general_entities: None,
-                doc_standalone,
+                doc_standalone: bs.standalone,
             },
             text: TextBuffer::recyclable(),
             root_prefix: None,

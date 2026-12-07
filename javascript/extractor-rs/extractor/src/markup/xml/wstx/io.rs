@@ -1019,7 +1019,8 @@ pub struct StreamBootstrapper {
     input_row_start: i64,
     pub declared_version: i32,
     pub found_encoding: Option<String>,
-    pub standalone: Option<String>,
+    /// Whether the declaration has `standalone="yes"`.
+    pub standalone: bool,
     xml11_handling: bool,
     pub input_encoding: Option<String>,
 }
@@ -1046,7 +1047,7 @@ impl StreamBootstrapper {
             input_row_start: 0,
             declared_version: XML_V_UNKNOWN,
             found_encoding: None,
-            standalone: None,
+            standalone: false,
             xml11_handling: false,
             input_encoding: None,
         }
@@ -1530,7 +1531,7 @@ impl StreamBootstrapper {
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c == i32::from(b's') {
-            self.standalone = Some(self.read_xml_standalone()?);
+            self.standalone = self.read_xml_standalone()?;
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c != i32::from(b'?') {
@@ -1587,17 +1588,17 @@ impl StreamBootstrapper {
         Ok(String::from_utf16_lossy(&kw[..len as usize]))
     }
 
-    fn read_xml_standalone(&mut self) -> Res<String> {
+    fn read_xml_standalone(&mut self) -> Res<bool> {
         let (kw, len) = self.read_keyword_value("standalone")?;
         if len == 2 && kw[0] == u16::from(b'n') && kw[1] == u16::from(b'o') {
-            return Ok("no".to_owned());
+            return Ok(false);
         }
         if len == 3
             && kw[0] == u16::from(b'y')
             && kw[1] == u16::from(b'e')
             && kw[2] == u16::from(b's')
         {
-            return Ok("yes".to_owned());
+            return Ok(true);
         }
         let got = Self::got_desc(&kw, len);
         Err(self.pseudo_attr_problem("standalone", Some(&got), Some(("yes", "no"))))
