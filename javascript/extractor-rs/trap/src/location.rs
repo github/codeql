@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::writer::{Label, TrapWriter, Value};
+use hashlink::DefaultHashBuilder;
 
 /// Translates positions relative to a snippet into absolute file positions and emits
 /// `locations_default` and `hasLocation` tuples.
@@ -19,7 +20,7 @@ pub struct LocationManager {
     file_label: Label,
     start_line: i32,
     start_column: i32,
-    emitted: HashSet<Label>,
+    emitted: HashSet<Label, DefaultHashBuilder>,
     has_location: &'static str,
 }
 
@@ -30,7 +31,7 @@ impl LocationManager {
             file_label,
             start_line: 1,
             start_column: 1,
-            emitted: HashSet::new(),
+            emitted: HashSet::default(),
             has_location: "hasLocation",
         }
     }

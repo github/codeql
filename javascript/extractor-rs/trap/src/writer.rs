@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
 use codeql_js_java::fmt as java_fmt;
-use hashlink::LruCache;
+use hashlink::{DefaultHashBuilder, LruCache};
 
 /// Maximum length of a TRAP string value in UTF-8 bytes; longer strings are truncated
 /// (Java `TrapWriter.MAX_STRLEN`).
@@ -175,7 +175,7 @@ pub struct TrapWriter {
     global_labels: LruCache<Arc<str>, Label>,
     /// Keyed by `java.io.File` path strings.
     file_and_folder_labels: LruCache<Arc<str>, Label>,
-    local_labels: HashMap<LocalKey, Label>,
+    local_labels: HashMap<LocalKey, Label, DefaultHashBuilder>,
     paths: Arc<PathTransformer>,
     scratch: String,
 }
@@ -189,7 +189,7 @@ impl TrapWriter {
             next_id: FIRST_LABEL,
             global_labels: LruCache::new(LABEL_CACHE_SIZE),
             file_and_folder_labels: LruCache::new(LABEL_CACHE_SIZE),
-            local_labels: HashMap::new(),
+            local_labels: HashMap::default(),
             paths,
             scratch: String::new(),
         }
@@ -276,10 +276,16 @@ impl TrapWriter {
         true
     }
 
+    fn push_label(&mut self, label: Label) {
+        self.buf.push(b'#');
+        push_int(&mut self.buf, label.0.into());
+    }
+
     /// A fresh label, defined as `#n=*`. Port of `TrapWriter#freshLabel`.
     pub fn fresh_label(&mut self) -> Label {
         let label = self.next_label();
-        let _ = writeln!(self.buf, "{label}=*");
+        self.push_label(label);
+        self.buf.extend_from_slice(b"=*\n");
         self.maybe_flush();
         label
     }
@@ -294,7 +300,8 @@ impl TrapWriter {
             return label;
         }
         let label = self.next_label();
-        let _ = write!(self.buf, "{label}=@\"");
+        self.push_label(label);
+        self.buf.extend_from_slice(b"=@\"");
         self.push_escaped(key);
         self.buf.extend_from_slice(b"\"\n");
         self.maybe_flush();
@@ -335,8 +342,8 @@ impl TrapWriter {
             if i > 0 {
                 self.buf.push(b',');
             }
-            let _ = match *value {
-                Value::Label(l) => write!(self.buf, "{l}"),
+            match *value {
+                Value::Label(l) => self.push_label(l),
                 Value::Str(s) => {
                     // The longest prefix of at most `MAX_STRLEN` bytes that ends at a character
                     // boundary. For strings without lone surrogates this agrees with Java's
@@ -345,13 +352,12 @@ impl TrapWriter {
                     self.buf.push(b'"');
                     self.push_escaped(&s[..s.floor_char_boundary(MAX_STRLEN)]);
                     self.buf.push(b'"');
-                    Ok(())
                 }
-                Value::Int(i) => write!(self.buf, "{i}"),
-                Value::Float(f) => write!(self.buf, "{}", java_fmt::float_to_string(f)),
-                Value::Double(d) => write!(self.buf, "{}", java_fmt::double_to_string(d)),
-                Value::Bool(b) => write!(self.buf, "{b}"),
-            };
+                Value::Int(i) => push_int(&mut self.buf, i),
+                Value::Float(f) => self.buf.extend(java_fmt::float_to_string(f).bytes()),
+                Value::Double(d) => self.buf.extend(java_fmt::double_to_string(d).bytes()),
+                Value::Bool(b) => self.buf.extend(if b { "true" } else { "false" }.bytes()),
+            }
         }
         self.buf.extend_from_slice(b")\n");
         self.maybe_flush();
@@ -431,6 +437,23 @@ pub fn escape_key(s: &str) -> std::borrow::Cow<'_, str> {
         }
     }
     result.into()
+}
+
+/// Appends `n` in decimal, which is much faster than `write!` on this hot path.
+fn push_int(buf: &mut Vec<u8>, n: i64) {
+    if n < 0 {
+        buf.push(b'-');
+    }
+    let (mut n, mut digits, mut i) = (n.unsigned_abs(), [0; 20], 20);
+    loop {
+        i -= 1;
+        digits[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    buf.extend_from_slice(&digits[i..]);
 }
 
 #[cfg(test)]
