@@ -15,7 +15,9 @@ use codeql_js_ast::{
 use codeql_js_java::string::is_regex_space;
 
 use super::expression::PropertyInfo;
-use super::identifiers::{is_identifier_char, is_identifier_start};
+use super::identifiers::{
+    is_identifier_char, is_identifier_start, is_reserved, is_reserved_strict, keyword,
+};
 use super::input;
 use super::token_type::TokenType;
 use super::{LabelInfo, PResult, Parser};
@@ -53,10 +55,7 @@ impl Parser {
             while is_identifier_char(self.input.char_at(end_pos), true) {
                 end_pos += 1;
             }
-            if !self
-                .keywords
-                .contains_units(self.input.slice(next, end_pos))
-            {
+            if keyword(self.input.slice(next, end_pos)).is_none() {
                 return true;
             }
         }
@@ -1303,9 +1302,7 @@ impl Parser {
                     .and_then(|s| s.local)
                     .unwrap_or_else(|| panic!("java.lang.NullPointerException"));
                 let local_name = self.ident_name(local).unwrap_or_default();
-                if self.keywords.contains_units(&local_name)
-                    || self.reserved_words.contains_units(&local_name)
-                {
+                if keyword(&local_name).is_some() || is_reserved(&local_name, self.in_module) {
                     let start = self.ast.node_loc(specifier).start;
                     self.unexpected_loc(start)?;
                 }
@@ -1622,11 +1619,11 @@ impl Parser {
         } else {
             local = imported;
             let name = self.ident_name(local).unwrap_or_default();
-            if self.keywords.contains_units(&name) {
+            if keyword(&name).is_some() {
                 let start = self.ast.node_loc(local).start;
                 self.unexpected_loc(start)?;
             }
-            if self.reserved_words_strict.contains_units(&name) {
+            if is_reserved_strict(&name, self.in_module) {
                 let msg = format!(
                     "The keyword '{}' is reserved",
                     String::from_utf16_lossy(&name)

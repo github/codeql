@@ -7,7 +7,7 @@ use std::rc::Rc;
 use codeql_js_ast::{Comment, JavaString, SourceLocation, Token, TokenKind};
 
 use super::context::TokContext;
-use super::identifiers::{is_identifier_char, is_identifier_start};
+use super::identifiers::{is_identifier_char, is_identifier_start, keyword};
 use super::input::{self, is_new_line, push_code_point};
 use super::token_type::TokenType;
 use super::{EcmaVersion, Error, PResult, Parser, TokVal};
@@ -241,7 +241,7 @@ impl Parser {
             return true;
         }
         if self.ty == TokenType::Name {
-            if self.keywords.contains_units(src) {
+            if keyword(src).is_some() {
                 return true;
             }
             if input::units_eq(src, "let") || input::units_eq(src, "yield") {
@@ -1011,16 +1011,12 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#readWord.
     pub(crate) fn read_word(&mut self) -> PResult<()> {
         let word = self.read_word1()?;
-        let mut ty = TokenType::Name;
         let units: &[u16] = match &word {
             TokVal::Src(s, e) => self.input.slice(*s, *e),
             TokVal::Units(u) => u,
             _ => &[],
         };
-        if self.keywords.contains_units(units) {
-            let s = String::from_utf16_lossy(units);
-            ty = TokenType::keyword_type(&s).unwrap_or(TokenType::Name);
-        }
+        let ty = keyword(units).unwrap_or(TokenType::Name);
         self.finish_token_val(ty, word);
         Ok(())
     }

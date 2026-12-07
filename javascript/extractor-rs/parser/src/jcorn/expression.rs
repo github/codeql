@@ -14,6 +14,7 @@ use codeql_js_ast::{
     Text, UnaryExpression, UpdateExpression, YieldExpression,
 };
 
+use super::identifiers::{is_reserved, keyword};
 use super::input;
 use super::token_type::TokenType;
 use super::{PResult, Parser, TokVal};
@@ -1297,8 +1298,8 @@ impl Parser {
             let key = pi.key.unwrap_or_else(|| unreachable!());
             let name = self.ident_name(key).unwrap_or_default();
             let name_str = String::from_utf16_lossy(&name);
-            if self.keywords.contains_units(&name)
-                || self.reserved_words.contains_units(&name)
+            if keyword(&name).is_some()
+                || is_reserved(&name, self.in_module)
                 || (self.in_generator && name_str == "yield")
                 || (self.in_async && name_str == "await")
             {
@@ -1547,11 +1548,7 @@ impl Parser {
         let mut name_text: Option<JsStr> = None;
         if self.ty == TokenType::Name {
             let value = self.value.clone();
-            if !liberal
-                && self
-                    .reserved_words
-                    .contains_units(&self.tok_val_slice(&value))
-            {
+            if !liberal && is_reserved(&self.tok_val_slice(&value), self.in_module) {
                 let msg = JavaString::from("The keyword '")
                     .concat(&JavaString::from_utf16(&self.tok_val_slice(&value)))
                     .concat(&JavaString::from("' is reserved"));

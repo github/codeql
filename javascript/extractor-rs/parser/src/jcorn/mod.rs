@@ -53,7 +53,6 @@ use codeql_js_ast::{
 pub use wrapper::{Config, Crash, EcmaVersion, SourceType, always_parse_with_jsx, parse};
 
 use context::TokContext;
-use identifiers::WordSet;
 use input::Input;
 use options::Options;
 use token_type::TokenType;
@@ -144,10 +143,6 @@ impl LabelInfo {
 /// The parser state: `com.semmle.jcorn.Parser` and the fields of its subclasses.
 pub(crate) struct Parser {
     pub(crate) options: Options,
-    pub(crate) keywords: WordSet,
-    reserved_words: WordSet,
-    reserved_words_strict: WordSet,
-    reserved_words_strict_bind: WordSet,
     pub(crate) input: Input,
     pub(crate) ast: Ast,
     pub(crate) expr_allowed: bool,
@@ -205,23 +200,11 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.Parser#Parser and the constructors of its subclasses.
     pub(crate) fn new(options: Options, source: Arc<str>, angular: bool) -> Self {
-        let keywords = identifiers::keywords();
         let in_module = options.source_type == SourceType::Module;
-        let mut reserved_words = identifiers::reserved_words();
-        if in_module {
-            reserved_words.add("await");
-        }
-        let reserved_words_strict = reserved_words.union(identifiers::reserved_words_strict());
-        let reserved_words_strict_bind =
-            reserved_words_strict.union(identifiers::reserved_words_strict_bind());
         let ast = Ast::new(Arc::clone(&source));
         let start_loc = Position::new(1, 0, 0);
         Parser {
             options,
-            keywords,
-            reserved_words,
-            reserved_words_strict,
-            reserved_words_strict_bind,
             input: Input::new(source),
             ast,
             expr_allowed: true,

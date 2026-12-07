@@ -9,6 +9,7 @@ use codeql_js_ast::{
     ParenthesizedExpression, Position, RestElement,
 };
 
+use super::identifiers::is_reserved_strict_bind;
 use super::token_type::TokenType;
 use super::{PResult, Parser};
 
@@ -270,7 +271,7 @@ impl Parser {
             NodeKind::Identifier(Identifier { name })
             | NodeKind::JSXIdentifier(Identifier { name }) => {
                 let name = self.ast.js_str(name).utf16_units();
-                if self.strict && self.reserved_words_strict_bind.contains_units(&name) {
+                if self.strict && is_reserved_strict_bind(&name, self.in_module) {
                     let prefix = if is_binding {
                         "Binding "
                     } else {
