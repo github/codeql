@@ -134,8 +134,7 @@ pathological input are panics carrying the exception's `toString()`.
   does not pass through one of these entry points needs its own `guarded` call. `parseExprOp`'s
   tail recursion is a loop.
 - Tests: `parser/tests/jcorn.rs` parses the source embedded in each line of the Java parser's
-  checked-in dumps (`parser/tests/jcorn/expected*.jsonl`) and compares the dumps; the input files
-  next to them are for reference only.
+  checked-in dumps (`parser/tests/jcorn/expected*.jsonl`) and compares the dumps.
   `parser/examples/jcorn_depth.rs` measures how deeply each construct nests within a given stack,
   to calibrate `MAX_STACK`.
 
