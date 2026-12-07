@@ -157,28 +157,6 @@ impl From<f64> for Value<'_> {
 /// than gzip (level 6, as in Java) and 10% smaller; level 3 was slower and not smaller.
 const ZSTD_LEVEL: i32 = 1;
 
-enum Sink {
-    /// Keep the TRAP text in the writer's buffer.
-    Memory,
-    Zstd(zstd::Encoder<'static, File>),
-}
-
-impl Sink {
-    fn write_all(&mut self, data: &[u8]) -> io::Result<()> {
-        match self {
-            Sink::Memory => Ok(()),
-            Sink::Zstd(w) => w.write_all(data),
-        }
-    }
-
-    fn finish(self) -> io::Result<()> {
-        match self {
-            Sink::Memory => Ok(()),
-            Sink::Zstd(w) => w.finish()?.flush(),
-        }
-    }
-}
-
 /// Writes one TRAP file.
 ///
 /// The writer is used by a single thread; extract different files on different threads with
@@ -188,7 +166,8 @@ impl Sink {
 /// a `finally` block.
 pub struct TrapWriter {
     buf: Vec<u8>,
-    sink: Option<Sink>,
+    /// `None` for in-memory writers, which keep the TRAP text in `buf`, and once closed.
+    encoder: Option<zstd::Encoder<'static, File>>,
     error: Option<io::Error>,
     next_id: u32,
     global_labels: LruMap<Arc<str>, Label>,
@@ -200,10 +179,10 @@ pub struct TrapWriter {
 }
 
 impl TrapWriter {
-    fn with_sink(sink: Sink, paths: Arc<PathTransformer>) -> Self {
+    fn new(encoder: Option<zstd::Encoder<'static, File>>, paths: Arc<PathTransformer>) -> Self {
         TrapWriter {
             buf: Vec::with_capacity(BUFFER_SIZE),
-            sink: Some(sink),
+            encoder,
             error: None,
             next_id: FIRST_LABEL,
             global_labels: LruMap::new(LABEL_CACHE_SIZE),
@@ -217,7 +196,7 @@ impl TrapWriter {
     /// A writer that keeps the TRAP text in memory; [`TrapWriter::finish`] returns it.
     /// (Java: `TrapWriter(Writer, PathTransformer)`.)
     pub fn in_memory(paths: Arc<PathTransformer>) -> Self {
-        Self::with_sink(Sink::Memory, paths)
+        Self::new(None, paths)
     }
 
     /// Creates (or truncates) `trap_file` and writes zstd-compressed TRAP to it, which the CLI's
@@ -227,55 +206,41 @@ impl TrapWriter {
     /// Port of `TrapWriter(File, Compression, boolean, Logger, Marker)` without concurrent
     /// creation.
     pub fn create(trap_file: &Path, paths: Arc<PathTransformer>) -> io::Result<Self> {
-        let file = File::create(trap_file)?;
-        Ok(Self::with_sink(
-            Sink::Zstd(zstd::Encoder::new(file, ZSTD_LEVEL)?),
-            paths,
-        ))
+        let encoder = zstd::Encoder::new(File::create(trap_file)?, ZSTD_LEVEL)?;
+        Ok(Self::new(Some(encoder), paths))
     }
 
     /// Completes the TRAP output. Returns the TRAP text for in-memory writers and an empty
     /// vector otherwise, or the first write error.
     pub fn finish(mut self) -> io::Result<Vec<u8>> {
-        if matches!(self.sink, Some(Sink::Memory)) {
-            self.sink = None;
+        if self.encoder.is_none() {
             return Ok(std::mem::take(&mut self.buf));
         }
         self.close().map(|()| Vec::new())
     }
 
     fn close(&mut self) -> io::Result<()> {
-        let Some(mut sink) = self.sink.take() else {
+        let Some(mut encoder) = self.encoder.take() else {
             return Ok(());
         };
         if let Some(e) = self.error.take() {
             return Err(e);
         }
-        sink.write_all(&self.buf)?;
+        encoder.write_all(&self.buf)?;
         self.buf.clear();
-        sink.finish()
-    }
-
-    fn flush_buf(&mut self) {
-        if self.error.is_none()
-            && let Some(sink) = &mut self.sink
-            && let Err(e) = sink.write_all(&self.buf)
-        {
-            self.error = Some(e);
-        }
-        self.buf.clear();
+        encoder.finish()?.flush()
     }
 
     #[inline]
     fn maybe_flush(&mut self) {
-        if self.buf.len() >= BUFFER_SIZE && !matches!(self.sink, Some(Sink::Memory)) {
-            self.flush_buf();
+        if self.buf.len() >= BUFFER_SIZE
+            && let Some(encoder) = &mut self.encoder
+        {
+            if self.error.is_none() {
+                self.error = encoder.write_all(&self.buf).err();
+            }
+            self.buf.clear();
         }
-    }
-
-    fn push_label(&mut self, label: Label) {
-        self.buf.push(b'#');
-        push_u64(&mut self.buf, label.0.into());
     }
 
     /// Appends `s` with every `"` doubled (Java `escapeString`).
@@ -312,8 +277,7 @@ impl TrapWriter {
     /// A fresh label, defined as `#n=*`. Port of `TrapWriter#freshLabel`.
     pub fn fresh_label(&mut self) -> Label {
         let label = self.next_label();
-        self.push_label(label);
-        self.buf.extend_from_slice(b"=*\n");
+        let _ = writeln!(self.buf, "{label}=*");
         self.maybe_flush();
         label
     }
@@ -324,23 +288,16 @@ impl TrapWriter {
     ///
     /// Port of `TrapWriter#globalID(String)`.
     pub fn global_id(&mut self, key: &str) -> Label {
-        self.global_id_is_new(key).0
-    }
-
-    /// Like [`TrapWriter::global_id`], also telling whether the label was newly defined (Java
-    /// passes it to `callbackIfNew`).
-    pub fn global_id_is_new(&mut self, key: &str) -> (Label, bool) {
         if let Some(label) = self.global_labels.get(key) {
-            return (label, false);
+            return label;
         }
         let label = self.next_label();
-        self.push_label(label);
-        self.buf.extend_from_slice(b"=@\"");
+        let _ = write!(self.buf, "{label}=@\"");
         self.push_escaped(key);
         self.buf.extend_from_slice(b"\"\n");
         self.maybe_flush();
         self.global_labels.insert_new(Arc::from(key), label);
-        (label, true)
+        label
     }
 
     /// [`TrapWriter::global_id`] for a key built with `format_args!`, without allocating when
@@ -376,24 +333,23 @@ impl TrapWriter {
             if i > 0 {
                 self.buf.push(b',');
             }
-            match *value {
-                Value::Label(l) => self.push_label(l),
+            let _ = match *value {
+                Value::Label(l) => write!(self.buf, "{l}"),
                 Value::Str(s) => {
+                    // The longest prefix of at most `MAX_STRLEN` bytes that ends at a character
+                    // boundary. For strings without lone surrogates this agrees with Java's
+                    // `UTF8Util#encodablePrefixLength`, which counts UTF-8 bytes per UTF-16 code
+                    // unit.
                     self.buf.push(b'"');
-                    self.push_escaped(truncate(s, MAX_STRLEN));
+                    self.push_escaped(&s[..s.floor_char_boundary(MAX_STRLEN)]);
                     self.buf.push(b'"');
+                    Ok(())
                 }
-                Value::Int(i) => push_i64(&mut self.buf, i),
-                Value::Float(f) => self
-                    .buf
-                    .extend_from_slice(java_fmt::float_to_string(f).as_bytes()),
-                Value::Double(d) => self
-                    .buf
-                    .extend_from_slice(java_fmt::double_to_string(d).as_bytes()),
-                Value::Bool(b) => self
-                    .buf
-                    .extend_from_slice(if b { b"true" } else { b"false" }),
-            }
+                Value::Int(i) => write!(self.buf, "{i}"),
+                Value::Float(f) => write!(self.buf, "{}", java_fmt::float_to_string(f)),
+                Value::Double(d) => write!(self.buf, "{}", java_fmt::double_to_string(d)),
+                Value::Bool(b) => write!(self.buf, "{b}"),
+            };
         }
         self.buf.extend_from_slice(b")\n");
         self.maybe_flush();
@@ -476,42 +432,6 @@ pub fn escape_key(s: &str) -> std::borrow::Cow<'_, str> {
     result.into()
 }
 
-/// The longest prefix of `s` that is at most `max` bytes long and ends at a character boundary.
-///
-/// For strings without lone surrogates this agrees with Java's
-/// `UTF8Util#encodablePrefixLength`, which counts UTF-8 bytes per UTF-16 code unit.
-pub fn truncate(s: &str, max: usize) -> &str {
-    if s.len() <= max {
-        return s;
-    }
-    let mut end = max;
-    while !s.is_char_boundary(end) {
-        end -= 1;
-    }
-    &s[..end]
-}
-
-fn push_u64(buf: &mut Vec<u8>, mut n: u64) {
-    let mut digits = [0u8; 20];
-    let mut i = digits.len();
-    loop {
-        i -= 1;
-        digits[i] = b'0' + (n % 10) as u8;
-        n /= 10;
-        if n == 0 {
-            break;
-        }
-    }
-    buf.extend_from_slice(&digits[i..]);
-}
-
-fn push_i64(buf: &mut Vec<u8>, n: i64) {
-    if n < 0 {
-        buf.push(b'-');
-    }
-    push_u64(buf, n.unsigned_abs());
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -541,7 +461,7 @@ mod tests {
             &[
                 fresh.into(),
                 "say \"hi\"".into(),
-                (-3).into(),
+                i64::MIN.into(),
                 true.into(),
                 1.0e7_f32.into(),
                 0.5_f64.into(),
@@ -550,7 +470,7 @@ mod tests {
         assert_eq!(
             text(tw),
             "#10000=*\n#10001=@\"x\"\"y\"\n#20000=*\n#20001=*\n\
-             t(#10000,\"say \"\"hi\"\"\",-3,true,1.0E7,0.5)\n"
+             t(#10000,\"say \"\"hi\"\"\",-9223372036854775808,true,1.0E7,0.5)\n"
         );
     }
 
