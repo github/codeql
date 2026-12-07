@@ -85,7 +85,7 @@ fn markdown_message(
     };
     let mut json = String::with_capacity(512);
     json.push_str("{\"timestamp\":");
-    push_json_string(&mut json, timestamp);
+    push_json_string(&mut json, timestamp.encode_utf16());
     json.push_str(",\"source\":{");
     // Jackson's NON_EMPTY inclusion omits empty strings, absent values and empty collections.
     let mut first = true;
@@ -95,7 +95,7 @@ fn markdown_message(
     json.push('}');
     if !markdown.is_empty() {
         json.push_str(",\"markdownMessage\":");
-        push_json_units(&mut json, markdown);
+        push_json_string(&mut json, markdown.iter().copied());
     }
     let _ = write!(
         json,
@@ -104,7 +104,7 @@ fn markdown_message(
     );
     if let Some(DiagnosticLocation { file, line, column }) = location {
         json.push_str(",\"location\":{\"file\":");
-        push_json_string(&mut json, file);
+        push_json_string(&mut json, file.encode_utf16());
         let _ = write!(
             json,
             ",\"startLine\":{line},\"startColumn\":{column},\"endLine\":{line},\
@@ -126,48 +126,31 @@ fn push_field(json: &mut String, first: &mut bool, name: &str, value: &str) {
     }
     *first = false;
     let _ = write!(json, "\"{name}\":");
-    push_json_string(json, value);
+    push_json_string(json, value.encode_utf16());
 }
 
-/// A JSON string literal as Jackson writes it: `"` and `\` escaped, control characters as
-/// `\b \t \n \f \r` or `\u00XX`, everything else (including non-ASCII) verbatim.
-fn push_json_string(json: &mut String, s: &str) {
+/// A JSON string literal as Jackson writes it for a Java string: `"` and `\` escaped, control
+/// characters as `\b \t \n \f \r` or `\u00XX`, unpaired surrogates as `\uXXXX`, everything else
+/// (including non-ASCII) verbatim.
+fn push_json_string(json: &mut String, units: impl IntoIterator<Item = u16>) {
     json.push('"');
-    for c in s.chars() {
-        push_json_char(json, c);
-    }
-    json.push('"');
-}
-
-/// Like [`push_json_string`], for a Java string, whose unpaired surrogates Jackson escapes as
-/// `\uXXXX`.
-fn push_json_units(json: &mut String, units: &[u16]) {
-    json.push('"');
-    for c in char::decode_utf16(units.iter().copied()) {
+    for c in char::decode_utf16(units) {
         match c {
-            Ok(c) => push_json_char(json, c),
-            Err(e) => {
-                let _ = write!(json, "\\u{:04X}", e.unpaired_surrogate());
+            Ok('"') => json.push_str("\\\""),
+            Ok('\\') => json.push_str("\\\\"),
+            Ok('\u{8}') => json.push_str("\\b"),
+            Ok('\t') => json.push_str("\\t"),
+            Ok('\n') => json.push_str("\\n"),
+            Ok('\u{c}') => json.push_str("\\f"),
+            Ok('\r') => json.push_str("\\r"),
+            Ok(c) if c >= ' ' => json.push(c),
+            c => {
+                let unit = c.map_or_else(|e| u32::from(e.unpaired_surrogate()), u32::from);
+                let _ = write!(json, "\\u{unit:04X}");
             }
         }
     }
     json.push('"');
-}
-
-fn push_json_char(json: &mut String, c: char) {
-    match c {
-        '"' => json.push_str("\\\""),
-        '\\' => json.push_str("\\\\"),
-        '\u{8}' => json.push_str("\\b"),
-        '\t' => json.push_str("\\t"),
-        '\n' => json.push_str("\\n"),
-        '\u{c}' => json.push_str("\\f"),
-        '\r' => json.push_str("\\r"),
-        c if c < ' ' => {
-            let _ = write!(json, "\\u{:04X}", c as u32);
-        }
-        c => json.push(c),
-    }
 }
 
 /// The local time of day as Logback's default console pattern writes it (`HH:mm:ss.SSS`), for
