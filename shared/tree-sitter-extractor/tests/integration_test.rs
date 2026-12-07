@@ -1,4 +1,4 @@
-use codeql_extractor::extractor::simple;
+use codeql_extractor::extractor::{run_extractor, simple};
 use extractor_common::trap;
 
 mod common;
@@ -23,16 +23,15 @@ fn simple_extractor() {
         trap_dir,
     } = create_source_dir(vec![("foo.qll", "predicate p(int a) { a = 1 }")]);
 
-    let extractor = simple::Extractor {
-        prefix: "ql".to_string(),
-        languages: vec![language],
-        trap_dir,
-        source_archive_dir,
-        file_lists: vec![file_list],
-        trap_compression: Ok(trap::Compression::Gzip),
-    };
-
-    extractor.run().unwrap();
+    run_extractor(
+        "ql",
+        &[language],
+        &trap_dir,
+        &source_archive_dir,
+        &[file_list],
+        Ok(trap::Compression::Zstd),
+    )
+    .unwrap();
 
     expect_trap_file(&root_dir, "foo.qll");
 }

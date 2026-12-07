@@ -1,11 +1,11 @@
-use codeql_extractor::extractor::simple;
+use codeql_extractor::extractor::{run_extractor, simple};
 use extractor_common::trap;
 
 mod common;
 use common::{SourceArchive, create_source_dir, expect_trap_file};
 
 /// Like the `simple_extractor` test but with multiple languages.
-/// This is in a separate crate because the simple extractor API sets up a
+/// This is in a separate crate because the extractor API sets up a
 /// global thread pool, and therefore can't be called twice in the same process.
 #[test]
 fn multiple_language_extractor() {
@@ -33,16 +33,15 @@ fn multiple_language_extractor() {
         ("Jsonfile", "{\"b\": 2}"),
     ]);
 
-    let extractor = simple::Extractor {
-        prefix: "ql".to_string(),
-        languages: vec![lang_ql, lang_json],
-        trap_dir,
-        source_archive_dir,
-        file_lists: vec![file_list],
-        trap_compression: Ok(trap::Compression::Gzip),
-    };
-
-    extractor.run().unwrap();
+    run_extractor(
+        "ql",
+        &[lang_ql, lang_json],
+        &trap_dir,
+        &source_archive_dir,
+        &[file_list],
+        Ok(trap::Compression::Zstd),
+    )
+    .unwrap();
 
     expect_trap_file(&root_dir, "foo.qll");
     expect_trap_file(&root_dir, "bar.json");
