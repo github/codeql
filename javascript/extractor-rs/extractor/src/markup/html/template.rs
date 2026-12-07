@@ -12,6 +12,7 @@
 
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
+use super::parser::starts_with;
 use crate::extract::source_map::SourceMap;
 
 /// A template tag found by [`find_template_tags`].
@@ -68,14 +69,6 @@ fn is_one_of(c: u16, set: &[u8]) -> bool {
     set.iter().any(|&b| u16::from(b) == c)
 }
 
-fn starts_with(t: &[u16], i: usize, end: usize, s: &[u8]) -> bool {
-    i + s.len() <= end
-        && t[i..i + s.len()]
-            .iter()
-            .zip(s)
-            .all(|(&a, &b)| a == u16::from(b))
-}
-
 /// Finds the closing delimiter of one alternative. A failed search is remembered: the search only
 /// depends on the position it starts from, so there is no closing delimiter after any later
 /// position either. This keeps the overall search linear when there are many unterminated tags
@@ -98,9 +91,11 @@ impl CloseFinder {
             return None;
         }
         let result = (from..region_end).find_map(|e| {
-            if is_one_of(t[e], alt.close_optional) && starts_with(t, e + 1, region_end, alt.close) {
+            if is_one_of(t[e], alt.close_optional)
+                && starts_with(&t[..region_end], e + 1, alt.close)
+            {
                 Some((e, e + 1 + alt.close.len()))
-            } else if starts_with(t, e, region_end, alt.close) {
+            } else if starts_with(&t[..region_end], e, alt.close) {
                 Some((e, e + alt.close.len()))
             } else {
                 None
@@ -143,7 +138,7 @@ fn match_at(
     alt: &Alternative,
     finder: &mut CloseFinder,
 ) -> Option<TemplateTag> {
-    if !starts_with(t, pos, region_end, alt.open) {
+    if !starts_with(&t[..region_end], pos, alt.open) {
         return None;
     }
     let after = pos + alt.open.len();
@@ -165,10 +160,10 @@ fn match_at(
 /// Whether a template tag's body is parsed as an expression: the tag starts with `{{` or `<%-`
 /// or `<%=`. Port of `TemplateEngines#TEMPLATE_EXPR_OPENING_TAG`.
 pub fn is_expression_tag(text: &[u16], tag: &TemplateTag) -> bool {
-    let end = tag.end;
-    starts_with(text, tag.begin, end, b"{{")
-        || starts_with(text, tag.begin, end, b"<%-")
-        || starts_with(text, tag.begin, end, b"<%=")
+    let text = &text[..tag.end];
+    starts_with(text, tag.begin, b"{{")
+        || starts_with(text, tag.begin, b"<%-")
+        || starts_with(text, tag.begin, b"<%=")
 }
 
 /// The location of the template tag `text[start..end]`, where `source_map` maps offsets in `text`

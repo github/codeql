@@ -376,7 +376,7 @@ fn is_name_char(c: u16) -> bool {
     chars::is_letter(c) || chars::is_digit(u32::from(c)) || matches!(c, 0x5F | 0x3A | 0x2E | 0x2D)
 }
 
-fn starts_with(t: &[u16], i: usize, s: &[u8]) -> bool {
+pub(super) fn starts_with(t: &[u16], i: usize, s: &[u8]) -> bool {
     t.len() >= i + s.len() && t[i..i + s.len()].iter().zip(s).all(|(&a, &b)| a == u(b))
 }
 

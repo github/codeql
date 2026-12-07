@@ -12,11 +12,12 @@ use codeql_js_java::string::trim_units;
 use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
-use super::parser::{AttributeValue, Document, Element, TagKind, parse};
+use super::parser::{AttributeValue, Document, Element, TagKind, parse, starts_with};
 use super::template::{find_template_tags, is_expression_tag, make_location};
 use crate::extract::ast::{TopLevelKind, make_toplevel_label};
 use crate::extract::config::ExtractorConfig;
 use crate::extract::source_map::{LineTable, Position, SourceMap};
+use crate::extract::textual::utf16;
 use crate::markup::xml_trap;
 
 /// What to extract from HTML. Port of `com.semmle.extractor.html.HtmlPopulator.Config`.
@@ -304,7 +305,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 )?;
             } else if is_angular_template_attribute_name(name) {
                 // For `*ngFor="let var of EXPR"`, only EXPR is parsed.
-                let (source, offset) = if eq_ascii(name, b"*ngFor") {
+                let (source, offset) = if name.iter().copied().eq("*ngFor".encode_utf16()) {
                     match angular_for_loop_expression(value) {
                         Some(start) => (value[start..].to_vec(), start),
                         None => (value.clone(), 0),
@@ -322,7 +323,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                     false,
                     parent,
                 )?;
-            } else if starts_with_ascii(value, b"javascript:") {
+            } else if starts_with(value, 0, b"javascript:") {
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
                     TopLevelKind::JavascriptUrl,
@@ -690,18 +691,6 @@ enum Parent {
     Lazy(Node),
 }
 
-fn utf16(s: &str) -> Vec<u16> {
-    s.encode_utf16().collect()
-}
-
-fn starts_with_ascii(s: &[u16], prefix: &[u8]) -> bool {
-    s.len() >= prefix.len() && eq_ascii(&s[..prefix.len()], prefix)
-}
-
-fn eq_ascii(s: &[u16], ascii: &[u8]) -> bool {
-    s.len() == ascii.len() && s.iter().zip(ascii).all(|(&c, &b)| c == u16::from(b))
-}
-
 /// Java's `String#replace(CharSequence, CharSequence)` for an ASCII target and replacement of the
 /// same length.
 fn replace(s: &[u16], target: &str, replacement: &str) -> Vec<u16> {
@@ -764,7 +753,7 @@ fn is_angular_template_attribute_name(s: &[u16]) -> bool {
     let bracketed = |open: u8, close: u8| {
         s.first() == Some(&u16::from(open)) && s.last() == Some(&u16::from(close))
     };
-    bracketed(b'[', b']') || bracketed(b'(', b')') || starts_with_ascii(s, b"*ng")
+    bracketed(b'[', b']') || bracketed(b'(', b')') || starts_with(s, 0, b"*ng")
 }
 
 fn is_word_char(c: u16) -> bool {
@@ -798,7 +787,7 @@ fn is_valid_attribute_name(s: &[u16]) -> bool {
 fn angular_for_loop_expression(s: &[u16]) -> Option<usize> {
     let spaces = |from: usize| s[from..].iter().take_while(|&&c| c == 0x20).count();
     let mut pos = spaces(0);
-    if !starts_with_ascii(&s[pos..], b"let") {
+    if !starts_with(s, pos, b"let") {
         return None;
     }
     pos += 3;
@@ -813,7 +802,7 @@ fn angular_for_loop_expression(s: &[u16]) -> Option<usize> {
     }
     pos += word;
     let n = spaces(pos);
-    if n == 0 || !starts_with_ascii(&s[pos + n..], b"of") {
+    if n == 0 || !starts_with(s, pos + n, b"of") {
         return None;
     }
     pos += n + 2;
