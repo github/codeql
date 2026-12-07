@@ -88,10 +88,10 @@ pub fn run_extractor<L: LanguageExtractor>(
             main_thread_logger.write(
                 main_thread_logger
                     .new_entry("configuration-error", "Configuration error")
-                    .message("{}; using gzip.", &[diagnostics::MessageArg::Code(&e)])
+                    .message("{}; using zstd.", &[diagnostics::MessageArg::Code(&e)])
                     .severity(diagnostics::Severity::Warning),
             );
-            trap::Compression::Gzip
+            trap::Compression::Zstd
         }
     };
     drop(main_thread_logger);
@@ -265,6 +265,8 @@ mod tests {
     #[test]
     fn file_extraction_error_does_not_abort_other_files() {
         let root = std::env::temp_dir().join(format!("codeql-extractor-{}", rand::random::<u64>()));
+        std::fs::create_dir_all(&root).unwrap();
+        let root = root.canonicalize().unwrap();
         let source_dir = root.join("input");
         let source_archive_dir = root.join("source-archive");
         let trap_dir = root.join("trap");
@@ -298,17 +300,18 @@ mod tests {
             &trap_dir,
             &source_archive_dir,
             &[file_list],
-            Ok(trap::Compression::Gzip),
+            Err("Unknown compression method 'invalid'".to_string()),
         )
         .unwrap();
 
-        let good_trap = file_paths::path_for(&trap_dir, &good_path, "trap.gz", None);
-        let bad_trap = file_paths::path_for(&trap_dir, &bad_path, "trap.gz", None);
-        let fallback_trap = file_paths::path_for(&trap_dir, &fallback_path, "trap.gz", None);
+        let good_trap = file_paths::path_for(&trap_dir, &good_path, "trap.zst", None);
+        let bad_trap = file_paths::path_for(&trap_dir, &bad_path, "trap.zst", None);
+        let fallback_trap = file_paths::path_for(&trap_dir, &fallback_path, "trap.zst", None);
         assert!(good_trap.is_file());
         assert!(!bad_trap.exists());
         let mut fallback_contents = String::new();
-        flate2::read::GzDecoder::new(std::fs::File::open(fallback_trap).unwrap())
+        zstd::stream::read::Decoder::new(std::fs::File::open(fallback_trap).unwrap())
+            .unwrap()
             .read_to_string(&mut fallback_contents)
             .unwrap();
         assert_eq!(fallback_contents, "// success\n");

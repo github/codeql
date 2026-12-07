@@ -53,6 +53,6 @@ pub fn run(options: Options) -> std::io::Result<()> {
         &options.output_dir,
         &options.source_archive_dir,
         &[options.file_list],
-        trap::Compression::from_env("CODEQL_QL_TRAP_COMPRESSION", trap::Compression::Gzip),
+        trap::Compression::from_env("CODEQL_QL_TRAP_COMPRESSION", trap::Compression::Zstd),
     )
 }

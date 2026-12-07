@@ -22,7 +22,7 @@ num_cpus = "1.17.0"
 yeast = { path = "../yeast" }
 
 [dev-dependencies]
-flate2 = "1.1"
 tree-sitter-ql = "0.23.1"
 tree-sitter-json = "0.24.8"
 rand = "0.10.3"
+zstd = "0.14.2"

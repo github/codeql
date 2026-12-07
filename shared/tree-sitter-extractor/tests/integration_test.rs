@@ -29,7 +29,7 @@ fn simple_extractor() {
         &trap_dir,
         &source_archive_dir,
         &[file_list],
-        Ok(trap::Compression::Gzip),
+        Ok(trap::Compression::Zstd),
     )
     .unwrap();
 

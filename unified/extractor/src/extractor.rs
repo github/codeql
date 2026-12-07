@@ -66,7 +66,7 @@ pub fn run(options: Options) -> std::io::Result<()> {
         &[options.file_list, builtins_list],
         trap::Compression::from_env(
             "CODEQL_EXTRACTOR_UNIFIED_OPTION_TRAP_COMPRESSION",
-            trap::Compression::Gzip,
+            trap::Compression::Zstd,
         ),
     )
 }
