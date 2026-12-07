@@ -21,37 +21,46 @@ fn malformed3(b1: u8, b2: u8, b3: u8) -> Option<usize> {
     }
 }
 
-fn malformed4_2(b1: u8, b2: u8) -> bool {
-    (b1 == 0xF0 && !(0x90..=0xBF).contains(&b2))
-        || (b1 == 0xF4 && b2 & 0xF0 != 0x80)
-        || !is_continuation(b2)
+/// The length of the malformed sequence at the start of `rest` that the JDK's UTF-8 decoder
+/// reports (verified black-box against the JVM), and replaces with one U+FFFD: that of the
+/// maximal subpart of the ill-formed sequence, like `Utf8Error::error_len`, or the remaining
+/// bytes if the input ends within a sequence, except that the JDK accepts any continuation byte
+/// after `0xED` and then rejects the encoded surrogate as a whole.
+pub(crate) fn malformed_utf8_len(rest: &[u8]) -> usize {
+    match rest {
+        [0xED, 0xA0..=0xBF, third, ..] => 2 + usize::from(is_continuation(*third)),
+        [0xED, 0xA0..=0xBF] => 2,
+        _ => std::str::from_utf8(rest)
+            .err()
+            .and_then(|e| e.error_len())
+            .unwrap_or(rest.len()),
+    }
 }
 
-/// Decodes UTF-8, or CESU-8 (which has no four-byte sequences and allows encoded surrogates).
+/// Port of the observable behaviour of `sun.nio.cs.UTF_8` as used by `new String(bytes, charset)`.
+pub(super) fn decode_utf8(bytes: &[u8], out: &mut impl Sink) {
+    let mut rest = bytes;
+    loop {
+        match std::str::from_utf8(rest) {
+            Ok(s) => return out.push_str(s),
+            Err(e) => {
+                let (valid, malformed) = rest.split_at(e.valid_up_to());
+                // The prefix is valid by construction.
+                out.push_str(std::str::from_utf8(valid).unwrap_or(""));
+                out.push_char(REPLACEMENT);
+                rest = &malformed[malformed_utf8_len(malformed)..];
+            }
+        }
+    }
+}
+
+/// Decodes CESU-8, which has no four-byte sequences and allows encoded surrogates.
 ///
-/// Port of the observable behaviour of `sun.nio.cs.UTF_8` and `sun.nio.cs.CESU_8` as used by
-/// `new String(bytes, charset)`.
-pub(super) fn decode_utf8(bytes: &[u8], out: &mut impl Sink, cesu: bool) {
+/// Port of the observable behaviour of `sun.nio.cs.CESU_8` as used by `new String(bytes, charset)`.
+pub(super) fn decode_cesu8(bytes: &[u8], out: &mut impl Sink) {
     let n = bytes.len();
     let mut i = 0;
     while i < n {
-        if !cesu {
-            // Copy the longest valid prefix: valid UTF-8 decodes the same everywhere.
-            match std::str::from_utf8(&bytes[i..]) {
-                Ok(s) => {
-                    out.push_str(s);
-                    return;
-                }
-                Err(e) => {
-                    let valid = e.valid_up_to();
-                    if valid > 0 {
-                        // The prefix is valid by construction.
-                        out.push_str(std::str::from_utf8(&bytes[i..i + valid]).unwrap_or(""));
-                        i += valid;
-                    }
-                }
-            }
-        }
         let b1 = bytes[i];
         let rem = n - i;
         let at = |k: usize| bytes.get(i + k).copied().unwrap_or(0x80);
@@ -86,42 +95,9 @@ pub(super) fn decode_utf8(bytes: &[u8], out: &mut impl Sink, cesu: bool) {
                     let c = (u32::from(b1 & 0x0F) << 12)
                         | (u32::from(bytes[i + 1] & 0x3F) << 6)
                         | u32::from(bytes[i + 2] & 0x3F);
-                    if !cesu && (0xD800..=0xDFFF).contains(&c) {
-                        out.push_char(REPLACEMENT);
-                    } else {
-                        out.push_unit(c as u16);
-                    }
+                    out.push_unit(c as u16);
                     i += 3;
                 }
-            }
-            0xF0..=0xF4 if !cesu => {
-                let len = if rem < 4 {
-                    // A truncated sequence at the end of input is one malformed sequence unless
-                    // its known bytes are already malformed.
-                    if rem > 1 && malformed4_2(b1, bytes[i + 1]) {
-                        1
-                    } else if rem > 2 && !is_continuation(bytes[i + 2]) {
-                        2
-                    } else {
-                        rem
-                    }
-                } else if malformed4_2(b1, bytes[i + 1]) {
-                    1
-                } else if !is_continuation(bytes[i + 2]) {
-                    2
-                } else if !is_continuation(bytes[i + 3]) {
-                    3
-                } else {
-                    let c = (u32::from(b1 & 0x07) << 18)
-                        | (u32::from(bytes[i + 1] & 0x3F) << 12)
-                        | (u32::from(bytes[i + 2] & 0x3F) << 6)
-                        | u32::from(bytes[i + 3] & 0x3F);
-                    out.push_char(char::from_u32(c).unwrap_or(REPLACEMENT));
-                    i += 4;
-                    continue;
-                };
-                out.push_char(REPLACEMENT);
-                i += len;
             }
             _ => {
                 out.push_char(REPLACEMENT);

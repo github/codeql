@@ -8,7 +8,7 @@
 mod machine;
 #[rustfmt::skip]
 mod tables;
-mod utf;
+pub(crate) mod utf;
 
 use std::fmt;
 
@@ -74,9 +74,7 @@ impl Charset {
         {
             return s.to_owned();
         }
-        let mut out = StringSink::with_capacity(bytes.len());
-        self.decode_into(bytes, &mut out);
-        out.finish()
+        String::from_utf16_lossy(&self.decode_utf16(bytes))
     }
 
     /// Whether decoding can yield unpaired surrogates (CESU-8 and UTF-32), which `decode` replaces.
@@ -89,17 +87,12 @@ impl Charset {
 
     /// Decodes `bytes` like `new String(bytes, charset)`, as UTF-16 code units.
     pub fn decode_utf16(self, bytes: &[u8]) -> Vec<u16> {
-        let mut out = Utf16Sink(Vec::with_capacity(bytes.len()));
-        self.decode_into(bytes, &mut out);
-        out.0
-    }
-
-    fn decode_into(self, bytes: &[u8], out: &mut impl Sink) {
+        let mut out = Vec::with_capacity(bytes.len());
         match tables::CHARSETS[usize::from(self.0)].1 {
-            Kind::Utf8 => utf::decode_utf8(bytes, out, false),
-            Kind::Cesu8 => utf::decode_utf8(bytes, out, true),
-            Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, out),
-            Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, out),
+            Kind::Utf8 => utf::decode_utf8(bytes, &mut out),
+            Kind::Cesu8 => utf::decode_cesu8(bytes, &mut out),
+            Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
+            Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
             Kind::Sbcs(table) => {
                 let mut chars = ['\0'; 256];
                 for (slot, c) in chars.iter_mut().zip(tables::SBCS[table].chars()) {
@@ -109,9 +102,10 @@ impl Charset {
                     out.push_char(chars[usize::from(b)]);
                 }
             }
-            Kind::Machine(m) => machine::decode(tables::MACHINES[m], bytes, out),
-            Kind::JisAutoDetect => machine::decode_jis_auto_detect(bytes, out),
+            Kind::Machine(m) => machine::decode(tables::MACHINES[m], bytes, &mut out),
+            Kind::JisAutoDetect => machine::decode_jis_auto_detect(bytes, &mut out),
         }
+        out
     }
 
     /// All charsets, in the JVM's order.
@@ -204,76 +198,14 @@ trait Sink {
     }
 }
 
-struct Utf16Sink(Vec<u16>);
-
-impl Sink for Utf16Sink {
+impl Sink for Vec<u16> {
     fn push_char(&mut self, c: char) {
         let mut buf = [0; 2];
-        self.0.extend_from_slice(c.encode_utf16(&mut buf));
+        self.extend_from_slice(c.encode_utf16(&mut buf));
     }
 
     fn push_unit(&mut self, u: u16) {
-        self.0.push(u);
-    }
-}
-
-/// Builds a `String`, pairing surrogates pushed as separate units and replacing unpaired ones.
-struct StringSink {
-    out: String,
-    high: Option<u16>,
-}
-
-impl StringSink {
-    fn with_capacity(n: usize) -> Self {
-        StringSink {
-            out: String::with_capacity(n),
-            high: None,
-        }
-    }
-
-    fn flush_high(&mut self) {
-        if self.high.take().is_some() {
-            self.out.push(char::REPLACEMENT_CHARACTER);
-        }
-    }
-
-    fn finish(mut self) -> String {
-        self.flush_high();
-        self.out
-    }
-}
-
-impl Sink for StringSink {
-    fn push_char(&mut self, c: char) {
-        self.flush_high();
-        self.out.push(c);
-    }
-
-    fn push_unit(&mut self, u: u16) {
-        match u {
-            0xD800..=0xDBFF => {
-                self.flush_high();
-                self.high = Some(u);
-            }
-            0xDC00..=0xDFFF => match self.high.take() {
-                Some(h) => {
-                    let c = 0x10000 + ((u32::from(h) - 0xD800) << 10) + (u32::from(u) - 0xDC00);
-                    self.out
-                        .push(char::from_u32(c).unwrap_or(char::REPLACEMENT_CHARACTER));
-                }
-                None => self.out.push(char::REPLACEMENT_CHARACTER),
-            },
-            _ => {
-                self.flush_high();
-                self.out
-                    .push(char::from_u32(u32::from(u)).unwrap_or(char::REPLACEMENT_CHARACTER));
-            }
-        }
-    }
-
-    fn push_str(&mut self, s: &str) {
-        self.flush_high();
-        self.out.push_str(s);
+        self.push(u);
     }
 }
 
