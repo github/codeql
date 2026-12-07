@@ -795,6 +795,17 @@ fn java_lower(c: i32) -> i32 {
 
 /// Port of `StringUtil#equalEncodings`.
 fn equal_encodings(str1: &str, str2: &str) -> bool {
+    compare_encodings(str1, str2, false)
+}
+
+/// Port of `StringUtil#encodingStartsWith`.
+fn encoding_starts_with(enc: &str, prefix: &str) -> bool {
+    compare_encodings(enc, prefix, true)
+}
+
+/// `equalEncodings`, or with `prefix` `encodingStartsWith`: compares the UTF-16 units with
+/// `Character#toLowerCase(char)`, skipping units up to U+0020, `_` and `-` where they differ.
+fn compare_encodings(str1: &str, str2: &str, prefix: bool) -> bool {
     let (s1, s2) = (chars_of(str1), chars_of(str2));
     let next = |s: &[u16], i: &mut usize| -> i32 {
         if *i >= s.len() {
@@ -818,60 +829,10 @@ fn equal_encodings(str1: &str, str2: &str) -> bool {
             c2 = next(&s2, &mut i2);
         }
         if c1 != c2 {
-            if c1 == EOS || c2 == EOS {
-                return false;
-            }
-            let lower = |c: i32| {
-                if c < 127 {
-                    if (i32::from(b'A')..=i32::from(b'Z')).contains(&c) {
-                        c + 32
-                    } else {
-                        c
-                    }
-                } else {
-                    java_lower(c)
-                }
-            };
-            if lower(c1) != lower(c2) {
-                return false;
-            }
-        }
-    }
-    true
-}
-
-/// Port of `StringUtil#encodingStartsWith`.
-fn encoding_starts_with(enc: &str, prefix: &str) -> bool {
-    let (s1, s2) = (chars_of(enc), chars_of(prefix));
-    let next = |s: &[u16], i: &mut usize| -> i32 {
-        if *i >= s.len() {
-            EOS
-        } else {
-            *i += 1;
-            i32::from(s[*i - 1])
-        }
-    };
-    let (mut i1, mut i2) = (0, 0);
-    while i1 < s1.len() || i2 < s2.len() {
-        let mut c1 = next(&s1, &mut i1);
-        let mut c2 = next(&s2, &mut i2);
-        if c1 == c2 {
-            continue;
-        }
-        while c1 <= 0x20 || c1 == i32::from(b'_') || c1 == i32::from(b'-') {
-            c1 = next(&s1, &mut i1);
-        }
-        while c2 <= 0x20 || c2 == i32::from(b'_') || c2 == i32::from(b'-') {
-            c2 = next(&s2, &mut i2);
-        }
-        if c1 != c2 {
-            if c2 == EOS {
+            if prefix && c2 == EOS {
                 return true;
             }
-            if c1 == EOS {
-                return false;
-            }
-            if java_lower(c1) != java_lower(c2) {
+            if c1 == EOS || c2 == EOS || java_lower(c1) != java_lower(c2) {
                 return false;
             }
         }
