@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 zstd = "0.14.2"
 chrono = "0.4.45"
+hashlink = "0.12.1"
 regex = "1.13.1"
 
 codeql-js-java = { path = "../java" }

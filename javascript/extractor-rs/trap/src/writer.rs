@@ -5,20 +5,22 @@
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::fs::File;
-use std::hash::BuildHasherDefault;
 use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::lru::{FxHasher, LruMap};
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
 use codeql_js_java::fmt as java_fmt;
+use hashlink::LruCache;
 
 /// Maximum length of a TRAP string value in UTF-8 bytes; longer strings are truncated
 /// (Java `TrapWriter.MAX_STRLEN`).
 pub const MAX_STRLEN: usize = 1 << 20;
 
-/// Capacity of the global-key and file/folder label caches (Java `LRUCache(20000)`).
+/// Capacity of the global-key and file/folder label caches (Java `LRUCache(20000)`, an
+/// access-ordered `LinkedHashMap` that drops its eldest entry once it grows past the capacity).
+/// Evictions are visible in the TRAP output (an evicted key gets a fresh label when it is used
+/// again), so the order of `get` and `insert` calls must mirror the Java code exactly.
 const LABEL_CACHE_SIZE: usize = 20_000;
 
 /// First label number (Java `TrapWriter.idcount`).
@@ -170,10 +172,10 @@ pub struct TrapWriter {
     encoder: Option<zstd::Encoder<'static, File>>,
     error: Option<io::Error>,
     next_id: u32,
-    global_labels: LruMap<Arc<str>, Label>,
+    global_labels: LruCache<Arc<str>, Label>,
     /// Keyed by `java.io.File` path strings.
-    file_and_folder_labels: LruMap<Arc<str>, Label>,
-    local_labels: HashMap<LocalKey, Label, BuildHasherDefault<FxHasher>>,
+    file_and_folder_labels: LruCache<Arc<str>, Label>,
+    local_labels: HashMap<LocalKey, Label>,
     paths: Arc<PathTransformer>,
     scratch: String,
 }
@@ -185,9 +187,9 @@ impl TrapWriter {
             encoder,
             error: None,
             next_id: FIRST_LABEL,
-            global_labels: LruMap::new(LABEL_CACHE_SIZE),
-            file_and_folder_labels: LruMap::new(LABEL_CACHE_SIZE),
-            local_labels: HashMap::default(),
+            global_labels: LruCache::new(LABEL_CACHE_SIZE),
+            file_and_folder_labels: LruCache::new(LABEL_CACHE_SIZE),
+            local_labels: HashMap::new(),
             paths,
             scratch: String::new(),
         }
@@ -288,7 +290,7 @@ impl TrapWriter {
     ///
     /// Port of `TrapWriter#globalID(String)`.
     pub fn global_id(&mut self, key: &str) -> Label {
-        if let Some(label) = self.global_labels.get(key) {
+        if let Some(&label) = self.global_labels.get(key) {
             return label;
         }
         let label = self.next_label();
@@ -296,7 +298,7 @@ impl TrapWriter {
         self.push_escaped(key);
         self.buf.extend_from_slice(b"\"\n");
         self.maybe_flush();
-        self.global_labels.insert_new(Arc::from(key), label);
+        self.global_labels.insert(Arc::from(key), label);
         label
     }
 
@@ -367,15 +369,14 @@ impl TrapWriter {
     /// Port of `TrapWriter#populateFile`.
     pub fn populate_file(&mut self, file: &Path) -> Label {
         let key = java_file_path(&file.to_string_lossy());
-        if let Some(label) = self.file_and_folder_labels.get(key.as_str()) {
+        if let Some(&label) = self.file_and_folder_labels.get(key.as_str()) {
             return label;
         }
         let database_path = self.paths.file_as_database_string(file);
         let label = self.global_id_fmt(format_args!("{};sourcefile", escape_key(&database_path)));
         self.add_tuple("files", &[label.into(), (&database_path).into()]);
         self.populate_parents(&java_file_path(&database_path), label);
-        self.file_and_folder_labels
-            .insert_new(Arc::from(key), label);
+        self.file_and_folder_labels.insert(Arc::from(key), label);
         label
     }
 
@@ -390,13 +391,13 @@ impl TrapWriter {
         let Some(parent) = java_file_parent(normalised_file) else {
             return;
         };
-        let parent_label = if let Some(parent_label) = self.file_and_folder_labels.get(parent) {
+        let parent_label = if let Some(&parent_label) = self.file_and_folder_labels.get(parent) {
             parent_label
         } else {
             let parent_label = self.add_folder_tuple(&normalise_path(parent));
             self.populate_parents(parent, parent_label);
             let key = Arc::from(parent);
-            self.file_and_folder_labels.insert_new(key, parent_label);
+            self.file_and_folder_labels.insert(key, parent_label);
             parent_label
         };
         self.add_tuple("containerparent", &[parent_label.into(), label.into()]);
@@ -495,11 +496,14 @@ mod tests {
     fn evicted_global_keys_are_redefined() {
         let mut w = writer();
         let first = w.global_id("k0");
-        for i in 1..=LABEL_CACHE_SIZE {
+        for i in 1..LABEL_CACHE_SIZE {
             w.global_id(&format!("k{i}"));
         }
-        let again = w.global_id("k0");
-        assert_ne!(first, again);
+        // Using `k0` makes `k1` the least recently used key, which the next new key evicts.
+        assert_eq!(w.global_id("k0"), first);
+        w.global_id("new");
+        assert_eq!(w.global_id("k0"), first);
+        let again = w.global_id("k1");
         assert_eq!(again.id(), FIRST_LABEL + LABEL_CACHE_SIZE as u32 + 1);
     }
 
