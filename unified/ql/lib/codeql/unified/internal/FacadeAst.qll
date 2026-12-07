@@ -29,6 +29,19 @@ module Unified {
     )
   }
 
+  /**
+   * Gets a simple, unqualified name of the entity referenced by the given expression.
+   *
+   * Has results for `Identifier`, `MemberAccessExpr`, and `GenericTypeExpr`.
+   */
+  string getSimpleNameFromExpr(Expr e) {
+    result = e.(Identifier).getValue()
+    or
+    result = e.(MemberAccessExpr).getMemberName()
+    or
+    result = getSimpleNameFromExpr(e.(GenericTypeExpr).getBase())
+  }
+
   private string getExpandedTypeReferenceName(Expr expr) {
     exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode() |
       result = getExpandedTypeReferenceName(alias.getType())
@@ -485,6 +498,17 @@ module Unified {
         result = arg.getValue()
       )
     }
+
+    /**
+     * Gets the simple, unqualified name of the expression being called, regardless of what
+     * callable it resolves to.
+     *
+     * For example:
+     * - `foo.bar()` -> `bar`
+     * - `Array()` -> `Array`
+     * - `Array.init()` -> `init`
+     */
+    string getCalleeName() { result = getSimpleNameFromExpr(this.getCallee()) }
 
     /** Gets the number of arguments passed to this call, not counting implicit arguments like receiver. */
     int getNumberOfArguments() { result = count(this.getAnArgument()) }

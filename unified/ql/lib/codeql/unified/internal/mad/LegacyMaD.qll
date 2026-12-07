@@ -43,12 +43,6 @@ private predicate parsedRawMethodName(string rawName, string name, string argLab
   )
 }
 
-private string getSimpleNameFromExpr(Expr e) {
-  result = e.(Identifier).getValue()
-  or
-  result = e.(MemberAccessExpr).getMemberName()
-}
-
 private string getQualifiedNameFromExpr(Expr e) {
   result = e.(Identifier).getValue()
   or
@@ -107,7 +101,7 @@ private predicate methodCallSelector(
 ) {
   exists(CallExpr e, string suffix |
     e = call.getCallExpr() and
-    name = getSimpleNameFromExpr(e.getCallee()) and
+    name = e.getCalleeName() and
     name = any(Selector s).getName() and
     (if e = call.asSetterCall() then suffix = "#newValue:" else suffix = "") and
     joinLabels = getJoinLabelsFromCall(e, name) + suffix and
