@@ -572,6 +572,7 @@ version = "0.1.0"
 dependencies = [
  "codeql-js-ast",
  "codeql-js-java",
+ "regex",
  "tsrs_ast",
  "tsrs_core",
  "tsrs_parser",

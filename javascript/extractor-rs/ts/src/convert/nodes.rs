@@ -36,7 +36,9 @@ use codeql_js_java::string::trim;
 use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList};
 use tsrs_core::P;
 
-use super::{Converter, Fail, Res, java_whitespace_first, keyword_and_whitespace, to_i32};
+use super::{
+    Converter, Fail, IMPORT_ATTRIBUTE_START, Res, TYPEOF_START, WHITESPACE_END_PAREN, to_i32,
+};
 use crate::source::{kind_name, source_offset};
 
 /// Node lists of tsrs, each possibly absent (Java's `null` list, here an empty one).
@@ -141,6 +143,30 @@ fn java_double(text: &str) -> f64 {
         .unwrap_or_else(|_| panic!("java.lang.NumberFormatException: For input string: \"{text}\""))
 }
 
+/// Converters of a node `$node` (optionally cast with `$cast` to `$n`) to a `$kind` node: each
+/// `field: method(args)` converts a child, in the given order, with `let field = method(args)?`;
+/// the fields after `;` are computed without converting anything. A trailing `.post` passes the new
+/// node through `post`.
+macro_rules! converters {
+    ($node:ident; $(
+        $(#[$attr:meta])*
+        fn $name:ident($($n:ident = $cast:ident)?) -> $kind:ident {
+            $($field:ident: $method:ident($($arg:expr),*)),* $(,)?
+            $(; $($extra:ident: $value:expr),* $(,)?)?
+        } $(.$post:ident)?
+    )*) => {$(
+        $(#[$attr])*
+        fn $name(&mut self, $node: P<Node>, loc: LocId) -> Res<NodeId> {
+            $(let $n = $node.$cast();)?
+            $(let $field = self.$method($($arg),*)?;)*
+            let kind = NodeKind::$kind($kind { $($field,)* $($($extra: $value,)*)? });
+            let id = self.alloc(loc, kind);
+            $(let id = self.$post(loc, id);)?
+            Ok(id)
+        }
+    )*};
+}
+
 impl Converter {
     fn alloc(&mut self, loc: LocId, kind: NodeKind) -> NodeId {
         self.ast.alloc(loc, kind)
@@ -220,36 +246,240 @@ impl Converter {
         )))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertArrayLiteralExpression
-    fn convert_array_literal_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let elements = self.nodes_with_nulls(node.elements())?;
-        Ok(self.alloc(loc, NodeKind::ArrayExpression(ArrayExpression { elements })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertArrayType
-    fn convert_array_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let element_type = self.child_as_type(node.as_array_type_node().element_type())?;
-        Ok(self.alloc(loc, NodeKind::ArrayTypeExpr(ArrayTypeExpr { element_type })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertSatisfiesExpression
-    fn convert_satisfies_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let s = node.as_satisfies_expression();
-        let type_annotation = self.child_as_type(s.type_())?;
-        let expression = self.child(s.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::SatisfiesExpr(SatisfiesExpr {
-                expression,
-                type_annotation,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertAwaitExpression
-    fn convert_await_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let argument = self.child(node.expression())?;
-        Ok(self.alloc(loc, NodeKind::AwaitExpression(AwaitExpression { argument })))
+    converters! { node;
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertArrayLiteralExpression
+        fn convert_array_literal_expression() -> ArrayExpression {
+            elements: nodes_with_nulls(node.elements()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertArrayType
+        fn convert_array_type(a = as_array_type_node) -> ArrayTypeExpr {
+            element_type: child_as_type(a.element_type()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertSatisfiesExpression
+        fn convert_satisfies_expression(s = as_satisfies_expression) -> SatisfiesExpr {
+            type_annotation: child_as_type(s.type_()),
+            expression: child(s.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertAwaitExpression
+        fn convert_await_expression() -> AwaitExpression {
+            argument: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertCaseClause and #convertDefaultClause
+        fn convert_case_clause(c = as_case_or_default_clause) -> SwitchCase {
+            test: child(c.expression()),
+            consequent: nodes(c.statements()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertCatchClause
+        fn convert_catch_clause(c = as_catch_clause) -> CatchClause {
+            param: child(c.variable_declaration().and_then(|v| v.name())),
+            body: child(c.block());
+            guard: None,
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertConditionalExpression
+        fn convert_conditional_expression(c = as_conditional_expression) -> ConditionalExpression {
+            test: child(c.condition()),
+            consequent: child(c.when_true()),
+            alternate: child(c.when_false()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertConditionalType
+        fn convert_conditional_type(c = as_conditional_type_node) -> ConditionalTypeExpr {
+            check_type: child_as_type(c.check_type()),
+            extends_type: child_as_type(c.extends_type()),
+            true_type: child_as_type(c.true_type()),
+            false_type: child_as_type(c.false_type()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertDoStatement
+        fn convert_do_statement(d = as_do_statement) -> DoWhileStatement {
+            test: child(d.expression()),
+            body: child(d.statement()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertExpressionStatement
+        fn convert_expression_statement() -> ExpressionStatement {
+            expression: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertExternalModuleReference
+        fn convert_external_module_reference() -> ExternalModuleReference {
+            expression: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertForStatement
+        fn convert_for_statement(f = as_for_statement) -> ForStatement {
+            init: child(f.initializer()),
+            test: child(f.condition()),
+            update: child(f.incrementor()),
+            body: child(f.statement()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIfStatement
+        fn convert_if_statement(i = as_if_statement) -> IfStatement {
+            test: child(i.expression()),
+            consequent: child(i.then_statement()),
+            alternate: child(i.else_statement()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertImportEqualsDeclaration
+        fn convert_import_equals_declaration(i = as_import_equals_declaration)
+            -> ImportWholeDeclaration {
+            lhs: child(i.name()),
+            rhs: child(i.module_reference()),
+        }.fix_exports
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIndexedAccessType
+        fn convert_indexed_access_type(i = as_indexed_access_type_node) -> IndexedAccessTypeExpr {
+            object_type: child_as_type(i.object_type()),
+            index_type: child_as_type(i.index_type()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertInferType
+        fn convert_infer_type(i = as_infer_type_node) -> InferTypeExpr {
+            type_parameter: child(i.type_parameter()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIntersectionType
+        fn convert_intersection_type(i = as_intersection_type_node) -> IntersectionTypeExpr {
+            element_types: children_as_types(i.types()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertUnionType
+        fn convert_union_type(u = as_union_type_node) -> UnionTypeExpr {
+            element_types: children_as_types(u.types()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxElement
+        fn convert_jsx_element(e = as_jsx_element) -> JSXElement {
+            opening_element: child(e.opening_element()),
+            children: nodes(e.children()),
+            closing_element: child(e.closing_element()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxFragment
+        fn convert_jsx_fragment(f = as_jsx_fragment) -> JSXElement {
+            opening_element: child(f.opening_fragment()),
+            children: nodes(f.children()),
+            closing_element: child(f.closing_fragment()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxSpreadAttribute
+        fn convert_jsx_spread_attribute() -> JSXSpreadAttribute {
+            argument: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertLabeledStatement
+        fn convert_labeled_statement(l = as_labeled_statement) -> LabeledStatement {
+            label: child(l.label()),
+            body: child(l.statement()),
+        }
+        /// As in the TypeScript AST, the `K in C` of `{ [K in C]: T }` is a type parameter with `C`
+        /// as its upper bound.
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertMappedType
+        fn convert_mapped_type(m = as_mapped_type_node) -> MappedTypeExpr {
+            type_parameter: child(m.type_parameter()),
+            element_type: child_as_type(m.type_()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNamespaceExportDeclaration
+        fn convert_namespace_export_declaration() -> ExportAsNamespaceDeclaration {
+            id: child(node.name()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNonNullExpression
+        fn convert_non_null_expression() -> NonNullAssertion {
+            expression: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertOptionalType
+        fn convert_optional_type(o = as_optional_type_node) -> OptionalTypeExpr {
+            element_type: child_as_type(o.type_()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertParenthesizedExpression
+        fn convert_parenthesized_expression() -> ParenthesizedExpression {
+            expression: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertParenthesizedType
+        fn convert_parenthesized_type(p = as_parenthesized_type_node) -> ParenthesizedTypeExpr {
+            element_type: child_as_type(p.type_()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertPostfixUnaryExpression
+        fn convert_postfix_unary_expression(p = as_postfix_unary_expression) -> UpdateExpression {
+            operator: operator(node, p.operator()),
+            argument: child(p.operand());
+            prefix: false,
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertRestType
+        fn convert_rest_type(r = as_rest_type_node) -> RestTypeExpr {
+            array_type: child(r.type_()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertQualifiedName
+        fn convert_qualified_name(q = as_qualified_name) -> MemberExpression {
+            object: child(q.left()),
+            property: child(q.right());
+            computed: false,
+            optional: false,
+            on_optional_chain: false,
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertReturnStatement
+        fn convert_return_statement() -> ReturnStatement {
+            argument: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertSpreadElement
+        fn convert_spread_assignment() -> SpreadElement {
+            argument: child(node.expression()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertSwitchStatement
+        fn convert_switch_statement(s = as_switch_statement) -> SwitchStatement {
+            discriminant: child(s.expression()),
+            cases: nodes(s.case_block().as_case_block().clauses()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTaggedTemplateExpression
+        fn convert_tagged_template_expression(t = as_tagged_template_expression)
+            -> TaggedTemplateExpression {
+            tag: child(t.tag()),
+            quasi: child(t.template()),
+            type_arguments: children_as_types(t.type_arguments()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeAliasDeclaration
+        fn convert_type_alias_declaration(t = as_type_alias_declaration) -> TypeAliasDeclaration {
+            name: child(t.name()),
+            type_parameters: nodes(node.type_parameters()),
+            definition: child_as_type(t.type_()),
+        }.fix_exports
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeLiteral
+        fn convert_type_literal() -> InterfaceTypeExpr {
+            body: nodes(node.members()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeParameter
+        fn convert_type_parameter(t = as_type_parameter_declaration) -> TypeParameter {
+            id: child(t.name()),
+            bound: child_as_type(t.constraint()),
+            default: child_as_type(t.default_type()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypePredicate
+        fn convert_type_predicate(t = as_type_predicate_node) -> PredicateTypeExpr {
+            expression: child_as_type(t.parameter_name()),
+            type_: child_as_type(t.type_());
+            has_asserts_keyword: t.asserts_modifier().is_some(),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeQuery
+        fn convert_type_query(t = as_type_query_node) -> TypeofTypeExpr {
+            expression: child_as_type(t.expr_name()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertVariableDeclaration
+        fn convert_variable_declaration(v = as_variable_declaration) -> VariableDeclarator {
+            id: child(v.name()),
+            init: child(v.initializer()),
+            type_annotation: child_as_type(v.type_());
+            flags: DeclarationFlags::get(
+                DeclarationFlags::DEFINITE_ASSIGNMENT_ASSERTION,
+                v.exclamation_token().is_some(),
+            ),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertWhileStatement
+        fn convert_while_statement(w = as_while_statement) -> WhileStatement {
+            test: child(w.expression()),
+            body: child(w.statement()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertWithStatement
+        fn convert_with_statement(w = as_with_statement) -> WithStatement {
+            object: child(w.expression()),
+            body: child(w.statement()),
+        }
+        // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertYieldExpression
+        fn convert_yield_expression(y = as_yield_expression) -> YieldExpression {
+            argument: child(y.expression());
+            delegating: y.asterisk_token().is_some(),
+        }
+        fn block() -> BlockStatement {
+            body: nodes(node.statements()),
+        }
+        fn decorator() -> Decorator {
+            expression: child(node.expression()),
+        }
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertBigIntLiteral
@@ -271,66 +501,6 @@ impl Converter {
         })
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertCaseClause and #convertDefaultClause
-    fn convert_case_clause(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let c = node.as_case_or_default_clause();
-        let test = self.child(c.expression())?;
-        let consequent = self.nodes(c.statements())?;
-        Ok(self.alloc(loc, NodeKind::SwitchCase(SwitchCase { test, consequent })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertCatchClause
-    fn convert_catch_clause(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let c = node.as_catch_clause();
-        let param = match c.variable_declaration() {
-            Some(v) => self.child(v.name())?,
-            None => None,
-        };
-        let body = self.child(c.block())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::CatchClause(CatchClause {
-                param,
-                guard: None,
-                body,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertConditionalExpression
-    fn convert_conditional_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let c = node.as_conditional_expression();
-        let test = self.child(c.condition())?;
-        let consequent = self.child(c.when_true())?;
-        let alternate = self.child(c.when_false())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ConditionalExpression(ConditionalExpression {
-                test,
-                consequent,
-                alternate,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertConditionalType
-    fn convert_conditional_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let c = node.as_conditional_type_node();
-        let check_type = self.child_as_type(c.check_type())?;
-        let extends_type = self.child_as_type(c.extends_type())?;
-        let true_type = self.child_as_type(c.true_type())?;
-        let false_type = self.child_as_type(c.false_type())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ConditionalTypeExpr(ConditionalTypeExpr {
-                check_type,
-                extends_type,
-                true_type,
-                false_type,
-            }),
-        ))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertConstructorType and #convertFunctionType
     fn convert_constructor_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let function = self.implicit_function(node, loc)?;
@@ -340,17 +510,6 @@ impl Converter {
                 function: Some(function),
                 is_constructor: node.kind() == Kind::ConstructorType,
             }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertDoStatement
-    fn convert_do_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let d = node.as_do_statement();
-        let test = self.child(d.expression())?;
-        let body = self.child(d.statement())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::DoWhileStatement(DoWhileStatement { body, test }),
         ))
     }
 
@@ -404,24 +563,6 @@ impl Converter {
         Ok(self.alloc(loc, NodeKind::ExportNamespaceSpecifier(spec)))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertExpressionStatement
-    fn convert_expression_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let expression = self.child(node.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ExpressionStatement(ExpressionStatement { expression }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertExternalModuleReference
-    fn convert_external_module_reference(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let expression = self.child(node.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ExternalModuleReference(ExternalModuleReference { expression }),
-        ))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNumericLiteral
     fn convert_numeric_literal(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let value = java_double(node.text());
@@ -433,24 +574,6 @@ impl Converter {
         let source = self.ast.loc(loc).source;
         let value = self.js_str(node.text(), source);
         Ok(self.literal(loc, LiteralKind::String, LiteralValue::String(value)))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertForStatement
-    fn convert_for_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let f = node.as_for_statement();
-        let init = self.child(f.initializer())?;
-        let test = self.child(f.condition())?;
-        let update = self.child(f.incrementor())?;
-        let body = self.child(f.statement())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ForStatement(ForStatement {
-                body,
-                init,
-                test,
-                update,
-            }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertForInStatement and #convertForOfStatement
@@ -481,39 +604,11 @@ impl Converter {
         })
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIfStatement
-    fn convert_if_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let i = node.as_if_statement();
-        let test = self.child(i.expression())?;
-        let consequent = self.child(i.then_statement())?;
-        let alternate = self.child(i.else_statement())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::IfStatement(IfStatement {
-                test,
-                consequent,
-                alternate,
-            }),
-        ))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertImportClause
     fn convert_import_clause(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let local = self.child(node.as_import_clause().name())?;
         let spec = self.ast.make_import_specifier(None, local, false);
         Ok(self.alloc(loc, NodeKind::ImportDefaultSpecifier(spec)))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertImportEqualsDeclaration
-    fn convert_import_equals_declaration(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let i = node.as_import_equals_declaration();
-        let lhs = self.child(i.name())?;
-        let rhs = self.child(i.module_reference())?;
-        let decl = self.alloc(
-            loc,
-            NodeKind::ImportWholeDeclaration(ImportWholeDeclaration { lhs, rhs }),
-        );
-        Ok(self.fix_exports(loc, decl))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertImportSpecifier
@@ -526,47 +621,6 @@ impl Converter {
             .ast
             .make_import_specifier(imported, local, s.is_type_only());
         Ok(self.alloc(loc, NodeKind::ImportSpecifier(spec)))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIndexedAccessType
-    fn convert_indexed_access_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let i = node.as_indexed_access_type_node();
-        let object_type = self.child_as_type(i.object_type())?;
-        let index_type = self.child_as_type(i.index_type())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::IndexedAccessTypeExpr(IndexedAccessTypeExpr {
-                object_type,
-                index_type,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertInferType
-    fn convert_infer_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let type_parameter = self.child(node.as_infer_type_node().type_parameter())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::InferTypeExpr(InferTypeExpr { type_parameter }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertIntersectionType
-    fn convert_intersection_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let element_types = self.children_as_types(node.as_intersection_type_node().types())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::IntersectionTypeExpr(IntersectionTypeExpr { element_types }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertUnionType
-    fn convert_union_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let element_types = self.children_as_types(node.as_union_type_node().types())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::UnionTypeExpr(UnionTypeExpr { element_types }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxAttribute
@@ -588,38 +642,6 @@ impl Converter {
         let tag = self.child(node.as_jsx_closing_element().tag_name())?;
         let name = self.jsx_name(tag);
         Ok(self.alloc(loc, NodeKind::JSXClosingElement(JSXClosingElement { name })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxElement
-    fn convert_jsx_element(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let e = node.as_jsx_element();
-        let opening_element = self.child(e.opening_element())?;
-        let children = self.nodes(e.children())?;
-        let closing_element = self.child(e.closing_element())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::JSXElement(JSXElement {
-                opening_element,
-                children,
-                closing_element,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxFragment
-    fn convert_jsx_fragment(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let f = node.as_jsx_fragment();
-        let opening_element = self.child(f.opening_fragment())?;
-        let children = self.nodes(f.children())?;
-        let closing_element = self.child(f.closing_fragment())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::JSXElement(JSXElement {
-                opening_element,
-                children,
-                closing_element,
-            }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxExpression
@@ -676,15 +698,6 @@ impl Converter {
         ))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxSpreadAttribute
-    fn convert_jsx_spread_attribute(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let argument = self.child(node.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::JSXSpreadAttribute(JSXSpreadAttribute { argument }),
-        ))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxText
     fn convert_jsx_text(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let text = if node.kind() == Kind::JsxText {
@@ -697,56 +710,11 @@ impl Converter {
         Ok(self.literal(loc, LiteralKind::String, LiteralValue::String(value)))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertLabeledStatement
-    fn convert_labeled_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let l = node.as_labeled_statement();
-        let label = self.child(l.label())?;
-        let body = self.child(l.statement())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::LabeledStatement(LabeledStatement { label, body }),
-        ))
-    }
-
-    /// As in the TypeScript AST, the `K in C` of `{ [K in C]: T }` is a type parameter with `C` as
-    /// its upper bound.
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertMappedType
-    fn convert_mapped_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let m = node.as_mapped_type_node();
-        let type_parameter = self.child(m.type_parameter())?;
-        let element_type = self.child_as_type(m.type_())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::MappedTypeExpr(MappedTypeExpr {
-                type_parameter,
-                element_type,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNamespaceExportDeclaration
-    fn convert_namespace_export_declaration(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let id = self.child(node.name())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ExportAsNamespaceDeclaration(ExportAsNamespaceDeclaration { id }),
-        ))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNamespaceImport
     fn convert_namespace_import(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let local = self.child(node.as_namespace_import().name())?;
         let spec = self.ast.make_import_specifier(None, local, false);
         Ok(self.alloc(loc, NodeKind::ImportNamespaceSpecifier(spec)))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNonNullExpression
-    fn convert_non_null_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let expression = self.child(node.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::NonNullAssertion(NonNullAssertion { expression }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertNoSubstitutionTemplateLiteral
@@ -769,48 +737,6 @@ impl Converter {
         );
         let literal = self.ast.make_template_literal(Vec::new(), vec![element]);
         Ok(self.alloc(loc, NodeKind::TemplateLiteral(Box::new(literal))))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertOptionalType
-    fn convert_optional_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let element_type = self.child_as_type(node.as_optional_type_node().type_())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::OptionalTypeExpr(OptionalTypeExpr { element_type }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertParenthesizedExpression
-    fn convert_parenthesized_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let expression = self.child(node.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ParenthesizedExpression(ParenthesizedExpression { expression }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertParenthesizedType
-    fn convert_parenthesized_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let element_type = self.child_as_type(node.as_parenthesized_type_node().type_())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::ParenthesizedTypeExpr(ParenthesizedTypeExpr { element_type }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertPostfixUnaryExpression
-    fn convert_postfix_unary_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let p = node.as_postfix_unary_expression();
-        let operator = self.operator(node, p.operator())?;
-        let argument = self.child(p.operand())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::UpdateExpression(UpdateExpression {
-                operator,
-                argument,
-                prefix: false,
-            }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertPrefixUnaryExpression
@@ -866,77 +792,12 @@ impl Converter {
         Ok(self.property(loc, key, value, PropertyKind::Init, computed, false))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertRestType
-    fn convert_rest_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let array_type = self.child(node.as_rest_type_node().type_())?;
-        Ok(self.alloc(loc, NodeKind::RestTypeExpr(RestTypeExpr { array_type })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertQualifiedName
-    fn convert_qualified_name(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let q = node.as_qualified_name();
-        let object = self.child(q.left())?;
-        let property = self.child(q.right())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::MemberExpression(MemberExpression {
-                object,
-                property,
-                computed: false,
-                optional: false,
-                on_optional_chain: false,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertReturnStatement
-    fn convert_return_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let argument = self.child(node.expression())?;
-        Ok(self.alloc(loc, NodeKind::ReturnStatement(ReturnStatement { argument })))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertShorthandPropertyAssignment
     fn convert_shorthand_property_assignment(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let name = node.as_shorthand_property_assignment().name();
         let key = self.child(name)?;
         let value = self.child(name)?;
         Ok(self.property(loc, key, value, PropertyKind::Init, false, false))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertSpreadElement
-    fn convert_spread_assignment(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let argument = self.child(node.expression())?;
-        Ok(self.alloc(loc, NodeKind::SpreadElement(SpreadElement { argument })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertSwitchStatement
-    fn convert_switch_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let s = node.as_switch_statement();
-        let discriminant = self.child(s.expression())?;
-        let cases = self.nodes(s.case_block().as_case_block().clauses())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::SwitchStatement(SwitchStatement {
-                discriminant,
-                cases,
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTaggedTemplateExpression
-    fn convert_tagged_template_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let t = node.as_tagged_template_expression();
-        let tag = self.child(t.tag())?;
-        let quasi = self.child(t.template())?;
-        let type_arguments = self.children_as_types(t.type_arguments())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::TaggedTemplateExpression(TaggedTemplateExpression {
-                tag,
-                quasi,
-                type_arguments,
-            }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTemplateExpression
@@ -981,83 +842,6 @@ impl Converter {
         Ok(self.alloc(loc, NodeKind::TryStatement(Box::new(stmt))))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeAliasDeclaration
-    fn convert_type_alias_declaration(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let t = node.as_type_alias_declaration();
-        let name = self.child(t.name())?;
-        let type_parameters = self.nodes(node.type_parameters())?;
-        let definition = self.child_as_type(t.type_())?;
-        let decl = self.alloc(
-            loc,
-            NodeKind::TypeAliasDeclaration(TypeAliasDeclaration {
-                name,
-                type_parameters,
-                definition,
-            }),
-        );
-        Ok(self.fix_exports(loc, decl))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeLiteral
-    fn convert_type_literal(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let body = self.nodes(node.members())?;
-        Ok(self.alloc(loc, NodeKind::InterfaceTypeExpr(InterfaceTypeExpr { body })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeParameter
-    fn convert_type_parameter(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let t = node.as_type_parameter_declaration();
-        let id = self.child(t.name())?;
-        let bound = self.child_as_type(t.constraint())?;
-        let default = self.child_as_type(t.default_type())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::TypeParameter(TypeParameter { id, bound, default }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypePredicate
-    fn convert_type_predicate(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let t = node.as_type_predicate_node();
-        let expression = self.child_as_type(t.parameter_name())?;
-        let type_ = self.child_as_type(t.type_())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::PredicateTypeExpr(PredicateTypeExpr {
-                expression,
-                type_,
-                has_asserts_keyword: t.asserts_modifier().is_some(),
-            }),
-        ))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeQuery
-    fn convert_type_query(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let expression = self.child_as_type(node.as_type_query_node().expr_name())?;
-        Ok(self.alloc(loc, NodeKind::TypeofTypeExpr(TypeofTypeExpr { expression })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertVariableDeclaration
-    fn convert_variable_declaration(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let v = node.as_variable_declaration();
-        let id = self.child(v.name())?;
-        let init = self.child(v.initializer())?;
-        let type_annotation = self.child_as_type(v.type_())?;
-        let flags = DeclarationFlags::get(
-            DeclarationFlags::DEFINITE_ASSIGNMENT_ASSERTION,
-            v.exclamation_token().is_some(),
-        );
-        Ok(self.alloc(
-            loc,
-            NodeKind::VariableDeclarator(VariableDeclarator {
-                id,
-                init,
-                type_annotation,
-                flags,
-            }),
-        ))
-    }
-
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertVariableDeclarationList
     fn convert_variable_declaration_list(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let kind = self.declaration_kind(node);
@@ -1087,35 +871,6 @@ impl Converter {
             }),
         );
         Ok(self.fix_exports(loc, decl))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertWhileStatement
-    fn convert_while_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let w = node.as_while_statement();
-        let test = self.child(w.expression())?;
-        let body = self.child(w.statement())?;
-        Ok(self.alloc(loc, NodeKind::WhileStatement(WhileStatement { body, test })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertWithStatement
-    fn convert_with_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let w = node.as_with_statement();
-        let object = self.child(w.expression())?;
-        let body = self.child(w.statement())?;
-        Ok(self.alloc(loc, NodeKind::WithStatement(WithStatement { object, body })))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertYieldExpression
-    fn convert_yield_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let y = node.as_yield_expression();
-        let argument = self.child(y.expression())?;
-        Ok(self.alloc(
-            loc,
-            NodeKind::YieldExpression(YieldExpression {
-                argument,
-                delegating: y.asterisk_token().is_some(),
-            }),
-        ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertStaticInitializerBlock
@@ -1228,11 +983,6 @@ impl Converter {
     ) -> NodeId {
         let property = self.ast.make_property(key, value, kind, computed, method);
         self.alloc(loc, NodeKind::Property(Box::new(property)))
-    }
-
-    fn block(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let body = self.nodes(node.statements())?;
-        Ok(self.alloc(loc, NodeKind::BlockStatement(BlockStatement { body })))
     }
 
     /// `typeName` with `typeArguments` if there are any valid ones.
@@ -1722,11 +1472,6 @@ impl Converter {
         Ok(result)
     }
 
-    fn decorator(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let expression = self.child(node.expression())?;
-        Ok(self.alloc(loc, NodeKind::Decorator(Decorator { expression })))
-    }
-
     /// The decorators of a parameter, or `None` if it has none.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#makeDecoratorList
     fn decorator_list(&mut self, param: P<Node>) -> Res<Option<NodeId>> {
@@ -2141,10 +1886,8 @@ impl Converter {
         let properties = self.nodes(node.as_import_attributes().attributes())?;
         // Skip the `with` or `assert` keyword.
         let source = self.ast.text(self.ast.loc(loc).source.unwrap_or_default());
-        let skipped = keyword_and_whitespace(source, "assert")
-            .or_else(|| keyword_and_whitespace(source, "with"));
-        if let Some(skipped) = skipped {
-            self.advance(loc, skipped);
+        if let Some(m) = IMPORT_ATTRIBUTE_START.find(source) {
+            self.advance(loc, m.end());
         }
         Ok(self.alloc(
             loc,
@@ -2163,8 +1906,8 @@ impl Converter {
         let mut import_start = l.start;
         let mut import_end = l.end.unwrap_or_default();
         let is_typeof = i.is_type_of();
-        if is_typeof && let Some(n) = keyword_and_whitespace(source, "typeof") {
-            import_start = Self::advance_pos(import_start, &source[..n]);
+        if is_typeof && let Some(m) = TYPEOF_START.find(source) {
+            import_start = Self::advance_pos(import_start, m.as_str());
         }
         let Some(path) = self.child_as_type(i.argument())? else {
             return Err(self.unsupported(node, "Unsupported syntax in import"));
@@ -2176,10 +1919,8 @@ impl Converter {
             source,
             usize::try_from(path_end.offset - l.start.offset).unwrap_or(0),
         )..];
-        // `^WHITESPACE_CHAR*\)`, backtracking into comments for a `)` like Java.
-        if let Some(ws) = java_whitespace_first(after_path, |ws| after_path[ws..].starts_with(')'))
-        {
-            import_end = Self::advance_pos(path_end, &after_path[..=ws]);
+        if let Some(m) = WHITESPACE_END_PAREN.find(after_path) {
+            import_end = Self::advance_pos(path_end, m.as_str());
         }
         let import_loc = self.source_range(import_start, import_end);
         let import = self.alloc(
@@ -2682,10 +2423,17 @@ impl Converter {
 /// Converts a node of a kind to its counterpart, if any.
 type Convert = fn(&mut Converter, P<Node>, LocId) -> Res<Option<NodeId>>;
 
-/// The arm converting a node with `Converter::$method`, which always yields a node.
+/// The arm converting a node with `Converter::$method`, which always yields a node; `@unit` and
+/// `@lit` arms yield a childless node and a literal.
 macro_rules! some {
     ($method:ident $(, $arg:expr)*) => {
         |cx, node, loc| cx.$method(node, loc $(, $arg)*).map(Some)
+    };
+    (@unit $kind:ident) => {
+        |cx, _, loc| Ok(Some(cx.alloc(loc, NodeKind::$kind($kind))))
+    };
+    (@lit $kind:ident, $($value:tt)+) => {
+        |cx, _, loc| Ok(Some(cx.literal(loc, LiteralKind::$kind, LiteralValue::$($value)+)))
     };
 }
 
@@ -2736,23 +2484,14 @@ fn converter(kind: Kind) -> Convert {
         Kind::ConditionalType => some!(convert_conditional_type),
         Kind::Constructor => some!(constructor),
         Kind::ConstructorType | Kind::FunctionType => some!(convert_constructor_type),
-        Kind::DebuggerStatement => |cx, _, loc| {
-            Ok(Some(cx.alloc(
-                loc,
-                NodeKind::DebuggerStatement(DebuggerStatement),
-            )))
-        },
+        Kind::DebuggerStatement => some!(@unit DebuggerStatement),
         Kind::Decorator => some!(decorator),
         Kind::DeleteExpression => some!(unary, "delete"),
         Kind::TypeOfExpression => some!(unary, "typeof"),
         Kind::VoidExpression => some!(unary, "void"),
         Kind::DoStatement => some!(convert_do_statement),
         Kind::ElementAccessExpression => some!(convert_element_access_expression),
-        Kind::EmptyStatement => |cx, _, loc| {
-            Ok(Some(
-                cx.alloc(loc, NodeKind::EmptyStatement(EmptyStatement)),
-            ))
-        },
+        Kind::EmptyStatement => some!(@unit EmptyStatement),
         Kind::EnumDeclaration => some!(enum_declaration),
         Kind::EnumMember => |cx, node, loc| {
             let m = node.as_enum_member();
@@ -2779,33 +2518,13 @@ fn converter(kind: Kind) -> Convert {
             cx.with_type_arguments(loc, expression, e.type_arguments())
         },
         Kind::ExternalModuleReference => some!(convert_external_module_reference),
-        Kind::FalseKeyword => |cx, _, loc| {
-            Ok(Some(cx.literal(
-                loc,
-                LiteralKind::False,
-                LiteralValue::Boolean(false),
-            )))
-        },
-        Kind::TrueKeyword => |cx, _, loc| {
-            Ok(Some(cx.literal(
-                loc,
-                LiteralKind::True,
-                LiteralValue::Boolean(true),
-            )))
-        },
+        Kind::FalseKeyword => some!(@lit False, Boolean(false)),
+        Kind::TrueKeyword => some!(@lit True, Boolean(true)),
         // Also the `null` type: the TypeScript AST does not tell the two uses apart.
-        Kind::NullKeyword => {
-            |cx, _, loc| Ok(Some(cx.literal(loc, LiteralKind::Null, LiteralValue::Null)))
-        }
+        Kind::NullKeyword => some!(@lit Null, Null),
         Kind::NumericLiteral => some!(convert_numeric_literal),
         Kind::StringLiteral => some!(convert_string_literal),
-        Kind::RegularExpressionLiteral => |cx, _, loc| {
-            Ok(Some(cx.literal(
-                loc,
-                LiteralKind::Regexp,
-                LiteralValue::Null,
-            )))
-        },
+        Kind::RegularExpressionLiteral => some!(@lit Regexp, Null),
         Kind::ForStatement => some!(convert_for_statement),
         Kind::ForInStatement | Kind::ForOfStatement => some!(convert_for_in_statement),
         Kind::FunctionDeclaration => some!(function_declaration),
@@ -2887,12 +2606,8 @@ fn converter(kind: Kind) -> Convert {
         Kind::ReturnStatement => some!(convert_return_statement),
         Kind::ShorthandPropertyAssignment => some!(convert_shorthand_property_assignment),
         Kind::SpreadAssignment | Kind::SpreadElement => some!(convert_spread_assignment),
-        Kind::SuperKeyword => |cx, _, loc| Ok(Some(cx.alloc(loc, NodeKind::Super(Super)))),
-        Kind::ThisKeyword => |cx, _, loc| {
-            Ok(Some(
-                cx.alloc(loc, NodeKind::ThisExpression(ThisExpression)),
-            ))
-        },
+        Kind::SuperKeyword => some!(@unit Super),
+        Kind::ThisKeyword => some!(@unit ThisExpression),
         Kind::SwitchStatement => some!(convert_switch_statement),
         Kind::TaggedTemplateExpression => some!(convert_tagged_template_expression),
         Kind::TemplateExpression => some!(convert_template_expression),
