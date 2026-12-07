@@ -151,10 +151,6 @@ impl DtdReader {
     }
 
     /// Port of `MinimalDTDReader#dtdNextChar`.
-    fn dtd_next_char(&mut self) -> Res<u16> {
-        self.sc.next_char(&mut self.st, IN_DTD)
-    }
-
     fn next_char(&mut self) -> Res<u16> {
         self.sc.next_char(&mut self.st, IN_DTD)
     }
@@ -793,7 +789,7 @@ impl DtdReader {
                 .dtd_unexpected_char(i32::from(c), "; expected '[' to follow 'IGNORE' directive"));
         }
         loop {
-            let c = self.sc.next_char(&mut self.st, IN_DTD)?;
+            let c = self.next_char()?;
             if c < CHAR_SPACE {
                 if c == ch(b'\n') || c == ch(b'\r') {
                     self.sc.skip_crlf(c)?;
@@ -1099,7 +1095,7 @@ impl DtdReader {
                 self.sc.d.ptr -= 1;
                 got_separator = true;
                 self.expand_pe()?;
-                c = self.dtd_next_char()?;
+                c = self.next_char()?;
             } else if c > CHAR_SPACE {
                 break;
             } else {
