@@ -181,8 +181,6 @@ impl<'a> Pipeline<'a> {
         let file_label = lm.file_label();
         let mut metrics = ExtractionMetrics::new();
         metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
-        metrics.length = utf16_len(source);
-        metrics.file_label = Some(file_label);
 
         // Labels from #20000 on do not depend on the file's location, so they can be cached,
         // unless the prelude needed more labels (very deep folders). Locations in the cached
@@ -210,9 +208,17 @@ impl<'a> Pipeline<'a> {
             _ => None,
         };
         let can_reuse = cache_file.as_ref().is_some_and(|f| f.exists());
-        metrics.cache_file.clone_from(&cache_file);
-        metrics.can_reuse_cache_file = can_reuse;
-        metrics.write_data_to_trap(&mut tw);
+        // Port of `ExtractionMetrics#writeDataToTrap`. The cache file is absolute, as the driver's
+        // trap cache paths are; Java writes `File#getAbsolutePath`.
+        let cache_path = cache_file.as_deref().map_or_default(Path::to_string_lossy);
+        let length = utf16_len(source);
+        let data = [
+            file_label.into(),
+            cache_path.as_ref().into(),
+            can_reuse.into(),
+            length.into(),
+        ];
+        tw.add_tuple("extraction_data", &data);
 
         let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
         else {
@@ -227,7 +233,7 @@ impl<'a> Pipeline<'a> {
                 externs,
             )?;
             metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-            metrics.write_timings_to_trap(&mut tw);
+            metrics.write_timings_to_trap(&mut tw, file_label);
             tw.finish().map_err(|e| io_exception(&e))?;
             return Ok(FileOutcome::Extracted(info));
         };
@@ -257,7 +263,7 @@ impl<'a> Pipeline<'a> {
             externs,
         )?;
         metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-        metrics.write_timings_to_trap(&mut cw.writer);
+        metrics.write_timings_to_trap(&mut cw.writer, file_label);
         cw.commit(cacheable).map_err(|e| io_exception(&e))?;
         Ok(FileOutcome::Extracted(info))
     }
