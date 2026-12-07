@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../../Microsoft.Extensions.Configuration/10.0.15/Microsoft.Extensions.Configuration.csproj" />
     <ProjectReference Include="../../Microsoft.Extensions.Configuration.Abstractions/10.0.15/Microsoft.Extensions.Configuration.Abstractions.csproj" />
+    <ProjectReference Include="../../_frameworks/Microsoft.AspNetCore.App/Microsoft.AspNetCore.App.csproj" />
     <ProjectReference Include="../../_frameworks/Microsoft.NETCore.App/Microsoft.NETCore.App.csproj" />
   </ItemGroup>
 </Project>
