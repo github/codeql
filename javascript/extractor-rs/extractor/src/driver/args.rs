@@ -344,8 +344,9 @@ fn expand(args: Vec<String>) -> Result<Vec<String>, ArgsError> {
                 info: false,
             });
         }
+        // Java reads the file with `WholeIO`.
         let content = std::fs::read(path)
-            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .map(|bytes| crate::text::decode_source(&bytes, crate::text::Charset::UTF_8))
             .map_err(|e| ArgsError {
                 message: format!(
                     "Could not read args file {arg}: {}",
@@ -452,14 +453,12 @@ mod tests {
     fn expands_argument_files() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("args");
-        fs_write(&file, " --quiet \r\n\n x.js\n");
+        // Decoded like Java's `WholeIO`: the byte order mark is skipped, and the encoded
+        // surrogate is one U+FFFD.
+        std::fs::write(&file, b"\xEF\xBB\xBF --quiet \r\n\n x\xED\xA0\x80.js\n").unwrap();
         let args = expand(vec![format!("@@{}", file.display()), "y.js".to_owned()]).unwrap();
-        assert_eq!(args, ["--quiet", "x.js", "y.js"]);
+        assert_eq!(args, ["--quiet", "x\u{FFFD}.js", "y.js"]);
         let args = expand(vec![format!("@@@{}", file.display())]).unwrap();
-        assert_eq!(args, [" --quiet ", "", " x.js"]);
-    }
-
-    fn fs_write(path: &Path, contents: &str) {
-        std::fs::write(path, contents).unwrap();
+        assert_eq!(args, [" --quiet ", "", " x\u{FFFD}.js"]);
     }
 }

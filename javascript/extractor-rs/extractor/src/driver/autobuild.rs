@@ -23,7 +23,7 @@ use super::overlay;
 use super::pipeline::Pipeline;
 use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
 use super::xml;
-use crate::text::Charset;
+use crate::text::{self, Charset};
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
 /// `IOException` caught by `AutoBuild#run`).
@@ -380,7 +380,7 @@ impl<'a> AutoBuild<'a> {
     ///
     /// Port of the `outDir` collection in `AutoBuild#extractSource`.
     fn out_dir(&self, tsconfig: &Path) -> Option<PathBuf> {
-        let text = decode_with_bom(&fs::read(tsconfig).ok()?);
+        let text = text::decode_source(&fs::read(tsconfig).ok()?, Charset::UTF_8);
         let out_dir = gson::tsconfig_out_dir(&text)?;
         if out_dir.contains('\0') {
             return None; // Java: `InvalidPathException`
@@ -572,27 +572,6 @@ fn is_derived_from_typescript(path: &Path, extracted: &HashSet<&Path>) -> bool {
         .any(|ext| extracted.contains(dir.join(format!("{stem}{ext}")).as_path()))
 }
 
-/// Text read like `WholeIO#read`: UTF-8, unless a byte order mark says UTF-16. Malformed input
-/// becomes U+FFFD.
-fn decode_with_bom(bytes: &[u8]) -> String {
-    let utf16 = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
-        let (units, rest) = bytes.as_chunks::<2>();
-        let mut text =
-            String::from_utf16_lossy(&units.iter().map(|&c| unit(c)).collect::<Vec<_>>());
-        let odd = !rest.is_empty();
-        if odd {
-            text.push(char::REPLACEMENT_CHARACTER);
-        }
-        text
-    };
-    match bytes {
-        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
-        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
-    }
-}
-
 /// A path string as `Paths#get` parses it.
 fn java_path(s: &str) -> PathBuf {
     PathBuf::from(codeql_js_trap::paths::java_file_path(s))
@@ -724,13 +703,5 @@ mod tests {
             Path::new("/s/a.JS"),
             &extracted
         ));
-    }
-
-    #[test]
-    fn decodes_byte_order_marks() {
-        assert_eq!(decode_with_bom(b"\xEF\xBB\xBFa"), "a");
-        assert_eq!(decode_with_bom(b"\xFF\xFEa\x00"), "a");
-        assert_eq!(decode_with_bom(b"\xFE\xFF\x00a\x00"), "a\u{FFFD}");
-        assert_eq!(decode_with_bom(b"a\xFF"), "a\u{FFFD}");
     }
 }

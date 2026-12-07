@@ -235,6 +235,18 @@ fn skip_files_in_tsconfig_out_dir_with_relative_path() {
     tsconfig_out_dir(Test::new(), "somedir/..", true);
 }
 
+/// `tsconfig.json` files are decoded like Java's `WholeIO`: the byte order mark is skipped, and the
+/// encoded surrogate is one U+FFFD.
+#[test]
+fn skip_files_in_tsconfig_out_dir_decoded_like_java() {
+    let mut t = Test::new();
+    let config = t.src_file(true, "tsconfig.json");
+    let json = b"\xEF\xBB\xBF{\"compilerOptions\":{\"outDir\":\"dist\xED\xA0\x80\"}}";
+    fs::write(config, json).unwrap();
+    t.src_file(false, "dist\u{FFFD}/generated.js");
+    t.run();
+}
+
 /// A test with `tst.js` (extracted) and `vendor/leftpad/index.js` (not extracted).
 fn vendor_excluded(var: &str, value: &str) {
     let mut t = Test::new();
