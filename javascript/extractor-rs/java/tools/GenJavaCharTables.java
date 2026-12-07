@@ -18,14 +18,16 @@ public class GenJavaCharTables {
         .append(". Do not edit.\n\n")
         .append("//! `java.lang.Character` predicates, using the Unicode tables of the JDK bundled with the\n")
         .append("//! CodeQL CLI.\n\n");
-    predicate(sb, "is_java_identifier_start", "JAVA_IDENTIFIER_START",
-        "Character.isJavaIdentifierStart(char)", c -> Character.isJavaIdentifierStart((char) c));
-    predicate(sb, "is_java_identifier_part", "JAVA_IDENTIFIER_PART",
-        "Character.isJavaIdentifierPart(char)", c -> Character.isJavaIdentifierPart((char) c));
-    predicate(sb, "is_whitespace", "JAVA_WHITESPACE",
-        "Character.isWhitespace(char)", c -> Character.isWhitespace((char) c));
-    predicate(sb, "is_letter", "LETTER", "Character.isLetter(char)",
-        c -> Character.isLetter((char) c));
+    IntPredicate letter = c -> Character.isLetter((char) c);
+    IntPredicate start = c -> Character.isJavaIdentifierStart((char) c);
+    predicate(sb, "is_java_identifier_start", "JAVA_IDENTIFIER_START_NON_LETTERS",
+        "Character.isJavaIdentifierStart(char)", "is_letter", letter, start);
+    predicate(sb, "is_java_identifier_part", "JAVA_IDENTIFIER_PART_NON_START",
+        "Character.isJavaIdentifierPart(char)", "is_java_identifier_start", start,
+        c -> Character.isJavaIdentifierPart((char) c));
+    predicate(sb, "is_whitespace", "JAVA_WHITESPACE", "Character.isWhitespace(char)", null,
+        c -> false, c -> Character.isWhitespace((char) c));
+    predicate(sb, "is_letter", "LETTER", "Character.isLetter(char)", null, c -> false, letter);
     decimalDigits(sb);
     nonSpacingMarks(sb);
     caseMaps(sb);
@@ -130,11 +132,19 @@ public class GenJavaCharTables {
     table(sb, "NON_SPACING_MARKS: &[(u32, u32)]", ranges);
   }
 
-  private static void predicate(
-      StringBuilder sb, String fn, String table, String doc, IntPredicate p) {
+  // `fn` is `baseFn(c) || in_table(table, c)` (or just the lookup without a baseFn), where the
+  // table holds the characters of full outside base; this requires base to be a subset of full.
+  private static void predicate(StringBuilder sb, String fn, String table, String doc,
+      String baseFn, IntPredicate base, IntPredicate full) {
     sb.append("/// Java's `").append(doc).append("`.\n");
-    sb.append("pub fn ").append(fn).append("(c: u16) -> bool {\n");
-    sb.append("    in_table(").append(table).append(", c)\n}\n\n");
+    sb.append("pub fn ").append(fn).append("(c: u16) -> bool {\n    ");
+    if (baseFn != null) sb.append(baseFn).append("(c) || ");
+    sb.append("in_table(").append(table).append(", c)\n}\n\n");
+    for (int c = 0; c <= 0xFFFF; c++) {
+      if (base.test(c) && !full.test(c))
+        throw new IllegalStateException(String.format("%s holds but not %s at U+%04X", baseFn, fn, c));
+    }
+    IntPredicate p = c -> full.test(c) && !base.test(c);
     List<String> ranges = new ArrayList<>();
     int c = 0;
     while (c <= 0xFFFF) {
