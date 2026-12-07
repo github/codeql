@@ -13,7 +13,7 @@ use std::time::Instant;
 
 use codeql_js_java::string::trim;
 use codeql_js_parser::jcorn::SourceType;
-use codeql_js_trap::paths::lexically_normalise;
+use codeql_js_trap::paths::{absolute, lexically_normalise};
 
 use super::args::{ArgsError, ArgsParser};
 use super::autobuild::path_ordering;
@@ -369,11 +369,6 @@ fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, ArgsError> {
         }
     }
     Ok(root)
-}
-
-/// Java `File#getAbsoluteFile`: relative to the working directory, not normalised.
-fn absolute(path: &Path) -> PathBuf {
-    std::path::absolute(path).unwrap_or_else(|_| path.to_owned())
 }
 
 /// Port of `Main#isFileDerivedFromTypeScriptFile`: a `.js` file next to a TypeScript file with
