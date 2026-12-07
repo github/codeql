@@ -355,19 +355,16 @@ fn expand(args: Vec<String>) -> Result<Vec<String>, ArgsError> {
                 info: false,
             })?;
         let lines: Vec<&str> = if preserve_whitespace {
-            // Java: `(\n|\r\n)`; a trailing empty line is dropped by `split`.
-            let mut lines: Vec<&str> = content
-                .split('\n')
-                .map(|l| l.strip_suffix('\r').unwrap_or(l))
-                .collect();
-            while lines.last() == Some(&"") {
+            // Java: `(\n|\r\n)`; `split` drops trailing empty lines if there is a line break.
+            let mut lines: Vec<&str> = content.split("\r\n").flat_map(|l| l.split('\n')).collect();
+            while !content.is_empty() && lines.last() == Some(&"") {
                 lines.pop();
             }
             lines
         } else {
             content
                 .split(['\n', '\r'])
-                .map(str::trim)
+                .map(codeql_js_java::string::trim)
                 .filter(|l| !l.is_empty())
                 .collect()
         };
@@ -453,12 +450,14 @@ mod tests {
     fn expands_argument_files() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("args");
+        let arg = |prefix: &str| format!("{prefix}{}", file.display());
         // Decoded like Java's `WholeIO`: the byte order mark is skipped, and the encoded
-        // surrogate is one U+FFFD.
-        std::fs::write(&file, b"\xEF\xBB\xBF --quiet \r\n\n x\xED\xA0\x80.js\n").unwrap();
-        let args = expand(vec![format!("@@{}", file.display()), "y.js".to_owned()]).unwrap();
-        assert_eq!(args, ["--quiet", "x\u{FFFD}.js", "y.js"]);
-        let args = expand(vec![format!("@@@{}", file.display())]).unwrap();
-        assert_eq!(args, [" --quiet ", "", " x\u{FFFD}.js"]);
+        // surrogate is one U+FFFD. Java's `trim` keeps U+00A0, and a final lone CR is a line.
+        std::fs::write(&file, b"\xEF\xBB\xBF a\xC2\xA0\r\n\nx\xED\xA0\x80\n\n\r").unwrap();
+        assert_eq!(expand(vec![arg("@@")]).unwrap(), ["a\u{A0}", "x\u{FFFD}"]);
+        let args = expand(vec![arg("@@@"), "y.js".to_owned()]).unwrap();
+        assert_eq!(args, [" a\u{A0}", "", "x\u{FFFD}", "", "\r", "y.js"]);
+        std::fs::write(&file, "").unwrap();
+        assert_eq!(expand(vec![arg("@@@")]).unwrap(), [""]);
     }
 }
