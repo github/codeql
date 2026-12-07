@@ -16,7 +16,7 @@ use std::sync::Arc;
 use codeql_js_java::number::parse_int;
 use codeql_js_java::string::trim;
 use codeql_js_parser::jcorn::SourceType;
-use codeql_js_trap::layout::ProjectLayout;
+use codeql_js_trap::layout::{self, ProjectLayout};
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::{self, java_file_path};
 use codeql_js_trap::{ExtractorOutputConfig, PathTransformer};
@@ -551,7 +551,7 @@ fn file_uri_path(rest: &str) -> Result<String, UriError> {
 /// `CSVParser#parseLineMulti` with the default settings (separator `,`, quote and escape `"`):
 /// a quoted field may span lines.
 fn csv_records(text: &str) -> impl Iterator<Item = Vec<String>> + '_ {
-    let mut lines = java_lines(text);
+    let mut lines = layout::lines(text);
     let mut pending = String::new();
     std::iter::from_fn(move || {
         let mut record: Option<Vec<String>> = None;
@@ -606,26 +606,6 @@ fn parse_csv_line(line: &str, buf: &mut String) -> Vec<String> {
         tokens.push(std::mem::take(buf));
     }
     tokens
-}
-
-/// The lines of `text` as `BufferedReader#readLine` returns them (terminated by `\n`, `\r` or
-/// `\r\n`; no empty last line).
-fn java_lines(text: &str) -> impl Iterator<Item = &str> {
-    let mut rest = text;
-    std::iter::from_fn(move || {
-        if rest.is_empty() {
-            return None;
-        }
-        match rest.find(['\n', '\r']) {
-            Some(i) => {
-                let line = &rest[..i];
-                let skip = if rest[i..].starts_with("\r\n") { 2 } else { 1 };
-                rest = &rest[i + skip..];
-                Some(line)
-            }
-            None => Some(std::mem::take(&mut rest)),
-        }
-    })
 }
 
 /// Port of `AutoBuild#setupFilters`: the include/exclude patterns deciding which walked files are
