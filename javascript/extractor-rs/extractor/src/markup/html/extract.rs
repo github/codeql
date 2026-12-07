@@ -6,11 +6,12 @@
 //! TypeScript extraction of the snippets themselves is delegated to a [`SnippetExtractor`].
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use codeql_js_java::string::trim_units;
 use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
+use regex::Regex;
 
 use super::parser::{AttributeValue, Document, Element, TagKind, parse, starts_with};
 use super::template::{find_template_tags, is_expression_tag, make_location};
@@ -711,41 +712,16 @@ fn replace(s: &[u16], target: &str, replacement: &str) -> Vec<u16> {
 }
 
 /// Whether `s` is a known event handler attribute name (ASCII case-insensitive). Port of
-/// `HTMLExtractor#JS_ATTRIBUTE`:
-/// `^on(abort|blur|change|(dbl)?click|error|focus|key(down|press|up)|load|mouse(down|move|out|over|up)|re(set|size)|select|submit|unload)$`.
+/// `HTMLExtractor#JS_ATTRIBUTE`.
 fn is_event_handler_name(s: &[u16]) -> bool {
-    const EVENTS: &[&str] = &[
-        "abort",
-        "blur",
-        "change",
-        "click",
-        "dblclick",
-        "error",
-        "focus",
-        "keydown",
-        "keypress",
-        "keyup",
-        "load",
-        "mousedown",
-        "mousemove",
-        "mouseout",
-        "mouseover",
-        "mouseup",
-        "reset",
-        "resize",
-        "select",
-        "submit",
-        "unload",
-    ];
-    let eq_ignore_case = |s: &[u16], ascii: &[u8]| {
-        s.len() == ascii.len()
-            && s.iter()
-                .zip(ascii)
-                .all(|(&c, b)| c < 0x80 && (c as u8).eq_ignore_ascii_case(b))
-    };
-    s.len() > 2
-        && eq_ignore_case(&s[..2], b"on")
-        && EVENTS.iter().any(|e| eq_ignore_case(&s[2..], e.as_bytes()))
+    static RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            "(?i-u)^on(abort|blur|change|(dbl)?click|error|focus|key(down|press|up)|load\
+             |mouse(down|move|out|over|up)|re(set|size)|select|submit|unload)$",
+        )
+        .unwrap()
+    });
+    RE.is_match(&String::from_utf16_lossy(s))
 }
 
 /// Port of `HTMLExtractor#isAngularTemplateAttributeName`.
@@ -756,63 +732,22 @@ fn is_angular_template_attribute_name(s: &[u16]) -> bool {
     bracketed(b'[', b']') || bracketed(b'(', b')') || starts_with(s, 0, b"*ng")
 }
 
-fn is_word_char(c: u16) -> bool {
-    c < 0x80 && ((c as u8).is_ascii_alphanumeric() || c == u16::from(b'_'))
-}
-
-/// Whether `s` matches `HTMLExtractor#VALID_ATTRIBUTE_NAME`, `[*:@]?\[?\(?[\w:_\-.]+\)?\]?`.
+/// Whether `s` matches `HTMLExtractor#VALID_ATTRIBUTE_NAME` (`\w` is ASCII-only in Java).
 fn is_valid_attribute_name(s: &[u16]) -> bool {
-    // Everything after the optional prefix; `:` is both a prefix and a name character.
-    fn rest(s: &[u16]) -> bool {
-        let s = s.strip_prefix(&[u16::from(b'[')]).unwrap_or(s);
-        let s = s.strip_prefix(&[u16::from(b'(')]).unwrap_or(s);
-        let name_len = s
-            .iter()
-            .take_while(|&&c| is_word_char(c) || matches!(c, 0x3A | 0x2D | 0x2E))
-            .count();
-        if name_len == 0 {
-            return false;
-        }
-        let s = &s[name_len..];
-        let s = s.strip_prefix(&[u16::from(b')')]).unwrap_or(s);
-        let s = s.strip_prefix(&[u16::from(b']')]).unwrap_or(s);
-        s.is_empty()
-    }
-    rest(s) || (s.first().is_some_and(|&c| matches!(c, 0x2A | 0x3A | 0x40)) && rest(&s[1..]))
+    static RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?-u)^[*:@]?\[?\(?[\w:_\-.]+\)?\]?$").unwrap());
+    RE.is_match(&String::from_utf16_lossy(s))
 }
 
 /// For an `*ngFor` value matching `HTMLExtractor#ANGULAR_FOR_LOOP_DECL`,
-/// `^ *let +(\w+) +of(?: +|(?!\w))(.*)` (whole value; `.` excludes line terminators), the offset
-/// of the iterated expression (group 2).
+/// `^ *let +(\w+) +of(?: +|(?!\w))(.*)` (whole value; `.` excludes Java's line terminators), the
+/// offset of the iterated expression (group 2): the length of the ASCII text before it.
 fn angular_for_loop_expression(s: &[u16]) -> Option<usize> {
-    let spaces = |from: usize| s[from..].iter().take_while(|&&c| c == 0x20).count();
-    let mut pos = spaces(0);
-    if !starts_with(s, pos, b"let") {
-        return None;
-    }
-    pos += 3;
-    let n = spaces(pos);
-    if n == 0 {
-        return None;
-    }
-    pos += n;
-    let word = s[pos..].iter().take_while(|&&c| is_word_char(c)).count();
-    if word == 0 {
-        return None;
-    }
-    pos += word;
-    let n = spaces(pos);
-    if n == 0 || !starts_with(s, pos + n, b"of") {
-        return None;
-    }
-    pos += n + 2;
-    let n = spaces(pos);
-    if n == 0 && s.get(pos).is_some_and(|&c| is_word_char(c)) {
-        return None;
-    }
-    pos += n;
-    let line_terminator = |c: &u16| matches!(c, 0x0A | 0x0D | 0x85 | 0x2028 | 0x2029);
-    (!s[pos..].iter().any(line_terminator)).then_some(pos)
+    static RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^(?-u:( *let +\w+ +of(?: +|\b)))[^\n\r\x{85}\x{2028}\x{2029}]*$").unwrap()
+    });
+    RE.captures(&String::from_utf16_lossy(s))
+        .map(|c| c[1].len())
 }
 
 #[cfg(test)]
