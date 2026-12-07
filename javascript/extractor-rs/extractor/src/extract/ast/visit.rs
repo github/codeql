@@ -1546,7 +1546,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
         self.cx.enter_switch_statement(id);
         self.all(ast, nd.cases.iter().copied(), key, VarBind, 0, 1);
-        self.cx.leave_switch_statement();
+        self.cx.leave_jump_target();
         if !lexicals.is_empty() {
             self.out.scopes.leave_scope();
         }
@@ -1612,7 +1612,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
 
         self.cx.enter_loop_stmt(id);
         self.child(ast, nd.body, key, 3);
-        self.cx.leave_loop_stmt();
+        self.cx.leave_jump_target();
         if !lexicals.is_empty() {
             self.out.scopes.leave_scope();
         }
@@ -1637,7 +1637,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child(ast, nd.default_value, key, -1);
         self.cx.enter_loop_stmt(id);
         self.child(ast, nd.body, key, 2);
-        self.cx.leave_loop_stmt();
+        self.cx.leave_jump_target();
         if !lexicals.is_empty() {
             self.out.scopes.leave_scope();
         }
@@ -1719,9 +1719,9 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     ) -> Option<Label> {
         let key = visitor::super_labeled_statement(self, ast, id, nd, c)?;
         self.child_ctx(ast, nd.label, key, 0, LabelCtx);
-        self.cx.enter_labeled_statement(ast, id);
+        self.cx.enter_labeled_statement(ast, id, nd);
         self.child(ast, nd.body, key, 1);
-        self.cx.leave_labeled_statement(id);
+        self.cx.leave_jump_target();
         Some(key)
     }
 
@@ -1736,7 +1736,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child(ast, nd.test, key, 1);
         self.cx.enter_loop_stmt(id);
         self.child(ast, nd.body, key, 0);
-        self.cx.leave_loop_stmt();
+        self.cx.leave_jump_target();
         Some(key)
     }
 
@@ -1751,7 +1751,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child(ast, nd.test, key, 0);
         self.cx.enter_loop_stmt(id);
         self.child(ast, nd.body, key, 1);
-        self.cx.leave_loop_stmt();
+        self.cx.leave_jump_target();
         Some(key)
     }
 

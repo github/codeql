@@ -2,9 +2,7 @@
 //!
 //! Port of `com.semmle.js.extractor.SyntacticContextManager`.
 
-use std::collections::HashSet;
-
-use codeql_js_ast::{Ast, Identifier, NodeClass, NodeId, NodeKind};
+use codeql_js_ast::{Ast, Identifier, LabeledStatement, NodeClass, NodeId, NodeKind};
 use codeql_js_trap::Label;
 
 /// A jump target: the nearest enclosing statement with a label (`""` for the nearest loop or
@@ -13,6 +11,8 @@ use codeql_js_trap::Label;
 struct JumpTarget {
     label: String,
     node: NodeId,
+    /// Whether this is a loop or labels one, and may thus be the target of a `continue`.
+    can_continue: bool,
 }
 
 /// The syntactic context within one function or toplevel.
@@ -20,9 +20,8 @@ struct JumpTarget {
 struct Context {
     container: Label,
     current_statement: Option<NodeId>,
-    /// Innermost last (Java's linked lists of `JumpTarget`s).
-    break_targets: Vec<JumpTarget>,
-    continue_targets: Vec<JumpTarget>,
+    /// Innermost last (Java's linked lists of break and continue `JumpTarget`s, merged).
+    jump_targets: Vec<JumpTarget>,
 }
 
 /// Port of `com.semmle.js.extractor.SyntacticContextManager`.
@@ -30,7 +29,6 @@ struct Context {
 pub struct SyntacticContextManager {
     /// Innermost last.
     contexts: Vec<Context>,
-    loop_labels: HashSet<NodeId>,
 }
 
 fn label_name(ast: &Ast, label: Option<NodeId>) -> String {
@@ -54,8 +52,7 @@ impl SyntacticContextManager {
         self.contexts.push(Context {
             container,
             current_statement: None,
-            break_targets: Vec::new(),
-            continue_targets: Vec::new(),
+            jump_targets: Vec::new(),
         });
     }
 
@@ -75,40 +72,29 @@ impl SyntacticContextManager {
         self.context().container
     }
 
-    pub fn enter_switch_statement(&mut self, stmt: NodeId) {
-        self.context_mut().break_targets.push(JumpTarget {
-            label: String::new(),
-            node: stmt,
-        });
+    fn enter_jump_target(&mut self, label: String, node: NodeId, can_continue: bool) {
+        let target = JumpTarget {
+            label,
+            node,
+            can_continue,
+        };
+        self.context_mut().jump_targets.push(target);
     }
 
-    pub fn leave_switch_statement(&mut self) {
-        self.context_mut().break_targets.pop();
+    /// Leaves the innermost loop, `switch` or labelled statement.
+    pub fn leave_jump_target(&mut self) {
+        self.context_mut().jump_targets.pop();
+    }
+
+    pub fn enter_switch_statement(&mut self, stmt: NodeId) {
+        self.enter_jump_target(String::new(), stmt, false);
     }
 
     pub fn enter_loop_stmt(&mut self, stmt: NodeId) {
-        let ctx = self.context_mut();
-        ctx.break_targets.push(JumpTarget {
-            label: String::new(),
-            node: stmt,
-        });
-        ctx.continue_targets.push(JumpTarget {
-            label: String::new(),
-            node: stmt,
-        });
+        self.enter_jump_target(String::new(), stmt, true);
     }
 
-    pub fn leave_loop_stmt(&mut self) {
-        let ctx = self.context_mut();
-        ctx.break_targets.pop();
-        ctx.continue_targets.pop();
-    }
-
-    pub fn enter_labeled_statement(&mut self, ast: &Ast, stmt: NodeId) {
-        let NodeKind::LabeledStatement(ls) = ast.kind(stmt) else {
-            return;
-        };
-        let label = label_name(ast, ls.label);
+    pub fn enter_labeled_statement(&mut self, ast: &Ast, stmt: NodeId, ls: &LabeledStatement) {
         // Does this statement (directly or through other labels) label a loop, and may thus be
         // the target of a `continue`?
         let mut body = ls.body;
@@ -116,26 +102,7 @@ impl SyntacticContextManager {
             body = inner.body;
         }
         let labels_loop = body.is_some_and(|b| ast.node_type(b).is(NodeClass::Loop));
-        if labels_loop {
-            self.loop_labels.insert(stmt);
-        }
-        let ctx = self.context_mut();
-        if labels_loop {
-            ctx.continue_targets.push(JumpTarget {
-                label: label.clone(),
-                node: stmt,
-            });
-        }
-        ctx.break_targets.push(JumpTarget { label, node: stmt });
-    }
-
-    pub fn leave_labeled_statement(&mut self, stmt: NodeId) {
-        let labels_loop = self.loop_labels.contains(&stmt);
-        let ctx = self.context_mut();
-        ctx.break_targets.pop();
-        if labels_loop {
-            ctx.continue_targets.pop();
-        }
+        self.enter_jump_target(label_name(ast, ls.label), stmt, labels_loop);
     }
 
     /// The target of a `break` or `continue` statement, or `None` (Java `null`) if there is none.
@@ -148,16 +115,11 @@ impl SyntacticContextManager {
             _ => return None,
         };
         let label = label_name(ast, label);
-        let ctx = self.context();
-        let targets = if is_break {
-            &ctx.break_targets
-        } else {
-            &ctx.continue_targets
-        };
+        let targets = &self.context().jump_targets;
         targets
             .iter()
             .rev()
-            .find(|t| t.label == label)
+            .find(|t| t.label == label && (is_break || t.can_continue))
             .map(|t| t.node)
     }
 }
