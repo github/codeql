@@ -606,10 +606,10 @@ _NORMAL_DEV_DEPENDENCIES = {
     },
     "shared/tree-sitter-extractor": {
         _COMMON_CONDITION: {
-            "flate2": Label("@vendor_rs//flate2-1.1.9"),
             "rand": Label("@vendor_rs//rand-0.10.3"),
             "tree-sitter-json": Label("@vendor_rs//tree-sitter-json-0.24.8"),
             "tree-sitter-ql": Label("@vendor_rs//tree-sitter-ql-0.23.1"),
+            "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },
     },
     "shared/yeast": {
