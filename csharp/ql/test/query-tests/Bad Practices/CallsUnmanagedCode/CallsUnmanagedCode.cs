@@ -40,11 +40,11 @@ public class Test
     public void M(Wrapped w, ComObject c)
     {
         Interop.MessageBox(IntPtr.Zero, "text", "caption", 0); // $ Alert
-        Interop.GetTickCount(); // $ MISSING: Alert
+        Interop.GetTickCount(); // $ Alert
         Interop.InternalCall(); // $ Alert
         Interop.InternalCallGeneric<int>(); // $ Alert
-        Interop.UnsafeValueField(w); // $ SPURIOUS: Alert
-        Interop.NoAttribute(); // $ SPURIOUS: Alert
+        Interop.UnsafeValueField(w);
+        Interop.NoAttribute();
         Interop.Managed();
         c.ComMethod(); // $ Alert
     }

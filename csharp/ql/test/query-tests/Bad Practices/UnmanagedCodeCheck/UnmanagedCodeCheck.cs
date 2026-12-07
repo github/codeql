@@ -13,7 +13,7 @@ public partial class Interop
     public static extern int MessageBox(IntPtr hWnd, string text, string caption, int type); // $ Alert
 
     [LibraryImport("kernel32.dll")]
-    public static partial int GetTickCount(); // $ MISSING: Alert
+    public static partial int GetTickCount();
 
     [MethodImpl(MethodImplOptions.InternalCall)]
     public static extern int InternalCall(); // $ Alert
@@ -22,9 +22,9 @@ public partial class Interop
     public static extern T InternalCallGeneric<T>(); // $ Alert
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "value")]
-    public static extern ref int UnsafeValueField(Wrapped w); // $ SPURIOUS: Alert
+    public static extern ref int UnsafeValueField(Wrapped w);
 
-    public static extern void NoAttribute(); // $ SPURIOUS: Alert
+    public static extern void NoAttribute();
 
     public static void Managed() { }
 }

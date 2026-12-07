@@ -1,6 +1,6 @@
+| TUnmanagedCode.Generated.cs:4:22:4:34 | LibraryImport | 1 |
 | TUnmanagedCode.cs:10:14:10:20 | PInvoke | 1 |
+| TUnmanagedCode.cs:16:22:16:34 | LibraryImport | 1 |
 | TUnmanagedCode.cs:22:14:22:25 | InternalCall | 1 |
 | TUnmanagedCode.cs:28:14:28:32 | GenericInternalCall | 1 |
-| TUnmanagedCode.cs:34:14:34:27 | UnsafeAccessor | 1 |
-| TUnmanagedCode.cs:40:14:40:24 | NoAttribute | 1 |
 | TUnmanagedCode.cs:46:14:46:22 | ComObject | 1 |
