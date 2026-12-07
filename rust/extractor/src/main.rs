@@ -357,6 +357,7 @@ fn main() -> anyhow::Result<()> {
     let workspaces = extractor.group_files(&manifests, &files);
     let cwd = cwd()?;
     log_project_toolchain();
+    let (cargo_config, load_cargo_config) = config.to_cargo_config(&cwd);
     let library_mode = if config.extract_dependencies_as_source {
         SourceKind::Source
     } else {
@@ -370,7 +371,6 @@ fn main() -> anyhow::Result<()> {
     let source_files = HashSet::from_iter(files.iter().cloned());
     let threads = parallel::extraction_threads();
     info!("extraction threads: {threads}");
-    let (cargo_config, load_cargo_config) = config.to_cargo_config(&cwd, threads);
 
     let mut dependencies = DependencyFiles::default();
 
