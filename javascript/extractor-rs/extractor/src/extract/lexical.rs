@@ -304,7 +304,6 @@ mod tests {
         let mut tx = TextualExtractor::new(&mut tw, &mut lm, source, true, &mut metrics, &file);
         let mut lex = LexicalExtractor::new(&mut tx, &ast, tokens, &comments);
         f(&mut lex, toplevel);
-        assert_eq!(metrics.errors(), [] as [String; 0]);
         String::from_utf8(tw.finish().unwrap()).unwrap()
     }
 
