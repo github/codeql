@@ -42,32 +42,18 @@ impl SourceType {
         }
     }
 
-    /// The Java constant name (`name()`), as used by `LGTM_INDEX_SOURCE_TYPE`.
-    pub fn java_name(self) -> &'static str {
-        match self {
-            SourceType::Script => "SCRIPT",
-            SourceType::Module => "MODULE",
-            SourceType::ClosureModule => "CLOSURE_MODULE",
-            SourceType::CommonjsModule => "COMMONJS_MODULE",
-            SourceType::AngularStyleTemplate => "ANGULAR_STYLE_TEMPLATE",
-            SourceType::Auto => "AUTO",
-        }
-    }
-
     /// The source type with the given name in any case, as in `LGTM_INDEX_SOURCE_TYPE` (Java
     /// `SourceType.valueOf(StringUtil.uc(name))`).
     pub fn from_name(name: &str) -> Option<Self> {
-        let name = name.to_uppercase();
-        [
-            SourceType::Script,
-            SourceType::Module,
-            SourceType::ClosureModule,
-            SourceType::CommonjsModule,
-            SourceType::AngularStyleTemplate,
-            SourceType::Auto,
-        ]
-        .into_iter()
-        .find(|t| t.java_name() == name)
+        Some(match name.to_uppercase().as_str() {
+            "SCRIPT" => SourceType::Script,
+            "MODULE" => SourceType::Module,
+            "CLOSURE_MODULE" => SourceType::ClosureModule,
+            "COMMONJS_MODULE" => SourceType::CommonjsModule,
+            "ANGULAR_STYLE_TEMPLATE" => SourceType::AngularStyleTemplate,
+            "AUTO" => SourceType::Auto,
+            _ => return None,
+        })
     }
 
     /// Whether the source has its own local scope. Port of `SourceType#hasLocalScope`.
@@ -128,14 +114,6 @@ impl fmt::Display for Crash {
 
 impl std::error::Error for Crash {}
 
-/// Whether files with this extension are parsed with JSX from the first attempt.
-///
-/// Port of com.semmle.js.parser.JcornWrapper#alwaysParseWithJsx.
-pub fn always_parse_with_jsx(extension: &str) -> bool {
-    // Note that .tsx is not relevant here since this is specifically for the JS parser.
-    extension == ".jsx"
-}
-
 /// Parses `source` as a program.
 ///
 /// The first attempt parses plain JavaScript (with the `esnext` extensions if configured, and JSX
@@ -157,8 +135,9 @@ pub fn parse(
         collect_recoverable_errors: false,
         // If the file extension implies JSX syntax, use that in the first parsing attempt. This
         // enables us to parse JSX files that the Flow parser cannot handle due to ambiguous
-        // syntax.
-        jsx: always_parse_with_jsx(extension),
+        // syntax. (Port of com.semmle.js.parser.JcornWrapper#alwaysParseWithJsx; .tsx is not
+        // relevant here since this is specifically for the JS parser.)
+        jsx: extension == ".jsx",
     };
     let angular = source_type == SourceType::AngularStyleTemplate;
 

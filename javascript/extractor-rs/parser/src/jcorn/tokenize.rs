@@ -197,41 +197,13 @@ impl Parser {
         let src = self.input.text(self.start, self.end);
         let loc = SourceLocation::new(src, self.start_loc, self.end_loc);
         let units = self.input.slice(self.start, self.end);
-        // Port of com.semmle.js.ast.Token#getType for the label and keyword `mkToken` chooses.
+        // A keyword token gets its source text as both type label and keyword.
         let kind = if self.is_keyword(units) {
-            if input::units_eq(units, "true") {
-                TokenKind::True
-            } else if input::units_eq(units, "false") {
-                TokenKind::False
-            } else if input::units_eq(units, "null") {
-                TokenKind::Null
-            } else {
-                TokenKind::Keyword
-            }
+            let s = self.input.str(self.start, self.end);
+            TokenKind::from_jcorn(s, Some(s))
         } else {
-            match self.ty {
-                TokenType::Eof => TokenKind::Eof,
-                TokenType::Num => TokenKind::Num,
-                TokenType::Name | TokenType::JsxName => TokenKind::Name,
-                TokenType::String | TokenType::Template | TokenType::JsxText => TokenKind::String,
-                TokenType::Regexp => TokenKind::Regexp,
-                // A keyword token type, e.g. `void` read outside a Flow type but consumed inside
-                // one, where `isKeyword("void")` is false.
-                _ if self.ty.keyword().is_some() => {
-                    TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
-                }
-                _ => TokenKind::Punctuator,
-            }
+            TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
         };
-        debug_assert_eq!(
-            kind,
-            if self.is_keyword(units) {
-                let s = self.input.str(self.start, self.end);
-                TokenKind::from_jcorn(s, Some(s))
-            } else {
-                TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
-            }
-        );
         Token { loc, kind }
     }
 

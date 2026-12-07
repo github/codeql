@@ -181,18 +181,16 @@ impl Parser {
                 })
             };
             if let Some(hex) = name.strip_prefix(&[u16::from(b'#'), u16::from(b'x')]) {
-                number(hex, 16).map(Entity::CodePoint)
+                number(hex, 16)
             } else if let Some(dec) = name.strip_prefix(&[u16::from(b'#')]) {
-                number(dec, 10).map(Entity::CodePoint)
+                number(dec, 10)
             } else {
-                xhtml_entity(name).map(Entity::Char)
+                xhtml_entity(name).map(i32::from)
             }
         });
-        if let (Some(semi), Some(entity)) = (semi, entity) {
-            match entity {
-                Entity::CodePoint(code) => push_code_point(out, code),
-                Entity::Char(c) => out.push(c),
-            }
+        if let (Some(semi), Some(code)) = (semi, entity) {
+            // A named reference is a single UTF-16 unit, so this pushes it unchanged.
+            push_code_point(out, code);
             self.pos = semi + 1;
         } else {
             self.pos = start_pos;
@@ -607,14 +605,6 @@ impl Parser {
             }
         }
     }
-}
-
-/// The value of an entity reference.
-enum Entity {
-    /// A numeric reference (Java `codePointToString` of it).
-    CodePoint(i32),
-    /// A named reference.
-    Char(u16),
 }
 
 /// The character of a named XHTML entity.
