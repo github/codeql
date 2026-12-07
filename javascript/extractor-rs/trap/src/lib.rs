@@ -8,7 +8,6 @@
 pub mod diagnostics;
 pub mod layout;
 pub mod location;
-mod lru;
 pub mod output;
 pub mod paths;
 pub mod writer;

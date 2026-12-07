@@ -157,14 +157,7 @@ pub struct Config {
 
 impl Config {
     /// Reads and validates the configuration in the order of the `AutoBuild` constructor,
-    /// printing its warnings to `out`.
-    ///
-    /// Sets up neither the output nor the TRAP cache, which discovery does not need.
-    pub fn from_env(env: &Env, out: &dyn Output) -> Result<Config, ConfigError> {
-        Config::from_env_for(env, out, Setup::Discover)
-    }
-
-    /// Like [`Config::from_env`]; for [`Setup::Extract`], also sets up the TRAP and source
+    /// printing its warnings to `out`. For [`Setup::Extract`], also sets up the TRAP and source
     /// archive output and the TRAP cache, at the same points as Java.
     pub fn from_env_for(env: &Env, out: &dyn Output, setup: Setup) -> Result<Config, ConfigError> {
         let get = |name: &str| env.get_non_empty(name);
@@ -464,13 +457,8 @@ fn repository_folders(
     })?;
     // Java decodes strictly, so malformed UTF-8 is an error (Java fails at the line containing
     // it, after processing the lines before it; we fail before processing any).
-    let text = String::from_utf8(bytes).map_err(|e| {
-        let len = e.utf8_error().error_len().unwrap_or(1);
-        resource_error(
-            "java.nio.charset.MalformedInputException",
-            &format!("Input length = {len}"),
-        )
-    })?;
+    let text = strict_utf8(bytes)
+        .map_err(|e| resource_error("java.nio.charset.MalformedInputException", &e))?;
     // The first record holds the column titles.
     for fields in csv_records(&text).skip(1) {
         let [class, folder] = &*fields else {
@@ -507,6 +495,13 @@ enum UriError {
     Invalid,
     /// An `IllegalArgumentException` from `Paths.get(URI)`, which Java does not catch.
     Rejected(&'static str),
+}
+
+/// `bytes` decoded strictly as UTF-8, as Java's readers do; the error is the message of the
+/// `MalformedInputException`.
+pub(super) fn strict_utf8(bytes: Vec<u8>) -> Result<String, String> {
+    String::from_utf8(bytes)
+        .map_err(|e| format!("Input length = {}", e.utf8_error().error_len().unwrap_or(1)))
 }
 
 /// The path of a `file://` URI (`rest` follows the `file://`), as `Paths.get(new URI(...))`.
