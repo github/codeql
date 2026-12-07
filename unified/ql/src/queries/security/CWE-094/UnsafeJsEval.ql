@@ -18,7 +18,7 @@ import unified
  * A taint configuration from taint sources to sinks for this query.
  */
 module UnsafeJsEvalConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { Models::isSource(node, "remote") }
+  predicate isSource(DataFlow::Node node) { node instanceof ActiveThreatModelSource }
 
   predicate isSink(DataFlow::Node node) { Models::isSink(node, "code-injection") }
 

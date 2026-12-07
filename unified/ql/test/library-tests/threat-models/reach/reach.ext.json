@@ -1,0 +1,26 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/threat-models",
+        "extensible": "threatModelConfiguration"
+      },
+      "data": [
+        ["all", true, 0],
+        ["remote", false, 1],
+        ["local", false, 2]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySourceModel"
+      },
+      "data": [
+        ["", "ThreatModelTestSources", true, "remoteSource()", "", "", "ReturnValue", "remote", "manual"],
+        ["", "ThreatModelTestSources", true, "localSource()", "", "", "ReturnValue", "local", "manual"],
+        ["", "ThreatModelTestSources", true, "customSource()", "", "", "ReturnValue", "custom", "manual"]
+      ]
+    }
+  ]
+}

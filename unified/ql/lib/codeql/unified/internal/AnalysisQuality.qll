@@ -154,10 +154,10 @@ module TaintReach {
  */
 predicate taintStats(string key, int value) {
   // The keys must match those in DCA summary profiles
-  key = "Taint sources - active" and value = count(DataFlow::Node n | Models::isSource(n, "remote"))
+  key = "Taint sources - active" and value = count(ActiveThreatModelSource n)
   or
   key = "Taint sources - disabled" and
-  value = count(DataFlow::Node n | Models::isSource(n, any(string s | s != "remote")))
+  value = count(ThreatModelSource n | not n instanceof ActiveThreatModelSource)
   or
   key = "Taint sources - sensitive data" and none()
   or
