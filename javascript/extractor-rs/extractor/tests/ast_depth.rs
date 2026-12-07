@@ -10,27 +10,14 @@ use codeql_js_ast::{
 };
 use codeql_js_extractor::extract::FileError;
 use codeql_js_extractor::extract::ast::{
-    AST_STACK_SIZE, AstExtractor, AstHooks, AstOutput, MAX_DEPTH, NodeLabels, Platform,
-    TopLevelKind, add_default_constructors,
+    AST_STACK_SIZE, AstExtractor, AstOutput, MAX_DEPTH, NodeLabels, Platform, TopLevelKind,
+    add_default_constructors,
 };
 use codeql_js_extractor::extract::metrics::ExtractionMetrics;
 use codeql_js_extractor::extract::scope::{FileKind, ScopeManager};
 use codeql_js_extractor::extract::textual::TextualExtractor;
 use codeql_js_parser::jcorn::{self, SourceType};
-use codeql_js_trap::{Label, LocationManager, PathTransformer, TrapWriter};
-
-struct NoHtml;
-
-impl AstHooks for NoHtml {
-    fn extract_embedded_html(
-        &mut self,
-        _tx: &mut TextualExtractor<'_>,
-        _source_type: SourceType,
-        _depth: u32,
-    ) -> Result<Vec<Label>, FileError> {
-        Ok(Vec::new())
-    }
-}
+use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
 
 /// The program `a.b.b...b;` with `depth` nested member expressions.
 fn member_chain(depth: usize) -> (Ast, NodeId) {
@@ -136,7 +123,7 @@ fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), FileError> {
     let mut out = AstOutput {
         tx: &mut tx,
         scopes: &mut scopes,
-        hooks: &mut NoHtml,
+        hooks: None,
         config_source_type: SourceType::Auto,
         depth: base,
     };

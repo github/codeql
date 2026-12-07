@@ -306,7 +306,7 @@ impl<'a> Pipeline<'a> {
                 let mut cx = JsContext {
                     config,
                     package_types: &self.package_types,
-                    hooks: &mut hooks,
+                    hooks: Some(&mut hooks),
                     depth: 0,
                 };
                 if file_type == FileType::Js {
