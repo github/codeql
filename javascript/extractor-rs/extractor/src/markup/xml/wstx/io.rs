@@ -997,7 +997,6 @@ pub struct StreamBootstrapper {
 
 const ERR_XMLDECL_KW_VERSION: &str = "; expected keyword 'version'";
 const ERR_XMLDECL_END_MARKER: &str = "; expected \"?>\" end marker";
-const ERR_XMLDECL_EXP_SPACE: &str = "; expected a white space";
 const ERR_XMLDECL_EXP_EQ: &str = "; expected '=' after ";
 const ERR_XMLDECL_EXP_ATTRVAL: &str = "; expected a quote character enclosing value for ";
 
@@ -1345,11 +1344,7 @@ impl StreamBootstrapper {
     }
 
     fn pushback(&mut self) {
-        if self.bytes_per_char < 0 {
-            self.input_ptr = (self.input_ptr as i64 + i64::from(self.bytes_per_char)) as usize;
-        } else {
-            self.input_ptr -= self.bytes_per_char as usize;
-        }
+        self.input_ptr -= self.bytes_per_char.unsigned_abs() as usize;
     }
 
     fn get_next(&mut self) -> Res<i32> {
@@ -1360,15 +1355,6 @@ impl StreamBootstrapper {
             return self.next_multi_byte();
         }
         Ok(i32::from(self.next_byte()?))
-    }
-
-    fn get_next_after_ws(&mut self, req_ws: bool) -> Res<i32> {
-        let count = self.skip_ws()?;
-        if req_ws && count == 0 {
-            let c = self.get_next()?;
-            return Err(self.unexpected_char(c, ERR_XMLDECL_EXP_SPACE));
-        }
-        self.get_next()
     }
 
     fn check_keyword(&mut self, exp: &str) -> Res<i32> {
@@ -1425,23 +1411,20 @@ impl StreamBootstrapper {
         Ok(false)
     }
 
-    /// `skipSbWs`, `skipMbWs` and `skipTranslatedWs`: in EBCDIC, NEL is white space too.
-    fn skip_ws(&mut self) -> Res<i32> {
-        let mut count = 0;
+    /// `getNextAfterWs(false)`: `skipSbWs`, `skipMbWs` or `skipTranslatedWs`, then the next
+    /// character. (`skipTranslatedWs` also skips NEL, but `cp037` maps it to `\n`.)
+    fn get_next_after_ws(&mut self) -> Res<i32> {
         loop {
             let c = self.get_next()?;
-            if c > 0x20 && (c != 0x85 || self.bytes_per_char != -1) {
-                self.pushback();
-                break;
+            if c > 0x20 {
+                return Ok(c);
             }
             if c == 13 || c == 10 {
                 self.skip_lf(c)?;
             } else if c == 0 {
                 return Err(self.report_null());
             }
-            count += 1;
         }
-        Ok(count)
     }
 
     /// `skipSbLF`, `skipMbLF` and `skipTranslatedLF`.
@@ -1487,7 +1470,7 @@ impl StreamBootstrapper {
     /// enclosing version): only the main document is read from bytes that can hold a declaration,
     /// since external entities and the external subset read as empty streams.
     fn read_xml_decl(&mut self) -> Res<()> {
-        let mut c = self.get_next_after_ws(false)?;
+        let mut c = self.get_next_after_ws()?;
         if c != i32::from(b'v') {
             return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
@@ -1573,11 +1556,11 @@ impl StreamBootstrapper {
     }
 
     fn handle_eq(&mut self, attr: &str) -> Res<i32> {
-        let mut c = self.get_next_after_ws(false)?;
+        let mut c = self.get_next_after_ws()?;
         if c != i32::from(b'=') {
             return Err(self.unexpected_char(c, &format!("{ERR_XMLDECL_EXP_EQ}'{attr}'")));
         }
-        c = self.get_next_after_ws(false)?;
+        c = self.get_next_after_ws()?;
         if c != i32::from(b'"') && c != i32::from(b'\'') {
             return Err(self.unexpected_char(c, &format!("{ERR_XMLDECL_EXP_ATTRVAL}'{attr}'")));
         }
@@ -1598,7 +1581,7 @@ impl StreamBootstrapper {
         if c == 10 || c == 13 {
             self.pushback();
         }
-        self.get_next_after_ws(false)
+        self.get_next_after_ws()
     }
 
     fn pseudo_attr_problem(&self, attr: &str, got: Option<&str>, exp: Option<(&str, &str)>) -> Exc {
@@ -1626,6 +1609,7 @@ mod tests {
 
     #[test]
     fn charset_names() {
+        assert!((0..=255).all(|b| cp037(b) != 0x85));
         assert_eq!(normalize("utf8"), CsName::Utf8);
         assert_eq!(normalize("UTF_16"), CsName::Utf16);
         assert_eq!(normalize("cp1252"), CsName::Other("IBM1252".into()));
