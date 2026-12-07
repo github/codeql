@@ -28,7 +28,7 @@ private predicate logLikeHeuristic(string label) {
 predicate heuristicSink(DataFlow::Node node) {
   exists(CallExpr call, Expr e |
     call.getAnArgument().getValue() = e and
-    node.asExpr() = e and
+    node.isResultValue(e) and
     logLikeHeuristic([
         call.getCalleeName(),
         TypeInference::inferBaseType(call.getCallee()).asClass().getName()

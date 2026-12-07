@@ -511,3 +511,13 @@ func testAuthenticationCalls(password: String) {
     logInput(password) // $ Alert[unified/swift/cleartext-logging]
     logOutput(password) // $ Alert[unified/swift/cleartext-logging]
 }
+
+enum LogEvent {
+    case log(String)
+}
+
+func testConstructorPattern(password: LogEvent) {
+    if case let LogEvent.log(x) = password { // safe - destructuring is not logging
+        _ = x
+    }
+}
