@@ -16,7 +16,7 @@ use super::chars::{
 };
 use super::error::{Mark, YamlError};
 use super::reader::StreamReader;
-use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
+use super::tokens::{DirectiveValue, Token, TokenKind};
 
 type Result<T> = std::result::Result<T, YamlError>;
 
@@ -115,22 +115,17 @@ impl<'a> Scanner<'a> {
         scanner
     }
 
-    /// Port of `ScannerImpl#checkToken(Token.ID...)`.
-    pub(super) fn check_token(&mut self, choices: &[TokenId]) -> Result<bool> {
+    /// The next token, if any. Port of `ScannerImpl#checkToken(Token.ID...)` without the choices,
+    /// which the parser's `check!` matches against the token's kind.
+    pub(super) fn check_token(&mut self) -> Result<Option<&Token>> {
         while self.need_more_tokens()? {
             self.fetch_more_tokens()?;
         }
-        Ok(self
-            .tokens
-            .front()
-            .is_some_and(|t| choices.contains(&t.id())))
+        Ok(self.tokens.front())
     }
 
     pub(super) fn peek_token(&mut self) -> Result<&Token> {
-        while self.need_more_tokens()? {
-            self.fetch_more_tokens()?;
-        }
-        self.tokens.front().ok_or_else(|| YamlError::empty_list(0))
+        self.check_token()?.ok_or_else(|| YamlError::empty_list(0))
     }
 
     pub(super) fn get_token(&mut self) -> Result<Token> {

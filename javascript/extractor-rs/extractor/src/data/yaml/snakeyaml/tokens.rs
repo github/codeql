@@ -7,61 +7,6 @@ use std::fmt;
 
 use super::error::Mark;
 
-/// Port of `org.yaml.snakeyaml.tokens.Token.ID`; `Display` gives the description used in error
-/// messages.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum TokenId {
-    Alias,
-    Anchor,
-    BlockEnd,
-    BlockEntry,
-    BlockMappingStart,
-    BlockSequenceStart,
-    Directive,
-    DocumentEnd,
-    DocumentStart,
-    FlowEntry,
-    FlowMappingEnd,
-    FlowMappingStart,
-    FlowSequenceEnd,
-    FlowSequenceStart,
-    Key,
-    Scalar,
-    StreamEnd,
-    StreamStart,
-    Tag,
-    Value,
-    Comment,
-}
-
-impl fmt::Display for TokenId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            TokenId::Alias => "<alias>",
-            TokenId::Anchor => "<anchor>",
-            TokenId::BlockEnd => "<block end>",
-            TokenId::BlockEntry => "-",
-            TokenId::BlockMappingStart => "<block mapping start>",
-            TokenId::BlockSequenceStart => "<block sequence start>",
-            TokenId::Directive => "<directive>",
-            TokenId::DocumentEnd => "<document end>",
-            TokenId::DocumentStart => "<document start>",
-            TokenId::FlowEntry => ",",
-            TokenId::FlowMappingEnd => "}",
-            TokenId::FlowMappingStart => "{",
-            TokenId::FlowSequenceEnd => "]",
-            TokenId::FlowSequenceStart => "[",
-            TokenId::Key => "?",
-            TokenId::Scalar => "<scalar>",
-            TokenId::StreamEnd => "<stream end>",
-            TokenId::StreamStart => "<stream start>",
-            TokenId::Tag => "<tag>",
-            TokenId::Value => ":",
-            TokenId::Comment => "#",
-        })
-    }
-}
-
 /// The value of a `DirectiveToken`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum DirectiveValue {
@@ -73,6 +18,7 @@ pub(super) enum DirectiveValue {
     None,
 }
 
+/// The kind of a token (`org.yaml.snakeyaml.tokens.Token.ID`) and the data the parser uses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum TokenKind {
     Alias(String),
@@ -107,6 +53,35 @@ pub(super) enum TokenKind {
     Comment(Option<String>),
 }
 
+/// `Token.ID#toString()`: the description of the kind used in error messages.
+impl fmt::Display for TokenKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            TokenKind::Alias(_) => "<alias>",
+            TokenKind::Anchor(_) => "<anchor>",
+            TokenKind::BlockEnd => "<block end>",
+            TokenKind::BlockEntry => "-",
+            TokenKind::BlockMappingStart => "<block mapping start>",
+            TokenKind::BlockSequenceStart => "<block sequence start>",
+            TokenKind::Directive(_) => "<directive>",
+            TokenKind::DocumentEnd => "<document end>",
+            TokenKind::DocumentStart => "<document start>",
+            TokenKind::FlowEntry => ",",
+            TokenKind::FlowMappingEnd => "}",
+            TokenKind::FlowMappingStart => "{",
+            TokenKind::FlowSequenceEnd => "]",
+            TokenKind::FlowSequenceStart => "[",
+            TokenKind::Key => "?",
+            TokenKind::Scalar { .. } => "<scalar>",
+            TokenKind::StreamEnd => "<stream end>",
+            TokenKind::StreamStart => "<stream start>",
+            TokenKind::Tag { .. } => "<tag>",
+            TokenKind::Value => ":",
+            TokenKind::Comment(_) => "#",
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Token {
     pub kind: TokenKind,
@@ -120,32 +95,6 @@ impl Token {
             kind,
             start_mark,
             end_mark,
-        }
-    }
-
-    pub(super) fn id(&self) -> TokenId {
-        match self.kind {
-            TokenKind::Alias(_) => TokenId::Alias,
-            TokenKind::Anchor(_) => TokenId::Anchor,
-            TokenKind::BlockEnd => TokenId::BlockEnd,
-            TokenKind::BlockEntry => TokenId::BlockEntry,
-            TokenKind::BlockMappingStart => TokenId::BlockMappingStart,
-            TokenKind::BlockSequenceStart => TokenId::BlockSequenceStart,
-            TokenKind::Directive(_) => TokenId::Directive,
-            TokenKind::DocumentEnd => TokenId::DocumentEnd,
-            TokenKind::DocumentStart => TokenId::DocumentStart,
-            TokenKind::FlowEntry => TokenId::FlowEntry,
-            TokenKind::FlowMappingEnd => TokenId::FlowMappingEnd,
-            TokenKind::FlowMappingStart => TokenId::FlowMappingStart,
-            TokenKind::FlowSequenceEnd => TokenId::FlowSequenceEnd,
-            TokenKind::FlowSequenceStart => TokenId::FlowSequenceStart,
-            TokenKind::Key => TokenId::Key,
-            TokenKind::Scalar { .. } => TokenId::Scalar,
-            TokenKind::StreamEnd => TokenId::StreamEnd,
-            TokenKind::StreamStart => TokenId::StreamStart,
-            TokenKind::Tag { .. } => TokenId::Tag,
-            TokenKind::Value => TokenId::Value,
-            TokenKind::Comment(_) => TokenId::Comment,
         }
     }
 }

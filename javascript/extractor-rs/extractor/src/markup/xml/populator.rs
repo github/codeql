@@ -486,6 +486,7 @@ impl<'a> Populator<'a> {
         let file = self.file_id();
         xml_trap::insert_location(
             self.tw,
+            "xmllocations",
             node,
             file,
             start.line_number(),

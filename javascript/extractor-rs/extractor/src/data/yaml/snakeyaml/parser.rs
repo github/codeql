@@ -9,9 +9,19 @@ use super::error::{Mark, YamlError};
 use super::events::{Event, EventKind};
 use super::reader::StreamReader;
 use super::scanner::Scanner;
-use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
+use super::tokens::{DirectiveValue, Token, TokenKind};
 
 type Result<T> = std::result::Result<T, YamlError>;
+
+/// `scanner.checkToken(Token.ID...)`: whether the next token is of one of the given kinds.
+macro_rules! check {
+    ($self:ident, $($kind:ident)|+) => {
+        matches!(
+            $self.scanner.check_token()?,
+            Some(Token { kind: $(TokenKind::$kind { .. })|+, .. })
+        )
+    };
+}
 
 /// Number of consecutive comments after a block mapping's `:` beyond which parsing fails like
 /// Java's `StackOverflowError`: `ParseBlockMappingValueComment#produce` recurses
@@ -32,12 +42,10 @@ enum State {
     DocumentContent,
     BlockNode,
     BlockSequenceFirstEntry,
-    BlockSequenceEntryKey,
-    /// Holds the end mark of the `BlockEntryToken`.
-    BlockSequenceEntryValue(Mark),
-    IndentlessSequenceEntryKey,
-    /// Holds the end mark of the `BlockEntryToken`.
-    IndentlessSequenceEntryValue(Mark),
+    /// Holds whether the sequence is indentless.
+    BlockSequenceEntryKey(bool),
+    /// Holds whether the sequence is indentless and the end mark of the `BlockEntryToken`.
+    BlockSequenceEntryValue(bool, Mark),
     BlockMappingFirstKey,
     BlockMappingKey,
     BlockMappingValue,
@@ -136,10 +144,6 @@ impl<'a> Parser<'a> {
         Ok(self.current_event.take())
     }
 
-    fn check(&mut self, choices: &[TokenId]) -> Result<bool> {
-        self.scanner.check_token(choices)
-    }
-
     fn pop_state(&mut self) -> Result<State> {
         self.states.pop().ok_or_else(|| YamlError::empty_list(-1))
     }
@@ -173,15 +177,11 @@ impl<'a> Parser<'a> {
             State::BlockSequenceFirstEntry => {
                 let token = self.scanner.get_token()?;
                 self.marks.push(token.start_mark);
-                self.parse_block_sequence_entry_key()
+                self.parse_sequence_entry_key(false)
             }
-            State::BlockSequenceEntryKey => self.parse_block_sequence_entry_key(),
-            State::BlockSequenceEntryValue(entry_end) => {
-                self.parse_block_sequence_entry_value(entry_end)
-            }
-            State::IndentlessSequenceEntryKey => self.parse_indentless_sequence_entry_key(),
-            State::IndentlessSequenceEntryValue(entry_end) => {
-                self.parse_indentless_sequence_entry_value(entry_end)
+            State::BlockSequenceEntryKey(indentless) => self.parse_sequence_entry_key(indentless),
+            State::BlockSequenceEntryValue(indentless, entry_end) => {
+                self.parse_sequence_entry_value(indentless, entry_end)
             }
             State::BlockMappingFirstKey => {
                 let token = self.scanner.get_token()?;
@@ -208,7 +208,7 @@ impl<'a> Parser<'a> {
             State::FlowSequenceEntry(first) => self.parse_flow_sequence_entry(first),
             State::FlowEndComment => {
                 let event = comment_event(self.scanner.get_token()?);
-                self.state = Some(if self.check(&[TokenId::Comment])? {
+                self.state = Some(if check!(self, Comment) {
                     State::FlowEndComment
                 } else {
                     self.pop_state()?
@@ -217,7 +217,7 @@ impl<'a> Parser<'a> {
             }
             State::FlowSequenceEntryMappingKey => self.parse_flow_sequence_entry_mapping_key(),
             State::FlowSequenceEntryMappingValue => self.parse_flow_value(
-                &[TokenId::FlowEntry, TokenId::FlowSequenceEnd],
+                &TokenKind::FlowSequenceEnd,
                 State::FlowSequenceEntryMappingEnd,
             ),
             State::FlowSequenceEntryMappingEnd => {
@@ -235,10 +235,9 @@ impl<'a> Parser<'a> {
                 self.parse_flow_mapping_key(true)
             }
             State::FlowMappingKey(first) => self.parse_flow_mapping_key(first),
-            State::FlowMappingValue => self.parse_flow_value(
-                &[TokenId::FlowEntry, TokenId::FlowMappingEnd],
-                State::FlowMappingKey(false),
-            ),
+            State::FlowMappingValue => {
+                self.parse_flow_value(&TokenKind::FlowMappingEnd, State::FlowMappingKey(false))
+            }
             State::FlowMappingEmptyValue => {
                 self.state = Some(State::FlowMappingKey(false));
                 Ok(empty_scalar(self.peek_token_start()?))
@@ -249,7 +248,7 @@ impl<'a> Parser<'a> {
     fn parse_document_end(&mut self) -> Result<Event> {
         let start_mark = self.peek_token_start()?;
         let mut end_mark = start_mark;
-        if self.check(&[TokenId::DocumentEnd])? {
+        if check!(self, DocumentEnd) {
             end_mark = self.scanner.get_token()?.end_mark;
         }
         self.state = Some(State::DocumentStart);
@@ -257,16 +256,11 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_document_content(&mut self) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
+        if check!(self, Comment) {
             self.state = Some(State::DocumentContent);
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if self.check(&[
-            TokenId::Directive,
-            TokenId::DocumentStart,
-            TokenId::DocumentEnd,
-            TokenId::StreamEnd,
-        ])? {
+        if check!(self, Directive | DocumentStart | DocumentEnd | StreamEnd) {
             let event = empty_scalar(self.peek_token_start()?);
             self.state = Some(self.pop_state()?);
             return Ok(event);
@@ -276,7 +270,7 @@ impl<'a> Parser<'a> {
 
     fn parse_flow_sequence_entry_mapping_key(&mut self) -> Result<Event> {
         let token = self.scanner.get_token()?;
-        if !self.check(&[TokenId::Value, TokenId::FlowEntry, TokenId::FlowSequenceEnd])? {
+        if !check!(self, Value | FlowEntry | FlowSequenceEnd) {
             self.states.push(State::FlowSequenceEntryMappingValue);
             self.parse_node(false, false)
         } else {
@@ -286,11 +280,13 @@ impl<'a> Parser<'a> {
     }
 
     /// Port of `ParseFlowSequenceEntryMappingValue` and `ParseFlowMappingValue`: the value of a
-    /// flow mapping entry that ends at one of `ends`, followed by `next`.
-    fn parse_flow_value(&mut self, ends: &[TokenId], next: State) -> Result<Event> {
-        if self.check(&[TokenId::Value])? {
+    /// flow mapping entry that ends at a `,` or `end`, followed by `next`.
+    fn parse_flow_value(&mut self, end: &TokenKind, next: State) -> Result<Event> {
+        if check!(self, Value) {
             let token = self.scanner.get_token()?;
-            if !self.check(ends)? {
+            if !(check!(self, FlowEntry)
+                || self.scanner.check_token()?.is_some_and(|t| t.kind == *end))
+            {
                 self.states.push(next);
                 self.parse_node(false, false)
             } else {
@@ -304,15 +300,11 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_implicit_document_start(&mut self) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
+        if check!(self, Comment) {
             self.state = Some(State::ImplicitDocumentStart);
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if !self.check(&[
-            TokenId::Directive,
-            TokenId::DocumentStart,
-            TokenId::StreamEnd,
-        ])? {
+        if !check!(self, Directive | DocumentStart | StreamEnd) {
             let start_mark = self.peek_token_start()?;
             self.states.push(State::DocumentEnd);
             self.state = Some(State::BlockNode);
@@ -322,20 +314,20 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_document_start(&mut self) -> Result<Event> {
-        while self.check(&[TokenId::DocumentEnd])? {
+        while check!(self, DocumentEnd) {
             self.scanner.get_token()?;
         }
-        if !self.check(&[TokenId::StreamEnd])? {
+        if !check!(self, StreamEnd) {
             let start_mark = self.peek_token_start()?;
             self.process_directives()?;
-            while self.check(&[TokenId::Comment])? {
+            while check!(self, Comment) {
                 self.scanner.get_token()?;
             }
-            if !self.check(&[TokenId::StreamEnd])? {
-                if !self.check(&[TokenId::DocumentStart])? {
+            if !check!(self, StreamEnd) {
+                if !check!(self, DocumentStart) {
                     let token = self.scanner.peek_token()?;
                     return Err(YamlError::marked(
-                        format!("expected '<document start>', but found '{}'", token.id()),
+                        format!("expected '<document start>', but found '{}'", token.kind),
                         token.start_mark,
                     ));
                 }
@@ -373,7 +365,7 @@ impl<'a> Parser<'a> {
         tag_handles.remove("!");
         tag_handles.remove("!!");
         let mut has_version = false;
-        while self.check(&[TokenId::Directive])? {
+        while check!(self, Directive) {
             let token = self.scanner.get_token()?;
             match token.kind {
                 TokenKind::Directive(DirectiveValue::Yaml { major }) => {
@@ -411,7 +403,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_node(&mut self, block: bool, indentless_sequence: bool) -> Result<Event> {
-        if self.check(&[TokenId::Alias])? {
+        if check!(self, Alias) {
             let token = self.scanner.get_token()?;
             let TokenKind::Alias(anchor) = token.kind else {
                 return Err(unexpected_token());
@@ -431,10 +423,10 @@ impl<'a> Parser<'a> {
             (start, start)
         };
         // A collection start: whether it is a mapping, its end mark and the next state.
-        let collection = if indentless_sequence && self.check(&[TokenId::BlockEntry])? {
+        let collection = if indentless_sequence && check!(self, BlockEntry) {
             let end_mark = self.scanner.peek_token()?.end_mark;
-            Some((false, end_mark, State::IndentlessSequenceEntryKey))
-        } else if self.check(&[TokenId::Scalar])? {
+            Some((false, end_mark, State::BlockSequenceEntryKey(true)))
+        } else if check!(self, Scalar) {
             let token = self.scanner.get_token()?;
             let TokenKind::Scalar { value, style } = token.kind else {
                 return Err(unexpected_token());
@@ -452,19 +444,19 @@ impl<'a> Parser<'a> {
                 start_mark,
                 token.end_mark,
             ));
-        } else if self.check(&[TokenId::FlowSequenceStart])? {
+        } else if check!(self, FlowSequenceStart) {
             let end_mark = self.scanner.peek_token()?.end_mark;
             Some((false, end_mark, State::FlowSequenceFirstEntry))
-        } else if self.check(&[TokenId::FlowMappingStart])? {
+        } else if check!(self, FlowMappingStart) {
             let end_mark = self.scanner.peek_token()?.end_mark;
             Some((true, end_mark, State::FlowMappingFirstKey))
-        } else if block && self.check(&[TokenId::BlockSequenceStart])? {
+        } else if block && check!(self, BlockSequenceStart) {
             Some((
                 false,
                 self.peek_token_start()?,
                 State::BlockSequenceFirstEntry,
             ))
-        } else if block && self.check(&[TokenId::BlockMappingStart])? {
+        } else if block && check!(self, BlockMappingStart) {
             Some((true, self.peek_token_start()?, State::BlockMappingFirstKey))
         } else {
             None
@@ -497,7 +489,7 @@ impl<'a> Parser<'a> {
         }
         let token = self.scanner.peek_token()?;
         Err(YamlError::marked(
-            format!("expected the node content, but found '{}'", token.id()),
+            format!("expected the node content, but found '{}'", token.kind),
             token.start_mark,
         ))
     }
@@ -508,27 +500,27 @@ impl<'a> Parser<'a> {
         let mut tag_mark = Mark::default();
         let mut anchor = None;
         let mut tag_token = None;
-        if self.check(&[TokenId::Anchor])? {
+        if check!(self, Anchor) {
             let token = self.scanner.get_token()?;
             let start_mark = token.start_mark;
             let mut end_mark = token.end_mark;
             if let TokenKind::Anchor(value) = token.kind {
                 anchor = Some(value);
             }
-            if self.check(&[TokenId::Tag])? {
+            if check!(self, Tag) {
                 let token = self.scanner.get_token()?;
                 tag_mark = token.start_mark;
                 end_mark = token.end_mark;
                 tag_token = Some(token.kind);
             }
             marks = Some((start_mark, end_mark));
-        } else if self.check(&[TokenId::Tag])? {
+        } else if check!(self, Tag) {
             let token = self.scanner.get_token()?;
             let start_mark = token.start_mark;
             tag_mark = start_mark;
             let mut end_mark = token.end_mark;
             tag_token = Some(token.kind);
-            if self.check(&[TokenId::Anchor])? {
+            if check!(self, Anchor) {
                 let token = self.scanner.get_token()?;
                 end_mark = token.end_mark;
                 if let TokenKind::Anchor(value) = token.kind {
@@ -559,24 +551,32 @@ impl<'a> Parser<'a> {
         Ok(NodeProperties { anchor, tag, marks })
     }
 
-    fn parse_block_sequence_entry_key(&mut self) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
-            self.state = Some(State::BlockSequenceEntryKey);
+    /// Port of `ParseBlockSequenceEntryKey`, or of `ParseIndentlessSequenceEntryKey` if
+    /// `indentless`: such a sequence ends at any other token, without a `BlockEnd` or a mark.
+    fn parse_sequence_entry_key(&mut self, indentless: bool) -> Result<Event> {
+        if check!(self, Comment) {
+            self.state = Some(State::BlockSequenceEntryKey(indentless));
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if self.check(&[TokenId::BlockEntry])? {
+        if check!(self, BlockEntry) {
             let token = self.scanner.get_token()?;
-            return self.parse_block_sequence_entry_value(token.end_mark);
+            return self.parse_sequence_entry_value(indentless, token.end_mark);
         }
-        self.parse_block_collection_end(EventKind::SequenceEnd)
+        if !indentless {
+            return self.parse_block_collection_end(EventKind::SequenceEnd);
+        }
+        let token = self.scanner.peek_token()?;
+        let event = Event::new(EventKind::SequenceEnd, token.start_mark, token.end_mark);
+        self.state = Some(self.pop_state()?);
+        Ok(event)
     }
 
     /// The end of a block collection: a `BlockEnd` token, or an error.
     fn parse_block_collection_end(&mut self, kind: EventKind) -> Result<Event> {
-        if !self.check(&[TokenId::BlockEnd])? {
+        if !check!(self, BlockEnd) {
             let token = self.scanner.peek_token()?;
             return Err(YamlError::marked(
-                format!("expected <block end>, but found '{}'", token.id()),
+                format!("expected <block end>, but found '{}'", token.kind),
                 token.start_mark,
             ));
         }
@@ -586,62 +586,30 @@ impl<'a> Parser<'a> {
         Ok(Event::new(kind, token.start_mark, token.end_mark))
     }
 
-    fn parse_block_sequence_entry_value(&mut self, entry_end: Mark) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
-            self.state = Some(State::BlockSequenceEntryValue(entry_end));
+    /// Port of `ParseBlockSequenceEntryValue`, or of `ParseIndentlessSequenceEntryValue` if
+    /// `indentless`: such an entry also ends at a key or value of the enclosing mapping.
+    fn parse_sequence_entry_value(&mut self, indentless: bool, entry_end: Mark) -> Result<Event> {
+        if check!(self, Comment) {
+            self.state = Some(State::BlockSequenceEntryValue(indentless, entry_end));
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if !self.check(&[TokenId::BlockEntry, TokenId::BlockEnd])? {
-            self.states.push(State::BlockSequenceEntryKey);
+        if !(check!(self, BlockEntry | BlockEnd) || indentless && check!(self, Key | Value)) {
+            self.states.push(State::BlockSequenceEntryKey(indentless));
             self.parse_node(true, false)
         } else {
-            self.state = Some(State::BlockSequenceEntryKey);
-            Ok(empty_scalar(entry_end))
-        }
-    }
-
-    fn parse_indentless_sequence_entry_key(&mut self) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
-            self.state = Some(State::IndentlessSequenceEntryKey);
-            return Ok(comment_event(self.scanner.get_token()?));
-        }
-        if self.check(&[TokenId::BlockEntry])? {
-            let token = self.scanner.get_token()?;
-            return self.parse_indentless_sequence_entry_value(token.end_mark);
-        }
-        let token = self.scanner.peek_token()?;
-        let event = Event::new(EventKind::SequenceEnd, token.start_mark, token.end_mark);
-        self.state = Some(self.pop_state()?);
-        Ok(event)
-    }
-
-    fn parse_indentless_sequence_entry_value(&mut self, entry_end: Mark) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
-            self.state = Some(State::IndentlessSequenceEntryValue(entry_end));
-            return Ok(comment_event(self.scanner.get_token()?));
-        }
-        if !self.check(&[
-            TokenId::BlockEntry,
-            TokenId::Key,
-            TokenId::Value,
-            TokenId::BlockEnd,
-        ])? {
-            self.states.push(State::IndentlessSequenceEntryKey);
-            self.parse_node(true, false)
-        } else {
-            self.state = Some(State::IndentlessSequenceEntryKey);
+            self.state = Some(State::BlockSequenceEntryKey(indentless));
             Ok(empty_scalar(entry_end))
         }
     }
 
     fn parse_block_mapping_key(&mut self) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
+        if check!(self, Comment) {
             self.state = Some(State::BlockMappingKey);
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if self.check(&[TokenId::Key])? {
+        if check!(self, Key) {
             let token = self.scanner.get_token()?;
-            if !self.check(&[TokenId::Key, TokenId::Value, TokenId::BlockEnd])? {
+            if !check!(self, Key | Value | BlockEnd) {
                 self.states.push(State::BlockMappingValue);
                 return self.parse_node(true, true);
             }
@@ -652,17 +620,17 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_block_mapping_value(&mut self) -> Result<Event> {
-        if self.check(&[TokenId::Value])? {
+        if check!(self, Value) {
             let token = self.scanner.get_token()?;
-            if self.check(&[TokenId::Comment])? {
+            if check!(self, Comment) {
                 return self.parse_block_mapping_value_comment(VecDeque::new());
-            } else if !self.check(&[TokenId::Key, TokenId::Value, TokenId::BlockEnd])? {
+            } else if !check!(self, Key | Value | BlockEnd) {
                 self.states.push(State::BlockMappingKey);
                 return self.parse_node(true, true);
             }
             self.state = Some(State::BlockMappingKey);
             return Ok(empty_scalar(token.end_mark));
-        } else if self.check(&[TokenId::Scalar])? {
+        } else if check!(self, Scalar) {
             self.states.push(State::BlockMappingKey);
             return self.parse_node(true, true);
         }
@@ -674,14 +642,14 @@ impl<'a> Parser<'a> {
     /// returns the comments it collected.
     fn parse_block_mapping_value_comment(&mut self, mut tokens: VecDeque<Token>) -> Result<Event> {
         let mut comments = 0;
-        while self.check(&[TokenId::Comment])? {
+        while check!(self, Comment) {
             comments += 1;
             if comments > MAX_VALUE_COMMENTS {
                 return Err(YamlError::stack_overflow());
             }
             tokens.push_back(self.scanner.get_token()?);
         }
-        if !self.check(&[TokenId::Key, TokenId::Value, TokenId::BlockEnd])? {
+        if !check!(self, Key | Value | BlockEnd) {
             if let Some(token) = tokens.pop_front() {
                 self.state = Some(State::BlockMappingValueComment(tokens));
                 return Ok(comment_event(token));
@@ -695,27 +663,27 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_flow_sequence_entry(&mut self, first: bool) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
+        if check!(self, Comment) {
             self.state = Some(State::FlowSequenceEntry(first));
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if !self.check(&[TokenId::FlowSequenceEnd])? {
+        if !check!(self, FlowSequenceEnd) {
             if !first {
-                if self.check(&[TokenId::FlowEntry])? {
+                if check!(self, FlowEntry) {
                     self.scanner.get_token()?;
-                    if self.check(&[TokenId::Comment])? {
+                    if check!(self, Comment) {
                         self.state = Some(State::FlowSequenceEntry(true));
                         return Ok(comment_event(self.scanner.get_token()?));
                     }
                 } else {
                     let token = self.scanner.peek_token()?;
                     return Err(YamlError::marked(
-                        format!("expected ',' or ']', but got {}", token.id()),
+                        format!("expected ',' or ']', but got {}", token.kind),
                         token.start_mark,
                     ));
                 }
             }
-            if self.check(&[TokenId::Key])? {
+            if check!(self, Key) {
                 let token = self.scanner.peek_token()?;
                 let event = Event::new(
                     EventKind::MappingStart {
@@ -727,14 +695,14 @@ impl<'a> Parser<'a> {
                 );
                 self.state = Some(State::FlowSequenceEntryMappingKey);
                 return Ok(event);
-            } else if !self.check(&[TokenId::FlowSequenceEnd])? {
+            } else if !check!(self, FlowSequenceEnd) {
                 self.states.push(State::FlowSequenceEntry(false));
                 return self.parse_node(false, false);
             }
         }
         let token = self.scanner.get_token()?;
         let event = Event::new(EventKind::SequenceEnd, token.start_mark, token.end_mark);
-        self.state = Some(if !self.check(&[TokenId::Comment])? {
+        self.state = Some(if !check!(self, Comment) {
             self.pop_state()?
         } else {
             State::FlowEndComment
@@ -744,35 +712,35 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_flow_mapping_key(&mut self, first: bool) -> Result<Event> {
-        if self.check(&[TokenId::Comment])? {
+        if check!(self, Comment) {
             self.state = Some(State::FlowMappingKey(first));
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if !self.check(&[TokenId::FlowMappingEnd])? {
+        if !check!(self, FlowMappingEnd) {
             if !first {
-                if self.check(&[TokenId::FlowEntry])? {
+                if check!(self, FlowEntry) {
                     self.scanner.get_token()?;
-                    if self.check(&[TokenId::Comment])? {
+                    if check!(self, Comment) {
                         self.state = Some(State::FlowMappingKey(true));
                         return Ok(comment_event(self.scanner.get_token()?));
                     }
                 } else {
                     let token = self.scanner.peek_token()?;
                     return Err(YamlError::marked(
-                        format!("expected ',' or '}}', but got {}", token.id()),
+                        format!("expected ',' or '}}', but got {}", token.kind),
                         token.start_mark,
                     ));
                 }
             }
-            if self.check(&[TokenId::Key])? {
+            if check!(self, Key) {
                 let token = self.scanner.get_token()?;
-                if !self.check(&[TokenId::Value, TokenId::FlowEntry, TokenId::FlowMappingEnd])? {
+                if !check!(self, Value | FlowEntry | FlowMappingEnd) {
                     self.states.push(State::FlowMappingValue);
                     return self.parse_node(false, false);
                 }
                 self.state = Some(State::FlowMappingValue);
                 return Ok(empty_scalar(token.end_mark));
-            } else if !self.check(&[TokenId::FlowMappingEnd])? {
+            } else if !check!(self, FlowMappingEnd) {
                 self.states.push(State::FlowMappingEmptyValue);
                 return self.parse_node(false, false);
             }
@@ -780,7 +748,7 @@ impl<'a> Parser<'a> {
         let token = self.scanner.get_token()?;
         let event = Event::new(EventKind::MappingEnd, token.start_mark, token.end_mark);
         self.pop_mark()?;
-        self.state = Some(if !self.check(&[TokenId::Comment])? {
+        self.state = Some(if !check!(self, Comment) {
             self.pop_state()?
         } else {
             State::FlowEndComment
@@ -799,7 +767,10 @@ mod tests {
         let mut ids = Vec::new();
         loop {
             match parser.get_event() {
-                Ok(Some(event)) => ids.push(event.id()),
+                Ok(Some(event)) => {
+                    let debug = format!("{:?}", event.kind);
+                    ids.push(debug.split([' ', '(']).next().unwrap().to_owned());
+                }
                 Ok(None) => return (ids, None),
                 Err(e) => return (ids, Some(e)),
             }
