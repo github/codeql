@@ -2425,10 +2425,17 @@ impl Converter {
 /// Converts a node of a kind to its counterpart, if any.
 type Convert = fn(&mut Converter, P<Node>, LocId) -> Res<Option<NodeId>>;
 
-/// The arm converting a node with `Converter::$method`, which always yields a node.
+/// The arm converting a node with `Converter::$method`, which always yields a node; `@unit` and
+/// `@lit` arms yield a childless node and a literal.
 macro_rules! some {
     ($method:ident $(, $arg:expr)*) => {
         |cx, node, loc| cx.$method(node, loc $(, $arg)*).map(Some)
+    };
+    (@unit $kind:ident) => {
+        |cx, _, loc| Ok(Some(cx.alloc(loc, NodeKind::$kind($kind))))
+    };
+    (@lit $kind:ident, $($value:tt)+) => {
+        |cx, _, loc| Ok(Some(cx.literal(loc, LiteralKind::$kind, LiteralValue::$($value)+)))
     };
 }
 
@@ -2479,23 +2486,14 @@ fn converter(kind: Kind) -> Convert {
         Kind::ConditionalType => some!(convert_conditional_type),
         Kind::Constructor => some!(constructor),
         Kind::ConstructorType | Kind::FunctionType => some!(convert_constructor_type),
-        Kind::DebuggerStatement => |cx, _, loc| {
-            Ok(Some(cx.alloc(
-                loc,
-                NodeKind::DebuggerStatement(DebuggerStatement),
-            )))
-        },
+        Kind::DebuggerStatement => some!(@unit DebuggerStatement),
         Kind::Decorator => some!(decorator),
         Kind::DeleteExpression => some!(unary, "delete"),
         Kind::TypeOfExpression => some!(unary, "typeof"),
         Kind::VoidExpression => some!(unary, "void"),
         Kind::DoStatement => some!(convert_do_statement),
         Kind::ElementAccessExpression => some!(convert_element_access_expression),
-        Kind::EmptyStatement => |cx, _, loc| {
-            Ok(Some(
-                cx.alloc(loc, NodeKind::EmptyStatement(EmptyStatement)),
-            ))
-        },
+        Kind::EmptyStatement => some!(@unit EmptyStatement),
         Kind::EnumDeclaration => some!(enum_declaration),
         Kind::EnumMember => |cx, node, loc| {
             let m = node.as_enum_member();
@@ -2522,33 +2520,13 @@ fn converter(kind: Kind) -> Convert {
             cx.with_type_arguments(loc, expression, e.type_arguments())
         },
         Kind::ExternalModuleReference => some!(convert_external_module_reference),
-        Kind::FalseKeyword => |cx, _, loc| {
-            Ok(Some(cx.literal(
-                loc,
-                LiteralKind::False,
-                LiteralValue::Boolean(false),
-            )))
-        },
-        Kind::TrueKeyword => |cx, _, loc| {
-            Ok(Some(cx.literal(
-                loc,
-                LiteralKind::True,
-                LiteralValue::Boolean(true),
-            )))
-        },
+        Kind::FalseKeyword => some!(@lit False, Boolean(false)),
+        Kind::TrueKeyword => some!(@lit True, Boolean(true)),
         // Also the `null` type: the TypeScript AST does not tell the two uses apart.
-        Kind::NullKeyword => {
-            |cx, _, loc| Ok(Some(cx.literal(loc, LiteralKind::Null, LiteralValue::Null)))
-        }
+        Kind::NullKeyword => some!(@lit Null, Null),
         Kind::NumericLiteral => some!(convert_numeric_literal),
         Kind::StringLiteral => some!(convert_string_literal),
-        Kind::RegularExpressionLiteral => |cx, _, loc| {
-            Ok(Some(cx.literal(
-                loc,
-                LiteralKind::Regexp,
-                LiteralValue::Null,
-            )))
-        },
+        Kind::RegularExpressionLiteral => some!(@lit Regexp, Null),
         Kind::ForStatement => some!(convert_for_statement),
         Kind::ForInStatement | Kind::ForOfStatement => some!(convert_for_in_statement),
         Kind::FunctionDeclaration => some!(function_declaration),
@@ -2630,12 +2608,8 @@ fn converter(kind: Kind) -> Convert {
         Kind::ReturnStatement => some!(convert_return_statement),
         Kind::ShorthandPropertyAssignment => some!(convert_shorthand_property_assignment),
         Kind::SpreadAssignment | Kind::SpreadElement => some!(convert_spread_assignment),
-        Kind::SuperKeyword => |cx, _, loc| Ok(Some(cx.alloc(loc, NodeKind::Super(Super)))),
-        Kind::ThisKeyword => |cx, _, loc| {
-            Ok(Some(
-                cx.alloc(loc, NodeKind::ThisExpression(ThisExpression)),
-            ))
-        },
+        Kind::SuperKeyword => some!(@unit Super),
+        Kind::ThisKeyword => some!(@unit ThisExpression),
         Kind::SwitchStatement => some!(convert_switch_statement),
         Kind::TaggedTemplateExpression => some!(convert_tagged_template_expression),
         Kind::TemplateExpression => some!(convert_template_expression),
