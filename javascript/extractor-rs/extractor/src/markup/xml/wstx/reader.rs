@@ -53,10 +53,6 @@ const DOC_STANDALONE_NO: i32 = 2;
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
-/// The events whose text the populator asks for (Java's mask also has `DTD` and
-/// `ENTITY_REFERENCE`).
-const MASK_GET_TEXT: i32 = (1 << CHARACTERS) | (1 << CDATA) | (1 << SPACE) | (1 << COMMENT);
-
 /// The document reader's part of the scanner hooks.
 struct DocState {
     elem: ElemStack,
@@ -225,81 +221,54 @@ impl StreamReader {
         self.dtd_system_id.as_deref()
     }
 
-    fn check_elem_state(&self, start_only: bool) -> Res<()> {
-        let ok =
-            self.curr_token == START_ELEMENT || (!start_only && self.curr_token == END_ELEMENT);
-        if ok {
-            Ok(())
-        } else if start_only {
-            Err(Exc::illegal_state("Current state not START_ELEMENT"))
-        } else {
-            Err(Exc::illegal_state(
-                "Current state not START_ELEMENT or END_ELEMENT",
-            ))
-        }
-    }
+    // The accessors below are only called right after `next` returned an event they apply to, so
+    // they omit Java's checks of the current event (the populator's recovery calls `local_name`
+    // for the element stack's top).
 
     /// Port of `BasicStreamReader#getNamespaceCount`.
-    pub fn namespace_count(&self) -> Res<usize> {
-        self.check_elem_state(false)?;
-        Ok(self.st.elem.current_ns_count())
+    pub fn namespace_count(&self) -> usize {
+        self.st.elem.current_ns_count()
     }
 
     /// Port of `getNamespacePrefix(i)` and `getNamespaceURI(i)` (null URIs as "").
-    pub fn namespace(&self, i: usize) -> Res<(Option<Name>, String)> {
-        self.check_elem_state(false)?;
+    pub fn namespace(&self, i: usize) -> (Option<Name>, String) {
         let (prefix, uri) = self.st.elem.local_ns(i);
-        Ok((prefix, uri.map_or_default(|u| u.to_string())))
+        (prefix, uri.map_or_default(|u| u.to_string()))
     }
 
     /// Port of `BasicStreamReader#getLocalName` for elements.
     pub fn local_name(&self) -> Res<Name> {
-        if self.curr_token == START_ELEMENT || self.curr_token == END_ELEMENT {
-            return self.st.elem.local_name();
-        }
-        Err(Exc::illegal_state(
-            "Current state not START_ELEMENT, END_ELEMENT or ENTITY_REFERENCE",
-        ))
+        self.st.elem.local_name()
     }
 
     /// `getName().getPrefix()`.
     pub fn prefix(&self) -> Res<Option<Name>> {
-        self.check_elem_state(false)?;
         self.st.elem.prefix()
     }
 
     /// `getName().getNamespaceURI()`.
     pub fn name_namespace_uri(&self) -> Res<String> {
-        self.check_elem_state(false)?;
         Ok(self.st.elem.ns_uri()?.map_or_default(|u| u.to_string()))
     }
 
-    pub fn attribute_count(&self) -> Res<usize> {
-        self.check_elem_state(true)?;
-        Ok(self.st.elem.attrs.count())
+    pub fn attribute_count(&self) -> usize {
+        self.st.elem.attrs.count()
     }
 
     /// `getAttributeLocalName(i)`, `getAttributeValue(i)` and
     /// `getAttributeName(i).getNamespaceURI()`.
-    pub fn attribute(&self, i: usize) -> Res<(Name, String, String)> {
-        self.check_elem_state(true)?;
+    pub fn attribute(&self, i: usize) -> (Name, String, String) {
         let a = &self.st.elem.attrs;
-        Ok((
+        (
             Rc::clone(a.local_name(i)),
             a.value(i),
             a.uri(i).map_or_default(|u| u.to_string()),
-        ))
+        )
     }
 
     /// Port of `BasicStreamReader#getText`, as UTF-16 (a text split into several events can
     /// split a surrogate pair).
     pub fn text(&mut self) -> Res<Vec<u16>> {
-        if (1 << self.curr_token) & MASK_GET_TEXT == 0 {
-            return Err(Exc::illegal_state(format!(
-                "Not a textual event ({})",
-                token_type_desc(self.curr_token)
-            )));
-        }
         if self.token_state < TEXT_THRESHOLD {
             self.safe_finish_token()?;
         }
@@ -309,10 +278,6 @@ impl StreamReader {
     /// The element stack, which the populator's error recovery manipulates.
     pub fn elem_stack_is_empty(&self) -> bool {
         self.st.elem.is_empty()
-    }
-
-    pub fn elem_stack_local_name(&self) -> Res<Name> {
-        self.st.elem.local_name()
     }
 
     pub fn elem_stack_pop(&mut self) -> Res<i32> {
