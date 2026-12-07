@@ -40,3 +40,16 @@ void scalarConversionEmplacement() {
   sink(v.createInPlace<double>(input)); // $ ir
   sink(v.the<double>()); // $ ir
 }
+
+int *source(int);
+
+void nullablePointerToBool() {
+  NullableValue<bool> flag;
+  flag.makeValue(source(0));
+  sink(flag.value()); // $ ir
+
+  int pointee = source();
+  NullableValue<bool> clean;
+  clean.makeValue(&pointee);
+  sink(clean.value());
+}

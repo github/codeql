@@ -20,6 +20,8 @@ predicate noUserDefinedConversion(Type source, Type target) {
   isNumeric(source) and isNumeric(target)
   or
   isPointerConversion(source, target)
+  or
+  source instanceof PointerType and target instanceof BoolType
 }
 
 /** Gets a supported indirection suffix for the contents of a value wrapper. */
@@ -32,10 +34,13 @@ string getContentStars() { result = ["", "*", "**", "***", "****"] }
  */
 bindingset[stars]
 boolean preservesConvertedValue(Type source, Type target, string stars) {
-  if
-    source = target
-    or
-    isPointerConversion(source, target) and stars != ""
-  then result = true
-  else result = false
+  (target instanceof BoolType implies stars = "") and
+  (
+    if
+      source = target
+      or
+      isPointerConversion(source, target) and stars != ""
+    then result = true
+    else result = false
+  )
 }
