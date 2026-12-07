@@ -26,13 +26,15 @@ const STR: &str = "tag:yaml.org,2002:str";
 const SEQ: &str = "tag:yaml.org,2002:seq";
 const MAP: &str = "tag:yaml.org,2002:map";
 
+const BOOL_VALUES: [&str; 18] = [
+    "yes", "Yes", "YES", "no", "No", "NO", "true", "True", "TRUE", "false", "False", "FALSE", "on",
+    "On", "ON", "off", "Off", "OFF",
+];
+
 fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).unwrap_or_else(|e| panic!("invalid resolver pattern {pattern}: {e}"))
 }
 
-static BOOL_RE: LazyLock<Regex> = LazyLock::new(|| {
-    regex("^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$")
-});
 static FLOAT_RE: LazyLock<Regex> = LazyLock::new(|| {
     regex(concat!(
         r"^(",
@@ -56,8 +58,6 @@ static INT_RE: LazyLock<Regex> = LazyLock::new(|| {
         r")$"
     ))
 });
-static MERGE_RE: LazyLock<Regex> = LazyLock::new(|| regex("^(?:<<)$"));
-static NULL_RE: LazyLock<Regex> = LazyLock::new(|| regex("^(?:~|null|Null|NULL| )$"));
 static TIMESTAMP_RE: LazyLock<Regex> = LazyLock::new(|| {
     regex(concat!(
         r"^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]",
@@ -65,7 +65,6 @@ static TIMESTAMP_RE: LazyLock<Regex> = LazyLock::new(|| {
         r"(?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$"
     ))
 });
-static YAML_RE: LazyLock<Regex> = LazyLock::new(|| regex(r"^(?:!|&|\*)$"));
 
 /// Port of `Resolver#resolve(NodeId, String, boolean)`; returns the tag's value.
 pub fn resolve(kind: NodeKind, value: &str, implicit: bool) -> &'static str {
@@ -76,18 +75,16 @@ pub fn resolve(kind: NodeKind, value: &str, implicit: bool) -> &'static str {
         // `Resolver#yamlImplicitResolvers` for the first character of a value, in registration
         // order (`yamlImplicitResolvers.get('\0')` for the empty value finds nothing), then the
         // resolvers registered without a first character (Java's `null` key, which also gets the
-        // `'\0'` of `"~nN\0"`): `NULL` and then the empty value.
+        // `'\0'` of `"~nN\0"`): `NULL` and then the empty value. One arm covers both `NULL`
+        // resolvers, as none of the resolvers between them matches a `NULL` value.
         match value.chars().next() {
-            Some('y' | 'Y' | 'n' | 'N' | 't' | 'T' | 'f' | 'F' | 'o' | 'O') if is(&BOOL_RE, 10) => {
-                return BOOL;
-            }
+            _ if BOOL_VALUES.contains(&value) => return BOOL,
             Some('-' | '+' | '0'..='9') if is(&INT_RE, 1024) => return INT,
             Some('-' | '+' | '0'..='9' | '.') if is(&FLOAT_RE, 1024) => return FLOAT,
-            Some('<') if is(&MERGE_RE, 10) => return MERGE,
-            Some('~' | 'n' | 'N') if is(&NULL_RE, 10) => return NULL,
+            _ if value == "<<" => return MERGE,
             Some('0'..='9') if is(&TIMESTAMP_RE, 50) => return TIMESTAMP,
-            Some('!' | '&' | '*') if is(&YAML_RE, 10) => return YAML,
-            _ if is(&NULL_RE, 10) || value.is_empty() => return NULL,
+            _ if matches!(value, "!" | "&" | "*") => return YAML,
+            _ if matches!(value, "" | " " | "~" | "null" | "Null" | "NULL") => return NULL,
             _ => {}
         }
     }

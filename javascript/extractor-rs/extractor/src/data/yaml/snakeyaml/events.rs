@@ -58,14 +58,4 @@ impl Event {
             end_mark,
         }
     }
-
-    /// The name of Java's `Event.ID`, the name of the variant of `kind`.
-    pub fn id(&self) -> String {
-        let debug = format!("{:?}", self.kind);
-        debug
-            .split([' ', '('])
-            .next()
-            .unwrap_or_default()
-            .to_owned()
-    }
 }

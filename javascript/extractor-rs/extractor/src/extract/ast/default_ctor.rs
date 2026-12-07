@@ -26,18 +26,13 @@ pub fn add_default_constructors(ast: &mut Ast) {
                 NodeKind::ClassExpression(c) => &c.class,
                 _ => return None,
             };
-            let body = class.body?;
-            let body_data = ast.get::<ClassBody>(body)?;
-            body_data
-                .constructor(ast)
-                .is_none()
-                .then_some((body, class.super_class.is_some()))
+            Some((class.body?, class.super_class.is_some()))
         })
         .collect();
     for (body, has_super_class) in classes {
-        // A parser may leave a class node behind that shares its body with the class in the tree
-        // (jcorn's `export default class`); like Java, which only adds constructors to the classes
-        // it visits, add one constructor per body.
+        // Skip bodies with a constructor. A parser may leave a class node behind that shares its
+        // body with the class in the tree (jcorn's `export default class`); like Java, which only
+        // adds constructors to the classes it visits, add one constructor per body.
         if ast
             .get::<ClassBody>(body)
             .is_none_or(|b| b.constructor(ast).is_some())
@@ -54,6 +49,15 @@ pub fn add_default_constructors(ast: &mut Ast) {
 fn make_default_constructor(ast: &mut Ast, class_body: NodeId, has_super_class: bool) -> NodeId {
     let pos = ast.node_loc(class_body).start;
     let fake_loc = |ast: &mut Ast, src: &str| fake_loc(ast, src, pos);
+    let (body_src, fn_src, ctor_src) = if has_super_class {
+        (
+            "{ super(...args); }",
+            "(...args) { super(...args); }",
+            "constructor(...args) { super(...args); }",
+        )
+    } else {
+        ("{}", "() {}", "constructor() {}")
+    };
 
     // The fake identifier `constructor`.
     let id_loc = fake_loc(ast, "constructor");
@@ -61,14 +65,7 @@ fn make_default_constructor(ast: &mut Ast, class_body: NodeId, has_super_class: 
     let id = ast.alloc_at(id_loc, NodeKind::Identifier(Identifier { name }));
 
     // The fake body `{}` or `{ super(...args); }`.
-    let body_loc = fake_loc(
-        ast,
-        if has_super_class {
-            "{ super(...args); }"
-        } else {
-            "{}"
-        },
-    );
+    let body_loc = fake_loc(ast, body_src);
     let mut stmts = Vec::new();
     if has_super_class {
         let args_ref = make_args(ast, pos);
@@ -119,28 +116,14 @@ fn make_default_constructor(ast: &mut Ast, class_body: NodeId, has_super_class: 
     }
     let mut function = ast.make_function(params);
     function.body = Some(body);
-    let fn_loc = fake_loc(
-        ast,
-        if has_super_class {
-            "(...args) { super(...args); }"
-        } else {
-            "() {}"
-        },
-    );
+    let fn_loc = fake_loc(ast, fn_src);
     let value = ast.alloc_at(
         fn_loc,
         NodeKind::FunctionExpression(Box::new(AFunctionExpression { function })),
     );
 
     // The fake constructor definition.
-    let ctor_loc = fake_loc(
-        ast,
-        if has_super_class {
-            "constructor(...args) { super(...args); }"
-        } else {
-            "constructor() {}"
-        },
-    );
+    let ctor_loc = fake_loc(ast, ctor_src);
     ast.alloc_at(
         ctor_loc,
         NodeKind::MethodDefinition(Box::new(MethodDefinition {

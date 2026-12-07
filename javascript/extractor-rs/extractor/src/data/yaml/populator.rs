@@ -6,6 +6,7 @@ use codeql_js_trap::{Label, TrapWriter, Value};
 
 use crate::extract::source_map::LineTable;
 use crate::extract::textual::sanitise_to_string_utf16;
+use crate::markup::xml_trap;
 
 use super::snakeyaml::{
     EventKind, JavaException, Mark, NodeKind, Parser, USER_ERROR, YamlError,
@@ -322,7 +323,7 @@ impl Populator<'_> {
             _ => {
                 return Err(YamlError::Other(JavaException {
                     class: "com.semmle.util.exception.CatastrophicError",
-                    message: Some(format!("Unexpected YAML parser event: {}", start.id())),
+                    message: Some(format!("Unexpected YAML parser event: {:?}", start.kind)),
                 }));
             }
         };
@@ -437,30 +438,9 @@ impl Populator<'_> {
         end_line: i64,
         end_column: i64,
     ) {
-        let file = self.file;
         // Java's `int`s.
-        let (sl, sc, el, ec) = (
-            start_line as i32,
-            start_column as i32,
-            end_line as i32,
-            end_column as i32,
-        );
-        let location = self.tw.location(file, sl, sc, el, ec);
-        self.tw.add_tuple(
-            "locations_default",
-            &[
-                location.into(),
-                file.into(),
-                sl.into(),
-                sc.into(),
-                el.into(),
-                ec.into(),
-            ],
-        );
-        self.tw.add_tuple(
-            "yaml_locations",
-            &[Value::Label(label), Value::Label(location)],
-        );
+        let [sl, sc, el, ec] = [start_line, start_column, end_line, end_column].map(|n| n as i32);
+        xml_trap::insert_location(self.tw, "yaml_locations", label, self.file, sl, sc, el, ec);
     }
 }
 

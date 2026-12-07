@@ -108,21 +108,25 @@ impl NameSet {
     }
 }
 
-/// Names of variables, types and namespaces declared in a scope.
+/// Names of variables, types and namespaces declared in a scope, indexed like [`SPACES`].
 ///
 /// Port of `com.semmle.js.extractor.DeclaredNames`.
 #[derive(Clone, Debug, Default)]
-pub struct DeclaredNames {
-    pub variables: NameSet,
-    pub types: NameSet,
-    pub namespaces: NameSet,
-}
+pub struct DeclaredNames([NameSet; 3]);
 
 impl DeclaredNames {
     pub fn is_empty(&self) -> bool {
-        self.variables.is_empty() && self.types.is_empty() && self.namespaces.is_empty()
+        self.0.iter().all(NameSet::is_empty)
     }
 }
+
+/// The declaration spaces of variables, types and namespaces: the key prefix and relation of their
+/// names. Space `i` is bit `1 << i` of a [`DeclKind`].
+const SPACES: [(&str, &str); 3] = [
+    ("var", "variables"),
+    ("local_type_name", "local_type_names"),
+    ("local_namespace_name", "local_namespace_names"),
+];
 
 const NONE: u8 = DeclKind::NONE;
 
@@ -135,9 +139,8 @@ pub struct ScopeId(u32);
 struct Scope {
     outer: Option<ScopeId>,
     label: Label,
-    variables: HashMap<String, Label>,
-    types: HashMap<String, Label>,
-    namespaces: HashMap<String, Label>,
+    /// The variables, types and namespaces declared in this scope, indexed like [`SPACES`].
+    names: [HashMap<String, Label>; 3],
 }
 
 /// Maintains scoping information during extraction.
@@ -198,9 +201,7 @@ impl ScopeManager {
         self.scopes.push(Scope {
             outer,
             label,
-            variables: HashMap::new(),
-            types: HashMap::new(),
-            namespaces: HashMap::new(),
+            names: Default::default(),
         });
         self.cur = id;
         tw.add_tuple("scopes", &[label.into(), Value::Int(kind as i64)]);
@@ -254,9 +255,7 @@ impl ScopeManager {
         self.scopes.push(Scope {
             outer: Some(self.cur),
             label,
-            variables: HashMap::new(),
-            types: HashMap::new(),
-            namespaces: HashMap::new(),
+            names: Default::default(),
         });
         self.cur = id;
     }
@@ -287,11 +286,11 @@ impl ScopeManager {
     }
 
     /// Looks a name up in the scope chain (Java `Scope#lookupVariable` and friends).
-    fn lookup(&self, name: &str, space: fn(&Scope) -> &HashMap<String, Label>) -> Option<Label> {
+    fn lookup(&self, name: &str, space: u8) -> Option<Label> {
         let mut scope = Some(self.cur);
         while let Some(id) = scope {
             let s = self.scope(id);
-            if let Some(&label) = space(s).get(name) {
+            if let Some(&label) = s.names[space.trailing_zeros() as usize].get(name) {
                 return Some(label);
             }
             scope = s.outer;
@@ -304,10 +303,10 @@ impl ScopeManager {
     ///
     /// Port of `ScopeManager#getVarKey`.
     pub fn var_key(&mut self, tw: &mut TrapWriter, name: &str) -> Label {
-        if let Some(label) = self.lookup(name, |s| &s.variables) {
+        if let Some(label) = self.lookup(name, DeclKind::VAR) {
             return label;
         }
-        let label = self.add_variable(tw, name, self.implicit_variable_scope);
+        let label = self.add_name(tw, DeclKind::VAR, name, self.implicit_variable_scope);
         if !self.implicit_globals.contains(name) {
             self.implicit_globals.insert(name.to_owned());
         }
@@ -317,88 +316,53 @@ impl ScopeManager {
     /// The label of the type `name` in the current scope, if it is declared (there are no implicit
     /// global types). Port of `ScopeManager#getTypeKey`.
     pub fn type_key(&self, name: &str) -> Option<Label> {
-        self.lookup(name, |s| &s.types)
+        self.lookup(name, DeclKind::TYPE)
     }
 
     /// The label of the namespace `name` in the current scope, if it is declared.
     /// Port of `ScopeManager#getNamespaceKey`.
     pub fn namespace_key(&self, name: &str) -> Option<Label> {
-        self.lookup(name, |s| &s.namespaces)
+        self.lookup(name, DeclKind::NAMESPACE)
     }
 
-    // Port of ScopeManager#addVariable(String, Scope)
-    fn add_variable(&mut self, tw: &mut TrapWriter, name: &str, scope: ScopeId) -> Label {
+    /// Adds `name` to the declaration space `space` (a single [`DeclKind`]) of `scope`.
+    ///
+    /// Port of `ScopeManager#addVariable(String, Scope)`, `#addTypeName` and `#addNamespaceName`.
+    fn add_name(&mut self, tw: &mut TrapWriter, space: u8, name: &str, scope: ScopeId) -> Label {
+        let i = space.trailing_zeros() as usize;
+        let (prefix, relation) = SPACES[i];
         let scope_label = self.scope(scope).label;
-        let key = tw.global_id_fmt(format_args!("var;{{{name}}};{{{scope_label}}}"));
-        self.scope_mut(scope).variables.insert(name.to_owned(), key);
-        tw.add_tuple("variables", &[key.into(), name.into(), scope_label.into()]);
+        let key = tw.global_id_fmt(format_args!("{prefix};{{{name}}};{{{scope_label}}}"));
+        self.scope_mut(scope).names[i].insert(name.to_owned(), key);
+        tw.add_tuple(relation, &[key.into(), name.into(), scope_label.into()]);
         key
     }
 
-    /// Adds variables to the current scope. Port of `ScopeManager#addVariables`.
-    pub fn add_variables<'n>(
+    /// Adds names to the declaration space `space` (a single [`DeclKind`]) of the current scope.
+    /// Port of `ScopeManager#addVariables` and `#addTypeNames`.
+    pub fn add<'n>(
         &mut self,
         tw: &mut TrapWriter,
+        space: u8,
         names: impl IntoIterator<Item = &'n str>,
     ) {
         for name in names {
-            self.add_variable(tw, name, self.cur);
+            self.add_name(tw, space, name, self.cur);
         }
-    }
-
-    /// Adds a type name to the current scope. Port of `ScopeManager#addTypeName`.
-    pub fn add_type_name(&mut self, tw: &mut TrapWriter, name: &str) -> Label {
-        let scope_label = self.scope(self.cur).label;
-        let key = tw.global_id_fmt(format_args!("local_type_name;{{{name}}};{{{scope_label}}}"));
-        self.scope_mut(self.cur).types.insert(name.to_owned(), key);
-        tw.add_tuple(
-            "local_type_names",
-            &[key.into(), name.into(), scope_label.into()],
-        );
-        key
-    }
-
-    /// Adds type names to the current scope. Port of `ScopeManager#addTypeNames`.
-    pub fn add_type_names<'n>(
-        &mut self,
-        tw: &mut TrapWriter,
-        names: impl IntoIterator<Item = &'n str>,
-    ) {
-        for name in names {
-            self.add_type_name(tw, name);
-        }
-    }
-
-    // Port of ScopeManager#addNamespaceName
-    fn add_namespace_name(&mut self, tw: &mut TrapWriter, name: &str) -> Label {
-        let scope_label = self.scope(self.cur).label;
-        let key = tw.global_id_fmt(format_args!(
-            "local_namespace_name;{{{name}}};{{{scope_label}}}"
-        ));
-        self.scope_mut(self.cur)
-            .namespaces
-            .insert(name.to_owned(), key);
-        tw.add_tuple(
-            "local_namespace_names",
-            &[key.into(), name.into(), scope_label.into()],
-        );
-        key
     }
 
     /// Adds declared variables, types and namespaces to the current scope.
     /// Port of `ScopeManager#addNames`.
     pub fn add_names(&mut self, tw: &mut TrapWriter, names: &DeclaredNames) {
-        self.add_variables(tw, names.variables.iter());
-        self.add_type_names(tw, names.types.iter());
-        for name in names.namespaces.iter() {
-            self.add_namespace_name(tw, name);
+        for (i, names) in names.0.iter().enumerate() {
+            self.add(tw, 1 << i, names.iter());
         }
     }
 
     /// Whether the current scope declares the variable `name`.
     /// Port of `ScopeManager#declaredInCurrentScope`.
     pub fn declared_in_current_scope(&self, name: &str) -> bool {
-        self.scope(self.cur).variables.contains_key(name)
+        self.scope(self.cur).names[0].contains_key(name)
     }
 
     /// Whether a declaration of `name` is in scope, not counting implicit globals.
@@ -407,7 +371,7 @@ impl ScopeManager {
         let mut scope = Some(self.cur);
         while let Some(id) = scope {
             let s = self.scope(id);
-            if s.variables.contains_key(name)
+            if s.names[0].contains_key(name)
                 && !(id == self.toplevel && self.implicit_globals.contains(name))
             {
                 return true;
@@ -437,201 +401,111 @@ impl ScopeManager {
         blockscope: bool,
         decl_kind: u8,
     ) -> DeclaredNames {
+        // Children are pushed in reverse, so they are visited in order.
+        fn push(
+            stack: &mut Vec<(NodeId, u8)>,
+            children: impl IntoIterator<Item = (Option<NodeId>, u8)>,
+        ) {
+            let mark = stack.len();
+            stack.extend(children.into_iter().filter_map(|(c, k)| c.map(|c| (c, k))));
+            stack[mark..].reverse();
+        }
+        fn list(nodes: &[NodeId]) -> impl Iterator<Item = (Option<NodeId>, u8)> + '_ {
+            nodes.iter().map(|&n| (Some(n), NONE))
+        }
         let mut names = DeclaredNames::default();
         let roots: Vec<_> = roots.into_iter().flatten().collect();
         let mut stack: Vec<(NodeId, u8)> =
             roots.into_iter().rev().map(|r| (r, decl_kind)).collect();
-        // Children are pushed in reverse, so they are visited in order.
-        let push = |stack: &mut Vec<(NodeId, u8)>,
-                    children: &mut dyn Iterator<Item = (Option<NodeId>, u8)>| {
-            let mark = stack.len();
-            stack.extend(children.filter_map(|(c, k)| c.map(|c| (c, k))));
-            stack[mark..].reverse();
-        };
         while let Some((id, kind)) = stack.pop() {
+            let s = &mut stack;
             match ast.kind(id) {
                 NodeKind::Identifier(Identifier { name }) => {
                     let name = ast.js_str(*name);
                     let name = name.to_string_lossy();
-                    if kind & DeclKind::VAR != 0 {
-                        names.variables.insert(&name);
-                    }
-                    if kind & DeclKind::TYPE != 0 {
-                        names.types.insert(&name);
-                    }
-                    if kind & DeclKind::NAMESPACE != 0 {
-                        names.namespaces.insert(&name);
+                    for (i, set) in names.0.iter_mut().enumerate() {
+                        if kind & (1 << i) != 0 {
+                            set.insert(&name);
+                        }
                     }
                 }
-                NodeKind::FunctionDeclaration(f) => {
-                    // Strict-mode functions are block-scoped, non-strict-mode ones are not.
-                    if blockscope == is_strict {
-                        push(
-                            &mut stack,
-                            &mut [(f.function.id, DeclKind::VAR)].into_iter(),
-                        );
-                    }
+                // Strict-mode functions are block-scoped, non-strict-mode ones are not.
+                NodeKind::FunctionDeclaration(f) if blockscope == is_strict => {
+                    push(s, [(f.function.id, DeclKind::VAR)]);
                 }
-                NodeKind::ClassDeclaration(c) => {
-                    if blockscope {
-                        push(
-                            &mut stack,
-                            &mut [(c.class.id, DeclKind::VAR_AND_TYPE)].into_iter(),
-                        );
-                    }
+                NodeKind::ClassDeclaration(c) if blockscope => {
+                    push(s, [(c.class.id, DeclKind::VAR_AND_TYPE)]);
                 }
-                NodeKind::VariableDeclarator(d) => {
-                    push(&mut stack, &mut [(d.id, DeclKind::VAR)].into_iter());
+                NodeKind::VariableDeclarator(d) => push(s, [(d.id, DeclKind::VAR)]),
+                NodeKind::InterfaceDeclaration(i) if blockscope => {
+                    push(s, [(i.name, DeclKind::TYPE)]);
                 }
-                NodeKind::InterfaceDeclaration(i) => {
-                    if blockscope {
-                        push(&mut stack, &mut [(i.name, DeclKind::TYPE)].into_iter());
-                    }
+                NodeKind::BlockStatement(b) if !blockscope => push(s, list(&b.body)),
+                NodeKind::SwitchStatement(w) if !blockscope => push(s, list(&w.cases)),
+                NodeKind::ForStatement(f) if !blockscope => {
+                    push(s, [(f.init, NONE), (f.body, NONE)]);
                 }
-                NodeKind::BlockStatement(b) => {
-                    if !blockscope {
-                        push(&mut stack, &mut b.body.iter().map(|&s| (Some(s), NONE)));
-                    }
+                NodeKind::ForInStatement(_) | NodeKind::ForOfStatement(_) if !blockscope => {
+                    let f = ast
+                        .get::<codeql_js_ast::EnhancedForStatement>(id)
+                        .expect("for-in/of statement");
+                    push(s, [(f.left, NONE), (f.body, NONE)]);
                 }
-                NodeKind::SwitchStatement(s) => {
-                    if !blockscope {
-                        push(&mut stack, &mut s.cases.iter().map(|&c| (Some(c), NONE)));
-                    }
+                // In block scoping mode, only process `let` and friends; otherwise only `var`.
+                NodeKind::VariableDeclaration(d) if blockscope == d.is_block_scoped(ast) => {
+                    push(s, list(&d.declarations));
                 }
-                NodeKind::ForStatement(f) => {
-                    if !blockscope {
-                        push(
-                            &mut stack,
-                            &mut [(f.init, NONE), (f.body, NONE)].into_iter(),
-                        );
-                    }
+                NodeKind::LetExpression(l) if blockscope => push(s, list(&l.head)),
+                NodeKind::LetStatement(l) if blockscope => push(s, list(&l.head)),
+                // Properties only declare something if they are part of an object pattern.
+                NodeKind::Property(p) if kind & DeclKind::VAR != 0 => {
+                    push(s, [(p.value, DeclKind::VAR)]);
                 }
-                NodeKind::ForInStatement(_) | NodeKind::ForOfStatement(_) => {
-                    if !blockscope {
-                        let f = ast
-                            .get::<codeql_js_ast::EnhancedForStatement>(id)
-                            .expect("for-in/of statement");
-                        push(
-                            &mut stack,
-                            &mut [(f.left, NONE), (f.body, NONE)].into_iter(),
-                        );
-                    }
-                }
-                NodeKind::VariableDeclaration(d) => {
-                    // In block scoping mode, only process `let` and friends; otherwise only `var`.
-                    if blockscope == d.is_block_scoped(ast) {
-                        push(
-                            &mut stack,
-                            &mut d.declarations.iter().map(|&d| (Some(d), NONE)),
-                        );
-                    }
-                }
-                NodeKind::LetExpression(l) => {
-                    if blockscope {
-                        push(&mut stack, &mut l.head.iter().map(|&d| (Some(d), NONE)));
-                    }
-                }
-                NodeKind::LetStatement(l) => {
-                    if blockscope {
-                        push(&mut stack, &mut l.head.iter().map(|&d| (Some(d), NONE)));
-                    }
-                }
-                NodeKind::Property(p) => {
-                    // Properties only declare something if they are part of an object pattern.
-                    if kind & DeclKind::VAR != 0 {
-                        push(&mut stack, &mut [(p.value, DeclKind::VAR)].into_iter());
-                    }
-                }
-                NodeKind::ClassBody(b) => {
-                    if !blockscope {
-                        push(&mut stack, &mut b.body.iter().map(|&m| (Some(m), NONE)));
-                    }
-                }
-                NodeKind::NamespaceDeclaration(n) => {
-                    if !blockscope {
-                        let k = if n.is_instantiated {
-                            DeclKind::VAR_AND_NAMESPACE
-                        } else {
-                            DeclKind::NAMESPACE
-                        };
-                        push(&mut stack, &mut [(n.name, k)].into_iter());
-                    }
+                NodeKind::ClassBody(b) if !blockscope => push(s, list(&b.body)),
+                NodeKind::NamespaceDeclaration(n) if !blockscope => {
+                    let k = if n.is_instantiated {
+                        DeclKind::VAR_AND_NAMESPACE
+                    } else {
+                        DeclKind::NAMESPACE
+                    };
+                    push(s, [(n.name, k)]);
                 }
                 NodeKind::ArrayPattern(p) => {
                     let elements = p.elements.iter().map(|&e| (e, kind));
-                    push(&mut stack, &mut elements.chain([(p.rest_pattern, kind)]));
+                    push(s, elements.chain([(p.rest_pattern, kind)]));
                 }
                 NodeKind::ObjectPattern(p) => {
                     let properties = p.properties.iter().map(|&e| (Some(e), kind));
-                    push(&mut stack, &mut properties.chain([(p.rest_pattern, kind)]));
+                    push(s, properties.chain([(p.rest_pattern, kind)]));
                 }
-                NodeKind::IfStatement(s) => {
-                    push(
-                        &mut stack,
-                        &mut [(s.consequent, NONE), (s.alternate, NONE)].into_iter(),
-                    );
-                }
-                NodeKind::LabeledStatement(s) => {
-                    push(&mut stack, &mut [(s.body, NONE)].into_iter());
-                }
-                NodeKind::WithStatement(s) => {
-                    push(&mut stack, &mut [(s.body, NONE)].into_iter());
-                }
-                NodeKind::WhileStatement(s) => {
-                    push(&mut stack, &mut [(s.body, NONE)].into_iter());
-                }
-                NodeKind::DoWhileStatement(s) => {
-                    push(&mut stack, &mut [(s.body, NONE)].into_iter());
-                }
-                NodeKind::Program(p) => {
-                    push(&mut stack, &mut p.body.iter().map(|&s| (Some(s), NONE)));
-                }
+                NodeKind::IfStatement(i) => push(s, [(i.consequent, NONE), (i.alternate, NONE)]),
+                NodeKind::LabeledStatement(l) => push(s, [(l.body, NONE)]),
+                NodeKind::WithStatement(w) => push(s, [(w.body, NONE)]),
+                NodeKind::WhileStatement(w) => push(s, [(w.body, NONE)]),
+                NodeKind::DoWhileStatement(d) => push(s, [(d.body, NONE)]),
+                NodeKind::Program(p) => push(s, list(&p.body)),
                 NodeKind::TryStatement(t) => {
                     let children = [(t.block, NONE), (t.handler, NONE)]
                         .into_iter()
-                        .chain(t.guarded_handlers.iter().map(|&h| (Some(h), NONE)))
+                        .chain(list(&t.guarded_handlers))
                         .chain([(t.finalizer, NONE)]);
-                    push(&mut stack, &mut children.into_iter());
+                    push(s, children);
                 }
-                NodeKind::CatchClause(c) => {
-                    push(&mut stack, &mut [(c.body, NONE)].into_iter());
-                }
-                NodeKind::SwitchCase(c) => {
-                    push(
-                        &mut stack,
-                        &mut c.consequent.iter().map(|&s| (Some(s), NONE)),
-                    );
-                }
-                NodeKind::ExportDefaultDeclaration(e) => {
-                    push(&mut stack, &mut [(e.declaration, NONE)].into_iter());
-                }
-                NodeKind::ExportNamedDeclaration(e) => {
-                    push(&mut stack, &mut [(e.declaration, NONE)].into_iter());
-                }
-                NodeKind::ImportDeclaration(i) => {
-                    push(
-                        &mut stack,
-                        &mut i.specifiers.iter().map(|&s| (Some(s), NONE)),
-                    );
-                }
-                NodeKind::ImportSpecifier(s)
-                | NodeKind::ImportDefaultSpecifier(s)
-                | NodeKind::ImportNamespaceSpecifier(s) => {
-                    push(&mut stack, &mut [(s.local, DeclKind::ALL)].into_iter());
-                }
-                NodeKind::ImportWholeDeclaration(i) => {
-                    push(&mut stack, &mut [(i.lhs, DeclKind::ALL)].into_iter());
-                }
-                NodeKind::EnumDeclaration(e) => {
-                    // Enums always occupy all three declaration spaces. Referencing the enum name
-                    // is an error in some contexts (such as a const enum used as a namespace), but
-                    // the scope analysis need not model that.
-                    if blockscope {
-                        push(&mut stack, &mut [(e.id, DeclKind::ALL)].into_iter());
-                    }
-                }
+                NodeKind::CatchClause(c) => push(s, [(c.body, NONE)]),
+                NodeKind::SwitchCase(c) => push(s, list(&c.consequent)),
+                NodeKind::ExportDefaultDeclaration(e) => push(s, [(e.declaration, NONE)]),
+                NodeKind::ExportNamedDeclaration(e) => push(s, [(e.declaration, NONE)]),
+                NodeKind::ImportDeclaration(i) => push(s, list(&i.specifiers)),
+                NodeKind::ImportSpecifier(i)
+                | NodeKind::ImportDefaultSpecifier(i)
+                | NodeKind::ImportNamespaceSpecifier(i) => push(s, [(i.local, DeclKind::ALL)]),
+                NodeKind::ImportWholeDeclaration(i) => push(s, [(i.lhs, DeclKind::ALL)]),
+                // Enums always occupy all three declaration spaces. Referencing the enum name is an
+                // error in some contexts (such as a const enum used as a namespace), but the scope
+                // analysis need not model that.
+                NodeKind::EnumDeclaration(e) if blockscope => push(s, [(e.id, DeclKind::ALL)]),
                 NodeKind::TypeAliasDeclaration(t) if blockscope => {
-                    push(&mut stack, &mut [(t.name, DeclKind::TYPE)].into_iter());
+                    push(s, [(t.name, DeclKind::TYPE)]);
                 }
                 _ => {}
             }
@@ -644,14 +518,15 @@ impl ScopeManager {
     ///
     /// Port of `ScopeManager#collectDeclaredInferTypes`, with an explicit stack.
     pub fn collect_declared_infer_types(ast: &Ast, expr: NodeId) -> NameSet {
+        fn push(stack: &mut Vec<NodeId>, children: impl IntoIterator<Item = Option<NodeId>>) {
+            let mark = stack.len();
+            stack.extend(children.into_iter().flatten());
+            stack[mark..].reverse();
+        }
         let mut result = NameSet::default();
         let mut stack = vec![expr];
-        let push = |stack: &mut Vec<NodeId>, children: &mut dyn Iterator<Item = Option<NodeId>>| {
-            let mark = stack.len();
-            stack.extend(children.flatten());
-            stack[mark..].reverse();
-        };
         while let Some(id) = stack.pop() {
+            let s = &mut stack;
             match ast.kind(id) {
                 NodeKind::InferTypeExpr(t) => {
                     let name = t
@@ -663,29 +538,23 @@ impl ScopeManager {
                         result.insert(&ast.js_str(name.name).to_string_lossy());
                     }
                 }
-                NodeKind::ConditionalTypeExpr(t) => {
-                    push(&mut stack, &mut [t.true_type, t.false_type].into_iter());
-                }
-                NodeKind::ArrayTypeExpr(t) => push(&mut stack, &mut [t.element_type].into_iter()),
-                NodeKind::FunctionTypeExpr(t) => push(&mut stack, &mut [t.function].into_iter()),
+                NodeKind::ConditionalTypeExpr(t) => push(s, [t.true_type, t.false_type]),
+                NodeKind::ArrayTypeExpr(t) => push(s, [t.element_type]),
+                NodeKind::FunctionTypeExpr(t) => push(s, [t.function]),
                 NodeKind::FunctionExpression(f) => {
                     let f = &f.function;
                     // `infer` types cannot occur in type parameter bounds.
                     let types = [f.return_type]
                         .into_iter()
                         .chain(f.parameter_types.iter().copied());
-                    push(&mut stack, &mut types.into_iter());
+                    push(s, types);
                 }
-                NodeKind::GenericTypeExpr(t) => {
-                    push(&mut stack, &mut t.type_arguments.iter().map(|&a| Some(a)));
-                }
-                NodeKind::IndexedAccessTypeExpr(t) => {
-                    push(&mut stack, &mut [t.object_type, t.index_type].into_iter());
-                }
+                NodeKind::GenericTypeExpr(t) => push(s, t.type_arguments.iter().copied().map(Some)),
+                NodeKind::IndexedAccessTypeExpr(t) => push(s, [t.object_type, t.index_type]),
                 // Java visits the members, but no member kind contributes.
                 NodeKind::InterfaceTypeExpr(_) => {}
                 NodeKind::IntersectionTypeExpr(t) => {
-                    push(&mut stack, &mut t.element_types.iter().map(|&a| Some(a)));
+                    push(s, t.element_types.iter().copied().map(Some));
                 }
                 NodeKind::PredicateTypeExpr(t) => {
                     let Some(ty) = t.type_ else {
@@ -696,17 +565,11 @@ impl ScopeManager {
                              because the return value of \"com.semmle.ts.ast.PredicateTypeExpr.getTypeExpr()\" is null"
                         );
                     };
-                    stack.push(ty);
+                    s.push(ty);
                 }
-                NodeKind::ParenthesizedTypeExpr(t) => {
-                    push(&mut stack, &mut [t.element_type].into_iter());
-                }
-                NodeKind::TupleTypeExpr(t) => {
-                    push(&mut stack, &mut t.element_types.iter().map(|&a| Some(a)));
-                }
-                NodeKind::UnionTypeExpr(t) => {
-                    push(&mut stack, &mut t.element_types.iter().map(|&a| Some(a)));
-                }
+                NodeKind::ParenthesizedTypeExpr(t) => push(s, [t.element_type]),
+                NodeKind::TupleTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
+                NodeKind::UnionTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
                 _ => {}
             }
         }

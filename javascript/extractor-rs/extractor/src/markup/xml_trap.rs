@@ -84,9 +84,12 @@ pub fn insert_characters(
     label
 }
 
-/// Port of `XmlTrapWriter#insertLocation(Label, Label, int, int, int, int)`.
+/// Port of `XmlTrapWriter#insertLocation(Label, Label, int, int, int, int)`, which YAML shares
+/// with its own node-location `relation`.
+#[allow(clippy::too_many_arguments)]
 pub fn insert_location(
     tw: &mut TrapWriter,
+    relation: &str,
     node: Label,
     file: Label,
     sl: i32,
@@ -106,5 +109,5 @@ pub fn insert_location(
             ec.into(),
         ],
     );
-    tw.add_tuple("xmllocations", &[node.into(), location.into()]);
+    tw.add_tuple(relation, &[node.into(), location.into()]);
 }

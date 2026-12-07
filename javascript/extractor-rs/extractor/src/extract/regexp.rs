@@ -197,14 +197,14 @@ impl Emitter<'_> {
     ) {
         let in_range = |l: i64| (0..=i64::from(i32::MAX)).contains(&l);
         let children: &'t [RegExpTerm] = match &term.kind {
-            TermKind::BackReference(b) => {
-                if in_range(b.value) {
-                    self.add("backref", &[lbl.into(), b.value.into()]);
+            TermKind::BackReference(value) => {
+                if in_range(*value) {
+                    self.add("backref", &[lbl.into(), (*value).into()]);
                 }
                 &[]
             }
-            TermKind::NamedBackReference(b) => {
-                self.add("named_backref", &[lbl.into(), b.name.as_str().into()]);
+            TermKind::NamedBackReference(name) => {
+                self.add("named_backref", &[lbl.into(), name.as_str().into()]);
                 &[]
             }
             TermKind::Group(g) => {
@@ -248,11 +248,8 @@ impl Emitter<'_> {
             | TermKind::Disjunction(terms)
             | TermKind::CharacterClassIntersection(terms)
             | TermKind::CharacterClassSubtraction(terms) => terms,
-            TermKind::CharacterClassEscape(e) => {
-                self.add(
-                    "char_class_escape",
-                    &[lbl.into(), e.class_identifier.as_str().into()],
-                );
+            TermKind::CharacterClassEscape(class) => {
+                self.add("char_class_escape", &[lbl.into(), class.as_str().into()]);
                 &[]
             }
             TermKind::UnicodePropertyEscape(u) => {
@@ -268,18 +265,15 @@ impl Emitter<'_> {
                 }
                 &[]
             }
-            TermKind::Constant(value) => {
+            TermKind::Constant(value)
+            | TermKind::HexEscapeSequence(value)
+            | TermKind::UnicodeEscapeSequence(value)
+            | TermKind::DecimalEscape(value)
+            | TermKind::OctalEscape(value)
+            | TermKind::ControlEscape(value)
+            | TermKind::ControlLetter(value)
+            | TermKind::IdentityEscape(value) => {
                 self.add("regexp_const_value", &[lbl.into(), value.as_str().into()]);
-                &[]
-            }
-            TermKind::HexEscapeSequence(e)
-            | TermKind::UnicodeEscapeSequence(e)
-            | TermKind::DecimalEscape(e)
-            | TermKind::OctalEscape(e)
-            | TermKind::ControlEscape(e)
-            | TermKind::ControlLetter(e)
-            | TermKind::IdentityEscape(e) => {
-                self.add("regexp_const_value", &[lbl.into(), e.value.as_str().into()]);
                 &[]
             }
             TermKind::CharacterClass(c) => {
@@ -311,33 +305,60 @@ impl Emitter<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::source_map::{Position, make_string_literal_offsets};
     use super::{SourceMap, extract};
     use codeql_js_parser::regexp::{MAX_DEPTH, StackOverflow};
     use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    /// Extracts `pattern` as a regular expression literal and returns the TRAP text.
-    fn extract_literal(pattern: &str) -> Result<String, StackOverflow> {
+    /// Extracts `pattern` speculatively (the patterns have no syntax errors) with `map`, by default
+    /// the source map of a regular expression literal, and returns the TRAP text.
+    fn extract_trap(pattern: &str, map: Option<SourceMap>) -> Result<String, StackOverflow> {
         let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
         let file = tw.fresh_label();
         let mut lm = LocationManager::new(PathBuf::from("a.js"), file);
         let parent = tw.fresh_label();
         let src: Vec<u16> = pattern.encode_utf16().collect();
-        let map = SourceMap::from_text(&src);
-        extract(&mut tw, &mut lm, &src, &map, parent, false, "")?;
+        let map = map.unwrap_or_else(|| SourceMap::from_text(&src));
+        extract(&mut tw, &mut lm, &src, &map, parent, true, "")?;
         Ok(String::from_utf8(tw.finish().unwrap()).unwrap())
+    }
+
+    /// The regular expression facts of the JSX text in the `ts/tsx.tsx` golden TRAP, which the
+    /// extractor does not produce (see `trap_goldens.rs`). JSX text is a string literal with an
+    /// empty raw text, which `ASTExtractor` still parses speculatively as a regular expression,
+    /// using the source map of the raw text from the literal's start.
+    #[test]
+    fn jsx_text() {
+        for (value, (line, column), location) in [
+            ("\n  ", (2, 3), "2,4,2,6"),
+            ("\n  ", (3, 3), "3,4,3,6"),
+            ("\n", (4, 1), "4,2,4,2"),
+        ] {
+            let map = SourceMap::from_text(&[])
+                .offset_by(0, make_string_literal_offsets(&[]))
+                .with_start_pos(Position::new(line, column, 0));
+            assert_eq!(
+                extract_trap(value, Some(map)).unwrap(),
+                format!(
+                    "#10000=*\n#10001=*\n#10002=*\nregexpterm(#10002,14,#10001,0,\"{value}\")\n\
+                     #10003=@\"loc,{{#10000}},{location}\"\nlocations_default(#10003,#10000,{location})\n\
+                     hasLocation(#10002,#10003)\nregexp_const_value(#10002,\"{value}\")\n"
+                )
+            );
+        }
     }
 
     #[test]
     fn deep_nesting_needs_no_call_stack() {
         let run = || {
             let depth = 5_000;
-            let trap = extract_literal(&("(".repeat(depth) + &")".repeat(depth))).unwrap();
+            let trap = extract_trap(&("(".repeat(depth) + &")".repeat(depth)), None).unwrap();
             // The groups and the empty sequence in the innermost one.
             assert_eq!(trap.matches("regexpterm(").count(), depth + 1);
             let too_deep = "(".repeat(MAX_DEPTH + 1) + &")".repeat(MAX_DEPTH + 1);
-            assert_eq!(extract_literal(&too_deep), Err(StackOverflow));
+            assert_eq!(extract_trap(&too_deep, None), Err(StackOverflow));
         };
         // A small stack shows that parsing, extraction and dropping the terms don't recurse.
         std::thread::Builder::new()
