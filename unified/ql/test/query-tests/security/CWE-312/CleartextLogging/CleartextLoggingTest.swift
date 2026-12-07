@@ -476,3 +476,34 @@ struct Secret {
 func testStructConstructor() {
     print(Secret(value: "abc")) // $ Alert[unified/swift/cleartext-logging]
 }
+
+func login(_ value: String) {}
+func logout(_ value: String) {}
+func logIn(_ value: String) {}
+func logOut(_ value: String) {}
+
+class AuthenticationService {
+    func login(_ value: String) {}
+    func logout(_ value: String) {}
+    func logIn(_ value: String) {}
+    func logOut(_ value: String) {}
+}
+
+func testAuthenticationCalls(password: String) {
+    login(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    logout(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    logIn(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    logOut(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+
+    let service = AuthenticationService()
+    service.login(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    service.logout(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    service.logIn(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    service.logOut(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+
+    let value = password // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    service.login(value) // $ SPURIOUS: Sink[unified/swift/cleartext-logging]
+
+    log(message: password) // $ Alert[unified/swift/cleartext-logging]
+    logInfo(password) // $ Alert[unified/swift/cleartext-logging]
+}
