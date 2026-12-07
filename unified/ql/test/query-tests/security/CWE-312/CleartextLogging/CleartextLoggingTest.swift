@@ -195,7 +195,7 @@ func test1(password: String, passwordHash : String, passphrase: String, pass_phr
     log.log("\(password, privacy: .public)") // $ MISSING: Alert[unified/swift/cleartext-logging]
     log.log("\(passwordHash, privacy: .public)") // safe
     log.log("\(password, privacy: .sensitive)") // safe
-    log.log("\(bankAccount)") // $ Alert[unified/swift/cleartext-logging]
+    log.log("\(bankAccount)") // $ MISSING: Alert[unified/swift/cleartext-logging]
     log.log("\(bankAccount, privacy: .auto)") // $ MISSING: Alert[unified/swift/cleartext-logging]
     log.log("\(bankAccount, privacy: .private)") // safe
     log.log("\(bankAccount, privacy: .public)") // $ MISSING: Alert[unified/swift/cleartext-logging]

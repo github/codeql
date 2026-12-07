@@ -15,7 +15,6 @@
 | CleartextLoggingTest.swift:184:29:184:36 | password | CleartextLoggingTest.swift:184:29:184:36 | password | CleartextLoggingTest.swift:184:18:184:38 | getVaList(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:184:18:184:38 | getVaList(...) | written |
 | CleartextLoggingTest.swift:185:36:185:43 | password | CleartextLoggingTest.swift:185:36:185:43 | password | CleartextLoggingTest.swift:185:21:185:45 | getVaList(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:185:21:185:45 | getVaList(...) | written |
 | CleartextLoggingTest.swift:192:16:192:23 | password | CleartextLoggingTest.swift:192:16:192:23 | password | CleartextLoggingTest.swift:192:13:192:25 | StringInterpolationExpr | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:192:13:192:25 | StringInterpolationExpr | written |
-| CleartextLoggingTest.swift:198:16:198:26 | bankAccount | CleartextLoggingTest.swift:198:16:198:26 | bankAccount | CleartextLoggingTest.swift:198:13:198:28 | StringInterpolationExpr | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:198:13:198:28 | StringInterpolationExpr | written |
 | CleartextLoggingTest.swift:221:11:221:20 | passphrase | CleartextLoggingTest.swift:221:11:221:20 | passphrase | CleartextLoggingTest.swift:221:11:221:20 | passphrase | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:221:11:221:20 | passphrase | written |
 | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | written |
 | CleartextLoggingTest.swift:225:49:225:56 | password | CleartextLoggingTest.swift:225:49:225:56 | password | CleartextLoggingTest.swift:225:49:225:56 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:225:49:225:56 | password | written |
@@ -96,8 +95,6 @@ edges
 | CleartextLoggingTest.swift:185:36:185:43 | password | CleartextLoggingTest.swift:185:31:185:44 | ArrayLiteral [ArrayElement] | provenance |  |
 | CleartextLoggingTest.swift:192:14:192:24 | interpolation(...) | CleartextLoggingTest.swift:192:13:192:25 | StringInterpolationExpr | provenance |  |
 | CleartextLoggingTest.swift:192:16:192:23 | password | CleartextLoggingTest.swift:192:14:192:24 | interpolation(...) | provenance |  |
-| CleartextLoggingTest.swift:198:14:198:27 | interpolation(...) | CleartextLoggingTest.swift:198:13:198:28 | StringInterpolationExpr | provenance |  |
-| CleartextLoggingTest.swift:198:16:198:26 | bankAccount | CleartextLoggingTest.swift:198:14:198:27 | interpolation(...) | provenance |  |
 | CleartextLoggingTest.swift:251:6:251:6 | y | CleartextLoggingTest.swift:252:8:252:8 | y | provenance |  |
 | CleartextLoggingTest.swift:251:10:251:22 | getPassword(...) | CleartextLoggingTest.swift:251:6:251:6 | y | provenance |  |
 | CleartextLoggingTest.swift:257:8:257:18 | ... .passwords | CleartextLoggingTest.swift:257:8:257:19 | ... .subscript | provenance |  |
@@ -212,9 +209,6 @@ nodes
 | CleartextLoggingTest.swift:192:13:192:25 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
 | CleartextLoggingTest.swift:192:14:192:24 | interpolation(...) | semmle.label | interpolation(...) |
 | CleartextLoggingTest.swift:192:16:192:23 | password | semmle.label | password |
-| CleartextLoggingTest.swift:198:13:198:28 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
-| CleartextLoggingTest.swift:198:14:198:27 | interpolation(...) | semmle.label | interpolation(...) |
-| CleartextLoggingTest.swift:198:16:198:26 | bankAccount | semmle.label | bankAccount |
 | CleartextLoggingTest.swift:221:11:221:20 | passphrase | semmle.label | passphrase |
 | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | semmle.label | pass_phrase |
 | CleartextLoggingTest.swift:225:49:225:56 | password | semmle.label | password |

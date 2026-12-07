@@ -52,7 +52,10 @@ predicate heuristicSink(DataFlow::Node node) {
  * A taint-tracking configuration for cleartext logging vulnerabilities.
  */
 module CleartextLoggingConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { node instanceof SensitiveData }
+  predicate isSource(DataFlow::Node node) {
+    // Exclude the "ID" category until it is more accurately scoped to sensitive IDs
+    node.(SensitiveData).getClassification() != SensitiveDataClassification::id()
+  }
 
   predicate isSink(DataFlow::Node node) {
     Models::isSink(node, "log-injection")
