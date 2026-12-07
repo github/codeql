@@ -5,22 +5,6 @@
 
 use super::error::Mark;
 
-/// Port of `org.yaml.snakeyaml.events.Event.ID`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EventId {
-    Alias,
-    Comment,
-    DocumentEnd,
-    DocumentStart,
-    MappingEnd,
-    MappingStart,
-    Scalar,
-    SequenceEnd,
-    SequenceStart,
-    StreamEnd,
-    StreamStart,
-}
-
 /// The event-specific data of a `SnakeYAML` event.
 ///
 /// The extractor does not use, so this does not keep, a `DocumentStartEvent`'s directives, a
@@ -75,19 +59,13 @@ impl Event {
         }
     }
 
-    pub fn id(&self) -> EventId {
-        match self.kind {
-            EventKind::Alias { .. } => EventId::Alias,
-            EventKind::Comment(_) => EventId::Comment,
-            EventKind::DocumentEnd => EventId::DocumentEnd,
-            EventKind::DocumentStart => EventId::DocumentStart,
-            EventKind::MappingEnd => EventId::MappingEnd,
-            EventKind::MappingStart { .. } => EventId::MappingStart,
-            EventKind::Scalar { .. } => EventId::Scalar,
-            EventKind::SequenceEnd => EventId::SequenceEnd,
-            EventKind::SequenceStart { .. } => EventId::SequenceStart,
-            EventKind::StreamEnd => EventId::StreamEnd,
-            EventKind::StreamStart => EventId::StreamStart,
-        }
+    /// The name of Java's `Event.ID`, the name of the variant of `kind`.
+    pub fn id(&self) -> String {
+        let debug = format!("{:?}", self.kind);
+        debug
+            .split([' ', '('])
+            .next()
+            .unwrap_or_default()
+            .to_owned()
     }
 }

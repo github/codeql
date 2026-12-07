@@ -8,7 +8,7 @@ use crate::extract::source_map::LineTable;
 use crate::extract::textual::sanitise_to_string_utf16;
 
 use super::snakeyaml::{
-    EventId, EventKind, JavaException, Mark, NodeKind, Parser, USER_ERROR, YamlError,
+    EventKind, JavaException, Mark, NodeKind, Parser, USER_ERROR, YamlError,
     reader_exception_string, resolve,
 };
 
@@ -155,11 +155,11 @@ impl Populator<'_> {
 
     /// Port of `YamlPopulator#atStreamEnd`.
     fn at_stream_end(&mut self) -> Result<bool, YamlError> {
-        if self.parser.check_event(EventId::StreamStart)? {
+        if self.check_event(&EventKind::StreamStart)? {
             self.parser.get_event()?;
         }
         self.consume_comments()?;
-        self.parser.check_event(EventId::StreamEnd)
+        self.check_event(&EventKind::StreamEnd)
     }
 
     fn get_event_skipping_comments(&mut self) -> Result<super::snakeyaml::Event, YamlError> {
@@ -179,13 +179,17 @@ impl Populator<'_> {
             }))
     }
 
-    fn check_event_skipping_comments(&mut self, id: EventId) -> Result<bool, YamlError> {
-        self.consume_comments()?;
-        self.parser.check_event(id)
+    /// Port of `Parser#checkEvent`, for an event kind without data.
+    fn check_event(&mut self, kind: &EventKind) -> Result<bool, YamlError> {
+        Ok(self.parser.peek_event()?.is_some_and(|e| e.kind == *kind))
     }
 
     fn consume_comments(&mut self) -> Result<(), YamlError> {
-        while self.parser.check_event(EventId::Comment)? {
+        while self
+            .parser
+            .peek_event()?
+            .is_some_and(|e| matches!(e.kind, EventKind::Comment(_)))
+        {
             let event = self.get_event()?;
             if let EventKind::Comment(Some(value)) = &event.kind {
                 let label = self.tw.fresh_label();
@@ -245,10 +249,11 @@ impl Populator<'_> {
                 -next_child
             } else {
                 let end = match kind {
-                    YamlNodeKind::Sequence => EventId::SequenceEnd,
-                    _ => EventId::MappingEnd,
+                    YamlNodeKind::Sequence => EventKind::SequenceEnd,
+                    _ => EventKind::MappingEnd,
                 };
-                if self.check_event_skipping_comments(end)? {
+                self.consume_comments()?;
+                if self.check_event(&end)? {
                     let end_mark = self.get_event()?.end_mark;
                     if let Some(frame) = stack.pop() {
                         self.emit_node(&frame, end_mark);
@@ -317,7 +322,7 @@ impl Populator<'_> {
             _ => {
                 return Err(YamlError::Other(JavaException {
                     class: "com.semmle.util.exception.CatastrophicError",
-                    message: Some(format!("Unexpected YAML parser event: {:?}", start.id())),
+                    message: Some(format!("Unexpected YAML parser event: {}", start.id())),
                 }));
             }
         };

@@ -6,7 +6,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use super::error::{Mark, YamlError};
-use super::events::{Event, EventId, EventKind};
+use super::events::{Event, EventKind};
 use super::reader::StreamReader;
 use super::scanner::Scanner;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
@@ -120,14 +120,6 @@ impl<'a> Parser<'a> {
             state: Some(State::StreamStart),
             tag_handles: default_tags(),
         }
-    }
-
-    pub fn check_event(&mut self, choice: EventId) -> std::result::Result<bool, YamlError> {
-        self.peek_event()?;
-        Ok(self
-            .current_event
-            .as_ref()
-            .is_some_and(|e| e.id() == choice))
     }
 
     pub fn peek_event(&mut self) -> std::result::Result<Option<&Event>, YamlError> {
@@ -801,7 +793,7 @@ impl<'a> Parser<'a> {
 mod tests {
     use super::*;
 
-    fn events(source: &str) -> (Vec<EventId>, Option<YamlError>) {
+    fn events(source: &str) -> (Vec<String>, Option<YamlError>) {
         let code_points: Vec<char> = source.chars().collect();
         let mut parser = Parser::new(&code_points);
         let mut ids = Vec::new();
@@ -816,25 +808,24 @@ mod tests {
 
     #[test]
     fn block_mapping_with_comments() {
-        use EventId::*;
         let (ids, error) = events("# c\na: [b, *x] # d\n");
         assert_eq!(error, None);
         assert_eq!(
             ids,
             [
-                StreamStart,
-                Comment,
-                DocumentStart,
-                MappingStart,
-                Scalar,
-                SequenceStart,
-                Scalar,
-                Alias,
-                SequenceEnd,
-                Comment,
-                MappingEnd,
-                DocumentEnd,
-                StreamEnd
+                "StreamStart",
+                "Comment",
+                "DocumentStart",
+                "MappingStart",
+                "Scalar",
+                "SequenceStart",
+                "Scalar",
+                "Alias",
+                "SequenceEnd",
+                "Comment",
+                "MappingEnd",
+                "DocumentEnd",
+                "StreamEnd"
             ]
         );
     }
@@ -859,7 +850,7 @@ mod tests {
     #[test]
     fn error_after_events() {
         let (ids, error) = events("a: [b\n");
-        assert_eq!(ids.last(), Some(&EventId::Scalar));
+        assert_eq!(ids.last(), Some(&"Scalar".to_owned()));
         assert_eq!(
             error,
             Some(YamlError::Marked {
