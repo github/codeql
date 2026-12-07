@@ -43,8 +43,7 @@ pub struct HtmlOptions {
 /// The scope manager a snippet is extracted with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnippetScope {
-    /// The scope manager shared by all scripts, handlers and URLs of the file (created by
-    /// [`SnippetExtractor::start`]).
+    /// The scope manager shared by all scripts, handlers and URLs of the file.
     Shared,
     /// A fresh scope manager (template tag bodies).
     Fresh,
@@ -88,10 +87,6 @@ pub struct SnippetOutcome {
 /// in TRAP order, interleaved with the HTML facts in the same TRAP writer.
 pub trait SnippetExtractor {
     type Error;
-
-    /// Called before anything else is written: creates the shared scope manager
-    /// (`ScopeManager.FileKind.TEMPLATE`).
-    fn start(&mut self, tw: &mut TrapWriter) -> Result<(), Self::Error>;
 
     /// Extracts a JavaScript snippet as a toplevel of kind [`Snippet::kind`], with locations
     /// relative to `location_manager` (which starts at the snippet). Port of the JavaScript part
@@ -146,7 +141,6 @@ pub fn extract<X: SnippetExtractor>(
     options: HtmlOptions,
     snippets: &mut X,
 ) -> Result<HtmlOutcome, X::Error> {
-    snippets.start(tw)?;
     let doc = parse(text);
     // Port of `TextualExtractor#getSourceMap` and `#hasNonTrivialSourceMap`: HTML node locations
     // use the parser's rows and columns unless positions need translating.
@@ -252,7 +246,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
             if trim_units(tag_content).last() == Some(&u16::from(b'/')) {
                 return Ok(());
             }
-            let (begin, end) = element.content();
+            let (begin, end) = (element.start_tag_end, element.content_end);
             // Scripts in XHTML files may wrap their code in CDATA sections, which would confuse
             // the JavaScript parser. Sections do not nest, so their markers are blanked out,
             // preserving positions; this also blanks them in string literals, which is rare.
@@ -295,7 +289,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
             } else {
                 Node::Element(index)
             };
-            self.extract_template_tags(attr.begin, attr.end, Parent::Lazy(parent_node))?;
+            self.extract_template_tags(attr.name.0, attr.end, Parent::Lazy(parent_node))?;
             let name = self.attribute_name(element, k);
             if is_event_handler_name(name) {
                 let parent = self.node_label(parent_node);
@@ -595,11 +589,10 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                     if parent == file {
                         self.outcome.root_elements.push(label);
                     }
-                    let content_end = element.end_tag.map_or(element.end, |(b, _)| b);
                     self.children(
                         &element.children,
                         element.start_tag_end,
-                        content_end,
+                        element.content_end,
                         label,
                         &mut stack,
                     )?;
@@ -668,7 +661,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 self.file_label(),
                 label,
             );
-            self.emit_location(label, attr.begin, attr.end);
+            self.emit_location(label, attr.name.0, attr.end);
         }
     }
 
@@ -878,10 +871,6 @@ mod tests {
 
     impl SnippetExtractor for Recorder {
         type Error = ();
-
-        fn start(&mut self, _: &mut TrapWriter) -> Result<(), ()> {
-            Ok(())
-        }
 
         fn extract(
             &mut self,
