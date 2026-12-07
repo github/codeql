@@ -185,10 +185,9 @@ impl Inputs {
         &mut self,
         parent: SourceId,
         entity: Option<Rc<str>>,
-        xml_version: i32,
     ) -> Res<SourceId> {
         let mut bs = StreamBootstrapper::new(ByteStream::empty());
-        let reader = bs.bootstrap_input(&mut self.recycler, xml_version)?;
+        let reader = bs.bootstrap_input(&mut self.recycler)?;
         Ok(self.add_reader_source(Some(parent), entity, reader, &bs))
     }
 

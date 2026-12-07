@@ -92,14 +92,14 @@ impl ByteStream {
         ByteStream::new(std::rc::Rc::from(Vec::new()))
     }
 
-    /// `InputStream#read(byte[], int, int)`: -1 at the end.
-    fn read(&mut self, buf: &mut [u8], off: usize, len: usize) -> i32 {
+    /// `InputStream#read(byte[], int, int)` into `buf`: -1 at the end.
+    fn read(&mut self, buf: &mut [u8]) -> i32 {
         let rest = &self.data[self.pos..];
-        if rest.is_empty() {
-            return if len == 0 { 0 } else { -1 };
+        if rest.is_empty() && !buf.is_empty() {
+            return -1;
         }
-        let n = len.min(rest.len());
-        buf[off..off + n].copy_from_slice(&rest[..n]);
+        let n = buf.len().min(rest.len());
+        buf[..n].copy_from_slice(&rest[..n]);
         self.pos += n;
         n as i32
     }
@@ -156,27 +156,26 @@ impl Reader {
         }
     }
 
+    fn base_mut(&mut self) -> Option<&mut BaseReader> {
+        match self {
+            Reader::Utf8(r) => Some(&mut r.base),
+            Reader::Latin1(r) => Some(&mut r.base),
+            Reader::Ascii(r) => Some(&mut r.base),
+            Reader::Utf32(r) => Some(&mut r.base),
+            Reader::Decoded { .. } => None,
+        }
+    }
+
     /// Port of `BaseReader#freeBuffers` (and closing an `InputStreamReader`).
     pub fn free_buffers(&mut self, recycler: &mut Recycler) {
-        let base = match self {
-            Reader::Utf8(r) => &mut r.base,
-            Reader::Latin1(r) => &mut r.base,
-            Reader::Ascii(r) => &mut r.base,
-            Reader::Utf32(r) => &mut r.base,
-            Reader::Decoded { .. } => return,
-        };
-        base.free_buffers(recycler);
+        if let Some(base) = self.base_mut() {
+            base.free_buffers(recycler);
+        }
     }
 
     /// Byte buffers a reader released at the end of its input, to hand to the recycler.
     pub fn take_freed(&mut self) -> Option<Vec<u8>> {
-        match self {
-            Reader::Utf8(r) => r.base.freed.take(),
-            Reader::Latin1(r) => r.base.freed.take(),
-            Reader::Ascii(r) => r.base.freed.take(),
-            Reader::Utf32(r) => r.base.freed.take(),
-            Reader::Decoded { .. } => None,
-        }
+        self.base_mut()?.freed.take()
     }
 }
 
@@ -220,6 +219,47 @@ impl BaseReader {
 
     fn buf(&self) -> &[u8] {
         self.buffer.as_deref().unwrap_or(&[])
+    }
+
+    /// `mIn.read(mBuffer, offset, mBuffer.length - offset)`.
+    fn read_at(&mut self, offset: usize) -> i32 {
+        let input = &mut self.input;
+        self.buffer
+            .as_mut()
+            .map_or(-1, |buf| input.read(&mut buf[offset..]))
+    }
+
+    /// The start of `UTF8Reader#loadMore` and `UTF32Reader#loadMore`: moves the `available`
+    /// bytes to the start of the buffer or, with none, reads a new buffer; false at the end.
+    fn load_start(&mut self, available: usize) -> bool {
+        let ptr = std::mem::take(&mut self.ptr);
+        let count = if available > 0 {
+            if let Some(buf) = self.buffer.as_mut() {
+                buf.copy_within(ptr..ptr + available, 0);
+            }
+            available as i32
+        } else {
+            self.read_at(0)
+        };
+        self.length = count.max(0) as usize;
+        if count < 0 {
+            self.release();
+        }
+        count >= 0
+    }
+
+    /// The end of `UTF8Reader#loadMore` and `UTF32Reader#loadMore`: reads until the buffer
+    /// holds `needed` bytes; false at the end.
+    fn load_to(&mut self, needed: usize) -> bool {
+        while self.length < needed {
+            let count = self.read_at(self.length);
+            if count < 0 {
+                self.release();
+                return false;
+            }
+            self.length += count as usize;
+        }
+        true
     }
 }
 
@@ -417,33 +457,11 @@ impl Utf8Reader {
     }
 
     fn load_more(&mut self, available: usize) -> Res<bool> {
-        let b = &mut self.base;
-        self.byte_count += (b.length - available) as i64;
-        if available > 0 {
-            if b.ptr > 0 {
-                let ptr = b.ptr;
-                if let Some(buf) = b.buffer.as_mut() {
-                    buf.copy_within(ptr..ptr + available, 0);
-                }
-                b.ptr = 0;
-            }
-            b.length = available;
-        } else {
-            b.ptr = 0;
-            let Some(mut buf) = b.buffer.take() else {
-                return Ok(false);
-            };
-            let cap = buf.len();
-            let count = b.input.read(&mut buf, 0, cap);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.length = 0;
-                b.release();
-                return Ok(false);
-            }
-            b.length = count as usize;
+        self.byte_count += (self.base.length - available) as i64;
+        if !self.base.load_start(available) {
+            return Ok(false);
         }
-        let c = i32::from(b.buf()[0] as i8);
+        let c = i32::from(self.base.buf()[0] as i8);
         if c >= 0 {
             return Ok(true);
         }
@@ -456,24 +474,13 @@ impl Utf8Reader {
         } else {
             return Err(self.invalid_initial(c & 0xFF, 0));
         };
-        let b = &mut self.base;
-        while b.length < needed {
-            let Some(mut buf) = b.buffer.take() else {
-                return Ok(false);
-            };
-            let cap = buf.len();
-            let length = b.length;
-            let count = b.input.read(&mut buf, length, cap - length);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.release();
-                let byte_pos = self.byte_count + b.length as i64;
-                return Err(char_conversion(format!(
-                    "Unexpected EOF in the middle of a multi-byte char: got {}, needed {needed}, at char #{}, byte #{byte_pos})",
-                    b.length, self.char_count
-                )));
-            }
-            b.length += count as usize;
+        if !self.base.load_to(needed) {
+            let got = self.base.length;
+            let byte_pos = self.byte_count + got as i64;
+            return Err(char_conversion(format!(
+                "Unexpected EOF in the middle of a multi-byte char: got {got}, needed {needed}, at char #{}, byte #{byte_pos})",
+                self.char_count
+            )));
         }
         Ok(true)
     }
@@ -494,10 +501,7 @@ impl Latin1Reader {
         let mut avail = self.base.length as i64 - self.base.ptr as i64;
         if avail <= 0 {
             self.byte_count += self.base.length as i64;
-            let mut buf = self.base.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let count = self.base.input.read(&mut buf, 0, cap);
-            self.base.buffer = Some(buf);
+            let count = self.base.read_at(0);
             if count < 0 {
                 self.base.release();
                 return Ok(-1);
@@ -541,10 +545,7 @@ impl AsciiReader {
         }
         let mut avail = self.base.length as i64 - self.base.ptr as i64;
         if avail <= 0 {
-            let mut buf = self.base.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let count = self.base.input.read(&mut buf, 0, cap);
-            self.base.buffer = Some(buf);
+            let count = self.base.read_at(0);
             if count < 0 {
                 self.base.release();
                 return Ok(-1);
@@ -676,45 +677,17 @@ impl Utf32Reader {
     }
 
     fn load_more(&mut self, available: usize) -> Res<bool> {
-        let b = &mut self.base;
-        self.byte_count += (b.length - available) as i64;
-        if available > 0 {
-            if b.ptr > 0 {
-                let ptr = b.ptr;
-                if let Some(buf) = b.buffer.as_mut() {
-                    buf.copy_within(ptr..ptr + available, 0);
-                }
-                b.ptr = 0;
-            }
-            b.length = available;
-        } else {
-            b.ptr = 0;
-            let mut buf = b.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let count = b.input.read(&mut buf, 0, cap);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.length = 0;
-                b.release();
-                return Ok(false);
-            }
-            b.length = count as usize;
+        self.byte_count += (self.base.length - available) as i64;
+        if !self.base.load_start(available) {
+            return Ok(false);
         }
-        while b.length < 4 {
-            let mut buf = b.buffer.take().unwrap_or_default();
-            let cap = buf.len();
-            let length = b.length;
-            let count = b.input.read(&mut buf, length, cap - length);
-            b.buffer = Some(buf);
-            if count < 0 {
-                b.release();
-                let byte_pos = self.byte_count + b.length as i64;
-                return Err(char_conversion(format!(
-                    "Unexpected EOF in the middle of a 4-byte UTF-32 char: got {}, needed 4, at char #{}, byte #{byte_pos})",
-                    b.length, self.char_count
-                )));
-            }
-            b.length += count as usize;
+        if !self.base.load_to(4) {
+            let got = self.base.length;
+            let byte_pos = self.byte_count + got as i64;
+            return Err(char_conversion(format!(
+                "Unexpected EOF in the middle of a 4-byte UTF-32 char: got {got}, needed 4, at char #{}, byte #{byte_pos})",
+                self.char_count
+            )));
         }
         Ok(true)
     }
@@ -757,15 +730,8 @@ impl CsName {
     }
 }
 
-const EOS: i32 = 0x10000;
-
 fn chars_of(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
-}
-
-/// `Character#toLowerCase(char)` of a UTF-16 unit.
-fn java_lower(c: i32) -> i32 {
-    u16::try_from(c).map_or(c, |u| i32::from(to_lower_case(u)))
 }
 
 /// Port of `StringUtil#equalEncodings`.
@@ -779,40 +745,17 @@ fn encoding_starts_with(enc: &str, prefix: &str) -> bool {
 }
 
 /// `equalEncodings`, or with `prefix` `encodingStartsWith`: compares the UTF-16 units with
-/// `Character#toLowerCase(char)`, skipping units up to U+0020, `_` and `-` where they differ.
+/// `Character#toLowerCase(char)`, skipping units up to U+0020, `_` and `-`. (Java skips them
+/// only where the strings differ, which is the same, as they never equal another unit.)
 fn compare_encodings(str1: &str, str2: &str, prefix: bool) -> bool {
-    let (s1, s2) = (chars_of(str1), chars_of(str2));
-    let next = |s: &[u16], i: &mut usize| -> i32 {
-        if *i >= s.len() {
-            EOS
-        } else {
-            *i += 1;
-            i32::from(s[*i - 1])
-        }
+    let units = |s: &str| {
+        s.encode_utf16()
+            .filter(|&c| c > 0x20 && c != u16::from(b'_') && c != u16::from(b'-'))
+            .map(to_lower_case)
+            .collect::<Vec<_>>()
     };
-    let (mut i1, mut i2) = (0, 0);
-    while i1 < s1.len() || i2 < s2.len() {
-        let mut c1 = next(&s1, &mut i1);
-        let mut c2 = next(&s2, &mut i2);
-        if c1 == c2 {
-            continue;
-        }
-        while c1 <= 0x20 || c1 == i32::from(b'_') || c1 == i32::from(b'-') {
-            c1 = next(&s1, &mut i1);
-        }
-        while c2 <= 0x20 || c2 == i32::from(b'_') || c2 == i32::from(b'-') {
-            c2 = next(&s2, &mut i2);
-        }
-        if c1 != c2 {
-            if prefix && c2 == EOS {
-                return true;
-            }
-            if c1 == EOS || c2 == EOS || java_lower(c1) != java_lower(c2) {
-                return false;
-            }
-        }
-    }
-    true
+    let (s1, s2) = (units(str1), units(str2));
+    s1.starts_with(&s2) && (prefix || s1.len() == s2.len())
 }
 
 /// `Character#isLetterOrDigit(char)` (letters and `Nd` digits). Java sees a supplementary
@@ -1019,14 +962,14 @@ pub struct StreamBootstrapper {
     input_row_start: i64,
     pub declared_version: i32,
     pub found_encoding: Option<String>,
-    pub standalone: Option<String>,
+    /// Whether the declaration has `standalone="yes"`.
+    pub standalone: bool,
     xml11_handling: bool,
     pub input_encoding: Option<String>,
 }
 
 const ERR_XMLDECL_KW_VERSION: &str = "; expected keyword 'version'";
 const ERR_XMLDECL_END_MARKER: &str = "; expected \"?>\" end marker";
-const ERR_XMLDECL_EXP_SPACE: &str = "; expected a white space";
 const ERR_XMLDECL_EXP_EQ: &str = "; expected '=' after ";
 const ERR_XMLDECL_EXP_ATTRVAL: &str = "; expected a quote character enclosing value for ";
 
@@ -1046,7 +989,7 @@ impl StreamBootstrapper {
             input_row_start: 0,
             declared_version: XML_V_UNKNOWN,
             found_encoding: None,
-            standalone: None,
+            standalone: false,
             xml11_handling: false,
             input_encoding: None,
         }
@@ -1076,7 +1019,7 @@ impl StreamBootstrapper {
 
     /// Port of `StreamBootstrapper#bootstrapInput`.
     #[allow(clippy::too_many_lines)] // a port of one Java method
-    pub fn bootstrap_input(&mut self, recycler: &mut Recycler, xml_version: i32) -> Res<Reader> {
+    pub fn bootstrap_input(&mut self, recycler: &mut Recycler) -> Res<Reader> {
         self.buf = recycler.alloc_full_b(INPUT_BUFFER_LENGTH.max(128));
         self.resolve_stream_encoding()?;
         let mut norm_enc = None;
@@ -1085,8 +1028,6 @@ impl StreamBootstrapper {
             if let Some(enc) = self.found_encoding.clone() {
                 norm_enc = Some(self.verify_xml_encoding(&enc)?);
             }
-        } else {
-            self.xml11_handling = xml_version == XML_V_11;
         }
         let norm_enc = if let Some(e) = norm_enc {
             e
@@ -1308,9 +1249,7 @@ impl StreamBootstrapper {
     fn ensure_loaded(&mut self, minimum: usize) -> bool {
         let mut gotten = self.input_len - self.input_ptr;
         while gotten < minimum {
-            let len = self.input_len;
-            let cap = self.buf.len();
-            let count = self.input.read(&mut self.buf, len, cap - len);
+            let count = self.input.read(&mut self.buf[self.input_len..]);
             if count < 1 {
                 return false;
             }
@@ -1324,8 +1263,7 @@ impl StreamBootstrapper {
         self.input_processed += self.input_len as i64;
         self.input_row_start -= self.input_len as i64;
         self.input_ptr = 0;
-        let cap = self.buf.len();
-        let n = self.input.read(&mut self.buf, 0, cap);
+        let n = self.input.read(&mut self.buf);
         self.input_len = n.max(0) as usize;
         if n < 1 {
             return Err(Exc::stream(
@@ -1376,11 +1314,7 @@ impl StreamBootstrapper {
     }
 
     fn pushback(&mut self) {
-        if self.bytes_per_char < 0 {
-            self.input_ptr = (self.input_ptr as i64 + i64::from(self.bytes_per_char)) as usize;
-        } else {
-            self.input_ptr -= self.bytes_per_char as usize;
-        }
+        self.input_ptr -= self.bytes_per_char.unsigned_abs() as usize;
     }
 
     fn get_next(&mut self) -> Res<i32> {
@@ -1391,15 +1325,6 @@ impl StreamBootstrapper {
             return self.next_multi_byte();
         }
         Ok(i32::from(self.next_byte()?))
-    }
-
-    fn get_next_after_ws(&mut self, req_ws: bool) -> Res<i32> {
-        let count = self.skip_ws()?;
-        if req_ws && count == 0 {
-            let c = self.get_next()?;
-            return Err(self.unexpected_char(c, ERR_XMLDECL_EXP_SPACE));
-        }
-        self.get_next()
     }
 
     fn check_keyword(&mut self, exp: &str) -> Res<i32> {
@@ -1456,23 +1381,20 @@ impl StreamBootstrapper {
         Ok(false)
     }
 
-    /// `skipSbWs`, `skipMbWs` and `skipTranslatedWs`: in EBCDIC, NEL is white space too.
-    fn skip_ws(&mut self) -> Res<i32> {
-        let mut count = 0;
+    /// `getNextAfterWs(false)`: `skipSbWs`, `skipMbWs` or `skipTranslatedWs`, then the next
+    /// character. (`skipTranslatedWs` also skips NEL, but `cp037` maps it to `\n`.)
+    fn get_next_after_ws(&mut self) -> Res<i32> {
         loop {
             let c = self.get_next()?;
-            if c > 0x20 && (c != 0x85 || self.bytes_per_char != -1) {
-                self.pushback();
-                break;
+            if c > 0x20 {
+                return Ok(c);
             }
             if c == 13 || c == 10 {
                 self.skip_lf(c)?;
             } else if c == 0 {
                 return Err(self.report_null());
             }
-            count += 1;
         }
-        Ok(count)
     }
 
     /// `skipSbLF`, `skipMbLF` and `skipTranslatedLF`.
@@ -1518,7 +1440,7 @@ impl StreamBootstrapper {
     /// enclosing version): only the main document is read from bytes that can hold a declaration,
     /// since external entities and the external subset read as empty streams.
     fn read_xml_decl(&mut self) -> Res<()> {
-        let mut c = self.get_next_after_ws(false)?;
+        let mut c = self.get_next_after_ws()?;
         if c != i32::from(b'v') {
             return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
@@ -1530,7 +1452,7 @@ impl StreamBootstrapper {
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c == i32::from(b's') {
-            self.standalone = Some(self.read_xml_standalone()?);
+            self.standalone = self.read_xml_standalone()?;
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c != i32::from(b'?') {
@@ -1587,28 +1509,28 @@ impl StreamBootstrapper {
         Ok(String::from_utf16_lossy(&kw[..len as usize]))
     }
 
-    fn read_xml_standalone(&mut self) -> Res<String> {
+    fn read_xml_standalone(&mut self) -> Res<bool> {
         let (kw, len) = self.read_keyword_value("standalone")?;
         if len == 2 && kw[0] == u16::from(b'n') && kw[1] == u16::from(b'o') {
-            return Ok("no".to_owned());
+            return Ok(false);
         }
         if len == 3
             && kw[0] == u16::from(b'y')
             && kw[1] == u16::from(b'e')
             && kw[2] == u16::from(b's')
         {
-            return Ok("yes".to_owned());
+            return Ok(true);
         }
         let got = Self::got_desc(&kw, len);
         Err(self.pseudo_attr_problem("standalone", Some(&got), Some(("yes", "no"))))
     }
 
     fn handle_eq(&mut self, attr: &str) -> Res<i32> {
-        let mut c = self.get_next_after_ws(false)?;
+        let mut c = self.get_next_after_ws()?;
         if c != i32::from(b'=') {
             return Err(self.unexpected_char(c, &format!("{ERR_XMLDECL_EXP_EQ}'{attr}'")));
         }
-        c = self.get_next_after_ws(false)?;
+        c = self.get_next_after_ws()?;
         if c != i32::from(b'"') && c != i32::from(b'\'') {
             return Err(self.unexpected_char(c, &format!("{ERR_XMLDECL_EXP_ATTRVAL}'{attr}'")));
         }
@@ -1629,7 +1551,7 @@ impl StreamBootstrapper {
         if c == 10 || c == 13 {
             self.pushback();
         }
-        self.get_next_after_ws(false)
+        self.get_next_after_ws()
     }
 
     fn pseudo_attr_problem(&self, attr: &str, got: Option<&str>, exp: Option<(&str, &str)>) -> Exc {
@@ -1657,6 +1579,7 @@ mod tests {
 
     #[test]
     fn charset_names() {
+        assert!((0..=255).all(|b| cp037(b) != 0x85));
         assert_eq!(normalize("utf8"), CsName::Utf8);
         assert_eq!(normalize("UTF_16"), CsName::Utf16);
         assert_eq!(normalize("cp1252"), CsName::Other("IBM1252".into()));
@@ -1688,7 +1611,7 @@ mod tests {
     fn read_all(bytes: &[u8]) -> Res<(Vec<u16>, StreamBootstrapper)> {
         let mut recycler = Recycler::default();
         let mut bs = StreamBootstrapper::new(ByteStream::new(std::rc::Rc::from(bytes)));
-        let mut reader = bs.bootstrap_input(&mut recycler, XML_V_UNKNOWN)?;
+        let mut reader = bs.bootstrap_input(&mut recycler)?;
         let mut out = Vec::new();
         let mut buf = vec![0u16; INPUT_BUFFER_LENGTH];
         loop {
