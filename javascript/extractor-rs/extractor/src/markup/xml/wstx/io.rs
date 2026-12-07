@@ -1025,7 +1025,6 @@ pub struct StreamBootstrapper {
 }
 
 const ERR_XMLDECL_KW_VERSION: &str = "; expected keyword 'version'";
-const ERR_XMLDECL_KW_ENCODING: &str = "; expected keyword 'encoding'";
 const ERR_XMLDECL_END_MARKER: &str = "; expected \"?>\" end marker";
 const ERR_XMLDECL_EXP_SPACE: &str = "; expected a white space";
 const ERR_XMLDECL_EXP_EQ: &str = "; expected '=' after ";
@@ -1077,17 +1076,12 @@ impl StreamBootstrapper {
 
     /// Port of `StreamBootstrapper#bootstrapInput`.
     #[allow(clippy::too_many_lines)] // a port of one Java method
-    pub fn bootstrap_input(
-        &mut self,
-        recycler: &mut Recycler,
-        main_doc: bool,
-        xml_version: i32,
-    ) -> Res<Reader> {
+    pub fn bootstrap_input(&mut self, recycler: &mut Recycler, xml_version: i32) -> Res<Reader> {
         self.buf = recycler.alloc_full_b(INPUT_BUFFER_LENGTH.max(128));
         self.resolve_stream_encoding()?;
         let mut norm_enc = None;
         if self.has_xml_decl()? {
-            self.read_xml_decl(main_doc, xml_version)?;
+            self.read_xml_decl()?;
             if let Some(enc) = self.found_encoding.clone() {
                 norm_enc = Some(self.verify_xml_encoding(&enc)?);
             }
@@ -1647,37 +1641,22 @@ impl StreamBootstrapper {
         Ok(())
     }
 
-    /// Port of `InputBootstrapper#readXmlDecl`.
-    fn read_xml_decl(&mut self, is_main_doc: bool, xml_version: i32) -> Res<()> {
+    /// Port of `InputBootstrapper#readXmlDecl` for the main document (`isMainDoc`, with no
+    /// enclosing version): only the main document is read from bytes that can hold a declaration,
+    /// since external entities and the external subset read as empty streams.
+    fn read_xml_decl(&mut self) -> Res<()> {
         let mut c = self.get_next_after_ws(false)?;
         if c != i32::from(b'v') {
-            if is_main_doc {
-                return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
-            }
-        } else {
-            self.declared_version = self.read_xml_version()?;
-            c = self.get_ws_or_char(i32::from(b'?'))?;
+            return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
-        let this_is_11 = self.declared_version == XML_V_11;
-        if xml_version != XML_V_UNKNOWN {
-            self.xml11_handling = xml_version == XML_V_11;
-            if this_is_11 && !self.xml11_handling {
-                return Err(self.xml_problem(
-                    "XML 1.0 document can not refer to XML 1.1 parsed external entities",
-                ));
-            }
-        } else {
-            self.xml11_handling = this_is_11;
-        }
-        if c != i32::from(b'e') {
-            if !is_main_doc {
-                return Err(self.unexpected_char(c, ERR_XMLDECL_KW_ENCODING));
-            }
-        } else {
+        self.declared_version = self.read_xml_version()?;
+        c = self.get_ws_or_char(i32::from(b'?'))?;
+        self.xml11_handling = self.declared_version == XML_V_11;
+        if c == i32::from(b'e') {
             self.found_encoding = Some(self.read_xml_encoding()?);
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
-        if is_main_doc && c == i32::from(b's') {
+        if c == i32::from(b's') {
             self.standalone = Some(self.read_xml_standalone()?);
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
@@ -1836,7 +1815,7 @@ mod tests {
     fn read_all(bytes: &[u8]) -> Res<(Vec<u16>, StreamBootstrapper)> {
         let mut recycler = Recycler::default();
         let mut bs = StreamBootstrapper::new(ByteStream::new(std::rc::Rc::from(bytes)));
-        let mut reader = bs.bootstrap_input(&mut recycler, true, XML_V_UNKNOWN)?;
+        let mut reader = bs.bootstrap_input(&mut recycler, XML_V_UNKNOWN)?;
         let mut out = Vec::new();
         let mut buf = vec![0u16; INPUT_BUFFER_LENGTH];
         loop {
