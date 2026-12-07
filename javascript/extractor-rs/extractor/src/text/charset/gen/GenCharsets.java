@@ -919,11 +919,14 @@ public final class GenCharsets {
     out.print(rows(aliases.entrySet().stream().map(e -> "(\"" + e.getKey() + "\", " + e.getValue() + ")").toList()));
     out.println("];");
     out.println();
-    out.println("/// Single-byte charsets: the character each byte decodes to.");
+    out.println("/// Single-byte charsets: the character each byte decodes to. ASCII-compatible ones omit the");
+    out.println("/// bytes below 0x80, which decode to themselves.");
     out.println("pub(super) static SBCS: [&str; " + sbcs.size() + "] = [");
+    String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
     for (int i = 0; i < sbcs.size(); i++) {
+      String table = sbcs.get(i);
       out.println("    // " + sbcsNames.get(i));
-      out.println("    " + rustString(sbcs.get(i), 64) + ",");
+      out.println("    " + rustString(table.startsWith(ascii) ? table.substring(128) : table, 64) + ",");
     }
     out.println("];");
     out.println();

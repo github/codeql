@@ -94,8 +94,10 @@ impl Charset {
             Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
             Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
             Kind::Sbcs(table) => {
-                let mut chars = ['\0'; 256];
-                for (slot, c) in chars.iter_mut().zip(tables::SBCS[table].chars()) {
+                // ASCII-compatible tables omit the bytes below 0x80.
+                let mut chars: [char; 256] = std::array::from_fn(|b| char::from(b as u8));
+                let table = tables::SBCS[table].chars().rev();
+                for (slot, c) in chars.iter_mut().rev().zip(table) {
                     *slot = c;
                 }
                 for &b in bytes {

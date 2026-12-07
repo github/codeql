@@ -24,7 +24,8 @@ its aliases, and classifies each charset:
 - **Hand-written** (`../utf.rs`): UTF-8, CESU-8 and the UTF-16 and UTF-32 variants. The
   generator only maps their names to a `Kind`.
 - **Single-byte**: charsets that decode every byte to one character, independently of its
-  neighbours (checked on all byte pairs). The table is the 256 decoded characters.
+  neighbours (checked on all byte pairs). The table is the 256 decoded characters, or the last
+  128 if bytes below 0x80 decode as ASCII.
 - **Machines** (`../machine.rs`): all other charsets. For each decoder state, the generator
   builds a trie over the next input bytes by feeding prefixes to a `CharsetDecoder` with
   `endOfInput` false: a prefix the decoder does not consume yet becomes an inner node; otherwise
