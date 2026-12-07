@@ -7,10 +7,9 @@
 use std::collections::HashSet;
 
 use codeql_js_ast::{
-    AClass, BindExpression, CatchClause, DeclarationFlags, Decorator, DynamicImport,
-    ExportNamedDeclaration, FieldDefinition, ForOfStatement, Identifier, LocId, MemberDefinition,
-    MetaProperty, MethodDefinition, NodeId, NodeKind, NodeType, Position, Property, PropertyKind,
-    RestElement,
+    AClass, BindExpression, DeclarationFlags, Decorator, DynamicImport, ExportNamedDeclaration,
+    FieldDefinition, ForOfStatement, Identifier, LocId, MemberDefinition, MetaProperty,
+    MethodDefinition, NodeId, NodeKind, NodeType, Position, Property, PropertyKind, RestElement,
 };
 
 use super::expression::PropertyInfo;
@@ -145,37 +144,29 @@ impl Parser {
     // Generator function.sent Meta Property
     // (https://github.com/allenwb/ESideas/blob/master/Generator%20metaproperty.md)
 
-    /// Port of com.semmle.jcorn.ESNextParser#parseFunction.
-    pub(crate) fn esnext_parse_function(
-        &mut self,
-        start_loc: Position,
-        is_statement: bool,
-        allow_expression_body: bool,
-        is_async: bool,
-    ) -> PResult<NodeId> {
-        if self.is_function_sent(is_statement) {
-            let name = self.static_text("function");
-            let meta = self.finish(
-                start_loc,
-                NodeKind::Identifier(Identifier { name: name.into() }),
-            );
-            self.next()?;
-            let property = self.parse_ident(true)?;
-            if !self.is_ident_named(Some(property), "sent") {
-                self.raise_recoverable_node(
-                    property,
-                    "The only valid meta property for function is function.sent",
-                )?;
-            }
-            return Ok(self.finish(
-                start_loc,
-                NodeKind::MetaProperty(MetaProperty {
-                    meta: Some(meta),
-                    property: Some(property),
-                }),
-            ));
+    /// Port of com.semmle.jcorn.ESNextParser#parseFunction for `function.sent`, the only case in
+    /// which `CustomParser#parseFunction` calls it.
+    pub(crate) fn esnext_parse_function_sent(&mut self, start_loc: Position) -> PResult<NodeId> {
+        let name = self.static_text("function");
+        let meta = self.finish(
+            start_loc,
+            NodeKind::Identifier(Identifier { name: name.into() }),
+        );
+        self.next()?;
+        let property = self.parse_ident(true)?;
+        if !self.is_ident_named(Some(property), "sent") {
+            self.raise_recoverable_node(
+                property,
+                "The only valid meta property for function is function.sent",
+            )?;
         }
-        self.base_parse_function(start_loc, is_statement, allow_expression_body, is_async)
+        Ok(self.finish(
+            start_loc,
+            NodeKind::MetaProperty(MetaProperty {
+                meta: Some(meta),
+                property: Some(property),
+            }),
+        ))
     }
 
     /// Port of com.semmle.jcorn.ESNextParser#isFunctionSent.
@@ -480,29 +471,6 @@ impl Parser {
             return Ok((bind, true));
         }
         self.base_parse_subscript(base, start_loc, no_calls)
-    }
-
-    // Optional Catch Binding
-
-    /// Port of com.semmle.jcorn.ESNextParser#parseCatchClause.
-    pub(crate) fn esnext_parse_catch_clause(&mut self, start_loc: Position) -> PResult<NodeId> {
-        self.next()?;
-        let mut param = None;
-        if self.eat(TokenType::ParenL)? {
-            let p = self.parse_binding_atom()?;
-            self.check_lval(Some(p), true, None)?;
-            self.expect(TokenType::ParenR)?;
-            param = Some(p);
-        }
-        let body = self.parse_block()?;
-        Ok(self.finish(
-            start_loc,
-            NodeKind::CatchClause(CatchClause {
-                param,
-                guard: None,
-                body: Some(body),
-            }),
-        ))
     }
 
     // import.meta and dynamic import

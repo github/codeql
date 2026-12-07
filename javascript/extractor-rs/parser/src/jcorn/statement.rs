@@ -543,42 +543,6 @@ impl Parser {
         ))
     }
 
-    /// Port of com.semmle.jcorn.Parser#parseTryStatement.
-    pub(crate) fn base_parse_try_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        self.next()?;
-        let block = self.parse_block()?;
-        let handler = if self.ty == TokenType::Catch {
-            Some(self.parse_catch_clause(self.start_loc)?)
-        } else {
-            None
-        };
-        let finalizer = if self.eat(TokenType::Finally)? {
-            Some(self.parse_block()?)
-        } else {
-            None
-        };
-        if handler.is_none() && finalizer.is_none() {
-            self.raise_loc(start_loc, "Missing catch or finally clause")?;
-        }
-        let loc = self.loc_at(start_loc);
-        let ts = self
-            .ast
-            .make_try_statement(Some(block), handler, Vec::new(), finalizer);
-        Ok(self.finish_with_loc(loc, NodeKind::TryStatement(Box::new(ts))))
-    }
-
-    /// Port of com.semmle.jcorn.Parser#parseVarStatement.
-    pub(crate) fn base_parse_var_statement(
-        &mut self,
-        start_loc: Position,
-        kind: &'static str,
-    ) -> PResult<NodeId> {
-        self.next()?;
-        let node = self.parse_var(start_loc, false, kind)?;
-        self.semicolon()?;
-        Ok(self.finish_node(node))
-    }
-
     /// Port of com.semmle.jcorn.Parser#parseWhileStatement.
     fn parse_while_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
         self.next()?;
@@ -804,29 +768,6 @@ impl Parser {
         let res = self.parse_binding_atom()?;
         self.check_lval(Some(res), true, None)?;
         Ok(res)
-    }
-
-    /// Parses a function; with `is_statement` and a name the result is a `FunctionDeclaration`,
-    /// otherwise a `FunctionExpression`.
-    ///
-    /// Port of com.semmle.jcorn.Parser#parseFunction.
-    pub(crate) fn base_parse_function(
-        &mut self,
-        start_loc: Position,
-        is_statement: bool,
-        allow_expression_body: bool,
-        is_async: bool,
-    ) -> PResult<NodeId> {
-        let saved = self.save_function_state();
-        let (generator, id) = self.parse_function_name(is_statement, is_async)?;
-        self.parse_function_rest(
-            start_loc,
-            is_statement,
-            allow_expression_body,
-            saved,
-            generator,
-            id,
-        )
     }
 
     /// The state that `parseFunctionRest` restores (Java's `oldInGen`, `oldInAsync`,
