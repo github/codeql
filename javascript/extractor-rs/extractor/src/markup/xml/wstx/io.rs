@@ -1369,13 +1369,7 @@ impl StreamBootstrapper {
     }
 
     fn location(&self) -> Location {
-        let mut total = self.input_processed + self.input_ptr as i64;
-        let mut col = self.input_ptr as i64 - self.input_row_start;
-        if self.bytes_per_char > 1 {
-            total /= i64::from(self.bytes_per_char);
-            col /= i64::from(self.bytes_per_char);
-        }
-        Location::new(total - 1, self.input_row, col)
+        Location::new(self.input_total() - 1, self.input_row, self.input_column())
     }
 
     fn xml_problem(&self, msg: &str) -> Exc {
