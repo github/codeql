@@ -6,6 +6,7 @@ import pytest
 @pytest.mark.ql_test("generated.ql")
 @pytest.mark.parametrize("rust_edition", [2021])
 def test_generated_includes(codeql, rust, cargo, cwd):
+    # Verify that files referenced by include! macros are stored in the database archive.
     generated = {
         "src/generated/items.rs": b'pub mod child;\ninclude!("nested/more.rs");\n',
         "src/generated/nested/more.rs": b"pub mod leaf;\n",
