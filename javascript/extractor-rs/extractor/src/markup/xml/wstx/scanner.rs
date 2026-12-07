@@ -285,42 +285,28 @@ impl Scanner {
 
     /// Port of `StreamScanner#getNextAfterWS`.
     pub fn get_next_after_ws(&mut self, h: &mut impl Hooks) -> Res<i32> {
-        if self.d.ptr >= self.d.len && !self.load_more(h)? {
-            return Ok(-1);
-        }
-        let mut c = self.take();
-        while c <= CHAR_SPACE {
+        loop {
+            if self.d.ptr >= self.d.len && !self.load_more(h)? {
+                return Ok(-1);
+            }
+            let c = self.take();
+            if c > CHAR_SPACE {
+                return Ok(i32::from(c));
+            }
             if c == ch(b'\n') || c == ch(b'\r') {
                 self.skip_crlf(c)?;
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.invalid_space(i32::from(c)));
             }
-            if self.d.ptr >= self.d.len && !self.load_more(h)? {
-                return Ok(-1);
-            }
-            c = self.take();
         }
-        Ok(i32::from(c))
     }
 
     /// Port of `StreamScanner#getNextCharAfterWS`.
     pub fn get_next_char_after_ws(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
-        if self.d.ptr >= self.d.len {
-            self.load_more_err(h, err)?;
+        match self.get_next_after_ws(h)? {
+            -1 => Err(self.unexpected_eof(err)),
+            c => Ok(c as u16),
         }
-        let mut c = self.take();
-        while c <= CHAR_SPACE {
-            if c == ch(b'\n') || c == ch(b'\r') {
-                self.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.invalid_space(i32::from(c)));
-            }
-            if self.d.ptr >= self.d.len {
-                self.load_more_err(h, err)?;
-            }
-            c = self.take();
-        }
-        Ok(c)
     }
 
     /// Port of `StreamScanner#getNextInCurrAfterWS(String)`.
@@ -337,10 +323,7 @@ impl Scanner {
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.invalid_space(i32::from(c)));
             }
-            if self.d.ptr >= self.d.len {
-                self.load_more_from_current_err(err)?;
-            }
-            c = self.take();
+            c = self.get_next_char_from_current(err)?;
         }
         Ok(c)
     }
@@ -553,8 +536,9 @@ impl Scanner {
         Ok(0)
     }
 
-    /// Port of `StreamScanner#resolveCharOnlyEntity`.
-    pub fn resolve_char_only_entity(&mut self, h: &mut impl Hooks, check_std: bool) -> Res<u16> {
+    /// The start of `resolveCharOnlyEntity` and `resolveNonCharEntity`: makes sure that (at
+    /// least 3 of) the 6 characters after the `&` are in the buffer; how many are (up to 6).
+    fn entity_lookahead(&mut self) -> Res<usize> {
         let mut avail = self.input_in_buffer();
         if avail < 6 {
             self.d.ptr -= 1;
@@ -568,6 +552,12 @@ impl Scanner {
             }
             self.d.ptr += 1;
         }
+        Ok(avail)
+    }
+
+    /// Port of `StreamScanner#resolveCharOnlyEntity`.
+    pub fn resolve_char_only_entity(&mut self, h: &mut impl Hooks, check_std: bool) -> Res<u16> {
+        let avail = self.entity_lookahead()?;
         let p = self.d.ptr;
         let c = self.at(p);
         if c == ch(b'#') {
@@ -619,19 +609,7 @@ impl Scanner {
 
     /// Port of `StreamScanner#resolveNonCharEntity`.
     pub fn resolve_non_char_entity(&mut self, h: &mut impl Hooks) -> Res<Option<Rc<EntityDecl>>> {
-        let mut avail = self.input_in_buffer();
-        if avail < 6 {
-            self.d.ptr -= 1;
-            if !self.ensure_input(6)? {
-                avail = self.input_in_buffer();
-                if avail < 3 {
-                    return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
-                }
-            } else {
-                avail = 6;
-            }
-            self.d.ptr += 1;
-        }
+        let avail = self.entity_lookahead()?;
         let p = self.d.ptr;
         let c = self.at(p);
         if c == ch(b'#') || self.std_entity_at(p, avail)?.is_some() {
