@@ -42,12 +42,10 @@ enum State {
     DocumentContent,
     BlockNode,
     BlockSequenceFirstEntry,
-    BlockSequenceEntryKey,
-    /// Holds the end mark of the `BlockEntryToken`.
-    BlockSequenceEntryValue(Mark),
-    IndentlessSequenceEntryKey,
-    /// Holds the end mark of the `BlockEntryToken`.
-    IndentlessSequenceEntryValue(Mark),
+    /// Holds whether the sequence is indentless.
+    BlockSequenceEntryKey(bool),
+    /// Holds whether the sequence is indentless and the end mark of the `BlockEntryToken`.
+    BlockSequenceEntryValue(bool, Mark),
     BlockMappingFirstKey,
     BlockMappingKey,
     BlockMappingValue,
@@ -179,15 +177,11 @@ impl<'a> Parser<'a> {
             State::BlockSequenceFirstEntry => {
                 let token = self.scanner.get_token()?;
                 self.marks.push(token.start_mark);
-                self.parse_block_sequence_entry_key()
+                self.parse_sequence_entry_key(false)
             }
-            State::BlockSequenceEntryKey => self.parse_block_sequence_entry_key(),
-            State::BlockSequenceEntryValue(entry_end) => {
-                self.parse_block_sequence_entry_value(entry_end)
-            }
-            State::IndentlessSequenceEntryKey => self.parse_indentless_sequence_entry_key(),
-            State::IndentlessSequenceEntryValue(entry_end) => {
-                self.parse_indentless_sequence_entry_value(entry_end)
+            State::BlockSequenceEntryKey(indentless) => self.parse_sequence_entry_key(indentless),
+            State::BlockSequenceEntryValue(indentless, entry_end) => {
+                self.parse_sequence_entry_value(indentless, entry_end)
             }
             State::BlockMappingFirstKey => {
                 let token = self.scanner.get_token()?;
@@ -431,7 +425,7 @@ impl<'a> Parser<'a> {
         // A collection start: whether it is a mapping, its end mark and the next state.
         let collection = if indentless_sequence && check!(self, BlockEntry) {
             let end_mark = self.scanner.peek_token()?.end_mark;
-            Some((false, end_mark, State::IndentlessSequenceEntryKey))
+            Some((false, end_mark, State::BlockSequenceEntryKey(true)))
         } else if check!(self, Scalar) {
             let token = self.scanner.get_token()?;
             let TokenKind::Scalar { value, style } = token.kind else {
@@ -557,16 +551,24 @@ impl<'a> Parser<'a> {
         Ok(NodeProperties { anchor, tag, marks })
     }
 
-    fn parse_block_sequence_entry_key(&mut self) -> Result<Event> {
+    /// Port of `ParseBlockSequenceEntryKey`, or of `ParseIndentlessSequenceEntryKey` if
+    /// `indentless`: such a sequence ends at any other token, without a `BlockEnd` or a mark.
+    fn parse_sequence_entry_key(&mut self, indentless: bool) -> Result<Event> {
         if check!(self, Comment) {
-            self.state = Some(State::BlockSequenceEntryKey);
+            self.state = Some(State::BlockSequenceEntryKey(indentless));
             return Ok(comment_event(self.scanner.get_token()?));
         }
         if check!(self, BlockEntry) {
             let token = self.scanner.get_token()?;
-            return self.parse_block_sequence_entry_value(token.end_mark);
+            return self.parse_sequence_entry_value(indentless, token.end_mark);
         }
-        self.parse_block_collection_end(EventKind::SequenceEnd)
+        if !indentless {
+            return self.parse_block_collection_end(EventKind::SequenceEnd);
+        }
+        let token = self.scanner.peek_token()?;
+        let event = Event::new(EventKind::SequenceEnd, token.start_mark, token.end_mark);
+        self.state = Some(self.pop_state()?);
+        Ok(event)
     }
 
     /// The end of a block collection: a `BlockEnd` token, or an error.
@@ -584,45 +586,18 @@ impl<'a> Parser<'a> {
         Ok(Event::new(kind, token.start_mark, token.end_mark))
     }
 
-    fn parse_block_sequence_entry_value(&mut self, entry_end: Mark) -> Result<Event> {
+    /// Port of `ParseBlockSequenceEntryValue`, or of `ParseIndentlessSequenceEntryValue` if
+    /// `indentless`: such an entry also ends at a key or value of the enclosing mapping.
+    fn parse_sequence_entry_value(&mut self, indentless: bool, entry_end: Mark) -> Result<Event> {
         if check!(self, Comment) {
-            self.state = Some(State::BlockSequenceEntryValue(entry_end));
+            self.state = Some(State::BlockSequenceEntryValue(indentless, entry_end));
             return Ok(comment_event(self.scanner.get_token()?));
         }
-        if !check!(self, BlockEntry | BlockEnd) {
-            self.states.push(State::BlockSequenceEntryKey);
+        if !(check!(self, BlockEntry | BlockEnd) || indentless && check!(self, Key | Value)) {
+            self.states.push(State::BlockSequenceEntryKey(indentless));
             self.parse_node(true, false)
         } else {
-            self.state = Some(State::BlockSequenceEntryKey);
-            Ok(empty_scalar(entry_end))
-        }
-    }
-
-    fn parse_indentless_sequence_entry_key(&mut self) -> Result<Event> {
-        if check!(self, Comment) {
-            self.state = Some(State::IndentlessSequenceEntryKey);
-            return Ok(comment_event(self.scanner.get_token()?));
-        }
-        if check!(self, BlockEntry) {
-            let token = self.scanner.get_token()?;
-            return self.parse_indentless_sequence_entry_value(token.end_mark);
-        }
-        let token = self.scanner.peek_token()?;
-        let event = Event::new(EventKind::SequenceEnd, token.start_mark, token.end_mark);
-        self.state = Some(self.pop_state()?);
-        Ok(event)
-    }
-
-    fn parse_indentless_sequence_entry_value(&mut self, entry_end: Mark) -> Result<Event> {
-        if check!(self, Comment) {
-            self.state = Some(State::IndentlessSequenceEntryValue(entry_end));
-            return Ok(comment_event(self.scanner.get_token()?));
-        }
-        if !check!(self, BlockEntry | Key | Value | BlockEnd) {
-            self.states.push(State::IndentlessSequenceEntryKey);
-            self.parse_node(true, false)
-        } else {
-            self.state = Some(State::IndentlessSequenceEntryKey);
+            self.state = Some(State::BlockSequenceEntryKey(indentless));
             Ok(empty_scalar(entry_end))
         }
     }
