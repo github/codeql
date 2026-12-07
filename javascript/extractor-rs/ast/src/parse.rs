@@ -37,17 +37,6 @@ impl ParseError {
 /// before the last `(`. Like Java, this fails (panics, see `CONTRACTS.md`) if the message starts
 /// with `(`.
 fn massage(message: JavaString<'_>) -> JavaString<'static> {
-    if let JavaString::Str(s) = &message
-        && let Some(paren) = s.rfind('(')
-        && s[..paren]
-            .chars()
-            .next_back()
-            .is_some_and(|c| c.len_utf16() == 1)
-    {
-        // The common case: the unit before `(` is a whole character.
-        let before = s[..paren].char_indices().next_back().map_or(0, |(i, _)| i);
-        return JavaString::from(s[..before].to_owned());
-    }
     let units = message.utf16_units();
     match units.iter().rposition(|&u| u == u16::from(b'(')) {
         Some(0) => panic!(

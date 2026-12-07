@@ -59,16 +59,7 @@ enum Token {
     Eof,
 }
 
-// Port of com.semmle.js.parser.JSDocParser.TypeExpressionParser.Context: note that the line
-// number and line start are not part of it, so they are not restored on backtracking.
-struct Context {
-    start_of_cur_token: usize,
-    end_of_prev_token: usize,
-    index: usize,
-    token: Token,
-    value: String,
-}
-
+#[derive(Clone)]
 pub(super) struct TypeExpressionParser<'a> {
     source: &'a [u16],
     end_index: usize,
@@ -120,24 +111,6 @@ impl<'a> TypeExpressionParser<'a> {
             return throw_error();
         }
         Ok(expr)
-    }
-
-    fn save(&self) -> Context {
-        Context {
-            start_of_cur_token: self.start_of_cur_token,
-            end_of_prev_token: self.end_of_prev_token,
-            index: self.index,
-            token: self.token,
-            value: self.value.clone(),
-        }
-    }
-
-    fn restore(&mut self, context: Context) {
-        self.start_of_cur_token = context.start_of_cur_token;
-        self.end_of_prev_token = context.end_of_prev_token;
-        self.index = context.index;
-        self.token = context.token;
-        self.value = context.value;
     }
 
     fn char_at(&self, index: usize) -> u16 {
@@ -826,10 +799,19 @@ impl<'a> TypeExpressionParser<'a> {
                     return Ok(self.finish_node(start, TypeExprKind::UndefinedLiteral));
                 }
                 if self.value == "function" {
-                    let context = self.save();
+                    let saved = self.clone();
                     match self.parse_function_type() {
                         Ok(f) => return Ok(f),
-                        Err(Failure::Syntax) => self.restore(context),
+                        // Backtrack to Java's `TypeExpressionParser.Context`: the line number and
+                        // line start are not part of it, so they are not restored.
+                        Err(Failure::Syntax) => {
+                            *self = Self {
+                                line_start: self.line_start,
+                                line_number: self.line_number,
+                                depth: self.depth,
+                                ..saved
+                            };
+                        }
                         Err(e) => return Err(e),
                     }
                 }
