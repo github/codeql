@@ -1015,6 +1015,25 @@ module IR {
     /** A synthetic temporary variable holding the `i`th unnamed result of `fd`. */
     MkUnnamedResultTemp(FuncDef fd, int i) { CfgImpl::hasUnnamedResultTemp(fd, i) }
 
+  private Type getSavedReceiverInsnResultType(ControlFlow::Node insn) {
+    result = pragma[only_bind_into](insn).(EvalInstruction).getExpr().getType()
+    or
+    result =
+      lookThroughPointerType(pragma[only_bind_into](insn)
+            .(ImplicitFieldReadInstruction)
+            .getField()
+            .getType())
+    or
+    result =
+      pragma[only_bind_into](insn)
+          .(EvalImplicitDerefInstruction)
+          .getOperand()
+          .getType()
+          .getUnderlyingType()
+          .(PointerType)
+          .getBaseType()
+  }
+
   /**
    * INTERNAL: Do not use.
    *
@@ -1037,15 +1056,28 @@ module IR {
     /** Gets the type of values stored in this synthetic temporary variable. */
     Type getType() {
       exists(DeferStmt d | this = MkDeferCalleeTemp(d) |
-        result = deferSavedCalleeInstruction(d).getResultType()
+        result = pragma[only_bind_out](d).getCall().getCalleeExpr().stripParens().getType()
       )
       or
       exists(DeferStmt d | this = MkDeferReceiverTemp(d) |
-        result = deferSavedReceiverInstruction(d).getResultType()
+        result = getSavedReceiverInsnResultType(deferSavedReceiverInstruction(d))
       )
       or
       exists(DeferStmt d, int i | this = MkDeferArgTemp(d, i) |
-        result = deferSavedArgInstruction(d, i).getResultType()
+        not CfgImpl::deferSavedExprArg(d, i, _) and
+        result =
+          pragma[only_bind_out](d)
+              .getCall()
+              .getArgument(0)
+              .stripParens()
+              .getType()
+              .(TupleType)
+              .getComponentType(pragma[only_bind_into](i))
+        or
+        exists(Expr arg |
+          CfgImpl::deferSavedExprArg(pragma[only_bind_out](d), pragma[only_bind_out](i), arg) and
+          result = arg.stripParens().getType()
+        )
       )
       or
       exists(FuncDef fd, int i | this = MkUnnamedResultTemp(fd, i) |
@@ -1102,7 +1134,7 @@ module IR {
       v = this.getTempVariable() and rhs = this.getRhs()
     }
 
-    override Type getResultType() { result = this.getRhs().getResultType() }
+    override Type getResultType() { result = this.getTempVariable().getType() }
   }
 
   /** INTERNAL: Do not use. Saves a deferred callee at registration. */
@@ -1190,26 +1222,28 @@ module IR {
 
     override predicate readsTemp(TempVariable v) { v = this.getTempVariable() }
 
-    override Type getResultType() { result = this.getSavedInstruction().getResultType() }
+    private Expr getSavedExpr() { result = this.getSavedInstruction().(EvalInstruction).getExpr() }
 
-    override float getFloatValue() { result = this.getSavedInstruction().getFloatValue() }
+    override Type getResultType() { result = this.getTempVariable().getType() }
 
-    override int getIntValue() { result = this.getSavedInstruction().getIntValue() }
+    override float getFloatValue() { result = this.getSavedExpr().getFloatValue() }
+
+    override int getIntValue() { result = this.getSavedExpr().getIntValue() }
 
     override predicate hasComplexValue(float real, float imag) {
-      this.getSavedInstruction().hasComplexValue(real, imag)
+      this.getSavedExpr().hasComplexValue(real, imag)
     }
 
-    override string getExactValue() { result = this.getSavedInstruction().getExactValue() }
+    override string getExactValue() { result = this.getSavedExpr().getExactValue() }
 
-    override string getStringValue() { result = this.getSavedInstruction().getStringValue() }
+    override string getStringValue() { result = this.getSavedExpr().getStringValue() }
 
-    override boolean getBoolValue() { result = this.getSavedInstruction().getBoolValue() }
+    override boolean getBoolValue() { result = this.getSavedExpr().getBoolValue() }
 
-    override predicate isConst() { this.getSavedInstruction().isConst() }
+    override predicate isConst() { this.getSavedExpr().isConst() }
 
     override predicate isPlatformIndependentConstant() {
-      this.getSavedInstruction().isPlatformIndependentConstant()
+      this.getSavedExpr().isPlatformIndependentConstant()
     }
   }
 
