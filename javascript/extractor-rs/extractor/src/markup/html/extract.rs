@@ -679,7 +679,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
         };
         let (sl, sc, el, ec) = (start.line, start.column, end.0, end.1);
         let file = self.file_label();
-        xml_trap::insert_location(self.tw, label, file, sl, sc, el, ec);
+        xml_trap::insert_location(self.tw, "xmllocations", label, file, sl, sc, el, ec);
     }
 }
 
