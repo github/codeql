@@ -5,9 +5,8 @@
 //! offsets, surrogate handling and error positions match the Java original exactly.
 
 use codeql_js_ast::regexp::{
-    BackReference, CharacterClass, CharacterClassEscape, CharacterClassRange, Error, ErrorCode,
-    EscapeSequence, Group, Location, NamedBackReference, Quantifier, Range, RegExpTerm, TermKind,
-    UnicodePropertyEscape,
+    CharacterClass, CharacterClassRange, Error, ErrorCode, Group, Location, Quantifier, Range,
+    RegExpTerm, TermKind, UnicodePropertyEscape,
 };
 
 use codeql_js_java::chars::is_java_identifier_part;
@@ -627,10 +626,8 @@ impl Parser<'_> {
     fn parse_atom_escape(&mut self, loc: Location, in_char_class: bool) -> RegExpTerm {
         if self.match_("x") {
             let digits = self.read_hex_digits(2);
-            let escape = EscapeSequence {
-                value: from_code_point(parse_long_or_zero(&digits, 16) as i32),
-            };
-            return self.finish_term(loc, TermKind::HexEscapeSequence(escape));
+            let value = from_code_point(parse_long_or_zero(&digits, 16) as i32);
+            return self.finish_term(loc, TermKind::HexEscapeSequence(value));
         }
 
         if self.match_("u") {
@@ -651,19 +648,14 @@ impl Parser<'_> {
             } else {
                 parse_long_or_zero(&self.read_hex_digits(4), 16)
             };
-            let escape = EscapeSequence {
-                value: from_code_point(long_to_int(codepoint)),
-            };
-            return self.finish_term(loc, TermKind::UnicodeEscapeSequence(escape));
+            let value = from_code_point(long_to_int(codepoint));
+            return self.finish_term(loc, TermKind::UnicodeEscapeSequence(value));
         }
 
         if self.match_("k<") {
             let name = self.read_identifier();
             self.expect(">", ErrorCode::ExpectedClosingAngle);
-            return self.finish_term(
-                loc,
-                TermKind::NamedBackReference(NamedBackReference { name }),
-            );
+            return self.finish_term(loc, TermKind::NamedBackReference(name));
         }
 
         if self.v_flag && self.match_("q{") {
@@ -693,19 +685,17 @@ impl Parser<'_> {
                 let parsed = parse_long_or_zero(&raw, if octal { 8 } else { 10 });
                 // A number that Java's `Long.parseLong` rejects becomes code point 0 and value
                 // "\0", which is also what `fromCodePoint(0)` gives.
-                let escape = EscapeSequence {
-                    value: from_code_point(long_to_int(parsed)),
-                };
+                let value = from_code_point(long_to_int(parsed));
                 if octal {
                     self.error_range(ErrorCode::OctalEscape, startpos, self.pos);
-                    return self.finish_term(loc, TermKind::OctalEscape(escape));
+                    return self.finish_term(loc, TermKind::OctalEscape(value));
                 }
-                return self.finish_term(loc, TermKind::DecimalEscape(escape));
+                return self.finish_term(loc, TermKind::DecimalEscape(value));
             }
             // Java passes the value through a `double`, which rounds values above 2^53.
             #[allow(clippy::cast_precision_loss)]
             let value = parse_long_or_zero(&raw, 10) as f64 as i64;
-            let term = self.finish_term(loc, TermKind::BackReference(BackReference { value }));
+            let term = self.finish_term(loc, TermKind::BackReference(value));
             self.backrefs.push((value, term.loc.start, term.loc.end));
             return term;
         }
@@ -719,10 +709,7 @@ impl Parser<'_> {
             _ => None,
         };
         if let Some(control) = control {
-            let escape = EscapeSequence {
-                value: control.to_string(),
-            };
-            return self.finish_term(loc, TermKind::ControlEscape(escape));
+            return self.finish_term(loc, TermKind::ControlEscape(control.to_string()));
         }
 
         if c == u16::from(b'c') {
@@ -730,23 +717,15 @@ impl Parser<'_> {
             if !char::from_u32(u32::from(c)).is_some_and(|c| c.is_ascii_alphabetic()) {
                 self.error_at(ErrorCode::ExpectedControlLetter, self.pos - 1);
             }
-            let escape = EscapeSequence {
-                value: from_code_point(i32::from(c % 32)),
-            };
-            return self.finish_term(loc, TermKind::ControlLetter(escape));
+            let value = from_code_point(i32::from(c % 32));
+            return self.finish_term(loc, TermKind::ControlLetter(value));
         }
 
+        let value = String::from_utf16_lossy(&[c]);
         if is_one_of(c, b"dDsSwW") {
-            let escape = CharacterClassEscape {
-                class_identifier: String::from_utf16_lossy(&[c]),
-            };
-            return self.finish_term(loc, TermKind::CharacterClassEscape(escape));
+            return self.finish_term(loc, TermKind::CharacterClassEscape(value));
         }
-
-        let escape = EscapeSequence {
-            value: String::from_utf16_lossy(&[c]),
-        };
-        self.finish_term(loc, TermKind::IdentityEscape(escape))
+        self.finish_term(loc, TermKind::IdentityEscape(value))
     }
 
     fn parse_character_class(&mut self) -> Result<RegExpTerm, StackOverflow> {
@@ -877,10 +856,8 @@ impl Parser<'_> {
         let c = self.next_char();
         if c == u16::from(b'\\') {
             if self.match_("b") {
-                let escape = EscapeSequence {
-                    value: "\u{8}".to_string(),
-                };
-                return self.finish_term(loc, TermKind::ControlEscape(escape));
+                let value = "\u{8}".to_string();
+                return self.finish_term(loc, TermKind::ControlEscape(value));
             }
             return self.parse_atom_escape(loc, true);
         }

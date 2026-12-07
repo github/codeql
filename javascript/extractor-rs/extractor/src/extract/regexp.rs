@@ -197,14 +197,14 @@ impl Emitter<'_> {
     ) {
         let in_range = |l: i64| (0..=i64::from(i32::MAX)).contains(&l);
         let children: &'t [RegExpTerm] = match &term.kind {
-            TermKind::BackReference(b) => {
-                if in_range(b.value) {
-                    self.add("backref", &[lbl.into(), b.value.into()]);
+            TermKind::BackReference(value) => {
+                if in_range(*value) {
+                    self.add("backref", &[lbl.into(), (*value).into()]);
                 }
                 &[]
             }
-            TermKind::NamedBackReference(b) => {
-                self.add("named_backref", &[lbl.into(), b.name.as_str().into()]);
+            TermKind::NamedBackReference(name) => {
+                self.add("named_backref", &[lbl.into(), name.as_str().into()]);
                 &[]
             }
             TermKind::Group(g) => {
@@ -248,11 +248,8 @@ impl Emitter<'_> {
             | TermKind::Disjunction(terms)
             | TermKind::CharacterClassIntersection(terms)
             | TermKind::CharacterClassSubtraction(terms) => terms,
-            TermKind::CharacterClassEscape(e) => {
-                self.add(
-                    "char_class_escape",
-                    &[lbl.into(), e.class_identifier.as_str().into()],
-                );
+            TermKind::CharacterClassEscape(class) => {
+                self.add("char_class_escape", &[lbl.into(), class.as_str().into()]);
                 &[]
             }
             TermKind::UnicodePropertyEscape(u) => {
@@ -268,18 +265,15 @@ impl Emitter<'_> {
                 }
                 &[]
             }
-            TermKind::Constant(value) => {
+            TermKind::Constant(value)
+            | TermKind::HexEscapeSequence(value)
+            | TermKind::UnicodeEscapeSequence(value)
+            | TermKind::DecimalEscape(value)
+            | TermKind::OctalEscape(value)
+            | TermKind::ControlEscape(value)
+            | TermKind::ControlLetter(value)
+            | TermKind::IdentityEscape(value) => {
                 self.add("regexp_const_value", &[lbl.into(), value.as_str().into()]);
-                &[]
-            }
-            TermKind::HexEscapeSequence(e)
-            | TermKind::UnicodeEscapeSequence(e)
-            | TermKind::DecimalEscape(e)
-            | TermKind::OctalEscape(e)
-            | TermKind::ControlEscape(e)
-            | TermKind::ControlLetter(e)
-            | TermKind::IdentityEscape(e) => {
-                self.add("regexp_const_value", &[lbl.into(), e.value.as_str().into()]);
                 &[]
             }
             TermKind::CharacterClass(c) => {

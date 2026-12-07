@@ -90,28 +90,25 @@ fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
             write_opt_str(out, g.name.as_deref());
             write_child(out, src, "operand", &g.operand);
         }
-        TermKind::HexEscapeSequence(e)
-        | TermKind::UnicodeEscapeSequence(e)
-        | TermKind::DecimalEscape(e)
-        | TermKind::OctalEscape(e)
-        | TermKind::ControlEscape(e)
-        | TermKind::ControlLetter(e)
-        | TermKind::IdentityEscape(e) => {
-            out.push_str(",\"value\":");
-            write_str(out, &e.value);
-        }
-        TermKind::Constant(value) => {
+        TermKind::Constant(value)
+        | TermKind::HexEscapeSequence(value)
+        | TermKind::UnicodeEscapeSequence(value)
+        | TermKind::DecimalEscape(value)
+        | TermKind::OctalEscape(value)
+        | TermKind::ControlEscape(value)
+        | TermKind::ControlLetter(value)
+        | TermKind::IdentityEscape(value) => {
             out.push_str(",\"value\":");
             write_str(out, value);
         }
-        TermKind::CharacterClassEscape(e) => {
+        TermKind::CharacterClassEscape(class) => {
             out.push_str(",\"class\":");
-            write_str(out, &e.class_identifier);
+            write_str(out, class);
         }
-        TermKind::BackReference(b) => write!(out, ",\"value\":{}", b.value).unwrap(),
-        TermKind::NamedBackReference(b) => {
+        TermKind::BackReference(value) => write!(out, ",\"value\":{value}").unwrap(),
+        TermKind::NamedBackReference(name) => {
             out.push_str(",\"name\":");
-            write_str(out, &b.name);
+            write_str(out, name);
         }
         TermKind::CharacterClass(c) => {
             write!(out, ",\"inverted\":{}", c.inverted).unwrap();

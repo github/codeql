@@ -79,16 +79,21 @@ pub enum TermKind {
     Group(Group),
     /// One or more constant characters.
     Constant(String),
-    HexEscapeSequence(EscapeSequence),
-    UnicodeEscapeSequence(EscapeSequence),
-    DecimalEscape(EscapeSequence),
-    OctalEscape(EscapeSequence),
-    ControlEscape(EscapeSequence),
-    ControlLetter(EscapeSequence),
-    IdentityEscape(EscapeSequence),
-    CharacterClassEscape(CharacterClassEscape),
-    BackReference(BackReference),
-    NamedBackReference(NamedBackReference),
+    // The escape sequences representing a single character (subclasses of
+    // `com.semmle.js.ast.regexp.EscapeSequence`), with the represented string
+    // (`Literal#getValue`).
+    HexEscapeSequence(String),
+    UnicodeEscapeSequence(String),
+    DecimalEscape(String),
+    OctalEscape(String),
+    ControlEscape(String),
+    ControlLetter(String),
+    IdentityEscape(String),
+    /// A shorthand character class escape such as `\w`, with its class identifier: one of `d`,
+    /// `D`, `s`, `S`, `w`, `W`.
+    CharacterClassEscape(String),
+    BackReference(i64),
+    NamedBackReference(String),
     CharacterClass(CharacterClass),
     CharacterClassRange(CharacterClassRange),
     UnicodePropertyEscape(UnicodePropertyEscape),
@@ -199,36 +204,6 @@ pub struct Group {
     pub number: i32,
     pub name: Option<String>,
     pub operand: Box<RegExpTerm>,
-}
-
-/// An escape sequence representing a single character.
-///
-/// Port of `com.semmle.js.ast.regexp.EscapeSequence`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct EscapeSequence {
-    /// The represented string (`Literal#getValue`).
-    pub value: String,
-}
-
-/// A shorthand character class escape such as `\w`.
-///
-/// Port of `com.semmle.js.ast.regexp.CharacterClassEscape`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CharacterClassEscape {
-    /// One of `d`, `D`, `s`, `S`, `w`, `W`.
-    pub class_identifier: String,
-}
-
-/// Port of `com.semmle.js.ast.regexp.BackReference`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct BackReference {
-    pub value: i64,
-}
-
-/// Port of `com.semmle.js.ast.regexp.NamedBackReference`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NamedBackReference {
-    pub name: String,
 }
 
 /// Port of `com.semmle.js.ast.regexp.CharacterClass`.
