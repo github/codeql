@@ -1,15 +1,14 @@
 //! Differential tests of the jcorn port: each line of `tests/jcorn/expected*.jsonl` holds the Java
 //! extractor's AST dump of a source (frozen output of a Java dumper that is not in the repository,
 //! see `ast/DUMP_SCHEMA.md`, with the default configuration of `AutoBuild`), and the Rust parse of
-//! the source embedded in that dump must equal it. The input files next to them are kept for
-//! reference only: the test reads just the dumps, so a changed input needs its line updated.
+//! the source embedded in that dump must equal it.
 //!
 //! Two of them replace the Java extractor's parser unit tests:
 //! - `expected-parser-tests.jsonl`: the inputs of the Java extractor's `parser-tests` (Babylon and
 //!   acorn-jsx test suites, MIT, see `NOTICE`), which the Java tests matched against Acorn-style
 //!   AST templates (`ASTMatchingTests` and its subclasses, `JSXTests`, `RobustnessTests`);
-//! - `expected-java-unit.jsonl`, from the snippets in `java-unit-snippets.ndjson`: the inline
-//!   sources of `RobustnessTests`, `NumericSeparatorTests` and `ObjectRestSpreadTests`.
+//! - `expected-java-unit.jsonl`: the inline sources of `RobustnessTests`, `NumericSeparatorTests`
+//!   and `ObjectRestSpreadTests`.
 
 use std::path::Path;
 
@@ -48,7 +47,6 @@ fn dumps_match_java() {
     let mut files: Vec<_> = std::fs::read_dir(&dir)
         .expect("tests/jcorn")
         .map(|e| e.expect("dir entry").path())
-        .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
         .collect();
     files.sort();
     let expected: String = files

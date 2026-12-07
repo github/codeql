@@ -626,18 +626,15 @@ impl Parser<'_> {
     #[allow(clippy::too_many_lines)]
     fn parse_atom_escape(&mut self, loc: Location, in_char_class: bool) -> RegExpTerm {
         if self.match_("x") {
-            let raw = self.read_hex_digits(2);
-            let codepoint = parse_long_or_zero(&raw, 16) as i32;
+            let digits = self.read_hex_digits(2);
             let escape = EscapeSequence {
-                value: from_code_point(codepoint),
-                codepoint,
-                raw: format!("\\x{}", String::from_utf16_lossy(&raw)),
+                value: from_code_point(parse_long_or_zero(&digits, 16) as i32),
             };
             return self.finish_term(loc, TermKind::HexEscapeSequence(escape));
         }
 
         if self.match_("u") {
-            let (raw, codepoint) = if self.match_("{") {
+            let codepoint = if self.match_("{") {
                 let close = self.src[self.pos..]
                     .iter()
                     .position(|&c| c == u16::from(b'}'));
@@ -648,20 +645,14 @@ impl Parser<'_> {
                     Some(0) => 1,
                     Some(n) => n,
                 };
-                let raw = self.read_hex_digits(n);
+                let digits = self.read_hex_digits(n);
                 self.expect("}", ErrorCode::ExpectedClosingBrace);
-                let codepoint = parse_long_or_zero(&raw, 16);
-                (format!("{{{}}}", String::from_utf16_lossy(&raw)), codepoint)
+                parse_long_or_zero(&digits, 16)
             } else {
-                let raw = self.read_hex_digits(4);
-                let codepoint = parse_long_or_zero(&raw, 16);
-                (String::from_utf16_lossy(&raw), codepoint)
+                parse_long_or_zero(&self.read_hex_digits(4), 16)
             };
-            let codepoint = long_to_int(codepoint);
             let escape = EscapeSequence {
-                value: from_code_point(codepoint),
-                codepoint,
-                raw: format!("\\u{raw}"),
+                value: from_code_point(long_to_int(codepoint)),
             };
             return self.finish_term(loc, TermKind::UnicodeEscapeSequence(escape));
         }
@@ -669,10 +660,9 @@ impl Parser<'_> {
         if self.match_("k<") {
             let name = self.read_identifier();
             self.expect(">", ErrorCode::ExpectedClosingAngle);
-            let raw = format!("\\k<{name}>");
             return self.finish_term(
                 loc,
-                TermKind::NamedBackReference(NamedBackReference { name, raw }),
+                TermKind::NamedBackReference(NamedBackReference { name }),
             );
         }
 
@@ -684,17 +674,11 @@ impl Parser<'_> {
 
         if (self.v_flag || self.u_flag) && (self.match_("p{") || self.match_("P{")) {
             let name = self.read_identifier();
-            let (value, raw) = if self.match_("=") {
-                let value = self.read_identifier();
-                let raw = format!("\\p{{{name}={value}}}");
-                (Some(value), raw)
-            } else {
-                (None, format!("\\p{{{name}}}"))
-            };
+            let value = self.match_("=").then(|| self.read_identifier());
             self.expect("}", ErrorCode::ExpectedClosingBrace);
             return self.finish_term(
                 loc,
-                TermKind::UnicodePropertyEscape(UnicodePropertyEscape { name, value, raw }),
+                TermKind::UnicodePropertyEscape(UnicodePropertyEscape { name, value }),
             );
         }
 
@@ -704,17 +688,13 @@ impl Parser<'_> {
         if is_ascii_digit(c) {
             let mut raw = vec![c];
             raw.extend(self.read_digits(true));
-            let raw_str = format!("\\{}", String::from_utf16_lossy(&raw));
             if c == u16::from(b'0') || in_char_class {
                 let octal = c == u16::from(b'0') && raw.len() > 1;
                 let parsed = parse_long_or_zero(&raw, if octal { 8 } else { 10 });
                 // A number that Java's `Long.parseLong` rejects becomes code point 0 and value
                 // "\0", which is also what `fromCodePoint(0)` gives.
-                let codepoint = long_to_int(parsed);
                 let escape = EscapeSequence {
-                    value: from_code_point(codepoint),
-                    codepoint,
-                    raw: raw_str,
+                    value: from_code_point(long_to_int(parsed)),
                 };
                 if octal {
                     self.error_range(ErrorCode::OctalEscape, startpos, self.pos);
@@ -725,13 +705,7 @@ impl Parser<'_> {
             // Java passes the value through a `double`, which rounds values above 2^53.
             #[allow(clippy::cast_precision_loss)]
             let value = parse_long_or_zero(&raw, 10) as f64 as i64;
-            let term = self.finish_term(
-                loc,
-                TermKind::BackReference(BackReference {
-                    value,
-                    raw: raw_str,
-                }),
-            );
+            let term = self.finish_term(loc, TermKind::BackReference(BackReference { value }));
             self.backrefs.push((value, term.loc.start, term.loc.end));
             return term;
         }
@@ -747,8 +721,6 @@ impl Parser<'_> {
         if let Some(control) = control {
             let escape = EscapeSequence {
                 value: control.to_string(),
-                codepoint: control as i32,
-                raw: format!("\\{}", String::from_utf16_lossy(&[c])),
             };
             return self.finish_term(loc, TermKind::ControlEscape(escape));
         }
@@ -758,28 +730,21 @@ impl Parser<'_> {
             if !char::from_u32(u32::from(c)).is_some_and(|c| c.is_ascii_alphabetic()) {
                 self.error_at(ErrorCode::ExpectedControlLetter, self.pos - 1);
             }
-            let codepoint = i32::from(c % 32);
             let escape = EscapeSequence {
-                value: from_code_point(codepoint),
-                codepoint,
-                raw: format!("\\c{}", String::from_utf16_lossy(&[c])),
+                value: from_code_point(i32::from(c % 32)),
             };
             return self.finish_term(loc, TermKind::ControlLetter(escape));
         }
 
-        let raw = format!("\\{}", String::from_utf16_lossy(&[c]));
         if is_one_of(c, b"dDsSwW") {
             let escape = CharacterClassEscape {
                 class_identifier: String::from_utf16_lossy(&[c]),
-                raw,
             };
             return self.finish_term(loc, TermKind::CharacterClassEscape(escape));
         }
 
         let escape = EscapeSequence {
             value: String::from_utf16_lossy(&[c]),
-            codepoint: i32::from(c),
-            raw,
         };
         self.finish_term(loc, TermKind::IdentityEscape(escape))
     }
@@ -914,8 +879,6 @@ impl Parser<'_> {
             if self.match_("b") {
                 let escape = EscapeSequence {
                     value: "\u{8}".to_string(),
-                    codepoint: 8,
-                    raw: "\\b".to_string(),
                 };
                 return self.finish_term(loc, TermKind::ControlEscape(escape));
             }
