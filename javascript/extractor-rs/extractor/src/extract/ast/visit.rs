@@ -20,7 +20,7 @@ use crate::extract::scope::{DeclKind, ScopeKind, ScopeManager};
 use crate::extract::source_map::{
     OffsetTranslation, Position as MapPosition, SourceMap, make_string_literal_offsets,
 };
-use crate::extract::textual::{TextualExtractor, sanitise_to_string};
+use crate::extract::textual::{TextualExtractor, sanitise_to_string, utf16};
 use crate::extract::{FileError, regexp};
 use crate::markup::html::template::find_template_tags;
 
@@ -152,11 +152,6 @@ fn string_concat_result(ast: &Ast, root: NodeId) -> Option<(Vec<u16>, OffsetTran
         }
     }
     folded.pop()
-}
-
-/// The UTF-16 code units of a string.
-fn utf16(s: &str) -> Vec<u16> {
-    s.encode_utf16().collect()
 }
 
 /// Port of `ASTExtractor.V#getMethodKind`.
