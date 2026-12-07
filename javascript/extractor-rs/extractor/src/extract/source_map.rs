@@ -333,10 +333,7 @@ pub fn make_string_literal_offsets(raw: &[u16]) -> OffsetTranslation {
 #[cfg(test)]
 mod tests {
     use super::{LineTable, OffsetTranslation, Position, SourceMap, make_string_literal_offsets};
-
-    fn utf16(s: &str) -> Vec<u16> {
-        s.encode_utf16().collect()
-    }
+    use crate::extract::textual::utf16;
 
     #[test]
     fn string_literal_offsets_skip_escapes() {
