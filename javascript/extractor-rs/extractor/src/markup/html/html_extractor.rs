@@ -60,32 +60,6 @@ impl VirtualSourceRoot {
         }
     }
 
-    /// Port of `VirtualSourceRoot#translate`: `file` relative to `old_root` (compared normalised,
-    /// like `Path#relativize`), resolved against `new_root`, unless it is not inside `old_root`.
-    fn translate(
-        old_root: Option<&Path>,
-        new_root: Option<&Path>,
-        file: &Path,
-    ) -> Result<Option<PathBuf>, FileError> {
-        let (Some(old_root), Some(new_root)) = (old_root, new_root) else {
-            return Ok(None);
-        };
-        if old_root.has_root() != file.has_root() {
-            return Err(FileError::Exception(
-                "java.lang.IllegalArgumentException: 'other' is different type of Path".to_owned(),
-            ));
-        }
-        let file = lexically_normalise(file);
-        let Ok(relative) = file.strip_prefix(lexically_normalise(old_root)) else {
-            return Ok(None);
-        };
-        // A relative root such as `.` does not contain `../x`.
-        if relative.components().next() == Some(std::path::Component::ParentDir) {
-            return Ok(None);
-        }
-        Ok(Some(new_root.join(relative)))
-    }
-
     /// The virtual file of `file`, `None` if it is not in the source root (or is in the virtual
     /// source root). Without a virtual source root this fails like Java (a
     /// `NullPointerException`).
@@ -102,7 +76,26 @@ impl VirtualSourceRoot {
         if file.starts_with(virtual_root) {
             return Ok(None);
         }
-        Self::translate(self.source_root.as_deref(), Some(virtual_root), file)
+        // Port of `VirtualSourceRoot#translate`: `file` relative to the source root (compared
+        // normalised, like `Path#relativize`), resolved against the virtual source root, unless it
+        // is not inside the source root.
+        let Some(source_root) = &self.source_root else {
+            return Ok(None);
+        };
+        if source_root.has_root() != file.has_root() {
+            return Err(FileError::Exception(
+                "java.lang.IllegalArgumentException: 'other' is different type of Path".to_owned(),
+            ));
+        }
+        let file = lexically_normalise(file);
+        let Ok(relative) = file.strip_prefix(lexically_normalise(source_root)) else {
+            return Ok(None);
+        };
+        // A relative root such as `.` does not contain `../x`.
+        if relative.components().next() == Some(std::path::Component::ParentDir) {
+            return Ok(None);
+        }
+        Ok(Some(virtual_root.join(relative)))
     }
 }
 
