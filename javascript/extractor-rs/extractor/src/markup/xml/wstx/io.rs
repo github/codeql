@@ -1077,7 +1077,7 @@ impl StreamBootstrapper {
 
     /// Port of `StreamBootstrapper#bootstrapInput`.
     #[allow(clippy::too_many_lines)] // a port of one Java method
-    pub fn bootstrap_input(&mut self, recycler: &mut Recycler, xml_version: i32) -> Res<Reader> {
+    pub fn bootstrap_input(&mut self, recycler: &mut Recycler) -> Res<Reader> {
         self.buf = recycler.alloc_full_b(INPUT_BUFFER_LENGTH.max(128));
         self.resolve_stream_encoding()?;
         let mut norm_enc = None;
@@ -1086,8 +1086,6 @@ impl StreamBootstrapper {
             if let Some(enc) = self.found_encoding.clone() {
                 norm_enc = Some(self.verify_xml_encoding(&enc)?);
             }
-        } else {
-            self.xml11_handling = xml_version == XML_V_11;
         }
         let norm_enc = if let Some(e) = norm_enc {
             e
@@ -1689,7 +1687,7 @@ mod tests {
     fn read_all(bytes: &[u8]) -> Res<(Vec<u16>, StreamBootstrapper)> {
         let mut recycler = Recycler::default();
         let mut bs = StreamBootstrapper::new(ByteStream::new(std::rc::Rc::from(bytes)));
-        let mut reader = bs.bootstrap_input(&mut recycler, XML_V_UNKNOWN)?;
+        let mut reader = bs.bootstrap_input(&mut recycler)?;
         let mut out = Vec::new();
         let mut buf = vec![0u16; INPUT_BUFFER_LENGTH];
         loop {

@@ -83,7 +83,6 @@ pub struct Scanner {
     pub token_total: i64,
     pub token_row: i32,
     pub token_col: i64,
-    pub doc_xml_version: i32,
 }
 
 /// `sPubidValidity`.
@@ -107,7 +106,6 @@ impl Scanner {
             token_total: 0,
             token_row: 1,
             token_col: 0,
-            doc_xml_version: 0,
         }
     }
 
@@ -717,13 +715,8 @@ impl Scanner {
                 content_location.clone(),
             )
         } else {
-            let version = if self.doc_xml_version == 0 {
-                super::io::XML_V_10
-            } else {
-                self.doc_xml_version
-            };
             self.io
-                .add_empty_external_source(old_input, Some(Rc::clone(id)), version)?
+                .add_empty_external_source(old_input, Some(Rc::clone(id)))?
         };
         self.init_input_source(new_input);
         Ok(())

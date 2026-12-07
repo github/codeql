@@ -100,13 +100,10 @@ impl DtdReader {
         io: Inputs,
         input: SourceId,
         data: &InputData,
-        xml11: bool,
-        xml_version: i32,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
         let mut sc = Scanner::new(io, input, data.buf);
-        sc.d.xml11 = xml11;
+        sc.d.xml11 = data.xml11;
         sc.replace_entities = true;
-        sc.doc_xml_version = xml_version;
         sc.d.copy_buffer_state_from(data);
         let mut r = DtdReader {
             sc,
