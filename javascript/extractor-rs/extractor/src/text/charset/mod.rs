@@ -8,7 +8,7 @@
 mod machine;
 #[rustfmt::skip]
 mod tables;
-mod utf;
+pub(crate) mod utf;
 
 use std::fmt;
 
@@ -89,8 +89,8 @@ impl Charset {
     pub fn decode_utf16(self, bytes: &[u8]) -> Vec<u16> {
         let mut out = Vec::with_capacity(bytes.len());
         match tables::CHARSETS[usize::from(self.0)].1 {
-            Kind::Utf8 => utf::decode_utf8(bytes, &mut out, false),
-            Kind::Cesu8 => utf::decode_utf8(bytes, &mut out, true),
+            Kind::Utf8 => utf::decode_utf8(bytes, &mut out),
+            Kind::Cesu8 => utf::decode_cesu8(bytes, &mut out),
             Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
             Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
             Kind::Sbcs(table) => {

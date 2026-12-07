@@ -6,6 +6,8 @@
 
 use codeql_js_java::number::parse_int;
 
+use crate::text::charset::utf::malformed_utf8_len;
+
 /// Port of `org.yaml.snakeyaml.scanner.Constant`: a set of characters.
 #[derive(Clone, Copy)]
 pub(super) struct Constant(&'static str);
@@ -59,81 +61,11 @@ pub(super) fn number_format_message(s: &str, radix: u32) -> String {
 }
 
 /// Decodes UTF-8 like a `java.nio` UTF-8 decoder with `CodingErrorAction.REPORT`. On malformed
-/// input, returns the length that its `MalformedInputException` reports (verified black-box
-/// against the JVM): that of the maximal subpart of the ill-formed sequence, like
-/// `Utf8Error::error_len`, or the remaining bytes if the input ends within a sequence, except
-/// that the JDK accepts any continuation byte after `0xED` and then rejects the encoded
-/// surrogate as a whole.
+/// input, returns the length that its `MalformedInputException` reports.
 pub(super) fn java_decode_utf8(bytes: &[u8]) -> Result<String, usize> {
-    let error = match std::str::from_utf8(bytes) {
-        Ok(s) => return Ok(s.to_owned()),
-        Err(error) => error,
-    };
-    let rest = &bytes[error.valid_up_to()..];
-    let continuation = |b: &u8| b & 0xC0 == 0x80;
-    Err(match rest {
-        [0xED, 0xA0..=0xBF, third, ..] => {
-            if continuation(third) {
-                3
-            } else {
-                2
-            }
-        }
-        [0xED, 0xA0..=0xBF] => 2,
-        _ => error.error_len().unwrap_or(rest.len()),
-    })
-}
-
-/// Builds a string like `java.lang.StringBuilder#appendCodePoint`, which can create unpaired
-/// surrogates; those become U+FFFD, which is what the TRAP writer's UTF-8 encoder emits for them.
-#[derive(Default)]
-pub(super) struct JavaStringBuilder {
-    text: String,
-    high_surrogate: Option<u32>,
-}
-
-impl JavaStringBuilder {
-    fn flush(&mut self) {
-        if self.high_surrogate.take().is_some() {
-            self.text.push(char::REPLACEMENT_CHARACTER);
-        }
-    }
-
-    pub(super) fn push(&mut self, c: char) {
-        self.flush();
-        self.text.push(c);
-    }
-
-    pub(super) fn push_str(&mut self, s: &str) {
-        if !s.is_empty() {
-            self.flush();
-            self.text.push_str(s);
-        }
-    }
-
-    /// `appendCodePoint` for a valid code point (`0..=0x10FFFF`).
-    pub(super) fn push_code_point(&mut self, cp: u32) {
-        match cp {
-            0xD800..=0xDBFF => {
-                self.flush();
-                self.high_surrogate = Some(cp);
-            }
-            0xDC00..=0xDFFF => match self.high_surrogate.take() {
-                Some(high) => {
-                    let c = 0x10000 + ((high - 0xD800) << 10) + (cp - 0xDC00);
-                    self.text
-                        .push(char::from_u32(c).unwrap_or(char::REPLACEMENT_CHARACTER));
-                }
-                None => self.text.push(char::REPLACEMENT_CHARACTER),
-            },
-            _ => self.push(char::from_u32(cp).unwrap_or(char::REPLACEMENT_CHARACTER)),
-        }
-    }
-
-    pub(super) fn finish(mut self) -> String {
-        self.flush();
-        self.text
-    }
+    std::str::from_utf8(bytes)
+        .map(str::to_owned)
+        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..]))
 }
 
 #[cfg(test)]
@@ -155,16 +87,5 @@ mod tests {
             java_decode_utf8(&[0xE2, 0x82, 0xAC]),
             Ok("\u{20AC}".to_owned())
         );
-    }
-
-    #[test]
-    fn string_builder_pairs_surrogates() {
-        let mut b = JavaStringBuilder::default();
-        b.push_code_point(0xD83D);
-        b.push_code_point(0xDE00);
-        b.push_code_point(0xD83D);
-        b.push(' ');
-        b.push_code_point(0xDE00);
-        assert_eq!(b.finish(), "\u{1F600}\u{FFFD} \u{FFFD}");
     }
 }

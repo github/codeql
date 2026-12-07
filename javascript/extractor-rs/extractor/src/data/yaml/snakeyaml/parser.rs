@@ -841,6 +841,23 @@ mod tests {
     }
 
     #[test]
+    fn escaped_surrogates_pair_like_java_strings() {
+        let value = |source: &str| {
+            let code_points: Vec<char> = source.chars().collect();
+            let mut parser = Parser::new(&code_points);
+            loop {
+                if let EventKind::Scalar { value, .. } = parser.get_event().unwrap().unwrap().kind {
+                    return value;
+                }
+            }
+        };
+        assert_eq!(value(r#""\uD83D\uDE00""#), "\u{1F600}");
+        // An escaped line break with no further breaks appends nothing.
+        assert_eq!(value("\"\\uD83D\\\n\\uDE00\""), "\u{1F600}");
+        assert_eq!(value(r#""\uD83D \uDE00""#), "\u{FFFD} \u{FFFD}");
+    }
+
+    #[test]
     fn error_after_events() {
         let (ids, error) = events("a: [b\n");
         assert_eq!(ids.last(), Some(&EventId::Scalar));
