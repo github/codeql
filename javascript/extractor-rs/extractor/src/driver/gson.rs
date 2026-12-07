@@ -98,7 +98,7 @@ pub fn overlay_changes(text: &str) -> Result<Option<OverlayChanges>> {
     from_json(text, |r| {
         let changes = object_field(r, "changes", |r| {
             // Port of `CollectionTypeAdapterFactory.Adapter#read`.
-            if r.peek()? == Token::Null {
+            if r.peeked()? == Peeked::Null {
                 return r.next_null().map(|()| None);
             }
             r.begin_array()?;
@@ -120,7 +120,7 @@ fn from_json<T>(
     read: impl FnOnce(&mut JsonReader) -> Result<Option<T>>,
 ) -> Result<Option<T>> {
     let mut reader = JsonReader::new(text);
-    if let Err(e) = reader.peek() {
+    if let Err(e) = reader.peeked() {
         return if e.eof { Ok(None) } else { Err(e) };
     }
     let value = read(&mut reader).map_err(|e| JsonError { eof: false, ..e })?;
@@ -142,7 +142,7 @@ fn object_field<V>(
     name: &str,
     mut read: impl FnMut(&mut JsonReader) -> Result<Option<V>>,
 ) -> Result<Option<Option<V>>> {
-    if r.peek()? == Token::Null {
+    if r.peeked()? == Peeked::Null {
         return r.next_null().map(|()| None);
     }
     r.begin_object()?;
@@ -160,41 +160,14 @@ fn object_field<V>(
 
 /// Port of `TypeAdapters.STRING#read`.
 fn string(r: &mut JsonReader) -> Result<Option<String>> {
-    match r.peek()? {
-        Token::Null => r.next_null().map(|()| None),
-        Token::Boolean => r.next_boolean().map(|b| Some(b.to_string())),
-        _ => r.next_string().map(Some),
-    }
-}
-
-/// Port of `com.google.gson.stream.JsonToken`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Token {
-    BeginArray,
-    EndArray,
-    BeginObject,
-    EndObject,
-    Name,
-    String,
-    Number,
-    Boolean,
-    Null,
-}
-
-impl fmt::Display for Token {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Token::BeginArray => "BEGIN_ARRAY",
-            Token::EndArray => "END_ARRAY",
-            Token::BeginObject => "BEGIN_OBJECT",
-            Token::EndObject => "END_OBJECT",
-            Token::Name => "NAME",
-            Token::String => "STRING",
-            Token::Number => "NUMBER",
-            Token::Boolean => "BOOLEAN",
-            Token::Null => "NULL",
-        })
-    }
+    let value = match r.peeked()? {
+        Peeked::Null => return r.next_null().map(|()| None),
+        Peeked::True => "true",
+        Peeked::False => "false",
+        _ => return r.next_string().map(Some),
+    };
+    r.peeked = Peeked::None;
+    Ok(Some(value.to_owned()))
 }
 
 /// Port of `com.google.gson.stream.JsonScope`.
@@ -227,6 +200,24 @@ enum Peeked {
     DoubleQuotedName,
     UnquotedName,
     Number,
+}
+
+impl Peeked {
+    /// The name of the `com.google.gson.stream.JsonToken` that `JsonReader#peek` returns.
+    fn java_name(self) -> &'static str {
+        match self {
+            Peeked::BeginObject => "BEGIN_OBJECT",
+            Peeked::EndObject => "END_OBJECT",
+            Peeked::BeginArray => "BEGIN_ARRAY",
+            Peeked::EndArray => "END_ARRAY",
+            Peeked::SingleQuotedName | Peeked::DoubleQuotedName | Peeked::UnquotedName => "NAME",
+            Peeked::True | Peeked::False => "BOOLEAN",
+            Peeked::Null => "NULL",
+            Peeked::SingleQuoted | Peeked::DoubleQuoted | Peeked::Unquoted => "STRING",
+            Peeked::Number => "NUMBER",
+            Peeked::None => unreachable!("peeked() never returns Peeked::None"),
+        }
+    }
 }
 
 /// Gson's read buffer size, which limits the length of a number token.
@@ -279,8 +270,14 @@ impl JsonReader {
             self.peeked = Peeked::None;
             Ok(())
         } else {
-            state_error(&format!("Expected {what} but was {}", self.peek()?))
+            self.unexpected(what)
         }
+    }
+
+    /// The `IllegalStateException` for an unexpected token; `peeked` has been set.
+    fn unexpected<T>(&self, what: &str) -> Result<T> {
+        let token = self.peeked.java_name();
+        state_error(&format!("Expected {what} but was {token}"))
     }
 
     fn begin_array(&mut self) -> Result<()> {
@@ -310,23 +307,6 @@ impl JsonReader {
     fn has_next(&mut self) -> Result<bool> {
         let p = self.peeked()?;
         Ok(!matches!(p, Peeked::EndObject | Peeked::EndArray))
-    }
-
-    fn peek(&mut self) -> Result<Token> {
-        Ok(match self.peeked()? {
-            Peeked::BeginObject => Token::BeginObject,
-            Peeked::EndObject => Token::EndObject,
-            Peeked::BeginArray => Token::BeginArray,
-            Peeked::EndArray => Token::EndArray,
-            Peeked::SingleQuotedName | Peeked::DoubleQuotedName | Peeked::UnquotedName => {
-                Token::Name
-            }
-            Peeked::True | Peeked::False => Token::Boolean,
-            Peeked::Null => Token::Null,
-            Peeked::SingleQuoted | Peeked::DoubleQuoted | Peeked::Unquoted => Token::String,
-            Peeked::Number => Token::Number,
-            Peeked::None => unreachable!("peeked() never returns Peeked::None"),
-        })
     }
 
     fn set_peeked(&mut self, p: Peeked) -> Result<Peeked> {
@@ -452,16 +432,12 @@ impl JsonReader {
         let mut last = Last::None;
         let mut i = 0;
         loop {
-            if self.pos + i == self.buf.len() {
-                if i == BUFFER_SIZE {
-                    return None;
-                }
-                break;
-            }
             if i == BUFFER_SIZE {
                 return None;
             }
-            let c = self.buf[self.pos + i];
+            let Some(&c) = self.buf.get(self.pos + i) else {
+                break;
+            };
             match c {
                 '-' if last == Last::None => last = Last::Sign,
                 '-' | '+' if last == Last::ExpE => last = Last::ExpSign,
@@ -507,7 +483,7 @@ impl JsonReader {
             Peeked::UnquotedName => self.next_unquoted_value(),
             Peeked::SingleQuotedName => self.next_quoted_value('\'')?,
             Peeked::DoubleQuotedName => self.next_quoted_value('"')?,
-            _ => return state_error(&format!("Expected a name but was {}", self.peek()?)),
+            _ => return self.unexpected("a name"),
         };
         self.peeked = Peeked::None;
         Ok(result)
@@ -524,17 +500,7 @@ impl JsonReader {
                 self.pos = end;
                 s
             }
-            _ => return state_error(&format!("Expected a string but was {}", self.peek()?)),
-        };
-        self.peeked = Peeked::None;
-        Ok(result)
-    }
-
-    fn next_boolean(&mut self) -> Result<bool> {
-        let result = match self.peeked()? {
-            Peeked::True => true,
-            Peeked::False => false,
-            _ => return state_error(&format!("Expected a boolean but was {}", self.peek()?)),
+            _ => return self.unexpected("a string"),
         };
         self.peeked = Peeked::None;
         Ok(result)
