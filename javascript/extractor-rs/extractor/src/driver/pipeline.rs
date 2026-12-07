@@ -356,20 +356,16 @@ impl<'a> Pipeline<'a> {
         }
         Ok((info, cacheable))
     }
-}
 
-impl runner::FileExtractor for Pipeline<'_> {
-    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-        self.extract_file(job)
-    }
-
-    fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
+    /// The virtual files of the TypeScript scripts that HTML extraction has set aside so far
+    /// (Java: `ExtractorState#getSnippets`), in a stable order.
+    pub fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
         self.snippets.files()
     }
 
     /// Sets up the TRAP cache for the externs: the configured one, or else the distribution's
     /// read-only one. Port of the start of `AutoBuild#extractExterns`.
-    fn prepare_externs(&self) -> Result<(), String> {
+    pub fn prepare_externs(&self) -> Result<(), String> {
         if let Some(dist) = self.dist
             && self.trap_cache.is_none()
             && self.externs_cache.get().is_none()
@@ -378,6 +374,12 @@ impl runner::FileExtractor for Pipeline<'_> {
             let _ = self.externs_cache.set(cache);
         }
         Ok(())
+    }
+}
+
+impl runner::FileExtractor for Pipeline<'_> {
+    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+        self.extract_file(job)
     }
 }
 

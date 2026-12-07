@@ -95,18 +95,6 @@ pub enum FileOutcome {
 /// Extracts single files; implemented by the extraction pipeline.
 pub trait FileExtractor: Sync {
     fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError>;
-
-    /// The virtual files of the TypeScript scripts that HTML extraction has set aside so far
-    /// (Java: `ExtractorState#getSnippets`), in a stable order.
-    fn typescript_snippets(&self) -> Vec<PathBuf> {
-        Vec::new()
-    }
-
-    /// Prepares the extraction of the bundled externs, which follow the source files; the error
-    /// is the text of the exception that ends the run.
-    fn prepare_externs(&self) -> Result<(), String> {
-        Ok(())
-    }
 }
 
 /// Port of `AutoBuild.JSDiagnosticKind`.
