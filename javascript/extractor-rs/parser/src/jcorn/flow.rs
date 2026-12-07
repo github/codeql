@@ -21,13 +21,50 @@ pub(crate) struct FlowState {
     pub(crate) no_anon_function_type: bool,
 }
 
-/// A snapshot of the parser state, to either restore ([`Parser::flow_reset`]) or commit to
-/// ([`Parser::flow_commit`]) after speculative parsing.
-///
-/// Port of `com.semmle.jcorn.flow.FlowParser.State`. Java buffers the tokens and recoverable errors
-/// reported while speculating and forwards them on commit; here they go to the parser's lists
-/// directly, and a reset truncates the lists again. Comments are not buffered, as in Java.
-struct State {
+/// Declares [`State`] with copies of the given parser fields, and the functions saving and
+/// restoring them.
+macro_rules! flow_state {
+    ($($field:ident: $ty:ty,)*) => {
+        /// A snapshot of the parser state, to either restore ([`Parser::flow_reset`]) or commit to
+        /// ([`Parser::flow_commit`]) after speculative parsing.
+        ///
+        /// Port of `com.semmle.jcorn.flow.FlowParser.State`. Java buffers the tokens and
+        /// recoverable errors reported while speculating and forwards them on commit; here they go
+        /// to the parser's lists directly, and a reset truncates the lists again. Comments are not
+        /// buffered, as in Java.
+        struct State {
+            $($field: $ty,)*
+            tokens: usize,
+            errors: usize,
+            collect_recoverable_errors: bool,
+        }
+
+        impl Parser {
+            /// Port of com.semmle.jcorn.flow.FlowParser.State#State: also starts buffering
+            /// recoverable errors (Java always installs a buffering handler while speculating).
+            fn flow_save_state(&mut self) -> State {
+                let state = State {
+                    $($field: self.$field.clone(),)*
+                    tokens: self.tokens.len(),
+                    errors: self.recoverable_errors.len(),
+                    collect_recoverable_errors: self.options.collect_recoverable_errors,
+                };
+                self.options.collect_recoverable_errors = true;
+                state
+            }
+
+            /// Port of com.semmle.jcorn.flow.FlowParser.State#reset.
+            fn flow_reset(&mut self, state: State) {
+                $(self.$field = state.$field;)*
+                self.tokens.truncate(state.tokens);
+                self.recoverable_errors.truncate(state.errors);
+                self.options.collect_recoverable_errors = state.collect_recoverable_errors;
+            }
+        }
+    };
+}
+
+flow_state! {
     expr_allowed: bool,
     pos: usize,
     line_start: usize,
@@ -45,9 +82,6 @@ struct State {
     last_tok_end: usize,
     context: Vec<TokContext>,
     flow: FlowState,
-    tokens: usize,
-    errors: usize,
-    collect_recoverable_errors: bool,
 }
 
 /// Whether `units` is the ASCII string `s` (Java `s.equals(lookahead(n))`).
@@ -71,59 +105,6 @@ impl Parser {
     }
 
     // Speculative parsing
-
-    /// Port of com.semmle.jcorn.flow.FlowParser.State#State: also starts buffering recoverable
-    /// errors (Java always installs a buffering handler while speculating).
-    fn flow_save_state(&mut self) -> State {
-        let state = State {
-            expr_allowed: self.expr_allowed,
-            pos: self.pos,
-            line_start: self.line_start,
-            cur_line: self.cur_line,
-            start: self.start,
-            end: self.end,
-            potential_arrow_at: self.potential_arrow_at,
-            ty: self.ty,
-            value: self.value.clone(),
-            start_loc: self.start_loc,
-            end_loc: self.end_loc,
-            last_tok_end_loc: self.last_tok_end_loc,
-            last_tok_start_loc: self.last_tok_start_loc,
-            last_tok_start: self.last_tok_start,
-            last_tok_end: self.last_tok_end,
-            context: self.context.clone(),
-            flow: self.flow.clone(),
-            tokens: self.tokens.len(),
-            errors: self.recoverable_errors.len(),
-            collect_recoverable_errors: self.options.collect_recoverable_errors,
-        };
-        self.options.collect_recoverable_errors = true;
-        state
-    }
-
-    /// Port of com.semmle.jcorn.flow.FlowParser.State#reset.
-    fn flow_reset(&mut self, state: State) {
-        self.expr_allowed = state.expr_allowed;
-        self.pos = state.pos;
-        self.line_start = state.line_start;
-        self.cur_line = state.cur_line;
-        self.start = state.start;
-        self.end = state.end;
-        self.potential_arrow_at = state.potential_arrow_at;
-        self.ty = state.ty;
-        self.value = state.value;
-        self.start_loc = state.start_loc;
-        self.end_loc = state.end_loc;
-        self.last_tok_end_loc = state.last_tok_end_loc;
-        self.last_tok_start_loc = state.last_tok_start_loc;
-        self.last_tok_start = state.last_tok_start;
-        self.last_tok_end = state.last_tok_end;
-        self.context = state.context;
-        self.flow = state.flow;
-        self.tokens.truncate(state.tokens);
-        self.recoverable_errors.truncate(state.errors);
-        self.options.collect_recoverable_errors = state.collect_recoverable_errors;
-    }
 
     /// Port of com.semmle.jcorn.flow.FlowParser.State#commit: the buffered recoverable errors are
     /// dropped if there was no handler to forward them to.

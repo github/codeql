@@ -13,17 +13,10 @@ pub(crate) fn parse_int(s: &str, radix: u32) -> f64 {
         .next()
         .unwrap_or_default();
     if digits.is_empty() {
-        return f64::NAN;
-    }
-    let sum = digits
-        .bytes()
-        .fold(0.0, |sum, c| sum * f64::from(radix) + f64::from(digit(c)));
-    if sum < 9_007_199_254_740_992.0 {
-        sum
+        f64::NAN
     } else if radix == 10 {
-        // If we're accumulating a decimal number and the number is >= 2^53, then the result from
-        // the repeated multiply-add above may be inaccurate, so parse the digits as a decimal
-        // number instead (Java's `Double.parseDouble`).
+        // Accumulating a decimal number >= 2^53 by repeated multiply-add may be inaccurate, so
+        // parse the digits as a decimal number instead (Java's `Double.parseDouble`).
         digits.parse().unwrap_or(f64::NAN)
     } else {
         // The number may also be inaccurate for a power-of-two radix. This happens if the addition
@@ -42,10 +35,14 @@ pub(crate) fn parse_int(s: &str, radix: u32) -> f64 {
             .by_ref()
             .take(53)
             .fold(0u64, |m, bit| m << 1 | u64::from(bit));
-        let dropped: Vec<bool> = bits.collect();
-        let round_up =
-            dropped.first() == Some(&true) && (mantissa & 1 == 1 || dropped[1..].contains(&true));
-        (mantissa + u64::from(round_up)) as f64 * 2f64.powi(dropped.len() as i32)
+        let first_dropped = bits.next();
+        // The dropped-bit count saturates: from 1,024 dropped bits on, the result is infinite.
+        let (dropped, sticky) = bits.fold(
+            (i32::from(first_dropped.is_some()), false),
+            |(n, sticky), bit| (n.saturating_add(1), sticky | bit),
+        );
+        let round_up = first_dropped == Some(true) && (mantissa & 1 == 1 || sticky);
+        (mantissa + u64::from(round_up)) as f64 * 2f64.powi(dropped)
     }
 }
 
@@ -88,5 +85,13 @@ mod tests {
         assert_eq!(parse_float("1e400"), Some(f64::INFINITY));
         assert_eq!(parse_float("1.5E-3"), Some(0.0015));
         assert!(parse_int("", 10).is_nan());
+        let (z, inf, p53) = ("0".repeat(242), f64::INFINITY, 2f64.powi(53));
+        assert_eq!(parse_int("0000", 16), 0.0);
+        assert_eq!(parse_int("20000000000000", 16), p53);
+        // A tie above an odd mantissa rounds up; 2^1024 (1,025 bits) overflows to infinity.
+        assert_eq!(parse_int(&format!("{z}20000000000003"), 16), p53 + 4.0);
+        assert_eq!(parse_int(&format!("fffffffffffff8{z}"), 16), f64::MAX);
+        assert_eq!(parse_int(&format!("fffffffffffffc{z}"), 16), inf);
+        assert_eq!(parse_int(&format!("1{}", "0".repeat(256)), 16), inf);
     }
 }
