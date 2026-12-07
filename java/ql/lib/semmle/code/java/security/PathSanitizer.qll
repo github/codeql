@@ -68,9 +68,7 @@ private class AllowedPrefixGuard extends PathGuard instanceof MethodCall {
 }
 
 /**
- * Holds if `g` is a guard that considers a path safe because it is checked against trusted prefixes.
- * This requires additional protection against path traversal, either another guard (`PathTraversalGuard`)
- * or a sanitizer (`PathNormalizeSanitizer`), to ensure any internal `..` components are removed from the path.
+ * Holds if `g` is a guard that checks a path against trusted prefixes.
  */
 private predicate allowedPrefixGuard(Guard g, Expr e, boolean branch) {
   branch = true and
@@ -81,19 +79,24 @@ private predicate allowedPrefixGuard(Guard g, Expr e, boolean branch) {
   //  if (strPath.startsWith("/safe/dir"))
   //    sink(file);
   g instanceof AllowedPrefixGuard and
-  localTaintFlowToPathGuard(e, g) and
-  exists(Expr previousGuard |
-    localTaintFlowToPathGuard(previousGuard.(PathNormalizeSanitizer), g)
-    or
-    previousGuard
-        .(PathTraversalGuard)
-        .controls(g.getBasicBlock(), previousGuard.(PathTraversalGuard).getBranch())
-  )
+  localTaintFlowToPathGuard(e, g)
+}
+
+/**
+ * Holds if `g` is a guard that considers a path safe because it is checked against trusted prefixes
+ * after path normalization (`PathNormalizeSanitizer`) has removed any internal `..` components.
+ */
+private predicate normalizedAllowedPrefixGuard(Guard g, Expr e, boolean branch) {
+  allowedPrefixGuard(g, e, branch) and
+  localTaintFlowToPathGuard(any(PathNormalizeSanitizer p), g)
 }
 
 private class AllowedPrefixSanitizer extends PathInjectionSanitizer {
   AllowedPrefixSanitizer() {
-    this = DataFlow::BarrierGuard<allowedPrefixGuard/3>::getABarrierNode()
+    this = DataFlow::BarrierGuard<normalizedAllowedPrefixGuard/3>::getABarrierNode()
+    or
+    this = DataFlow::BarrierGuard<allowedPrefixGuard/3>::getABarrierNode() and
+    this = DataFlow::BarrierGuard<pathTraversalGuard/3>::getABarrierNode()
   }
 }
 
@@ -103,19 +106,10 @@ private class FileGetNameCall extends MethodCall {
 }
 
 /**
- * Holds if `g` is a guard that considers a path safe because it is checked for `..` components, having previously
- * been checked for a trusted prefix or been reduced to its final path component by `File.getName`.
+ * Holds if `g` is a guard that considers a path safe because it is checked for `..` components,
+ * having previously been reduced to its final path component by `File.getName`.
  */
 private predicate dotDotCheckGuard(Guard g, Expr e, boolean branch) {
-  pathTraversalGuard(g, e, branch) and
-  exists(Guard previousGuard |
-    previousGuard.(AllowedPrefixGuard).controls(g.getBasicBlock(), true)
-    or
-    previousGuard
-        .(BlockListGuard)
-        .controls(g.getBasicBlock(), previousGuard.(BlockListGuard).getBranch())
-  )
-  or
   // `File.getName` strips any directory prefix, returning only the final path
   // component. The only remaining path traversal risk is when that component is
   // itself `..`, so a check for `..` components on the result of `getName`
@@ -158,9 +152,7 @@ private class BlockListGuard extends PathGuard {
 }
 
 /**
- * Holds if `g` is a guard that considers a string safe because it is checked against a blocklist of known dangerous values.
- * This requires additional protection against path traversal, either another guard (`PathTraversalGuard`)
- * or a sanitizer (`PathNormalizeSanitizer`), to ensure any internal `..` components are removed from the path.
+ * Holds if `g` is a guard that checks a string against a blocklist of known dangerous values.
  */
 private predicate blockListGuard(Guard g, Expr e, boolean branch) {
   branch = g.(BlockListGuard).getBranch() and
@@ -171,18 +163,26 @@ private predicate blockListGuard(Guard g, Expr e, boolean branch) {
   //  if (!strPath.contains("..") && !strPath.startsWith("/dangerous/dir"))
   //    sink(file);
   g instanceof BlockListGuard and
-  localTaintFlowToPathGuard(e, g) and
-  exists(Expr previousGuard |
-    localTaintFlowToPathGuard(previousGuard.(PathNormalizeSanitizer), g)
-    or
-    previousGuard
-        .(PathTraversalGuard)
-        .controls(g.getBasicBlock(), previousGuard.(PathTraversalGuard).getBranch())
-  )
+  localTaintFlowToPathGuard(e, g)
+}
+
+/**
+ * Holds if `g` is a guard that considers a string safe because it is checked against a blocklist of
+ * known dangerous values after path normalization (`PathNormalizeSanitizer`) has removed any
+ * internal `..` components.
+ */
+private predicate normalizedBlockListGuard(Guard g, Expr e, boolean branch) {
+  blockListGuard(g, e, branch) and
+  localTaintFlowToPathGuard(any(PathNormalizeSanitizer p), g)
 }
 
 private class BlockListSanitizer extends PathInjectionSanitizer {
-  BlockListSanitizer() { this = DataFlow::BarrierGuard<blockListGuard/3>::getABarrierNode() }
+  BlockListSanitizer() {
+    this = DataFlow::BarrierGuard<normalizedBlockListGuard/3>::getABarrierNode()
+    or
+    this = DataFlow::BarrierGuard<blockListGuard/3>::getABarrierNode() and
+    this = DataFlow::BarrierGuard<pathTraversalGuard/3>::getABarrierNode()
+  }
 }
 
 private class ConstantOrRegex extends Expr {

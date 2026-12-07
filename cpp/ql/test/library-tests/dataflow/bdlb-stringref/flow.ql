@@ -9,7 +9,8 @@ module Config implements DataFlow::ConfigSig {
 
   predicate isSink(DataFlow::Node node) {
     exists(FunctionCall call |
-      call.getTarget().hasName("sink") and node.asExpr() = call.getArgument(0)
+      call.getTarget().hasName("sink") and
+      node.asConvertedExpr() = call.getArgument(0).getFullyConverted()
     )
   }
 }

@@ -2,7 +2,13 @@
 name = "extractor-common"
 description = "Code shared between the extractors."
 version = "0.1.0"
-edition = "2024"
+edition.workspace = true
 
 [lints]
 workspace = true
+
+# When updating these dependencies, run `rust/update_cargo_deps.sh`
+[dependencies]
+flate2 = "1.1"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+zstd = "0.14.2"

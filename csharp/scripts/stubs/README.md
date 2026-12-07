@@ -27,6 +27,8 @@ python3 make_stubs_all.py /Users/tmp/working-dir
 ```
 The script contains a hardcoded list of `packages`. If a new package is needed for test purposes, it should be added to the `packages` list in the script.
 
-The generated `.csproj` files reference the dependency versions that were actually restored. They also reference any framework whose stubs contain types from a package. This happens when a framework supersedes the package's assemblies, as `Microsoft.AspNetCore.App` does for `Microsoft.Extensions.*`. The generated stubs might still require some manual changes before they are compilable.
+The generator currently requires the .NET 11 SDK. Before refreshing all stubs, update the pinned versions in `packages_with_versions`.
 
-The output stubs are found in the `[DIR]/output/stubs` folder and can be copied over to `csharp/ql/test/resources/stubs`.
+Replace only the subdirectories of `csharp/ql/test/resources/stubs` with those from `[DIR]/output/stubs`. Files directly in the stubs root are hand-written and must be preserved. Keep only one version of each generated library, and update the test `options` files to reference the new versions.
+
+The generated `.csproj` files reference the dependency versions that were actually restored. They also reference frameworks whose stubs contain types from a package when a framework supersedes the package's assemblies, as `Microsoft.AspNetCore.App` does for `Microsoft.Extensions.*`. Other manual changes might still be needed before the generated stubs are compilable; run the affected tests after updating them.

@@ -3,6 +3,12 @@ func source(_ s: String) -> String { return s }
 @discardableResult
 func sink(_ s: String) -> String { return "" }
 
+class TaintReadBox {
+    subscript(_ i: Int) -> String { return "safe" }
+}
+
+func source(_ s: String, as _: TaintReadBox.Type) -> TaintReadBox { return TaintReadBox() }
+
 func s1() {
     class C {
         subscript(i: Int) -> String { source("s1.1") }
@@ -207,4 +213,8 @@ func s16() {
     }
     let c = C()
     c[1] = source("s16.1")
+}
+
+func s17() {
+    sink(source("s17.1", as: TaintReadBox.self)[0])  // $ hasTaintFlow=s17.1
 }

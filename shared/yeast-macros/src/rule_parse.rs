@@ -1,11 +1,12 @@
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use std::collections::BTreeSet;
-use std::iter::Peekable;
+use syn::Result;
 
 use crate::ast::{Cardinality, Pattern, Replacement, ReturnAnnotation, Rule};
-
-type Tokens = Peekable<proc_macro2::token_stream::IntoIter>;
-type Result<T> = std::result::Result<T, syn::Error>;
+use crate::tokens::{
+    Tokens, expect_group, expect_ident, expect_literal, expect_punct, peek_is_field, peek_is_group,
+    string_literal_value,
+};
 
 pub(crate) fn parse_pattern(input: TokenStream) -> Result<Pattern> {
     let mut tokens = input.into_iter().peekable();
@@ -60,15 +61,6 @@ pub(crate) fn parse_rule(input: TokenStream) -> Result<Rule> {
     let (pattern_and_guard, replacement) = split_arrow(input)?;
     let (pattern, guard) = split_guard(pattern_and_guard)?;
     let pattern = parse_pattern(pattern)?;
-    if let Pattern::Capture {
-        name, raw: false, ..
-    } = &pattern
-    {
-        return Err(syn::Error::new_spanned(
-            name,
-            "a capture of the rule root must use `@@`; the matched root cannot be eagerly translated",
-        ));
-    }
     Ok(Rule {
         pattern,
         guard,
@@ -221,33 +213,12 @@ fn push_field_pattern(fields: &mut Vec<(String, Pattern)>, name: String, pattern
 
 fn parse_pattern_list(tokens: &mut Tokens) -> Result<Vec<Pattern>> {
     let mut patterns = Vec::new();
-    while tokens.peek().is_some() {
-        if peek_is_group(tokens, Delimiter::Parenthesis) {
-            let group = expect_group(tokens, Delimiter::Parenthesis)?;
-            let mut inner = group.stream().into_iter().peekable();
-            let pattern = parse_parenthesized_pattern(&mut inner, group.span())?;
-            patterns.push(maybe_repeat(tokens, pattern)?);
-            continue;
-        }
-
-        if matches!(tokens.peek(), Some(TokenTree::Literal(_))) {
-            let literal = expect_string_literal(tokens)?;
-            patterns.push(maybe_repeat(tokens, Pattern::Unnamed(literal))?);
-            continue;
-        }
-
-        if matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if *identifier == "_") {
-            tokens.next();
-            patterns.push(maybe_repeat(
-                tokens,
-                Pattern::Any {
-                    match_unnamed: true,
-                },
-            )?);
-            continue;
-        }
-
-        break;
+    while peek_is_group(tokens, Delimiter::Parenthesis)
+        || matches!(tokens.peek(), Some(TokenTree::Literal(_)))
+        || matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if *identifier == "_")
+    {
+        let pattern = parse_pattern_atom(tokens)?;
+        patterns.push(maybe_repeat(tokens, pattern)?);
     }
     Ok(patterns)
 }
@@ -264,10 +235,9 @@ fn maybe_capture(
                 "cannot capture a query sequence; capture the desired nodes explicitly",
             ));
         }
-        let (name, raw) = consume_capture(tokens)?;
+        let name = consume_capture(tokens)?;
         Ok(Pattern::Capture {
             name,
-            raw,
             pattern: Box::new(pattern),
             cardinality,
         })
@@ -306,16 +276,16 @@ fn parse_replacement(input: TokenStream) -> Result<Replacement> {
         return Ok(Replacement::Rust { annotation, body });
     }
 
-    if let Some(TokenTree::Group(group)) = tokens.peek() {
-        if group.delimiter() == Delimiter::Brace {
-            return Err(syn::Error::new(
-                group.span(),
-                "bare `{...}` rule bodies are no longer accepted; \
+    if let Some(TokenTree::Group(group)) = tokens.peek()
+        && group.delimiter() == Delimiter::Brace
+    {
+        return Err(syn::Error::new(
+            group.span(),
+            "bare `{...}` rule bodies are no longer accepted; \
                  use the annotation form `=> kind [? | *] { ... }` \
                  (where the kind names the output node's schema kind, \
                  optionally suffixed with `?` or `*` for cardinality)",
-            ));
-        }
+        ));
     }
 
     let templates = crate::template_parse::parse_templates(tokens.collect())?;
@@ -398,18 +368,9 @@ pub(crate) fn split_guard(input: TokenStream) -> Result<(TokenStream, Option<syn
     Ok((pattern, Some(syn::parse2(guard_tokens)?)))
 }
 
-fn consume_capture(tokens: &mut Tokens) -> Result<(Ident, bool)> {
+fn consume_capture(tokens: &mut Tokens) -> Result<Ident> {
     expect_punct(tokens, '@', "expected `@`")?;
-    let raw = if peek_is_at(tokens) {
-        tokens.next();
-        true
-    } else {
-        false
-    };
-    Ok((
-        expect_ident(tokens, "expected capture name after `@` or `@@`")?,
-        raw,
-    ))
+    expect_ident(tokens, "expected capture name after `@`")
 }
 
 fn expect_cardinality(tokens: &mut Tokens) -> Result<Cardinality> {
@@ -446,60 +407,10 @@ fn peek_is_repetition(tokens: &mut Tokens) -> bool {
     )
 }
 
-fn peek_is_field(tokens: &mut Tokens) -> bool {
-    matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if *identifier != "_")
-}
-
-fn peek_is_group(tokens: &mut Tokens, delimiter: Delimiter) -> bool {
-    matches!(tokens.peek(), Some(TokenTree::Group(group)) if group.delimiter() == delimiter)
-}
-
-fn expect_ident(tokens: &mut Tokens, message: &str) -> Result<Ident> {
-    match tokens.next() {
-        Some(TokenTree::Ident(identifier)) => Ok(identifier),
-        Some(token) => Err(syn::Error::new_spanned(token, message)),
-        None => Err(syn::Error::new(Span::call_site(), message)),
-    }
-}
-
-fn expect_literal(tokens: &mut Tokens) -> Result<proc_macro2::Literal> {
-    match tokens.next() {
-        Some(TokenTree::Literal(literal)) => Ok(literal),
-        Some(token) => Err(syn::Error::new_spanned(token, "expected string literal")),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            "expected string literal",
-        )),
-    }
-}
-
 fn expect_string_literal(tokens: &mut Tokens) -> Result<String> {
     let literal = expect_literal(tokens)?;
-    syn::parse2::<syn::LitStr>(TokenStream::from(TokenTree::Literal(literal.clone())))
-        .map(|literal| literal.value())
-        .map_err(|_| syn::Error::new(literal.span(), "expected string literal"))
-}
-
-fn expect_punct(tokens: &mut Tokens, expected: char, message: &str) -> Result<()> {
-    match tokens.next() {
-        Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == expected => Ok(()),
-        Some(token) => Err(syn::Error::new_spanned(token, message)),
-        None => Err(syn::Error::new(Span::call_site(), message)),
-    }
-}
-
-fn expect_group(tokens: &mut Tokens, delimiter: Delimiter) -> Result<proc_macro2::Group> {
-    match tokens.next() {
-        Some(TokenTree::Group(group)) if group.delimiter() == delimiter => Ok(group),
-        Some(token) => Err(syn::Error::new_spanned(
-            token,
-            format!("expected {delimiter:?} group"),
-        )),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            format!("expected {delimiter:?} group"),
-        )),
-    }
+    string_literal_value(&literal)
+        .ok_or_else(|| syn::Error::new(literal.span(), "expected string literal"))
 }
 
 #[cfg(test)]
@@ -512,7 +423,7 @@ mod tests {
         let rule = parse_rule(quote! {
             (call
                 argument: (_)* @args
-                method: (identifier) @@name)
+                method: (identifier) @name)
             where !args.is_empty()
             =>
             call? {
@@ -558,9 +469,9 @@ mod tests {
     #[test]
     fn parses_template_replacement() {
         let rule = parse_rule(quote! {
-            (identifier) @@name
+            (call method: (identifier) @name)
             =>
-            (identifier #{name})
+            (call method: (identifier #{name}))
         })
         .unwrap();
 
@@ -569,19 +480,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_eager_capture_of_rule_root() {
-        let result = parse_rule(quote! {
+    fn parses_capture_of_rule_root() {
+        let rule = parse_rule(quote! {
             (identifier) @name
             =>
             (identifier #{name})
-        });
-        let Err(error) = result else {
-            panic!("expected eager rule-root capture to be rejected");
-        };
-        assert_eq!(
-            error.to_string(),
-            "a capture of the rule root must use `@@`; the matched root cannot be eagerly translated"
-        );
+        })
+        .unwrap();
+
+        assert!(rule.guard.is_none());
+        assert!(matches!(rule.replacement, Replacement::Templates(_)));
     }
 
     #[test]

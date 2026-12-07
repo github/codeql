@@ -1,11 +1,21 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.Http, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Net.Http, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Net
     {
         namespace Http
         {
+            public sealed class BrotliCompressedContent : System.Net.Http.HttpContent
+            {
+                public BrotliCompressedContent(System.Net.Http.HttpContent content, System.IO.Compression.BrotliCompressionOptions compressionOptions) => throw null;
+                public BrotliCompressedContent(System.Net.Http.HttpContent content, System.IO.Compression.CompressionLevel compressionLevel = default(System.IO.Compression.CompressionLevel)) => throw null;
+                protected override void Dispose(bool disposing) => throw null;
+                protected override void SerializeToStream(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+                protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context) => throw null;
+                protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+                protected override bool TryComputeLength(out long length) => throw null;
+            }
             public class ByteArrayContent : System.Net.Http.HttpContent
             {
                 protected override System.IO.Stream CreateContentReadStream(System.Threading.CancellationToken cancellationToken) => throw null;
@@ -35,6 +45,16 @@ namespace System
             {
                 public FormUrlEncodedContent(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> nameValueCollection) : base(default(byte[])) => throw null;
                 protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+            }
+            public sealed class GZipCompressedContent : System.Net.Http.HttpContent
+            {
+                public GZipCompressedContent(System.Net.Http.HttpContent content, System.IO.Compression.CompressionLevel compressionLevel = default(System.IO.Compression.CompressionLevel)) => throw null;
+                public GZipCompressedContent(System.Net.Http.HttpContent content, System.IO.Compression.ZLibCompressionOptions compressionOptions) => throw null;
+                protected override void Dispose(bool disposing) => throw null;
+                protected override void SerializeToStream(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+                protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context) => throw null;
+                protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+                protected override bool TryComputeLength(out long length) => throw null;
             }
             public delegate System.Text.Encoding HeaderEncodingSelector<TContext>(string headerName, TContext context);
             namespace Headers
@@ -676,6 +696,7 @@ namespace System
             }
             public class HttpRequestMessage : System.IDisposable
             {
+                public long? ConnectionId { get => throw null; set { } }
                 public System.Net.Http.HttpContent Content { get => throw null; set { } }
                 public HttpRequestMessage() => throw null;
                 public HttpRequestMessage(System.Net.Http.HttpMethod method, string requestUri) => throw null;
@@ -806,8 +827,17 @@ namespace System
             }
             public sealed class SocketsHttpConnectionContext
             {
+                public long ConnectionId { get => throw null; }
                 public System.Net.DnsEndPoint DnsEndPoint { get => throw null; }
                 public System.Net.Http.HttpRequestMessage InitialRequestMessage { get => throw null; }
+            }
+            public sealed class SocketsHttpConnectionEvictionContext
+            {
+                public System.TimeSpan Age { get => throw null; }
+                public long ConnectionId { get => throw null; }
+                public System.Net.DnsEndPoint DnsEndPoint { get => throw null; }
+                public System.Version HttpVersion { get => throw null; }
+                public System.Net.IPEndPoint RemoteEndPoint { get => throw null; }
             }
             public sealed class SocketsHttpHandler : System.Net.Http.HttpMessageHandler
             {
@@ -824,6 +854,7 @@ namespace System
                 public bool EnableMultipleHttp2Connections { get => throw null; set { } }
                 public bool EnableMultipleHttp3Connections { get => throw null; set { } }
                 public System.TimeSpan Expect100ContinueTimeout { get => throw null; set { } }
+                public int InitialHttp2MaxConcurrentStreams { get => throw null; set { } }
                 public int InitialHttp2StreamWindowSize { get => throw null; set { } }
                 public static bool IsSupported { get => throw null; }
                 public System.TimeSpan KeepAlivePingDelay { get => throw null; set { } }
@@ -845,12 +876,14 @@ namespace System
                 public System.Net.Http.HeaderEncodingSelector<System.Net.Http.HttpRequestMessage> ResponseHeaderEncodingSelector { get => throw null; set { } }
                 protected override System.Net.Http.HttpResponseMessage Send(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken) => throw null;
                 protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken) => throw null;
+                public System.Func<System.Net.Http.SocketsHttpConnectionEvictionContext, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>> ShouldEvictConnection { get => throw null; set { } }
                 public System.Net.Security.SslClientAuthenticationOptions SslOptions { get => throw null; set { } }
                 public bool UseCookies { get => throw null; set { } }
                 public bool UseProxy { get => throw null; set { } }
             }
             public sealed class SocketsHttpPlaintextStreamFilterContext
             {
+                public long ConnectionId { get => throw null; }
                 public System.Net.Http.HttpRequestMessage InitialRequestMessage { get => throw null; }
                 public System.Version NegotiatedHttpVersion { get => throw null; }
                 public System.IO.Stream PlaintextStream { get => throw null; }
@@ -875,6 +908,16 @@ namespace System
                 public StringContent(string content, System.Text.Encoding encoding, System.Net.Http.Headers.MediaTypeHeaderValue mediaType) : base(default(byte[])) => throw null;
                 public StringContent(string content, System.Text.Encoding encoding, string mediaType) : base(default(byte[])) => throw null;
                 protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+            }
+            public sealed class ZstandardCompressedContent : System.Net.Http.HttpContent
+            {
+                public ZstandardCompressedContent(System.Net.Http.HttpContent content, System.IO.Compression.CompressionLevel compressionLevel = default(System.IO.Compression.CompressionLevel)) => throw null;
+                public ZstandardCompressedContent(System.Net.Http.HttpContent content, System.IO.Compression.ZstandardCompressionOptions compressionOptions) => throw null;
+                protected override void Dispose(bool disposing) => throw null;
+                protected override void SerializeToStream(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+                protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context) => throw null;
+                protected override System.Threading.Tasks.Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext context, System.Threading.CancellationToken cancellationToken) => throw null;
+                protected override bool TryComputeLength(out long length) => throw null;
             }
         }
     }

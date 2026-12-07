@@ -303,10 +303,10 @@ private module Input implements TypeFlowInput<Location> {
    * Holds if `va` is an access to a value that is guarded by `instanceof t` or `case e t`.
    */
   private predicate typeTestGuarded(VarAccess va, RefType t) {
-    exists(Guard typeTest, Base::SsaDefinition v |
-      typeTest.appliesTypeTest(v.getARead(), t, _) and
+    exists(Guard typeTest, Base::SsaDefinition v, GuardValue gv |
+      typeTest.appliesTypeTest(v.getARead(), t, _, gv) and
       va = v.getARead() and
-      guardControls_v1(typeTest, va.getBasicBlock(), true)
+      guardControls_v1(typeTest, va.getBasicBlock(), gv)
     )
   }
 
@@ -314,13 +314,15 @@ private module Input implements TypeFlowInput<Location> {
    * Holds if `aa` is an access to a value that is guarded by `instanceof t` or `case e t`.
    */
   private predicate arrayTypeTestGuarded(ArrayAccess aa, RefType t) {
-    exists(Guard typeTest, Base::SsaDefinition v1, Base::SsaDefinition v2, ArrayAccess aa1 |
-      typeTest.appliesTypeTest(aa1, t, _) and
+    exists(
+      Guard typeTest, Base::SsaDefinition v1, Base::SsaDefinition v2, ArrayAccess aa1, GuardValue gv
+    |
+      typeTest.appliesTypeTest(aa1, t, _, gv) and
       aa1.getArray() = v1.getARead() and
       aa1.getIndexExpr() = v2.getARead() and
       aa.getArray() = v1.getARead() and
       aa.getIndexExpr() = v2.getARead() and
-      guardControls_v1(typeTest, aa.getBasicBlock(), true)
+      guardControls_v1(typeTest, aa.getBasicBlock(), gv)
     )
   }
 

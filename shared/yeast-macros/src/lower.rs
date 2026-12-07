@@ -1,5 +1,5 @@
 use proc_macro2::{Ident, Span, TokenStream, TokenTree};
-use quote::{quote, quote_spanned, ToTokens};
+use quote::{ToTokens, quote, quote_spanned};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use syn::spanned::Spanned;
@@ -44,7 +44,6 @@ fn fresh_prepared_ident(suffix: &str) -> Ident {
 #[derive(Clone)]
 struct CaptureBinding {
     name: Ident,
-    raw: bool,
     cardinality: Cardinality,
 }
 
@@ -179,26 +178,11 @@ impl Rule {
     pub(crate) fn lower(&self) -> TokenStream {
         let query = self.pattern.lower();
         let captures = self.pattern.captures();
-        let (raw_captures, translated_captures): (Vec<_>, Vec<_>) =
-            captures.iter().partition(|capture| capture.raw);
-        let raw_capture_names = raw_captures
-            .iter()
-            .map(|capture| capture.name.to_string())
-            .collect::<Vec<_>>();
         let captures_ident = Ident::new("__captures", Span::call_site());
-        let translated_captures_ident = Ident::new("__translated_captures", Span::call_site());
         let guard_bindings =
             capture_bindings(captures.iter(), &quote! { yeast::Id }, &captures_ident);
-        let raw_bindings = capture_bindings(
-            raw_captures.into_iter(),
-            &quote! { yeast::Id },
-            &captures_ident,
-        );
-        let translated_bindings = capture_bindings(
-            translated_captures.into_iter(),
-            &quote! { yeast::OutputId },
-            &translated_captures_ident,
-        );
+        let transform_bindings =
+            capture_bindings(captures.iter(), &quote! { yeast::Id }, &captures_ident);
         let ctx = Ident::new("ctx", Span::call_site());
         let replacement = self.replacement.lower(&ctx);
         let guard = self
@@ -219,11 +203,7 @@ impl Rule {
                         __guard
                     }),
                     Box::new(|__ast: &yeast::Ast, __output: &mut yeast::OutputAst, __captures: yeast::captures::Captures, __source_range: Option<yeast::Range>, __user_ctx: &mut _, __translator: yeast::TranslatorHandle<'_, _>| {
-                        let __skip: &[&str] = &[#(#raw_capture_names),*];
-                        let __translated_captures =
-                            __translator.translate_captures(&__captures, __ast, __output, __user_ctx, __skip);
-                        #(#raw_bindings)*
-                        #(#translated_bindings)*
+                        #(#transform_bindings)*
                         let mut #ctx = yeast::build::BuildCtx::with_translator(__ast, __output, __source_range, __user_ctx, __translator);
                         let __result: Vec<yeast::OutputId> = { #replacement };
                         #ctx.finish_rule(__result)
@@ -318,9 +298,9 @@ impl Pattern {
                     vec![captured]
                 } else {
                     let repetition = match (cardinality.multiple, cardinality.required) {
-                        (true, false) => quote! { yeast::query::Rep::ZeroOrMore },
-                        (true, true) => quote! { yeast::query::Rep::OneOrMore },
-                        (false, false) => quote! { yeast::query::Rep::ZeroOrOne },
+                        (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
+                        (true, true) => quote! { yeast::query::Repetition::OneOrMore },
+                        (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
                         (false, true) => unreachable!("single cardinality handled above"),
                     };
                     vec![quote! {
@@ -337,9 +317,9 @@ impl Pattern {
             } => {
                 let children = pattern.lower_list();
                 let repetition = match (cardinality.multiple, cardinality.required) {
-                    (true, false) => quote! { yeast::query::Rep::ZeroOrMore },
-                    (true, true) => quote! { yeast::query::Rep::OneOrMore },
-                    (false, false) => quote! { yeast::query::Rep::ZeroOrOne },
+                    (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
+                    (true, true) => quote! { yeast::query::Repetition::OneOrMore },
+                    (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
                     (false, true) => unreachable!("single patterns are not wrapped as repeated"),
                 };
                 vec![quote! {
@@ -372,7 +352,6 @@ impl Pattern {
             }
             Pattern::Capture {
                 name,
-                raw,
                 pattern,
                 cardinality: captured,
             } => {
@@ -380,7 +359,6 @@ impl Pattern {
                 pattern.collect_captures(cardinality, captures);
                 captures.push(CaptureBinding {
                     name: name.clone(),
-                    raw: *raw,
                     cardinality,
                 });
             }
