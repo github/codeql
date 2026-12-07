@@ -270,7 +270,8 @@ impl<'a> HtmlExtractor<'a> {
             html: self,
             metrics: &mut *tx.metrics,
             extracted_file,
-            shared_scopes: None,
+            // Created before anything else is written (`ScopeManager.FileKind.TEMPLATE`).
+            shared_scopes: ScopeManager::new(&mut *tx.tw, FileKind::Template),
             depth,
         };
         extract(
@@ -312,17 +313,12 @@ struct Snippets<'h, 'a, 'm> {
     /// The file being extracted (a virtual `<file>.<line>.<column>.html` for HTML in strings).
     extracted_file: &'m Path,
     /// The scope manager shared by scripts, event handlers and URLs.
-    shared_scopes: Option<ScopeManager>,
+    shared_scopes: ScopeManager,
     depth: u32,
 }
 
 impl SnippetExtractor for Snippets<'_, '_, '_> {
     type Error = FileError;
-
-    fn start(&mut self, tw: &mut TrapWriter) -> Result<(), FileError> {
-        self.shared_scopes = Some(ScopeManager::new(tw, FileKind::Template));
-        Ok(())
-    }
 
     /// Port of the JavaScript part of `HTMLExtractor#extractSnippet`.
     fn extract(
@@ -336,11 +332,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             SnippetScope::Shared => None,
             SnippetScope::Fresh => Some(ScopeManager::new(tw, FileKind::Template)),
         };
-        let scopes = match &mut fresh {
-            Some(fresh) => fresh,
-            None => (self.shared_scopes.as_mut())
-                .expect("SnippetExtractor::start creates the shared scope manager"),
-        };
+        let scopes = fresh.as_mut().unwrap_or(&mut self.shared_scopes);
         let source = snippet.source_string();
         let parse = self.html.next_parse;
         self.html.next_parse += 1;

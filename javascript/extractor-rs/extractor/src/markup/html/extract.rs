@@ -43,8 +43,7 @@ pub struct HtmlOptions {
 /// The scope manager a snippet is extracted with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnippetScope {
-    /// The scope manager shared by all scripts, handlers and URLs of the file (created by
-    /// [`SnippetExtractor::start`]).
+    /// The scope manager shared by all scripts, handlers and URLs of the file.
     Shared,
     /// A fresh scope manager (template tag bodies).
     Fresh,
@@ -88,10 +87,6 @@ pub struct SnippetOutcome {
 /// in TRAP order, interleaved with the HTML facts in the same TRAP writer.
 pub trait SnippetExtractor {
     type Error;
-
-    /// Called before anything else is written: creates the shared scope manager
-    /// (`ScopeManager.FileKind.TEMPLATE`).
-    fn start(&mut self, tw: &mut TrapWriter) -> Result<(), Self::Error>;
 
     /// Extracts a JavaScript snippet as a toplevel of kind [`Snippet::kind`], with locations
     /// relative to `location_manager` (which starts at the snippet). Port of the JavaScript part
@@ -146,7 +141,6 @@ pub fn extract<X: SnippetExtractor>(
     options: HtmlOptions,
     snippets: &mut X,
 ) -> Result<HtmlOutcome, X::Error> {
-    snippets.start(tw)?;
     let doc = parse(text);
     // Port of `TextualExtractor#getSourceMap` and `#hasNonTrivialSourceMap`: HTML node locations
     // use the parser's rows and columns unless positions need translating.
@@ -878,10 +872,6 @@ mod tests {
 
     impl SnippetExtractor for Recorder {
         type Error = ();
-
-        fn start(&mut self, _: &mut TrapWriter) -> Result<(), ()> {
-            Ok(())
-        }
 
         fn extract(
             &mut self,
