@@ -380,6 +380,7 @@ _NORMAL_DEPENDENCIES = {
     "javascript/extractor-rs/trap": {
         _COMMON_CONDITION: {
             "chrono": Label("@vendor_rs//chrono-0.4.45"),
+            "hashlink": Label("@vendor_rs//hashlink-0.12.1"),
             "regex": Label("@vendor_rs//regex-1.13.1"),
             "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },
@@ -5137,6 +5138,7 @@ def crate_repositories():
         struct(repo = "vendor_rs__flate2-1.1.9", is_dev_dep = False),
         struct(repo = "vendor_rs__glob-0.3.4", is_dev_dep = False),
         struct(repo = "vendor_rs__globset-0.4.18", is_dev_dep = False),
+        struct(repo = "vendor_rs__hashlink-0.12.1", is_dev_dep = False),
         struct(repo = "vendor_rs__itertools-0.14.0", is_dev_dep = False),
         struct(repo = "vendor_rs__itertools-0.15.0", is_dev_dep = False),
         struct(repo = "vendor_rs__mustache-0.9.0", is_dev_dep = False),

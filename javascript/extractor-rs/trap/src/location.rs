@@ -4,10 +4,8 @@
 //! `SourceMap` (callers pass line and column numbers instead).
 
 use std::collections::HashSet;
-use std::hash::BuildHasherDefault;
 use std::path::{Path, PathBuf};
 
-use crate::lru::FxHasher;
 use crate::writer::{Label, TrapWriter, Value};
 
 /// Translates positions relative to a snippet into absolute file positions and emits
@@ -21,7 +19,7 @@ pub struct LocationManager {
     file_label: Label,
     start_line: i32,
     start_column: i32,
-    emitted: HashSet<Label, BuildHasherDefault<FxHasher>>,
+    emitted: HashSet<Label>,
     has_location: &'static str,
 }
 
@@ -32,7 +30,7 @@ impl LocationManager {
             file_label,
             start_line: 1,
             start_column: 1,
-            emitted: HashSet::default(),
+            emitted: HashSet::new(),
             has_location: "hasLocation",
         }
     }

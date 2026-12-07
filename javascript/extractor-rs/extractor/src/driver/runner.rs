@@ -364,18 +364,17 @@ impl<'a> Runner<'a> {
             &error.message.utf16_units(),
         )));
         message.push(u16::from(b'.'));
-        let (line, column) = (error.position.line, error.position.column);
-        let location = path.strip_prefix(self.src).ok().and_then(|relative| {
-            DiagnosticLocation {
-                file: relative.to_string_lossy().into_owned(),
-                start_line: Some(line),
-                start_column: Some(column + 1),
-                end_line: Some(line),
-                end_column: Some(column + 1),
-            }
-            .validate()
+        let (line, column) = (error.position.line, error.position.column + 1);
+        // Java drops a location that `DiagnosticLocation.Builder#build` rejects.
+        let location = path
+            .strip_prefix(self.src)
             .ok()
-        });
+            .map(|relative| DiagnosticLocation {
+                file: relative.to_string_lossy().into_owned(),
+                line,
+                column,
+            })
+            .filter(|l| !l.file.is_empty() && line >= 0 && column >= 0);
         let mut push = |s: &str| message.extend(s.encode_utf16());
         if location.is_some() {
             push(
