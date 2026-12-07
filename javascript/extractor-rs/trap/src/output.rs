@@ -48,21 +48,21 @@ pub struct ExtractorOutputConfig {
 }
 
 impl ExtractorOutputConfig {
-    /// Configuration from `CODEQL_EXTRACTOR_<LANG>_TRAP_DIR` (or `TRAP_FOLDER`) and
-    /// `CODEQL_EXTRACTOR_<LANG>_SOURCE_ARCHIVE_DIR` (or `SOURCE_ARCHIVE`); creates both
+    /// Configuration from `CODEQL_EXTRACTOR_JAVASCRIPT_TRAP_DIR` (or `TRAP_FOLDER`) and
+    /// `CODEQL_EXTRACTOR_JAVASCRIPT_SOURCE_ARCHIVE_DIR` (or `SOURCE_ARCHIVE`); creates both
     /// directories.
     ///
-    /// Port of `ExtractorOutputConfig(Language)`.
-    pub fn from_env(language: &str, paths: Arc<PathTransformer>) -> Result<Self, OutputError> {
-        let trap_var = extractor_env_var_name(language, "TRAP_DIR");
-        let Some(trap_dir) = first_non_empty(&[&trap_var, "TRAP_FOLDER"]) else {
+    /// Port of `ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)`.
+    pub fn from_env(paths: Arc<PathTransformer>) -> Result<Self, OutputError> {
+        let trap_var = "CODEQL_EXTRACTOR_JAVASCRIPT_TRAP_DIR";
+        let Some(trap_dir) = first_non_empty(&[trap_var, "TRAP_FOLDER"]) else {
             return Err(OutputError::User(format!(
                 "Neither TRAP_FOLDER nor {trap_var} was set."
             )));
         };
         let trap_writers = TrapWriterFactory::new(trap_dir.into(), Arc::clone(&paths))?;
-        let archive_var = extractor_env_var_name(language, "SOURCE_ARCHIVE_DIR");
-        let Some(archive_dir) = first_non_empty(&[&archive_var, "SOURCE_ARCHIVE"]) else {
+        let archive_var = "CODEQL_EXTRACTOR_JAVASCRIPT_SOURCE_ARCHIVE_DIR";
+        let Some(archive_dir) = first_non_empty(&[archive_var, "SOURCE_ARCHIVE"]) else {
             return Err(OutputError::User(format!(
                 "Neither of the environment variables {archive_var} and SOURCE_ARCHIVE are set."
             )));
@@ -73,11 +73,6 @@ impl ExtractorOutputConfig {
             source_archive,
         })
     }
-}
-
-/// Port of `Env#extractorEnvVarName`.
-pub fn extractor_env_var_name(language: &str, name: &str) -> String {
-    format!("CODEQL_EXTRACTOR_{}_{name}", language.to_uppercase())
 }
 
 /// Port of `Env#getFirstNonEmpty`.
