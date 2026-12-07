@@ -28,7 +28,7 @@ private string getNameFromExpr(Expr e) {
  */
 bindingset[label]
 private predicate logLikeHeuristic(string label) {
-  label.regexpMatch("(l|.*L)og(?!(?i:in|out)$)([A-Z0-9].*)?") // e.g. "logMessage", "debugLog"
+  label.regexpMatch("(l|.*L)og(?!(?i:in|out)$)([A-Z0-9].*|file|ging)?") // e.g. "logMessage", "debugLog"
 }
 
 predicate heuristicSink(DataFlow::Node node) {
