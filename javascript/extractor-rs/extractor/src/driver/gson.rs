@@ -260,7 +260,6 @@ enum Peeked {
     SingleQuotedName,
     DoubleQuotedName,
     UnquotedName,
-    Long,
     Number,
     Eof,
 }
@@ -275,7 +274,6 @@ struct JsonReader {
     lenient: bool,
     stack: Vec<Scope>,
     peeked: Peeked,
-    peeked_long: i64,
     peeked_number_length: usize,
 }
 
@@ -290,7 +288,6 @@ impl JsonReader {
             lenient: false,
             stack: vec![Scope::EmptyDocument],
             peeked: Peeked::None,
-            peeked_long: 0,
             peeked_number_length: 0,
         }
     }
@@ -367,7 +364,7 @@ impl JsonReader {
             Peeked::True | Peeked::False => Token::Boolean,
             Peeked::Null => Token::Null,
             Peeked::SingleQuoted | Peeked::DoubleQuoted | Peeked::Unquoted => Token::String,
-            Peeked::Long | Peeked::Number => Token::Number,
+            Peeked::Number => Token::Number,
             Peeked::Eof => Token::EndDocument,
             Peeked::None => unreachable!("peeked() never returns Peeked::None"),
         })
@@ -522,10 +519,9 @@ impl JsonReader {
             ExpSign,
             ExpDigit,
         }
-        const MIN_INCOMPLETE_INTEGER: i64 = i64::MIN / 10;
+        // Gson accumulates the value of an integer to read it as a `long`; only its check for a
+        // leading '0' remains, which also rejects a digit after the value has wrapped to 0.
         let mut value: i64 = 0; // Negative to accommodate i64::MIN.
-        let mut negative = false;
-        let mut fits_in_long = true;
         let mut last = Last::None;
         let mut i = 0;
         loop {
@@ -540,10 +536,7 @@ impl JsonReader {
             }
             let c = self.buf[self.pos + i];
             match c {
-                '-' if last == Last::None => {
-                    negative = true;
-                    last = Last::Sign;
-                }
+                '-' if last == Last::None => last = Last::Sign,
                 '-' | '+' if last == Last::ExpE => last = Last::ExpSign,
                 '-' | '+' => return Ok(None),
                 'e' | 'E' if matches!(last, Last::Digit | Last::FractionDigit) => {
@@ -563,10 +556,7 @@ impl JsonReader {
                             if value == 0 {
                                 return Ok(None); // Leading '0' prefix is not allowed.
                             }
-                            let new_value = value.wrapping_mul(10).wrapping_sub(digit);
-                            fits_in_long &= value > MIN_INCOMPLETE_INTEGER
-                                || (value == MIN_INCOMPLETE_INTEGER && new_value < value);
-                            value = new_value;
+                            value = value.wrapping_mul(10).wrapping_sub(digit);
                         }
                         Last::Decimal => last = Last::FractionDigit,
                         Last::ExpE | Last::ExpSign => last = Last::ExpDigit,
@@ -582,15 +572,8 @@ impl JsonReader {
             }
             i += 1;
         }
-        if last == Last::Digit
-            && fits_in_long
-            && (value != i64::MIN || negative)
-            && (value != 0 || !negative)
-        {
-            self.peeked_long = if negative { value } else { -value };
-            self.pos += i;
-            Ok(Some(Peeked::Long))
-        } else if matches!(last, Last::Digit | Last::FractionDigit | Last::ExpDigit) {
+        // A `PEEKED_LONG` reads as the same text as a `PEEKED_NUMBER`.
+        if matches!(last, Last::Digit | Last::FractionDigit | Last::ExpDigit) {
             self.peeked_number_length = i;
             Ok(Some(Peeked::Number))
         } else {
@@ -625,7 +608,6 @@ impl JsonReader {
             Peeked::Unquoted => self.next_unquoted_value()?,
             Peeked::SingleQuoted => self.next_quoted_value('\'')?,
             Peeked::DoubleQuoted => self.next_quoted_value('"')?,
-            Peeked::Long => self.peeked_long.to_string(),
             Peeked::Number => {
                 let end = self.pos + self.peeked_number_length;
                 let s = self.buf[self.pos..end].iter().collect();
@@ -925,6 +907,10 @@ mod tests {
             changes(Some(vec![Some("a.js".into()), None, Some("b.ts".into())]))
         );
         assert!(overlay_changes(r#"{"changes": "a"}"#).is_err());
+        // A digit after the integer value wraps to 0 makes the number an unquoted string.
+        let error = |s| overlay_changes(s).unwrap_err().to_string();
+        assert!(error(r#"{"changes": 18446744073709551615}"#).ends_with("but was NUMBER"));
+        assert!(error(r#"{"changes": 184467440737095516160}"#).ends_with("but was STRING"));
         assert_eq!(
             overlay_changes("{").unwrap_err().to_string(),
             "com.google.gson.JsonSyntaxException: java.io.EOFException: End of input"
