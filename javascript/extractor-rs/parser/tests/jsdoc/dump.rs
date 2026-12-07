@@ -8,6 +8,8 @@ use codeql_js_ast::jsdoc::{FieldType, JSDocComment, JSDocTypeExpression, TypeExp
 use codeql_js_ast::{Position, Span};
 use codeql_js_parser::jsdoc::Error;
 
+use crate::common::read_str;
+
 pub fn dump(result: &Result<JSDocComment, Error>) -> String {
     let mut out = String::new();
     match result {
@@ -188,49 +190,16 @@ pub struct Input {
 
 /// Reads a compact JSON line `{"text":"...","line":N,"col":N}`.
 pub fn read_input(line: &str) -> Input {
-    let rest = line.strip_prefix("{\"text\":").expect("text");
-    let (text, rest) = read_string(rest);
+    let (text, rest) = read_str(line.strip_prefix("{\"text\":").expect("text")).expect("text");
     let rest = rest.strip_prefix(",\"line\":").expect("line");
     let (line_no, rest) = rest.split_once(",\"col\":").expect("col");
     let col = rest.strip_suffix('}').expect("end of object");
     Input {
-        text,
+        text: String::from_utf16_lossy(&text),
         start: Position::new(
             line_no.parse().expect("line"),
             col.parse().expect("col"),
             -1,
         ),
     }
-}
-
-fn read_string(s: &str) -> (String, &str) {
-    let s = s.strip_prefix('"').expect("string");
-    let mut units: Vec<u16> = Vec::new();
-    let mut chars = s.char_indices();
-    while let Some((i, c)) = chars.next() {
-        match c {
-            '"' => return (String::from_utf16_lossy(&units), &s[i + 1..]),
-            '\\' => {
-                let (_, e) = chars.next().expect("escape");
-                let u = match e {
-                    'n' => 0x0A,
-                    'r' => 0x0D,
-                    't' => 0x09,
-                    'b' => 0x08,
-                    'f' => 0x0C,
-                    'u' => {
-                        let hex: String = (0..4).map(|_| chars.next().expect("hex").1).collect();
-                        u16::from_str_radix(&hex, 16).expect("hex escape")
-                    }
-                    c => c as u16,
-                };
-                units.push(u);
-            }
-            c => {
-                let mut buf = [0; 2];
-                units.extend_from_slice(c.encode_utf16(&mut buf));
-            }
-        }
-    }
-    panic!("unterminated string");
 }

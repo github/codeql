@@ -6,9 +6,12 @@
 //! strings of metacharacters, chosen to cover every term kind, parent/child pair and error code per
 //! flag set.
 
+mod common;
+
 use codeql_js_ast::dump::write_string;
 use codeql_js_ast::regexp::{Error, Location, RegExpTerm, TermKind};
 use codeql_js_parser::regexp;
+use common::read_str;
 use std::fmt::Write as _;
 
 fn write_str(out: &mut String, s: &str) {
@@ -160,35 +163,6 @@ pub fn dump(src: &[u16], flags: &str) -> String {
     }
     out.push_str("]}");
     out
-}
-
-/// Reads the JSON string at the start of `s` as UTF-16 code units (which may include unpaired
-/// surrogates) and returns them with the rest of `s`.
-pub fn read_str(s: &str) -> Option<(Vec<u16>, &str)> {
-    let mut chars = s.strip_prefix('"')?.char_indices();
-    let mut res = Vec::new();
-    while let Some((i, c)) = chars.next() {
-        match c {
-            '"' => return Some((res, &s[i + 2..])),
-            '\\' => {
-                let unit = match chars.next()?.1 {
-                    'u' => {
-                        let hex: String = chars.by_ref().take(4).map(|(_, c)| c).collect();
-                        u16::from_str_radix(&hex, 16).ok()?
-                    }
-                    'n' => 0xA,
-                    'r' => 0xD,
-                    't' => 0x9,
-                    'b' => 0x8,
-                    'f' => 0xC,
-                    c => u16::try_from(u32::from(c)).ok()?,
-                };
-                res.push(unit);
-            }
-            c => res.extend_from_slice(c.encode_utf16(&mut [0; 2])),
-        }
-    }
-    None
 }
 
 /// A Java dump line without the `codepoint` and `raw` fields of escapes, which the parser does not
