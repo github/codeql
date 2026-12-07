@@ -418,11 +418,11 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
     }
 
     fn add_variable(&mut self, name: &str) {
-        self.out.scopes.add_variables(self.out.tx.tw, [name]);
+        self.out.scopes.add(self.out.tx.tw, DeclKind::VAR, [name]);
     }
 
     fn add_type_name(&mut self, name: &str) {
-        self.out.scopes.add_type_name(self.out.tx.tw, name);
+        self.out.scopes.add(self.out.tx.tw, DeclKind::TYPE, [name]);
     }
 
     /// Adds the names of type parameters to the current scope.
@@ -469,8 +469,9 @@ impl V<'_, '_, '_, '_> {
         self.is_strict = self.is_strict || has_use_strict(ast, &nd.body);
 
         // Platform-specific globals.
-        self.out.scopes.add_variables(
+        self.out.scopes.add(
             self.out.tx.tw,
+            DeclKind::VAR,
             self.platform.predefined_globals().iter().copied(),
         );
 
@@ -510,7 +511,7 @@ impl V<'_, '_, '_, '_> {
             let locals = predefined_locals(self.source_type, self.platform, extension);
             self.out
                 .scopes
-                .add_variables(self.out.tx.tw, locals.iter().copied());
+                .add(self.out.tx.tw, DeclKind::VAR, locals.iter().copied());
             self.tuple("is_module", &[toplevel.into()]);
         }
 
@@ -2429,7 +2430,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             self.enter_scope(ast, id);
             self.out
                 .scopes
-                .add_type_names(self.out.tx.tw, bound_types.iter());
+                .add(self.out.tx.tw, DeclKind::TYPE, bound_types.iter());
         }
         self.child_ctx(ast, nd.extends_type, key, 1, TypeBind);
         self.child_ctx(ast, nd.true_type, key, 2, TypeBind);
