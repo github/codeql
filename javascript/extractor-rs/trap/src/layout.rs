@@ -326,7 +326,7 @@ impl Pattern {
 }
 
 /// Port of `StringUtil.escapeStringLiteralForRegexp`.
-fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) -> String {
+pub fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) -> String {
     let mut buf = String::with_capacity(literal.len());
     for c in literal.chars() {
         if "(){}[].^$+\\*?".contains(c) && !chars_to_preserve.contains(c) {

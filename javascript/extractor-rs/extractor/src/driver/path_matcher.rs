@@ -1,6 +1,7 @@
 //! Ant-style path patterns. Port of `com.semmle.util.files.PathMatcher` in its default `Ant` mode,
 //! as `com.semmle.js.extractor.Main` uses it for `--include` and `--exclude`.
 
+use codeql_js_trap::layout::escape_string_literal_for_regexp;
 use regex::Regex;
 
 /// Matches paths against a set of ant-like patterns: `**` matches any characters, `*` any
@@ -72,6 +73,8 @@ fn to_regex(b: &mut String, pattern: &str) {
     if pattern.ends_with('/') {
         pattern.push_str("**");
     }
+    // This leaves `|` (alternation) and the other characters as they are, as in Java.
+    let pattern = escape_string_literal_for_regexp(&pattern, "*?");
     let chars: Vec<char> = pattern.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -89,11 +92,6 @@ fn to_regex(b: &mut String, pattern: &str) {
             b.push_str("[^/]");
             i += 1;
         } else {
-            // Java `StringUtil#escapeStringLiteralForRegexp`, which leaves `|` (alternation)
-            // and the other characters as they are.
-            if "(){}[].^$+\\".contains(c) {
-                b.push('\\');
-            }
             b.push(c);
             i += 1;
         }
