@@ -153,18 +153,15 @@ fn from_json<T>(
     read: impl FnOnce(&mut JsonReader) -> Result<Option<T>>,
 ) -> Result<Option<T>> {
     let mut reader = JsonReader::new(text);
-    reader.lenient = true;
     if let Err(e) = reader.peek() {
         return if e.eof { Ok(None) } else { Err(e) };
     }
     let value = read(&mut reader).map_err(|e| JsonError { eof: false, ..e })?;
-    reader.lenient = false;
-    if value.is_some() && reader.peek()? != Token::EndDocument {
-        return Err(JsonError {
-            eof: false,
-            unwrapped: false,
-            message: "JSON document was not fully consumed.".to_owned(),
-        });
+    // Gson peeks for the end of the document in strict mode, which rejects anything but
+    // whitespace (including a form feed, a comment or another value).
+    let rest = &reader.buf[reader.pos..];
+    if value.is_some() && !rest.iter().all(|c| matches!(c, ' ' | '\t' | '\r' | '\n')) {
+        return syntax_error("Use JsonReader.setLenient(true) to accept malformed JSON");
     }
     Ok(value)
 }
@@ -211,7 +208,6 @@ enum Token {
     Number,
     Boolean,
     Null,
-    EndDocument,
 }
 
 impl fmt::Display for Token {
@@ -226,7 +222,6 @@ impl fmt::Display for Token {
             Token::Number => "NUMBER",
             Token::Boolean => "BOOLEAN",
             Token::Null => "NULL",
-            Token::EndDocument => "END_DOCUMENT",
         })
     }
 }
@@ -239,8 +234,8 @@ enum Scope {
     EmptyObject,
     DanglingName,
     NonemptyObject,
-    EmptyDocument,
-    NonemptyDocument,
+    /// Only the top-level value is read: `from_json` checks the rest of the document.
+    Document,
 }
 
 /// The `PEEKED_*` states of `JsonReader`.
@@ -261,7 +256,6 @@ enum Peeked {
     DoubleQuotedName,
     UnquotedName,
     Number,
-    Eof,
 }
 
 /// Gson's read buffer size, which limits the length of a number token.
@@ -271,7 +265,6 @@ const BUFFER_SIZE: usize = 1024;
 struct JsonReader {
     buf: Vec<char>,
     pos: usize,
-    lenient: bool,
     stack: Vec<Scope>,
     peeked: Peeked,
     peeked_number_length: usize,
@@ -285,8 +278,7 @@ impl JsonReader {
         JsonReader {
             buf,
             pos,
-            lenient: false,
-            stack: vec![Scope::EmptyDocument],
+            stack: vec![Scope::Document],
             peeked: Peeked::None,
             peeked_number_length: 0,
         }
@@ -346,10 +338,7 @@ impl JsonReader {
 
     fn has_next(&mut self) -> Result<bool> {
         let p = self.peeked()?;
-        Ok(!matches!(
-            p,
-            Peeked::EndObject | Peeked::EndArray | Peeked::Eof
-        ))
+        Ok(!matches!(p, Peeked::EndObject | Peeked::EndArray))
     }
 
     fn peek(&mut self) -> Result<Token> {
@@ -365,7 +354,6 @@ impl JsonReader {
             Peeked::Null => Token::Null,
             Peeked::SingleQuoted | Peeked::DoubleQuoted | Peeked::Unquoted => Token::String,
             Peeked::Number => Token::Number,
-            Peeked::Eof => Token::EndDocument,
             Peeked::None => unreachable!("peeked() never returns Peeked::None"),
         })
     }
@@ -379,75 +367,49 @@ impl JsonReader {
         let peek_stack = *self.top();
         match peek_stack {
             Scope::EmptyArray => *self.top() = Scope::NonemptyArray,
-            Scope::NonemptyArray => match self.next_non_whitespace(true)? {
-                Some(']') => return self.set_peeked(Peeked::EndArray),
-                Some(';') => self.check_lenient()?,
-                Some(',') => {}
+            Scope::NonemptyArray => match self.next_non_whitespace()? {
+                ']' => return self.set_peeked(Peeked::EndArray),
+                ';' | ',' => {}
                 _ => return syntax_error("Unterminated array"),
             },
             Scope::EmptyObject | Scope::NonemptyObject => return self.peek_name(peek_stack),
             Scope::DanglingName => {
                 *self.top() = Scope::NonemptyObject;
-                match self.next_non_whitespace(true)? {
-                    Some(':') => {}
-                    Some('=') => {
-                        self.check_lenient()?;
-                        if self.available(1) && self.buf[self.pos] == '>' {
-                            self.pos += 1;
-                        }
-                    }
+                match self.next_non_whitespace()? {
+                    '=' if self.buf.get(self.pos) == Some(&'>') => self.pos += 1,
+                    ':' | '=' => {}
                     _ => return syntax_error("Expected ':'"),
                 }
             }
-            Scope::EmptyDocument => {
-                if self.lenient {
-                    self.consume_non_execute_prefix()?;
-                }
-                *self.top() = Scope::NonemptyDocument;
-            }
-            Scope::NonemptyDocument => {
-                if self.next_non_whitespace(false)?.is_none() {
-                    return self.set_peeked(Peeked::Eof);
-                }
-                self.check_lenient()?;
-                self.pos -= 1;
-            }
+            Scope::Document => self.consume_non_execute_prefix()?,
         }
 
         let in_array = matches!(peek_stack, Scope::EmptyArray | Scope::NonemptyArray);
-        match self.next_non_whitespace(true)? {
-            Some(']') if peek_stack == Scope::EmptyArray => {
+        match self.next_non_whitespace()? {
+            ']' if peek_stack == Scope::EmptyArray => {
                 return self.set_peeked(Peeked::EndArray);
             }
-            Some(']' | ';' | ',') => {
+            ']' | ';' | ',' => {
                 // In lenient mode, a missing array element is read as `null`.
                 if in_array {
-                    self.check_lenient()?;
                     self.pos -= 1;
                     return self.set_peeked(Peeked::Null);
                 }
                 return syntax_error("Unexpected value");
             }
-            Some('\'') => {
-                self.check_lenient()?;
-                return self.set_peeked(Peeked::SingleQuoted);
-            }
-            Some('"') => return self.set_peeked(Peeked::DoubleQuoted),
-            Some('[') => return self.set_peeked(Peeked::BeginArray),
-            Some('{') => return self.set_peeked(Peeked::BeginObject),
+            '\'' => return self.set_peeked(Peeked::SingleQuoted),
+            '"' => return self.set_peeked(Peeked::DoubleQuoted),
+            '[' => return self.set_peeked(Peeked::BeginArray),
+            '{' => return self.set_peeked(Peeked::BeginObject),
             _ => self.pos -= 1,
         }
 
-        if let Some(p) = self.peek_keyword()? {
+        if let Some(p) = self.peek_keyword().or_else(|| self.peek_number()) {
             return self.set_peeked(p);
         }
-        if let Some(p) = self.peek_number()? {
-            return self.set_peeked(p);
-        }
-        if !self.is_literal(self.buf[self.pos])? {
+        if !is_literal(self.buf[self.pos]) {
             return syntax_error("Expected value");
         }
-        self.check_lenient()?;
         self.set_peeked(Peeked::Unquoted)
     }
 
@@ -455,59 +417,53 @@ impl JsonReader {
     fn peek_name(&mut self, peek_stack: Scope) -> Result<Peeked> {
         *self.top() = Scope::DanglingName;
         if peek_stack == Scope::NonemptyObject {
-            match self.next_non_whitespace(true)? {
-                Some('}') => return self.set_peeked(Peeked::EndObject),
-                Some(';') => self.check_lenient()?,
-                Some(',') => {}
+            match self.next_non_whitespace()? {
+                '}' => return self.set_peeked(Peeked::EndObject),
+                ';' | ',' => {}
                 _ => return syntax_error("Unterminated object"),
             }
         }
-        match self.next_non_whitespace(true)? {
-            Some('"') => self.set_peeked(Peeked::DoubleQuotedName),
-            Some('\'') => {
-                self.check_lenient()?;
-                self.set_peeked(Peeked::SingleQuotedName)
-            }
-            Some('}') if peek_stack != Scope::NonemptyObject => self.set_peeked(Peeked::EndObject),
-            Some('}') => syntax_error("Expected name"),
-            Some(c) => {
-                self.check_lenient()?;
+        match self.next_non_whitespace()? {
+            '"' => self.set_peeked(Peeked::DoubleQuotedName),
+            '\'' => self.set_peeked(Peeked::SingleQuotedName),
+            '}' if peek_stack != Scope::NonemptyObject => self.set_peeked(Peeked::EndObject),
+            '}' => syntax_error("Expected name"),
+            c => {
                 self.pos -= 1;
-                if self.is_literal(c)? {
+                if is_literal(c) {
                     self.set_peeked(Peeked::UnquotedName)
                 } else {
                     syntax_error("Expected name")
                 }
             }
-            None => unreachable!("next_non_whitespace(true) fails at the end"),
         }
     }
 
-    fn peek_keyword(&mut self) -> Result<Option<Peeked>> {
+    fn peek_keyword(&mut self) -> Option<Peeked> {
         let (keyword, peeking) = match self.buf[self.pos] {
             't' | 'T' => ("true", Peeked::True),
             'f' | 'F' => ("false", Peeked::False),
             'n' | 'N' => ("null", Peeked::Null),
-            _ => return Ok(None),
+            _ => return None,
         };
         let length = keyword.len();
         for (i, k) in keyword.chars().enumerate().skip(1) {
             if !self.available(i + 1) {
-                return Ok(None);
+                return None;
             }
             let c = self.buf[self.pos + i];
             if c != k && c != k.to_ascii_uppercase() {
-                return Ok(None);
+                return None;
             }
         }
-        if self.available(length + 1) && self.is_literal(self.buf[self.pos + length])? {
-            return Ok(None); // Don't match trues, falsey or nullsoft!
+        if self.available(length + 1) && is_literal(self.buf[self.pos + length]) {
+            return None; // Don't match trues, falsey or nullsoft!
         }
         self.pos += length;
-        Ok(Some(peeking))
+        Some(peeking)
     }
 
-    fn peek_number(&mut self) -> Result<Option<Peeked>> {
+    fn peek_number(&mut self) -> Option<Peeked> {
         #[derive(PartialEq)]
         enum Last {
             None,
@@ -527,24 +483,24 @@ impl JsonReader {
         loop {
             if self.pos + i == self.buf.len() {
                 if i == BUFFER_SIZE {
-                    return Ok(None);
+                    return None;
                 }
                 break;
             }
             if i == BUFFER_SIZE {
-                return Ok(None);
+                return None;
             }
             let c = self.buf[self.pos + i];
             match c {
                 '-' if last == Last::None => last = Last::Sign,
                 '-' | '+' if last == Last::ExpE => last = Last::ExpSign,
-                '-' | '+' => return Ok(None),
+                '-' | '+' => return None,
                 'e' | 'E' if matches!(last, Last::Digit | Last::FractionDigit) => {
                     last = Last::ExpE;
                 }
-                'e' | 'E' => return Ok(None),
+                'e' | 'E' => return None,
                 '.' if last == Last::Digit => last = Last::Decimal,
-                '.' => return Ok(None),
+                '.' => return None,
                 '0'..='9' => {
                     let digit = i64::from(c as u8 - b'0');
                     match last {
@@ -554,7 +510,7 @@ impl JsonReader {
                         }
                         Last::Digit => {
                             if value == 0 {
-                                return Ok(None); // Leading '0' prefix is not allowed.
+                                return None; // Leading '0' prefix is not allowed.
                             }
                             value = value.wrapping_mul(10).wrapping_sub(digit);
                         }
@@ -563,38 +519,21 @@ impl JsonReader {
                         Last::FractionDigit | Last::ExpDigit => {}
                     }
                 }
-                _ => {
-                    if !self.is_literal(c)? {
-                        break;
-                    }
-                    return Ok(None);
-                }
+                _ if is_literal(c) => return None,
+                _ => break,
             }
             i += 1;
         }
         // A `PEEKED_LONG` reads as the same text as a `PEEKED_NUMBER`.
-        if matches!(last, Last::Digit | Last::FractionDigit | Last::ExpDigit) {
+        matches!(last, Last::Digit | Last::FractionDigit | Last::ExpDigit).then(|| {
             self.peeked_number_length = i;
-            Ok(Some(Peeked::Number))
-        } else {
-            Ok(None)
-        }
-    }
-
-    fn is_literal(&self, c: char) -> Result<bool> {
-        match c {
-            '/' | '\\' | ';' | '#' | '=' => {
-                self.check_lenient()?;
-                Ok(false)
-            }
-            '{' | '}' | '[' | ']' | ':' | ',' | ' ' | '\t' | '\x0C' | '\r' | '\n' => Ok(false),
-            _ => Ok(true),
-        }
+            Peeked::Number
+        })
     }
 
     fn next_name(&mut self) -> Result<String> {
         let result = match self.peeked()? {
-            Peeked::UnquotedName => self.next_unquoted_value()?,
+            Peeked::UnquotedName => self.next_unquoted_value(),
             Peeked::SingleQuotedName => self.next_quoted_value('\'')?,
             Peeked::DoubleQuotedName => self.next_quoted_value('"')?,
             _ => return state_error(&format!("Expected a name but was {}", self.peek()?)),
@@ -605,7 +544,7 @@ impl JsonReader {
 
     fn next_string(&mut self) -> Result<String> {
         let result = match self.peeked()? {
-            Peeked::Unquoted => self.next_unquoted_value()?,
+            Peeked::Unquoted => self.next_unquoted_value(),
             Peeked::SingleQuoted => self.next_quoted_value('\'')?,
             Peeked::DoubleQuoted => self.next_quoted_value('"')?,
             Peeked::Number => {
@@ -650,22 +589,18 @@ impl JsonReader {
     }
 
     /// The length of the unquoted literal at `pos` (Java: up to the first non-literal character).
-    fn unquoted_length(&self) -> Result<usize> {
-        let mut i = 0;
-        while let Some(&c) = self.buf.get(self.pos + i) {
-            if !self.is_literal(c)? {
-                break;
-            }
-            i += 1;
-        }
-        Ok(i)
+    fn unquoted_length(&self) -> usize {
+        let rest = &self.buf[self.pos..];
+        rest.iter()
+            .position(|&c| !is_literal(c))
+            .unwrap_or(rest.len())
     }
 
-    fn next_unquoted_value(&mut self) -> Result<String> {
-        let len = self.unquoted_length()?;
+    fn next_unquoted_value(&mut self) -> String {
+        let len = self.unquoted_length();
         let result = self.buf[self.pos..self.pos + len].iter().collect();
         self.pos += len;
-        Ok(result)
+        result
     }
 
     fn skip_quoted_value(&mut self, quote: char) -> Result<()> {
@@ -688,7 +623,7 @@ impl JsonReader {
                     self.stack.pop();
                     count -= 1;
                 }
-                Peeked::UnquotedName | Peeked::Unquoted => self.pos += self.unquoted_length()?,
+                Peeked::UnquotedName | Peeked::Unquoted => self.pos += self.unquoted_length(),
                 Peeked::SingleQuoted | Peeked::SingleQuotedName => self.skip_quoted_value('\'')?,
                 Peeked::DoubleQuoted | Peeked::DoubleQuotedName => self.skip_quoted_value('"')?,
                 Peeked::Number => self.pos += self.peeked_number_length,
@@ -705,57 +640,33 @@ impl JsonReader {
         }
     }
 
-    /// Port of `nextNonWhitespace`: the next character that is not whitespace or part of a
-    /// comment, consumed; `None` at the end (an error if `throw_on_eof`).
-    fn next_non_whitespace(&mut self, throw_on_eof: bool) -> Result<Option<char>> {
+    /// Port of `nextNonWhitespace(true)`: the next character that is not whitespace or part of a
+    /// comment, consumed; an error at the end.
+    fn next_non_whitespace(&mut self) -> Result<char> {
         while let Some(&c) = self.buf.get(self.pos) {
             self.pos += 1;
             match c {
                 ' ' | '\n' | '\r' | '\t' => {}
-                '/' => {
-                    if self.pos == self.buf.len() {
-                        return Ok(Some(c));
-                    }
-                    self.check_lenient()?;
-                    match self.buf[self.pos] {
-                        '*' => {
-                            self.pos += 1;
-                            match find(&self.buf[self.pos..], &['*', '/']) {
-                                Some(i) => self.pos += i + 2,
-                                None => return syntax_error("Unterminated comment"),
-                            }
-                        }
-                        '/' => {
-                            self.pos += 1;
-                            self.skip_to_end_of_line();
-                        }
-                        _ => return Ok(Some(c)),
+                '/' if self.buf.get(self.pos) == Some(&'*') => {
+                    self.pos += 1;
+                    match find(&self.buf[self.pos..], &['*', '/']) {
+                        Some(i) => self.pos += i + 2,
+                        None => return syntax_error("Unterminated comment"),
                     }
                 }
-                '#' => {
-                    self.check_lenient()?;
+                '/' if self.buf.get(self.pos) == Some(&'/') => {
+                    self.pos += 1;
                     self.skip_to_end_of_line();
                 }
-                _ => return Ok(Some(c)),
+                '#' => self.skip_to_end_of_line(),
+                _ => return Ok(c),
             }
         }
-        if throw_on_eof {
-            Err(JsonError {
-                eof: true,
-                unwrapped: false,
-                message: "java.io.EOFException: End of input".to_owned(),
-            })
-        } else {
-            Ok(None)
-        }
-    }
-
-    fn check_lenient(&self) -> Result<()> {
-        if self.lenient {
-            Ok(())
-        } else {
-            syntax_error("Use JsonReader.setLenient(true) to accept malformed JSON")
-        }
+        Err(JsonError {
+            eof: true,
+            unwrapped: false,
+            message: "java.io.EOFException: End of input".to_owned(),
+        })
     }
 
     fn skip_to_end_of_line(&mut self) {
@@ -806,13 +717,34 @@ impl JsonReader {
 
     /// Skips the anti-XSSI prefix `)]}'\n`.
     fn consume_non_execute_prefix(&mut self) -> Result<()> {
-        self.next_non_whitespace(true)?;
+        self.next_non_whitespace()?;
         self.pos -= 1;
         if self.buf[self.pos..].starts_with(&[')', ']', '}', '\'', '\n']) {
             self.pos += 5;
         }
         Ok(())
     }
+}
+
+fn is_literal(c: char) -> bool {
+    !matches!(
+        c,
+        '/' | '\\'
+            | ';'
+            | '#'
+            | '='
+            | '{'
+            | '}'
+            | '['
+            | ']'
+            | ':'
+            | ','
+            | ' '
+            | '\t'
+            | '\x0C'
+            | '\r'
+            | '\n'
+    )
 }
 
 fn find(haystack: &[char], needle: &[char]) -> Option<usize> {
@@ -877,7 +809,7 @@ mod tests {
         let out = |s: &str| tsconfig_out_dir(s);
         // A trailing comma in an object.
         assert_eq!(out(r#"{"compilerOptions": {"outDir": "dist",}}"#), None);
-        // Trailing data or a comment after the document (checked in strict mode).
+        // Trailing data or a comment after the document.
         assert_eq!(out(r#"{"compilerOptions": {"outDir": "dist"}} // x"#), None);
         assert_eq!(out(r#"{"compilerOptions": {"outDir": "dist"}} {}"#), None);
         assert_eq!(
@@ -890,6 +822,25 @@ mod tests {
         assert_eq!(out(r#"{"compilerOptions": {"outDir": "a\q"}}"#), None);
         assert_eq!(out(r#"{"compilerOptions": {"outDir": "a"#), None);
         assert_eq!(out(""), None);
+    }
+
+    #[test]
+    fn checks_the_end_of_the_document() {
+        let strict = "com.google.gson.JsonSyntaxException: com.google.gson.stream.\
+                      MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON";
+        for rest in ["// x", "/* x */", "/", "#", "{}", "\x0C"] {
+            assert_eq!(
+                package_json(&format!("{{}}{rest}"))
+                    .unwrap_err()
+                    .to_string(),
+                strict
+            );
+        }
+        assert_eq!(
+            package_json("{} \t\r\n"),
+            Ok(Some(PackageJson { r#type: None }))
+        );
+        assert_eq!(package_json("null {"), Ok(None));
     }
 
     #[test]
