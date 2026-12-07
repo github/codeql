@@ -268,7 +268,6 @@ fn java_hash_map_order<T>(entries: Vec<T>, hash: impl Fn(&T) -> i32) -> Vec<T> {
 #[derive(Debug, Default)]
 pub struct DtdSubset {
     pub general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    pub param_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
     pub elements: Option<HashMap<NameKey, Rc<DtdElement>>>,
     pub has_ns_defaults: bool,
 }

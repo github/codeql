@@ -17,7 +17,6 @@ pub type Name = Rc<str>;
 #[derive(Debug)]
 pub struct EntityDecl {
     pub name: Name,
-    pub declared_externally: bool,
     pub kind: EntityKind,
 }
 
