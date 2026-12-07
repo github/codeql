@@ -10,7 +10,6 @@
 
 pub mod reader;
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -55,17 +54,6 @@ impl std::fmt::Display for NameKey {
         }
     }
 }
-
-pub const TYPE_CDATA: i32 = 0;
-pub const TYPE_ENUMERATED: i32 = 1;
-pub const TYPE_ID: i32 = 2;
-pub const TYPE_IDREF: i32 = 3;
-pub const TYPE_IDREFS: i32 = 4;
-pub const TYPE_ENTITY: i32 = 5;
-pub const TYPE_ENTITIES: i32 = 6;
-pub const TYPE_NOTATION: i32 = 7;
-pub const TYPE_NMTOKEN: i32 = 8;
-pub const TYPE_NMTOKENS: i32 = 9;
 
 const DEF_DEFAULT: i32 = 1;
 const DEF_IMPLIED: i32 = 2;
@@ -121,21 +109,21 @@ impl DefaultAttrValue {
     }
 }
 
-/// Port of `com.ctc.wstx.dtd.DTDAttribute` (the subclasses only differ in their type here).
+/// Port of `com.ctc.wstx.dtd.DTDAttribute`: the subclasses only differ in whether they
+/// normalise values (all but CDATA do).
 #[derive(Debug)]
 pub struct DtdAttr {
     pub name: NameKey,
-    pub value_type: i32,
+    pub is_cdata: bool,
     pub special_index: i32,
-    pub def: RefCell<DefaultAttrValue>,
+    pub def: DefaultAttrValue,
 }
 
 impl DtdAttr {
     /// Port of `DTDAttribute#getDefaultValue`: an undeclared entity in the default value is a
     /// fatal validation problem.
     pub fn default_value(&self) -> Res<String> {
-        let def = self.def.borrow();
-        if let Some((name, loc, is_pe)) = &def.undeclared {
+        if let Some((name, loc, is_pe)) = &self.def.undeclared {
             let kind = if *is_pe { "parsed" } else { "general" };
             return Err(Exc::stream(
                 StreamClass::Validation,
@@ -143,23 +131,7 @@ impl DtdAttr {
                 Some(loc.clone()),
             ));
         }
-        Ok(def.value.clone().unwrap_or_default())
-    }
-
-    /// Port of `DTDAttribute#normalizeDefault` (a no-op for CDATA attributes).
-    pub fn normalize_default(&self) {
-        if self.value_type == TYPE_CDATA {
-            return;
-        }
-        let mut def = self.def.borrow_mut();
-        if let Some(v) = &def.value
-            && !v.is_empty()
-        {
-            let units: Vec<u16> = v.encode_utf16().collect();
-            if let Some(s) = normalize_spaces(&units) {
-                def.value = Some(String::from_utf16_lossy(&s));
-            }
-        }
+        Ok(self.def.value.clone().unwrap_or_default())
     }
 }
 
@@ -202,17 +174,12 @@ impl DtdElement {
         }
     }
 
-    /// Port of `DTDElement#addAttribute`; `None` if the attribute was declared before.
-    pub fn add_attribute(
-        &mut self,
-        name: NameKey,
-        value_type: i32,
-        def: DefaultAttrValue,
-    ) -> Option<Rc<DtdAttr>> {
+    /// Port of `DTDElement#addAttribute`; the first declaration of an attribute wins.
+    pub fn add_attribute(&mut self, name: NameKey, is_cdata: bool, def: DefaultAttrValue) {
         let special = def.is_special();
         let attrs = self.attrs.get_or_insert_with(HashMap::new);
         if attrs.contains_key(&name) {
-            return None;
+            return;
         }
         let special_index = if special {
             self.special_attrs.len() as i32
@@ -221,36 +188,27 @@ impl DtdElement {
         };
         let attr = Rc::new(DtdAttr {
             name: name.clone(),
-            value_type,
+            is_cdata,
             special_index,
-            def: RefCell::new(def),
+            def,
         });
         attrs.insert(name, Rc::clone(&attr));
         if special {
             self.special_attrs.push(Rc::clone(&attr));
         }
         if !self.any_defaults {
-            self.any_defaults = attr.def.borrow().has_default_value();
+            self.any_defaults = attr.def.has_default_value();
         }
-        Some(attr)
     }
 
-    /// Port of `DTDElement#addNsDefault`; `None` if the prefix had a default before.
-    pub fn add_ns_default(
-        &mut self,
-        name: &NameKey,
-        value_type: i32,
-        def: DefaultAttrValue,
-    ) -> Option<Rc<DtdAttr>> {
+    /// Port of `DTDElement#addNsDefault` (non-CDATA types become NMTOKEN); the first default
+    /// for a prefix wins.
+    pub fn add_ns_default(&mut self, name: &NameKey, is_cdata: bool, def: DefaultAttrValue) {
         let attr = Rc::new(DtdAttr {
-            value_type: if value_type == TYPE_CDATA {
-                TYPE_CDATA
-            } else {
-                TYPE_NMTOKEN
-            },
+            is_cdata,
             name: name.clone(),
             special_index: -1,
-            def: RefCell::new(def),
+            def,
         });
         let prefix = if name.prefix.is_none() {
             String::new()
@@ -259,10 +217,9 @@ impl DtdElement {
         };
         let defaults = self.ns_defaults.get_or_insert_with(Vec::new);
         if defaults.iter().any(|(p, _)| *p == prefix) {
-            return None;
+            return;
         }
-        defaults.push((prefix, Rc::clone(&attr)));
-        Some(attr)
+        defaults.push((prefix, attr));
     }
 
     /// Orders the namespace defaults like the iteration of Java's `HashMap`.
@@ -337,7 +294,6 @@ pub struct DtdValidator {
     curr_attr_defs: Option<Rc<DtdElement>>,
     has_attr_defaults: bool,
     curr_default_attrs: Vec<bool>,
-    has_normalizable_attrs: bool,
 }
 
 /// What the validator needs from the element stack (`ValidationContext`).
@@ -368,7 +324,6 @@ impl DtdValidator {
             curr_attr_defs: None,
             has_attr_defaults: false,
             curr_default_attrs: Vec::new(),
-            has_normalizable_attrs: false,
         }
     }
 
@@ -413,11 +368,8 @@ impl DtdValidator {
                 self.curr_attr_defs = None;
                 self.has_attr_defaults = false;
                 self.curr_default_attrs.clear();
-                self.has_normalizable_attrs = false;
             }
             Some(e) => {
-                // `mNormAttrs` stays true: `setAttrValueNormalization` is a no-op here.
-                self.has_normalizable_attrs = true;
                 self.has_attr_defaults = e.any_defaults;
                 self.curr_default_attrs = vec![false; e.special_attrs.len()];
                 self.curr_attr_defs = Some(e);
@@ -441,7 +393,8 @@ impl DtdValidator {
         if self.has_attr_defaults && attr.special_index >= 0 {
             self.curr_default_attrs[attr.special_index as usize] = true;
         }
-        if self.has_normalizable_attrs && attr.value_type != TYPE_CDATA {
+        // `mNormAttrs` is always true here: `setAttrValueNormalization` is a no-op.
+        if !attr.is_cdata {
             return normalize_spaces(value);
         }
         None
@@ -458,7 +411,7 @@ impl DtdValidator {
         {
             for (ix, attr) in elem.special_attrs.iter().enumerate() {
                 if !self.curr_default_attrs.get(ix).copied().unwrap_or(false)
-                    && attr.def.borrow().has_default_value()
+                    && attr.def.has_default_value()
                 {
                     Self::add_default_value(attr, ctx)?;
                 }

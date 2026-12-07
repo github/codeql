@@ -20,8 +20,7 @@ use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner
 use super::super::text::TextBuffer;
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
-    DtdSubset, NameKey, TYPE_CDATA, TYPE_ENTITIES, TYPE_ENTITY, TYPE_ENUMERATED, TYPE_ID,
-    TYPE_IDREF, TYPE_IDREFS, TYPE_NMTOKEN, TYPE_NMTOKENS, TYPE_NOTATION,
+    DtdSubset, NameKey, normalize_spaces,
 };
 
 const CHAR_SPACE: u16 = 0x20;
@@ -1351,21 +1350,15 @@ impl DtdReader {
     fn handle_attr_decl(&mut self, elem: &NameKey, c: u16, loc: &Location) -> Res<()> {
         let attr_name = self.read_dtd_qname(c)?;
         let mut c = self.skip_obligatory_dtd_ws()?;
-        let value_type;
-        if c == ch(b'(') {
+        let is_cdata = if c == ch(b'(') {
             self.parse_enumerated(false)?;
-            value_type = TYPE_ENUMERATED;
+            false
         } else {
             let type_str = self.read_dtd_name(c)?;
             match &*type_str {
-                "CDATA" => value_type = TYPE_CDATA,
-                "ID" => value_type = TYPE_ID,
-                "IDREF" => value_type = TYPE_IDREF,
-                "IDREFS" => value_type = TYPE_IDREFS,
-                "ENTITY" => value_type = TYPE_ENTITY,
-                "ENTITIES" => value_type = TYPE_ENTITIES,
+                "CDATA" => true,
+                "ID" | "IDREF" | "IDREFS" | "ENTITY" | "ENTITIES" | "NMTOKEN" | "NMTOKENS" => false,
                 "NOTATION" => {
-                    value_type = TYPE_NOTATION;
                     c = self.skip_obligatory_dtd_ws()?;
                     if c != ch(b'(') {
                         return Err(self.dtd_unexpected_char(
@@ -1374,16 +1367,15 @@ impl DtdReader {
                         ));
                     }
                     self.parse_enumerated(true)?;
+                    false
                 }
-                "NMTOKEN" => value_type = TYPE_NMTOKEN,
-                "NMTOKENS" => value_type = TYPE_NMTOKENS,
                 _ => {
                     return Err(self.wfc(format!(
                         "Attribute '{attr_name}' (of element <{elem}>): Unrecognized attribute type '{type_str}'{ERR_DTD_ATTR_TYPE}"
                     )));
                 }
             }
-        }
+        };
         c = self.skip_obligatory_dtd_ws()?;
         let mut def = if c == ch(b'#') {
             let c = self.get_next_expanded()?;
@@ -1408,6 +1400,13 @@ impl DtdReader {
             self.parse_attr_default_value(&mut def, c, &attr_name, loc, false)?;
             def
         };
+        // `DTDAttribute#normalizeDefault`, which only an attribute with a default value calls.
+        if !is_cdata
+            && let Some(v) = &def.value
+            && let Some(s) = normalize_spaces(&v.encode_utf16().collect::<Vec<_>>())
+        {
+            def.value = Some(String::from_utf16_lossy(&s));
+        }
         // `checkXmlIdAttr`/`checkXmlSpaceAttr` only report validity warnings.
         let element = self
             .st
@@ -1415,22 +1414,10 @@ impl DtdReader {
             .get_or_insert_with(HashMap::new)
             .get_mut(elem)
             .ok_or_else(|| Exc::internal("missing element"))?;
-        let attr = if attr_name.is_ns_declaration() {
-            if !def.has_default_value() {
-                return Ok(());
-            }
-            element.add_ns_default(
-                &attr_name,
-                value_type,
-                std::mem::replace(&mut def, DefaultAttrValue::implied()),
-            )
-        } else {
-            element.add_attribute(attr_name, value_type, def)
-        };
-        if let Some(attr) = attr
-            && attr.def.borrow().has_default_value()
-        {
-            attr.normalize_default();
+        if !attr_name.is_ns_declaration() {
+            element.add_attribute(attr_name, is_cdata, def);
+        } else if def.has_default_value() {
+            element.add_ns_default(&attr_name, is_cdata, def);
         }
         Ok(())
     }
