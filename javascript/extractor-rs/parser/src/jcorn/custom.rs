@@ -21,16 +21,14 @@ use super::{PResult, Parser};
 impl Parser {
     // Guarded `catch` clauses
 
-    /// Port of com.semmle.jcorn.CustomParser#parseTryStatement.
+    /// Port of com.semmle.jcorn.CustomParser#parseTryStatement, and of Parser#parseTryStatement,
+    /// which it calls without the extensions and which reads at most one `catch` clause.
     pub(crate) fn custom_parse_try_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        if !self.options.moz_extensions {
-            return self.base_parse_try_statement(start_loc);
-        }
         self.next()?;
         let block = self.parse_block()?;
         let mut handler = None;
         let mut guarded_handlers = Vec::new();
-        while self.ty == TokenType::Catch {
+        while self.ty == TokenType::Catch && (self.options.extensions || handler.is_none()) {
             let catch_start_loc = self.start_loc;
             let katch = self.parse_catch_clause(catch_start_loc)?;
             if handler.is_some() {
@@ -60,25 +58,22 @@ impl Parser {
         Ok(self.finish(start_loc, NodeKind::TryStatement(Box::new(ts))))
     }
 
-    /// Port of com.semmle.jcorn.CustomParser#parseCatchClause: guarded `catch` clauses and omitted
-    /// catch bindings.
+    /// Port of com.semmle.jcorn.CustomParser#parseCatchClause (guarded `catch` clauses), and of
+    /// ESNextParser#parseCatchClause (omitted catch bindings), which it calls without the
+    /// extensions. (Its error for an omitted binding without `esnext` is unreachable, as the
+    /// extensions imply `esnext`.)
     pub(crate) fn custom_parse_catch_clause(&mut self, start_loc: Position) -> PResult<NodeId> {
-        if !self.options.moz_extensions {
-            return self.esnext_parse_catch_clause(start_loc);
-        }
         self.next()?;
         let mut param = None;
         let mut guard = None;
         if self.eat(TokenType::ParenL)? {
             let p = self.parse_binding_atom()?;
             self.check_lval(Some(p), true, None)?;
-            if self.eat(TokenType::If)? {
+            if self.options.extensions && self.eat(TokenType::If)? {
                 guard = Some(self.parse_expression(false)?);
             }
             self.expect(TokenType::ParenR)?;
             param = Some(p);
-        } else if !self.options.esnext {
-            self.unexpected()?;
         }
         let body = self.parse_block()?;
         Ok(self.finish(
@@ -95,20 +90,18 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.CustomParser#mayFollowLet.
     pub(crate) fn custom_may_follow_let(&self, c: i32) -> bool {
-        self.options.moz_extensions && c == '(' as i32 || self.base_may_follow_let(c)
+        self.options.extensions && c == '(' as i32 || self.base_may_follow_let(c)
     }
 
-    /// Port of com.semmle.jcorn.CustomParser#parseVarStatement.
+    /// Port of com.semmle.jcorn.CustomParser#parseVarStatement, which only differs from
+    /// Parser#parseVarStatement in `let` statements.
     pub(crate) fn custom_parse_var_statement(
         &mut self,
         start_loc: Position,
         kind: &'static str,
     ) -> PResult<NodeId> {
-        if !self.options.moz_extensions {
-            return self.base_parse_var_statement(start_loc, kind);
-        }
         self.next()?;
-        if kind == "let" && self.eat(TokenType::ParenL)? {
+        if self.options.extensions && kind == "let" && self.eat(TokenType::ParenL)? {
             // this is a `let` statement or expression
             return self.parse_let_expression(start_loc, true);
         }
@@ -120,13 +113,13 @@ impl Parser {
     /// Port of com.semmle.jcorn.CustomParser#parseExprAtom. Each extension is a separate function,
     /// which keeps this frame on the path of every nested atom small.
     pub(crate) fn custom_parse_expr_atom(&mut self) -> PResult<NodeId> {
-        if self.options.moz_extensions && self.is_contextual("let") {
+        if self.options.extensions && self.is_contextual("let") {
             self.parse_let_expression_atom()
-        } else if self.options.moz_extensions && self.ty == TokenType::BracketL {
+        } else if self.options.extensions && self.ty == TokenType::BracketL {
             self.parse_moz_array()
-        } else if self.options.v8_extensions && self.ty == TokenType::Modulo {
+        } else if self.options.extensions && self.ty == TokenType::Modulo {
             self.parse_v8_native()
-        } else if self.options.e4x && self.ty == TokenType::At {
+        } else if self.options.extensions && self.ty == TokenType::At {
             self.parse_decorated_class_or_attribute_selector()
         } else {
             self.esnext_parse_expr_atom()
@@ -289,18 +282,13 @@ impl Parser {
         is_async: bool,
     ) -> PResult<NodeId> {
         if self.is_function_sent(is_statement) {
-            return self.esnext_parse_function(
-                start_loc,
-                is_statement,
-                allow_expression_body,
-                is_async,
-            );
+            return self.esnext_parse_function_sent(start_loc);
         }
-        let allow_expression_body = allow_expression_body || self.options.moz_extensions;
+        let allow_expression_body = allow_expression_body || self.options.extensions;
         let saved = self.save_function_state();
         let (generator, mut id) = self.parse_function_name(is_statement, is_async)?;
         let mut iface = None;
-        if self.options.jscript && is_statement && self.eat_double_colon()? {
+        if self.options.extensions && is_statement && self.eat_double_colon()? {
             iface = id;
             id = Some(self.parse_ident(false)?);
         }
@@ -405,7 +393,7 @@ impl Parser {
         no_in: bool,
         after_left_parse: bool,
     ) -> PResult<NodeId> {
-        if self.options.moz_extensions && self.is_contextual("yield") {
+        if self.options.extensions && self.is_contextual("yield") {
             if !self.in_function {
                 self.raise_loc(self.start_loc, "Yield not in function")?;
             }
@@ -479,7 +467,7 @@ impl Parser {
         &mut self,
         can_be_arrow: bool,
     ) -> PResult<NodeId> {
-        if self.options.moz_extensions
+        if self.options.extensions
             && let Some(c) = self.parse_leading_generator_comprehension()?
         {
             return Ok(c);
@@ -528,9 +516,7 @@ impl Parser {
         paren_exprs: &mut ParenthesisedExpressions,
     ) -> PResult<bool> {
         let cont = self.base_parse_parenthesised_expression(paren_exprs)?;
-        if self.options.moz_extensions
-            && paren_exprs.expr_list.len() == 1
-            && self.ty == TokenType::For
+        if self.options.extensions && paren_exprs.expr_list.len() == 1 && self.ty == TokenType::For
         {
             let body = paren_exprs.expr_list.remove(0);
             let start = self.ast.node_loc(body).start;
@@ -547,7 +533,7 @@ impl Parser {
     /// Port of com.semmle.jcorn.CustomParser#parseForStatement.
     pub(crate) fn custom_parse_for_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
         let mut each = false;
-        if self.options.moz_extensions && self.is_contextual("each") {
+        if self.options.extensions && self.is_contextual("each") {
             self.next()?;
             each = true;
         }
@@ -577,7 +563,7 @@ impl Parser {
     pub(crate) fn custom_parse_new(&mut self) -> PResult<NodeId> {
         let res = self.base_parse_new()?;
         if matches!(self.ast.kind(res), NodeKind::NewExpression(_))
-            && self.options.moz_extensions
+            && self.options.extensions
             && !self.can_insert_semicolon()
             && self.ty == TokenType::BraceL
         {
@@ -629,7 +615,7 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.CustomParser#getTokenFromCode: the E4X `..` token.
     pub(crate) fn custom_get_token_from_code(&mut self, code: i32) -> PResult<()> {
-        if self.options.e4x
+        if self.options.extensions
             && code == '.' as i32
             && self.input.char_at(self.pos + 1) == '.' as i32
             && self.input.char_at(self.pos + 2) != '.' as i32
@@ -649,7 +635,7 @@ impl Parser {
         start_loc: Position,
         no_calls: bool,
     ) -> PResult<(NodeId, bool)> {
-        if self.options.e4x && self.eat(TokenType::Dot)? {
+        if self.options.extensions && self.eat(TokenType::Dot)? {
             let start = self.loc_at(start_loc);
             if self.eat(TokenType::ParenL)? {
                 let filter = self.parse_expression(false)?;
@@ -742,7 +728,7 @@ impl Parser {
     /// Port of com.semmle.jcorn.CustomParser#parseDecoratorBody: E4X `@[expr]`.
     pub(crate) fn custom_parse_decorator_body(&mut self) -> PResult<NodeId> {
         let start = self.start_loc;
-        if self.options.e4x && self.eat(TokenType::BracketL)? {
+        if self.options.extensions && self.eat(TokenType::BracketL)? {
             // this must be an attribute selector, so only allow a single expression followed by
             // a right bracket, which will later be converted by `decorator_to_attribute_selector`
             let element = self.parse_expression(false)?;
@@ -787,7 +773,7 @@ impl Parser {
         // else; to avoid frequent backtracking, we only consider `<?xml ...?>` processing
         // instructions; while other processing instructions are technically possible, they are
         // unlikely in practice
-        if self.options.e4x {
+        if self.options.extensions {
             while code == '<' as i32 {
                 if !self.input.slice_eq(self.pos + 1, self.pos + 5, "?xml") {
                     break;
@@ -817,7 +803,7 @@ impl Parser {
         // skip XML comments, processing instructions and CDATA (which are allowed in E4X, but not
         // in JSX); unlike in `custom_read_token` above, we know that we're inside JSX/E4X code, so
         // there is no ambiguity with Flow type annotations
-        if self.options.e4x && ch == '<' as i32 {
+        if self.options.extensions && ch == '<' as i32 {
             if self.input.slice_eq(self.pos + 1, self.pos + 4, "!--") {
                 out.extend_from_slice(self.input.slice(chunk_start, self.pos));
                 self.pos += 4;

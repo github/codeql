@@ -7,10 +7,10 @@ use std::rc::Rc;
 use codeql_js_ast::{Comment, JavaString, SourceLocation, Token, TokenKind};
 
 use super::context::TokContext;
-use super::identifiers::{is_identifier_char, is_identifier_start};
+use super::identifiers::{is_identifier_char, is_identifier_start, keyword};
 use super::input::{self, is_new_line, push_code_point};
 use super::token_type::TokenType;
-use super::{EcmaVersion, Error, PResult, Parser, TokVal};
+use super::{Error, PResult, Parser, TokVal};
 
 impl Parser {
     /// Moves to the next token, recording the current one.
@@ -197,41 +197,13 @@ impl Parser {
         let src = self.input.text(self.start, self.end);
         let loc = SourceLocation::new(src, self.start_loc, self.end_loc);
         let units = self.input.slice(self.start, self.end);
-        // Port of com.semmle.js.ast.Token#getType for the label and keyword `mkToken` chooses.
+        // A keyword token gets its source text as both type label and keyword.
         let kind = if self.is_keyword(units) {
-            if input::units_eq(units, "true") {
-                TokenKind::True
-            } else if input::units_eq(units, "false") {
-                TokenKind::False
-            } else if input::units_eq(units, "null") {
-                TokenKind::Null
-            } else {
-                TokenKind::Keyword
-            }
+            let s = self.input.str(self.start, self.end);
+            TokenKind::from_jcorn(s, Some(s))
         } else {
-            match self.ty {
-                TokenType::Eof => TokenKind::Eof,
-                TokenType::Num => TokenKind::Num,
-                TokenType::Name | TokenType::JsxName => TokenKind::Name,
-                TokenType::String | TokenType::Template | TokenType::JsxText => TokenKind::String,
-                TokenType::Regexp => TokenKind::Regexp,
-                // A keyword token type, e.g. `void` read outside a Flow type but consumed inside
-                // one, where `isKeyword("void")` is false.
-                _ if self.ty.keyword().is_some() => {
-                    TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
-                }
-                _ => TokenKind::Punctuator,
-            }
+            TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
         };
-        debug_assert_eq!(
-            kind,
-            if self.is_keyword(units) {
-                let s = self.input.str(self.start, self.end);
-                TokenKind::from_jcorn(s, Some(s))
-            } else {
-                TokenKind::from_jcorn(self.ty.label(), self.ty.keyword())
-            }
-        );
         Token { loc, kind }
     }
 
@@ -241,7 +213,7 @@ impl Parser {
             return true;
         }
         if self.ty == TokenType::Name {
-            if self.keywords.contains_units(src) {
+            if keyword(src).is_some() {
                 return true;
             }
             if input::units_eq(src, "let") || input::units_eq(src, "yield") {
@@ -580,7 +552,7 @@ impl Parser {
         // Need to use `readWord1` because '\uXXXX' sequences are allowed here (don't ask).
         let mods = self.read_word1()?;
         let mods = self.tok_val_slice(&mods).into_owned();
-        let valid_flags = if self.options.ecma_version >= EcmaVersion::Ecma2024 {
+        let valid_flags = if self.options.esnext {
             "dgimsuyv"
         } else {
             "gimsuy"
@@ -703,7 +675,7 @@ impl Parser {
             }
         } else if !octal || s.len() == 1 {
             super::numbers::parse_int(&s, 10)
-        } else if s.contains(['8', '9']) || self.strict {
+        } else if s.contains(['8', '9']) {
             return self.raise(start, "Invalid number");
         } else {
             super::numbers::parse_int(&s, 8)
@@ -931,7 +903,7 @@ impl Parser {
                     len -= 1;
                     octal = digits(len);
                 }
-                if !(len == 1 && octal_units[0] == 48) && (self.strict || in_template) {
+                if !(len == 1 && octal_units[0] == 48) && in_template {
                     self.invalid_string_token(self.pos - 2, "Octal literal in strict mode")?;
                 }
                 self.pos += len - 1;
@@ -1011,16 +983,12 @@ impl Parser {
     /// Port of com.semmle.jcorn.Parser#readWord.
     pub(crate) fn read_word(&mut self) -> PResult<()> {
         let word = self.read_word1()?;
-        let mut ty = TokenType::Name;
         let units: &[u16] = match &word {
             TokVal::Src(s, e) => self.input.slice(*s, *e),
             TokVal::Units(u) => u,
             _ => &[],
         };
-        if self.keywords.contains_units(units) {
-            let s = String::from_utf16_lossy(units);
-            ty = TokenType::keyword_type(&s).unwrap_or(TokenType::Name);
-        }
+        let ty = keyword(units).unwrap_or(TokenType::Name);
         self.finish_token_val(ty, word);
         Ok(())
     }

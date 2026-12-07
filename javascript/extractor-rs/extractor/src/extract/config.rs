@@ -13,7 +13,7 @@ use crate::text::Charset;
 #[derive(Clone, Debug)]
 pub struct ExtractorConfig {
     /// The settings the parser reads. The extractor also reads whether parse errors are tolerated;
-    /// the ECMAScript version only matters to jcorn (and the TRAP cache key).
+    /// `experimental` only matters to jcorn (and the TRAP cache key).
     pub parser: jcorn::Config,
     /// The configured source type; `Auto` lets the extractor decide per file.
     pub source_type: SourceType,
@@ -56,12 +56,7 @@ impl ExtractorConfig {
         let ExtractorConfig {
             parser:
                 jcorn::Config {
-                    ecma_version,
-                    esnext,
-                    moz_extensions,
-                    jscript,
-                    v8_extensions,
-                    e4x,
+                    experimental: x,
                     tolerate_parse_errors,
                 },
             source_type,
@@ -85,12 +80,11 @@ impl ExtractorConfig {
         };
         format!(
             "ExtractorConfig [ecmaVersion={}, externs={externs}, platform={platform}, \
-             mozExtensions={moz_extensions}, jscript={jscript}, jsx=true, esnext={esnext}, \
-             v8Extensions={v8_extensions}, e4x={e4x}, \
+             mozExtensions={x}, jscript={x}, jsx=true, esnext={x}, v8Extensions={x}, e4x={x}, \
              tolerateParseErrors={tolerate_parse_errors}, allowMinified={allow_minified}, \
              htmlHandling={html_handling}, sourceType={}, extractLines={extract_lines}, \
              defaultEncoding={}, virtualSourceRoot={virtual_source_root}]",
-            ecma_version.version(),
+            if *x { 2024 } else { 2019 },
             source_type.as_str(),
             default_encoding.name(),
         )

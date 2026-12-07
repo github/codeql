@@ -15,7 +15,9 @@ use codeql_js_ast::{
 use codeql_js_java::string::is_regex_space;
 
 use super::expression::PropertyInfo;
-use super::identifiers::{is_identifier_char, is_identifier_start};
+use super::identifiers::{
+    is_identifier_char, is_identifier_start, is_reserved, is_reserved_strict, keyword,
+};
 use super::input;
 use super::token_type::TokenType;
 use super::{LabelInfo, PResult, Parser};
@@ -53,10 +55,7 @@ impl Parser {
             while is_identifier_char(self.input.char_at(end_pos), true) {
                 end_pos += 1;
             }
-            if !self
-                .keywords
-                .contains_units(self.input.slice(next, end_pos))
-            {
+            if keyword(self.input.slice(next, end_pos)).is_none() {
                 return true;
             }
         }
@@ -422,9 +421,9 @@ impl Parser {
         self.next()?;
         let test = self.parse_paren_expression()?;
         // allow function declarations in branches, but only in non-strict mode
-        let consequent = self.parse_statement(!self.strict && self.is_function(), false, false)?;
+        let consequent = self.parse_statement(self.is_function(), false, false)?;
         let alternate = if self.eat(TokenType::Else)? {
-            self.parse_statement(!self.strict && self.is_function(), false, false)?
+            self.parse_statement(self.is_function(), false, false)?
         } else {
             None
         };
@@ -544,42 +543,6 @@ impl Parser {
         ))
     }
 
-    /// Port of com.semmle.jcorn.Parser#parseTryStatement.
-    pub(crate) fn base_parse_try_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        self.next()?;
-        let block = self.parse_block()?;
-        let handler = if self.ty == TokenType::Catch {
-            Some(self.parse_catch_clause(self.start_loc)?)
-        } else {
-            None
-        };
-        let finalizer = if self.eat(TokenType::Finally)? {
-            Some(self.parse_block()?)
-        } else {
-            None
-        };
-        if handler.is_none() && finalizer.is_none() {
-            self.raise_loc(start_loc, "Missing catch or finally clause")?;
-        }
-        let loc = self.loc_at(start_loc);
-        let ts = self
-            .ast
-            .make_try_statement(Some(block), handler, Vec::new(), finalizer);
-        Ok(self.finish_with_loc(loc, NodeKind::TryStatement(Box::new(ts))))
-    }
-
-    /// Port of com.semmle.jcorn.Parser#parseVarStatement.
-    pub(crate) fn base_parse_var_statement(
-        &mut self,
-        start_loc: Position,
-        kind: &'static str,
-    ) -> PResult<NodeId> {
-        self.next()?;
-        let node = self.parse_var(start_loc, false, kind)?;
-        self.semicolon()?;
-        Ok(self.finish_node(node))
-    }
-
     /// Port of com.semmle.jcorn.Parser#parseWhileStatement.
     fn parse_while_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
         self.next()?;
@@ -598,9 +561,6 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#parseWithStatement.
     fn parse_with_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        if self.strict {
-            self.raise_loc(start_loc, "'with' in strict mode")?;
-        }
         self.next()?;
         let object = self.parse_paren_expression()?;
         let body = self.parse_statement(false, false, false)?;
@@ -808,29 +768,6 @@ impl Parser {
         let res = self.parse_binding_atom()?;
         self.check_lval(Some(res), true, None)?;
         Ok(res)
-    }
-
-    /// Parses a function; with `is_statement` and a name the result is a `FunctionDeclaration`,
-    /// otherwise a `FunctionExpression`.
-    ///
-    /// Port of com.semmle.jcorn.Parser#parseFunction.
-    pub(crate) fn base_parse_function(
-        &mut self,
-        start_loc: Position,
-        is_statement: bool,
-        allow_expression_body: bool,
-        is_async: bool,
-    ) -> PResult<NodeId> {
-        let saved = self.save_function_state();
-        let (generator, id) = self.parse_function_name(is_statement, is_async)?;
-        self.parse_function_rest(
-            start_loc,
-            is_statement,
-            allow_expression_body,
-            saved,
-            generator,
-            id,
-        )
     }
 
     /// The state that `parseFunctionRest` restores (Java's `oldInGen`, `oldInAsync`,
@@ -1306,9 +1243,7 @@ impl Parser {
                     .and_then(|s| s.local)
                     .unwrap_or_else(|| panic!("java.lang.NullPointerException"));
                 let local_name = self.ident_name(local).unwrap_or_default();
-                if self.keywords.contains_units(&local_name)
-                    || self.reserved_words.contains_units(&local_name)
-                {
+                if keyword(&local_name).is_some() || is_reserved(&local_name, self.in_module) {
                     let start = self.ast.node_loc(specifier).start;
                     self.unexpected_loc(start)?;
                 }
@@ -1625,11 +1560,11 @@ impl Parser {
         } else {
             local = imported;
             let name = self.ident_name(local).unwrap_or_default();
-            if self.keywords.contains_units(&name) {
+            if keyword(&name).is_some() {
                 let start = self.ast.node_loc(local).start;
                 self.unexpected_loc(start)?;
             }
-            if self.reserved_words_strict.contains_units(&name) {
+            if is_reserved_strict(&name, self.in_module) {
                 let msg = format!(
                     "The keyword '{}' is reserved",
                     String::from_utf16_lossy(&name)

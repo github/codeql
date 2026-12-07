@@ -9,19 +9,17 @@
 //! `allowImportExportEverywhere` (set by `ESNextParser`), `allowGeneratedCodeExprs`,
 //! `preserveParens` and both `JSXOptions` namespace flags are always on.
 
-use super::{EcmaVersion, SourceType};
+use super::SourceType;
 
 /// Port of `com.semmle.jcorn.Options` (plus `JSXOptions`).
 #[derive(Clone, Debug)]
 pub(crate) struct Options {
-    pub(crate) moz_extensions: bool,
-    pub(crate) jscript: bool,
+    /// `esnext`, which is on exactly when the ECMAScript version is 2024 rather than 2019 (they
+    /// only differ in the allowed regular expression flags).
     pub(crate) esnext: bool,
-    pub(crate) v8_extensions: bool,
-    pub(crate) e4x: bool,
-    pub(crate) allow_flow_types: bool,
-    /// `Ecma2019` or `Ecma2024`, which only differ in the allowed regular expression flags.
-    pub(crate) ecma_version: EcmaVersion,
+    /// `mozExtensions`, `jscript`, `v8Extensions`, `e4x` and `allowFlowTypes`, which are on
+    /// together.
+    pub(crate) extensions: bool,
     /// Java keeps its `SourceType#toString`, `script`, `module`, ...
     pub(crate) source_type: SourceType,
     /// Whether recoverable errors are collected (Java: an `onRecoverableError` callback is set)

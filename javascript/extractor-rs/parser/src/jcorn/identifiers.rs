@@ -8,135 +8,52 @@ use super::identifier_tables::{
     ASTRAL_IDENTIFIER_CODES, ASTRAL_IDENTIFIER_START_CODES, NON_ASCII_IDENTIFIER,
     NON_ASCII_IDENTIFIER_START,
 };
+use super::token_type::TokenType;
 
-/// Every word that occurs in a keyword or reserved-word list, so that the lists can be bit sets.
-const WORDS: &[&str] = &[
-    "class",
-    "enum",
-    "export",
-    "extends",
-    "implements",
-    "import",
-    "interface",
-    "package",
-    "private",
-    "protected",
-    "public",
-    "static",
-    "super",
-    "const",
-    "let",
-    "yield",
-    "eval",
-    "arguments",
-    "await",
-    "break",
-    "case",
-    "catch",
-    "continue",
-    "debugger",
-    "default",
-    "do",
-    "else",
-    "finally",
-    "for",
-    "function",
-    "if",
-    "return",
-    "switch",
-    "throw",
-    "try",
-    "var",
-    "while",
-    "with",
-    "null",
-    "true",
-    "false",
-    "instanceof",
-    "typeof",
-    "void",
-    "delete",
-    "new",
-    "in",
-    "this",
-];
-
-/// A set of words from [`WORDS`].
-///
-/// Port of the `Set<String>` keyword and reserved-word sets of `com.semmle.jcorn.Parser`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct WordSet(u128);
-
-impl WordSet {
-    fn of(words: &str) -> WordSet {
-        let mut set = WordSet::default();
-        for w in words.split(' ') {
-            set.add(w);
-        }
-        set
-    }
-
-    pub(crate) fn add(&mut self, word: &str) {
-        if let Some(i) = WORDS.iter().position(|w| *w == word) {
-            self.0 |= 1 << i;
-        }
-    }
-
-    pub(crate) fn union(self, other: WordSet) -> WordSet {
-        WordSet(self.0 | other.0)
-    }
-
-    pub(crate) fn contains(self, word: &str) -> bool {
-        word_index(word).is_some_and(|i| self.0 & (1 << i) != 0)
-    }
-
-    /// Like [`Self::contains`] for a word given as UTF-16 code units.
-    pub(crate) fn contains_units(self, word: &[u16]) -> bool {
-        let mut buf = [0u8; 10];
-        if !(2..=10).contains(&word.len()) {
-            return false;
-        }
-        for (b, &u) in buf.iter_mut().zip(word) {
-            if u >= 0x80 {
-                return false;
-            }
-            *b = u as u8;
-        }
-        std::str::from_utf8(&buf[..word.len()]).is_ok_and(|w| self.contains(w))
-    }
-}
-
-fn word_index(word: &str) -> Option<usize> {
-    // Cheap rejection of most identifiers before the search.
-    if !(2..=10).contains(&word.len()) || !word.bytes().all(|b| b.is_ascii_lowercase()) {
+/// `word` as a string if it consists of 2 to 10 lowercase ASCII letters, as every keyword and
+/// reserved word does.
+fn short_word<'a>(word: &[u16], buf: &'a mut [u8; 10]) -> Option<&'a str> {
+    if !(2..=10).contains(&word.len()) {
         return None;
     }
-    WORDS.iter().position(|w| *w == word)
+    for (b, &u) in buf.iter_mut().zip(word) {
+        *b = u8::try_from(u).ok().filter(u8::is_ascii_lowercase)?;
+    }
+    std::str::from_utf8(&buf[..word.len()]).ok()
+}
+
+fn is_one_of(word: &[u16], words: &str) -> bool {
+    short_word(word, &mut [0; 10]).is_some_and(|w| words.split(' ').any(|x| x == w))
+}
+
+/// The token type of a keyword.
+///
+/// Port of com.semmle.jcorn.Identifiers#keywords for ECMAScript 2015 and later, which are the
+/// words of `TokenType.keywords` other than `#`.
+pub(crate) fn keyword(word: &[u16]) -> Option<TokenType> {
+    short_word(word, &mut [0; 10]).and_then(TokenType::keyword_type)
 }
 
 // Port of com.semmle.jcorn.Identifiers#reservedWords for Dialect.ECMA_7, the only dialect the
-// configured ECMAScript versions use.
-pub(crate) fn reserved_words() -> WordSet {
-    WordSet::of("enum")
+// configured ECMAScript versions use, with the `await` that com.semmle.jcorn.Parser#Parser adds
+// in modules.
+pub(crate) fn is_reserved(word: &[u16], in_module: bool) -> bool {
+    is_one_of(word, "enum") || (in_module && is_one_of(word, "await"))
 }
 
-// Port of com.semmle.jcorn.Identifiers#reservedWords for Dialect.STRICT.
-pub(crate) fn reserved_words_strict() -> WordSet {
-    WordSet::of("implements interface let package private protected public static yield")
+// The reserved words plus com.semmle.jcorn.Identifiers#reservedWords for Dialect.STRICT.
+pub(crate) fn is_reserved_strict(word: &[u16], in_module: bool) -> bool {
+    is_reserved(word, in_module)
+        || is_one_of(
+            word,
+            "implements interface let package private protected public static yield",
+        )
 }
 
-// Port of com.semmle.jcorn.Identifiers#reservedWords for Dialect.STRICT_BIND.
-pub(crate) fn reserved_words_strict_bind() -> WordSet {
-    WordSet::of("eval arguments")
-}
-
-// Port of com.semmle.jcorn.Identifiers#keywords for ECMAScript 2015 and later.
-pub(crate) fn keywords() -> WordSet {
-    WordSet::of(
-        "break case catch continue debugger default do else finally for function if return \
-         switch throw try var while with null true false instanceof typeof void delete new in \
-         this const class extends export import super",
-    )
+// The strict reserved words plus com.semmle.jcorn.Identifiers#reservedWords for
+// Dialect.STRICT_BIND.
+pub(crate) fn is_reserved_strict_bind(word: &[u16], in_module: bool) -> bool {
+    is_reserved_strict(word, in_module) || is_one_of(word, "eval arguments")
 }
 
 // Port of com.semmle.jcorn.Identifiers#isInAstralSet.
@@ -216,14 +133,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn word_sets() {
-        let kw = keywords();
-        assert!(kw.contains("class"));
-        assert!(!kw.contains("let"));
-        assert!(kw.contains_units(&"typeof".encode_utf16().collect::<Vec<_>>()));
-        assert!(!kw.contains_units(&"typeofx".encode_utf16().collect::<Vec<_>>()));
-        assert!(!reserved_words().contains("class"));
-        assert!(WORDS.len() <= 128);
+    fn word_lists() {
+        let units = |w: &str| w.encode_utf16().collect::<Vec<_>>();
+        // The keywords of com.semmle.jcorn.Identifiers for ECMAScript 2015 and later.
+        let keywords = "break case catch continue debugger default do else finally for function \
+                        if return switch throw try var while with null true false instanceof \
+                        typeof void delete new in this const class extends export import super";
+        for w in keywords.split_whitespace() {
+            assert_eq!(keyword(&units(w)).and_then(TokenType::keyword), Some(w));
+        }
+        for w in [
+            "#", "let", "yield", "await", "enum", "static", "typeofx", "Class", "ifé",
+        ] {
+            assert_eq!(keyword(&units(w)), None, "{w}");
+        }
+        assert!(!is_reserved(&units("await"), false));
+        assert!(is_reserved_strict_bind(&units("await"), true));
+        assert!(is_reserved_strict_bind(&units("static"), false));
+        assert!(!is_reserved_strict(&units("eval"), false));
     }
 
     #[test]

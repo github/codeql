@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use codeql_js_ast::dump::to_json;
 
-use super::{Config, EcmaVersion, SourceType, parse};
+use super::{Config, SourceType, parse};
 
 fn dump(src: &str) -> String {
     let result = parse(
@@ -84,18 +84,15 @@ fn nesting_beyond_the_guard_fails_like_java() {
 
 #[test]
 fn regexp_flags_depend_on_the_ecmascript_version() {
-    let parses = |ecma_version: EcmaVersion, src: &str| {
-        let config = Config {
-            ecma_version,
-            ..Config::new(true)
-        };
+    let parses = |experimental: bool, src: &str| {
+        let config = Config::new(experimental);
         let result = parse(&config, SourceType::Script, ".js", Arc::from(src)).expect("no crash");
         result.root.is_some() && result.errors.is_empty()
     };
-    assert!(parses(EcmaVersion::Ecma2019, "/a/s"));
-    assert!(parses(EcmaVersion::Ecma2024, "/a/s"));
+    assert!(parses(false, "/a/s"));
+    assert!(parses(true, "/a/s"));
     for flag in ["/a/d", "/a/v"] {
-        assert!(!parses(EcmaVersion::Ecma2019, flag), "{flag}");
-        assert!(parses(EcmaVersion::Ecma2024, flag), "{flag}");
+        assert!(!parses(false, flag), "{flag}");
+        assert!(parses(true, flag), "{flag}");
     }
 }

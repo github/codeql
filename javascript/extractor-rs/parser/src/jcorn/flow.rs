@@ -782,7 +782,7 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.flow.FlowParser#flow.
     fn flow(&self) -> bool {
-        self.options.allow_flow_types
+        self.options.extensions
     }
 
     // Overrides
@@ -801,27 +801,6 @@ impl Parser {
             self.flow_parse_checks_annotation()?;
         }
         self.base_parse_function_body(id, params, is_arrow_function)
-    }
-
-    /// Port of com.semmle.jcorn.flow.FlowParser#parseStatement: `interface` is a reserved word in
-    /// strict mode.
-    pub(crate) fn flow_parse_statement(
-        &mut self,
-        declaration: bool,
-        top_level: bool,
-        exports: bool,
-    ) -> PResult<Option<NodeId>> {
-        if self.flow()
-            && declaration
-            && self.strict
-            && self.ty == TokenType::Name
-            && self.value_is("interface")
-        {
-            self.next()?;
-            self.flow_parse_interfaceish(false)?;
-            return Ok(None);
-        }
-        self.esnext_parse_statement(declaration, top_level, exports)
     }
 
     /// Port of com.semmle.jcorn.flow.FlowParser#parseExpressionStatement: `declare`, `interface`,
