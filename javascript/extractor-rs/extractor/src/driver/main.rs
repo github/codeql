@@ -54,7 +54,6 @@ const P_MOZ_EXTENSIONS: &str = "--mozExtensions";
 const P_JSCRIPT: &str = "--jscript";
 const P_HELP: &str = "--help";
 const P_ECMA_VERSION: &str = "--ecmaVersion";
-const P_FILES: &str = "files";
 
 /// What ends the standalone extractor early. Port of the exceptions `Main#main` sees.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,7 +138,7 @@ fn run(args: Vec<String>, env: &Env, out: &dyn Output) -> Result<(), Failure> {
     };
     let (include, exclude) = main.matchers(&ap)?;
     let mut files = Files::default();
-    for root in ap.get_one_or_more_files(P_FILES)? {
+    for root in ap.get_one_or_more_files()? {
         main.collect_files(&root, true, &include, &exclude, &mut files);
     }
     let mut files = files.files;
@@ -187,18 +186,18 @@ fn run(args: Vec<String>, env: &Env, out: &dyn Output) -> Result<(), Failure> {
 fn add_args(ap: &mut ArgsParser) {
     ap.add_deprecated_flag(
         P_ECMA_VERSION,
-        1,
+        Some("--ecma-version"),
+        true,
         "Files are now always extracted as ECMAScript 2017.",
     );
     ap.add_repeatable_flag(
         P_EXCLUDE,
-        1,
         "Do not extract files matching the given filename pattern.",
     );
-    ap.add_tolerated_flag(P_EXCLUDE_PATH, 1, true);
+    ap.add_tolerated_flag(P_EXCLUDE_PATH, true, true);
     ap.add_flag(
         P_EXPERIMENTAL,
-        0,
+        false,
         "Enable experimental support for pending ECMAScript proposals (public class fields, \
          function.sent, decorators, export extensions, function bind, parameter-less catch, dynamic \
          import, numeric separators, bigints, top-level await), as well as other language \
@@ -206,25 +205,25 @@ fn add_args(ap: &mut ArgsParser) {
     );
     ap.add_flag(
         P_EXTERNS,
-        0,
+        false,
         "Extract the given JavaScript files as Closure-style externs.",
     );
     ap.add_flag(
         P_EXTRACT_PROGRAM_TEXT,
-        0,
+        false,
         "Extract a representation of the textual content of the program (in addition to its \
          syntactic structure).",
     );
     ap.add_flag(
         P_FILE_TYPE,
-        1,
+        true,
         "Assume all files to be of the given type, regardless of extension; the type must be one \
          of HTML, JS, JSON, TYPESCRIPT, YAML.",
     );
-    ap.add_flag(P_HELP, 0, "Display this help.");
+    ap.add_flag(P_HELP, false, "Display this help.");
     ap.add_flag(
         P_HTML,
-        1,
+        true,
         "Control extraction of HTML files: 'scripts' extracts JavaScript code embedded inside \
          HTML, but not the HTML itself; 'elements' additionally extracts HTML elements and their \
          attributes, as well as HTML comments, but not textual content (default); 'all' extracts \
@@ -232,52 +231,55 @@ fn add_args(ap: &mut ArgsParser) {
     );
     ap.add_repeatable_flag(
         P_INCLUDE,
-        1,
         "Extract files matching the given filename pattern (in addition to HTML and JavaScript \
          files).",
     );
-    ap.add_deprecated_flag(P_JSCRIPT, 0, "Use '--experimental' instead.");
-    ap.add_deprecated_flag(P_MOZ_EXTENSIONS, 0, "Use '--experimental' instead.");
-    ap.add_deprecated_flag(P_NODEJS, 0, "Use '--platform node' instead.");
+    ap.add_deprecated_flag(P_JSCRIPT, None, false, "Use '--experimental' instead.");
+    ap.add_deprecated_flag(
+        P_MOZ_EXTENSIONS,
+        Some("--moz-extensions"),
+        false,
+        "Use '--experimental' instead.",
+    );
+    ap.add_deprecated_flag(P_NODEJS, None, false, "Use '--platform node' instead.");
     ap.add_flag(
         P_PLATFORM,
-        1,
+        true,
         "Extract the given JavaScript files as code for the given platform: 'node' extracts them \
          as Node.js modules; 'web' as plain JavaScript files; 'auto' uses heuristics to \
          automatically detect Node.js modules and extracts everything else as plain JavaScript \
          files. The default is 'auto'.",
     );
-    ap.add_flag(P_QUIET, 0, "Produce less output.");
+    ap.add_flag(P_QUIET, false, "Produce less output.");
     ap.add_flag(
         P_SOURCE_TYPE,
-        1,
+        true,
         "The source type to use; must be one of 'script', 'module' or 'auto'. The default is \
          'auto'.",
     );
-    ap.add_tolerated_flag(P_TOLERATE_PARSE_ERRORS, 0, false);
+    ap.add_tolerated_flag(P_TOLERATE_PARSE_ERRORS, false, false);
     ap.add_flag(
         P_ABORT_ON_PARSE_ERRORS,
-        0,
+        false,
         "Abort extraction if a parse error is encountered.",
     );
     ap.add_flag(
         P_DEFAULT_ENCODING,
-        1,
+        true,
         "The encoding to use; default is UTF-8.",
     );
-    ap.add_flag(P_TYPESCRIPT, 0, "Enable basic TypesScript support.");
+    ap.add_flag(P_TYPESCRIPT, false, "Enable basic TypesScript support.");
     ap.add_flag(
         P_TYPESCRIPT_FULL,
-        0,
+        false,
         "Enable full TypeScript support with static type information.",
     );
     ap.add_flag(
         P_TYPESCRIPT_RAM,
-        1,
+        true,
         "Ignored; formerly the memory limit of the Node.js process running the TypeScript parser.",
     );
-    ap.add_tolerated_flag(P_DEBUG_EXCLUSIONS, 0, false);
-    ap.add_trailing_param(P_FILES, "Files and directories to extract.");
+    ap.add_tolerated_flag(P_DEBUG_EXCLUSIONS, false, false);
 }
 
 /// The extractor configuration, the type forced on all files (`--file-type`), and the virtual
@@ -303,19 +305,16 @@ fn parse_js_options(
         "ALL" => Some(HtmlHandling::All),
         _ => None,
     })?;
-    let forced_type = if ap.has(P_FILE_TYPE) {
-        let name = ap.get_string(P_FILE_TYPE)?;
-        let file_type = FileType::from_name(&name.to_uppercase())
-            .ok_or_else(|| ap.error(&format!("Invalid file type {name}")))?;
-        Some(file_type)
-    } else {
-        None
-    };
+    let forced_type = (ap.get(P_FILE_TYPE))
+        .map(|name| {
+            FileType::from_name(&name.to_uppercase())
+                .ok_or_else(|| ap.error(&format!("Invalid file type {name}")))
+        })
+        .transpose()?;
     config.source_type = ap.get_enum(P_SOURCE_TYPE, SourceType::Auto, SourceType::from_name)?;
     config.extract_lines = ap.has(P_EXTRACT_PROGRAM_TEXT);
-    if ap.has(P_DEFAULT_ENCODING) {
-        config.default_encoding =
-            config::charset(ap.get_string(P_DEFAULT_ENCODING)?).map_err(user)?;
+    if let Some(name) = ap.get(P_DEFAULT_ENCODING) {
+        config.default_encoding = config::charset(name).map_err(user)?;
     }
     // The legacy extractor has no source root or scratch directory; the source root is inferred
     // from the files to extract and the scratch directory is in the database.
@@ -345,7 +344,7 @@ fn platform(ap: &ArgsParser) -> Result<Platform, ArgsError> {
 /// The deepest directory containing the parents of all files to extract. Port of
 /// `Main#inferSourceRoot`, which drops the root of the path when it shortens it (`Path#subpath`).
 fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, ArgsError> {
-    let files = ap.get_one_or_more_files(P_FILES)?;
+    let files = ap.get_one_or_more_files()?;
     let parent = |file: &Path| -> PathBuf {
         let absolute = absolute(file);
         match absolute.parent() {
