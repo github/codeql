@@ -43,14 +43,6 @@ private predicate parsedRawMethodName(string rawName, string name, string argLab
   )
 }
 
-private string getQualifiedNameFromExpr(Expr e) {
-  result = e.(Identifier).getValue()
-  or
-  exists(MemberAccessExpr access | e = access |
-    result = getQualifiedNameFromExpr(access.getBase()) + "." + access.getMemberName()
-  )
-}
-
 /** Holds if the argument at `index` of `call` has the given `label`, or `_` if positional. */
 private predicate callArgLabel(CallExpr call, int index, string label) {
   exists(Argument arg |
