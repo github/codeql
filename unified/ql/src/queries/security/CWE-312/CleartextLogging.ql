@@ -28,7 +28,7 @@ private string getNameFromExpr(Expr e) {
  */
 bindingset[label]
 private predicate logLikeHeuristic(string label) {
-  label.regexpMatch("(l|.*L)og([A-Z0-9].*)?") // e.g. "logMessage", "debugLog"
+  label.regexpMatch("(l|.*L)og(?!(?i:in|out)$)([A-Z0-9].*)?") // e.g. "logMessage", "debugLog"
 }
 
 predicate heuristicSink(DataFlow::Node node) {
@@ -62,7 +62,8 @@ module CleartextLoggingConfig implements DataFlow::ConfigSig {
     // TODO: port StringFormat.qll and use it, as in `PrintfCleartextLoggingSink` in the original Swift query
     // TODO: then we shouldn't need this:
     exists(CallExpr call |
-      getNameFromExpr(call.getCallee()).regexpMatch("(?i)(ns)?(log|warn(ing)?|error|print).*") and
+      getNameFromExpr(call.getCallee())
+          .regexpMatch("(?i)(ns)?(log(?!in$|out$)|warn(ing)?|error|print).*") and
       node.asExpr() = call.getAnArgument().getValue()
     )
   }

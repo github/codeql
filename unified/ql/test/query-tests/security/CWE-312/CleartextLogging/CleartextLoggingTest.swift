@@ -433,8 +433,8 @@ func test7(authKey: String, authKey2: Int, authKey3: Float, password: String, se
 
     let rlogger = MyRemoteLogger()
     rlogger.setPassword(password: password) // GOOD: not logging
-    rlogger.login(password: password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] GOOD: not logging
-    rlogger.logout(secret: secret) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] GOOD: not logging
+    rlogger.login(password: password) // GOOD: not logging
+    rlogger.logout(secret: secret) // GOOD: not logging
 }
 
 let globalMessage = "example"
@@ -481,6 +481,8 @@ func login(_ value: String) {}
 func logout(_ value: String) {}
 func logIn(_ value: String) {}
 func logOut(_ value: String) {}
+func logInput(_ value: String) {}
+func logOutput(_ value: String) {}
 
 class AuthenticationService {
     func login(_ value: String) {}
@@ -490,20 +492,22 @@ class AuthenticationService {
 }
 
 func testAuthenticationCalls(password: String) {
-    login(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    logout(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    logIn(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    logOut(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    login(password) // safe
+    logout(password) // safe
+    logIn(password) // safe
+    logOut(password) // safe
 
     let service = AuthenticationService()
-    service.login(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    service.logout(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    service.logIn(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    service.logOut(password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
+    service.login(password) // safe
+    service.logout(password) // safe
+    service.logIn(password) // safe
+    service.logOut(password) // safe
 
-    let value = password // $ SPURIOUS: Alert[unified/swift/cleartext-logging]
-    service.login(value) // $ SPURIOUS: Sink[unified/swift/cleartext-logging]
+    let value = password
+    service.login(value) // safe
 
     log(message: password) // $ Alert[unified/swift/cleartext-logging]
     logInfo(password) // $ Alert[unified/swift/cleartext-logging]
+    logInput(password) // $ Alert[unified/swift/cleartext-logging]
+    logOutput(password) // $ Alert[unified/swift/cleartext-logging]
 }
