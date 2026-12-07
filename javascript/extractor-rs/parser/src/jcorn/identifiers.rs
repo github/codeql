@@ -5,7 +5,7 @@
 use codeql_js_java::chars::in_table;
 
 use super::identifier_tables::{
-    ASTRAL_IDENTIFIER_CODES, ASTRAL_IDENTIFIER_START_CODES, NON_ASCII_IDENTIFIER,
+    ASTRAL_IDENTIFIER_CODES, ASTRAL_IDENTIFIER_START_CODES, NON_ASCII_IDENTIFIER_CONT,
     NON_ASCII_IDENTIFIER_START,
 };
 use super::token_type::TokenType;
@@ -119,7 +119,8 @@ pub(crate) fn is_identifier_char(code: i32, astral: bool) -> bool {
         return true;
     }
     if let Ok(c) = u16::try_from(code) {
-        return c >= 0xaa && in_table(NON_ASCII_IDENTIFIER, c);
+        return c >= 0xaa
+            && (in_table(NON_ASCII_IDENTIFIER_START, c) || in_table(NON_ASCII_IDENTIFIER_CONT, c));
     }
     if !astral {
         return false;

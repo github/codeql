@@ -21,9 +21,11 @@ public class GenJavaCharTables {
     IntPredicate letter = c -> Character.isLetter((char) c);
     IntPredicate start = c -> Character.isJavaIdentifierStart((char) c);
     predicate(sb, "is_java_identifier_start", "JAVA_IDENTIFIER_START_NON_LETTERS",
-        "Character.isJavaIdentifierStart(char)", "is_letter", letter, start);
-    predicate(sb, "is_java_identifier_part", "JAVA_IDENTIFIER_PART_NON_START",
-        "Character.isJavaIdentifierPart(char)", "is_java_identifier_start", start,
+        "Character.isJavaIdentifierStart(char)", "is_letter(c)", letter, start);
+    predicate(sb, "is_java_identifier_part", "JAVA_IDENTIFIER_PART_OTHERS",
+        "Character.isJavaIdentifierPart(char)",
+        "is_java_identifier_start(c) || is_digit(c.into()) || is_non_spacing_mark(c.into())",
+        c -> start.test(c) || Character.isDigit(c) || Character.getType(c) == Character.NON_SPACING_MARK,
         c -> Character.isJavaIdentifierPart((char) c));
     predicate(sb, "is_whitespace", "JAVA_WHITESPACE", "Character.isWhitespace(char)", null,
         c -> false, c -> Character.isWhitespace((char) c));
@@ -41,14 +43,21 @@ public class GenJavaCharTables {
 
   // Character.toUpperCase(char) and Character.toLowerCase(char) as runs (lo, hi, step, delta):
   // every step-th character from lo to hi maps to itself plus delta (mod 2^16), so that
-  // alternating upper/lower-case pairs take one run.
+  // alternating upper/lower-case pairs take one run. CASE_PAIRS maps the characters whose upper
+  // case maps back to them, so that its inverse gives the lower case of those upper cases; the
+  // other mappings are in UPPER_ONLY and LOWER_ONLY.
   private static void caseMaps(StringBuilder sb) {
     sb.append("/// Java's `Character.toUpperCase(char)`.\n")
         .append("pub fn to_upper_case(c: u16) -> u16 {\n")
-        .append("    map_case(UPPER_CASE, c)\n}\n\n")
+        .append("    let u = map_case(UPPER_ONLY, c);\n")
+        .append("    if u == c { map_case(CASE_PAIRS, c) } else { u }\n}\n\n")
         .append("/// Java's `Character.toLowerCase(char)`.\n")
         .append("pub fn to_lower_case(c: u16) -> u16 {\n")
-        .append("    map_case(LOWER_CASE, c)\n}\n\n")
+        .append("    let pair = CASE_PAIRS.iter().find_map(|&(lo, hi, step, delta)| {\n")
+        .append("        let l = c.wrapping_add_signed(delta.wrapping_neg());\n")
+        .append("        (lo <= l && l <= hi && (l - lo).is_multiple_of(step)).then_some(l)\n")
+        .append("    });\n")
+        .append("    pair.unwrap_or_else(|| map_case(LOWER_ONLY, c))\n}\n\n")
         .append("fn map_case(table: &[(u16, u16, u16, i16)], c: u16) -> u16 {\n")
         .append("    let i = table.partition_point(|&(_, hi, _, _)| hi < c);\n")
         .append("    match table.get(i) {\n")
@@ -58,8 +67,11 @@ public class GenJavaCharTables {
         .append("        _ => c,\n")
         .append("    }\n")
         .append("}\n\n");
-    caseRuns(sb, "UPPER_CASE", c -> Character.toUpperCase((char) c));
-    caseRuns(sb, "LOWER_CASE", c -> Character.toLowerCase((char) c));
+    IntUnaryOperator upper = c -> Character.toUpperCase((char) c);
+    IntUnaryOperator lower = c -> Character.toLowerCase((char) c);
+    caseRuns(sb, "CASE_PAIRS", c -> lower.applyAsInt(upper.applyAsInt(c)) == c ? upper.applyAsInt(c) : c);
+    caseRuns(sb, "UPPER_ONLY", c -> lower.applyAsInt(upper.applyAsInt(c)) == c ? c : upper.applyAsInt(c));
+    caseRuns(sb, "LOWER_ONLY", c -> upper.applyAsInt(lower.applyAsInt(c)) == c ? c : lower.applyAsInt(c));
   }
 
   private static void caseRuns(StringBuilder sb, String table, IntUnaryOperator map) {
@@ -132,17 +144,17 @@ public class GenJavaCharTables {
     table(sb, "NON_SPACING_MARKS: &[(u32, u32)]", ranges);
   }
 
-  // `fn` is `baseFn(c) || in_table(table, c)` (or just the lookup without a baseFn), where the
+  // `fn` is `baseExpr || in_table(table, c)` (or just the lookup without a baseExpr), where the
   // table holds the characters of full outside base; this requires base to be a subset of full.
   private static void predicate(StringBuilder sb, String fn, String table, String doc,
-      String baseFn, IntPredicate base, IntPredicate full) {
+      String baseExpr, IntPredicate base, IntPredicate full) {
     sb.append("/// Java's `").append(doc).append("`.\n");
-    sb.append("pub fn ").append(fn).append("(c: u16) -> bool {\n    ");
-    if (baseFn != null) sb.append(baseFn).append("(c) || ");
-    sb.append("in_table(").append(table).append(", c)\n}\n\n");
+    String body = (baseExpr != null ? baseExpr + " || " : "") + "in_table(" + table + ", c)";
+    if (body.length() > 96) body = body.replace(" || ", "\n        || ");
+    sb.append("pub fn ").append(fn).append("(c: u16) -> bool {\n    ").append(body).append("\n}\n\n");
     for (int c = 0; c <= 0xFFFF; c++) {
       if (base.test(c) && !full.test(c))
-        throw new IllegalStateException(String.format("%s holds but not %s at U+%04X", baseFn, fn, c));
+        throw new IllegalStateException(String.format("%s holds but not %s at U+%04X", baseExpr, fn, c));
     }
     IntPredicate p = c -> full.test(c) && !base.test(c);
     List<String> ranges = new ArrayList<>();
