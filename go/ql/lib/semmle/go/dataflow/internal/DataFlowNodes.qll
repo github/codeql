@@ -69,7 +69,7 @@ module Private {
     exists(IR::Instruction insn, SsaSourceVariable v |
       n.(SsaFlow::PostUpdateReadNode).readsAt(insn, v) and
       insn.reads(v) and
-      insnHasSyncPostUpdateNode(insn) and
+      not insnHasOnlyDeferredPostUpdateNode(insn) and
       result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
     )
     or
@@ -1007,19 +1007,6 @@ module Public {
     insn = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
   }
 
-  /**
-   * Holds if `insn` has a post-update node for a state update that occurs
-   * synchronously when `insn` is evaluated.
-   */
-  predicate insnHasSyncPostUpdateNode(IR::Instruction insn) {
-    insnDirectlyHasSyncPostUpdateNode(insn)
-    or
-    exists(IR::Instruction succ |
-      insnHasSyncPostUpdateNode(succ) and
-      insn = getAccessPathPredecessorInsn(succ)
-    )
-  }
-
   private predicate insnDirectlyHasDeferredPostUpdateNode(IR::Instruction insn) {
     exists(AddressExpr ae |
       isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
@@ -1039,17 +1026,46 @@ module Public {
     mutableType(insn.getResultType())
   }
 
-  /** Holds if the node corresponding to `insn` has a post-update node. */
-  predicate insnHasPostUpdateNode(IR::Instruction insn) {
+  /**
+   * Holds if `insn` has a post-update node for a state update that occurs
+   * synchronously when `insn` is evaluated.
+   */
+  private predicate insnHasSyncPostUpdateNode(IR::Instruction insn) {
     insnDirectlyHasSyncPostUpdateNode(insn)
     or
-    insnDirectlyHasDeferredPostUpdateNode(insn)
-    or
     exists(IR::Instruction succ |
-      insnHasPostUpdateNode(succ) and
+      insnHasSyncPostUpdateNode(succ) and
       insn = getAccessPathPredecessorInsn(succ)
     )
   }
+
+  cached
+  private module PostUpdateCached {
+    /** Holds if the node corresponding to `insn` has a post-update node. */
+    cached
+    predicate insnHasPostUpdateNode(IR::Instruction insn) {
+      insnHasSyncPostUpdateNode(insn)
+      or
+      insnDirectlyHasDeferredPostUpdateNode(insn)
+      or
+      exists(IR::Instruction succ |
+        insnHasPostUpdateNode(succ) and
+        insn = getAccessPathPredecessorInsn(succ)
+      )
+    }
+
+    /**
+     * Holds if `insn` has a post-update node only for a deferred call, and not
+     * for a synchronous state update when `insn` is evaluated.
+     */
+    cached
+    predicate insnHasOnlyDeferredPostUpdateNode(IR::Instruction insn) {
+      insnHasPostUpdateNode(insn) and
+      not insnHasSyncPostUpdateNode(insn)
+    }
+  }
+
+  import PostUpdateCached
 
   private class DefaultPostUpdateNode extends PostUpdateNode, MkDefaultPostUpdateNode {
     Node preupd;
