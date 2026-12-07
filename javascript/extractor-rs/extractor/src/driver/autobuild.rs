@@ -21,9 +21,9 @@ use super::java;
 use super::output::Output;
 use super::overlay;
 use super::pipeline::Pipeline;
-use super::runner::{self, DiagnosticKind, Diagnostics, FileExtractor, PlannedFile, Runner};
+use super::runner::{self, DiagnosticKind, Diagnostics, PlannedFile, Runner};
 use super::xml;
-use crate::text::Charset;
+use crate::text::{self, Charset};
 
 /// The `toString` of the exception that ends an extraction run (Java: a `RuntimeException` or
 /// `IOException` caught by `AutoBuild#run`).
@@ -95,13 +95,9 @@ impl<'a> AutoBuild<'a> {
 
         let planned: Vec<PlannedFile> = files
             .into_iter()
-            .map(|path| {
-                let (file_type, forced_type) = self.file_type(&path, utf8);
-                PlannedFile {
-                    path,
-                    file_type,
-                    forced_type,
-                }
+            .map(|path| PlannedFile {
+                file_type: self.file_type(&path, utf8),
+                path,
             })
             .collect();
         // Port of `AutoBuild#hasTypeScriptFiles`: by extension only, as files with a bad header
@@ -150,7 +146,6 @@ impl<'a> AutoBuild<'a> {
                 externs.push(PlannedFile {
                     path: path.to_owned(),
                     file_type: FileType::for_file(path, true),
-                    forced_type: false,
                 });
             }
             Ok(true)
@@ -163,22 +158,13 @@ impl<'a> AutoBuild<'a> {
     ///
     /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see [`Runner`]).
     pub fn run(&self) -> i32 {
-        self.run_on_large_stack(None)
-    }
-
-    /// Like [`AutoBuild::run`], with another per-file extractor.
-    pub fn run_with(&self, extractor: &dyn FileExtractor) -> i32 {
-        self.run_on_large_stack(Some(extractor))
-    }
-
-    fn run_on_large_stack(&self, extractor: Option<&dyn FileExtractor>) -> i32 {
-        runner::on_large_stack(|| self.run_on_this_thread(extractor)).unwrap_or_else(|e| {
+        runner::on_large_stack(|| self.run_on_this_thread()).unwrap_or_else(|e| {
             self.out.err(&e.to_string());
             1
         })
     }
 
-    fn run_on_this_thread(&self, extractor: Option<&dyn FileExtractor>) -> i32 {
+    fn run_on_this_thread(&self) -> i32 {
         let config = &self.config;
         let diagnostics = Diagnostics::new(config.diagnostic_dir.clone());
         let runner = match Runner::new(
@@ -196,25 +182,19 @@ impl<'a> AutoBuild<'a> {
         };
         let result = (|| {
             let plan = self.plan()?;
-            let pipeline;
-            let extractor = if let Some(extractor) = extractor {
-                extractor
-            } else {
-                pipeline = Pipeline::new(config, self.out).map_err(RunError)?;
-                &pipeline as &dyn FileExtractor
-            };
-            runner.extract_concurrently(&plan.html, false, extractor);
+            let mut pipeline = Pipeline::new(config, self.out).map_err(RunError)?;
+            runner.extract_concurrently(&plan.html, false, &pipeline);
             // Java extracts TypeScript on its main thread, one file at a time, for its single
             // Node.js parser process; the files are independent, so here they run on the pool.
             runner.extract_concurrently(
-                &self.typescript_phase(plan.typescript, extractor),
+                &self.typescript_phase(plan.typescript, &pipeline),
                 false,
-                extractor,
+                &pipeline,
             );
-            runner.extract_concurrently(&plan.rest, false, extractor);
+            runner.extract_concurrently(&plan.rest, false, &pipeline);
             if runner.seen_code() && !config.is_overlay_change_mode() {
-                extractor.prepare_externs().map_err(RunError)?;
-                runner.extract_concurrently(&self.externs()?, true, extractor);
+                pipeline.prepare_externs().map_err(RunError)?;
+                runner.extract_concurrently(&self.externs()?, true, &pipeline);
             }
             xml::extract_xml(config, self.out)?;
             if let Some(file) = &config.overlay_base_metadata_out {
@@ -262,16 +242,14 @@ impl<'a> AutoBuild<'a> {
     fn typescript_phase(
         &self,
         mut files: Vec<PlannedFile>,
-        extractor: &dyn FileExtractor,
+        pipeline: &Pipeline,
     ) -> Vec<PlannedFile> {
         let utf8 = self.config.default_encoding() == Ok(Charset::UTF_8);
-        for path in extractor.typescript_snippets() {
+        for path in pipeline.typescript_snippets() {
             if FileType::for_file_extension(&path) == Some(FileType::TypeScript) {
-                let (file_type, forced_type) = self.file_type(&path, utf8);
                 files.push(PlannedFile {
+                    file_type: self.file_type(&path, utf8),
                     path,
-                    file_type,
-                    forced_type,
                 });
             }
         }
@@ -357,15 +335,13 @@ impl<'a> AutoBuild<'a> {
         self.config.filters.include_file(&path)
     }
 
-    /// The type a file is extracted as, and whether it was set with `LGTM_INDEX_FILETYPES`.
-    ///
-    /// Port of `AutoBuild.FileExtractors#fileType`.
-    fn file_type(&self, path: &Path, utf8: bool) -> (Option<FileType>, bool) {
+    /// The type a file is extracted as. Port of `AutoBuild.FileExtractors#fileType`.
+    fn file_type(&self, path: &Path, utf8: bool) -> Option<FileType> {
         let name = java::file_name(path);
         let extension = java::extension(&name);
         match self.config.file_types.iter().find(|(e, _)| e == extension) {
-            Some((_, file_type)) => (Some(*file_type), true),
-            None => (FileType::for_file(path, utf8), false),
+            Some((_, file_type)) => Some(*file_type),
+            None => FileType::for_file(path, utf8),
         }
     }
 
@@ -389,7 +365,7 @@ impl<'a> AutoBuild<'a> {
     ///
     /// Port of the `outDir` collection in `AutoBuild#extractSource`.
     fn out_dir(&self, tsconfig: &Path) -> Option<PathBuf> {
-        let text = decode_with_bom(&fs::read(tsconfig).ok()?);
+        let text = text::decode_source(&fs::read(tsconfig).ok()?, Charset::UTF_8);
         let out_dir = gson::tsconfig_out_dir(&text)?;
         if out_dir.contains('\0') {
             return None; // Java: `InvalidPathException`
@@ -581,27 +557,6 @@ fn is_derived_from_typescript(path: &Path, extracted: &HashSet<&Path>) -> bool {
         .any(|ext| extracted.contains(dir.join(format!("{stem}{ext}")).as_path()))
 }
 
-/// Text read like `WholeIO#read`: UTF-8, unless a byte order mark says UTF-16. Malformed input
-/// becomes U+FFFD.
-fn decode_with_bom(bytes: &[u8]) -> String {
-    let utf16 = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
-        let (units, rest) = bytes.as_chunks::<2>();
-        let mut text =
-            String::from_utf16_lossy(&units.iter().map(|&c| unit(c)).collect::<Vec<_>>());
-        let odd = !rest.is_empty();
-        if odd {
-            text.push(char::REPLACEMENT_CHARACTER);
-        }
-        text
-    };
-    match bytes {
-        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
-        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
-    }
-}
-
 /// A path string as `Paths#get` parses it.
 fn java_path(s: &str) -> PathBuf {
     PathBuf::from(codeql_js_trap::paths::java_file_path(s))
@@ -624,72 +579,6 @@ fn remove_tree(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn extracts_typescript_snippets_after_html_files() {
-        use std::sync::Mutex;
-
-        use super::super::runner::{FileJob, FileOutcome};
-        use crate::extract::FileError;
-
-        /// Records the files it extracts; extracting an HTML file sets aside a snippet.
-        struct Recorder {
-            snippet: PathBuf,
-            extracted: Mutex<Vec<(PathBuf, Option<FileType>)>>,
-        }
-
-        impl FileExtractor for Recorder {
-            fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-                if job.file_type == Some(FileType::Html) {
-                    fs::write(&self.snippet, "let x;").unwrap();
-                }
-                let mut extracted = self.extracted.lock().unwrap();
-                extracted.push((job.file.to_owned(), job.file_type));
-                Ok(FileOutcome::Cached)
-            }
-
-            fn typescript_snippets(&self) -> Vec<PathBuf> {
-                vec![self.snippet.clone()]
-            }
-        }
-
-        let dir = tempfile::tempdir().unwrap();
-        let root = codeql_js_trap::paths::real_path(dir.path()).unwrap();
-        let (src, scratch) = (root.join("src"), root.join("scratch"));
-        fs::create_dir_all(&src).unwrap();
-        fs::create_dir_all(&scratch).unwrap();
-        fs::create_dir_all(root.join("dist/tools/data/externs")).unwrap();
-        fs::write(src.join("a.ts"), "let a;").unwrap();
-        fs::write(src.join("b.html"), "<p></p>").unwrap();
-        fs::write(src.join("c.js"), "let c;").unwrap();
-        let env = Env::from_map(
-            [
-                ("LGTM_SRC", &src),
-                ("SEMMLE_DIST", &root.join("dist")),
-                ("CODEQL_EXTRACTOR_JAVASCRIPT_SCRATCH_DIR", &scratch),
-            ]
-            .into_iter()
-            .map(|(k, v)| (k.to_owned(), v.to_string_lossy().into_owned()))
-            .collect(),
-        );
-        let out = super::super::output::CapturedOutput::default();
-        let autobuild = AutoBuild::new(&env, &out).unwrap();
-        let recorder = Recorder {
-            snippet: scratch.join("b.html.snippet.1.1.ts"),
-            extracted: Mutex::default(),
-        };
-        assert_eq!(autobuild.run_with(&recorder), 0);
-        let ts = Some(FileType::TypeScript);
-        assert_eq!(
-            recorder.extracted.into_inner().unwrap(),
-            [
-                (src.join("b.html"), Some(FileType::Html)),
-                (src.join("a.ts"), ts),
-                (recorder.snippet, ts),
-                (src.join("c.js"), Some(FileType::Js)),
-            ]
-        );
-    }
 
     #[test]
     fn orders_deepest_first_then_by_path() {
@@ -733,13 +622,5 @@ mod tests {
             Path::new("/s/a.JS"),
             &extracted
         ));
-    }
-
-    #[test]
-    fn decodes_byte_order_marks() {
-        assert_eq!(decode_with_bom(b"\xEF\xBB\xBFa"), "a");
-        assert_eq!(decode_with_bom(b"\xFF\xFEa\x00"), "a");
-        assert_eq!(decode_with_bom(b"\xFE\xFF\x00a\x00"), "a\u{FFFD}");
-        assert_eq!(decode_with_bom(b"a\xFF"), "a\u{FFFD}");
     }
 }
