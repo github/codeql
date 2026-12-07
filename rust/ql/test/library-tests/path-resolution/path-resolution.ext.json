@@ -1,0 +1,19 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/rust-all",
+        "extensible": "additionalExternalFile"
+      },
+      "data": [
+        [".lib/build.rs"],
+        ["include_macros/mod.rs"],
+        ["include_macros/includes/computed_outer.rs"],
+        ["include_macros/includes/escaped_outer.rs"],
+        ["include_macros/includes/nested_literal_outer.rs"],
+        ["include_macros/includes/wrapped_outer.rs"],
+        ["included_files/mod.rs"]
+      ]
+    }
+  ]
+}
