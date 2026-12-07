@@ -65,7 +65,7 @@ pub(super) fn number_format_message(s: &str, radix: u32) -> String {
 pub(super) fn java_decode_utf8(bytes: &[u8]) -> Result<String, usize> {
     std::str::from_utf8(bytes)
         .map(str::to_owned)
-        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..]))
+        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..], e))
 }
 
 #[cfg(test)]

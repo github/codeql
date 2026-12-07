@@ -182,10 +182,6 @@ impl Sink for KanaCount {
             _ => {}
         }
     }
-
-    fn push_unit(&mut self, u: u16) {
-        self.push_char(char::from_u32(u32::from(u)).unwrap_or(char::REPLACEMENT_CHARACTER));
-    }
 }
 
 fn machine_of(id: u8) -> &'static [State] {

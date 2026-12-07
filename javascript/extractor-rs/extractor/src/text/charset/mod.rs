@@ -187,25 +187,12 @@ enum S {
 /// Receives decoded UTF-16 code units.
 trait Sink {
     fn push_char(&mut self, c: char);
-
-    /// Pushes a code unit that may be a surrogate.
-    fn push_unit(&mut self, u: u16);
-
-    fn push_str(&mut self, s: &str) {
-        for c in s.chars() {
-            self.push_char(c);
-        }
-    }
 }
 
 impl Sink for Vec<u16> {
     fn push_char(&mut self, c: char) {
         let mut buf = [0; 2];
         self.extend_from_slice(c.encode_utf16(&mut buf));
-    }
-
-    fn push_unit(&mut self, u: u16) {
-        self.push(u);
     }
 }
 
