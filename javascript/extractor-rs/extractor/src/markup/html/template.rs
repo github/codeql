@@ -24,103 +24,55 @@ pub struct TemplateTag {
     pub body: (usize, usize),
 }
 
-/// One alternative of the pattern: an opening delimiter with a lookahead and optional prefix
-/// characters, a lazy body, and a closing delimiter with an optional prefix character.
-struct Alternative {
-    open: &'static [u8],
-    not_followed_by: &'static [u8],
-    open_optional: &'static [u8],
-    close_optional: &'static [u8],
-    close: &'static [u8],
-}
-
-const ALTERNATIVES: [Alternative; 4] = [
-    Alternative {
-        open: b"{{",
-        not_followed_by: b"{",
-        open_optional: b"~&!=",
-        close_optional: b"~",
-        close: b"}}",
-    },
-    Alternative {
-        open: b"{{{",
-        not_followed_by: b"",
-        open_optional: b"~",
-        close_optional: b"~",
-        close: b"}}}",
-    },
-    Alternative {
-        open: b"{%",
-        not_followed_by: b">",
-        open_optional: b"",
-        close_optional: b"",
-        close: b"%}",
-    },
-    Alternative {
-        open: b"<%",
-        not_followed_by: b"%<>}",
-        open_optional: b"-=",
-        close_optional: b"_-",
-        close: b"%>",
-    },
+/// The alternatives of the pattern: the opening delimiter, the characters its lookahead rejects,
+/// the optional characters after it, the optional characters before the closing delimiter, and
+/// the closing delimiter.
+const ALTERNATIVES: [[&[u8]; 5]; 4] = [
+    [b"{{", b"{", b"~&!=", b"~", b"}}"],
+    [b"{{{", b"", b"~", b"~", b"}}}"],
+    [b"{%", b">", b"", b"", b"%}"],
+    [b"<%", b"%<>}", b"-=", b"_-", b"%>"],
 ];
-
-fn is_one_of(c: u16, set: &[u8]) -> bool {
-    set.iter().any(|&b| u16::from(b) == c)
-}
-
-/// Finds the closing delimiter of one alternative. A failed search is remembered: the search only
-/// depends on the position it starts from, so there is no closing delimiter after any later
-/// position either. This keeps the overall search linear when there are many unterminated tags
-/// (a successful search is consumed by the match).
-struct CloseFinder {
-    none_from: usize,
-}
-
-impl CloseFinder {
-    /// The first body end `e >= from` at which the closing delimiter (optionally preceded by one
-    /// of its prefix characters) matches, with the end of the match.
-    fn find(
-        &mut self,
-        t: &[u16],
-        region_end: usize,
-        alt: &Alternative,
-        from: usize,
-    ) -> Option<(usize, usize)> {
-        if from >= self.none_from {
-            return None;
-        }
-        let result = (from..region_end).find_map(|e| {
-            if is_one_of(t[e], alt.close_optional)
-                && starts_with(&t[..region_end], e + 1, alt.close)
-            {
-                Some((e, e + 1 + alt.close.len()))
-            } else if starts_with(&t[..region_end], e, alt.close) {
-                Some((e, e + alt.close.len()))
-            } else {
-                None
-            }
-        });
-        if result.is_none() {
-            self.none_from = from;
-        }
-        result
-    }
-}
 
 /// Calls `f` for each template tag in `text[start..end]`, in order (like repeated
 /// `Matcher#find` on the region).
 pub fn find_template_tags(text: &[u16], start: usize, end: usize, mut f: impl FnMut(TemplateTag)) {
-    let end = end.min(text.len());
-    let mut finders: [CloseFinder; 4] = std::array::from_fn(|_| CloseFinder {
-        none_from: usize::MAX,
-    });
+    let t = &text[..end.min(text.len())];
+    let is_one_of = |i: usize, set: &[u8]| {
+        t.get(i)
+            .is_some_and(|&c| set.iter().any(|&b| c == u16::from(b)))
+    };
+    // A failed search for a closing delimiter is remembered per alternative: it fails from any
+    // later position too. This keeps the overall search linear when there are many unterminated
+    // tags (a successful search is consumed by the match).
+    let mut none_from = [t.len(); 4];
     let mut pos = start;
-    while pos < end {
-        let found = ALTERNATIVES
-            .iter()
-            .zip(finders.iter_mut())
-            .find_map(|(alt, finder)| match_at(text, end, pos, alt, finder));
+    while pos < t.len() {
+        let found = ALTERNATIVES.iter().zip(&mut none_from).find_map(
+            |(&[open, not_followed_by, open_optional, close_optional, close], none_from)| {
+                let after = pos + open.len();
+                if !starts_with(t, pos, open) || is_one_of(after, not_followed_by) {
+                    return None;
+                }
+                // The optional prefix is greedy. Backtracking to leave it out cannot help: no
+                // closing delimiter starts with a prefix character.
+                let body_start = after + usize::from(is_one_of(after, open_optional));
+                // The lazy body ends before the first closing delimiter, or before the optional
+                // character preceding it.
+                let Some(close_at) = (body_start..*none_from).find(|&i| starts_with(t, i, close))
+                else {
+                    *none_from = body_start;
+                    return None;
+                };
+                let body_end = close_at
+                    - usize::from(close_at > body_start && is_one_of(close_at - 1, close_optional));
+                Some(TemplateTag {
+                    begin: pos,
+                    end: close_at + close.len(),
+                    body: (body_start, body_end),
+                })
+            },
+        );
         match found {
             Some(tag) => {
                 f(tag);
@@ -129,32 +81,6 @@ pub fn find_template_tags(text: &[u16], start: usize, end: usize, mut f: impl Fn
             None => pos += 1,
         }
     }
-}
-
-fn match_at(
-    t: &[u16],
-    region_end: usize,
-    pos: usize,
-    alt: &Alternative,
-    finder: &mut CloseFinder,
-) -> Option<TemplateTag> {
-    if !starts_with(&t[..region_end], pos, alt.open) {
-        return None;
-    }
-    let after = pos + alt.open.len();
-    if after < region_end && is_one_of(t[after], alt.not_followed_by) {
-        return None;
-    }
-    // The optional prefix is greedy. Backtracking to leave it out cannot help: no closing
-    // delimiter starts with a prefix character.
-    let prefix = after < region_end && is_one_of(t[after], alt.open_optional);
-    let body_start = after + usize::from(prefix);
-    let (body_end, end) = finder.find(t, region_end, alt, body_start)?;
-    Some(TemplateTag {
-        begin: pos,
-        end,
-        body: (body_start, body_end),
-    })
 }
 
 /// Whether a template tag's body is parsed as an expression: the tag starts with `{{` or `<%-`
