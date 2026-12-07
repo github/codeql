@@ -18,7 +18,7 @@ use super::extract::{
 };
 use crate::driver::java;
 use crate::extract::FileError;
-use crate::extract::ast::{AstHooks, Platform};
+use crate::extract::ast::Platform;
 use crate::extract::config::ExtractorConfig;
 use crate::extract::js_file::{FileSnippet, JsContext, PackageTypes, extract_js};
 use crate::extract::lexical::ParseResultInfo;
@@ -58,32 +58,6 @@ impl VirtualSourceRoot {
         }
     }
 
-    /// Port of `VirtualSourceRoot#translate`: `file` relative to `old_root` (compared normalised,
-    /// like `Path#relativize`), resolved against `new_root`, unless it is not inside `old_root`.
-    fn translate(
-        old_root: Option<&Path>,
-        new_root: Option<&Path>,
-        file: &Path,
-    ) -> Result<Option<PathBuf>, FileError> {
-        let (Some(old_root), Some(new_root)) = (old_root, new_root) else {
-            return Ok(None);
-        };
-        if old_root.has_root() != file.has_root() {
-            return Err(FileError::Exception(
-                "java.lang.IllegalArgumentException: 'other' is different type of Path".to_owned(),
-            ));
-        }
-        let file = lexically_normalise(file);
-        let Ok(relative) = file.strip_prefix(lexically_normalise(old_root)) else {
-            return Ok(None);
-        };
-        // A relative root such as `.` does not contain `../x`.
-        if relative.components().next() == Some(std::path::Component::ParentDir) {
-            return Ok(None);
-        }
-        Ok(Some(new_root.join(relative)))
-    }
-
     /// The virtual file of `file`, `None` if it is not in the source root (or is in the virtual
     /// source root). Without a virtual source root this fails like Java (a
     /// `NullPointerException`).
@@ -100,7 +74,26 @@ impl VirtualSourceRoot {
         if file.starts_with(virtual_root) {
             return Ok(None);
         }
-        Self::translate(self.source_root.as_deref(), Some(virtual_root), file)
+        // Port of `VirtualSourceRoot#translate`: `file` relative to the source root (compared
+        // normalised, like `Path#relativize`), resolved against the virtual source root, unless it
+        // is not inside the source root.
+        let Some(source_root) = &self.source_root else {
+            return Ok(None);
+        };
+        if source_root.has_root() != file.has_root() {
+            return Err(FileError::Exception(
+                "java.lang.IllegalArgumentException: 'other' is different type of Path".to_owned(),
+            ));
+        }
+        let file = lexically_normalise(file);
+        let Ok(relative) = file.strip_prefix(lexically_normalise(source_root)) else {
+            return Ok(None);
+        };
+        // A relative root such as `.` does not contain `../x`.
+        if relative.components().next() == Some(std::path::Component::ParentDir) {
+            return Ok(None);
+        }
+        Ok(Some(virtual_root.join(relative)))
     }
 }
 
@@ -195,8 +188,7 @@ fn write_file(file: &Path, contents: &str) -> Result<(), FileError> {
     })
 }
 
-/// Extracts HTML: an HTML file, or (as the AST extractor's [`AstHooks`]) HTML in a JavaScript
-/// string.
+/// Extracts HTML: an HTML file, or (for the AST extractor) HTML in a JavaScript string.
 ///
 /// Scripts are extracted into the same TRAP file; their ASTs are numbered ([`crate::extract::ast::NodeLabels`]) consecutively from 1, as 0 is the
 /// number of the AST of a JavaScript file.
@@ -269,7 +261,8 @@ impl<'a> HtmlExtractor<'a> {
             html: self,
             metrics: &mut *tx.metrics,
             extracted_file,
-            shared_scopes: None,
+            // Created before anything else is written (`ScopeManager.FileKind.TEMPLATE`).
+            shared_scopes: ScopeManager::new(&mut *tx.tw, FileKind::Template),
             depth,
         };
         extract(
@@ -282,12 +275,19 @@ impl<'a> HtmlExtractor<'a> {
             &mut snippets,
         )
     }
-}
 
-impl AstHooks for HtmlExtractor<'_> {
-    /// Port of `HTMLExtractor.forEmbeddedHtml(config).extractEx(textualExtractor).fst()`, where
-    /// `config` is this extractor's with the given source type.
-    fn extract_embedded_html(
+    /// Extracts the HTML snippet `tx` (the string value of a property `template`, an Angular
+    /// component's inline template), returning the labels of its root nodes.
+    ///
+    /// `source_type` is the `AstOutput::config_source_type` of the enclosing extraction.
+    /// `depth` is the AST depth of the snippet's expression; scripts in the snippet are extracted
+    /// with it as their `AstOutput::depth`, since Java extracts them on the same stack.
+    ///
+    /// Port of `HTMLExtractor.forEmbeddedHtml(config).extractEx(textualExtractor).fst()` in
+    /// `ASTExtractor.V#extractStringValueAsHtml`, where `config` is this extractor's with the given
+    /// source type; an error is an exception thrown while extracting the snippet's scripts, which
+    /// ends the extraction.
+    pub fn extract_embedded_html(
         &mut self,
         tx: &mut TextualExtractor<'_>,
         source_type: SourceType,
@@ -304,17 +304,12 @@ struct Snippets<'h, 'a, 'm> {
     /// The file being extracted (a virtual `<file>.<line>.<column>.html` for HTML in strings).
     extracted_file: &'m Path,
     /// The scope manager shared by scripts, event handlers and URLs.
-    shared_scopes: Option<ScopeManager>,
+    shared_scopes: ScopeManager,
     depth: u32,
 }
 
 impl SnippetExtractor for Snippets<'_, '_, '_> {
     type Error = FileError;
-
-    fn start(&mut self, tw: &mut TrapWriter) -> Result<(), FileError> {
-        self.shared_scopes = Some(ScopeManager::new(tw, FileKind::Template));
-        Ok(())
-    }
 
     /// Port of the JavaScript part of `HTMLExtractor#extractSnippet`.
     fn extract(
@@ -328,11 +323,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             SnippetScope::Shared => None,
             SnippetScope::Fresh => Some(ScopeManager::new(tw, FileKind::Template)),
         };
-        let scopes = match &mut fresh {
-            Some(fresh) => fresh,
-            None => (self.shared_scopes.as_mut())
-                .expect("SnippetExtractor::start creates the shared scope manager"),
-        };
+        let scopes = fresh.as_mut().unwrap_or(&mut self.shared_scopes);
         let source = snippet.source_string();
         let parse = self.html.next_parse;
         self.html.next_parse += 1;
@@ -353,7 +344,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         let mut cx = JsContext {
             config: &config,
             package_types: &package_types,
-            hooks: &mut *self.html,
+            hooks: Some(&mut *self.html),
             depth: self.depth,
         };
         // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, is a user

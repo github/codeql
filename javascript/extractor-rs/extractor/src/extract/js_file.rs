@@ -21,8 +21,8 @@ use crate::driver::filetype::json_object_start;
 use crate::driver::{gson, java};
 use crate::extract::FileError;
 use crate::extract::ast::{
-    AstExtractor, AstHooks, AstOutput, NodeLabels, Platform, TopLevelKind,
-    add_default_constructors, looks_like_es2015, resolve_platform,
+    AstExtractor, AstOutput, NodeLabels, Platform, TopLevelKind, add_default_constructors,
+    looks_like_es2015, resolve_platform,
 };
 use crate::extract::cfg::CfgExtractor;
 use crate::extract::config::ExtractorConfig;
@@ -31,6 +31,7 @@ use crate::extract::lexical::{LexicalExtractor, ParseResultInfo};
 use crate::extract::metrics::ExtractionPhase;
 use crate::extract::scope::{FileKind, ScopeManager};
 use crate::extract::textual::{TextualExtractor, utf16_len};
+use crate::markup::html::HtmlExtractor;
 use codeql_js_java::chars::is_non_spacing_mark;
 
 /// Where a TypeScript file extracted from an HTML or Vue file comes from.
@@ -98,11 +99,11 @@ impl PackageTypes {
 }
 
 /// What JavaScript and TypeScript extraction needs besides the file.
-pub struct JsContext<'c> {
+pub struct JsContext<'c, 'h> {
     pub config: &'c ExtractorConfig,
     pub package_types: &'c PackageTypes,
     /// Extracts inline HTML templates (Angular components).
-    pub hooks: &'c mut dyn AstHooks,
+    pub hooks: Option<&'c mut HtmlExtractor<'h>>,
     /// The AST depth at which the extracted text is embedded (see [`AstOutput::depth`]): 0, except
     /// for the scripts of HTML in a JavaScript string.
     pub depth: u32,
@@ -113,7 +114,7 @@ pub struct JsContext<'c> {
 /// Port of `com.semmle.js.extractor.ScriptExtractor#extract`.
 pub fn extract_script(
     tx: &mut TextualExtractor<'_>,
-    cx: &mut JsContext<'_>,
+    cx: &mut JsContext<'_, '_>,
 ) -> Result<ParseResultInfo, FileError> {
     let mut config = cx.config.clone();
     let mut source = tx.source();
@@ -162,7 +163,7 @@ pub fn extract_script(
     let cx = &mut JsContext {
         config: &config,
         package_types: cx.package_types,
-        hooks: &mut *cx.hooks,
+        hooks: cx.hooks.as_deref_mut(),
         depth: cx.depth,
     };
     let (toplevel, info) = extract_js(tx, source, TopLevelKind::Script, &mut scopes, cx, 0)?;
@@ -180,7 +181,7 @@ pub fn extract_script(
 pub fn extract_typescript(
     tx: &mut TextualExtractor<'_>,
     snippet: Option<&FileSnippet>,
-    cx: &mut JsContext<'_>,
+    cx: &mut JsContext<'_, '_>,
 ) -> Result<ParseResultInfo, FileError> {
     let source = tx.source();
     let file = tx.extracted_file();
@@ -217,7 +218,7 @@ pub fn extract_js(
     source: &str,
     toplevel_kind: TopLevelKind,
     scopes: &mut ScopeManager,
-    cx: &mut JsContext<'_>,
+    cx: &mut JsContext<'_, '_>,
     parse: u32,
 ) -> Result<(Option<Label>, ParseResultInfo), FileError> {
     // A text starting with `{ "<string>":` will not parse as JavaScript, so it is extracted as
@@ -265,7 +266,7 @@ pub fn extract_js(
 /// Port of `JSParser#parse`.
 fn parse_js(
     tx: &mut TextualExtractor<'_>,
-    cx: &JsContext<'_>,
+    cx: &JsContext<'_, '_>,
     source: &str,
     source_type: SourceType,
     extension: &str,
@@ -304,7 +305,7 @@ pub fn extract_parsed(
     scopes: &mut ScopeManager,
     mut source_type: SourceType,
     mut result: ParseResult,
-    cx: &mut JsContext<'_>,
+    cx: &mut JsContext<'_, '_>,
     parse: u32,
 ) -> Result<(Label, ParseResultInfo), FileError> {
     tx.metrics.start_phase(ExtractionPhase::JsExtractorExtract);
@@ -335,7 +336,7 @@ pub fn extract_parsed(
         let mut out = AstOutput {
             tx: lex.textual(),
             scopes,
-            hooks: &mut *cx.hooks,
+            hooks: cx.hooks.as_deref_mut(),
             config_source_type: cx.config.source_type,
             depth: cx.depth,
         };
