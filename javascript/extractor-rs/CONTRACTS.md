@@ -85,8 +85,8 @@ partial tokens and comments, like Java).
 `Config` holds the `ExtractorConfig` fields the parser reads (`Config::new(experimental)` gives its
 defaults) and is the `parser` part of the extractor's one `extract::config::ExtractorConfig`, so
 settings such as `tolerate_parse_errors` exist once. `SourceType` is the `ExtractorConfig` enum,
-shared with the extractor; `EcmaVersion` is `Ecma2019` or `Ecma2024` (jcorn applies the ES2019
-rules to any version below 2024).
+shared with the extractor; `experimental` stands for ECMAScript 2024 (else 2019) and the dialect
+flags, which Java always sets together.
 Angular template expressions (HTML attributes and `{{ }}` tags) use the same entry point with
 `SourceType::AngularStyleTemplate`, which selects `AngularExpressionParser` like Java's
 `SourceType#createParser`.

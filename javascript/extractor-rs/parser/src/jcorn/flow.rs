@@ -782,7 +782,7 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.flow.FlowParser#flow.
     fn flow(&self) -> bool {
-        self.options.allow_flow_types
+        self.options.extensions
     }
 
     // Overrides

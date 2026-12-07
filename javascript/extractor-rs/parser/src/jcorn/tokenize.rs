@@ -10,7 +10,7 @@ use super::context::TokContext;
 use super::identifiers::{is_identifier_char, is_identifier_start, keyword};
 use super::input::{self, is_new_line, push_code_point};
 use super::token_type::TokenType;
-use super::{EcmaVersion, Error, PResult, Parser, TokVal};
+use super::{Error, PResult, Parser, TokVal};
 
 impl Parser {
     /// Moves to the next token, recording the current one.
@@ -580,7 +580,7 @@ impl Parser {
         // Need to use `readWord1` because '\uXXXX' sequences are allowed here (don't ask).
         let mods = self.read_word1()?;
         let mods = self.tok_val_slice(&mods).into_owned();
-        let valid_flags = if self.options.ecma_version >= EcmaVersion::Ecma2024 {
+        let valid_flags = if self.options.esnext {
             "dgimsuyv"
         } else {
             "gimsuy"

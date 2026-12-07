@@ -1,8 +1,7 @@
 //! The parser front end: options from the extractor configuration and the retry with extensions.
 //!
 //! Port of `com.semmle.js.parser.JcornWrapper`, plus the parts of
-//! `com.semmle.js.extractor.ExtractorConfig` it reads (`ECMAVersion`, `SourceType`, the dialect
-//! flags).
+//! `com.semmle.js.extractor.ExtractorConfig` it reads (`SourceType`, the dialect flags).
 
 use std::fmt;
 use std::sync::Arc;
@@ -12,24 +11,6 @@ use codeql_js_java::exception::STACK_OVERFLOW;
 
 use super::options::Options;
 use super::{Error, Parser, SyntaxError};
-
-/// Port of `com.semmle.js.extractor.ExtractorConfig.ECMAVersion`, restricted to the versions the
-/// extractor uses.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum EcmaVersion {
-    Ecma2019,
-    Ecma2024,
-}
-
-impl EcmaVersion {
-    /// The version number (`2019` or `2024`).
-    pub fn version(self) -> i32 {
-        match self {
-            EcmaVersion::Ecma2019 => 2019,
-            EcmaVersion::Ecma2024 => 2024,
-        }
-    }
-}
 
 /// Port of `com.semmle.js.extractor.ExtractorConfig.SourceType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -111,14 +92,10 @@ impl SourceType {
 /// Port of the parser-related part of `com.semmle.js.extractor.ExtractorConfig`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
-    /// `Ecma2019` or `Ecma2024`, as [`Config::new`] chooses: jcorn applies the ES2019 rules to
-    /// any version below 2024.
-    pub ecma_version: EcmaVersion,
-    pub esnext: bool,
-    pub moz_extensions: bool,
-    pub jscript: bool,
-    pub v8_extensions: bool,
-    pub e4x: bool,
+    /// `new ExtractorConfig(experimental)` sets the ECMAScript version to 2024 (else 2019) and
+    /// `esnext`, `mozExtensions`, `jscript`, `v8Extensions` and `e4x` to `experimental`, and
+    /// nothing changes them afterwards.
+    pub experimental: bool,
     pub tolerate_parse_errors: bool,
 }
 
@@ -127,16 +104,7 @@ impl Config {
     /// legacy `Main` entry point does not unless given `--experimental`.
     pub fn new(experimental: bool) -> Self {
         Config {
-            ecma_version: if experimental {
-                EcmaVersion::Ecma2024
-            } else {
-                EcmaVersion::Ecma2019
-            },
-            esnext: experimental,
-            moz_extensions: experimental,
-            jscript: experimental,
-            v8_extensions: experimental,
-            e4x: experimental,
+            experimental,
             tolerate_parse_errors: true,
         }
     }
@@ -183,13 +151,8 @@ pub fn parse(
     source: Arc<str>,
 ) -> Result<ParseResult, Crash> {
     let mut options = Options {
-        moz_extensions: false,
-        jscript: false,
-        esnext: config.esnext,
-        v8_extensions: false,
-        e4x: false,
-        allow_flow_types: false,
-        ecma_version: config.ecma_version,
+        esnext: config.experimental,
+        extensions: false,
         source_type,
         collect_recoverable_errors: false,
         // If the file extension implies JSX syntax, use that in the first parsing attempt. This
@@ -208,27 +171,11 @@ pub fn parse(
     }
 
     // If that fails, try to enable all the extensions that we support.
-    if config.tolerate_parse_errors {
-        options.collect_recoverable_errors = true;
-    }
-    if config.moz_extensions {
-        options.moz_extensions = true;
-    }
-    if config.jscript {
-        options.jscript = true;
-    }
+    options.collect_recoverable_errors = config.tolerate_parse_errors;
     // `ExtractorConfig#isJsx` is always true: nothing calls `withJsx`.
     options.jsx = true;
-    if config.v8_extensions {
-        options.v8_extensions = true;
-    }
-    if config.e4x {
-        options.e4x = true;
-    }
-    if config.esnext {
-        // allow the flow-parser to parse types.
-        options.allow_flow_types = true;
-    }
+    // Java enables each configured extension, and Flow types if `esnext` is on.
+    options.extensions = config.experimental;
     let mut parser = Parser::new(options, source, angular);
     match parser.parse() {
         Ok(root) => Ok(finish(parser, Some(root), Vec::new())),
