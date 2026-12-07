@@ -935,7 +935,6 @@ pub fn parse(text: &[u16]) -> Document {
     let mut elements = Vec::new();
     for (tag, extent) in tags.iter_mut().zip(extents) {
         if tag.kind != TagKind::End {
-            let extent = extent.unwrap_or((tag.end, tag.end));
             elements.push(element(tag, extent));
         }
     }
@@ -949,8 +948,9 @@ pub fn parse(text: &[u16]) -> Document {
     Document { elements, roots }
 }
 
-/// The extent of the element of each normal start tag in `tags` (`None` for other tags).
-fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
+/// The extent of the element of each tag in `tags` (empty after the tag for tags other than normal
+/// start tags).
+fn element_extents(tags: &[Tag], n: usize) -> Vec<Extent> {
     // Start and end tags in document order (scanning never moves backwards past a tag).
     let seq: Vec<usize> = (0..tags.len())
         .filter(|&k| matches!(tags[k].kind, TagKind::Normal | TagKind::End))
@@ -960,7 +960,7 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
 
     // Computed from the last start tag to the first: an element's extent only depends on
     // elements starting later.
-    let mut extent: Vec<Extent> = vec![(0, 0); seq.len()];
+    let mut extent: Vec<Extent> = tags.iter().map(|tag| (tag.end, tag.end)).collect();
     for s in (0..seq.len()).rev() {
         let st = &tags[seq[s]];
         if st.kind != TagKind::Normal {
@@ -970,7 +970,7 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
         let k0 = seq_begin.partition_point(|&b| b < st.end).max(s + 1);
         let single = (st.end, st.end);
         let name = st.name.as_str();
-        extent[s] = if is_one_of(END_FORBIDDEN, name) {
+        extent[seq[s]] = if is_one_of(END_FORBIDDEN, name) {
             single
         } else if is_one_of(OPTIONAL, name) {
             optional_end(tags, &seq, &seq_begin, &extent, k0, name).unwrap_or((n, n))
@@ -982,13 +982,7 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
                 .unwrap_or(single)
         };
     }
-    let mut result = vec![None; tags.len()];
-    for (s, &k) in seq.iter().enumerate() {
-        if tags[k].kind == TagKind::Normal {
-            result[k] = Some(extent[s]);
-        }
-    }
-    result
+    extent
 }
 
 /// An element's end and [`Element::content_end`].
@@ -1010,7 +1004,7 @@ fn optional_end(
         let tg = &tags[seq[k]];
         if tg.kind == TagKind::Normal {
             if non_terminating(name).contains(&tg.name.as_str()) {
-                let sub_end = extent[k].0;
+                let sub_end = extent[seq[k]].0;
                 k += 1 + seq_begin[k + 1..].partition_point(|&b| b < sub_end);
                 continue;
             }
@@ -1019,7 +1013,7 @@ fn optional_end(
             }
             if tg.name == name {
                 // The rest of the search is that of this later element (`body`, `head`).
-                return Some(extent[k]);
+                return Some(extent[seq[k]]);
             }
         } else {
             if tg.name == name {
