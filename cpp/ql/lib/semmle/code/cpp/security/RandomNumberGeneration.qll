@@ -13,6 +13,17 @@ extensible predicate randomNumberGeneratorModel(
   string namespace, string type, string name, string output, boolean secure
 );
 
+/** Holds if the Linux GRND_INSECURE bit (0x0004) is known to be set or clear in `flags`. */
+private predicate insecureBit(Expr flags, boolean set) {
+  exists(int value | value = flags.getValue().toInt() |
+    if value.bitAnd(4) = 0 then set = false else set = true
+  )
+  or
+  set = true and insecureBit(flags.(BitwiseOrExpr).getAnOperand(), true)
+  or
+  set = false and insecureBit(flags.(BitwiseAndExpr).getAnOperand(), false)
+}
+
 private predicate generator(Call call, string generatorName, string output, boolean secure) {
   exists(string ns, string type, string name, string base |
     randomNumberGeneratorModel(ns, type, name, output, secure) and
@@ -28,10 +39,7 @@ private predicate generator(Call call, string generatorName, string output, bool
   call.getTarget().hasGlobalName("getrandom") and
   generatorName = "getrandom" and
   output = "0" and
-  // Linux UAPI defines GRND_INSECURE as 0x0004. Unknown flags do not establish security.
-  exists(int flags | flags = call.getArgument(2).getValue().toInt() |
-    if flags.bitAnd(4) = 0 then secure = true else secure = false
-  )
+  insecureBit(call.getArgument(2), secure.booleanNot())
 }
 
 /** A call producing random output with a known security classification. */

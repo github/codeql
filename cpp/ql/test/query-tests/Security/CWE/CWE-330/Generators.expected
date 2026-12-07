@@ -37,3 +37,5 @@
 | test.cpp:432:47:432:50 | call to rand | rand | test.cpp:432:25:432:53 | call to rand | false |
 | test.cpp:437:7:437:16 | call to RAND_bytes | RAND_bytes | test.cpp:437:18:437:20 | RAND_bytes output argument | true |
 | test.cpp:439:27:439:30 | call to rand | rand | test.cpp:439:12:439:32 | call to rand | false |
+| test.cpp:445:3:445:11 | call to getrandom | getrandom | test.cpp:445:13:445:15 | getrandom output argument | false |
+| test.cpp:447:3:447:11 | call to getrandom | getrandom | test.cpp:447:13:447:15 | getrandom output argument | true |

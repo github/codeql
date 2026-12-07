@@ -439,3 +439,13 @@ void test_rewrite() {
   key[0] = (unsigned char)rand(); // $ Source
   EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key)); // $ Alert
 }
+
+void test_getrandom_dynamic_flags(unsigned flags) {
+  unsigned char key[16];
+  getrandom(key, sizeof(key), (flags & GRND_NONBLOCK) | GRND_INSECURE); // $ Source
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key)); // $ Alert
+  getrandom(key, sizeof(key), GRND_NONBLOCK & flags); // Secure: GRND_INSECURE is clear.
+  EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
+  getrandom(key, sizeof(key), GRND_NONBLOCK | flags); // Unknown: flags may set GRND_INSECURE.
+  getrandom(key, sizeof(key), GRND_INSECURE & flags); // Unknown: flags may clear GRND_INSECURE.
+}
