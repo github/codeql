@@ -299,12 +299,10 @@ impl TagKind {
 /// An attribute of a start tag or XML declaration.
 #[derive(Debug, Clone)]
 pub struct Attribute {
-    /// Start of the attribute (its name).
-    pub begin: usize,
     /// End of the attribute: after the closing quote or value, or after the name if there is no
     /// value.
     pub end: usize,
-    /// Range of the name (case preserved).
+    /// Range of the name (case preserved), which starts the attribute.
     pub name: (usize, usize),
     /// The value; `None` without `=`.
     pub value: Option<AttributeValue>,
@@ -327,8 +325,8 @@ pub struct Element {
     pub end: usize,
     /// End of the start tag (for special tags: of the whole tag).
     pub start_tag_end: usize,
-    /// The explicit end tag, if any.
-    pub end_tag: Option<(usize, usize)>,
+    /// End of the content: the begin of the explicit end tag, else `end`.
+    pub content_end: usize,
     /// The element name (lowercase for normal elements), or the special tag's name such as `!--`.
     pub name: String,
     /// Range of the tag content: between the name and the closing `>` for start tags, inside the
@@ -336,19 +334,8 @@ pub struct Element {
     pub tag_content: (usize, usize),
     /// Attributes; `None` for special tags other than XML declarations.
     pub attributes: Option<Vec<Attribute>>,
-    /// Child elements (indices into [`Document::elements`]), in document order.
+    /// Child elements ([`Document::elements`] indices) in document order; none outside the tree.
     pub children: Vec<usize>,
-}
-
-impl Element {
-    /// The content range: between start and end tag (or element end).
-    pub fn content(&self) -> (usize, usize) {
-        match (self.kind, self.end_tag) {
-            (TagKind::Normal, Some((b, _))) => (self.start_tag_end, b),
-            (TagKind::Normal, None) => (self.start_tag_end, self.end),
-            _ => (self.end, self.end),
-        }
-    }
 }
 
 /// The parse of a document.
@@ -852,7 +839,6 @@ impl<'a> Scanner<'a> {
                 match self.attribute_value(look, n, slash_ends) {
                     Ok((value_segment, end)) => {
                         attributes.push(Attribute {
-                            begin: name_begin,
                             end,
                             name: (name_begin, name_end),
                             value: Some(AttributeValue {
@@ -868,7 +854,6 @@ impl<'a> Scanner<'a> {
                 }
             } else {
                 attributes.push(Attribute {
-                    begin: name_begin,
                     end: name_end,
                     name: (name_begin, name_end),
                     value: None,
@@ -988,13 +973,13 @@ pub fn parse(text: &[u16]) -> Document {
     let mut elements = Vec::new();
     for (tag, extent) in tags.iter_mut().zip(extents) {
         if tag.kind != TagKind::End {
-            let (end, end_tag) = extent.unwrap_or((tag.end, None));
-            elements.push(element(tag, end, end_tag));
+            let extent = extent.unwrap_or((tag.end, tag.end));
+            elements.push(element(tag, extent));
         }
     }
     for mut tag in scanner.server {
         let end = tag.end;
-        elements.push(element(&mut tag, end, None));
+        elements.push(element(&mut tag, (end, end)));
     }
     elements.sort_by_key(|e| e.begin);
 
@@ -1002,8 +987,7 @@ pub fn parse(text: &[u16]) -> Document {
     Document { elements, roots }
 }
 
-/// The end and end tag of the element of each normal start tag in `tags` (`None` for other
-/// tags).
+/// The extent of the element of each normal start tag in `tags` (`None` for other tags).
 fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
     // Start and end tags in document order (scanning never moves backwards past a tag).
     let seq: Vec<usize> = (0..tags.len())
@@ -1014,7 +998,7 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
 
     // Computed from the last start tag to the first: an element's extent only depends on
     // elements starting later.
-    let mut extent: Vec<Extent> = vec![(0, None); seq.len()];
+    let mut extent: Vec<Extent> = vec![(0, 0); seq.len()];
     for s in (0..seq.len()).rev() {
         let st = &tags[seq[s]];
         if st.kind != TagKind::Normal {
@@ -1022,12 +1006,12 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
         }
         // Tags found inside this start tag never terminate it.
         let k0 = seq_begin.partition_point(|&b| b < st.end).max(s + 1);
-        let single = (st.end, None);
+        let single = (st.end, st.end);
         let name = st.name.as_str();
         extent[s] = if is_one_of(END_FORBIDDEN, name) {
             single
         } else if is_one_of(OPTIONAL, name) {
-            optional_end(tags, &seq, &seq_begin, &extent, k0, name).unwrap_or((n, None))
+            optional_end(tags, &seq, &seq_begin, &extent, k0, name).unwrap_or((n, n))
         } else if !is_one_of(REQUIRED, name) && st.empty_syntax {
             single
         } else {
@@ -1045,8 +1029,8 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Option<Extent>> {
     result
 }
 
-/// An element's end and its explicit end tag.
-type Extent = (usize, Option<(usize, usize)>);
+/// An element's end and [`Element::content_end`].
+type Extent = (usize, usize);
 
 /// The end of an element with an optional end tag whose content starts at `seq[k0]`: an explicit
 /// end tag, or the begin of a terminating tag. Start tags of non-terminating elements are skipped
@@ -1069,7 +1053,7 @@ fn optional_end(
                 continue;
             }
             if term_start(name).contains(&tg.name.as_str()) {
-                return Some((tg.begin, None));
+                return Some((tg.begin, tg.begin));
             }
             if tg.name == name {
                 // The rest of the search is that of this later element (`body`, `head`).
@@ -1077,10 +1061,10 @@ fn optional_end(
             }
         } else {
             if tg.name == name {
-                return Some((tg.end, Some((tg.begin, tg.end))));
+                return Some((tg.end, tg.begin));
             }
             if term_end(name).contains(&tg.name.as_str()) {
-                return Some((tg.begin, None));
+                return Some((tg.begin, tg.begin));
             }
         }
         k += 1;
@@ -1130,7 +1114,7 @@ impl NameTags {
         // First position in `items` at or after k0.
         let p0 = self.items.partition_point(|&x| x < k0);
         let tag = |p: usize| &tags[seq[self.items[p]]];
-        let end_tag = |p: usize| (tag(p).end, Some((tag(p).begin, tag(p).end)));
+        let end_tag = |p: usize| (tag(p).end, tag(p).begin);
         if is_one_of(NESTING_FORBIDDEN, name) {
             // The first later end tag, unless another start tag comes first: then the element
             // ends there. Without a later end tag, it is a single tag.
@@ -1140,7 +1124,7 @@ impl NameTags {
             return Some(if tag(p0).kind == TagKind::End {
                 end_tag(p0)
             } else {
-                (tag(p0).begin, None)
+                (tag(p0).begin, tag(p0).begin)
             });
         }
         // Nesting-aware match: the first later end tag that brings the depth below the depth
@@ -1150,13 +1134,13 @@ impl NameTags {
     }
 }
 
-fn element(tag: &mut Tag, end: usize, end_tag: Option<(usize, usize)>) -> Element {
+fn element(tag: &mut Tag, (end, content_end): Extent) -> Element {
     Element {
         kind: tag.kind,
         begin: tag.begin,
         end,
         start_tag_end: tag.end,
-        end_tag,
+        content_end,
         name: std::mem::take(&mut tag.name),
         tag_content: tag.content,
         attributes: tag.attributes.take(),
@@ -1170,7 +1154,7 @@ fn element(tag: &mut Tag, end: usize, end_tag: Option<(usize, usize)>) -> Elemen
 /// skipped, a server tag moves the cursor to its end, any other element becomes a child (and a
 /// normal element's own children are computed right away from the end of its start tag to its
 /// end), and the cursor moves to the child's end. Elements never reached from the document are
-/// not in the tree; they still get children of their own.
+/// not in the tree.
 fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
     struct Frame {
         owner: Option<usize>,
@@ -1181,7 +1165,6 @@ fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
     }
     let begins: Vec<usize> = elements.iter().map(|e| e.begin).collect();
     let mut assigned = vec![false; elements.len()];
-    let mut filled = vec![false; elements.len()];
     let frame = |owner, b: usize, end| Frame {
         owner,
         end,
@@ -1191,23 +1174,7 @@ fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
     };
     let mut roots = Vec::new();
     let mut stack: Vec<Frame> = vec![frame(None, 0, n)];
-    let mut next_unfilled = 0;
-    loop {
-        let Some(top) = stack.last_mut() else {
-            // Elements outside the tree still have children of their own.
-            while next_unfilled < elements.len()
-                && (filled[next_unfilled] || elements[next_unfilled].kind != TagKind::Normal)
-            {
-                next_unfilled += 1;
-            }
-            if next_unfilled == elements.len() {
-                break;
-            }
-            let e = &elements[next_unfilled];
-            filled[next_unfilled] = true;
-            stack.push(frame(Some(next_unfilled), e.start_tag_end, e.end));
-            continue;
-        };
+    while let Some(top) = stack.last_mut() {
         if top.k < elements.len() && begins[top.k] < top.end {
             let c = top.k;
             top.k += 1;
@@ -1227,8 +1194,7 @@ fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
             top.children.push(c);
             assigned[c] = true;
             top.cursor = child.end;
-            if child.kind == TagKind::Normal && !filled[c] {
-                filled[c] = true;
+            if child.kind == TagKind::Normal {
                 let (b, e) = (child.start_tag_end, child.end);
                 stack.push(frame(Some(c), b, e));
             }

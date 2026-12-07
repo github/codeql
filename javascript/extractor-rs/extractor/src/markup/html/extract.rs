@@ -246,7 +246,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
             if trim_units(tag_content).last() == Some(&u16::from(b'/')) {
                 return Ok(());
             }
-            let (begin, end) = element.content();
+            let (begin, end) = (element.start_tag_end, element.content_end);
             // Scripts in XHTML files may wrap their code in CDATA sections, which would confuse
             // the JavaScript parser. Sections do not nest, so their markers are blanked out,
             // preserving positions; this also blanks them in string literals, which is rare.
@@ -289,7 +289,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
             } else {
                 Node::Element(index)
             };
-            self.extract_template_tags(attr.begin, attr.end, Parent::Lazy(parent_node))?;
+            self.extract_template_tags(attr.name.0, attr.end, Parent::Lazy(parent_node))?;
             let name = self.attribute_name(element, k);
             if is_event_handler_name(name) {
                 let parent = self.node_label(parent_node);
@@ -589,11 +589,10 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                     if parent == file {
                         self.outcome.root_elements.push(label);
                     }
-                    let content_end = element.end_tag.map_or(element.end, |(b, _)| b);
                     self.children(
                         &element.children,
                         element.start_tag_end,
-                        content_end,
+                        element.content_end,
                         label,
                         &mut stack,
                     )?;
@@ -662,7 +661,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 self.file_label(),
                 label,
             );
-            self.emit_location(label, attr.begin, attr.end);
+            self.emit_location(label, attr.name.0, attr.end);
         }
     }
 
