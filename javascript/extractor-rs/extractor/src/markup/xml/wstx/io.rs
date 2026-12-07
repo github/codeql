@@ -757,15 +757,8 @@ impl CsName {
     }
 }
 
-const EOS: i32 = 0x10000;
-
 fn chars_of(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
-}
-
-/// `Character#toLowerCase(char)` of a UTF-16 unit.
-fn java_lower(c: i32) -> i32 {
-    u16::try_from(c).map_or(c, |u| i32::from(to_lower_case(u)))
 }
 
 /// Port of `StringUtil#equalEncodings`.
@@ -779,40 +772,17 @@ fn encoding_starts_with(enc: &str, prefix: &str) -> bool {
 }
 
 /// `equalEncodings`, or with `prefix` `encodingStartsWith`: compares the UTF-16 units with
-/// `Character#toLowerCase(char)`, skipping units up to U+0020, `_` and `-` where they differ.
+/// `Character#toLowerCase(char)`, skipping units up to U+0020, `_` and `-`. (Java skips them
+/// only where the strings differ, which is the same, as they never equal another unit.)
 fn compare_encodings(str1: &str, str2: &str, prefix: bool) -> bool {
-    let (s1, s2) = (chars_of(str1), chars_of(str2));
-    let next = |s: &[u16], i: &mut usize| -> i32 {
-        if *i >= s.len() {
-            EOS
-        } else {
-            *i += 1;
-            i32::from(s[*i - 1])
-        }
+    let units = |s: &str| {
+        s.encode_utf16()
+            .filter(|&c| c > 0x20 && c != u16::from(b'_') && c != u16::from(b'-'))
+            .map(to_lower_case)
+            .collect::<Vec<_>>()
     };
-    let (mut i1, mut i2) = (0, 0);
-    while i1 < s1.len() || i2 < s2.len() {
-        let mut c1 = next(&s1, &mut i1);
-        let mut c2 = next(&s2, &mut i2);
-        if c1 == c2 {
-            continue;
-        }
-        while c1 <= 0x20 || c1 == i32::from(b'_') || c1 == i32::from(b'-') {
-            c1 = next(&s1, &mut i1);
-        }
-        while c2 <= 0x20 || c2 == i32::from(b'_') || c2 == i32::from(b'-') {
-            c2 = next(&s2, &mut i2);
-        }
-        if c1 != c2 {
-            if prefix && c2 == EOS {
-                return true;
-            }
-            if c1 == EOS || c2 == EOS || java_lower(c1) != java_lower(c2) {
-                return false;
-            }
-        }
-    }
-    true
+    let (s1, s2) = (units(str1), units(str2));
+    s1.starts_with(&s2) && (prefix || s1.len() == s2.len())
 }
 
 /// `Character#isLetterOrDigit(char)` (letters and `Nd` digits). Java sees a supplementary
