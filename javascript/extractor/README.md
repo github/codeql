@@ -18,25 +18,9 @@ is needed.
 
 ## Architecture
 
-The extractor is a Cargo workspace of six crates in `../extractor-rs` (dependencies point
-downwards):
-
-- `extractor` (`codeql-js-extractor`): the binary and the extraction itself. `driver` finds and
-  classifies the files, schedules them on a thread pool (HTML files first, which may set
-  TypeScript scripts aside, then TypeScript, then everything else), and runs the per-file
-  pipeline: decoding the text, the source archive, the TRAP cache and the extractor of the file
-  type. `extract` turns JavaScript and TypeScript syntax trees into facts (AST, scopes, control
-  flow, tokens and comments, JSDoc, regular expressions), `markup` handles HTML (with Vue and
-  templates) and XML, `data` handles JSON and YAML, and `text` decodes the source bytes.
-- `parser` (`codeql-js-parser`): the JavaScript parser (jcorn, with its JSX, Flow and other
-  dialect extensions) and the JSON, JSDoc and regular expression parsers.
-- `ts` (`codeql-js-ts`): parses TypeScript with tsrs and converts its tree into the shared AST.
-- `ast` (`codeql-js-ast`): the shared syntax tree and parse results.
-- `trap` (`codeql-js-trap`): writing TRAP files, the source archive and diagnostics.
-- `java` (`codeql-js-java`): the details of Java's runtime that the output depends on (number
-  formatting, character classes, error messages), since the output matches the Java extractor's.
-
-`../extractor-rs/CONTRACTS.md` describes the conventions of the code in more detail.
+The extractor is a Cargo workspace of six crates in `../extractor-rs`, which its `CONTRACTS.md`
+describes. The driver schedules the files on a thread pool: HTML files first (which may set
+TypeScript scripts aside), then TypeScript, then everything else.
 
 ## Building and testing
 
