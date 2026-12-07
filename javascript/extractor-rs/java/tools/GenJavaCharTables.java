@@ -43,14 +43,21 @@ public class GenJavaCharTables {
 
   // Character.toUpperCase(char) and Character.toLowerCase(char) as runs (lo, hi, step, delta):
   // every step-th character from lo to hi maps to itself plus delta (mod 2^16), so that
-  // alternating upper/lower-case pairs take one run.
+  // alternating upper/lower-case pairs take one run. CASE_PAIRS maps the characters whose upper
+  // case maps back to them, so that its inverse gives the lower case of those upper cases; the
+  // other mappings are in UPPER_ONLY and LOWER_ONLY.
   private static void caseMaps(StringBuilder sb) {
     sb.append("/// Java's `Character.toUpperCase(char)`.\n")
         .append("pub fn to_upper_case(c: u16) -> u16 {\n")
-        .append("    map_case(UPPER_CASE, c)\n}\n\n")
+        .append("    let u = map_case(UPPER_ONLY, c);\n")
+        .append("    if u == c { map_case(CASE_PAIRS, c) } else { u }\n}\n\n")
         .append("/// Java's `Character.toLowerCase(char)`.\n")
         .append("pub fn to_lower_case(c: u16) -> u16 {\n")
-        .append("    map_case(LOWER_CASE, c)\n}\n\n")
+        .append("    let pair = CASE_PAIRS.iter().find_map(|&(lo, hi, step, delta)| {\n")
+        .append("        let l = c.wrapping_add_signed(delta.wrapping_neg());\n")
+        .append("        (lo <= l && l <= hi && (l - lo).is_multiple_of(step)).then_some(l)\n")
+        .append("    });\n")
+        .append("    pair.unwrap_or_else(|| map_case(LOWER_ONLY, c))\n}\n\n")
         .append("fn map_case(table: &[(u16, u16, u16, i16)], c: u16) -> u16 {\n")
         .append("    let i = table.partition_point(|&(_, hi, _, _)| hi < c);\n")
         .append("    match table.get(i) {\n")
@@ -60,8 +67,11 @@ public class GenJavaCharTables {
         .append("        _ => c,\n")
         .append("    }\n")
         .append("}\n\n");
-    caseRuns(sb, "UPPER_CASE", c -> Character.toUpperCase((char) c));
-    caseRuns(sb, "LOWER_CASE", c -> Character.toLowerCase((char) c));
+    IntUnaryOperator upper = c -> Character.toUpperCase((char) c);
+    IntUnaryOperator lower = c -> Character.toLowerCase((char) c);
+    caseRuns(sb, "CASE_PAIRS", c -> lower.applyAsInt(upper.applyAsInt(c)) == c ? upper.applyAsInt(c) : c);
+    caseRuns(sb, "UPPER_ONLY", c -> lower.applyAsInt(upper.applyAsInt(c)) == c ? c : upper.applyAsInt(c));
+    caseRuns(sb, "LOWER_ONLY", c -> upper.applyAsInt(lower.applyAsInt(c)) == c ? c : lower.applyAsInt(c));
   }
 
   private static void caseRuns(StringBuilder sb, String table, IntUnaryOperator map) {
