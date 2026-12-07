@@ -195,8 +195,8 @@ impl<'a> Pipeline<'a> {
         let file_label = lm.file_label();
         let mut metrics = ExtractionMetrics::new();
         metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
-        metrics.set_length(utf16_len(source));
-        metrics.set_file_label(file_label);
+        metrics.length = utf16_len(source);
+        metrics.file_label = Some(file_label);
 
         // Labels from #20000 on do not depend on the file's location, so they can be cached,
         // unless the prelude needed more labels (very deep folders). Locations in the cached
@@ -224,8 +224,8 @@ impl<'a> Pipeline<'a> {
             _ => None,
         };
         let can_reuse = cache_file.as_ref().is_some_and(|f| f.exists());
-        metrics.set_cache_file(cache_file.clone());
-        metrics.set_can_reuse_cache_file(can_reuse);
+        metrics.cache_file.clone_from(&cache_file);
+        metrics.can_reuse_cache_file = can_reuse;
         metrics.write_data_to_trap(&mut tw);
 
         let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)

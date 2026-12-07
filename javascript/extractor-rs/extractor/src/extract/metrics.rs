@@ -41,55 +41,24 @@ fn current_thread_cpu_time() -> i64 {
 /// Phase timings are nondeterministic, so the TRAP tuples written from them are too. Phases are
 /// properly nested on every path that writes them, so Java's checks of the nesting (which
 /// suppressed the timings and printed an error) are left out.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct ExtractionMetrics {
-    cache_file: Option<PathBuf>,
-    can_reuse_cache_file: bool,
+    pub(crate) cache_file: Option<PathBuf>,
+    pub(crate) can_reuse_cache_file: bool,
     cpu_times: [i64; NUM_PHASES],
     wallclock_times: [i64; NUM_PHASES],
-    file_label: Option<Label>,
-    length: i32,
+    pub(crate) file_label: Option<Label>,
+    /// The length of the file in UTF-16 code units.
+    pub(crate) length: i32,
     previous_cpu_time: i64,
-    previous_wallclock_time: Instant,
+    /// Set by the first [`ExtractionMetrics::start_phase`].
+    previous_wallclock_time: Option<Instant>,
     stack: Vec<ExtractionPhase>,
-}
-
-impl Default for ExtractionMetrics {
-    fn default() -> Self {
-        ExtractionMetrics {
-            cache_file: None,
-            can_reuse_cache_file: false,
-            cpu_times: [0; NUM_PHASES],
-            wallclock_times: [0; NUM_PHASES],
-            file_label: None,
-            length: 0,
-            previous_cpu_time: 0,
-            previous_wallclock_time: Instant::now(),
-            stack: Vec::new(),
-        }
-    }
 }
 
 impl ExtractionMetrics {
     pub fn new() -> Self {
         ExtractionMetrics::default()
-    }
-
-    pub fn set_cache_file(&mut self, cache_file: Option<PathBuf>) {
-        self.cache_file = cache_file;
-    }
-
-    pub fn set_can_reuse_cache_file(&mut self, can_reuse: bool) {
-        self.can_reuse_cache_file = can_reuse;
-    }
-
-    pub fn set_file_label(&mut self, label: Label) {
-        self.file_label = Some(label);
-    }
-
-    /// Sets the length of the file in UTF-16 code units.
-    pub fn set_length(&mut self, length: i32) {
-        self.length = length;
     }
 
     /// Writes the `extraction_data` tuple. Port of `ExtractionMetrics#writeDataToTrap`.
@@ -141,13 +110,13 @@ impl ExtractionMetrics {
     fn increment_current_timer(&mut self) {
         let now_wallclock = Instant::now();
         let now_cpu = current_thread_cpu_time();
-        if let Some(&phase) = self.stack.last() {
-            let elapsed = now_wallclock.duration_since(self.previous_wallclock_time);
+        if let (Some(&phase), Some(previous)) = (self.stack.last(), self.previous_wallclock_time) {
+            let elapsed = now_wallclock.duration_since(previous);
             self.wallclock_times[phase as usize] +=
                 i64::try_from(elapsed.as_nanos()).unwrap_or(i64::MAX);
             self.cpu_times[phase as usize] += now_cpu - self.previous_cpu_time;
         }
-        self.previous_wallclock_time = now_wallclock;
+        self.previous_wallclock_time = Some(now_wallclock);
         self.previous_cpu_time = now_cpu;
     }
 
@@ -173,8 +142,8 @@ mod tests {
         let mut tw = TrapWriter::in_memory(Arc::default());
         let file = tw.fresh_label();
         let mut m = ExtractionMetrics::new();
-        m.set_file_label(file);
-        m.set_length(42);
+        m.file_label = Some(file);
+        m.length = 42;
         m.write_data_to_trap(&mut tw);
         m.start_phase(ExtractionPhase::FileExtractorExtractContents);
         m.start_phase(ExtractionPhase::LexicalExtractorExtractLines);
