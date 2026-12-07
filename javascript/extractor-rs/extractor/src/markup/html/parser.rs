@@ -129,7 +129,8 @@ const NESTING_FORBIDDEN: &[&str] = &[
     "legend", "optgroup", "script", "select", "style", "textarea", "title",
 ];
 
-const P_TERM_START: &[&str] = &[
+/// Start and end tags that implicitly end a `p` element (see [`term_start`], [`term_end`]).
+const P_TERM: &[&str] = &[
     "address",
     "article",
     "aside",
@@ -154,50 +155,6 @@ const P_TERM_START: &[&str] = &[
     "hgroup",
     "hr",
     "isindex",
-    "li",
-    "menu",
-    "nav",
-    "noframes",
-    "noscript",
-    "ol",
-    "p",
-    "pre",
-    "section",
-    "table",
-    "td",
-    "th",
-    "ul",
-];
-
-const P_TERM_END: &[&str] = &[
-    "address",
-    "article",
-    "aside",
-    "blockquote",
-    "body",
-    "caption",
-    "center",
-    "dd",
-    "details",
-    "dir",
-    "div",
-    "dl",
-    "dt",
-    "fieldset",
-    "footer",
-    "form",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "header",
-    "hgroup",
-    "hr",
-    "html",
-    "isindex",
-    "legend",
     "menu",
     "nav",
     "noframes",
@@ -206,12 +163,8 @@ const P_TERM_END: &[&str] = &[
     "pre",
     "section",
     "table",
-    "tbody",
     "td",
-    "tfoot",
     "th",
-    "thead",
-    "tr",
     "ul",
 ];
 
@@ -220,37 +173,46 @@ fn is_one_of(names: &[&str], name: &str) -> bool {
     names.binary_search(&name).is_ok()
 }
 
-/// Start tags that implicitly end an element with an optional end tag.
-fn term_start(name: &str) -> &'static [&'static str] {
-    match name {
+/// Whether a `tag` start tag implicitly ends a `name` element with an optional end tag.
+fn term_start(name: &str, tag: &str) -> bool {
+    let names: &[&str] = match name {
         "head" => &["body", "frameset"],
         "colgroup" => &["colgroup", "tbody", "tfoot", "thead", "tr"],
         "dd" | "dt" => &["dd", "dt"],
         "li" => &["li"],
         "option" => &["optgroup", "option"],
-        "p" => P_TERM_START,
+        "p" => return P_TERM.contains(&tag) || matches!(tag, "li" | "p"),
         "rp" | "rt" => &["rp", "rt"],
         "tbody" | "tfoot" | "thead" => &["tbody", "tfoot", "thead"],
         "td" | "th" => &["tbody", "td", "tfoot", "th", "thead", "tr"],
         "tr" => &["tbody", "tfoot", "thead", "tr"],
         _ => &[],
-    }
+    };
+    names.contains(&tag)
 }
 
-/// End tags (other than its own) that implicitly end an element with an optional end tag.
-fn term_end(name: &str) -> &'static [&'static str] {
-    match name {
+/// Whether a `tag` end tag (other than its own) implicitly ends a `name` element with an optional
+/// end tag.
+fn term_end(name: &str, tag: &str) -> bool {
+    let names: &[&str] = match name {
         "body" | "head" => &["html"],
         "colgroup" | "tbody" | "tfoot" | "thead" => &["table"],
         "dd" | "dt" => &["dl"],
         "li" => &["ol", "ul"],
         "option" => &["select"],
-        "p" => P_TERM_END,
+        "p" => {
+            return P_TERM.contains(&tag)
+                || matches!(
+                    tag,
+                    "body" | "caption" | "html" | "legend" | "tbody" | "tfoot" | "thead" | "tr"
+                );
+        }
         "rp" | "rt" => &["ruby"],
         "td" | "th" => &["table", "tbody", "tfoot", "thead", "tr"],
         "tr" => &["table", "tbody", "tfoot", "thead"],
         _ => &[],
-    }
+    };
+    names.contains(&tag)
 }
 
 /// Start tags whose whole element is skipped while looking for the end of an element with an
@@ -1052,7 +1014,7 @@ fn optional_end(
                 k += 1 + seq_begin[k + 1..].partition_point(|&b| b < sub_end);
                 continue;
             }
-            if term_start(name).contains(&tg.name.as_str()) {
+            if term_start(name, &tg.name) {
                 return Some((tg.begin, tg.begin));
             }
             if tg.name == name {
@@ -1063,7 +1025,7 @@ fn optional_end(
             if tg.name == name {
                 return Some((tg.end, tg.begin));
             }
-            if term_end(name).contains(&tg.name.as_str()) {
+            if term_end(name, &tg.name) {
                 return Some((tg.begin, tg.begin));
             }
         }
