@@ -17,10 +17,12 @@ use crate::diagnostics;
 use crate::node_types::NodeTypeMap;
 
 /// A language that [`run_extractor`] can process: it knows its file globs, its
-/// TRAP schema, and how to extract a single file. Implemented by
+/// TRAP schema, and how to extract a single file.
+///
+/// Implemented by
 /// [`super::simple::LanguageSpec`] (direct tree-sitter extraction) and
 /// [`super::desugaring::LanguageSpec`] (parse into an AST and desugar it).
-pub(crate) trait LanguageExtractor: Sync {
+pub trait LanguageExtractor: Sync {
     /// The file-name globs that select files for this language.
     fn file_globs(&self) -> &[String];
     /// Build the TRAP node-type schema used to validate emitted tuples.
@@ -45,13 +47,13 @@ pub(crate) trait LanguageExtractor: Sync {
 /// dispatches to the matching language's [`LanguageExtractor::extract_file`],
 /// writing the resulting TRAP and a source-archive copy.
 #[allow(clippy::too_many_lines)]
-pub(crate) fn run_extractor<L: LanguageExtractor>(
+pub fn run_extractor<L: LanguageExtractor>(
     prefix: &str,
     languages: &[L],
     trap_dir: &Path,
     source_archive_dir: &Path,
     file_lists: &[PathBuf],
-    trap_compression: &Result<trap::Compression, String>,
+    trap_compression: Result<trap::Compression, String>,
 ) -> std::io::Result<()> {
     tracing::info!("Extraction started");
     let diagnostics = diagnostics::DiagnosticLoggers::new(prefix);
@@ -81,12 +83,12 @@ pub(crate) fn run_extractor<L: LanguageExtractor>(
         }
     );
     let trap_compression = match trap_compression {
-        Ok(x) => *x,
+        Ok(x) => x,
         Err(e) => {
             main_thread_logger.write(
                 main_thread_logger
                     .new_entry("configuration-error", "Configuration error")
-                    .message("{}; using gzip.", &[diagnostics::MessageArg::Code(e)])
+                    .message("{}; using gzip.", &[diagnostics::MessageArg::Code(&e)])
                     .severity(diagnostics::Severity::Warning),
             );
             trap::Compression::Gzip
@@ -296,7 +298,7 @@ mod tests {
             &trap_dir,
             &source_archive_dir,
             &[file_list],
-            &Ok(trap::Compression::Gzip),
+            Ok(trap::Compression::Gzip),
         )
         .unwrap();
 
