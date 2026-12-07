@@ -47,6 +47,7 @@ fn dumps_match_java() {
     let mut files: Vec<_> = std::fs::read_dir(&dir)
         .expect("tests/jcorn")
         .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
         .collect();
     files.sort();
     let expected: String = files
