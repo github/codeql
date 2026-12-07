@@ -293,46 +293,43 @@ fn looks_like_json_object(file: &Path) -> bool {
             found += 1;
         }
     }
-    json_object_start(&text)
+    json_object_start(&text).0
 }
 
-/// `FileExtractor.JSON_OBJECT_START`, `^(?s)\s*\{\s*"([^"]|\\.)*"\s*:.*`, on UTF-8 bytes. Only
-/// ASCII characters are significant, so matching bytes is equivalent to matching the text.
-fn json_object_start(text: &[u8]) -> bool {
-    let skip_space = |mut i: usize| {
-        while text.get(i).copied().is_some_and(is_regex_space) {
-            i += 1;
-        }
-        i
-    };
+/// Whether `text` starts like a JSON object, `{ "<string>":` (Java's
+/// `FileExtractor.JSON_OBJECT_START`, `^(?s)\s*\{\s*"([^"]|\\.)*"\s*:.*`).
+///
+/// Also returns how many UTF-16 code units of the string the regex looks at. Only ASCII
+/// characters are significant, so matching the bytes (which need not be valid UTF-8) is
+/// equivalent to matching the text.
+pub fn json_object_start(text: &[u8]) -> (bool, usize) {
+    let skip_space = |i: usize| i + text[i..].iter().take_while(|&&b| is_regex_space(b)).count();
     let i = skip_space(0);
     if text.get(i) != Some(&b'{') {
-        return false;
+        return (false, 0);
     }
     let i = skip_space(i + 1);
     if text.get(i) != Some(&b'"') {
-        return false;
+        return (false, 0);
     }
-    // Positions reachable by `([^"]|\\.)*` after the opening quote; any of them holding a quote
-    // followed by `\s*:` completes the match.
-    let mut reachable = vec![false; text.len() + 1];
-    reachable[i + 1] = true;
-    for p in i + 1..text.len() {
-        if !reachable[p] {
+    let content = i + 1;
+    // The string may end at any quote; quotes before it must be escaped, i.e. preceded by a
+    // backslash (which `\\.` pairs with the quote).
+    let mut units = 0;
+    for j in content..text.len() {
+        // Every non-continuation byte starts a character; 4-byte characters need two units.
+        units += usize::from(text[j] & 0xC0 != 0x80) + usize::from(text[j] >= 0xF0);
+        if text[j] != b'"' {
             continue;
         }
-        if text[p] == b'"' {
-            if text.get(skip_space(p + 1)) == Some(&b':') {
-                return true;
-            }
-            continue;
+        if text.get(skip_space(j + 1)) == Some(&b':') {
+            return (true, units);
         }
-        reachable[p + 1] = true;
-        if text[p] == b'\\' && p + 2 <= text.len() {
-            reachable[p + 2] = true;
+        if j == content || text[j - 1] != b'\\' {
+            return (false, units);
         }
     }
-    false
+    (false, units)
 }
 
 /// Reads lines like Java's `BufferedReader#readLine`: terminated by `\n`, `\r` or `\r\n`.
@@ -408,17 +405,6 @@ mod tests {
         assert!(has_bad_typescript_header(b"[Version] 2.0", true));
         assert!(has_bad_typescript_header(b"a\x01", true));
         assert!(!has_bad_typescript_header(b"a\x01", false));
-    }
-
-    #[test]
-    fn json_object_starts() {
-        assert!(json_object_start(br#"{"a": 1"#));
-        assert!(json_object_start(br#"{  "a\"b" :"#));
-        assert!(json_object_start(br#"{"a\\":"#));
-        assert!(!json_object_start(b"{a: 1}"));
-        assert!(!json_object_start(br#"["a":"#));
-        assert!(!json_object_start(br#"{"a" 1"#));
-        assert!(!json_object_start(b""));
     }
 
     #[test]

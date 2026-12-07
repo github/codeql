@@ -3,6 +3,7 @@
 
 use std::fmt::Write as _;
 
+use codeql_js_ast::dump::write_string;
 use codeql_js_ast::jsdoc::{FieldType, JSDocComment, JSDocTypeExpression, TypeExprKind};
 use codeql_js_ast::{Position, Span};
 use codeql_js_parser::jsdoc::Error;
@@ -49,18 +50,7 @@ pub fn dump(result: &Result<JSDocComment, Error>) -> String {
 }
 
 fn string(out: &mut String, s: &str) {
-    out.push('"');
-    for u in s.encode_utf16() {
-        match u {
-            0x22 => out.push_str("\\\""),
-            0x5C => out.push_str("\\\\"),
-            0x20..0x7F => out.push(char::from(u as u8)),
-            _ => {
-                let _ = write!(out, "\\u{u:04x}");
-            }
-        }
-    }
-    out.push('"');
+    write_string(out, s.encode_utf16());
 }
 
 fn opt_string(out: &mut String, s: Option<&str>) {

@@ -21,7 +21,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use codeql_js_trap::output::{create_directories, extractor_env_var_name};
+use codeql_js_trap::output::create_directories;
 use codeql_js_trap::paths::{
     append_absolute_path, java_file_parent, java_file_path, simplify_path, try_make_canonical,
 };
@@ -240,11 +240,11 @@ fn open_error(file: &Path, e: &std::io::Error) -> String {
 }
 
 /// Port of `XmlExtractor#shouldExtract`: whether the first element's local or prefixed name is
-/// one of `CODEQL_EXTRACTOR_XML_PRIMARY_TAGS` (split at white space). An error aborts the
-/// whole extraction, as Java's uncaught `ResourceError` does.
+/// one of `CODEQL_EXTRACTOR_XML_PRIMARY_TAGS` split at `\s+` (an empty value is one tag, which
+/// matches nothing). An error aborts the whole extraction, as Java's uncaught `ResourceError` does.
 fn should_extract(
     file: &Path,
-    tags: &HashSet<String>,
+    tags: &HashSet<&str>,
     recycler: &mut Recycler,
 ) -> Result<bool, String> {
     if tags.is_empty() {
@@ -284,7 +284,7 @@ fn should_extract(
                     None | Some("") => local.to_string(),
                     Some(p) => format!("{p}:{local}"),
                 };
-                break Ok(tags.contains(&*local) || tags.contains(&prefixed));
+                break Ok(tags.contains(&*local) || tags.contains(prefixed.as_str()));
             }
             Ok(_) => {}
             Err(e @ (Exc::Stream(_) | Exc::Io(_))) => break Err(reading(&e)),
@@ -305,9 +305,9 @@ pub fn extract_files(
     log: &mut dyn FnMut(XmlLog),
 ) -> XmlStats {
     let start = Instant::now();
-    let tags: HashSet<String> = primary_tags.map_or_default(|v| {
-        v.split(|c: char| c.is_ascii_whitespace() || ('\x1c'..='\x1f').contains(&c))
-            .map(str::to_owned)
+    let tags: HashSet<&str> = primary_tags.map_or_default(|v| {
+        v.split(codeql_js_java::string::is_regex_space)
+            .filter(|t| !t.is_empty() || v.is_empty())
             .collect()
     });
     let mut stats = XmlStats {
@@ -406,8 +406,6 @@ impl From<(String, Option<PathBuf>)> for Failure {
     }
 }
 
-/// The body of `SimpleExtractor#extract`'s loop for one file: the TRAP file written, or how it
-/// failed.
 /// The TRAP file of the XML file `f`.
 fn trap_file_for(f: &Path, out: &XmlOutput) -> Option<PathBuf> {
     let transformed = out.paths.file_as_database_string(f);
@@ -420,6 +418,8 @@ thread_local! {
     static PANIC_ON: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
+/// The body of `SimpleExtractor#extract`'s loop for one file: the TRAP file written, or how it
+/// failed.
 fn extract_file(
     f: &Path,
     out: &XmlOutput,
@@ -511,7 +511,7 @@ fn extract_file(
 /// `index-files` passes to the XML extractor for the same database.
 pub fn env_output_dirs() -> Option<(PathBuf, PathBuf)> {
     let get = |name: &str| {
-        std::env::var_os(extractor_env_var_name("javascript", name)).map(PathBuf::from)
+        std::env::var_os(format!("CODEQL_EXTRACTOR_JAVASCRIPT_{name}")).map(PathBuf::from)
     };
     Some((get("TRAP_DIR")?, get("SOURCE_ARCHIVE_DIR")?))
 }

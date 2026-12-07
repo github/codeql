@@ -6,9 +6,7 @@
 
 use std::rc::Rc;
 
-use super::dtd::{
-    CONTENT_ALLOW_ANY_TEXT, DtdValidator, ValidationContext, java_string_hash, normalize_spaces,
-};
+use super::dtd::{CONTENT_ALLOW_ANY_TEXT, DtdValidator, java_string_hash, normalize_spaces};
 use super::error::{
     ERR_NS_REDECL_XML, ERR_NS_REDECL_XML_URI, ERR_NS_REDECL_XMLNS, ERR_NS_REDECL_XMLNS_URI,
     ERR_NS_UNDECLARED, ERR_NS_UNDECLARED_FOR_ATTR, Exc, Location, Res, message_format,
@@ -30,7 +28,6 @@ pub struct AttrCollector {
     uris: Vec<Option<Name>>,
     /// `mAttrValues`: values set by normalisation or defaulting.
     overrides: Vec<Option<String>>,
-    non_def_count: usize,
     xml_id_index: i32,
     ns_uris: TextBuilder,
     ns_prefixes: Vec<Option<Name>>,
@@ -55,7 +52,6 @@ impl AttrCollector {
             values: TextBuilder::default(),
             uris: Vec::new(),
             overrides: Vec::new(),
-            non_def_count: 0,
             xml_id_index: XMLID_IX_NONE,
             ns_uris: TextBuilder::default(),
             ns_prefixes: Vec::new(),
@@ -131,7 +127,6 @@ impl AttrCollector {
         ns: &[(Option<Name>, Option<Name>)],
     ) -> Res<i32> {
         let count = self.names.len();
-        self.non_def_count = count;
         self.uris.clear();
         self.overrides.clear();
         self.overrides.resize(count, None);
@@ -271,7 +266,7 @@ impl AttrCollector {
     }
 
     /// Port of `NsAttributeCollector#addDefaultAttribute` (a duplicate is not added).
-    fn add_default_attribute(
+    pub fn add_default_attribute(
         &mut self,
         local: &Name,
         uri: &str,
@@ -345,17 +340,18 @@ pub struct ElemStack {
     may_have_ns_defaults: bool,
 }
 
-/// The element stack as the validator's `ValidationContext`.
-struct Ctx<'a> {
+/// The element stack as the validator's `ValidationContext`; `location` is
+/// `getValidationLocation()`, the reader's location.
+pub struct Ctx<'a> {
     elements: &'a [Entry],
     namespaces: &'a [(Option<Name>, Option<Name>)],
-    attrs: &'a mut AttrCollector,
-    location: &'a dyn Fn() -> Location,
+    pub attrs: &'a mut AttrCollector,
+    pub location: &'a dyn Fn() -> Location,
 }
 
-impl ValidationContext for Ctx<'_> {
+impl Ctx<'_> {
     /// Port of `NsInputElementStack#getNamespaceURI(String)`.
-    fn namespace_uri(&self, prefix: &str) -> Option<Name> {
+    pub fn namespace_uri(&self, prefix: &str) -> Option<Name> {
         if prefix.is_empty() {
             return self.elements.last().and_then(|e| e.default_ns.clone());
         }
@@ -366,20 +362,6 @@ impl ValidationContext for Ctx<'_> {
             return Some(Rc::from(XMLNS_ATTRIBUTE_NS_URI));
         }
         find_last_from_map(self.namespaces, prefix)
-    }
-
-    fn add_default_attribute(
-        &mut self,
-        local: &Name,
-        uri: &str,
-        prefix: Option<&Name>,
-        value: String,
-    ) {
-        self.attrs.add_default_attribute(local, uri, prefix, value);
-    }
-
-    fn validation_location(&self) -> Location {
-        (self.location)()
     }
 }
 

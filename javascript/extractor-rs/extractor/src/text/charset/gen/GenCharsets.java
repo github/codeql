@@ -284,6 +284,9 @@ public final class GenCharsets {
   private static final Map<String, Integer> NODE_INDEX = new HashMap<>();
   private static final List<String> SPECIAL_LITERALS = new ArrayList<>();
 
+  /** The text of U+FFFD, the end-of-input output of the nodes written with {@code n}. */
+  private static String replacementText;
+
   /** Interns {@code cps} (a code point string) in the pool and returns its code point offset. */
   private static int pool(String cps) {
     Integer known = POOL_INDEX.get(cps);
@@ -439,10 +442,16 @@ public final class GenCharsets {
         SPECIAL_LITERALS.addAll(nodeSpecials);
       }
       String rowRef = hi >= lo ? Integer.toString(pool(row.toString())) : "0";
+      String eof = text(raw.eof);
       existing = NODE_LITERALS.size();
-      NODE_LITERALS.add(
-          "N(" + lo + ", " + hi + ", " + consume + ", " + next + ", " + nextsRef + ", " + rowRef + ", " + sbase + ", "
-              + text(raw.eof) + ")");
+      if (next == STAY && nextsRef.equals("NO_ROW") && raw.eof.equals("\uFFFD")) {
+        replacementText = eof;
+        NODE_LITERALS.add("n(" + lo + ", " + hi + ", " + consume + ", " + rowRef + ", " + sbase + ")");
+      } else {
+        NODE_LITERALS.add(
+            "N(" + lo + ", " + hi + ", " + consume + ", " + next + ", " + nextsRef + ", " + rowRef + ", " + sbase + ", "
+                + eof + ")");
+      }
       NODE_INDEX.put(key, existing);
     }
     done.put(id, existing);
@@ -922,6 +931,11 @@ public final class GenCharsets {
     out.println("pub(super) static MACHINES: [&[State]; " + machines.size() + "] = [");
     machines.forEach(out::print);
     out.println("];");
+    out.println();
+    out.println("/// The most common node: all cells stay in the current state, and U+FFFD at the end of input.");
+    out.println("const fn n(lo: u8, hi: u8, consume: u8, row: u32, sbase: u32) -> N {");
+    out.println("    N(lo, hi, consume, " + STAY + ", NO_ROW, row, sbase, " + replacementText + ")");
+    out.println("}");
     out.println();
     out.println("/// Trie nodes of all machines.");
     out.println("pub(super) static NODES: [N; " + NODE_LITERALS.size() + "] = [");
