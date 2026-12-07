@@ -18,7 +18,7 @@ use super::extract::{
 };
 use crate::driver::java;
 use crate::extract::FileError;
-use crate::extract::ast::{AstHooks, Platform};
+use crate::extract::ast::Platform;
 use crate::extract::config::ExtractorConfig;
 use crate::extract::js_file::{
     FileSnippet, JsContext, PackageTypes, Thrown, extract_js, user_error,
@@ -197,8 +197,7 @@ fn write_file(file: &Path, contents: &str) -> Result<(), FileError> {
     })
 }
 
-/// Extracts HTML: an HTML file, or (as the AST extractor's [`AstHooks`]) HTML in a JavaScript
-/// string.
+/// Extracts HTML: an HTML file, or (for the AST extractor) HTML in a JavaScript string.
 ///
 /// Scripts are extracted into the same TRAP file; their ASTs are numbered ([`crate::extract::ast::NodeLabels`]) consecutively from 1, as 0 is the
 /// number of the AST of a JavaScript file.
@@ -284,12 +283,19 @@ impl<'a> HtmlExtractor<'a> {
             &mut snippets,
         )
     }
-}
 
-impl AstHooks for HtmlExtractor<'_> {
-    /// Port of `HTMLExtractor.forEmbeddedHtml(config).extractEx(textualExtractor).fst()`, where
-    /// `config` is this extractor's with the given source type.
-    fn extract_embedded_html(
+    /// Extracts the HTML snippet `tx` (the string value of a property `template`, an Angular
+    /// component's inline template), returning the labels of its root nodes.
+    ///
+    /// `source_type` is the `AstOutput::config_source_type` of the enclosing extraction.
+    /// `depth` is the AST depth of the snippet's expression; scripts in the snippet are extracted
+    /// with it as their `AstOutput::depth`, since Java extracts them on the same stack.
+    ///
+    /// Port of `HTMLExtractor.forEmbeddedHtml(config).extractEx(textualExtractor).fst()` in
+    /// `ASTExtractor.V#extractStringValueAsHtml`, where `config` is this extractor's with the given
+    /// source type; an error is an exception thrown while extracting the snippet's scripts, which
+    /// ends the extraction.
+    pub fn extract_embedded_html(
         &mut self,
         tx: &mut TextualExtractor<'_>,
         source_type: SourceType,
@@ -355,7 +361,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         let mut cx = JsContext {
             config: &config,
             package_types: &package_types,
-            hooks: &mut *self.html,
+            hooks: Some(&mut *self.html),
             depth: self.depth,
         };
         let extracted = extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse);

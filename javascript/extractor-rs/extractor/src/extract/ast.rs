@@ -9,8 +9,8 @@
 //! (Java `trapwriter.localID(null)`, the target of a `break` without one) has [`NULL_OBJECT_KEY`].
 //!
 //! The extractor calls the other extractors directly where they are in this crate (regular
-//! expressions: [`super::regexp`]) and through [`AstHooks`] for the parts that need the textual
-//! extractor's source map or the HTML extractor.
+//! expressions: [`super::regexp`]) and through [`HtmlExtractor::extract_embedded_html`] for the
+//! parts that need the textual extractor's source map or the HTML extractor.
 
 mod context;
 mod default_ctor;
@@ -27,6 +27,7 @@ use super::FileError;
 use super::metrics::ExtractionPhase;
 use super::scope::ScopeManager;
 use super::textual::TextualExtractor;
+use crate::markup::html::HtmlExtractor;
 
 pub use default_ctor::add_default_constructors;
 pub use detect::{looks_like_es2015, looks_like_nodejs, resolve_platform};
@@ -201,32 +202,12 @@ impl NodeLabels {
     }
 }
 
-/// The part of AST extraction that belongs to the HTML extractor.
-pub trait AstHooks {
-    /// Extracts the HTML snippet `tx` (the string value of a property `template`, an Angular
-    /// component's inline template), returning the labels of its root nodes.
-    ///
-    /// `source_type` is the [`AstOutput::config_source_type`] of the enclosing extraction.
-    /// `depth` is the AST depth of the snippet's expression; scripts in the snippet are extracted
-    /// with it as their [`AstOutput::depth`], since Java extracts them on the same stack.
-    ///
-    /// Java: `HTMLExtractor.forEmbeddedHtml(config).extractEx(innerTextualExtractor).fst()` in
-    /// `ASTExtractor.V#extractStringValueAsHtml`; an error is an exception thrown while extracting
-    /// the snippet's scripts, which ends the extraction.
-    fn extract_embedded_html(
-        &mut self,
-        tx: &mut TextualExtractor<'_>,
-        source_type: SourceType,
-        depth: u32,
-    ) -> Result<Vec<Label>, FileError>;
-}
-
 /// Where AST extraction writes to: the textual extractor of the parsed text (Java reaches it through
 /// the `LexicalExtractor`), the file's scope manager, and the HTML extractor.
-pub struct AstOutput<'o, 'a> {
+pub struct AstOutput<'o, 'a, 'h> {
     pub tx: &'o mut TextualExtractor<'a>,
     pub scopes: &'o mut ScopeManager,
-    pub hooks: &'o mut dyn AstHooks,
+    pub hooks: Option<&'o mut HtmlExtractor<'h>>,
     /// The source type of the extractor configuration (Java: `ASTExtractor`'s
     /// `config.getSourceType()`, which may be `Auto`), for HTML in strings.
     pub config_source_type: SourceType,
@@ -277,7 +258,7 @@ impl AstExtractor {
     /// Port of `ASTExtractor#extract`.
     pub fn extract(
         &self,
-        out: &mut AstOutput<'_, '_>,
+        out: &mut AstOutput<'_, '_, '_>,
         ast: &Ast,
         root: NodeId,
         platform: Platform,
