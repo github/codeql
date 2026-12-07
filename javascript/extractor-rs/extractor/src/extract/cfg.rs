@@ -171,54 +171,23 @@ enum Ctxt {
     Finally(NodeId),
 }
 
-/// Builds a `Vec<Option<NodeId>>` from single nodes and node lists, for `visit_sequence` (Java's
-/// `visitSequence(Object...)` takes the same mix).
+/// Builds a `Vec<Option<NodeId>>` from single nodes and node lists (written `&list`), for
+/// `visit_sequence` (Java's `visitSequence(Object...)` takes the same mix).
 macro_rules! seq {
-    ($($part:expr),* $(,)?) => {{
+    (@$v:ident) => {};
+    (@$v:ident &$list:expr $(, $($rest:tt)*)?) => {
+        $v.extend($list.iter().copied().map(Option::from));
+        seq!(@$v $($($rest)*)?);
+    };
+    (@$v:ident $one:expr $(, $($rest:tt)*)?) => {
+        $v.push(Option::from($one));
+        seq!(@$v $($($rest)*)?);
+    };
+    ($($part:tt)*) => {{
         let mut v: Vec<Option<NodeId>> = Vec::new();
-        $(SeqPart::push_to($part, &mut v);)*
+        seq!(@v $($part)*);
         v
     }};
-}
-
-trait SeqPart {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>);
-}
-
-impl SeqPart for Option<NodeId> {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>) {
-        v.push(self);
-    }
-}
-
-impl SeqPart for NodeId {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>) {
-        v.push(Some(self));
-    }
-}
-
-impl SeqPart for &[NodeId] {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>) {
-        v.extend(self.iter().copied().map(Some));
-    }
-}
-
-impl SeqPart for &Vec<NodeId> {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>) {
-        v.extend(self.iter().copied().map(Some));
-    }
-}
-
-impl SeqPart for &[Option<NodeId>] {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>) {
-        v.extend_from_slice(self);
-    }
-}
-
-impl SeqPart for &Vec<Option<NodeId>> {
-    fn push_to(self, v: &mut Vec<Option<NodeId>>) {
-        v.extend_from_slice(self);
-    }
 }
 
 /// Recursively visits the AST from the `Program` and writes the `successor` relation.
