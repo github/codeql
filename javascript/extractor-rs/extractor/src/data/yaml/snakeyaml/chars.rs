@@ -6,7 +6,7 @@
 
 use codeql_js_java::number::parse_int;
 
-use crate::text::charset::utf::malformed_utf8_len;
+pub(super) use crate::text::charset::utf::java_decode_utf8;
 
 /// Port of `org.yaml.snakeyaml.scanner.Constant`: a set of characters.
 #[derive(Clone, Copy)]
@@ -58,14 +58,6 @@ pub(super) fn number_format_message(s: &str, radix: u32) -> String {
     } else {
         format!("For input string: \"{s}\" under radix {radix}")
     }
-}
-
-/// Decodes UTF-8 like a `java.nio` UTF-8 decoder with `CodingErrorAction.REPORT`. On malformed
-/// input, returns the length that its `MalformedInputException` reports.
-pub(super) fn java_decode_utf8(bytes: &[u8]) -> Result<String, usize> {
-    std::str::from_utf8(bytes)
-        .map(str::to_owned)
-        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..], e))
 }
 
 #[cfg(test)]

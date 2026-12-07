@@ -326,7 +326,7 @@ impl Pattern {
 }
 
 /// Port of `StringUtil.escapeStringLiteralForRegexp`.
-fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) -> String {
+pub fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) -> String {
     let mut buf = String::with_capacity(literal.len());
     for c in literal.chars() {
         if "(){}[].^$+\\*?".contains(c) && !chars_to_preserve.contains(c) {
@@ -337,14 +337,18 @@ fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) -> S
     buf
 }
 
-/// Port of `StringUtil.lines(s)`: splits at CRLF, CR and LF.
-fn lines(text: &str) -> impl Iterator<Item = &str> {
-    let mut rest = Some(text);
+/// The lines of `text` as `BufferedReader#readLine` returns them (terminated by `\n`, `\r` or
+/// `\r\n`; no empty last line).
+///
+/// Java splits project layouts with `StringUtil.lines(s)`, which
+/// also returns an empty last line, but parsing skips empty lines.
+pub fn lines(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = Some(text).filter(|s| !s.is_empty());
     std::iter::from_fn(move || {
         let s = rest?;
         if let Some(i) = s.find(['\r', '\n']) {
             let skip = if s[i..].starts_with("\r\n") { 2 } else { 1 };
-            rest = Some(&s[i + skip..]);
+            rest = Some(&s[i + skip..]).filter(|s| !s.is_empty());
             Some(&s[..i])
         } else {
             rest = None;

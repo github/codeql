@@ -16,7 +16,7 @@ use std::sync::Arc;
 use codeql_js_java::number::parse_int;
 use codeql_js_java::string::trim;
 use codeql_js_parser::jcorn::SourceType;
-use codeql_js_trap::layout::ProjectLayout;
+use codeql_js_trap::layout::{self, ProjectLayout};
 use codeql_js_trap::output::OutputError;
 use codeql_js_trap::paths::{self, java_file_path};
 use codeql_js_trap::{ExtractorOutputConfig, PathTransformer};
@@ -457,8 +457,10 @@ fn repository_folders(
     })?;
     // Java decodes strictly, so malformed UTF-8 is an error (Java fails at the line containing
     // it, after processing the lines before it; we fail before processing any).
-    let text = strict_utf8(bytes)
-        .map_err(|e| resource_error("java.nio.charset.MalformedInputException", &e))?;
+    let text = crate::text::charset::utf::java_decode_utf8(&bytes).map_err(|len| {
+        let message = format!("Input length = {len}");
+        resource_error("java.nio.charset.MalformedInputException", &message)
+    })?;
     // The first record holds the column titles.
     for fields in csv_records(&text).skip(1) {
         let [class, folder] = &*fields else {
@@ -495,13 +497,6 @@ enum UriError {
     Invalid,
     /// An `IllegalArgumentException` from `Paths.get(URI)`, which Java does not catch.
     Rejected(&'static str),
-}
-
-/// `bytes` decoded strictly as UTF-8, as Java's readers do; the error is the message of the
-/// `MalformedInputException`.
-pub(super) fn strict_utf8(bytes: Vec<u8>) -> Result<String, String> {
-    String::from_utf8(bytes)
-        .map_err(|e| format!("Input length = {}", e.utf8_error().error_len().unwrap_or(1)))
 }
 
 /// The path of a `file://` URI (`rest` follows the `file://`), as `Paths.get(new URI(...))`.
@@ -551,7 +546,7 @@ fn file_uri_path(rest: &str) -> Result<String, UriError> {
 /// `CSVParser#parseLineMulti` with the default settings (separator `,`, quote and escape `"`):
 /// a quoted field may span lines.
 fn csv_records(text: &str) -> impl Iterator<Item = Vec<String>> + '_ {
-    let mut lines = java_lines(text);
+    let mut lines = layout::lines(text);
     let mut pending = String::new();
     std::iter::from_fn(move || {
         let mut record: Option<Vec<String>> = None;
@@ -606,26 +601,6 @@ fn parse_csv_line(line: &str, buf: &mut String) -> Vec<String> {
         tokens.push(std::mem::take(buf));
     }
     tokens
-}
-
-/// The lines of `text` as `BufferedReader#readLine` returns them (terminated by `\n`, `\r` or
-/// `\r\n`; no empty last line).
-fn java_lines(text: &str) -> impl Iterator<Item = &str> {
-    let mut rest = text;
-    std::iter::from_fn(move || {
-        if rest.is_empty() {
-            return None;
-        }
-        match rest.find(['\n', '\r']) {
-            Some(i) => {
-                let line = &rest[..i];
-                let skip = if rest[i..].starts_with("\r\n") { 2 } else { 1 };
-                rest = &rest[i + skip..];
-                Some(line)
-            }
-            None => Some(std::mem::take(&mut rest)),
-        }
-    })
 }
 
 /// Port of `AutoBuild#setupFilters`: the include/exclude patterns deciding which walked files are

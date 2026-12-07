@@ -1,8 +1,7 @@
-//! Per-file extraction metrics: time spent per extraction phase and file data.
+//! Per-file extraction metrics: time spent per extraction phase.
 //!
 //! Port of `com.semmle.js.extractor.ExtractionMetrics`.
 
-use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use codeql_js_trap::{Label, TrapWriter};
@@ -43,13 +42,8 @@ fn current_thread_cpu_time() -> i64 {
 /// suppressed the timings and printed an error) are left out.
 #[derive(Debug, Default)]
 pub struct ExtractionMetrics {
-    pub(crate) cache_file: Option<PathBuf>,
-    pub(crate) can_reuse_cache_file: bool,
     cpu_times: [i64; NUM_PHASES],
     wallclock_times: [i64; NUM_PHASES],
-    pub(crate) file_label: Option<Label>,
-    /// The length of the file in UTF-16 code units.
-    pub(crate) length: i32,
     previous_cpu_time: i64,
     /// Set by the first [`ExtractionMetrics::start_phase`].
     previous_wallclock_time: Option<Instant>,
@@ -61,42 +55,13 @@ impl ExtractionMetrics {
         ExtractionMetrics::default()
     }
 
-    /// Writes the `extraction_data` tuple. Port of `ExtractionMetrics#writeDataToTrap`.
-    ///
-    /// The cache file must be absolute, as the driver's trap cache paths are; Java writes
-    /// `File#getAbsolutePath`.
-    pub fn write_data_to_trap(&self, tw: &mut TrapWriter) {
-        let cache_file = self
-            .cache_file
-            .as_deref()
-            .map_or(std::borrow::Cow::Borrowed(""), Path::to_string_lossy);
-        let file = self.file_label_value();
-        tw.add_tuple(
-            "extraction_data",
-            &[
-                file,
-                cache_file.as_ref().into(),
-                self.can_reuse_cache_file.into(),
-                self.length.into(),
-            ],
-        );
-    }
-
-    fn file_label_value(&self) -> codeql_js_trap::Value<'static> {
-        match self.file_label {
-            Some(l) => l.into(),
-            // Java writes a null label as `null`; it is always set before use.
-            None => codeql_js_trap::Value::Str("null"),
-        }
-    }
-
     /// Writes the `extraction_time` tuples. Port of `ExtractionMetrics#writeTimingsToTrap`.
     #[expect(
         clippy::cast_precision_loss,
         reason = "Java casts the long times to float"
     )]
-    pub fn write_timings_to_trap(&self, tw: &mut TrapWriter) {
-        let file = self.file_label_value();
+    pub fn write_timings_to_trap(&self, tw: &mut TrapWriter, file: Label) {
+        let file = file.into();
         for i in 0..NUM_PHASES {
             for (timer, times) in [&self.cpu_times, &self.wallclock_times].iter().enumerate() {
                 tw.add_tuple(
@@ -138,13 +103,10 @@ mod tests {
     use std::sync::Arc;
 
     #[test]
-    fn writes_data_and_timings() {
+    fn writes_timings() {
         let mut tw = TrapWriter::in_memory(Arc::default());
         let file = tw.fresh_label();
         let mut m = ExtractionMetrics::new();
-        m.file_label = Some(file);
-        m.length = 42;
-        m.write_data_to_trap(&mut tw);
         m.start_phase(ExtractionPhase::FileExtractorExtractContents);
         m.start_phase(ExtractionPhase::LexicalExtractorExtractLines);
         let start = current_thread_cpu_time();
@@ -154,9 +116,8 @@ mod tests {
         }
         m.stop_phase(ExtractionPhase::LexicalExtractorExtractLines);
         m.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-        m.write_timings_to_trap(&mut tw);
+        m.write_timings_to_trap(&mut tw, file);
         let out = String::from_utf8(tw.finish().unwrap()).unwrap();
-        assert!(out.contains("extraction_data(#10000,\"\",false,42)\n"));
         assert!(m.cpu_times[ExtractionPhase::LexicalExtractorExtractLines as usize] >= 1_000_000);
         // A CPU time row and a wallclock time row for each of the 9 phases, in phase order; the
         // unmeasured TypeScript phases are 0.

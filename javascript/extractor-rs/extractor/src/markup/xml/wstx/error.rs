@@ -370,13 +370,7 @@ pub fn jchar(c: u16) -> char {
     char::from_u32(u32::from(c)).unwrap_or('?')
 }
 
-/// A Java `String` in a log message; unpaired surrogates become `?`, as Java prints them (TRAP
-/// strings have U+FFFD instead).
-pub fn jstring(units: &[u16]) -> String {
-    char::decode_utf16(units.iter().copied())
-        .map(|c| c.unwrap_or('?'))
-        .collect()
-}
+pub use codeql_js_java::string::jstring;
 
 /// Port of `Character#isISOControl`.
 pub fn is_iso_control(c: u32) -> bool {

@@ -34,6 +34,14 @@ pub(crate) fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
     }
 }
 
+/// Decodes UTF-8 like a `java.nio` UTF-8 decoder with `CodingErrorAction.REPORT`. On malformed
+/// input, returns the length that its `MalformedInputException` reports.
+pub(crate) fn java_decode_utf8(bytes: &[u8]) -> Result<String, usize> {
+    std::str::from_utf8(bytes)
+        .map(str::to_owned)
+        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..], e))
+}
+
 /// Port of the observable behaviour of `sun.nio.cs.UTF_8` as used by `new String(bytes, charset)`.
 pub(super) fn decode_utf8(bytes: &[u8], out: &mut Vec<u16>) {
     let mut rest = bytes;

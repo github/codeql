@@ -23,10 +23,10 @@ struct Flag {
     /// The `--camel-case` form of a `--camelCase` name, which is accepted as well (Java:
     /// `ArgsParser.Flag#makeExternalName`).
     alias: Option<&'static str>,
+    /// Empty for tolerated flags, which are not documented.
     description: &'static str,
     takes_value: bool,
     repeatable: bool,
-    tolerated: bool,
     /// The details of the deprecation warning, for deprecated flags.
     deprecated: Option<&'static str>,
 }
@@ -57,7 +57,6 @@ impl ArgsParser {
             description,
             takes_value,
             repeatable: false,
-            tolerated: false,
             deprecated: None,
         });
     }
@@ -70,9 +69,7 @@ impl ArgsParser {
     /// A flag that is accepted but not documented.
     pub fn add_tolerated_flag(&mut self, name: &'static str, takes_value: bool, repeatable: bool) {
         self.add_flag(name, takes_value, "");
-        let flag = self.last();
-        flag.tolerated = true;
-        flag.repeatable = repeatable;
+        self.last().repeatable = repeatable;
     }
 
     /// A tolerated flag that logs a warning when it is used.
@@ -160,7 +157,7 @@ impl ArgsParser {
 
     /// Port of `ArgsParser#usageString`.
     pub fn usage(&self) -> String {
-        let documented = || self.flags.iter().filter(|f| !f.tolerated);
+        let documented = || self.flags.iter().filter(|f| !f.description.is_empty());
         let mut usage = String::from("Usage: <command>");
         for flag in documented() {
             let param = if flag.takes_value { " <param>" } else { "" };
