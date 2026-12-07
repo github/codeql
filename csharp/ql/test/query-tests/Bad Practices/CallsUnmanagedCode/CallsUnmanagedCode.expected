@@ -1,0 +1,6 @@
+| CallsUnmanagedCode.cs:42:9:42:61 | call to method MessageBox | Replace this call with a call to managed code if possible. |
+| CallsUnmanagedCode.cs:44:9:44:30 | call to method InternalCall | Replace this call with a call to managed code if possible. |
+| CallsUnmanagedCode.cs:45:9:45:42 | call to method InternalCallGeneric<Int32> | Replace this call with a call to managed code if possible. |
+| CallsUnmanagedCode.cs:46:9:46:35 | call to method UnsafeValueField | Replace this call with a call to managed code if possible. |
+| CallsUnmanagedCode.cs:47:9:47:29 | call to method NoAttribute | Replace this call with a call to managed code if possible. |
+| CallsUnmanagedCode.cs:49:9:49:21 | call to method ComMethod | Replace this call with a call to managed code if possible. |
