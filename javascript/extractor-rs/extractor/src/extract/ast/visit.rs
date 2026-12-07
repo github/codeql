@@ -927,14 +927,14 @@ impl V<'_, '_, '_, '_> {
     }
 }
 
-/// Defines `Visitor` overrides that run the default visit (`super_*`) and then extract only the
-/// node's children.
+/// Defines `Visitor` overrides that run the default visit (`super_*`), then the given body (mostly
+/// extracting the node's children), and return the node's key.
 macro_rules! visit_children {
-    (|$this:ident, $ast:ident, $nd:ident, $c:ident, $key:ident|
+    (|$this:ident, $ast:ident, $id:ident, $nd:ident, $c:ident, $key:ident|
         $($visit:ident, $super:ident, $data:ident { $($body:tt)* })*) => {$(
-        fn $visit(&mut $this, $ast: &'a Ast, id: NodeId, $nd: &'a $data, $c: Context)
+        fn $visit(&mut $this, $ast: &'a Ast, $id: NodeId, $nd: &'a $data, $c: Context)
             -> Option<Label> {
-            let $key = visitor::$super($this, $ast, id, $nd, $c)?;
+            let $key = visitor::$super($this, $ast, $id, $nd, $c)?;
             $($body)*
             Some($key)
         }
@@ -981,32 +981,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.tuple("stmt_containers", &[lbl.into(), container.into()]);
         self.cx.set_current_statement(id);
         Some(lbl)
-    }
-
-    fn visit_invoke_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a InvokeExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_invoke_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.callee, key, -1);
-        self.all(
-            ast,
-            nd.type_arguments.iter().copied(),
-            key,
-            TypeBind,
-            -2,
-            -1,
-        );
-        self.all(ast, nd.arguments.iter().copied(), key, VarBind, 0, 1);
-        // Java also emits the resolved signature and overload index here; there are none without a
-        // type checker.
-        if nd.optional {
-            self.tuple("isOptionalChaining", &[key.into()]);
-        }
-        Some(key)
     }
 
     fn visit_expression_statement(
@@ -1145,7 +1119,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
 
     visit_children! {
-    |self, ast, nd, c, key|
+    |self, ast, id, nd, c, key|
     visit_assignment_expression, super_assignment_expression, ABinaryExpression {
         self.child(ast, Some(nd.left), key, 0);
         self.child(ast, Some(nd.right), key, 1);
@@ -1345,16 +1319,24 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_angular_pipe_ref, super_angular_pipe_ref, AngularPipeRef {
         self.child_ctx(ast, nd.identifier, key, 0, LabelCtx);
     }
+    visit_invoke_expression, super_invoke_expression, InvokeExpression {
+        self.child(ast, nd.callee, key, -1);
+        self.all(
+            ast,
+            nd.type_arguments.iter().copied(),
+            key,
+            TypeBind,
+            -2,
+            -1,
+        );
+        self.all(ast, nd.arguments.iter().copied(), key, VarBind, 0, 1);
+        // Java also emits the resolved signature and overload index here; there are none without a
+        // type checker.
+        if nd.optional {
+            self.tuple("isOptionalChaining", &[key.into()]);
+        }
     }
-
-    fn visit_binary_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ABinaryExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_binary_expression(self, ast, id, nd, c)?;
+    visit_binary_expression, super_binary_expression, ABinaryExpression {
         let private_brand_check = ast.text(nd.operator) == "in"
             && name_of(ast, Some(nd.left)).is_some_and(|n| n.starts_with('#'));
         if private_brand_check {
@@ -1368,71 +1350,361 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         if self.error.is_none() {
             self.extract_regexp_from_binop(ast, id, key, c);
         }
-        Some(key)
     }
-
-    fn visit_comprehension_block(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ComprehensionBlock,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_comprehension_block(self, ast, id, nd, c)?;
+    visit_comprehension_block, super_comprehension_block, ComprehensionBlock {
         let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::VAR);
         self.enter_scope(ast, id);
         self.add_names(&lexicals);
         self.child_ctx(ast, nd.left, key, 0, IdContext::VarDecl);
         self.child(ast, nd.right, key, 1);
-        Some(key)
     }
-
-    fn visit_comprehension_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ComprehensionExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_comprehension_expression(self, ast, id, nd, c)?;
+    visit_comprehension_expression, super_comprehension_expression, ComprehensionExpression {
         self.all(ast, nd.blocks.iter().copied(), key, VarBind, 1, 1);
         self.child(ast, nd.filter, key, -1);
         self.child(ast, nd.body, key, 0);
         for _ in 0..nd.blocks.len() {
             self.out.scopes.leave_scope();
         }
-        Some(key)
     }
-
-    fn visit_yield_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a YieldExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_yield_expression(self, ast, id, nd, c)?;
+    visit_yield_expression, super_yield_expression, YieldExpression {
         self.child(ast, nd.argument, key, 0);
         if nd.delegating {
             self.tuple("is_delegating", &[key.into()]);
         }
-        Some(key)
     }
-
     // Caveat: `visit_for_statement` extracts declarations with let-bound loop variables inline.
-    fn visit_variable_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a VariableDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_variable_declaration(self, ast, id, nd, c)?;
+    visit_variable_declaration, super_variable_declaration, VariableDeclaration {
         if nd.has_declare_keyword {
             self.tuple("has_declare_keyword", &[key.into()]);
         }
         self.all(ast, nd.declarations.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
+    }
+    visit_variable_declarator, super_variable_declarator, VariableDeclarator {
+        self.child_ctx(ast, nd.id, key, 0, IdContext::VarDecl);
+        self.child(ast, nd.init, key, 1);
+        self.child_ctx(ast, nd.type_annotation, key, 2, TypeBind);
+        self.flag_tuples(key, nd.flags);
+    }
+    visit_block_statement, super_block_statement, BlockStatement {
+        let lexicals = Self::collect(
+            ast,
+            nd.body.iter().map(|&s| Some(s)),
+            self.is_strict,
+            true,
+            DeclKind::NONE,
+        );
+        if !lexicals.is_empty() {
+            self.enter_scope(ast, id);
+            self.add_names(&lexicals);
+        }
+        self.all(ast, nd.body.iter().copied(), key, VarBind, 0, 1);
+        if !lexicals.is_empty() {
+            self.out.scopes.leave_scope();
+        }
+    }
+    visit_function_declaration, super_function_declaration, FunctionDeclaration {
+        if nd.has_declare_keyword {
+            self.tuple("has_declare_keyword", &[key.into()]);
+        }
+        self.extract_function(ast, id, &nd.function, key);
+    }
+    visit_a_function_expression, super_a_function_expression, AFunctionExpression {
+        self.extract_function(ast, id, &nd.function, key);
+    }
+    visit_switch_statement, super_switch_statement, SwitchStatement {
+        let lexicals = Self::collect(
+            ast,
+            nd.cases.iter().map(|&s| Some(s)),
+            self.is_strict,
+            true,
+            DeclKind::NONE,
+        );
+        self.child(ast, nd.discriminant, key, -1);
+        if !lexicals.is_empty() {
+            self.enter_scope(ast, id);
+            self.add_names(&lexicals);
+        }
+        self.cx.enter_switch_statement(id);
+        self.all(ast, nd.cases.iter().copied(), key, VarBind, 0, 1);
+        self.cx.leave_jump_target();
+        if !lexicals.is_empty() {
+            self.out.scopes.leave_scope();
+        }
+    }
+    visit_enhanced_for_statement, super_enhanced_for_statement, EnhancedForStatement {
+        let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::NONE);
+        self.child(ast, nd.right, key, 1);
+        if !lexicals.is_empty() {
+            self.enter_scope(ast, id);
+            self.add_names(&lexicals);
+        }
+        self.child(ast, nd.left, key, 0);
+        self.child(ast, nd.default_value, key, -1);
+        self.cx.enter_loop_stmt(id);
+        self.child(ast, nd.body, key, 2);
+        self.cx.leave_jump_target();
+        if !lexicals.is_empty() {
+            self.out.scopes.leave_scope();
+        }
+        if let NodeKind::ForOfStatement(f) = ast.kind(id)
+            && f.is_await
+        {
+            self.tuple("is_for_await_of", &[key.into()]);
+        }
+    }
+    visit_array_expression, super_array_expression, ArrayExpression {
+        self.all(ast, nd.elements.iter().copied(), key, VarBind, 0, 1);
+        self.tuple("array_size", &[key.into(), nd.elements.len().into()]);
+    }
+    visit_array_pattern, super_array_pattern, ArrayPattern {
+        self.all(ast, nd.elements.iter().copied(), key, c.idcontext, 0, 1);
+        self.child_ctx(ast, nd.rest_pattern, key, -1, c.idcontext);
+        self.all(ast, nd.defaults.iter().copied(), key, VarBind, -2, -1);
+        self.tuple("array_size", &[key.into(), nd.elements.len().into()]);
+    }
+    visit_labeled_statement, super_labeled_statement, LabeledStatement {
+        self.child_ctx(ast, nd.label, key, 0, LabelCtx);
+        self.cx.enter_labeled_statement(ast, id, nd);
+        self.child(ast, nd.body, key, 1);
+        self.cx.leave_jump_target();
+    }
+    visit_do_while_statement, super_do_while_statement, DoWhileStatement {
+        self.child(ast, nd.test, key, 1);
+        self.cx.enter_loop_stmt(id);
+        self.child(ast, nd.body, key, 0);
+        self.cx.leave_jump_target();
+    }
+    visit_while_statement, super_while_statement, WhileStatement {
+        self.child(ast, nd.test, key, 0);
+        self.cx.enter_loop_stmt(id);
+        self.child(ast, nd.body, key, 1);
+        self.cx.leave_jump_target();
+    }
+    visit_catch_clause, super_catch_clause, CatchClause {
+        self.enter_scope(ast, id);
+        if nd.param.is_some() {
+            let names = Self::collect(ast, [nd.param], self.is_strict, false, DeclKind::VAR);
+            self.add_names(&names);
+            self.child_ctx(ast, nd.param, key, 0, IdContext::VarDecl);
+        }
+        self.child(ast, nd.guard, key, 2);
+        self.child(ast, nd.body, key, 1);
+        self.out.scopes.leave_scope();
+    }
+    visit_jump_statement, super_jump_statement, JumpStatement {
+        self.child_ctx(ast, nd.label, key, 0, LabelCtx);
+        let target = match self.cx.target(ast, id) {
+            Some(target) => self.label(target),
+            // Java asks for the label of `null`.
+            None => self.out.tx.tw.local_id(NULL_OBJECT_KEY),
+        };
+        self.tuple("jump_targets", &[key.into(), target.into()]);
+    }
+    visit_template_element, super_template_element, TemplateElement {
+        let cooked = nd.cooked.map(|s| ast.js_str(s));
+        let cooked = cooked.as_ref().map(|s| s.to_string_lossy());
+        let raw = ast.text(nd.raw);
+        self.tuple(
+            "literals",
+            &[
+                cooked.as_deref().unwrap_or("").into(),
+                raw.into(),
+                key.into(),
+            ],
+        );
+    }
+    visit_namespace_declaration, super_namespace_declaration, NamespaceDeclaration {
+        let context = if nd.is_instantiated {
+            IdContext::VarAndNamespaceDecl
+        } else {
+            IdContext::NamespaceDecl
+        };
+        self.child_ctx(ast, nd.name, key, -1, context);
+        if nd.has_declare_keyword {
+            self.tuple("has_declare_keyword", &[key.into()]);
+        }
+        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
+        self.enter_scope(ast, id);
+        self.add_names(&hoisted);
+        self.add_names(&lexical);
+        self.declaration_body(ast, key, &nd.body);
+        self.out.scopes.leave_scope();
+        if nd.is_instantiated {
+            self.tuple("is_instantiated", &[key.into()]);
+        }
+    }
+    visit_export_named_declaration, super_export_named_declaration, ExportNamedDeclaration {
+        self.child(ast, nd.declaration, key, -1);
+        self.child(ast, nd.source, key, -2);
+        self.child(ast, nd.attributes, key, -10);
+        let context = if nd.source.is_some() {
+            LabelCtx
+        } else if nd.has_type_keyword {
+            IdContext::TypeOnlyExport
+        } else {
+            IdContext::Export
+        };
+        self.all(ast, nd.specifiers.iter().copied(), key, context, 0, 1);
+        if nd.has_type_keyword {
+            self.tuple("has_type_keyword", &[key.into()]);
+        }
+    }
+    visit_import_declaration, super_import_declaration, ImportDeclaration {
+        self.child(ast, nd.source, key, -1);
+        self.child(ast, nd.attributes, key, -10);
+        let has_type_keyword = nd.phase_modifier == ImportPhaseModifier::Type;
+        let context = if has_type_keyword {
+            IdContext::TypeOnlyImport
+        } else {
+            IdContext::VarAndTypeAndNamespaceDecl
+        };
+        self.all(ast, nd.specifiers.iter().copied(), key, context, 0, 1);
+        if has_type_keyword {
+            self.tuple("has_type_keyword", &[key.into()]);
+        }
+        if nd.phase_modifier == ImportPhaseModifier::Defer {
+            self.tuple("has_defer_keyword", &[key.into()]);
+        }
+    }
+    visit_import_specifier, super_import_specifier, ImportSpecifier {
+        self.child_ctx(ast, nd.imported, key, 0, LabelCtx);
+        let context = if nd.is_type_only {
+            IdContext::TypeOnlyImport
+        } else {
+            c.idcontext
+        };
+        self.child_ctx(ast, nd.local, key, 1, context);
+        if nd.is_type_only {
+            self.tuple("has_type_keyword", &[key.into()]);
+        }
+    }
+    visit_jsx_element, super_jsx_element, JSXElement {
+        let open = nd
+            .opening_element
+            .and_then(|o| ast.get::<JSXOpeningElement>(o));
+        // Children are at indices -1 (the name, absent for fragments), 0, 1, ... (attributes; a
+        // spread attribute is an attribute without a name whose value is a spread element) and
+        // -2, -3, ... (the body).
+        let name = open.and_then(|o| o.name);
+        let name_context = if is_tag_name(ast, name) {
+            LabelCtx
+        } else {
+            VarBind
+        };
+        self.child_ctx(ast, name, key, -1, name_context);
+        if let Some(open) = open {
+            self.all(ast, open.attributes.iter().copied(), key, VarBind, 0, 1);
+        }
+        self.all(ast, nd.children.iter().copied(), key, VarBind, -2, -1);
+    }
+    visit_this_expression, super_this_expression, ThisExpression {
+        if matches!(c.idcontext, IdContext::VarBind | IdContext::VarInTypeBind) {
+            self.add_variable_binding("bind", key, "this");
+        }
+    }
+    visit_keyword_type_expr, super_keyword_type_expr, KeywordTypeExpr {
+        let keyword = ast.text(nd.keyword);
+        self.tuple("literals", &[keyword.into(), keyword.into(), key.into()]);
+    }
+    visit_tuple_type_expr, super_tuple_type_expr, TupleTypeExpr {
+        // Element names are at -1, -2, ...
+        self.all(
+            ast,
+            nd.element_names.iter().copied(),
+            key,
+            IdContext::TypeLabel,
+            -1,
+            -1,
+        );
+        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
+    }
+    visit_predicate_type_expr, super_predicate_type_expr, PredicateTypeExpr {
+        self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
+        self.child_ctx(ast, nd.type_, key, 1, TypeBind);
+        if nd.has_asserts_keyword {
+            self.tuple("has_asserts_keyword", &[key.into()]);
+        }
+    }
+    visit_mapped_type_expr, super_mapped_type_expr, MappedTypeExpr {
+        self.enter_scope(ast, id);
+        if let Some(tp) = nd.type_parameter {
+            self.add_type_parameter_names(ast, &[tp]);
+        }
+        self.child_ctx(ast, nd.type_parameter, key, 0, IdContext::TypeDecl);
+        self.child_ctx(ast, nd.element_type, key, 1, TypeBind);
+        self.out.scopes.leave_scope();
+    }
+    visit_type_alias_declaration, super_type_alias_declaration, TypeAliasDeclaration {
+        self.child_ctx(ast, nd.name, key, 0, IdContext::TypeDecl);
+        let has_type_parameters = !nd.type_parameters.is_empty();
+        if has_type_parameters {
+            self.enter_scope(ast, id);
+            self.add_type_parameter_names(ast, &nd.type_parameters);
+        }
+        self.all(
+            ast,
+            nd.type_parameters.iter().copied(),
+            key,
+            IdContext::TypeDecl,
+            2,
+            1,
+        );
+        self.child_ctx(ast, nd.definition, key, 1, TypeBind);
+        if has_type_parameters {
+            self.out.scopes.leave_scope();
+        }
+    }
+    visit_external_module_declaration, super_external_module_declaration,
+        ExternalModuleDeclaration {
+        self.tuple("has_declare_keyword", &[key.into()]);
+        self.child_ctx(ast, nd.name, key, -1, LabelCtx);
+        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
+        self.enter_scope(ast, id);
+        self.add_names(&hoisted);
+        self.add_names(&lexical);
+        self.declaration_body(ast, key, &nd.body);
+        self.out.scopes.leave_scope();
+    }
+    // Declarations in `declare global { ... }` may refer to types not declared globally, so the
+    // block gets a scope with the global scope's label that is otherwise a normal scope.
+    visit_global_augmentation_declaration, super_global_augmentation_declaration,
+        GlobalAugmentationDeclaration {
+        self.tuple("has_declare_keyword", &[key.into()]);
+        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
+        self.out.scopes.enter_global_augmentation_scope();
+        self.add_names(&hoisted);
+        self.add_names(&lexical);
+        self.declaration_body(ast, key, &nd.body);
+        self.out.scopes.leave_scope();
+    }
+    visit_conditional_type_expr, super_conditional_type_expr, ConditionalTypeExpr {
+        self.child_ctx(ast, nd.check_type, key, 0, TypeBind);
+        let bound_types = match nd.extends_type {
+            Some(extends) => ScopeManager::collect_declared_infer_types(ast, extends),
+            None => panic!("java.lang.NullPointerException: conditional type without extends type"),
+        };
+        if !bound_types.is_empty() {
+            self.enter_scope(ast, id);
+            self.out
+                .scopes
+                .add(self.out.tx.tw, DeclKind::TYPE, bound_types.iter());
+        }
+        self.child_ctx(ast, nd.extends_type, key, 1, TypeBind);
+        self.child_ctx(ast, nd.true_type, key, 2, TypeBind);
+        if !bound_types.is_empty() {
+            self.out.scopes.leave_scope();
+        }
+        self.child_ctx(ast, nd.false_type, key, 3, TypeBind);
+    }
+    visit_generated_code_expr, super_generated_code_expr, GeneratedCodeExpr {
+        let loc = ast.node_loc(id);
+        let end = loc.end.map_or(0, |e| e.offset);
+        let template = make_template_location(self.out.tx, loc.start.offset, end);
+        self.tuple(
+            "expr_contains_template_tag_location",
+            &[key.into(), template.into()],
+        );
+    }
     }
 
     fn visit_let_statement(
@@ -1455,103 +1727,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     ) -> Option<Label> {
         let key = visitor::super_let_expression(self, ast, id, nd, c)?;
         self.extract_let(ast, id, key, &nd.head, nd.body)
-    }
-
-    fn visit_variable_declarator(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a VariableDeclarator,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_variable_declarator(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.id, key, 0, IdContext::VarDecl);
-        self.child(ast, nd.init, key, 1);
-        self.child_ctx(ast, nd.type_annotation, key, 2, TypeBind);
-        self.flag_tuples(key, nd.flags);
-        Some(key)
-    }
-
-    fn visit_block_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a BlockStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_block_statement(self, ast, id, nd, c)?;
-        let lexicals = Self::collect(
-            ast,
-            nd.body.iter().map(|&s| Some(s)),
-            self.is_strict,
-            true,
-            DeclKind::NONE,
-        );
-        if !lexicals.is_empty() {
-            self.enter_scope(ast, id);
-            self.add_names(&lexicals);
-        }
-        self.all(ast, nd.body.iter().copied(), key, VarBind, 0, 1);
-        if !lexicals.is_empty() {
-            self.out.scopes.leave_scope();
-        }
-        Some(key)
-    }
-
-    fn visit_function_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a FunctionDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_function_declaration(self, ast, id, nd, c)?;
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
-        self.extract_function(ast, id, &nd.function, key);
-        Some(key)
-    }
-
-    fn visit_a_function_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a AFunctionExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_a_function_expression(self, ast, id, nd, c)?;
-        self.extract_function(ast, id, &nd.function, key);
-        Some(key)
-    }
-
-    fn visit_switch_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a SwitchStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_switch_statement(self, ast, id, nd, c)?;
-        let lexicals = Self::collect(
-            ast,
-            nd.cases.iter().map(|&s| Some(s)),
-            self.is_strict,
-            true,
-            DeclKind::NONE,
-        );
-        self.child(ast, nd.discriminant, key, -1);
-        if !lexicals.is_empty() {
-            self.enter_scope(ast, id);
-            self.add_names(&lexicals);
-        }
-        self.cx.enter_switch_statement(id);
-        self.all(ast, nd.cases.iter().copied(), key, VarBind, 0, 1);
-        self.cx.leave_jump_target();
-        if !lexicals.is_empty() {
-            self.out.scopes.leave_scope();
-        }
-        Some(key)
     }
 
     fn visit_for_statement(
@@ -1620,64 +1795,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         Some(key)
     }
 
-    fn visit_enhanced_for_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a EnhancedForStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_enhanced_for_statement(self, ast, id, nd, c)?;
-        let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::NONE);
-        self.child(ast, nd.right, key, 1);
-        if !lexicals.is_empty() {
-            self.enter_scope(ast, id);
-            self.add_names(&lexicals);
-        }
-        self.child(ast, nd.left, key, 0);
-        self.child(ast, nd.default_value, key, -1);
-        self.cx.enter_loop_stmt(id);
-        self.child(ast, nd.body, key, 2);
-        self.cx.leave_jump_target();
-        if !lexicals.is_empty() {
-            self.out.scopes.leave_scope();
-        }
-        if let NodeKind::ForOfStatement(f) = ast.kind(id)
-            && f.is_await
-        {
-            self.tuple("is_for_await_of", &[key.into()]);
-        }
-        Some(key)
-    }
-
-    fn visit_array_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ArrayExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_array_expression(self, ast, id, nd, c)?;
-        self.all(ast, nd.elements.iter().copied(), key, VarBind, 0, 1);
-        self.tuple("array_size", &[key.into(), nd.elements.len().into()]);
-        Some(key)
-    }
-
-    fn visit_array_pattern(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ArrayPattern,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_array_pattern(self, ast, id, nd, c)?;
-        self.all(ast, nd.elements.iter().copied(), key, c.idcontext, 0, 1);
-        self.child_ctx(ast, nd.rest_pattern, key, -1, c.idcontext);
-        self.all(ast, nd.defaults.iter().copied(), key, VarBind, -2, -1);
-        self.tuple("array_size", &[key.into(), nd.elements.len().into()]);
-        Some(key)
-    }
-
     fn visit_property(
         &mut self,
         ast: &'a Ast,
@@ -1711,111 +1828,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         Some(propkey)
     }
 
-    fn visit_labeled_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a LabeledStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_labeled_statement(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.label, key, 0, LabelCtx);
-        self.cx.enter_labeled_statement(ast, id, nd);
-        self.child(ast, nd.body, key, 1);
-        self.cx.leave_jump_target();
-        Some(key)
-    }
-
-    fn visit_do_while_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a DoWhileStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_do_while_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.test, key, 1);
-        self.cx.enter_loop_stmt(id);
-        self.child(ast, nd.body, key, 0);
-        self.cx.leave_jump_target();
-        Some(key)
-    }
-
-    fn visit_while_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a WhileStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_while_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.test, key, 0);
-        self.cx.enter_loop_stmt(id);
-        self.child(ast, nd.body, key, 1);
-        self.cx.leave_jump_target();
-        Some(key)
-    }
-
-    fn visit_catch_clause(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a CatchClause,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_catch_clause(self, ast, id, nd, c)?;
-        self.enter_scope(ast, id);
-        if nd.param.is_some() {
-            let names = Self::collect(ast, [nd.param], self.is_strict, false, DeclKind::VAR);
-            self.add_names(&names);
-            self.child_ctx(ast, nd.param, key, 0, IdContext::VarDecl);
-        }
-        self.child(ast, nd.guard, key, 2);
-        self.child(ast, nd.body, key, 1);
-        self.out.scopes.leave_scope();
-        Some(key)
-    }
-
-    fn visit_jump_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a JumpStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_jump_statement(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.label, key, 0, LabelCtx);
-        let target = match self.cx.target(ast, id) {
-            Some(target) => self.label(target),
-            // Java asks for the label of `null`.
-            None => self.out.tx.tw.local_id(NULL_OBJECT_KEY),
-        };
-        self.tuple("jump_targets", &[key.into(), target.into()]);
-        Some(key)
-    }
-
-    fn visit_template_element(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TemplateElement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_template_element(self, ast, id, nd, c)?;
-        let cooked = nd.cooked.map(|s| ast.js_str(s));
-        let cooked = cooked.as_ref().map(|s| s.to_string_lossy());
-        let raw = ast.text(nd.raw);
-        self.tuple(
-            "literals",
-            &[
-                cooked.as_deref().unwrap_or("").into(),
-                raw.into(),
-                key.into(),
-            ],
-        );
-        Some(key)
-    }
-
     fn visit_class_declaration(
         &mut self,
         ast: &'a Ast,
@@ -1842,35 +1854,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     ) -> Option<Label> {
         let key = visitor::super_class_expression(self, ast, id, nd, c)?;
         self.class(ast, &nd.class, key, id, true)
-    }
-
-    fn visit_namespace_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a NamespaceDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_namespace_declaration(self, ast, id, nd, c)?;
-        let context = if nd.is_instantiated {
-            IdContext::VarAndNamespaceDecl
-        } else {
-            IdContext::NamespaceDecl
-        };
-        self.child_ctx(ast, nd.name, key, -1, context);
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.enter_scope(ast, id);
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
-        if nd.is_instantiated {
-            self.tuple("is_instantiated", &[key.into()]);
-        }
-        Some(key)
     }
 
     fn visit_class_body(
@@ -1986,106 +1969,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.visit_expression(ast, id, c)
     }
 
-    fn visit_export_named_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportNamedDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_export_named_declaration(self, ast, id, nd, c)?;
-        self.child(ast, nd.declaration, key, -1);
-        self.child(ast, nd.source, key, -2);
-        self.child(ast, nd.attributes, key, -10);
-        let context = if nd.source.is_some() {
-            LabelCtx
-        } else if nd.has_type_keyword {
-            IdContext::TypeOnlyExport
-        } else {
-            IdContext::Export
-        };
-        self.all(ast, nd.specifiers.iter().copied(), key, context, 0, 1);
-        if nd.has_type_keyword {
-            self.tuple("has_type_keyword", &[key.into()]);
-        }
-        Some(key)
-    }
-
-    fn visit_import_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ImportDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_import_declaration(self, ast, id, nd, c)?;
-        self.child(ast, nd.source, key, -1);
-        self.child(ast, nd.attributes, key, -10);
-        let has_type_keyword = nd.phase_modifier == ImportPhaseModifier::Type;
-        let context = if has_type_keyword {
-            IdContext::TypeOnlyImport
-        } else {
-            IdContext::VarAndTypeAndNamespaceDecl
-        };
-        self.all(ast, nd.specifiers.iter().copied(), key, context, 0, 1);
-        if has_type_keyword {
-            self.tuple("has_type_keyword", &[key.into()]);
-        }
-        if nd.phase_modifier == ImportPhaseModifier::Defer {
-            self.tuple("has_defer_keyword", &[key.into()]);
-        }
-        Some(key)
-    }
-
-    fn visit_import_specifier(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ImportSpecifier,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_import_specifier(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.imported, key, 0, LabelCtx);
-        let context = if nd.is_type_only {
-            IdContext::TypeOnlyImport
-        } else {
-            c.idcontext
-        };
-        self.child_ctx(ast, nd.local, key, 1, context);
-        if nd.is_type_only {
-            self.tuple("has_type_keyword", &[key.into()]);
-        }
-        Some(key)
-    }
-
-    fn visit_jsx_element(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a JSXElement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_jsx_element(self, ast, id, nd, c)?;
-        let open = nd
-            .opening_element
-            .and_then(|o| ast.get::<JSXOpeningElement>(o));
-        // Children are at indices -1 (the name, absent for fragments), 0, 1, ... (attributes; a
-        // spread attribute is an attribute without a name whose value is a spread element) and
-        // -2, -3, ... (the body).
-        let name = open.and_then(|o| o.name);
-        let name_context = if is_tag_name(ast, name) {
-            LabelCtx
-        } else {
-            VarBind
-        };
-        self.child_ctx(ast, name, key, -1, name_context);
-        if let Some(open) = open {
-            self.all(ast, open.attributes.iter().copied(), key, VarBind, 0, 1);
-        }
-        self.all(ast, nd.children.iter().copied(), key, VarBind, -2, -1);
-        Some(key)
-    }
-
     fn visit_jsx_identifier(
         &mut self,
         ast: &'a Ast,
@@ -2104,20 +1987,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         self.visit_this_expression(ast, id, nd, c)
-    }
-
-    fn visit_this_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ThisExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_this_expression(self, ast, id, nd, c)?;
-        if matches!(c.idcontext, IdContext::VarBind | IdContext::VarInTypeBind) {
-            self.add_variable_binding("bind", key, "this");
-        }
-        Some(key)
     }
 
     fn visit_jsx_attribute(
@@ -2227,103 +2096,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         Some(key)
     }
 
-    fn visit_keyword_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a KeywordTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_keyword_type_expr(self, ast, id, nd, c)?;
-        let keyword = ast.text(nd.keyword);
-        self.tuple("literals", &[keyword.into(), keyword.into(), key.into()]);
-        Some(key)
-    }
-
-    fn visit_tuple_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TupleTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_tuple_type_expr(self, ast, id, nd, c)?;
-        // Element names are at -1, -2, ...
-        self.all(
-            ast,
-            nd.element_names.iter().copied(),
-            key,
-            IdContext::TypeLabel,
-            -1,
-            -1,
-        );
-        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_predicate_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a PredicateTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_predicate_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
-        self.child_ctx(ast, nd.type_, key, 1, TypeBind);
-        if nd.has_asserts_keyword {
-            self.tuple("has_asserts_keyword", &[key.into()]);
-        }
-        Some(key)
-    }
-
-    fn visit_mapped_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a MappedTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_mapped_type_expr(self, ast, id, nd, c)?;
-        self.enter_scope(ast, id);
-        if let Some(tp) = nd.type_parameter {
-            self.add_type_parameter_names(ast, &[tp]);
-        }
-        self.child_ctx(ast, nd.type_parameter, key, 0, IdContext::TypeDecl);
-        self.child_ctx(ast, nd.element_type, key, 1, TypeBind);
-        self.out.scopes.leave_scope();
-        Some(key)
-    }
-
-    fn visit_type_alias_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TypeAliasDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_type_alias_declaration(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.name, key, 0, IdContext::TypeDecl);
-        let has_type_parameters = !nd.type_parameters.is_empty();
-        if has_type_parameters {
-            self.enter_scope(ast, id);
-            self.add_type_parameter_names(ast, &nd.type_parameters);
-        }
-        self.all(
-            ast,
-            nd.type_parameters.iter().copied(),
-            key,
-            IdContext::TypeDecl,
-            2,
-            1,
-        );
-        self.child_ctx(ast, nd.definition, key, 1, TypeBind);
-        if has_type_parameters {
-            self.out.scopes.leave_scope();
-        }
-        Some(key)
-    }
-
     fn visit_enum_declaration(
         &mut self,
         ast: &'a Ast,
@@ -2374,73 +2146,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         Some(key)
     }
 
-    fn visit_external_module_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExternalModuleDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_external_module_declaration(self, ast, id, nd, c)?;
-        self.tuple("has_declare_keyword", &[key.into()]);
-        self.child_ctx(ast, nd.name, key, -1, LabelCtx);
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.enter_scope(ast, id);
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
-        Some(key)
-    }
-
-    // Declarations in `declare global { ... }` may refer to types not declared globally, so the
-    // block gets a scope with the global scope's label that is otherwise a normal scope.
-    fn visit_global_augmentation_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a GlobalAugmentationDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_global_augmentation_declaration(self, ast, id, nd, c)?;
-        self.tuple("has_declare_keyword", &[key.into()]);
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.out.scopes.enter_global_augmentation_scope();
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
-        Some(key)
-    }
-
-    fn visit_conditional_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ConditionalTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_conditional_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.check_type, key, 0, TypeBind);
-        let bound_types = match nd.extends_type {
-            Some(extends) => ScopeManager::collect_declared_infer_types(ast, extends),
-            None => panic!("java.lang.NullPointerException: conditional type without extends type"),
-        };
-        if !bound_types.is_empty() {
-            self.enter_scope(ast, id);
-            self.out
-                .scopes
-                .add(self.out.tx.tw, DeclKind::TYPE, bound_types.iter());
-        }
-        self.child_ctx(ast, nd.extends_type, key, 1, TypeBind);
-        self.child_ctx(ast, nd.true_type, key, 2, TypeBind);
-        if !bound_types.is_empty() {
-            self.out.scopes.leave_scope();
-        }
-        self.child_ctx(ast, nd.false_type, key, 3, TypeBind);
-        Some(key)
-    }
-
     fn visit_assignment_pattern(
         &mut self,
         ast: &'a Ast,
@@ -2452,23 +2157,5 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.additional_errors
             .push(ParseError::new("Unexpected assignment pattern.", start));
         visitor::super_assignment_pattern(self, ast, id, nd, c)
-    }
-
-    fn visit_generated_code_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a GeneratedCodeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_generated_code_expr(self, ast, id, nd, c)?;
-        let loc = ast.node_loc(id);
-        let end = loc.end.map_or(0, |e| e.offset);
-        let template = make_template_location(self.out.tx, loc.start.offset, end);
-        self.tuple(
-            "expr_contains_template_tag_location",
-            &[key.into(), template.into()],
-        );
-        Some(key)
     }
 }
