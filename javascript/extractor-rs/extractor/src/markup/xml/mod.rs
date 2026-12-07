@@ -453,7 +453,7 @@ fn extract_file(
     })?;
     #[cfg(test)]
     if PANIC_ON.with_borrow(|p| p.as_deref() == Some(f)) {
-        tw.write_comment("partial");
+        tw.fresh_label();
         drop(tw);
         panic!("java.lang.IllegalStateException: injected");
     }

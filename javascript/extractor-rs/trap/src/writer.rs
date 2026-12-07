@@ -399,32 +399,9 @@ impl TrapWriter {
         self.maybe_flush();
     }
 
-    /// Writes a `//` comment. Port of `TrapWriter#writeComment`.
-    pub fn write_comment(&mut self, comment: &str) {
-        self.buf.extend_from_slice(b"// ");
-        self.buf
-            .extend_from_slice(comment.replace('\n', "\n//    ").as_bytes());
-        self.buf.push(b'\n');
-        self.maybe_flush();
-    }
-
     /// The label of the location `loc,{file},sl,sc,el,ec`. Port of `TrapWriter#location`.
     pub fn location(&mut self, file: Label, sl: i32, sc: i32, el: i32, ec: i32) -> Label {
         self.global_id_fmt(format_args!("loc,{{{file}}},{sl},{sc},{el},{ec}"))
-    }
-
-    /// The label of the unknown file, emitting its `files` tuple on first use.
-    ///
-    /// Port of `TrapWriter#populateUnknownFile`.
-    pub fn populate_unknown_file(&mut self) -> Label {
-        // `new File("")`, not a valid file and so usable as the key for the unknown file.
-        if let Some(label) = self.file_and_folder_labels.get("") {
-            return label;
-        }
-        let label = self.global_id("unknown;sourcefile");
-        self.add_tuple("files", &[label.into(), "".into()]);
-        self.file_and_folder_labels.insert_new(Arc::from(""), label);
-        label
     }
 
     /// The label of a source file, emitting `files`, `folders` and `containerparent` tuples for
@@ -570,11 +547,10 @@ mod tests {
                 0.5_f64.into(),
             ],
         );
-        tw.write_comment("a\nb");
         assert_eq!(
             text(tw),
             "#10000=*\n#10001=@\"x\"\"y\"\n#20000=*\n#20001=*\n\
-             t(#10000,\"say \"\"hi\"\"\",-3,true,1.0E7,0.5)\n// a\n//    b\n"
+             t(#10000,\"say \"\"hi\"\"\",-3,true,1.0E7,0.5)\n"
         );
     }
 
@@ -619,7 +595,6 @@ mod tests {
             f
         );
         w.populate_file(Path::new("/no-such-codeql-dir/a{b}/y.js"));
-        w.populate_unknown_file();
         assert_eq!(
             text(w),
             "#10000=@\"/root/a&lbrace;b&rbrace;/x.js;sourcefile\"\n\
@@ -635,9 +610,7 @@ mod tests {
              containerparent(#10001,#10000)\n\
              #10004=@\"/root/a&lbrace;b&rbrace;/y.js;sourcefile\"\n\
              files(#10004,\"/root/a{b}/y.js\")\n\
-             containerparent(#10001,#10004)\n\
-             #10005=@\"unknown;sourcefile\"\n\
-             files(#10005,\"\")\n"
+             containerparent(#10001,#10004)\n"
         );
     }
 }
