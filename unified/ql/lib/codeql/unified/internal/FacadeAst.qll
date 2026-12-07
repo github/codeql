@@ -15,17 +15,22 @@ module Unified {
   private import Ast::Unified as G
   import G
 
-  private string getTypeReferenceName(Expr expr) {
+  /**
+   * Gets a qualified name derived locally from the AST of the given expression.
+   *
+   * Has results for `Identifier`, `MemberAccessExpr`, and `GenericTypeExpr`.
+   */
+  string getQualifiedNameFromExpr(Expr expr) {
     result = expr.(Identifier).getValue()
     or
     expr =
       any(MemberAccessExpr access |
-        result = getTypeReferenceName(access.getBase()) + "." + access.getMemberName()
+        result = getQualifiedNameFromExpr(access.getBase()) + "." + access.getMemberName()
       )
     or
     exists(GenericTypeExpr generic |
       expr = generic and
-      result = getTypeReferenceName(generic.getBase())
+      result = getQualifiedNameFromExpr(generic.getBase())
     )
   }
 
@@ -48,7 +53,7 @@ module Unified {
     )
     or
     not exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode()) and
-    result = getTypeReferenceName(expr)
+    result = getQualifiedNameFromExpr(expr)
   }
 
   /** The base class for all AST nodes. */
@@ -291,14 +296,15 @@ module Unified {
         not exists(getDeclaringClass(m))
       |
         result =
-          getTypeReferenceName(extension.getExtensionTarget()) + "." + nested.getNameOrFallback()
+          getQualifiedNameFromExpr(extension.getExtensionTarget()) + "." +
+            nested.getNameOrFallback()
       )
       or
       not exists(getDeclaringClass(m)) and
       not exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
         nested = m and
         nested = extension.getAMember() and
-        exists(getTypeReferenceName(extension.getExtensionTarget()))
+        exists(getQualifiedNameFromExpr(extension.getExtensionTarget()))
       ) and
       result = m.getNameOrFallback()
     }
