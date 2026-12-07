@@ -149,7 +149,7 @@ impl StreamReader {
     /// Woodstox's thread-local buffer recycler from file to file.
     pub fn new(bytes: Rc<[u8]>, mut recycler: Recycler) -> Result<StreamReader, (Exc, Recycler)> {
         let mut bs = StreamBootstrapper::new(ByteStream::new(bytes));
-        let reader = match bs.bootstrap_input(&mut recycler, true, XML_V_UNKNOWN) {
+        let reader = match bs.bootstrap_input(&mut recycler, XML_V_UNKNOWN) {
             Ok(r) => r,
             Err(e) => return Err((e.wrap_io(), recycler)),
         };

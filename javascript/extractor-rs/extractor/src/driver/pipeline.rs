@@ -7,7 +7,7 @@
 
 use std::io::Read;
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use codeql_js_trap::{ExtractorOutputConfig, LocationManager, PathTransformer, TrapWriter};
 
@@ -35,7 +35,7 @@ pub struct Pipeline<'a> {
     dist: Option<&'a Path>,
     /// The externs' read-only cache, set up when the externs are scheduled
     /// ([`Pipeline::prepare_externs`]).
-    externs_cache: OnceLock<Option<TrapCache>>,
+    externs_cache: Option<TrapCache>,
     sources: ExtractorConfig,
     /// The configuration of the bundled externs (`AutoBuild` only).
     externs: Option<ExtractorConfig>,
@@ -89,7 +89,7 @@ impl<'a> Pipeline<'a> {
             output,
             trap_cache,
             dist: None,
-            externs_cache: OnceLock::new(),
+            externs_cache: None,
             sources: config,
             externs: None,
             package_types: PackageTypes::default(),
@@ -100,7 +100,7 @@ impl<'a> Pipeline<'a> {
     fn cache(&self, externs: bool) -> Option<&TrapCache> {
         match self.trap_cache {
             Some(cache) => Some(cache),
-            None if externs => self.externs_cache.get().and_then(Option::as_ref),
+            None if externs => self.externs_cache.as_ref(),
             None => None,
         }
     }
@@ -128,54 +128,40 @@ impl<'a> Pipeline<'a> {
             .map_err(|e| FileError::Exception(trap_file_error(&trap_file, &e)))
     }
 
-    /// Port of `FileExtractor#extract`.
+    /// Port of `FileExtractor#extract`, and of `FileExtractor#extractSnippet` for a TypeScript
+    /// script of an HTML file, which is extracted from its virtual file: the TRAP file is named
+    /// after the virtual file, but the file label, the locations and the source archive belong to
+    /// the HTML file.
     fn extract_file(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
         let file = job.file;
-        if let Some(snippet) = self.snippets.get(file) {
-            return self.extract_snippet(job, &snippet);
-        }
         let encoding = self.config(job.externs).default_encoding;
-        let (archived, source) = read_source(file, encoding)?;
-        self.output
-            .source_archive
-            .add(file, &archived)
-            .map_err(|e| exception(&e))?;
-        let mut tw = self.trap_writer(file)?;
-        let file_label = tw.populate_file(file);
-        let mut lm = LocationManager::new(file.to_owned(), file_label);
-        lm.emit_file_location(&mut tw, file_label, 0, 0, 0, 0);
+        let snippet = self.snippets.get(file);
+        let (tw, lm, source) = if let Some(snippet) = &snippet {
+            let mut tw = self.trap_writer(file)?;
+            let original = &snippet.original_file;
+            let mut lm = LocationManager::new(original.clone(), tw.populate_file(original));
+            lm.set_start(snippet.line, snippet.column);
+            (tw, lm, read_source(file, encoding)?.1)
+        } else {
+            let (archived, source) = read_source(file, encoding)?;
+            self.output
+                .source_archive
+                .add(file, &archived)
+                .map_err(|e| exception(&e))?;
+            let mut tw = self.trap_writer(file)?;
+            let file_label = tw.populate_file(file);
+            let mut lm = LocationManager::new(file.to_owned(), file_label);
+            lm.emit_file_location(&mut tw, file_label, 0, 0, 0, 0);
+            (tw, lm, source)
+        };
         // Java only fails on a file that is no longer recognised once its prelude is written.
         let Some(file_type) = job.file_type else {
             return Err(FileError::Exception(
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
-        self.extract_contents(tw, lm, file, &source, file_type, None, job.externs)
-    }
-
-    /// Extracts a TypeScript script of an HTML file from its virtual file: the TRAP file is named
-    /// after the virtual file, but the file label, the locations and the source archive belong to
-    /// the HTML file.
-    ///
-    /// Port of `FileExtractor#extractSnippet`.
-    fn extract_snippet(
-        &self,
-        job: &FileJob<'_>,
-        snippet: &FileSnippet,
-    ) -> Result<FileOutcome, FileError> {
-        let file = job.file;
-        let mut tw = self.trap_writer(file)?;
-        let original = &snippet.original_file;
-        let file_label = tw.populate_file(original);
-        let mut lm = LocationManager::new(original.clone(), file_label);
-        lm.set_start(snippet.line, snippet.column);
-        let (_, source) = read_source(file, self.config(job.externs).default_encoding)?;
-        let Some(file_type) = job.file_type else {
-            return Err(FileError::Exception(
-                "java.lang.NullPointerException".to_owned(),
-            ));
-        };
-        self.extract_contents(tw, lm, file, &source, file_type, Some(snippet), job.externs)
+        let snippet = snippet.as_ref();
+        self.extract_contents(tw, lm, file, &source, file_type, snippet, job.externs)
     }
 
     /// Extracts the contents of `file` after its prelude, from the TRAP cache if possible.
@@ -356,28 +342,28 @@ impl<'a> Pipeline<'a> {
         }
         Ok((info, cacheable))
     }
-}
 
-impl runner::FileExtractor for Pipeline<'_> {
-    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-        self.extract_file(job)
-    }
-
-    fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
+    /// The virtual files of the TypeScript scripts that HTML extraction has set aside so far
+    /// (Java: `ExtractorState#getSnippets`), in a stable order.
+    pub fn typescript_snippets(&self) -> Vec<std::path::PathBuf> {
         self.snippets.files()
     }
 
     /// Sets up the TRAP cache for the externs: the configured one, or else the distribution's
     /// read-only one. Port of the start of `AutoBuild#extractExterns`.
-    fn prepare_externs(&self) -> Result<(), String> {
+    pub fn prepare_externs(&mut self) -> Result<(), String> {
         if let Some(dist) = self.dist
             && self.trap_cache.is_none()
-            && self.externs_cache.get().is_none()
         {
-            let cache = TrapCache::for_externs(dist, self.out)?;
-            let _ = self.externs_cache.set(cache);
+            self.externs_cache = TrapCache::for_externs(dist, self.out)?;
         }
         Ok(())
+    }
+}
+
+impl runner::FileExtractor for Pipeline<'_> {
+    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+        self.extract_file(job)
     }
 }
 
