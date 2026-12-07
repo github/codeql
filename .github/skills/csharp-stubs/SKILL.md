@@ -28,7 +28,7 @@ The generator lives in [`csharp/scripts/stubs`](../../../csharp/scripts/stubs) (
    of `[DIR]/output/stubs`, then deduplicate versions.
 4. **Check project references.** Ensure that referenced stub projects exist and correct any broken references.
 5. **Update tests.** Rewrite stub paths in test `options` files
-   (`grep -rl "resources/stubs" csharp/ql/test --include=options`). Then run the affected tests with
+   Locate affected files with `grep -rl "resources/stubs" csharp/ql/test --include=options`, then manually update each matching stub path to the regenerated version.
    `codeql test run`, and accept changed expectations only after reviewing them (typically
    `csharp/ql/test/library-tests/dataflow/library/FlowSummaries*.expected`).
 6. **Update the README** in `csharp/scripts/stubs` if the procedure or required SDK changed.
