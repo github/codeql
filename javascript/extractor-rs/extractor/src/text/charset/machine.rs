@@ -23,12 +23,20 @@ const INCREMENT: u32 = 0x10_8000;
 /// Rows of next states encode `STAY` as this code point and state `s` as one plus `s`.
 const NEXT_BASE: u32 = 0x100;
 
-/// The expanded `tables::POOL`.
+/// The expanded `tables::POOL`, with `tables::COPIES` inserted.
 fn pool() -> &'static [char] {
     static POOL: OnceLock<Vec<char>> = OnceLock::new();
     POOL.get_or_init(|| {
         let mut pool: Vec<char> = Vec::with_capacity(tables::POOL.len());
-        for c in tables::POOL.chars() {
+        let mut copies = tables::COPIES.iter().peekable();
+        let mut chars = tables::POOL.chars();
+        loop {
+            while let Some(&(_, from, len)) = copies.next_if(|copy| copy.0 as usize == pool.len()) {
+                pool.extend_from_within(from as usize..(from + len) as usize);
+            }
+            let Some(c) = chars.next() else {
+                break pool;
+            };
             let (run, step) = match u32::from(c) {
                 m @ INCREMENT.. => (m - INCREMENT, 1),
                 m @ REPEAT.. => (m - REPEAT, 0),
@@ -43,7 +51,6 @@ fn pool() -> &'static [char] {
                 pool.push(char::from_u32(prev).unwrap_or(char::REPLACEMENT_CHARACTER));
             }
         }
-        pool
     })
 }
 

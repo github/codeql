@@ -49,7 +49,8 @@ Tries of all machines share one node pool and one pool of specials (trie entries
 plain cells), in which a node reuses an earlier occurrence of its run of specials. Runs of nodes
 whose rows are a constant stride apart and otherwise equal, and runs of children of consecutive
 nodes, are each written as one entry. Rows of output characters and texts share one string pool in
-which runs of equal or consecutive code points are shortened.
+which runs of equal or consecutive code points are shortened, and repeats of earlier text are
+written as copies.
 
 `GenTestVectors.java` writes inputs and expected outputs for a representative subset of
 charsets, checked by `tests/charset.rs`.
