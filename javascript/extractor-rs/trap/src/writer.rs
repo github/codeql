@@ -90,8 +90,6 @@ pub enum Value<'a> {
     Int(i64),
     /// Java `Float` (e.g. `extraction_time`).
     Float(f32),
-    /// Java `Double`.
-    Double(f64),
     Bool(bool),
 }
 
@@ -146,12 +144,6 @@ impl From<bool> for Value<'_> {
 impl From<f32> for Value<'_> {
     fn from(f: f32) -> Self {
         Value::Float(f)
-    }
-}
-
-impl From<f64> for Value<'_> {
-    fn from(d: f64) -> Self {
-        Value::Double(d)
     }
 }
 
@@ -355,7 +347,6 @@ impl TrapWriter {
                 }
                 Value::Int(i) => push_int(&mut self.buf, i),
                 Value::Float(f) => self.buf.extend(java_fmt::float_to_string(f).bytes()),
-                Value::Double(d) => self.buf.extend(java_fmt::double_to_string(d).bytes()),
                 Value::Bool(b) => self.buf.extend(if b { "true" } else { "false" }.bytes()),
             }
         }
@@ -488,13 +479,12 @@ mod tests {
                 i64::MIN.into(),
                 true.into(),
                 1.0e7_f32.into(),
-                0.5_f64.into(),
             ],
         );
         assert_eq!(
             text(tw),
             "#10000=*\n#10001=@\"x\"\"y\"\n#20000=*\n#20001=*\n\
-             t(#10000,\"say \"\"hi\"\"\",-9223372036854775808,true,1.0E7,0.5)\n"
+             t(#10000,\"say \"\"hi\"\"\",-9223372036854775808,true,1.0E7)\n"
         );
     }
 
