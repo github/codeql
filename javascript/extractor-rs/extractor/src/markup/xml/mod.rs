@@ -21,7 +21,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use codeql_js_trap::output::{create_directories, extractor_env_var_name};
+use codeql_js_trap::output::create_directories;
 use codeql_js_trap::paths::{
     append_absolute_path, java_file_parent, java_file_path, simplify_path, try_make_canonical,
 };
@@ -511,7 +511,7 @@ fn extract_file(
 /// `index-files` passes to the XML extractor for the same database.
 pub fn env_output_dirs() -> Option<(PathBuf, PathBuf)> {
     let get = |name: &str| {
-        std::env::var_os(extractor_env_var_name("javascript", name)).map(PathBuf::from)
+        std::env::var_os(format!("CODEQL_EXTRACTOR_JAVASCRIPT_{name}")).map(PathBuf::from)
     };
     Some((get("TRAP_DIR")?, get("SOURCE_ARCHIVE_DIR")?))
 }

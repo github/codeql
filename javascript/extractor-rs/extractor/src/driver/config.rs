@@ -314,7 +314,7 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
 /// the path transformer, which Java loads on first use.
 pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
     let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
-    ExtractorOutputConfig::from_env("javascript", Arc::new(paths)).map_err(|e| match e {
+    ExtractorOutputConfig::from_env(Arc::new(paths)).map_err(|e| match e {
         OutputError::User(message) => ConfigError::User(message),
         OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
             &message,
