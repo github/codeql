@@ -7,10 +7,7 @@
 use std::rc::Rc;
 
 use super::dtd::{CONTENT_ALLOW_ANY_TEXT, DtdValidator, java_string_hash, normalize_spaces};
-use super::error::{
-    ERR_NS_REDECL_XML, ERR_NS_REDECL_XML_URI, ERR_NS_REDECL_XMLNS, ERR_NS_REDECL_XMLNS_URI,
-    ERR_NS_UNDECLARED, ERR_NS_UNDECLARED_FOR_ATTR, Exc, Location, Res, message_format,
-};
+use super::error::{ERR_NS_REDECL_XMLNS, ERR_NS_REDECL_XMLNS_URI, Exc, Location, Res};
 use super::scanner::{Name, Scanner};
 use super::text::TextBuilder;
 
@@ -138,9 +135,9 @@ impl AttrCollector {
                 Some(p) => match find_last_from_map(ns, p) {
                     Some(uri) => Some(uri),
                     None => {
-                        return Err(
-                            sc.parse_error(message_format(ERR_NS_UNDECLARED_FOR_ATTR, &[p, local]))
-                        );
+                        return Err(sc.parse_error(format!(
+                            "Undeclared namespace prefix \"{p}\" (for attribute \"{local}\")"
+                        )));
                     }
                 },
             };
@@ -430,7 +427,7 @@ impl ElemStack {
                 Some("xmlns") => return Err(sc.parse_error(ERR_NS_REDECL_XMLNS)),
                 Some("xml") => {
                     if uri != XML_NS_URI {
-                        return Err(sc.parse_error(message_format(ERR_NS_REDECL_XML, &[&uri])));
+                        return Err(sc.parse_error(format!("Trying to redeclare prefix xml from its default URI http://www.w3.org/XML/1998/namespace to \"{uri}\"")));
                     }
                 }
                 _ => {
@@ -446,10 +443,8 @@ impl ElemStack {
                     }
                     match uri.as_deref() {
                         Some(XML_NS_URI) => {
-                            return Err(sc.parse_error(message_format(
-                                ERR_NS_REDECL_XML_URI,
-                                &[prefix.as_deref().unwrap_or("null")],
-                            )));
+                            // Java's pattern quotes its own `{0}`, so the prefix is not shown.
+                            return Err(sc.parse_error("Trying to bind URI http://www.w3.org/XML/1998/namespace to prefix \"{0}\" (can only bind to xml)"));
                         }
                         Some(XMLNS_ATTRIBUTE_NS_URI) => {
                             // Java passes the pattern without formatting it.
@@ -471,7 +466,7 @@ impl ElemStack {
             Some("xml") => Some(Rc::from(XML_NS_URI)),
             Some(p) => match find_last_from_map(&self.namespaces, p) {
                 Some(uri) => Some(uri),
-                None => return Err(sc.parse_error(message_format(ERR_NS_UNDECLARED, &[p]))),
+                None => return Err(sc.parse_error(format!("Undeclared namespace prefix \"{p}\""))),
             },
         };
         self.elements[top].uri = ns;

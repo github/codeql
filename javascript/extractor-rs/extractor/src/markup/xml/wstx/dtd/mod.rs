@@ -13,7 +13,7 @@ pub mod reader;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use super::error::{ERR_DTD_UNDECLARED_ENTITY, Exc, Location, Res, StreamClass, message_format};
+use super::error::{Exc, Location, Res, StreamClass};
 use super::scanner::{EntityDecl, Name};
 
 /// `XMLValidator.CONTENT_ALLOW_*`.
@@ -127,7 +127,7 @@ impl DtdAttr {
             let kind = if *is_pe { "parsed" } else { "general" };
             return Err(Exc::stream(
                 StreamClass::Validation,
-                message_format(ERR_DTD_UNDECLARED_ENTITY, &[kind, name]),
+                format!("Undeclared {kind} entity \"{name}\""),
                 Some(loc.clone()),
             ));
         }

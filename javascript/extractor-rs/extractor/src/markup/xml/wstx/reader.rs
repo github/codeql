@@ -17,10 +17,10 @@ use super::elem_stack::{Builder, ElemStack};
 use super::error::{
     ERR_BRACKET_IN_TEXT, ERR_CDATA_IN_EPILOG, ERR_DTD_DUP, ERR_DTD_IN_EPILOG,
     ERR_HYPHENS_IN_COMMENT, ERR_NS_EMPTY, ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE,
-    ERR_WF_PI_XML_TARGET, Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE,
-    SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD,
+    Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA,
+    SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD,
     SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG, SUFFIX_IN_PROC_INSTR,
-    SUFFIX_IN_PROLOG, message_format, token_type_desc,
+    SUFFIX_IN_PROLOG, token_type_desc,
 };
 use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
@@ -83,12 +83,11 @@ impl Hooks for DocState {
 
     /// Port of `BasicStreamReader#handleUndeclaredEntity`.
     fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        let pattern = if self.doc_standalone == DOC_STANDALONE_YES {
-            "Undeclared general entity \"{0}\" (document in stand-alone mode; perhaps declared externally?)"
+        Err(sc.parse_error(if self.doc_standalone == DOC_STANDALONE_YES {
+            format!("Undeclared general entity \"{id}\" (document in stand-alone mode; perhaps declared externally?)")
         } else {
-            "Undeclared general entity \"{0}\""
-        };
-        Err(sc.parse_error(message_format(pattern, &[id])))
+            format!("Undeclared general entity \"{id}\"")
+        }))
     }
 
     /// Port of `BasicStreamReader#handleIncompleteEntityProblem`.
@@ -1502,9 +1501,7 @@ impl StreamReader {
             return Err(self.sc.parse_error(ERR_WF_PI_MISSING_TARGET));
         }
         if target.eq_ignore_ascii_case("xml") {
-            return Err(self
-                .sc
-                .parse_error(message_format(ERR_WF_PI_XML_TARGET, &[&target])));
+            return Err(self.sc.parse_error(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
         }
         let c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
         if c <= CHAR_SPACE {

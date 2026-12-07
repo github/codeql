@@ -10,10 +10,9 @@ use std::fmt::Write as _;
 use std::rc::Rc;
 
 use super::super::error::{
-    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_DTD_NOTATION_REDEFD,
-    ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE, ERR_WF_PI_XML_TARGET, Exc, Location,
-    Res, SUFFIX_IN_DEF_ATTR_VALUE, SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
-    message_format,
+    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_WF_PI_MISSING_TARGET,
+    ERR_WF_PI_XML_MISSING_SPACE, Exc, Location, Res, SUFFIX_IN_DEF_ATTR_VALUE,
+    SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
 };
 use super::super::input::{InputData, Inputs, SourceId};
 use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
@@ -704,7 +703,7 @@ impl DtdReader {
             return Err(self.wfc(ERR_WF_PI_MISSING_TARGET));
         }
         if target.eq_ignore_ascii_case("xml") {
-            return Err(self.wfc(message_format(ERR_WF_PI_XML_TARGET, &[&target])));
+            return Err(self.wfc(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
         }
         let mut c = self.dtd_next_from_curr()?;
         if c > CHAR_SPACE {
@@ -1188,7 +1187,7 @@ impl DtdReader {
         let m = self.st.notations.get_or_insert_with(HashMap::new);
         if let Some(old) = m.get(&id) {
             return Err(Exc::parsing(
-                message_format(ERR_DTD_NOTATION_REDEFD, &[&id, &old.to_string()]),
+                format!("Trying to redefine notation \"{id}\" (originally defined at {old})"),
                 evt_loc,
             ));
         }
