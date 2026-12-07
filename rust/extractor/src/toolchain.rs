@@ -130,9 +130,7 @@ pub fn log_project_toolchain() {
 #[cfg(test)]
 mod tests {
     use super::{
-        FIXED_RUST_TOOLCHAIN,
-        MINIMUM_NIGHTLY_DATE,
-        select_toolchain_from_project_toolchain,
+        FIXED_RUST_TOOLCHAIN, MINIMUM_NIGHTLY_DATE, select_toolchain_from_project_toolchain,
     };
 
     const STABLE_RUSTC: &str = "rustc 1.100.0 (d3a0b1a7f 2026-10-29)";
