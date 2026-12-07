@@ -295,7 +295,7 @@ impl Populator<'_> {
             } => {
                 self.emit_anchor(label, anchor.as_deref());
                 let tag = get_tag(tag.as_deref(), NodeKind::Scalar, value, *plain_implicit);
-                let style = style.indicator().map_or(0, |c| i64::from(u32::from(c)));
+                let style = style.map_or(0, |c| i64::from(u32::from(c)));
                 self.tw.add_tuple(
                     "yaml_scalars",
                     &[Value::Label(label), Value::Int(style), Value::Str(value)],

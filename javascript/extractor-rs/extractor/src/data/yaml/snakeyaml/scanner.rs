@@ -15,7 +15,6 @@ use super::chars::{
     java_parse_int, number_format_message,
 };
 use super::error::{Mark, YamlError};
-use super::events::ScalarStyle;
 use super::reader::StreamReader;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
 
@@ -876,7 +875,7 @@ impl<'a> Scanner<'a> {
         let scalar = Token::new(
             TokenKind::Scalar {
                 value: chunks,
-                style: ScalarStyle::from_indicator(style),
+                style: Some(style),
             },
             start_mark,
             end_mark,
@@ -988,7 +987,7 @@ impl<'a> Scanner<'a> {
         Ok(Token::new(
             TokenKind::Scalar {
                 value: String::from_utf16_lossy(&chunks),
-                style: ScalarStyle::from_indicator(style),
+                style: Some(style),
             },
             start_mark,
             end_mark,
@@ -1153,7 +1152,7 @@ impl<'a> Scanner<'a> {
         Ok(Token::new(
             TokenKind::Scalar {
                 value: chunks,
-                style: ScalarStyle::Plain,
+                style: None,
             },
             start_mark,
             end_mark,

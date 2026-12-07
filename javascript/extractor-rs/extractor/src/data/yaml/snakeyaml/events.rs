@@ -1,43 +1,9 @@
-// Derived from SnakeYAML 2.6, org/yaml/snakeyaml/events/*.java and DumperOptions.java (ScalarStyle),
+// Derived from SnakeYAML 2.6, org/yaml/snakeyaml/events/*.java,
 // Copyright (c) 2008, SnakeYAML, licensed under the Apache License, Version 2.0; see NOTICE.
 
-//! Port of `org.yaml.snakeyaml.events` (and `DumperOptions.ScalarStyle`).
+//! Port of `org.yaml.snakeyaml.events`.
 
 use super::error::Mark;
-
-/// Port of `org.yaml.snakeyaml.DumperOptions.ScalarStyle` (without the dumper-only JSON style).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ScalarStyle {
-    DoubleQuoted,
-    SingleQuoted,
-    Literal,
-    Folded,
-    Plain,
-}
-
-impl ScalarStyle {
-    /// `ScalarStyle#createStyle(Character)` for the indicator of a quoted or block scalar.
-    pub(super) fn from_indicator(c: char) -> Self {
-        match c {
-            '"' => ScalarStyle::DoubleQuoted,
-            '\'' => ScalarStyle::SingleQuoted,
-            '|' => ScalarStyle::Literal,
-            '>' => ScalarStyle::Folded,
-            _ => ScalarStyle::Plain,
-        }
-    }
-
-    /// `ScalarStyle#getChar()`.
-    pub fn indicator(self) -> Option<char> {
-        match self {
-            ScalarStyle::DoubleQuoted => Some('"'),
-            ScalarStyle::SingleQuoted => Some('\''),
-            ScalarStyle::Literal => Some('|'),
-            ScalarStyle::Folded => Some('>'),
-            ScalarStyle::Plain => None,
-        }
-    }
-}
 
 /// Port of `org.yaml.snakeyaml.events.Event.ID`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,7 +46,8 @@ pub enum EventKind {
         /// `ImplicitTuple#canOmitTagInPlainScalar()`.
         plain_implicit: bool,
         value: String,
-        style: ScalarStyle,
+        /// `ScalarStyle#getChar()`: the indicator of a quoted or block scalar, `None` if plain.
+        style: Option<char>,
     },
     SequenceEnd,
     SequenceStart {

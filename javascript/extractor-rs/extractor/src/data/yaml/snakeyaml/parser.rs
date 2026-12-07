@@ -6,7 +6,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use super::error::{Mark, YamlError};
-use super::events::{Event, EventId, EventKind, ScalarStyle};
+use super::events::{Event, EventId, EventKind};
 use super::reader::StreamReader;
 use super::scanner::Scanner;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
@@ -102,7 +102,7 @@ fn empty_scalar(mark: Mark) -> Event {
             tag: None,
             plain_implicit: true,
             value: String::new(),
-            style: ScalarStyle::Plain,
+            style: None,
         },
         mark,
         mark,
@@ -447,8 +447,7 @@ impl<'a> Parser<'a> {
             let TokenKind::Scalar { value, style } = token.kind else {
                 return Err(unexpected_token());
             };
-            let plain_implicit =
-                (style == ScalarStyle::Plain && tag.is_none()) || tag.as_deref() == Some("!");
+            let plain_implicit = (style.is_none() && tag.is_none()) || tag.as_deref() == Some("!");
             self.state = Some(self.pop_state()?);
             return Ok(Event::new(
                 EventKind::Scalar {
@@ -496,7 +495,7 @@ impl<'a> Parser<'a> {
                     tag,
                     plain_implicit,
                     value: String::new(),
-                    style: ScalarStyle::Plain,
+                    style: None,
                 },
                 start_mark,
                 end_mark,
