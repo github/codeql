@@ -295,22 +295,6 @@ pub struct DtdValidator {
     curr_default_attrs: Vec<bool>,
 }
 
-/// What the validator needs from the element stack (`ValidationContext`).
-pub trait ValidationContext {
-    /// `getNamespaceURI(prefix)`.
-    fn namespace_uri(&self, prefix: &str) -> Option<Name>;
-    /// `addDefaultAttribute` (which ignores a duplicate).
-    fn add_default_attribute(
-        &mut self,
-        local: &Name,
-        uri: &str,
-        prefix: Option<&Name>,
-        value: String,
-    );
-    /// `getValidationLocation()`: the reader's location.
-    fn validation_location(&self) -> Location;
-}
-
 impl DtdValidator {
     pub fn new(subset: &DtdSubset) -> Self {
         let elem_specs = subset.elements.clone().unwrap_or_default();
@@ -402,7 +386,7 @@ impl DtdValidator {
     /// Port of `DTDTypingNonValidator#validateElementAndAttributes`.
     pub fn validate_element_and_attributes(
         &mut self,
-        ctx: &mut impl ValidationContext,
+        ctx: &mut super::elem_stack::Ctx<'_>,
     ) -> Res<i32> {
         let elem = self.curr_elem.clone();
         if self.has_attr_defaults
@@ -420,7 +404,7 @@ impl DtdValidator {
     }
 
     /// Port of `DTDValidatorBase#doAddDefaultValue`.
-    fn add_default_value(attr: &DtdAttr, ctx: &mut impl ValidationContext) -> Res<()> {
+    fn add_default_value(attr: &DtdAttr, ctx: &mut super::elem_stack::Ctx<'_>) -> Res<()> {
         let def = attr.default_value()?;
         let prefix = attr.name.prefix.as_ref();
         let mut uri = String::new();
@@ -434,12 +418,13 @@ impl DtdValidator {
                             "Unbound namespace prefix '{p}' for default attribute {}",
                             attr.name
                         ),
-                        Some(ctx.validation_location()),
+                        Some((ctx.location)()),
                     ));
                 }
             }
         }
-        ctx.add_default_attribute(&attr.name.local, &uri, prefix, def);
+        ctx.attrs
+            .add_default_attribute(&attr.name.local, &uri, prefix, def);
         Ok(())
     }
 

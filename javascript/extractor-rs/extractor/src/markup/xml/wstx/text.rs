@@ -88,7 +88,7 @@ impl TextBuffer {
         }
         self.current_size = 0;
         self.segment_size = 0;
-        self.append_slice(chars, recycler);
+        self.append_slice(chars);
     }
 
     pub fn reset_initialized(&mut self, recycler: &mut Recycler) {
@@ -134,9 +134,8 @@ impl TextBuffer {
     }
 
     /// Port of `TextBuffer#append(char[], int, int)` (not in shared mode).
-    pub fn append_slice(&mut self, chars: &[u16], recycler: &mut Recycler) {
+    pub fn append_slice(&mut self, chars: &[u16]) {
         debug_assert!(self.shared.is_none());
-        let _ = recycler;
         let len = chars.len();
         let max = self.current_len() - self.current_size;
         if max >= len {
@@ -185,12 +184,7 @@ impl TextBuffer {
 
     /// Port of `TextBuffer#finishCurrentSegment`.
     pub fn finish_current_segment(&mut self) {
-        let cur = self.current.take().unwrap_or_default();
-        let old_len = cur.len();
-        self.segment_size += old_len;
-        self.segments.push(cur);
-        self.current = Some(vec![0; old_len + (old_len >> 1)]);
-        self.current_size = 0;
+        self.expand(0);
     }
 
     fn unshare(&mut self, need_extra: usize, bufs: &Bufs, recycler: &mut Recycler) {

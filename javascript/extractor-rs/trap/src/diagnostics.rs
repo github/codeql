@@ -18,69 +18,15 @@ pub enum DiagnosticLevel {
     Debug,
 }
 
-/// A location in a diagnostic message: a file relative to the source root and an optional range.
+/// The location of a diagnostic message: a point in a file relative to the source root.
 ///
-/// Port of `DiagnosticLocation`.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// Port of the parts of `DiagnosticLocation` the extractor uses, which always sets a file and a
+/// one-character range.
+#[derive(Debug)]
 pub struct DiagnosticLocation {
     pub file: String,
-    pub start_line: Option<i32>,
-    pub start_column: Option<i32>,
-    pub end_line: Option<i32>,
-    pub end_column: Option<i32>,
-}
-
-impl DiagnosticLocation {
-    /// Checks the location like `DiagnosticLocation.Builder#build`, returning the error messages
-    /// if it is invalid.
-    pub fn validate(self) -> Result<Self, Vec<String>> {
-        let mut errors = Vec::new();
-        let range = [
-            self.start_line,
-            self.end_line,
-            self.start_column,
-            self.end_column,
-        ];
-        if range.iter().any(Option::is_some) {
-            if self.file.is_empty() {
-                errors.push(
-                    "Diagnostic locations with a start line, start column, end line, or end \
-                     column must also have a file."
-                        .to_owned(),
-                );
-            }
-            if range.iter().any(Option::is_none) {
-                errors.push(
-                    "Diagnostic locations must contain all or none of the following: start \
-                     line, start column, end line, end column."
-                        .to_owned(),
-                );
-            }
-            if let (Some(start), Some(end)) = (self.start_line, self.end_line)
-                && start > end
-            {
-                errors
-                    .push("The start line must be less than or equal to the end line.".to_owned());
-            }
-        }
-        for (value, what) in [
-            (self.start_line, "start line"),
-            (self.end_line, "end line"),
-            (self.start_column, "start column"),
-            (self.end_column, "end column"),
-        ] {
-            if value.is_some_and(|v| v < 0) {
-                errors.push(format!(
-                    "The {what} of a diagnostic location must be absent or non-negative."
-                ));
-            }
-        }
-        if errors.is_empty() {
-            Ok(self)
-        } else {
-            Err(errors)
-        }
-    }
+    pub line: i32,
+    pub column: i32,
 }
 
 /// Writes diagnostic messages to a `.jsonl` file, one JSON object per line, flushing after each.
@@ -156,24 +102,14 @@ fn markdown_message(
         ",\"severity\":\"{severity}\",\"visibility\":{{\"cliSummaryTable\":true,\
          \"statusPage\":{status_page},\"telemetry\":true}}"
     );
-    if let Some(location) = location {
-        let mut fields = String::new();
-        let mut first = true;
-        push_field(&mut fields, &mut first, "file", &location.file);
-        for (name, value) in [
-            ("startLine", location.start_line),
-            ("startColumn", location.start_column),
-            ("endLine", location.end_line),
-            ("endColumn", location.end_column),
-        ] {
-            if let Some(value) = value {
-                let _ = write!(fields, "{}\"{name}\":{value}", if first { "" } else { "," });
-                first = false;
-            }
-        }
-        if !fields.is_empty() {
-            let _ = write!(json, ",\"location\":{{{fields}}}");
-        }
+    if let Some(DiagnosticLocation { file, line, column }) = location {
+        json.push_str(",\"location\":{\"file\":");
+        push_json_string(&mut json, file);
+        let _ = write!(
+            json,
+            ",\"startLine\":{line},\"startColumn\":{column},\"endLine\":{line},\
+             \"endColumn\":{column}}}"
+        );
     }
     json.push('}');
     // Java: `System.lineSeparator()`.
@@ -286,13 +222,9 @@ mod tests {
         // A line written by the Java extractor.
         let location = DiagnosticLocation {
             file: "packages/a.js".to_owned(),
-            start_line: Some(33),
-            start_column: Some(16),
-            end_line: Some(33),
-            end_column: Some(16),
-        }
-        .validate()
-        .unwrap();
+            line: 33,
+            column: 16,
+        };
         let line = markdown_message(
             "2026-12-01T12:50:44.631390193Z",
             DiagnosticLevel::Warning,
@@ -403,16 +335,5 @@ mod tests {
                 "{tz}: {stdout}"
             );
         }
-    }
-
-    #[test]
-    fn validates_locations() {
-        let location = DiagnosticLocation {
-            file: String::new(),
-            start_line: Some(2),
-            end_line: Some(1),
-            ..DiagnosticLocation::default()
-        };
-        assert_eq!(location.validate().unwrap_err().len(), 3);
     }
 }
