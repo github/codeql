@@ -476,43 +476,23 @@ pub fn establish_source_type(
 ///
 /// Port of `JSExtractor.containsModuleIndicator`.
 fn module_indicator(source: &str) -> Option<(bool, bool)> {
-    let bytes = source.as_bytes();
-    let mut line_start = Some(0);
-    let mut i = 0;
-    loop {
-        if let Some(start) = line_start.take() {
-            let mut p = start;
-            while matches!(bytes.get(p), Some(b' ' | b'\t')) {
-                p += 1;
+    // Java's line terminators: `\n`, `\r\n`, `\r`, U+0085, U+2028, U+2029 (the empty line this
+    // split puts between `\r` and `\n` cannot match).
+    for line in source.split(['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}']) {
+        let rest = line.trim_start_matches([' ', '\t']);
+        for keyword in ["import", "export", "goog.module"] {
+            // `\b`: no ASCII word character (Java's `\b` is ASCII-only since JDK 19) and no
+            // combining mark (Java's `Pattern.Bound` joins it to the preceding letter) follows.
+            if let Some(after) = rest.strip_prefix(keyword)
+                && !after.chars().next().is_some_and(|c| {
+                    c.is_ascii_alphanumeric() || c == '_' || is_non_spacing_mark(u32::from(c))
+                })
+            {
+                return Some((rest.len() < line.len(), keyword == "goog.module"));
             }
-            for keyword in ["import", "export", "goog.module"] {
-                let end = p + keyword.len();
-                // `\b`: no ASCII word character (Java's `\b` is ASCII-only since JDK 19) and no
-                // combining mark (Java's `Pattern.Bound` joins it to the preceding letter) follows.
-                if bytes.get(p..end) == Some(keyword.as_bytes())
-                    && !source
-                        .get(end..)
-                        .and_then(|r| r.chars().next())
-                        .is_some_and(|c| {
-                            c.is_ascii_alphanumeric()
-                                || c == '_'
-                                || is_non_spacing_mark(u32::from(c))
-                        })
-                {
-                    return Some((p > start, keyword == "goog.module"));
-                }
-            }
-        }
-        // Java's line terminators: `\n`, `\r\n`, `\r`, U+0085, U+2028, U+2029.
-        let rest = source.get(i..)?;
-        let c = rest.chars().next()?;
-        i += c.len_utf8();
-        match c {
-            '\r' if bytes.get(i) == Some(&b'\n') => {}
-            '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}' => line_start = Some(i),
-            _ => {}
         }
     }
+    None
 }
 
 /// How far into the string of `{ "<string>":` [`looks_like_json_object`] looks.
