@@ -227,13 +227,6 @@ fn char_conversion(msg: String) -> Exc {
     Exc::io("CharConversionException", msg)
 }
 
-fn strange_stream() -> Exc {
-    Exc::io(
-        "IOException",
-        "Strange I/O stream, returned 0 bytes on read",
-    )
-}
-
 /// Port of `BaseReader#reportInvalidXml11`.
 fn invalid_xml11(value: u32, byte_pos: i64, char_pos: i64) -> Exc {
     char_conversion(format!(
@@ -443,13 +436,10 @@ impl Utf8Reader {
             let cap = buf.len();
             let count = b.input.read(&mut buf, 0, cap);
             b.buffer = Some(buf);
-            if count < 1 {
+            if count < 0 {
                 b.length = 0;
-                if count < 0 {
-                    b.release();
-                    return Ok(false);
-                }
-                return Err(strange_stream());
+                b.release();
+                return Ok(false);
             }
             b.length = count as usize;
         }
@@ -475,16 +465,13 @@ impl Utf8Reader {
             let length = b.length;
             let count = b.input.read(&mut buf, length, cap - length);
             b.buffer = Some(buf);
-            if count < 1 {
-                if count < 0 {
-                    b.release();
-                    let byte_pos = self.byte_count + b.length as i64;
-                    return Err(char_conversion(format!(
-                        "Unexpected EOF in the middle of a multi-byte char: got {}, needed {needed}, at char #{}, byte #{byte_pos})",
-                        b.length, self.char_count
-                    )));
-                }
-                return Err(strange_stream());
+            if count < 0 {
+                b.release();
+                let byte_pos = self.byte_count + b.length as i64;
+                return Err(char_conversion(format!(
+                    "Unexpected EOF in the middle of a multi-byte char: got {}, needed {needed}, at char #{}, byte #{byte_pos})",
+                    b.length, self.char_count
+                )));
             }
             b.length += count as usize;
         }
@@ -511,10 +498,7 @@ impl Latin1Reader {
             let cap = buf.len();
             let count = self.base.input.read(&mut buf, 0, cap);
             self.base.buffer = Some(buf);
-            if count <= 0 {
-                if count == 0 {
-                    return Err(strange_stream());
-                }
+            if count < 0 {
                 self.base.release();
                 return Ok(-1);
             }
@@ -561,10 +545,7 @@ impl AsciiReader {
             let cap = buf.len();
             let count = self.base.input.read(&mut buf, 0, cap);
             self.base.buffer = Some(buf);
-            if count <= 0 {
-                if count == 0 {
-                    return Err(strange_stream());
-                }
+            if count < 0 {
                 self.base.release();
                 return Ok(-1);
             }
@@ -712,13 +693,10 @@ impl Utf32Reader {
             let cap = buf.len();
             let count = b.input.read(&mut buf, 0, cap);
             b.buffer = Some(buf);
-            if count < 1 {
+            if count < 0 {
                 b.length = 0;
-                if count < 0 {
-                    b.release();
-                    return Ok(false);
-                }
-                return Err(strange_stream());
+                b.release();
+                return Ok(false);
             }
             b.length = count as usize;
         }
@@ -728,16 +706,13 @@ impl Utf32Reader {
             let length = b.length;
             let count = b.input.read(&mut buf, length, cap - length);
             b.buffer = Some(buf);
-            if count < 1 {
-                if count < 0 {
-                    b.release();
-                    let byte_pos = self.byte_count + b.length as i64;
-                    return Err(char_conversion(format!(
-                        "Unexpected EOF in the middle of a 4-byte UTF-32 char: got {}, needed 4, at char #{}, byte #{byte_pos})",
-                        b.length, self.char_count
-                    )));
-                }
-                return Err(strange_stream());
+            if count < 0 {
+                b.release();
+                let byte_pos = self.byte_count + b.length as i64;
+                return Err(char_conversion(format!(
+                    "Unexpected EOF in the middle of a 4-byte UTF-32 char: got {}, needed 4, at char #{}, byte #{byte_pos})",
+                    b.length, self.char_count
+                )));
             }
             b.length += count as usize;
         }
