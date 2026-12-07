@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
 use codeql_js_java::fmt as java_fmt;
-use hashlink::LruCache;
+use hashlink::{DefaultHashBuilder, LruCache};
 
 /// Maximum length of a TRAP string value in UTF-8 bytes; longer strings are truncated
 /// (Java `TrapWriter.MAX_STRLEN`).
@@ -175,7 +175,7 @@ pub struct TrapWriter {
     global_labels: LruCache<Arc<str>, Label>,
     /// Keyed by `java.io.File` path strings.
     file_and_folder_labels: LruCache<Arc<str>, Label>,
-    local_labels: HashMap<LocalKey, Label>,
+    local_labels: HashMap<LocalKey, Label, DefaultHashBuilder>,
     paths: Arc<PathTransformer>,
     scratch: String,
 }
@@ -189,7 +189,7 @@ impl TrapWriter {
             next_id: FIRST_LABEL,
             global_labels: LruCache::new(LABEL_CACHE_SIZE),
             file_and_folder_labels: LruCache::new(LABEL_CACHE_SIZE),
-            local_labels: HashMap::new(),
+            local_labels: HashMap::default(),
             paths,
             scratch: String::new(),
         }
