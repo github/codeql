@@ -273,14 +273,18 @@ cached
 private module TempInternal {
   /** Holds if the `i`th node of `bb` writes `rhs` to synthetic temporary `v`. */
   cached
-  predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, IR::Instruction rhs) {
-    bb.getNode(i).(IR::Instruction).writesTemp(v, rhs)
+  predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs) {
+    exists(ControlFlow::Node insn |
+      IR::tempWriteNode(insn, v, rhs) and
+      insn = bb.getNode(i)
+    )
   }
 
-  /** Holds if the `i`th node of `bb` reads synthetic temporary `v`. */
+  /** Holds if the `i`th node of `bb` (`read`) reads synthetic temporary `v`. */
   cached
-  predicate tempUseAt(BasicBlock bb, int i, IR::TempVariable v) {
-    bb.getNode(i).(IR::Instruction).readsTemp(v)
+  predicate tempUseAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node read) {
+    IR::tempReadNode(read, v) and
+    read = bb.getNode(i)
   }
 
   private predicate tempEntryNode(FuncDef f, BasicBlock bb, int i) {
@@ -307,11 +311,15 @@ private module TempInternal {
 
     cached
     predicate variableRead(BasicBlock bb, int i, SourceVariable v, boolean certain) {
-      tempUseAt(bb, i, v) and certain = true
+      tempUseAt(bb, i, v, _) and certain = true
     }
 
     cached
-    predicate ssaCachedStageRevRef() { TempDataFlowIntegrationImpl::ssaCachedStageRevRef2() }
+    predicate ssaCachedStageRevRef() {
+      TempDataFlowIntegrationImpl::ssaCachedStageRevRef2() and
+      (TempDataFlowIntegration::localFlowStep(_, _, _, _) implies any()) and
+      (tempDefUseStep(_, _) implies any())
+    }
   }
 }
 
@@ -380,14 +388,13 @@ private TempImpl::WriteDefinition getATempOriginWrite(TempImpl::Definition def) 
  * `read` (possibly through phi nodes).
  */
 cached
-predicate tempDefUseStep(IR::Instruction rhs, IR::Instruction read) {
+predicate tempDefUseStep(ControlFlow::Node rhs, ControlFlow::Node read) {
   exists(
     IR::TempVariable v, TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbDef,
     int iDef, BasicBlock bbRead, int iRead
   |
     TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
-    read = bbRead.getNode(iRead) and
-    read.readsTemp(v) and
+    tempUseAt(bbRead, iRead, v, read) and
     w = getATempOriginWrite(def) and
     w.definesAt(v, bbDef, iDef) and
     tempDefAt(bbDef, iDef, v, rhs)
@@ -401,16 +408,15 @@ predicate tempDefUseStep(IR::Instruction rhs, IR::Instruction read) {
  */
 predicate unnamedResultMayBeZeroedByRecover(IR::ReadUnnamedResultInstruction rr) {
   exists(DeferStmt d |
-    d.getEnclosingFunction() = rr.getFunction() and
-    CfgImpl::deferRecoversPanic(d)
+    CfgImpl::deferRecoversPanic(d) and
+    CfgImpl::getEnclosingCallable(pragma[only_bind_out](d)) = rr.getFunction()
   ) and
   exists(
     IR::TempVariable v, TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbDef,
     int iDef, BasicBlock bbRead, int iRead
   |
     TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
-    rr = bbRead.getNode(iRead) and
-    rr.readsTemp(v) and
+    tempUseAt(bbRead, iRead, v, rr) and
     w = getATempOriginWrite(def) and
     w.definesAt(v, bbDef, iDef) and
     not tempDefAt(bbDef, iDef, v, _)
@@ -453,8 +459,7 @@ predicate tempWriteReachesReadWithoutClear(
 ) {
   exists(IR::TempVariable v, TempImpl::Definition def, BasicBlock bbRead, int iRead |
     TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
-    rr = bbRead.getNode(iRead) and
-    rr.readsTemp(v) and
+    tempUseAt(bbRead, iRead, v, rr) and
     tempWriteReachesDefWithoutClear(def, rhs, clearInstr) and
     not clearInstr.dominatesNode(rr)
   )

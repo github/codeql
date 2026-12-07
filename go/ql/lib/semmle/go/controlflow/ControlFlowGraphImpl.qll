@@ -27,6 +27,9 @@ module CfgImpl {
 
   class CfgScope = Ast::Callable;
 
+  /** Gets the cached enclosing callable of `node`. */
+  CfgScope getEnclosingCallable(Go::AstNode node) { result = Ast::getEnclosingCallable(node) }
+
   /** Holds if `e` has an implicit field selection at `index` for `implicitField`. */
   predicate implicitFieldSelection(Go::AstNode e, int index, Go::Field implicitField) {
     Input1::implicitFieldSelection(e, index, implicitField)
