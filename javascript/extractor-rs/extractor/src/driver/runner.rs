@@ -71,8 +71,6 @@ pub struct PlannedFile {
     pub path: PathBuf,
     /// The type it is extracted as; `None` if it is not recognised (Java then fails on it).
     pub file_type: Option<FileType>,
-    /// Whether the type comes from `LGTM_INDEX_FILETYPES`.
-    pub forced_type: bool,
 }
 
 /// A file to extract, as passed to the [`FileExtractor`].
@@ -447,7 +445,6 @@ pub(crate) fn planned(files: &[&str]) -> Vec<PlannedFile> {
         .map(|f| PlannedFile {
             path: PathBuf::from(f),
             file_type: Some(FileType::Js),
-            forced_type: false,
         })
         .collect()
 }

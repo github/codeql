@@ -95,13 +95,9 @@ impl<'a> AutoBuild<'a> {
 
         let planned: Vec<PlannedFile> = files
             .into_iter()
-            .map(|path| {
-                let (file_type, forced_type) = self.file_type(&path, utf8);
-                PlannedFile {
-                    path,
-                    file_type,
-                    forced_type,
-                }
+            .map(|path| PlannedFile {
+                file_type: self.file_type(&path, utf8),
+                path,
             })
             .collect();
         // Port of `AutoBuild#hasTypeScriptFiles`: by extension only, as files with a bad header
@@ -150,7 +146,6 @@ impl<'a> AutoBuild<'a> {
                 externs.push(PlannedFile {
                     path: path.to_owned(),
                     file_type: FileType::for_file(path, true),
-                    forced_type: false,
                 });
             }
             Ok(true)
@@ -267,11 +262,9 @@ impl<'a> AutoBuild<'a> {
         let utf8 = self.config.default_encoding() == Ok(Charset::UTF_8);
         for path in extractor.typescript_snippets() {
             if FileType::for_file_extension(&path) == Some(FileType::TypeScript) {
-                let (file_type, forced_type) = self.file_type(&path, utf8);
                 files.push(PlannedFile {
+                    file_type: self.file_type(&path, utf8),
                     path,
-                    file_type,
-                    forced_type,
                 });
             }
         }
@@ -357,15 +350,13 @@ impl<'a> AutoBuild<'a> {
         self.config.filters.include_file(&path)
     }
 
-    /// The type a file is extracted as, and whether it was set with `LGTM_INDEX_FILETYPES`.
-    ///
-    /// Port of `AutoBuild.FileExtractors#fileType`.
-    fn file_type(&self, path: &Path, utf8: bool) -> (Option<FileType>, bool) {
+    /// The type a file is extracted as. Port of `AutoBuild.FileExtractors#fileType`.
+    fn file_type(&self, path: &Path, utf8: bool) -> Option<FileType> {
         let name = java::file_name(path);
         let extension = java::extension(&name);
         match self.config.file_types.iter().find(|(e, _)| e == extension) {
-            Some((_, file_type)) => (Some(*file_type), true),
-            None => (FileType::for_file(path, utf8), false),
+            Some((_, file_type)) => Some(*file_type),
+            None => FileType::for_file(path, utf8),
         }
     }
 

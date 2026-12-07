@@ -107,7 +107,8 @@ impl Test {
             .chain(&externs)
         {
             let mut name = file.path.display().to_string();
-            if file.forced_type
+            // Types set by `LGTM_INDEX_FILETYPES` differ from those the file name and header give.
+            if file.file_type != FileType::for_file(&file.path, true)
                 && let Some(t) = file.file_type
             {
                 let _ = write!(name, ":{t}");

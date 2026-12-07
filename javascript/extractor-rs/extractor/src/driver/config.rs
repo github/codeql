@@ -157,14 +157,7 @@ pub struct Config {
 
 impl Config {
     /// Reads and validates the configuration in the order of the `AutoBuild` constructor,
-    /// printing its warnings to `out`.
-    ///
-    /// Sets up neither the output nor the TRAP cache, which discovery does not need.
-    pub fn from_env(env: &Env, out: &dyn Output) -> Result<Config, ConfigError> {
-        Config::from_env_for(env, out, Setup::Discover)
-    }
-
-    /// Like [`Config::from_env`]; for [`Setup::Extract`], also sets up the TRAP and source
+    /// printing its warnings to `out`. For [`Setup::Extract`], also sets up the TRAP and source
     /// archive output and the TRAP cache, at the same points as Java.
     pub fn from_env_for(env: &Env, out: &dyn Output, setup: Setup) -> Result<Config, ConfigError> {
         let get = |name: &str| env.get_non_empty(name);
