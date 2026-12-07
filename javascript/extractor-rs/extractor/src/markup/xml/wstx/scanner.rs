@@ -56,12 +56,7 @@ pub enum EntArg {
 /// The abstract methods of `StreamScanner` that `BasicStreamReader` and `FullDTDReader`
 /// implement.
 pub trait Hooks {
-    fn find_entity(
-        &mut self,
-        sc: &mut Scanner,
-        id: &str,
-        arg: EntArg,
-    ) -> Res<Option<Rc<EntityDecl>>>;
+    fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>>;
     fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()>;
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()>;
     fn handle_expanded_surrogate(&mut self, sc: &mut Scanner, first: u16, second: u16) -> u16;
@@ -647,7 +642,7 @@ impl Scanner {
         self.d.ptr += 1;
         let id = self.parse_entity_name(h, c)?;
         self.curr_name = Some(Rc::clone(&id));
-        h.find_entity(self, &id, EntArg::None)
+        h.find_entity(&id, EntArg::None)
     }
 
     /// Port of `StreamScanner#fullyResolveEntity`.
@@ -678,7 +673,7 @@ impl Scanner {
         arg: EntArg,
     ) -> Res<Option<Rc<EntityDecl>>> {
         self.curr_name = Some(Rc::clone(id));
-        let Some(ed) = h.find_entity(self, id, arg)? else {
+        let Some(ed) = h.find_entity(id, arg)? else {
             if self.replace_entities {
                 // `expandUnresolvedEntity`: there is no undeclared-entity resolver.
                 h.handle_undeclared_entity(self, id)?;

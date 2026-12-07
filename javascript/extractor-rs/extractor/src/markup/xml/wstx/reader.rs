@@ -66,12 +66,7 @@ struct DocState {
 
 impl Hooks for DocState {
     /// Port of `BasicStreamReader#findEntity`.
-    fn find_entity(
-        &mut self,
-        _sc: &mut Scanner,
-        id: &str,
-        _arg: EntArg,
-    ) -> Res<Option<Rc<EntityDecl>>> {
+    fn find_entity(&mut self, id: &str, _arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
         // Java also rejects entities declared externally in a standalone document, but the
         // external subset is always empty.
         Ok(self
