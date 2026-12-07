@@ -264,19 +264,12 @@ impl<'a> Runner<'a> {
                     scope.spawn_fifo(move |_| self.extract(file, externs, extractor));
                 }
             }),
-            None => self.extract_serially(files, externs, extractor),
-        }
-    }
-
-    /// Extracts `files` one by one on this thread. Port of `extract(..., concurrent = false)`.
-    pub fn extract_serially(
-        &self,
-        files: &[PlannedFile],
-        externs: bool,
-        extractor: &dyn FileExtractor,
-    ) {
-        for file in files {
-            self.extract(file, externs, extractor);
+            // Like `extract(..., concurrent = false)`, one by one on this thread.
+            None => {
+                for file in files {
+                    self.extract(file, externs, extractor);
+                }
+            }
         }
     }
 
@@ -667,7 +660,7 @@ mod tests {
         on_large_stack(|| {
             Runner::new(1, &out, &diagnostics, src, false)
                 .unwrap()
-                .extract_serially(&files, false, &DeepJsdoc);
+                .extract_concurrently(&files, false, &DeepJsdoc);
         })
         .unwrap();
         assert_eq!(
