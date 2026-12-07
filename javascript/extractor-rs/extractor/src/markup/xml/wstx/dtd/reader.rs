@@ -46,12 +46,7 @@ struct DtdState {
 
 impl Hooks for DtdState {
     /// Port of `FullDTDReader#findEntity(String, Object)`.
-    fn find_entity(
-        &mut self,
-        _sc: &mut Scanner,
-        id: &str,
-        arg: EntArg,
-    ) -> Res<Option<Rc<EntityDecl>>> {
+    fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
         let own = match arg {
             EntArg::Pe => &self.param_entities,
             EntArg::Ge => &self.general_entities,
@@ -105,13 +100,10 @@ impl DtdReader {
         io: Inputs,
         input: SourceId,
         data: &InputData,
-        xml11: bool,
-        xml_version: i32,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
         let mut sc = Scanner::new(io, input, data.buf);
-        sc.d.xml11 = xml11;
+        sc.d.xml11 = data.xml11;
         sc.replace_entities = true;
-        sc.doc_xml_version = xml_version;
         sc.d.copy_buffer_state_from(data);
         let mut r = DtdReader {
             sc,

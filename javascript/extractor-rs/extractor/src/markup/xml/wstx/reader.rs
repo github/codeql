@@ -27,7 +27,7 @@ use super::events::{
     PROCESSING_INSTRUCTION, SPACE, START_DOCUMENT, START_ELEMENT,
 };
 use super::input::{InputData, Inputs, SourceId};
-use super::io::{ByteStream, Recycler, StreamBootstrapper, XML_V_10, XML_V_UNKNOWN};
+use super::io::{ByteStream, Recycler, StreamBootstrapper};
 use super::scanner::{EntArg, EntityDecl, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
 
@@ -46,10 +46,6 @@ const TEXT_THRESHOLD: i32 = TOKEN_PARTIAL_SINGLE;
 /// `ReaderConfig#setShortestReportedTextSegment(16)` from `configureForSpeed`.
 const SHORTEST_TEXT_SEGMENT: usize = 16;
 
-const DOC_STANDALONE_UNKNOWN: i32 = 0;
-const DOC_STANDALONE_YES: i32 = 1;
-const DOC_STANDALONE_NO: i32 = 2;
-
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
@@ -61,17 +57,12 @@ const MASK_GET_TEXT: i32 = (1 << CHARACTERS) | (1 << CDATA) | (1 << SPACE) | (1 
 struct DocState {
     elem: ElemStack,
     general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    doc_standalone: i32,
+    doc_standalone: bool,
 }
 
 impl Hooks for DocState {
     /// Port of `BasicStreamReader#findEntity`.
-    fn find_entity(
-        &mut self,
-        _sc: &mut Scanner,
-        id: &str,
-        _arg: EntArg,
-    ) -> Res<Option<Rc<EntityDecl>>> {
+    fn find_entity(&mut self, id: &str, _arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
         // Java also rejects entities declared externally in a standalone document, but the
         // external subset is always empty.
         Ok(self
@@ -83,7 +74,7 @@ impl Hooks for DocState {
 
     /// Port of `BasicStreamReader#handleUndeclaredEntity`.
     fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        let pattern = if self.doc_standalone == DOC_STANDALONE_YES {
+        let pattern = if self.doc_standalone {
             "Undeclared general entity \"{0}\" (document in stand-alone mode; perhaps declared externally?)"
         } else {
             "Undeclared general entity \"{0}\""
@@ -144,7 +135,7 @@ impl StreamReader {
     /// Woodstox's thread-local buffer recycler from file to file.
     pub fn new(bytes: Rc<[u8]>, mut recycler: Recycler) -> Result<StreamReader, (Exc, Recycler)> {
         let mut bs = StreamBootstrapper::new(ByteStream::new(bytes));
-        let reader = match bs.bootstrap_input(&mut recycler, XML_V_UNKNOWN) {
+        let reader = match bs.bootstrap_input(&mut recycler) {
             Ok(r) => r,
             Err(e) => return Err((e.wrap_io(), recycler)),
         };
@@ -156,19 +147,13 @@ impl StreamReader {
         };
         let mut sc = Scanner::new(io, input, buf);
         sc.d.xml11 = xml11;
-        sc.doc_xml_version = bs.declared_version;
-        let doc_standalone = match bs.standalone.as_deref() {
-            None => DOC_STANDALONE_UNKNOWN,
-            Some("yes") => DOC_STANDALONE_YES,
-            Some(_) => DOC_STANDALONE_NO,
-        };
         sc.io.init_input_location(input, &mut sc.d, 0);
         Ok(StreamReader {
             sc,
             st: DocState {
                 elem: ElemStack::new(),
                 general_entities: None,
-                doc_standalone,
+                doc_standalone: bs.standalone,
             },
             text: TextBuffer::recyclable(),
             root_prefix: None,
@@ -697,13 +682,7 @@ impl StreamReader {
         let mut int_subset = None;
         if c == ch(b'[') {
             let io = std::mem::take(&mut self.sc.io);
-            let (result, io, data) = DtdReader::read_internal_subset(
-                io,
-                self.sc.input,
-                &self.sc.d,
-                self.sc.d.xml11,
-                self.sc.doc_xml_version,
-            );
+            let (result, io, data) = DtdReader::read_internal_subset(io, self.sc.input, &self.sc.d);
             self.sc.io = io;
             self.restore_buffer_state(&data);
             int_subset = Some(result?);
@@ -753,15 +732,7 @@ impl StreamReader {
                 self.dtd_public_id.as_deref().unwrap_or("null")
             )));
         };
-        let version = if self.sc.doc_xml_version == XML_V_UNKNOWN {
-            XML_V_10
-        } else {
-            self.sc.doc_xml_version
-        };
-        let src = self
-            .sc
-            .io
-            .add_empty_external_source(self.sc.input, None, version)?;
+        let src = self.sc.io.add_empty_external_source(self.sc.input, None)?;
         let mut data = self.sc.d;
         self.sc.io.read_into(src, &mut data)?;
         self.sc.io.close(src);
