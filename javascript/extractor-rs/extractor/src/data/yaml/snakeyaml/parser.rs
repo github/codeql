@@ -799,7 +799,10 @@ mod tests {
         let mut ids = Vec::new();
         loop {
             match parser.get_event() {
-                Ok(Some(event)) => ids.push(event.id()),
+                Ok(Some(event)) => {
+                    let debug = format!("{:?}", event.kind);
+                    ids.push(debug.split([' ', '(']).next().unwrap().to_owned());
+                }
                 Ok(None) => return (ids, None),
                 Err(e) => return (ids, Some(e)),
             }

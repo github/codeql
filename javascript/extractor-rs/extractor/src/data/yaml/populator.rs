@@ -322,7 +322,7 @@ impl Populator<'_> {
             _ => {
                 return Err(YamlError::Other(JavaException {
                     class: "com.semmle.util.exception.CatastrophicError",
-                    message: Some(format!("Unexpected YAML parser event: {}", start.id())),
+                    message: Some(format!("Unexpected YAML parser event: {:?}", start.kind)),
                 }));
             }
         };
