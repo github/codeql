@@ -384,13 +384,10 @@ class PullRequestTargetRepositoryIfCheck extends RepositoryCheck instanceof If {
     // eg: github.event.pull_request.head.repo.full_name == github.repository
     exists(
       normalizeExpr(this.getCondition())
-          // github.repository in a workflow_run event triggered by a pull request is the base repository
           .regexpFind([
               "\\bgithub\\.repository\\b", "\\bgithub\\.repository_owner\\b",
               "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.full_name\\b",
-              "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.owner\\.name\\b",
-              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.full_name\\b",
-              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.owner\\.name\\b"
+              "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.owner\\.login\\b"
             ], _, _)
     )
   }
@@ -408,7 +405,7 @@ class WorkflowRunRepositoryIfCheck extends RepositoryCheck instanceof If {
           // github.repository in a workflow_run event triggered by a pull request is the base repository
           .regexpFind([
               "\\bgithub\\.event\\.workflow_run\\.head_repository\\.full_name\\b",
-              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.owner\\.name\\b"
+              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.owner\\.login\\b"
             ], _, _)
     )
   }
