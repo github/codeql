@@ -36,7 +36,9 @@ use codeql_js_java::string::trim;
 use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList};
 use tsrs_core::P;
 
-use super::{Converter, Fail, Res, java_whitespace_first, keyword_and_whitespace, to_i32};
+use super::{
+    Converter, Fail, IMPORT_ATTRIBUTE_START, Res, TYPEOF_START, WHITESPACE_END_PAREN, to_i32,
+};
 use crate::source::{kind_name, source_offset};
 
 /// Node lists of tsrs, each possibly absent (Java's `null` list, here an empty one).
@@ -1884,10 +1886,8 @@ impl Converter {
         let properties = self.nodes(node.as_import_attributes().attributes())?;
         // Skip the `with` or `assert` keyword.
         let source = self.ast.text(self.ast.loc(loc).source.unwrap_or_default());
-        let skipped = keyword_and_whitespace(source, "assert")
-            .or_else(|| keyword_and_whitespace(source, "with"));
-        if let Some(skipped) = skipped {
-            self.advance(loc, skipped);
+        if let Some(m) = IMPORT_ATTRIBUTE_START.find(source) {
+            self.advance(loc, m.end());
         }
         Ok(self.alloc(
             loc,
@@ -1906,8 +1906,8 @@ impl Converter {
         let mut import_start = l.start;
         let mut import_end = l.end.unwrap_or_default();
         let is_typeof = i.is_type_of();
-        if is_typeof && let Some(n) = keyword_and_whitespace(source, "typeof") {
-            import_start = Self::advance_pos(import_start, &source[..n]);
+        if is_typeof && let Some(m) = TYPEOF_START.find(source) {
+            import_start = Self::advance_pos(import_start, m.as_str());
         }
         let Some(path) = self.child_as_type(i.argument())? else {
             return Err(self.unsupported(node, "Unsupported syntax in import"));
@@ -1919,10 +1919,8 @@ impl Converter {
             source,
             usize::try_from(path_end.offset - l.start.offset).unwrap_or(0),
         )..];
-        // `^WHITESPACE_CHAR*\)`, backtracking into comments for a `)` like Java.
-        if let Some(ws) = java_whitespace_first(after_path, |ws| after_path[ws..].starts_with(')'))
-        {
-            import_end = Self::advance_pos(path_end, &after_path[..=ws]);
+        if let Some(m) = WHITESPACE_END_PAREN.find(after_path) {
+            import_end = Self::advance_pos(path_end, m.as_str());
         }
         let import_loc = self.source_range(import_start, import_end);
         let import = self.alloc(

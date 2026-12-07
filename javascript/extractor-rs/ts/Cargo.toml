@@ -20,3 +20,4 @@ tsrs_scanner = "=7.1.0-beta.tsrs7"
 
 codeql-js-ast = { path = "../ast" }
 codeql-js-java = { path = "../java" }
+regex = "1.13.1"

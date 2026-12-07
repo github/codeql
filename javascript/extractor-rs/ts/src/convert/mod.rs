@@ -14,13 +14,13 @@
 mod nodes;
 
 use std::cell::Cell;
-use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use codeql_js_ast::{
     Ast, Comment, ExportDefaultDeclaration, ExportNamedDeclaration, JavaString, JsStr, LocId,
     NodeId, NodeKind, ParseError, ParseResult, Position, SourceLocation, Text, Token, TokenKind,
 };
+use regex::Regex;
 use tsrs_ast::{Kind, Node, SourceFile, is_keyword_kind, is_punctuation_kind};
 use tsrs_core::P;
 
@@ -177,101 +177,24 @@ fn to_i32(n: usize) -> i32 {
     i32::try_from(n).unwrap_or(i32::MAX)
 }
 
-/// The length in bytes of the match of `^(?:\s|//.*|/\*(?:[^*]|\*(?!/))*\*/)*` (Java regex
-/// syntax, where `\s` is ASCII whitespace and `.` excludes line terminators) in `s`.
-// Port of the WHITESPACE pattern of com.semmle.ts.extractor.TypeScriptASTConverter.
-fn java_whitespace(s: &str) -> usize {
-    let mut i = 0;
-    loop {
-        let rest = &s[i..];
-        match rest.as_bytes().first() {
-            Some(b' ' | b'\t' | b'\n' | b'\x0B' | b'\x0C' | b'\r') => i += 1,
-            Some(b'/') if rest.starts_with("//") => {
-                i += rest
-                    .find(['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}'])
-                    .unwrap_or(rest.len());
-            }
-            Some(b'/') if rest.starts_with("/*") => match rest[2..].find("*/") {
-                Some(j) => i += j + 4,
-                None => return i,
-            },
-            _ => return i,
-        }
-    }
-}
+/// `WHITESPACE_CHAR` of com.semmle.ts.extractor.TypeScriptASTConverter,
+/// `(?:\s|//.*|/\*(?:[^*]|\*(?!/))*\*/)`, with Java's `\s` (ASCII whitespace) and `.` (anything but
+/// a line terminator) spelled out and the comment without the lookahead. Its matches are the same,
+/// and so are those of the patterns below: the regex crate prefers the same match as Java's
+/// backtracking (e.g. a `default` inside a `//` comment after `export`).
+const WS: &str =
+    r"(?:[ \t\n\x0B\x0C\r]|//[^\n\r\x{85}\x{2028}\x{2029}]*|/\*(?:[^*]|\*+[^*/])*\*+/)";
 
-/// The first length in bytes, in the order Java's backtracking tries them, of a prefix of `s` that
-/// `(?:\s|//.*|/\*(?:[^*]|\*(?!/))*\*/)*` (see [`java_whitespace`]) matches and that `ok` accepts.
-/// Java tries the greedy match first, then shorter ones: each `//.*` can end anywhere in its line,
-/// and the rest of the whitespace is matched from there.
-fn java_whitespace_first(s: &str, ok: impl Fn(usize) -> bool) -> Option<usize> {
-    enum Step {
-        /// Try the matches that continue after this length, then the length itself.
-        Enter(usize),
-        Check(usize),
-    }
-    // A length is only entered once: what follows it does not depend on how it was reached.
-    let mut entered = BTreeSet::new();
-    let mut steps = vec![Step::Enter(0)];
-    while let Some(step) = steps.pop() {
-        let i = match step {
-            Step::Check(i) if ok(i) => return Some(i),
-            Step::Check(_) => continue,
-            Step::Enter(i) => i,
-        };
-        if !entered.insert(i) {
-            continue;
-        }
-        steps.push(Step::Check(i));
-        let rest = &s[i..];
-        match rest.as_bytes().first() {
-            Some(b' ' | b'\t' | b'\n' | b'\x0B' | b'\x0C' | b'\r') => {
-                steps.push(Step::Enter(i + 1));
-            }
-            Some(b'/') if rest.starts_with("//") => {
-                let line = rest
-                    .find(['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}'])
-                    .unwrap_or(rest.len());
-                // The longest comment is tried first, so it goes on top.
-                steps.extend(
-                    (2..=line)
-                        .filter(|&j| rest.is_char_boundary(j))
-                        .map(|j| Step::Enter(i + j)),
-                );
-            }
-            Some(b'/') if rest.starts_with("/*") => {
-                if let Some(j) = rest[2..].find("*/") {
-                    steps.push(Step::Enter(i + j + 4));
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// The length in bytes of the match of `^<keyword>WHITESPACE_CHAR+` in `s`, if any.
-fn keyword_and_whitespace(s: &str, keyword: &str) -> Option<usize> {
-    let rest = s.strip_prefix(keyword)?;
-    let ws = java_whitespace(rest);
-    (ws > 0).then_some(keyword.len() + ws)
-}
-
-/// The length in bytes of the match of `^export(WHITESPACE_CHAR+default)?WHITESPACE_CHAR+` in
-/// `s`, if any, and whether it includes `default`.
-// Port of the EXPORT_DECL_START pattern of com.semmle.ts.extractor.TypeScriptASTConverter.
-fn export_start(s: &str) -> Option<(usize, bool)> {
-    let export = keyword_and_whitespace(s, "export")?;
-    // Java backtracks into the whitespace after `export` for a `default` (even one in a comment).
-    let after = &s["export".len()..];
-    let default_ws = |ws: usize| {
-        let rest = after[ws..].strip_prefix("default")?;
-        keyword_and_whitespace(rest, "")
-    };
-    let default = java_whitespace_first(after, |ws| ws > 0 && default_ws(ws).is_some())
-        .and_then(|ws| Some("export".len() + ws + "default".len() + default_ws(ws)?));
-    Some(default.map_or((export, false), |n| (n, true)))
-}
+// Ports of the patterns of com.semmle.ts.extractor.TypeScriptASTConverter.
+static WHITESPACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^{WS}*")).unwrap());
+static EXPORT_DECL_START: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("^export({WS}+default)?{WS}+")).unwrap());
+static TYPEOF_START: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("^typeof{WS}+")).unwrap());
+static IMPORT_ATTRIBUTE_START: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("^(?:assert|with){WS}+")).unwrap());
+static WHITESPACE_END_PAREN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!(r"^{WS}*\)")).unwrap());
 
 /// The converter state for one file.
 struct Converter {
@@ -473,11 +396,11 @@ impl Converter {
         l.source = Some(rest);
     }
 
-    /// The text matched by [`java_whitespace`] in Java's `source.substring(from)`.
+    /// The text matched by [`WHITESPACE`] in Java's `source.substring(from)`.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#matchWhitespace
     fn match_whitespace(&self, from: i32) -> &str {
         let rest = &self.ast.source()[self.source_byte(from)..];
-        &rest[..java_whitespace(rest)]
+        WHITESPACE.find(rest).map_or("", |m| m.as_str())
     }
 
     /// Moves the start of `loc` after `nodes` and the whitespace and comments following them, if
@@ -509,10 +432,12 @@ impl Converter {
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#fixExports
     fn fix_exports(&mut self, loc: LocId, decl: NodeId) -> NodeId {
         let l = *self.ast.loc(loc);
-        let Some((skipped, default)) = export_start(self.ast.text(l.source.unwrap_or_default()))
+        let Some(m) = EXPORT_DECL_START.captures(self.ast.text(l.source.unwrap_or_default()))
         else {
             return decl;
         };
+        // Group 1 is `default`, if present.
+        let (skipped, default) = (m[0].len(), m.get(1).is_some());
         let outer = self.ast.alloc_loc(l);
         self.advance(loc, skipped);
         let kind = if default {
