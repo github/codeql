@@ -768,11 +768,12 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
         self.write_successors(nd.into(), succs);
     }
 
-    /// The shape `writeSuccessor(nd, First.of(child)); visitSequence(child, i.getAllSuccessors())`.
-    fn visit_before_child(&mut self, nd: NodeId, child: Option<NodeId>, i: &SuccessorInfo) {
-        let first = self.first_of(child);
+    /// The shape `writeSuccessor(nd, First.of(nodes[0])); visitSequence(nodes...,
+    /// i.getAllSuccessors())`.
+    fn visit_before_children(&mut self, nd: NodeId, nodes: &[Option<NodeId>], i: &SuccessorInfo) {
+        let first = self.first_of(nodes[0]);
         self.write_successor(nd.into(), first);
-        self.visit_sequence(&[child], i.all());
+        self.visit_sequence(nodes, i.all());
     }
 }
 
@@ -854,12 +855,14 @@ fn decorators_of_class(ast: &Ast, ac: &AClass, body: &ClassBody) -> Vec<Option<N
     instance
 }
 
-/// Defines `Visitor` overrides that call `visit_after_children` with the given children and all
-/// successors.
-macro_rules! after_children {
-    (|$nd:ident| $($visit:ident($data:ident): $children:expr;)*) => {$(
-        fn $visit(&mut self, _: &'a Ast, id: NodeId, $nd: &'a $data, c: &'i SuccessorInfo) {
-            self.visit_after_children(id, &$children, &c.all());
+/// Defines `Visitor` overrides from rows `visit_x(nd: Data) => body;`, or `visit_x(nd: Data):
+/// children;` for `visit_after_children` with the children and all successors.
+macro_rules! overrides {
+    (|$this:ident, $id:ident, $c:ident| $($visit:ident($nd:tt: $data:ident)
+        $(: $children:expr)? $(=> $body:expr)?;)*) => {$(
+        fn $visit(&mut $this, _: &'a Ast, $id: NodeId, $nd: &'a $data, $c: &'i SuccessorInfo) {
+            $($this.visit_after_children($id, &$children, &$c.all());)?
+            $($body;)?
         }
     )*};
 }
@@ -942,16 +945,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         }
     }
 
-    fn visit_class_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ClassExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_class(id, &nd.class, c);
-    }
-
     fn visit_namespace_declaration(
         &mut self,
         ast: &'a Ast,
@@ -968,11 +961,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             let succs = self.visit_sequence(&seq![&hoisted, &nd.body], c.all());
             self.write_successors(id.into(), &succs);
         }
-    }
-
-    fn visit_literal(&mut self, ast: &'a Ast, id: NodeId, nd: &'a Literal, c: &'i SuccessorInfo) {
-        let succs = c.get(!nd.is_falsy(ast));
-        self.write_successors(id.into(), &succs);
     }
 
     fn visit_block_statement(
@@ -1010,7 +998,7 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             self.write_successor(id.into(), nd.param.into());
             self.visit_sequence(&[nd.param, nd.body], c.all());
         } else {
-            self.visit_before_child(id, nd.body, c);
+            self.visit_before_children(id, &[nd.body], c);
         }
     }
 
@@ -1029,31 +1017,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.ctxt.push(Ctxt::Node(id));
         self.visit_sequence(&[Some(body)], c.all());
         self.ctxt.pop();
-    }
-
-    fn visit_expression_statement(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExpressionStatement,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.first_of(nd.expression);
-        self.write_successor(id.into(), first);
-        self.visit_with(nd.expression, c.all());
-    }
-
-    fn visit_parenthesized_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ParenthesizedExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        let expression = req(nd.expression);
-        let first = self.first(expression);
-        self.write_successor(id.into(), first);
-        self.accept(expression, c);
     }
 
     fn visit_if_statement(
@@ -1109,18 +1072,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         let label = nd.label.map(|l| identifier_name(ast, l));
         let succs = self.find_target(ty, label.as_ref());
         self.write_successors(id.into(), &succs);
-    }
-
-    fn visit_with_statement(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a WithStatement,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.first_of(nd.object);
-        self.write_successor(id.into(), first);
-        self.visit_sequence(&[nd.object, nd.body], c.all());
     }
 
     fn visit_switch_statement(
@@ -1278,33 +1229,79 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         }
     }
 
-    after_children! {
-        |nd|
-        visit_import_whole_declaration(ImportWholeDeclaration): [nd.lhs, nd.rhs];
-        visit_jsx_member_expression(JSXMemberExpression): [nd.object, nd.property];
-        visit_jsx_namespaced_name(JSXNamespacedName): [nd.namespace, nd.name];
-        visit_jsx_attribute(JSXAttribute): [nd.name, nd.value];
-        visit_external_module_reference(ExternalModuleReference): [nd.expression];
-        visit_expression_with_type_arguments(ExpressionWithTypeArguments): [nd.expression];
-        visit_type_assertion(TypeAssertion): [nd.expression];
-        visit_satisfies_expr(SatisfiesExpr): [nd.expression];
-        visit_non_null_assertion(NonNullAssertion): [nd.expression];
-        visit_enum_declaration(EnumDeclaration): seq![nd.id, &nd.members, &nd.decorators];
-        visit_enum_member(EnumMember): [nd.id, nd.initializer];
-        visit_decorator_list(DecoratorList): seq![&nd.decorators];
-        visit_xml_attribute_selector(XMLAttributeSelector): [nd.attribute];
-        visit_xml_filter_expression(XMLFilterExpression): [nd.left, nd.right];
-        visit_xml_dot_dot_expression(XMLDotDotExpression): [nd.left, nd.right];
-    }
-
-    fn visit_export_whole_declaration(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportWholeDeclaration,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_before_child(id, nd.rhs, c);
+    overrides! {
+        |self, id, c|
+        visit_class_expression(nd: ClassExpression) => self.visit_class(id, &nd.class, c);
+        visit_literal(nd: Literal) =>
+            self.write_successors(id.into(), &c.get(!nd.is_falsy(self.ast)));
+        visit_parenthesized_expression(nd: ParenthesizedExpression) => {
+            let expression = req(nd.expression);
+            let first = self.first(expression);
+            self.write_successor(id.into(), first);
+            self.accept(expression, c);
+        };
+        visit_expression_statement(nd: ExpressionStatement) =>
+            self.visit_before_children(id, &[nd.expression], c);
+        visit_with_statement(nd: WithStatement) =>
+            self.visit_before_children(id, &[nd.object, nd.body], c);
+        visit_export_whole_declaration(nd: ExportWholeDeclaration) =>
+            self.visit_before_children(id, &[nd.rhs], c);
+        visit_export_all_declaration(nd: ExportAllDeclaration) =>
+            self.visit_before_children(id, &[nd.source], c);
+        visit_export_default_declaration(nd: ExportDefaultDeclaration) =>
+            self.visit_before_children(id, &[nd.declaration], c);
+        visit_export_specifier(nd: ExportSpecifier) =>
+            self.visit_before_children(id, &[nd.local, nd.exported], c);
+        visit_export_default_specifier(nd: ExportSpecifier) =>
+            self.visit_before_children(id, &[nd.exported], c);
+        visit_export_namespace_specifier(nd: ExportSpecifier) =>
+            self.visit_before_children(id, &[nd.exported], c);
+        visit_import_whole_declaration(nd: ImportWholeDeclaration): [nd.lhs, nd.rhs];
+        visit_import_specifier(_: ImportSpecifier): [];
+        visit_array_expression(nd: ArrayExpression) =>
+            self.visit_array_like(id, &nd.elements, c.all());
+        visit_object_expression(nd: ObjectExpression) =>
+            self.visit_object_like(id, &seq![&nd.properties], c);
+        visit_property(nd: Property): seq![nd.key, nd.value, nd.default_value, &nd.decorators];
+        visit_variable_declarator(nd: VariableDeclarator) => {
+            self.visit_assign(id, nd.id, nd.init);
+            self.write_successors(id.into(), &c.all());
+        };
+        visit_spread_element(nd: SpreadElement): [nd.argument];
+        visit_unary_expression(nd: UnaryExpression) => {
+            self.visit_with(nd.argument, one(id.into()));
+            let succs = self.guarded_successors(c, id);
+            self.write_successors(id.into(), &succs);
+        };
+        visit_update_expression(nd: UpdateExpression) => {
+            self.visit_with(nd.argument, one(id.into()));
+            let succs = self.guarded_successors(c, id);
+            self.write_successors(id.into(), &succs);
+        };
+        visit_comprehension_expression(nd: ComprehensionExpression) => {
+            let first = self.visit_comprehension_block(nd, 0, c.get(true));
+            self.write_successor(id.into(), first);
+        };
+        visit_jsx_member_expression(nd: JSXMemberExpression): [nd.object, nd.property];
+        visit_jsx_namespaced_name(nd: JSXNamespacedName): [nd.namespace, nd.name];
+        visit_jsx_attribute(nd: JSXAttribute): [nd.name, nd.value];
+        visit_external_module_reference(nd: ExternalModuleReference): [nd.expression];
+        visit_expression_with_type_arguments(nd: ExpressionWithTypeArguments): [nd.expression];
+        visit_type_assertion(nd: TypeAssertion): [nd.expression];
+        visit_satisfies_expr(nd: SatisfiesExpr): [nd.expression];
+        visit_non_null_assertion(nd: NonNullAssertion): [nd.expression];
+        visit_enum_declaration(nd: EnumDeclaration): seq![nd.id, &nd.members, &nd.decorators];
+        visit_enum_member(nd: EnumMember): [nd.id, nd.initializer];
+        visit_decorator(nd: Decorator): [nd.expression];
+        visit_decorator_list(nd: DecoratorList): seq![&nd.decorators];
+        visit_bind_expression(nd: BindExpression) =>
+            self.visit_after_children(id, &[nd.object, nd.callee], &c.get(true));
+        visit_dynamic_import(nd: DynamicImport) =>
+            self.visit_after_children(id, &[nd.source], &c.get(true));
+        visit_xml_any_name(_: XMLAnyName): [];
+        visit_xml_attribute_selector(nd: XMLAttributeSelector): [nd.attribute];
+        visit_xml_filter_expression(nd: XMLFilterExpression): [nd.left, nd.right];
+        visit_xml_dot_dot_expression(nd: XMLDotDotExpression): [nd.left, nd.right];
     }
 
     fn visit_let_statement(
@@ -1419,16 +1416,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         }
     }
 
-    fn visit_array_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ArrayExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_array_like(id, &nd.elements, c.all());
-    }
-
     fn visit_array_pattern(
         &mut self,
         _: &'a Ast,
@@ -1452,16 +1439,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             elements_and_defaults.push(nd.rest_pattern);
         }
         self.visit_array_like(id, &elements_and_defaults, c.all());
-    }
-
-    fn visit_object_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ObjectExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_object_like(id, &seq![&nd.properties], c);
     }
 
     fn visit_object_pattern(
@@ -1509,14 +1486,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             .collect();
         self.visit_sequence(&methods, c.all());
         self.instance_fields.pop();
-    }
-
-    fn visit_property(&mut self, _: &'a Ast, id: NodeId, nd: &'a Property, c: &'i SuccessorInfo) {
-        self.visit_after_children(
-            id,
-            &seq![nd.key, nd.value, nd.default_value, &nd.decorators],
-            &c.all(),
-        );
     }
 
     fn visit_member_definition(
@@ -1585,17 +1554,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         }
     }
 
-    fn visit_variable_declarator(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a VariableDeclarator,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_assign(id, nd.id, nd.init);
-        self.write_successors(id.into(), &c.all());
-    }
-
     // A short-circuiting operator acts like an `if`: it comes before its operands, and the left
     // operand's outcome decides whether the right one is evaluated.
     fn visit_logical_expression(
@@ -1614,41 +1572,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             self.visit_with_split(Some(nd.left), c.get(true), one(right_first));
         }
         self.accept(nd.right, c);
-    }
-
-    fn visit_spread_element(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a SpreadElement,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_with(nd.argument, one(id.into()));
-        self.write_successors(id.into(), &c.all());
-    }
-
-    fn visit_unary_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a UnaryExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_with(nd.argument, one(id.into()));
-        let succs = self.guarded_successors(c, id);
-        self.write_successors(id.into(), &succs);
-    }
-
-    fn visit_update_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a UpdateExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_with(nd.argument, one(id.into()));
-        let succs = self.guarded_successors(c, id);
-        self.write_successors(id.into(), &succs);
     }
 
     fn visit_yield_expression(
@@ -1737,37 +1660,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         }
     }
 
-    fn visit_comprehension_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ComprehensionExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.visit_comprehension_block(nd, 0, c.get(true));
-        self.write_successor(id.into(), first);
-    }
-
-    fn visit_export_all_declaration(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportAllDeclaration,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_before_child(id, nd.source, c);
-    }
-
-    fn visit_export_default_declaration(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportDefaultDeclaration,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_before_child(id, nd.declaration, c);
-    }
-
     fn visit_export_named_declaration(
         &mut self,
         _: &'a Ast,
@@ -1776,7 +1668,7 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         c: &'i SuccessorInfo,
     ) {
         if nd.declaration.is_some() {
-            self.visit_before_child(id, nd.declaration, c);
+            self.visit_before_children(id, &[nd.declaration], c);
         } else if let Some(source) = nd.source {
             let first = self.first(source);
             self.write_successor(id.into(), first);
@@ -1788,38 +1680,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         } else {
             self.write_successors(id.into(), &c.all());
         }
-    }
-
-    fn visit_export_specifier(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportSpecifier,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.first_of(nd.local);
-        self.write_successor(id.into(), first);
-        self.visit_sequence(&[nd.local, nd.exported], c.all());
-    }
-
-    fn visit_export_default_specifier(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportSpecifier,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_before_child(id, nd.exported, c);
-    }
-
-    fn visit_export_namespace_specifier(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportSpecifier,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_before_child(id, nd.exported, c);
     }
 
     fn visit_import_declaration(
@@ -1837,16 +1697,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             }
             _ => self.write_successors(id.into(), &c.all()),
         }
-    }
-
-    fn visit_import_specifier(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        _: &'a ImportSpecifier,
-        c: &'i SuccessorInfo,
-    ) {
-        self.write_successors(id.into(), &c.all());
     }
 
     fn visit_jsx_element(
@@ -1910,40 +1760,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         let throw = self.find_target(JumpType::Throw, None);
         let succs = self.guarded_successors(c, id);
         self.write_successors(id.into(), &union(throw, succs));
-    }
-
-    fn visit_decorator(&mut self, _: &'a Ast, id: NodeId, nd: &'a Decorator, c: &'i SuccessorInfo) {
-        self.visit_after_children(id, &[nd.expression], &c.all());
-    }
-
-    fn visit_bind_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a BindExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_after_children(id, &[nd.object, nd.callee], &c.get(true));
-    }
-
-    fn visit_dynamic_import(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a DynamicImport,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_after_children(id, &[nd.source], &c.get(true));
-    }
-
-    fn visit_xml_any_name(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        _: &'a XMLAnyName,
-        c: &'i SuccessorInfo,
-    ) {
-        self.write_successors(id.into(), &c.all());
     }
 }
 

@@ -387,6 +387,7 @@ _NORMAL_DEPENDENCIES = {
     },
     "javascript/extractor-rs/ts": {
         _COMMON_CONDITION: {
+            "regex": Label("@vendor_rs//regex-1.13.1"),
             "tsrs_ast": Label("@vendor_rs//tsrs_ast-7.1.0-beta.tsrs7"),
             "tsrs_core": Label("@vendor_rs//tsrs_core-7.1.0-beta.tsrs7"),
             "tsrs_parser": Label("@vendor_rs//tsrs_parser-7.1.0-beta.tsrs7"),
