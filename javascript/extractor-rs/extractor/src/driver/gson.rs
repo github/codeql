@@ -61,20 +61,8 @@ fn state_error<T>(message: &str) -> Result<T> {
     })
 }
 
-/// Port of `com.semmle.js.extractor.tsconfig.TsConfigJson`.
-#[derive(Debug, Default)]
-struct TsConfigJson {
-    compiler_options: Option<CompilerOptions>,
-}
-
-/// Port of `com.semmle.js.extractor.tsconfig.CompilerOptions`.
-#[derive(Debug, Default)]
-struct CompilerOptions {
-    out_dir: Option<String>,
-}
-
 /// Port of `com.semmle.js.extractor.OverlayChanges`.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct OverlayChanges {
     /// `None` for `null` elements.
     pub changes: Option<Vec<Option<String>>>,
@@ -82,28 +70,16 @@ pub struct OverlayChanges {
 
 /// The `compilerOptions.outDir` of a `tsconfig.json` text (Java: `new Gson().fromJson(txt,
 /// TsConfigJson.class)`), or `None` if it is absent, `null` or the text cannot be read as a
-/// `TsConfigJson`.
+/// `TsConfigJson` (whose `compilerOptions` is a `CompilerOptions` with a String `outDir`).
 pub fn tsconfig_out_dir(text: &str) -> Option<String> {
     let config = from_json(text, |r| {
-        object(r, |r, name, config: &mut TsConfigJson| {
-            if name != "compilerOptions" {
-                return r.skip_value();
-            }
-            config.compiler_options = object(r, |r, name, options: &mut CompilerOptions| {
-                if name != "outDir" {
-                    return r.skip_value();
-                }
-                options.out_dir = string(r)?;
-                Ok(())
-            })?;
-            Ok(())
-        })
+        object_field(r, "compilerOptions", |r| object_field(r, "outDir", string))
     });
-    config.ok()??.compiler_options?.out_dir
+    config.ok()??.flatten()
 }
 
 /// Port of `com.semmle.js.extractor.ScriptExtractor.PackageJSON`.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct PackageJson {
     pub r#type: Option<String>,
 }
@@ -112,13 +88,7 @@ pub struct PackageJson {
 /// Gson().fromJson(reader, PackageJSON.class)`); `None` for an empty document or `null`.
 pub fn package_json(text: &str) -> Result<Option<PackageJson>> {
     from_json(text, |r| {
-        object(r, |r, name, package: &mut PackageJson| {
-            if name != "type" {
-                return r.skip_value();
-            }
-            package.r#type = string(r)?;
-            Ok(())
-        })
+        Ok(object_field(r, "type", string)?.map(|r#type| PackageJson { r#type }))
     })
 }
 
@@ -126,23 +96,20 @@ pub fn package_json(text: &str) -> Result<Option<PackageJson>> {
 /// `None` for an empty document or `null`.
 pub fn overlay_changes(text: &str) -> Result<Option<OverlayChanges>> {
     from_json(text, |r| {
-        object(r, |r, name, overlay: &mut OverlayChanges| {
-            if name != "changes" {
-                return r.skip_value();
-            }
+        let changes = object_field(r, "changes", |r| {
             // Port of `CollectionTypeAdapterFactory.Adapter#read`.
             if r.peek()? == Token::Null {
-                overlay.changes = None;
-                return r.next_null();
+                return r.next_null().map(|()| None);
             }
             r.begin_array()?;
             let mut changes = Vec::new();
             while r.has_next()? {
                 changes.push(string(r)?);
             }
-            overlay.changes = Some(changes);
-            r.end_array()
-        })
+            r.end_array()?;
+            Ok(Some(changes))
+        })?;
+        Ok(changes.map(|changes| OverlayChanges { changes }))
     })
 }
 
@@ -166,22 +133,26 @@ fn from_json<T>(
     Ok(value)
 }
 
-/// Port of `ReflectiveTypeAdapterFactory.Adapter#read`: `None` for `null`, otherwise an object
-/// whose fields `field` reads by name (skipping unknown names); a member that occurs twice
-/// overwrites the field.
-fn object<T: Default>(
+/// Port of `ReflectiveTypeAdapterFactory.Adapter#read` for a class whose only field is `name`:
+/// `None` for `null`, otherwise an object with the field as `read` reads it (`None` if the member
+/// is absent), skipping unknown names; a member that occurs twice overwrites the field.
+#[allow(clippy::option_option)]
+fn object_field<V>(
     r: &mut JsonReader,
-    mut field: impl FnMut(&mut JsonReader, &str, &mut T) -> Result<()>,
-) -> Result<Option<T>> {
+    name: &str,
+    mut read: impl FnMut(&mut JsonReader) -> Result<Option<V>>,
+) -> Result<Option<Option<V>>> {
     if r.peek()? == Token::Null {
-        r.next_null()?;
-        return Ok(None);
+        return r.next_null().map(|()| None);
     }
     r.begin_object()?;
-    let mut value = T::default();
+    let mut value = None;
     while r.has_next()? {
-        let name = r.next_name()?;
-        field(r, &name, &mut value)?;
+        if r.next_name()? == name {
+            value = read(r)?;
+        } else {
+            r.skip_value()?;
+        }
     }
     r.end_object()?;
     Ok(Some(value))
