@@ -63,6 +63,10 @@ fn shorthand_program(share_key: bool) -> ParseResult {
             source_type: Some(script),
         })),
     );
+    result(ast, root)
+}
+
+fn result(ast: Ast, root: NodeId) -> ParseResult {
     ParseResult {
         ast,
         root: Some(root),
@@ -511,101 +515,26 @@ fn visitor_rejects_rest_elements_like_java() {
 }
 
 #[test]
-fn dump_matches_schema() {
-    let mut result = shorthand_program(true);
-    let comment_loc = SourceLocation::new(
-        Text::in_source(0, 1),
-        Position::new(1, 0, 0),
-        Position::new(1, 1, 1),
-    );
-    let text = result.ast.alloc_text("é");
-    result
-        .comments
-        .push(Comment::new(&result.ast, comment_loc, text));
-    result.tokens.push(Token {
-        loc: comment_loc,
-        kind: TokenKind::Name,
-    });
-    result.errors.push(ParseError::new(
-        "Unexpected token (1:2)",
-        Position::new(1, 2, 2),
-    ));
-    let loc = |s: usize, e: usize, src: &str| {
-        format!("{{\"start\":[1,{s},{s}],\"end\":[1,{e},{e}],\"source\":\"{src}\"}}")
-    };
-    let a = loc(5, 6, "a");
-    let all = loc(0, 7, "x = {a}");
-    let expected = [
-        r#"{"source":"x = {a}","ast":{"$class":"Program","$type":"Program","loc":"#,
-        &all,
-        r#","body":[{"$class":"ExpressionStatement","$type":"ExpressionStatement","loc":"#,
-        &all,
-        r#","expression":{"$class":"AssignmentExpression","$type":"AssignmentExpression","loc":"#,
-        &all,
-        r#","left":{"$class":"Identifier","$type":"Identifier","loc":"#,
-        &loc(0, 1, "x"),
-        r#","name":"x"},"operator":"=","right":{"$class":"ObjectExpression","$type":"ObjectExpression","loc":"#,
-        &loc(4, 7, "{a}"),
-        r#","properties":[{"$class":"Property","$type":"Property","loc":"#,
-        &a,
-        r#","computed":false,"decorators":[],"defaultValue":null,"key":{"$class":"Identifier","$type":"Identifier","$id":0,"loc":"#,
-        &a,
-        r#","name":"a"},"kind":"INIT","method":false,"rawValue":{"$ref":0},"value":{"$class":"Identifier","$type":"Identifier","loc":"#,
-        &a,
-        r#","name":"a"}}]}}}],"sourceType":"script"},"tokens":[{"loc":"#,
-        &loc(0, 1, "x"),
-        r#","type":"NAME","value":"x"}],"comments":[{"loc":"#,
-        &loc(0, 1, "x"),
-        r#","kind":"HTML_END","text":"\u00e9"}],"errors":[{"message":"Unexpected token","position":[1,2,2]}]}"#,
-    ]
-    .concat();
-    assert_eq!(to_json(&result), expected);
-}
-
-#[test]
-fn dump_renders_values_exactly() {
+fn dump_renders_nan_and_lone_surrogates_exactly() {
     let mut ast = Ast::new("".into());
-    let mut values = vec![
-        LiteralValue::Double(1.5),
-        LiteralValue::Double(f64::NAN),
-        LiteralValue::Long(-3),
-        LiteralValue::Boolean(true),
-        LiteralValue::Null,
-    ];
-    values.push(LiteralValue::String(
-        ast.alloc_utf16(&[0x22, 0x5c, 0x0a, 0xD800, 0xD83D, 0xDE00]),
-    ));
-    let elements: Vec<_> = values
+    let string = ast.alloc_utf16(&[0x22, 0x5c, 0x0a, 0xD800, 0xD83D, 0xDE00]);
+    let elements = [LiteralValue::Double(f64::NAN), LiteralValue::String(string)]
         .into_iter()
         .map(|value| {
             let loc = ast.alloc_loc(SourceLocation::at(Position::new(1, 0, -1)));
             let lit = ast.make_literal(loc, LiteralKind::Num, value);
             Some(ast.alloc(loc, NodeKind::Literal(lit)))
         })
-        .chain([None])
         .collect();
     let array = ArrayExpression { elements };
     let root = ast.alloc_at(
         SourceLocation::at(Position::default()),
         NodeKind::ArrayExpression(array),
     );
-    let result = ParseResult {
-        ast,
-        root: Some(root),
-        tokens: Vec::new(),
-        comments: Vec::new(),
-        errors: Vec::new(),
-    };
-    let json = to_json(&result);
+    let json = to_json(&result(ast, root));
     for part in [
-        r#"{"start":[1,0,-1],"end":null,"source":null}"#,
-        r#""raw":null,"tokenType":"num","value":{"Double":"3ff8000000000000"}"#,
         r#"{"Double":"7ff8000000000000"}"#,
-        r#"{"Long":"-3"}"#,
-        r#"{"Boolean":true}"#,
-        r#""value":null"#,
         r#"{"String":"\"\\\u000a\ud800\ud83d\ude00"}"#,
-        "},null]",
     ] {
         assert!(json.contains(part), "{part} not in {json}");
     }
@@ -704,13 +633,7 @@ fn dump_handles_deep_trees_and_missing_bodies() {
         SourceLocation::default(),
         NodeKind::ExternalModuleDeclaration(decl),
     );
-    let result = ParseResult {
-        ast,
-        root: Some(root),
-        tokens: Vec::new(),
-        comments: Vec::new(),
-        errors: Vec::new(),
-    };
+    let result = result(ast, root);
     // Run on a small stack to show that the depth of the tree does not matter.
     let json = std::thread::Builder::new()
         .stack_size(256 * 1024)

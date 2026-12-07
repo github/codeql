@@ -11,11 +11,10 @@ use std::collections::VecDeque;
 use codeql_js_java::chars::is_digit;
 
 use super::chars::{
-    ALPHA, JavaStringBuilder, LINEBR, NULL_BL_LINEBR, NULL_BL_T_LINEBR, NULL_OR_LINEBR, URI_CHARS,
-    java_decode_utf8, java_parse_int, number_format_message,
+    ALPHA, LINEBR, NULL_BL_LINEBR, NULL_BL_T_LINEBR, NULL_OR_LINEBR, URI_CHARS, java_decode_utf8,
+    java_parse_int, number_format_message,
 };
 use super::error::{Mark, YamlError};
-use super::events::ScalarStyle;
 use super::reader::StreamReader;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
 
@@ -876,7 +875,7 @@ impl<'a> Scanner<'a> {
         let scalar = Token::new(
             TokenKind::Scalar {
                 value: chunks,
-                style: ScalarStyle::from_indicator(style),
+                style: Some(style),
             },
             start_mark,
             end_mark,
@@ -972,7 +971,9 @@ impl<'a> Scanner<'a> {
 
     fn scan_flow_scalar(&mut self, style: char) -> Result<Token> {
         let double_quoted = style == '"';
-        let mut chunks = JavaStringBuilder::default();
+        // UTF-16 code units, as Java's `StringBuilder` can hold unpaired surrogates. Those become
+        // U+FFFD, which is what the TRAP writer's UTF-8 encoder emits for them.
+        let mut chunks = Vec::new();
         let start_mark = self.reader.mark();
         let quote = self.reader.peek(0)?;
         self.reader.forward(1)?;
@@ -985,8 +986,8 @@ impl<'a> Scanner<'a> {
         let end_mark = self.reader.mark();
         Ok(Token::new(
             TokenKind::Scalar {
-                value: chunks.finish(),
-                style: ScalarStyle::from_indicator(style),
+                value: String::from_utf16_lossy(&chunks),
+                style: Some(style),
             },
             start_mark,
             end_mark,
@@ -996,7 +997,7 @@ impl<'a> Scanner<'a> {
     fn scan_flow_scalar_non_spaces(
         &mut self,
         double_quoted: bool,
-        chunks: &mut JavaStringBuilder,
+        chunks: &mut Vec<u16>,
     ) -> Result<()> {
         loop {
             let mut length = 0;
@@ -1004,20 +1005,20 @@ impl<'a> Scanner<'a> {
                 length += 1;
             }
             if length != 0 {
-                chunks.push_str(&self.reader.prefix_forward(length)?);
+                chunks.extend(self.reader.prefix_forward(length)?.encode_utf16());
             }
             let c = self.reader.peek(0)?;
             if !double_quoted && c == '\'' && self.reader.peek(1)? == '\'' {
-                chunks.push('\'');
+                chunks.extend_from_slice('\''.encode_utf16(&mut [0; 2]));
                 self.reader.forward(2)?;
             } else if (double_quoted && c == '\'') || (!double_quoted && "\"\\".contains(c)) {
-                chunks.push(c);
+                chunks.extend_from_slice(c.encode_utf16(&mut [0; 2]));
                 self.reader.forward(1)?;
             } else if double_quoted && c == '\\' {
                 self.reader.forward(1)?;
                 let c = self.reader.peek(0)?;
                 if let Some(replacement) = escape_replacement(c) {
-                    chunks.push(replacement);
+                    chunks.extend_from_slice(replacement.encode_utf16(&mut [0; 2]));
                     self.reader.forward(1)?;
                 } else if let Some(length) = escape_code_length(c) {
                     self.reader.forward(1)?;
@@ -1042,11 +1043,14 @@ impl<'a> Scanner<'a> {
                             self.reader.mark(),
                         ));
                     }
-                    chunks.push_code_point(decimal as u32);
+                    match char::from_u32(decimal as u32) {
+                        Some(c) => chunks.extend_from_slice(c.encode_utf16(&mut [0; 2])),
+                        None => chunks.push(decimal as u16),
+                    }
                     self.reader.forward(length)?;
                 } else if self.scan_line_break()?.is_some() {
                     let breaks = self.scan_flow_scalar_breaks()?;
-                    chunks.push_str(&breaks);
+                    chunks.extend(breaks.encode_utf16());
                 } else {
                     return Err(YamlError::marked(
                         format!("found unknown escape character {}", describe(c)),
@@ -1059,7 +1063,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    fn scan_flow_scalar_spaces(&mut self, chunks: &mut JavaStringBuilder) -> Result<()> {
+    fn scan_flow_scalar_spaces(&mut self, chunks: &mut Vec<u16>) -> Result<()> {
         let mut length = 0;
         while " \t".contains(self.reader.peek(length)?) {
             length += 1;
@@ -1074,13 +1078,13 @@ impl<'a> Scanner<'a> {
         if let Some(line_break) = self.scan_line_break()? {
             let breaks = self.scan_flow_scalar_breaks()?;
             if line_break != '\n' {
-                chunks.push(line_break);
+                chunks.extend_from_slice(line_break.encode_utf16(&mut [0; 2]));
             } else if breaks.is_empty() {
-                chunks.push(' ');
+                chunks.extend_from_slice(' '.encode_utf16(&mut [0; 2]));
             }
-            chunks.push_str(&breaks);
+            chunks.extend(breaks.encode_utf16());
         } else {
-            chunks.push_str(&whitespaces);
+            chunks.extend(whitespaces.encode_utf16());
         }
         Ok(())
     }
@@ -1148,7 +1152,7 @@ impl<'a> Scanner<'a> {
         Ok(Token::new(
             TokenKind::Scalar {
                 value: chunks,
-                style: ScalarStyle::Plain,
+                style: None,
             },
             start_mark,
             end_mark,

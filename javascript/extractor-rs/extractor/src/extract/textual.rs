@@ -201,6 +201,11 @@ fn java_file_equals(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// The UTF-16 code units of a string.
+pub fn utf16(s: &str) -> Vec<u16> {
+    s.encode_utf16().collect()
+}
+
 /// The length of `s` in UTF-16 code units, as an `int` like Java's `String#length`.
 pub fn utf16_len(s: &str) -> i32 {
     // Every non-continuation byte starts a character; 4-byte characters need two units.
@@ -213,27 +218,12 @@ pub fn utf16_len(s: &str) -> i32 {
 
 /// The byte ranges of the matches of Java's `\n|\r\n|\r|\u2028|\u2029` in `src`, in order.
 fn line_terminators(src: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
-    let bytes = src.as_bytes();
-    let mut pos = 0;
-    std::iter::from_fn(move || {
-        while pos < bytes.len() {
-            let start = pos;
-            let len = match bytes[pos] {
-                b'\n' => 1,
-                b'\r' if bytes.get(pos + 1) == Some(&b'\n') => 2,
-                b'\r' => 1,
-                // U+2028 and U+2029 are E2 80 A8 and E2 80 A9.
-                0xE2 if matches!(bytes.get(pos + 1..pos + 3), Some([0x80, 0xA8 | 0xA9])) => 3,
-                _ => 0,
-            };
-            if len > 0 {
-                pos += len;
-                return Some((start, pos));
-            }
-            pos += 1;
-        }
-        None
-    })
+    src.match_indices(['\n', '\r', '\u{2028}', '\u{2029}'])
+        .filter(move |&(i, m)| !(m == "\n" && src[..i].ends_with('\r')))
+        .map(move |(i, m)| match m {
+            "\r" if src[i + 1..].starts_with('\n') => (i, i + 2),
+            _ => (i, i + m.len()),
+        })
 }
 
 /// The number of lines of `src`, where `\n`, `\r\n`, `\r`, U+2028 and U+2029 end lines and a
@@ -241,15 +231,8 @@ fn line_terminators(src: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
 ///
 /// Port of `com.semmle.js.extractor.TextualExtractor#getNumLines`.
 pub fn num_lines(src: &str) -> i32 {
-    let (mut n, mut end) = (0, 0);
-    for (_, term_end) in line_terminators(src) {
-        n += 1;
-        end = term_end;
-    }
-    if end < src.len() {
-        n += 1;
-    }
-    n
+    let (n, end) = line_terminators(src).fold((0, 0), |(n, _), (_, end)| (n + 1, end));
+    n + i32::from(end < src.len())
 }
 
 /// The indentation character and depth of `line` if it fully matches Java's
@@ -286,56 +269,31 @@ pub fn mk_to_string(ast: &Ast, loc: &SourceLocation) -> String {
 ///
 /// Port of `com.semmle.js.extractor.TextualExtractor#sanitiseToString`.
 pub fn sanitise_to_string(s: &str) -> String {
-    // A UTF-16 code unit takes at most three bytes of UTF-8, so longer strings have more than 20
-    // units; only short strings need counting, keeping this constant-time.
-    let len = if s.len() > 60 {
-        usize::MAX
-    } else {
-        utf16_len(s) as usize
-    };
-    if len <= 20 {
-        let mut units = [0; 20];
-        for (slot, unit) in units.iter_mut().zip(s.encode_utf16()) {
-            *slot = unit;
-        }
-        return sanitise_units(&units[..len]);
-    }
-    // Java keeps the first and last seven code units, possibly splitting surrogate pairs.
-    let mut units = [0; 19];
-    for (slot, unit) in units[..7].iter_mut().zip(s.encode_utf16()) {
-        *slot = unit;
-    }
-    units[7..12].copy_from_slice(&[0x20, 0x2E, 0x2E, 0x2E, 0x20]);
-    let mut tail = [0; 8];
-    let mut n = 0;
-    for c in s.chars().rev() {
+    let reversed = s.chars().rev().flat_map(|c| {
         let mut buf = [0; 2];
-        for &unit in c.encode_utf16(&mut buf).iter().rev() {
-            if n < tail.len() {
-                tail[n] = unit;
-                n += 1;
-            }
-        }
-        if n >= 7 {
-            break;
-        }
-    }
-    for (slot, unit) in units[12..].iter_mut().zip(tail[..7].iter().rev()) {
-        *slot = *unit;
-    }
-    sanitise_units(&units)
+        let n = c.encode_utf16(&mut buf).len();
+        buf.into_iter().take(n).rev()
+    });
+    abbreviate(s.encode_utf16(), reversed)
 }
 
 /// [`sanitise_to_string`] on UTF-16 code units, for text that may contain unpaired surrogates.
 pub fn sanitise_to_string_utf16(s: &[u16]) -> String {
-    if s.len() <= 20 {
-        return sanitise_units(s);
+    abbreviate(s.iter().copied(), s.iter().rev().copied())
+}
+
+/// [`sanitise_to_string`] on the code units of a string, given forwards and backwards; looks at
+/// no more than 21 units from each end.
+fn abbreviate(units: impl Iterator<Item = u16>, reversed: impl Iterator<Item = u16>) -> String {
+    let mut res: Vec<u16> = units.take(21).collect();
+    if res.len() > 20 {
+        // Java keeps the first and last seven code units, possibly splitting surrogate pairs.
+        res.truncate(7);
+        res.extend([0x20, 0x2E, 0x2E, 0x2E, 0x20]);
+        let tail: Vec<u16> = reversed.take(7).collect();
+        res.extend(tail.into_iter().rev());
     }
-    let mut units = Vec::with_capacity(19);
-    units.extend_from_slice(&s[..7]);
-    units.extend_from_slice(&[0x20, 0x2E, 0x2E, 0x2E, 0x20]);
-    units.extend_from_slice(&s[s.len() - 7..]);
-    sanitise_units(&units)
+    sanitise_units(&res)
 }
 
 /// The escaping loop of `sanitiseToString`: Java steps through code units but reads code points,
@@ -369,10 +327,6 @@ mod tests {
     use codeql_js_ast::Position;
     use std::path::PathBuf;
     use std::sync::Arc;
-
-    fn utf16(s: &str) -> Vec<u16> {
-        s.encode_utf16().collect()
-    }
 
     #[test]
     fn sanitise_to_string_matches_java() {
