@@ -265,6 +265,8 @@ mod tests {
     #[test]
     fn file_extraction_error_does_not_abort_other_files() {
         let root = std::env::temp_dir().join(format!("codeql-extractor-{}", rand::random::<u64>()));
+        std::fs::create_dir_all(&root).unwrap();
+        let root = root.canonicalize().unwrap();
         let source_dir = root.join("input");
         let source_archive_dir = root.join("source-archive");
         let trap_dir = root.join("trap");
