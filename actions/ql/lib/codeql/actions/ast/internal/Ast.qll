@@ -1110,6 +1110,23 @@ abstract class StepsContainerImpl extends AstNodeImpl {
 
   /** Gets the step at the given index within this job. */
   abstract StepImpl getStep(int i);
+
+  /**
+   * Gets the step that immediately follows `step` within this container.
+   *
+   * Sequence entries that are not modeled as steps (for example YAML aliases)
+   * are skipped, so this is consistent with the ordering used by
+   * `StepImpl.getAFollowingStep`.
+   */
+  StepImpl getStepAfter(StepImpl step) {
+    exists(int i |
+      this.getStep(i) = step and
+      result = this.getStep(min(int j | j > i and exists(this.getStep(j))))
+    )
+  }
+
+  /** Gets the last step within this container. */
+  StepImpl getLastStep() { result = this.getStep(max(int i | exists(this.getStep(i)))) }
 }
 
 class RunsImpl extends StepsContainerImpl, TRunsNode {
@@ -1208,20 +1225,15 @@ class StepImpl extends AstNodeImpl, TStepNode {
     )
     or
     // if step is the last step in a composite action, we should follow the next step in the caller
-    exists(RunsImpl runs, StepsContainerImpl caller_container, StepImpl caller, int i |
+    exists(RunsImpl runs, StepImpl caller |
       this.getContainer() = runs and
-      runs.getStep(count(StepImpl s | runs.getAStep() = s | s) - 1) = this and
+      runs.getLastStep() = this and
       runs.getEnclosingCompositeAction().getACallerStep() = caller and
-      caller.getContainer() = caller_container and
-      caller_container.getStep(i) = caller and
-      caller_container.getStep(i + 1) = result
+      result = caller.getContainer().getStepAfter(caller)
     )
     or
     // next step in the same job/runs
-    exists(int i |
-      this.getContainer().getStep(i) = this and
-      result = this.getContainer().getStep(i + 1)
-    )
+    result = this.getContainer().getStepAfter(this)
   }
 
   /** Gets a step that follows this step. */
