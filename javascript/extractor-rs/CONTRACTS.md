@@ -33,8 +33,8 @@ ts     <- ast, java
 extractor <- trap, ast, parser, ts, java
 ```
 
-Third-party crates: `trap` uses `zstd`, `chrono` and `regex`; `ts` uses the `tsrs_*` crates
-(pinned exactly, bumped together); `extractor` uses `cpu-time`, `rayon`, `regex` and `sha1`,
+Third-party crates: `trap` uses `zstd`, `chrono`, `regex` and `hashlink`; `ts` uses the `tsrs_*`
+crates (pinned exactly, bumped together); `extractor` uses `cpu-time`, `rayon`, `regex` and `sha1`,
 `tikv-jemallocator` (the binary's global allocator, on Linux x86_64 only), and `serde_json` and
 `tempfile` in tests.
 
@@ -262,8 +262,8 @@ cached (README difference 9).
   is only ever an expected result (dumps, TRAP), never an input to an extractor stage.
 - Most expected results are frozen output of the Java extractor, recorded before it was removed;
   nothing in the repository regenerates them:
-  - the TRAP goldens in `javascript/extractor/tests/` (also replayed through the writer API by
-    `trap/tests/golden.rs` and checked for regexp facts by `extractor/tests/regexp_goldens.rs`);
+  - the TRAP goldens in `javascript/extractor/tests/` (and the regexp facts of the unproduced
+    `ts/tsx.tsx` golden in `extractor/tests/regexp_goldens.rs`);
   - the AST dumps of `parser/tests/jcorn/expected*.jsonl` and `ts/tests/convert/*.json`
     (`ast/DUMP_SCHEMA.md`), and the JSDoc and regexp parse dumps under `parser/tests/{jsdoc,regexp}`;
   - the TRAP and CFG files next to the inputs of `extractor/tests/{ast,cfg,html,yaml}`, and the

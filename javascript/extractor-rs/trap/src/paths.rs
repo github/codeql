@@ -176,7 +176,8 @@ pub fn simplify_path(file: &Path) -> PathBuf {
     lexically_normalise(&absolute(file))
 }
 
-fn absolute(file: &Path) -> PathBuf {
+/// Java `File#getAbsoluteFile`: relative to the working directory, not normalised.
+pub fn absolute(file: &Path) -> PathBuf {
     std::path::absolute(file).unwrap_or_else(|_| file.to_owned())
 }
 
