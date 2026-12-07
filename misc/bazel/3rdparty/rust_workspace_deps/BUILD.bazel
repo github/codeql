@@ -200,6 +200,18 @@ alias(
 )
 
 alias(
+    name = "hashlink-0.12.1",
+    actual = "@vendor_rs__hashlink-0.12.1//:hashlink",
+    tags = ["manual"],
+)
+
+alias(
+    name = "hashlink",
+    actual = "@vendor_rs__hashlink-0.12.1//:hashlink",
+    tags = ["manual"],
+)
+
+alias(
     name = "itertools-0.14.0",
     actual = "@vendor_rs__itertools-0.14.0//:itertools",
     tags = ["manual"],

@@ -5,20 +5,22 @@
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::fs::File;
-use std::hash::BuildHasherDefault;
 use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::lru::{FxHasher, LruMap};
 use crate::paths::{PathTransformer, java_file_parent, java_file_path, normalise_path};
 use codeql_js_java::fmt as java_fmt;
+use hashlink::LruCache;
 
 /// Maximum length of a TRAP string value in UTF-8 bytes; longer strings are truncated
 /// (Java `TrapWriter.MAX_STRLEN`).
 pub const MAX_STRLEN: usize = 1 << 20;
 
-/// Capacity of the global-key and file/folder label caches (Java `LRUCache(20000)`).
+/// Capacity of the global-key and file/folder label caches (Java `LRUCache(20000)`, an
+/// access-ordered `LinkedHashMap` that drops its eldest entry once it grows past the capacity).
+/// Evictions are visible in the TRAP output (an evicted key gets a fresh label when it is used
+/// again), so the order of `get` and `insert` calls must mirror the Java code exactly.
 const LABEL_CACHE_SIZE: usize = 20_000;
 
 /// First label number (Java `TrapWriter.idcount`).
@@ -157,28 +159,6 @@ impl From<f64> for Value<'_> {
 /// than gzip (level 6, as in Java) and 10% smaller; level 3 was slower and not smaller.
 const ZSTD_LEVEL: i32 = 1;
 
-enum Sink {
-    /// Keep the TRAP text in the writer's buffer.
-    Memory,
-    Zstd(zstd::Encoder<'static, File>),
-}
-
-impl Sink {
-    fn write_all(&mut self, data: &[u8]) -> io::Result<()> {
-        match self {
-            Sink::Memory => Ok(()),
-            Sink::Zstd(w) => w.write_all(data),
-        }
-    }
-
-    fn finish(self) -> io::Result<()> {
-        match self {
-            Sink::Memory => Ok(()),
-            Sink::Zstd(w) => w.finish()?.flush(),
-        }
-    }
-}
-
 /// Writes one TRAP file.
 ///
 /// The writer is used by a single thread; extract different files on different threads with
@@ -188,27 +168,28 @@ impl Sink {
 /// a `finally` block.
 pub struct TrapWriter {
     buf: Vec<u8>,
-    sink: Option<Sink>,
+    /// `None` for in-memory writers, which keep the TRAP text in `buf`, and once closed.
+    encoder: Option<zstd::Encoder<'static, File>>,
     error: Option<io::Error>,
     next_id: u32,
-    global_labels: LruMap<Arc<str>, Label>,
+    global_labels: LruCache<Arc<str>, Label>,
     /// Keyed by `java.io.File` path strings.
-    file_and_folder_labels: LruMap<Arc<str>, Label>,
-    local_labels: HashMap<LocalKey, Label, BuildHasherDefault<FxHasher>>,
+    file_and_folder_labels: LruCache<Arc<str>, Label>,
+    local_labels: HashMap<LocalKey, Label>,
     paths: Arc<PathTransformer>,
     scratch: String,
 }
 
 impl TrapWriter {
-    fn with_sink(sink: Sink, paths: Arc<PathTransformer>) -> Self {
+    fn new(encoder: Option<zstd::Encoder<'static, File>>, paths: Arc<PathTransformer>) -> Self {
         TrapWriter {
             buf: Vec::with_capacity(BUFFER_SIZE),
-            sink: Some(sink),
+            encoder,
             error: None,
             next_id: FIRST_LABEL,
-            global_labels: LruMap::new(LABEL_CACHE_SIZE),
-            file_and_folder_labels: LruMap::new(LABEL_CACHE_SIZE),
-            local_labels: HashMap::default(),
+            global_labels: LruCache::new(LABEL_CACHE_SIZE),
+            file_and_folder_labels: LruCache::new(LABEL_CACHE_SIZE),
+            local_labels: HashMap::new(),
             paths,
             scratch: String::new(),
         }
@@ -217,7 +198,7 @@ impl TrapWriter {
     /// A writer that keeps the TRAP text in memory; [`TrapWriter::finish`] returns it.
     /// (Java: `TrapWriter(Writer, PathTransformer)`.)
     pub fn in_memory(paths: Arc<PathTransformer>) -> Self {
-        Self::with_sink(Sink::Memory, paths)
+        Self::new(None, paths)
     }
 
     /// Creates (or truncates) `trap_file` and writes zstd-compressed TRAP to it, which the CLI's
@@ -227,55 +208,41 @@ impl TrapWriter {
     /// Port of `TrapWriter(File, Compression, boolean, Logger, Marker)` without concurrent
     /// creation.
     pub fn create(trap_file: &Path, paths: Arc<PathTransformer>) -> io::Result<Self> {
-        let file = File::create(trap_file)?;
-        Ok(Self::with_sink(
-            Sink::Zstd(zstd::Encoder::new(file, ZSTD_LEVEL)?),
-            paths,
-        ))
+        let encoder = zstd::Encoder::new(File::create(trap_file)?, ZSTD_LEVEL)?;
+        Ok(Self::new(Some(encoder), paths))
     }
 
     /// Completes the TRAP output. Returns the TRAP text for in-memory writers and an empty
     /// vector otherwise, or the first write error.
     pub fn finish(mut self) -> io::Result<Vec<u8>> {
-        if matches!(self.sink, Some(Sink::Memory)) {
-            self.sink = None;
+        if self.encoder.is_none() {
             return Ok(std::mem::take(&mut self.buf));
         }
         self.close().map(|()| Vec::new())
     }
 
     fn close(&mut self) -> io::Result<()> {
-        let Some(mut sink) = self.sink.take() else {
+        let Some(mut encoder) = self.encoder.take() else {
             return Ok(());
         };
         if let Some(e) = self.error.take() {
             return Err(e);
         }
-        sink.write_all(&self.buf)?;
+        encoder.write_all(&self.buf)?;
         self.buf.clear();
-        sink.finish()
-    }
-
-    fn flush_buf(&mut self) {
-        if self.error.is_none()
-            && let Some(sink) = &mut self.sink
-            && let Err(e) = sink.write_all(&self.buf)
-        {
-            self.error = Some(e);
-        }
-        self.buf.clear();
+        encoder.finish()?.flush()
     }
 
     #[inline]
     fn maybe_flush(&mut self) {
-        if self.buf.len() >= BUFFER_SIZE && !matches!(self.sink, Some(Sink::Memory)) {
-            self.flush_buf();
+        if self.buf.len() >= BUFFER_SIZE
+            && let Some(encoder) = &mut self.encoder
+        {
+            if self.error.is_none() {
+                self.error = encoder.write_all(&self.buf).err();
+            }
+            self.buf.clear();
         }
-    }
-
-    fn push_label(&mut self, label: Label) {
-        self.buf.push(b'#');
-        push_u64(&mut self.buf, label.0.into());
     }
 
     /// Appends `s` with every `"` doubled (Java `escapeString`).
@@ -312,8 +279,7 @@ impl TrapWriter {
     /// A fresh label, defined as `#n=*`. Port of `TrapWriter#freshLabel`.
     pub fn fresh_label(&mut self) -> Label {
         let label = self.next_label();
-        self.push_label(label);
-        self.buf.extend_from_slice(b"=*\n");
+        let _ = writeln!(self.buf, "{label}=*");
         self.maybe_flush();
         label
     }
@@ -324,23 +290,16 @@ impl TrapWriter {
     ///
     /// Port of `TrapWriter#globalID(String)`.
     pub fn global_id(&mut self, key: &str) -> Label {
-        self.global_id_is_new(key).0
-    }
-
-    /// Like [`TrapWriter::global_id`], also telling whether the label was newly defined (Java
-    /// passes it to `callbackIfNew`).
-    pub fn global_id_is_new(&mut self, key: &str) -> (Label, bool) {
-        if let Some(label) = self.global_labels.get(key) {
-            return (label, false);
+        if let Some(&label) = self.global_labels.get(key) {
+            return label;
         }
         let label = self.next_label();
-        self.push_label(label);
-        self.buf.extend_from_slice(b"=@\"");
+        let _ = write!(self.buf, "{label}=@\"");
         self.push_escaped(key);
         self.buf.extend_from_slice(b"\"\n");
         self.maybe_flush();
-        self.global_labels.insert_new(Arc::from(key), label);
-        (label, true)
+        self.global_labels.insert(Arc::from(key), label);
+        label
     }
 
     /// [`TrapWriter::global_id`] for a key built with `format_args!`, without allocating when
@@ -376,55 +335,31 @@ impl TrapWriter {
             if i > 0 {
                 self.buf.push(b',');
             }
-            match *value {
-                Value::Label(l) => self.push_label(l),
+            let _ = match *value {
+                Value::Label(l) => write!(self.buf, "{l}"),
                 Value::Str(s) => {
+                    // The longest prefix of at most `MAX_STRLEN` bytes that ends at a character
+                    // boundary. For strings without lone surrogates this agrees with Java's
+                    // `UTF8Util#encodablePrefixLength`, which counts UTF-8 bytes per UTF-16 code
+                    // unit.
                     self.buf.push(b'"');
-                    self.push_escaped(truncate(s, MAX_STRLEN));
+                    self.push_escaped(&s[..s.floor_char_boundary(MAX_STRLEN)]);
                     self.buf.push(b'"');
+                    Ok(())
                 }
-                Value::Int(i) => push_i64(&mut self.buf, i),
-                Value::Float(f) => self
-                    .buf
-                    .extend_from_slice(java_fmt::float_to_string(f).as_bytes()),
-                Value::Double(d) => self
-                    .buf
-                    .extend_from_slice(java_fmt::double_to_string(d).as_bytes()),
-                Value::Bool(b) => self
-                    .buf
-                    .extend_from_slice(if b { b"true" } else { b"false" }),
-            }
+                Value::Int(i) => write!(self.buf, "{i}"),
+                Value::Float(f) => write!(self.buf, "{}", java_fmt::float_to_string(f)),
+                Value::Double(d) => write!(self.buf, "{}", java_fmt::double_to_string(d)),
+                Value::Bool(b) => write!(self.buf, "{b}"),
+            };
         }
         self.buf.extend_from_slice(b")\n");
-        self.maybe_flush();
-    }
-
-    /// Writes a `//` comment. Port of `TrapWriter#writeComment`.
-    pub fn write_comment(&mut self, comment: &str) {
-        self.buf.extend_from_slice(b"// ");
-        self.buf
-            .extend_from_slice(comment.replace('\n', "\n//    ").as_bytes());
-        self.buf.push(b'\n');
         self.maybe_flush();
     }
 
     /// The label of the location `loc,{file},sl,sc,el,ec`. Port of `TrapWriter#location`.
     pub fn location(&mut self, file: Label, sl: i32, sc: i32, el: i32, ec: i32) -> Label {
         self.global_id_fmt(format_args!("loc,{{{file}}},{sl},{sc},{el},{ec}"))
-    }
-
-    /// The label of the unknown file, emitting its `files` tuple on first use.
-    ///
-    /// Port of `TrapWriter#populateUnknownFile`.
-    pub fn populate_unknown_file(&mut self) -> Label {
-        // `new File("")`, not a valid file and so usable as the key for the unknown file.
-        if let Some(label) = self.file_and_folder_labels.get("") {
-            return label;
-        }
-        let label = self.global_id("unknown;sourcefile");
-        self.add_tuple("files", &[label.into(), "".into()]);
-        self.file_and_folder_labels.insert_new(Arc::from(""), label);
-        label
     }
 
     /// The label of a source file, emitting `files`, `folders` and `containerparent` tuples for
@@ -434,15 +369,14 @@ impl TrapWriter {
     /// Port of `TrapWriter#populateFile`.
     pub fn populate_file(&mut self, file: &Path) -> Label {
         let key = java_file_path(&file.to_string_lossy());
-        if let Some(label) = self.file_and_folder_labels.get(key.as_str()) {
+        if let Some(&label) = self.file_and_folder_labels.get(key.as_str()) {
             return label;
         }
         let database_path = self.paths.file_as_database_string(file);
         let label = self.global_id_fmt(format_args!("{};sourcefile", escape_key(&database_path)));
         self.add_tuple("files", &[label.into(), (&database_path).into()]);
         self.populate_parents(&java_file_path(&database_path), label);
-        self.file_and_folder_labels
-            .insert_new(Arc::from(key), label);
+        self.file_and_folder_labels.insert(Arc::from(key), label);
         label
     }
 
@@ -457,13 +391,13 @@ impl TrapWriter {
         let Some(parent) = java_file_parent(normalised_file) else {
             return;
         };
-        let parent_label = if let Some(parent_label) = self.file_and_folder_labels.get(parent) {
+        let parent_label = if let Some(&parent_label) = self.file_and_folder_labels.get(parent) {
             parent_label
         } else {
             let parent_label = self.add_folder_tuple(&normalise_path(parent));
             self.populate_parents(parent, parent_label);
             let key = Arc::from(parent);
-            self.file_and_folder_labels.insert_new(key, parent_label);
+            self.file_and_folder_labels.insert(key, parent_label);
             parent_label
         };
         self.add_tuple("containerparent", &[parent_label.into(), label.into()]);
@@ -499,42 +433,6 @@ pub fn escape_key(s: &str) -> std::borrow::Cow<'_, str> {
     result.into()
 }
 
-/// The longest prefix of `s` that is at most `max` bytes long and ends at a character boundary.
-///
-/// For strings without lone surrogates this agrees with Java's
-/// `UTF8Util#encodablePrefixLength`, which counts UTF-8 bytes per UTF-16 code unit.
-pub fn truncate(s: &str, max: usize) -> &str {
-    if s.len() <= max {
-        return s;
-    }
-    let mut end = max;
-    while !s.is_char_boundary(end) {
-        end -= 1;
-    }
-    &s[..end]
-}
-
-fn push_u64(buf: &mut Vec<u8>, mut n: u64) {
-    let mut digits = [0u8; 20];
-    let mut i = digits.len();
-    loop {
-        i -= 1;
-        digits[i] = b'0' + (n % 10) as u8;
-        n /= 10;
-        if n == 0 {
-            break;
-        }
-    }
-    buf.extend_from_slice(&digits[i..]);
-}
-
-fn push_i64(buf: &mut Vec<u8>, n: i64) {
-    if n < 0 {
-        buf.push(b'-');
-    }
-    push_u64(buf, n.unsigned_abs());
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -564,17 +462,16 @@ mod tests {
             &[
                 fresh.into(),
                 "say \"hi\"".into(),
-                (-3).into(),
+                i64::MIN.into(),
                 true.into(),
                 1.0e7_f32.into(),
                 0.5_f64.into(),
             ],
         );
-        tw.write_comment("a\nb");
         assert_eq!(
             text(tw),
             "#10000=*\n#10001=@\"x\"\"y\"\n#20000=*\n#20001=*\n\
-             t(#10000,\"say \"\"hi\"\"\",-3,true,1.0E7,0.5)\n// a\n//    b\n"
+             t(#10000,\"say \"\"hi\"\"\",-9223372036854775808,true,1.0E7,0.5)\n"
         );
     }
 
@@ -599,11 +496,14 @@ mod tests {
     fn evicted_global_keys_are_redefined() {
         let mut w = writer();
         let first = w.global_id("k0");
-        for i in 1..=LABEL_CACHE_SIZE {
+        for i in 1..LABEL_CACHE_SIZE {
             w.global_id(&format!("k{i}"));
         }
-        let again = w.global_id("k0");
-        assert_ne!(first, again);
+        // Using `k0` makes `k1` the least recently used key, which the next new key evicts.
+        assert_eq!(w.global_id("k0"), first);
+        w.global_id("new");
+        assert_eq!(w.global_id("k0"), first);
+        let again = w.global_id("k1");
         assert_eq!(again.id(), FIRST_LABEL + LABEL_CACHE_SIZE as u32 + 1);
     }
 
@@ -619,7 +519,6 @@ mod tests {
             f
         );
         w.populate_file(Path::new("/no-such-codeql-dir/a{b}/y.js"));
-        w.populate_unknown_file();
         assert_eq!(
             text(w),
             "#10000=@\"/root/a&lbrace;b&rbrace;/x.js;sourcefile\"\n\
@@ -635,9 +534,7 @@ mod tests {
              containerparent(#10001,#10000)\n\
              #10004=@\"/root/a&lbrace;b&rbrace;/y.js;sourcefile\"\n\
              files(#10004,\"/root/a{b}/y.js\")\n\
-             containerparent(#10001,#10004)\n\
-             #10005=@\"unknown;sourcefile\"\n\
-             files(#10005,\"\")\n"
+             containerparent(#10001,#10004)\n"
         );
     }
 }
