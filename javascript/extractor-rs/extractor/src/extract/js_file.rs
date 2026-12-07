@@ -13,11 +13,11 @@ use std::sync::{Arc, Mutex};
 
 use codeql_js_ast::ParseResult;
 use codeql_js_java::exception::STACK_OVERFLOW;
-use codeql_js_java::string::is_regex_space;
 use codeql_js_parser::jcorn::{self, SourceType};
 use codeql_js_trap::{Label, Value};
 
 use crate::data::json;
+use crate::driver::filetype::json_object_start;
 use crate::driver::{gson, java};
 use crate::extract::FileError;
 use crate::extract::ast::{
@@ -521,45 +521,17 @@ fn module_indicator(source: &str) -> Option<(bool, bool)> {
 /// `StackOverflowError`.
 pub const JSON_OBJECT_START_MAX_LENGTH: usize = 125_000;
 
-/// Whether `source` starts like a JSON object, `{ "<string>":` (Java's
-/// `FileExtractor.JSON_OBJECT_START`, `^(?s)\s*\{\s*"([^"]|\\.)*"\s*:.*`).
+/// Whether `source` starts like a JSON object (see [`json_object_start`]).
 ///
 /// Fails with Java's `StackOverflowError` if the regex would look at more than
 /// [`JSON_OBJECT_START_MAX_LENGTH`] UTF-16 code units of the string.
 pub fn looks_like_json_object(source: &str) -> Result<bool, FileError> {
-    let ws = |b: &u8| is_regex_space(*b);
-    let bytes = source.as_bytes();
-    let mut i = bytes.iter().take_while(|b| ws(b)).count();
-    if bytes.get(i) != Some(&b'{') {
-        return Ok(false);
+    match json_object_start(source.as_bytes()) {
+        (_, units) if units > JSON_OBJECT_START_MAX_LENGTH => {
+            Err(FileError::Exception(STACK_OVERFLOW.to_owned()))
+        }
+        (matched, _) => Ok(matched),
     }
-    i += 1;
-    i += bytes[i..].iter().take_while(|b| ws(b)).count();
-    if bytes.get(i) != Some(&b'"') {
-        return Ok(false);
-    }
-    let content = i + 1;
-    // The string may end at any quote; quotes before it must be escaped, i.e. preceded by a
-    // backslash (which `\\.` pairs with the quote).
-    let mut units = 0;
-    for (j, c) in source[content..].char_indices() {
-        units += c.len_utf16();
-        if units > JSON_OBJECT_START_MAX_LENGTH {
-            return Err(FileError::Exception(STACK_OVERFLOW.to_owned()));
-        }
-        if c != '"' {
-            continue;
-        }
-        let j = content + j;
-        let after = j + 1 + bytes[j + 1..].iter().take_while(|b| ws(b)).count();
-        if bytes.get(after) == Some(&b':') {
-            return Ok(true);
-        }
-        if j == content || bytes[j - 1] != b'\\' {
-            return Ok(false);
-        }
-    }
-    Ok(false)
 }
 
 #[cfg(test)]
@@ -579,6 +551,7 @@ mod tests {
         assert!(!looks_like_json_object("{\"a\" + 1}").unwrap());
         assert!(!looks_like_json_object("[{\"a\": 1}]").unwrap());
         assert!(!looks_like_json_object("{\"a").unwrap());
+        assert!(!looks_like_json_object("").unwrap());
         assert!(looks_like_json_object("{\"a\\\\\"b\": 1}").unwrap());
         assert!(looks_like_json_object("{\"a\\\\\":").unwrap());
         assert!(looks_like_json_object("\u{b}{\"a\":").unwrap());
