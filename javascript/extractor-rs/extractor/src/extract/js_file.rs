@@ -11,11 +11,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use codeql_js_ast::{ParseError, ParseResult};
+use codeql_js_ast::ParseResult;
 use codeql_js_java::exception::STACK_OVERFLOW;
 use codeql_js_java::string::is_regex_space;
 use codeql_js_parser::jcorn::{self, SourceType};
-use codeql_js_trap::{Label, LocationManager, Value};
+use codeql_js_trap::{Label, Value};
 
 use crate::data::json;
 use crate::driver::{gson, java};
@@ -165,11 +165,7 @@ pub fn extract_script(
         hooks: &mut *cx.hooks,
         depth: cx.depth,
     };
-    let (toplevel, info) = match extract_js(tx, source, TopLevelKind::Script, &mut scopes, cx, 0) {
-        Err(Thrown::Parse(e)) => return Err(user_error(tx.lm, &e)),
-        Err(Thrown::Other(e)) => return Err(e),
-        Ok(res) => res,
-    };
+    let (toplevel, info) = extract_js(tx, source, TopLevelKind::Script, &mut scopes, cx, 0)?;
 
     // A text with a shebang line is never extracted as JSON, so it has a top-level.
     if let (Some((line, term)), Some(toplevel)) = (shebang, toplevel) {
@@ -197,7 +193,7 @@ pub fn extract_typescript(
             TopLevelKind::Script,
         ),
     };
-    let res = extract_parsed(
+    let (_, info) = extract_parsed(
         tx,
         source,
         toplevel_kind,
@@ -206,37 +202,8 @@ pub fn extract_typescript(
         result,
         cx,
         0,
-    );
-    match res {
-        Ok((_, info)) => Ok(info),
-        Err(Thrown::Parse(e)) => Err(user_error(tx.lm, &e)),
-        Err(Thrown::Other(e)) => Err(e),
-    }
-}
-
-/// An exception thrown by [`extract_js`] or [`extract_parsed`].
-#[derive(Debug)]
-pub enum Thrown {
-    /// A parse error that is not tolerated; Java's callers turn it into a `UserError` after
-    /// translating its position.
-    Parse(ParseError),
-    /// Any other exception, including the `UserError` of a syntax error in an inline HTML template.
-    Other(FileError),
-}
-
-impl From<FileError> for Thrown {
-    fn from(e: FileError) -> Self {
-        Thrown::Other(e)
-    }
-}
-
-/// Port of `ParseError#asUserError` after `e.setPosition(locationManager.translatePosition(...))`.
-pub(crate) fn user_error(lm: &LocationManager, e: &ParseError) -> FileError {
-    let (line, column) = lm.translate_position(e.position.line, e.position.column);
-    let mut e = e.clone();
-    e.position.line = line;
-    e.position.column = column;
-    FileError::User(e.user_error_message().to_string_lossy().into_owned())
+    )?;
+    Ok(info)
 }
 
 /// Extracts the JavaScript text `source` (the text of `tx` without a shebang line) as a top-level
@@ -252,13 +219,13 @@ pub fn extract_js(
     scopes: &mut ScopeManager,
     cx: &mut JsContext<'_>,
     parse: u32,
-) -> Result<(Option<Label>, ParseResultInfo), Thrown> {
+) -> Result<(Option<Label>, ParseResultInfo), FileError> {
     // A text starting with `{ "<string>":` will not parse as JavaScript, so it is extracted as
     // JSON. Java tries to fall back to JavaScript if that fails, but the JSON extractor tolerates
     // all errors.
     if looks_like_json_object(tx.source())? {
         let src: Vec<u16> = tx.source().encode_utf16().collect();
-        json::extract(&src, tx.tw, tx.lm).map_err(FileError::from)?;
+        json::extract(&src, tx.tw, tx.lm)?;
         return Ok((None, ParseResultInfo::new(0, 0, Vec::new())));
     }
 
@@ -339,7 +306,7 @@ pub fn extract_parsed(
     mut result: ParseResult,
     cx: &mut JsContext<'_>,
     parse: u32,
-) -> Result<(Label, ParseResultInfo), Thrown> {
+) -> Result<(Label, ParseResultInfo), FileError> {
     tx.metrics.start_phase(ExtractionPhase::JsExtractorExtract);
     let mut platform = cx.config.platform;
     let ast_extractor = AstExtractor::new(tx.tw, tx.lm, NodeLabels { parse });
@@ -363,7 +330,7 @@ pub fn extract_parsed(
         lex.extract_comments(toplevel);
         info = lex.extract_lines(ast.source(), toplevel);
         lex.extract_tokens(toplevel);
-        jsdoc::extract(&mut lex).map_err(FileError::from)?;
+        jsdoc::extract(&mut lex)?;
         lex.purge();
         let mut out = AstOutput {
             tx: lex.textual(),
@@ -387,9 +354,14 @@ pub fn extract_parsed(
     }
 
     info.parse_errors.extend(errors.iter().cloned());
-    for error in errors {
+    for mut error in errors {
         if !cx.config.parser.tolerate_parse_errors {
-            return Err(Thrown::Parse(error));
+            // Java's callers turn the error into a `UserError` at its position in the file
+            // (`ParseError#asUserError` after `e.setPosition(lm.translatePosition(...))`).
+            let pos = &mut error.position;
+            (pos.line, pos.column) = lex.textual().lm.translate_position(pos.line, pos.column);
+            let message = error.user_error_message().to_string_lossy().into_owned();
+            return Err(FileError::User(message));
         }
         let tx = lex.textual();
         let key = tx.tw.fresh_label();

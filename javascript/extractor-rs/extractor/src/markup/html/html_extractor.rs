@@ -20,9 +20,7 @@ use crate::driver::java;
 use crate::extract::FileError;
 use crate::extract::ast::{AstHooks, Platform};
 use crate::extract::config::ExtractorConfig;
-use crate::extract::js_file::{
-    FileSnippet, JsContext, PackageTypes, Thrown, extract_js, user_error,
-};
+use crate::extract::js_file::{FileSnippet, JsContext, PackageTypes, extract_js};
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
 use crate::extract::scope::{FileKind, ScopeManager};
@@ -358,13 +356,9 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             hooks: &mut *self.html,
             depth: self.depth,
         };
-        let extracted = extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse);
-        let (toplevel, info) = extracted.map_err(|e| match e {
-            // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, as a
-            // user error.
-            Thrown::Parse(e) => user_error(tx.lm, &e),
-            Thrown::Other(e) => e,
-        })?;
+        // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, is a user
+        // error.
+        let (toplevel, info) = extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse)?;
         Ok(SnippetOutcome {
             toplevel,
             lines_of_code: info.lines_of_code,
