@@ -5,32 +5,27 @@ use std::fmt::Write;
 
 /// Port of `java.lang.Double#toString(double)`.
 pub fn double_to_string(d: f64) -> String {
+    to_string(d.abs(), d)
+}
+
+/// Port of `java.lang.Float#toString(float)`.
+pub fn float_to_string(f: f32) -> String {
+    to_string(f.abs(), f64::from(f))
+}
+
+/// Formats `d`, whose absolute value in its own type is `abs`: the shortest and closest decimals
+/// are those of that type.
+fn to_string<T: std::fmt::LowerExp + std::str::FromStr + PartialEq>(abs: T, d: f64) -> String {
     let mut out = String::new();
     if !special(d, &mut out) {
-        let shortest = format!("{:e}", d.abs());
-        let closest = format!("{:.*e}", precision(&shortest), d.abs());
-        let decimal = if closest.parse() == Ok(d.abs()) {
+        let shortest = format!("{abs:e}");
+        let closest = format!("{:.*e}", precision(&shortest), abs);
+        let decimal = if closest.parse().ok() == Some(abs) {
             closest
         } else {
             next_decimal(&closest)
         };
         render(&decimal, d < 0.0, &mut out);
-    }
-    out
-}
-
-/// Port of `java.lang.Float#toString(float)`.
-pub fn float_to_string(f: f32) -> String {
-    let mut out = String::new();
-    if !special(f64::from(f), &mut out) {
-        let shortest = format!("{:e}", f.abs());
-        let closest = format!("{:.*e}", precision(&shortest), f.abs());
-        let decimal = if closest.parse() == Ok(f.abs()) {
-            closest
-        } else {
-            next_decimal(&closest)
-        };
-        render(&decimal, f < 0.0, &mut out);
     }
     out
 }
