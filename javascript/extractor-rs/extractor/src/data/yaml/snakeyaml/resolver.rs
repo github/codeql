@@ -58,7 +58,6 @@ static INT_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static MERGE_RE: LazyLock<Regex> = LazyLock::new(|| regex("^(?:<<)$"));
 static NULL_RE: LazyLock<Regex> = LazyLock::new(|| regex("^(?:~|null|Null|NULL| )$"));
-static EMPTY_RE: LazyLock<Regex> = LazyLock::new(|| regex("^$"));
 static TIMESTAMP_RE: LazyLock<Regex> = LazyLock::new(|| {
     regex(concat!(
         r"^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]",
@@ -68,46 +67,28 @@ static TIMESTAMP_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static YAML_RE: LazyLock<Regex> = LazyLock::new(|| regex(r"^(?:!|&|\*)$"));
 
-/// An implicit resolver: tag, pattern and maximal value length in UTF-16 units.
-type ResolverTuple = (&'static str, &'static LazyLock<Regex>, usize);
-
-/// `Resolver#yamlImplicitResolvers` for the first character of a value, in registration order.
-fn resolvers_for(first: char) -> &'static [ResolverTuple] {
-    const BOOL_R: ResolverTuple = (BOOL, &BOOL_RE, 10);
-    const INT_R: ResolverTuple = (INT, &INT_RE, 1024);
-    const FLOAT_R: ResolverTuple = (FLOAT, &FLOAT_RE, 1024);
-    const MERGE_R: ResolverTuple = (MERGE, &MERGE_RE, 10);
-    const NULL_R: ResolverTuple = (NULL, &NULL_RE, 10);
-    const TIMESTAMP_R: ResolverTuple = (TIMESTAMP, &TIMESTAMP_RE, 50);
-    const YAML_R: ResolverTuple = (YAML, &YAML_RE, 10);
-    match first {
-        'y' | 'Y' | 't' | 'T' | 'f' | 'F' | 'o' | 'O' => &[BOOL_R],
-        'n' | 'N' => &[BOOL_R, NULL_R],
-        '-' | '+' => &[INT_R, FLOAT_R],
-        '0'..='9' => &[INT_R, FLOAT_R, TIMESTAMP_R],
-        '.' => &[FLOAT_R],
-        '<' => &[MERGE_R],
-        '~' => &[NULL_R],
-        '!' | '&' | '*' => &[YAML_R],
-        _ => &[],
-    }
-}
-
-/// The resolvers registered without a first character (Java's `null` key, which also gets the
-/// `'\0'` of `"~nN\0"`).
-const NULL_KEY_RESOLVERS: [ResolverTuple; 2] = [(NULL, &NULL_RE, 10), (NULL, &EMPTY_RE, 10)];
-
 /// Port of `Resolver#resolve(NodeId, String, boolean)`; returns the tag's value.
 pub fn resolve(kind: NodeKind, value: &str, implicit: bool) -> &'static str {
+    // Java compares the UTF-16 length; the patterns only match ASCII, whose byte length is the
+    // same.
+    let is = |re: &Regex, limit: usize| value.len() <= limit && re.is_match(value);
     if kind == NodeKind::Scalar && implicit {
-        // `yamlImplicitResolvers.get('\0')` for the empty value finds nothing.
-        let first = value.chars().next().map_or(&[][..], resolvers_for);
-        // Java compares the UTF-16 length; the patterns only match ASCII, whose byte length is
-        // the same.
-        for (tag, regexp, limit) in first.iter().chain(&NULL_KEY_RESOLVERS) {
-            if value.len() <= *limit && regexp.is_match(value) {
-                return tag;
+        // `Resolver#yamlImplicitResolvers` for the first character of a value, in registration
+        // order (`yamlImplicitResolvers.get('\0')` for the empty value finds nothing), then the
+        // resolvers registered without a first character (Java's `null` key, which also gets the
+        // `'\0'` of `"~nN\0"`): `NULL` and then the empty value.
+        match value.chars().next() {
+            Some('y' | 'Y' | 'n' | 'N' | 't' | 'T' | 'f' | 'F' | 'o' | 'O') if is(&BOOL_RE, 10) => {
+                return BOOL;
             }
+            Some('-' | '+' | '0'..='9') if is(&INT_RE, 1024) => return INT,
+            Some('-' | '+' | '0'..='9' | '.') if is(&FLOAT_RE, 1024) => return FLOAT,
+            Some('<') if is(&MERGE_RE, 10) => return MERGE,
+            Some('~' | 'n' | 'N') if is(&NULL_RE, 10) => return NULL,
+            Some('0'..='9') if is(&TIMESTAMP_RE, 50) => return TIMESTAMP,
+            Some('!' | '&' | '*') if is(&YAML_RE, 10) => return YAML,
+            _ if is(&NULL_RE, 10) || value.is_empty() => return NULL,
+            _ => {}
         }
     }
     match kind {

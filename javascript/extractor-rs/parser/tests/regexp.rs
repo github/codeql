@@ -1,31 +1,18 @@
 //! Differential fixtures for the regular expression parser: each line of `regexp/*.jsonl` holds a
 //! pattern, its flags and the syntax tree and errors that the Java `RegExpParser` produces for it,
 //! as dumped by a test-only Java harness. The test dumps the Rust parse result in the same format
-//! and compares the lines. `curated.jsonl` holds hand-written cases; `generated.jsonl` holds random
-//! patterns from a small grammar, mutations of them and random strings of metacharacters, chosen
-//! to cover every term kind, parent/child pair and error code per flag set.
+//! and compares the lines (see `without_raw`). `curated.jsonl` holds hand-written cases;
+//! `generated.jsonl` holds random patterns from a small grammar, mutations of them and random
+//! strings of metacharacters, chosen to cover every term kind, parent/child pair and error code per
+//! flag set.
 
+use codeql_js_ast::dump::write_string;
 use codeql_js_ast::regexp::{Error, Location, RegExpTerm, TermKind};
 use codeql_js_parser::regexp;
 use std::fmt::Write as _;
 
-/// Appends UTF-16 code units (which may include unpaired surrogates) as a JSON string, escaping
-/// everything outside printable ASCII as `\uXXXX`.
-fn write_units(out: &mut String, units: impl IntoIterator<Item = u16>) {
-    out.push('"');
-    for unit in units {
-        match char::from_u32(u32::from(unit)) {
-            Some('"') => out.push_str("\\\""),
-            Some('\\') => out.push_str("\\\\"),
-            Some(c @ ' '..='~') => out.push(c),
-            _ => write!(out, "\\u{unit:04x}").unwrap(),
-        }
-    }
-    out.push('"');
-}
-
 fn write_str(out: &mut String, s: &str) {
-    write_units(out, s.encode_utf16());
+    write_string(out, s.encode_utf16());
 }
 
 fn write_opt_str(out: &mut String, s: Option<&str>) {
@@ -112,8 +99,6 @@ fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
         | TermKind::IdentityEscape(e) => {
             out.push_str(",\"value\":");
             write_str(out, &e.value);
-            write!(out, ",\"codepoint\":{},\"raw\":", e.codepoint).unwrap();
-            write_str(out, &e.raw);
         }
         TermKind::Constant(value) => {
             out.push_str(",\"value\":");
@@ -122,18 +107,11 @@ fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
         TermKind::CharacterClassEscape(e) => {
             out.push_str(",\"class\":");
             write_str(out, &e.class_identifier);
-            out.push_str(",\"raw\":");
-            write_str(out, &e.raw);
         }
-        TermKind::BackReference(b) => {
-            write!(out, ",\"value\":{},\"raw\":", b.value).unwrap();
-            write_str(out, &b.raw);
-        }
+        TermKind::BackReference(b) => write!(out, ",\"value\":{}", b.value).unwrap(),
         TermKind::NamedBackReference(b) => {
             out.push_str(",\"name\":");
             write_str(out, &b.name);
-            out.push_str(",\"raw\":");
-            write_str(out, &b.raw);
         }
         TermKind::CharacterClass(c) => {
             write!(out, ",\"inverted\":{}", c.inverted).unwrap();
@@ -148,8 +126,6 @@ fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
             write_str(out, &u.name);
             out.push_str(",\"value\":");
             write_opt_str(out, u.value.as_deref());
-            out.push_str(",\"raw\":");
-            write_str(out, &u.raw);
         }
         TermKind::Caret
         | TermKind::Dollar
@@ -170,7 +146,7 @@ fn write_error(out: &mut String, src: &[u16], error: &Error) {
 pub fn dump(src: &[u16], flags: &str) -> String {
     let result = regexp::parse_utf16(src, flags).expect("fixtures are not nested deeply");
     let mut out = String::from("{\"src\":");
-    write_units(&mut out, src.iter().copied());
+    write_string(&mut out, src.iter().copied());
     out.push_str(",\"flags\":");
     write_str(&mut out, flags);
     out.push_str(",\"ast\":");
@@ -215,6 +191,25 @@ pub fn read_str(s: &str) -> Option<(Vec<u16>, &str)> {
     None
 }
 
+/// A Java dump line without the `codepoint` and `raw` fields of escapes, which the parser does not
+/// keep as the extractor does not use them.
+pub fn without_raw(mut line: &str) -> String {
+    let mut out = String::new();
+    while let Some(i) = line.find(",\"raw\":") {
+        // `codepoint` directly precedes `raw`.
+        let before = &line[..i];
+        out.push_str(
+            before
+                .rfind(",\"codepoint\":")
+                .map_or(before, |j| &before[..j]),
+        );
+        line = read_str(&line[i + ",\"raw\":".len()..])
+            .expect("raw string")
+            .1;
+    }
+    out + line
+}
+
 /// Extracts the `src` and `flags` fields from the start of a fixture line.
 pub fn read_input(line: &str) -> Option<(Vec<u16>, String)> {
     let (src, rest) = read_str(line.strip_prefix("{\"src\":")?)?;
@@ -224,7 +219,7 @@ pub fn read_input(line: &str) -> Option<(Vec<u16>, String)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{dump, read_input};
+    use super::{dump, read_input, without_raw};
     use std::fmt::Write as _;
     use std::path::Path;
 
@@ -237,11 +232,11 @@ mod tests {
         let mut count = 0;
         for (n, line) in text.lines().enumerate() {
             let (src, flags) = read_input(line).unwrap_or_else(|| panic!("bad line {}", n + 1));
-            let actual = dump(&src, &flags);
-            if actual != line {
+            let (actual, java) = (dump(&src, &flags), without_raw(line));
+            if actual != java {
                 writeln!(
                     failures,
-                    "line {}:\n  java: {line}\n  rust: {actual}",
+                    "line {}:\n  java: {java}\n  rust: {actual}",
                     n + 1
                 )
                 .unwrap();

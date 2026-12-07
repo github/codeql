@@ -6,7 +6,6 @@
 use std::fmt;
 
 use super::error::Mark;
-use super::events::ScalarStyle;
 
 /// Port of `org.yaml.snakeyaml.tokens.Token.ID`; `Display` gives the description used in error
 /// messages.
@@ -94,7 +93,7 @@ pub(super) enum TokenKind {
     Key,
     Scalar {
         value: String,
-        style: ScalarStyle,
+        style: Option<char>,
     },
     StreamEnd,
     StreamStart,

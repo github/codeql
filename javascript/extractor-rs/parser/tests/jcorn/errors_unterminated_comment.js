@@ -1,2 +1,0 @@
-/* never closed
-var x;

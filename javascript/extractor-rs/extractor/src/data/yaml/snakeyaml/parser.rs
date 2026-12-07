@@ -6,7 +6,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use super::error::{Mark, YamlError};
-use super::events::{Event, EventId, EventKind, ScalarStyle};
+use super::events::{Event, EventKind};
 use super::reader::StreamReader;
 use super::scanner::Scanner;
 use super::tokens::{DirectiveValue, Token, TokenId, TokenKind};
@@ -102,7 +102,7 @@ fn empty_scalar(mark: Mark) -> Event {
             tag: None,
             plain_implicit: true,
             value: String::new(),
-            style: ScalarStyle::Plain,
+            style: None,
         },
         mark,
         mark,
@@ -120,14 +120,6 @@ impl<'a> Parser<'a> {
             state: Some(State::StreamStart),
             tag_handles: default_tags(),
         }
-    }
-
-    pub fn check_event(&mut self, choice: EventId) -> std::result::Result<bool, YamlError> {
-        self.peek_event()?;
-        Ok(self
-            .current_event
-            .as_ref()
-            .is_some_and(|e| e.id() == choice))
     }
 
     pub fn peek_event(&mut self) -> std::result::Result<Option<&Event>, YamlError> {
@@ -447,8 +439,7 @@ impl<'a> Parser<'a> {
             let TokenKind::Scalar { value, style } = token.kind else {
                 return Err(unexpected_token());
             };
-            let plain_implicit =
-                (style == ScalarStyle::Plain && tag.is_none()) || tag.as_deref() == Some("!");
+            let plain_implicit = (style.is_none() && tag.is_none()) || tag.as_deref() == Some("!");
             self.state = Some(self.pop_state()?);
             return Ok(Event::new(
                 EventKind::Scalar {
@@ -496,7 +487,7 @@ impl<'a> Parser<'a> {
                     tag,
                     plain_implicit,
                     value: String::new(),
-                    style: ScalarStyle::Plain,
+                    style: None,
                 },
                 start_mark,
                 end_mark,
@@ -802,7 +793,7 @@ impl<'a> Parser<'a> {
 mod tests {
     use super::*;
 
-    fn events(source: &str) -> (Vec<EventId>, Option<YamlError>) {
+    fn events(source: &str) -> (Vec<String>, Option<YamlError>) {
         let code_points: Vec<char> = source.chars().collect();
         let mut parser = Parser::new(&code_points);
         let mut ids = Vec::new();
@@ -817,33 +808,49 @@ mod tests {
 
     #[test]
     fn block_mapping_with_comments() {
-        use EventId::*;
         let (ids, error) = events("# c\na: [b, *x] # d\n");
         assert_eq!(error, None);
         assert_eq!(
             ids,
             [
-                StreamStart,
-                Comment,
-                DocumentStart,
-                MappingStart,
-                Scalar,
-                SequenceStart,
-                Scalar,
-                Alias,
-                SequenceEnd,
-                Comment,
-                MappingEnd,
-                DocumentEnd,
-                StreamEnd
+                "StreamStart",
+                "Comment",
+                "DocumentStart",
+                "MappingStart",
+                "Scalar",
+                "SequenceStart",
+                "Scalar",
+                "Alias",
+                "SequenceEnd",
+                "Comment",
+                "MappingEnd",
+                "DocumentEnd",
+                "StreamEnd"
             ]
         );
     }
 
     #[test]
+    fn escaped_surrogates_pair_like_java_strings() {
+        let value = |source: &str| {
+            let code_points: Vec<char> = source.chars().collect();
+            let mut parser = Parser::new(&code_points);
+            loop {
+                if let EventKind::Scalar { value, .. } = parser.get_event().unwrap().unwrap().kind {
+                    return value;
+                }
+            }
+        };
+        assert_eq!(value(r#""\uD83D\uDE00""#), "\u{1F600}");
+        // An escaped line break with no further breaks appends nothing.
+        assert_eq!(value("\"\\uD83D\\\n\\uDE00\""), "\u{1F600}");
+        assert_eq!(value(r#""\uD83D \uDE00""#), "\u{FFFD} \u{FFFD}");
+    }
+
+    #[test]
     fn error_after_events() {
         let (ids, error) = events("a: [b\n");
-        assert_eq!(ids.last(), Some(&EventId::Scalar));
+        assert_eq!(ids.last(), Some(&"Scalar".to_owned()));
         assert_eq!(
             error,
             Some(YamlError::Marked {

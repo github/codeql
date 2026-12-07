@@ -208,10 +208,6 @@ pub struct Group {
 pub struct EscapeSequence {
     /// The represented string (`Literal#getValue`).
     pub value: String,
-    pub codepoint: i32,
-    /// The escape as the parser reconstructs it, which can differ from the source text (e.g. for
-    /// missing hex digits).
-    pub raw: String,
 }
 
 /// A shorthand character class escape such as `\w`.
@@ -221,21 +217,18 @@ pub struct EscapeSequence {
 pub struct CharacterClassEscape {
     /// One of `d`, `D`, `s`, `S`, `w`, `W`.
     pub class_identifier: String,
-    pub raw: String,
 }
 
 /// Port of `com.semmle.js.ast.regexp.BackReference`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BackReference {
     pub value: i64,
-    pub raw: String,
 }
 
 /// Port of `com.semmle.js.ast.regexp.NamedBackReference`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamedBackReference {
     pub name: String,
-    pub raw: String,
 }
 
 /// Port of `com.semmle.js.ast.regexp.CharacterClass`.
@@ -257,8 +250,6 @@ pub struct CharacterClassRange {
 pub struct UnicodePropertyEscape {
     pub name: String,
     pub value: Option<String>,
-    /// Spelled with `\p` even for `\P`, like the Java original.
-    pub raw: String,
 }
 
 /// An error encountered while parsing a regular expression.
