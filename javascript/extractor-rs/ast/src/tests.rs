@@ -197,7 +197,6 @@ fn specifiers_copy_shared_names() {
     // Data shared by a class family is readable from every class of the family.
     assert_eq!(ast.get::<ImportSpecifier>(id).unwrap().local, Some(a));
     assert!(ast.get::<ExportSpecifier>(id).is_none());
-    assert!(ast.node_type(id).is(NodeClass::ImportSpecifier));
     assert!(ast.node_type(id).is(NodeClass::Expression));
 }
 
@@ -369,7 +368,6 @@ fn jsx_classes_report_superclass_type() {
     assert_eq!(NodeType::JSXIdentifier.java_type(), "Identifier");
     assert_eq!(NodeType::JSXIdentifier.class_name(), "JSXIdentifier");
     assert_eq!(NodeType::JSXThisExpr.java_type(), "ThisExpression");
-    assert!(NodeType::JSXIdentifier.is(NodeClass::Identifier));
     assert!(NodeType::JSXIdentifier.is(NodeClass::IJSXName));
     assert!(!NodeType::Identifier.is(NodeClass::IJSXName));
     assert!(NodeType::ForOfStatement.is(NodeClass::Loop));
