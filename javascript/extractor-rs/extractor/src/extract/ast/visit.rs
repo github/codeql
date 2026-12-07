@@ -931,6 +931,20 @@ impl V<'_, '_, '_> {
     }
 }
 
+/// Defines `Visitor` overrides that run the default visit (`super_*`) and then extract only the
+/// node's children.
+macro_rules! visit_children {
+    (|$this:ident, $ast:ident, $nd:ident, $c:ident, $key:ident|
+        $($visit:ident, $super:ident, $data:ident { $($body:tt)* })*) => {$(
+        fn $visit(&mut $this, $ast: &'a Ast, id: NodeId, $nd: &'a $data, $c: Context)
+            -> Option<Label> {
+            let $key = visitor::$super($this, $ast, id, $nd, $c)?;
+            $($body)*
+            Some($key)
+        }
+    )*};
+}
+
 impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
     // Java's `DefaultVisitor#visit(Node)` returns `null`.
     fn visit_node(&mut self, _ast: &'a Ast, _id: NodeId, _c: Context) -> Option<Label> {
@@ -1134,17 +1148,207 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         self.program(ast, nd)
     }
 
-    fn visit_assignment_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ABinaryExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_assignment_expression(self, ast, id, nd, c)?;
+    visit_children! {
+    |self, ast, nd, c, key|
+    visit_assignment_expression, super_assignment_expression, ABinaryExpression {
         self.child(ast, Some(nd.left), key, 0);
         self.child(ast, Some(nd.right), key, 1);
-        Some(key)
+    }
+    visit_logical_expression, super_logical_expression, ABinaryExpression {
+        self.child(ast, Some(nd.left), key, 0);
+        self.child(ast, Some(nd.right), key, 1);
+    }
+    visit_unary_expression, super_unary_expression, UnaryExpression {
+        self.child(ast, nd.argument, key, 0);
+    }
+    visit_spread_element, super_spread_element, SpreadElement {
+        self.child(ast, nd.argument, key, 0);
+    }
+    visit_update_expression, super_update_expression, UpdateExpression {
+        self.child(ast, nd.argument, key, 0);
+    }
+    visit_switch_case, super_switch_case, SwitchCase {
+        self.child(ast, nd.test, key, -1);
+        self.all(ast, nd.consequent.iter().copied(), key, VarBind, 0, 1);
+    }
+    visit_object_pattern, super_object_pattern, ObjectPattern {
+        self.all(ast, nd.properties.iter().copied(), key, c.idcontext, 0, 1);
+        self.child_ctx(ast, nd.rest_pattern, key, -1, c.idcontext);
+    }
+    visit_object_expression, super_object_expression, ObjectExpression {
+        self.all(ast, nd.properties.iter().copied(), key, VarBind, 0, 1);
+    }
+    visit_if_statement, super_if_statement, IfStatement {
+        self.child(ast, nd.test, key, 0);
+        self.child(ast, nd.consequent, key, 1);
+        self.child(ast, nd.alternate, key, 2);
+    }
+    visit_conditional_expression, super_conditional_expression, ConditionalExpression {
+        self.child(ast, nd.test, key, 0);
+        self.child(ast, nd.consequent, key, 1);
+        self.child(ast, nd.alternate, key, 2);
+    }
+    visit_with_statement, super_with_statement, WithStatement {
+        self.child(ast, nd.object, key, 0);
+        self.child(ast, nd.body, key, 1);
+    }
+    visit_try_statement, super_try_statement, TryStatement {
+        self.child(ast, nd.block, key, 0);
+        self.all(ast, nd.all_handlers.iter().copied(), key, VarBind, 1, 1);
+        self.child(ast, nd.finalizer, key, -1);
+    }
+    visit_return_statement, super_return_statement, ReturnStatement {
+        self.child(ast, nd.argument, key, 0);
+    }
+    visit_throw_statement, super_throw_statement, ThrowStatement {
+        self.child(ast, nd.argument, key, 0);
+    }
+    visit_sequence_expression, super_sequence_expression, SequenceExpression {
+        self.all(ast, nd.expressions.iter().copied(), key, VarBind, 0, 1);
+    }
+    visit_parenthesized_expression, super_parenthesized_expression, ParenthesizedExpression {
+        self.child(ast, nd.expression, key, 0);
+    }
+    visit_tagged_template_expression, super_tagged_template_expression, TaggedTemplateExpression {
+        self.child(ast, nd.tag, key, 0);
+        self.child(ast, nd.quasi, key, 1);
+        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 2, 1);
+    }
+    visit_template_literal, super_template_literal, TemplateLiteral {
+        self.all(ast, nd.children.iter().copied(), key, VarBind, 0, 1);
+    }
+    visit_template_literal_type_expr, super_template_literal_type_expr, TemplateLiteralTypeExpr {
+        self.all(ast, nd.children.iter().copied(), key, TypeBind, 0, 1);
+    }
+    visit_type_parameter, super_type_parameter, TypeParameter {
+        self.child_ctx(ast, nd.id, key, 0, IdContext::TypeDecl);
+        self.child_ctx(ast, nd.bound, key, 1, TypeBind);
+        self.child_ctx(ast, nd.default, key, 2, TypeBind);
+    }
+    visit_export_all_declaration, super_export_all_declaration, ExportAllDeclaration {
+        self.child(ast, nd.source, key, 0);
+        self.child(ast, nd.attributes, key, -10);
+    }
+    visit_export_default_declaration, super_export_default_declaration, ExportDefaultDeclaration {
+        self.child_ctx(ast, nd.declaration, key, 0, IdContext::Export);
+    }
+    visit_export_specifier, super_export_specifier, ExportSpecifier {
+        self.child_ctx(ast, nd.local, key, 0, c.idcontext);
+        self.child_ctx(ast, nd.exported, key, 1, LabelCtx);
+    }
+    visit_jsx_member_expression, super_jsx_member_expression, JSXMemberExpression {
+        self.child(ast, nd.object, key, 0);
+        self.child_ctx(ast, nd.property, key, 1, LabelCtx);
+    }
+    visit_jsx_namespaced_name, super_jsx_namespaced_name, JSXNamespacedName {
+        self.child_ctx(ast, nd.namespace, key, 0, LabelCtx);
+        self.child_ctx(ast, nd.name, key, 1, LabelCtx);
+    }
+    visit_await_expression, super_await_expression, AwaitExpression {
+        self.child(ast, nd.argument, key, 0);
+    }
+    visit_decorator, super_decorator, Decorator {
+        self.child(ast, nd.expression, key, 0);
+    }
+    visit_bind_expression, super_bind_expression, BindExpression {
+        self.child(ast, nd.object, key, 0);
+        self.child(ast, nd.callee, key, 1);
+    }
+    visit_import_whole_declaration, super_import_whole_declaration, ImportWholeDeclaration {
+        self.child_ctx(ast, nd.lhs, key, 0, IdContext::VarAndTypeAndNamespaceDecl);
+        self.child_ctx(ast, nd.rhs, key, 1, IdContext::Export);
+    }
+    visit_export_whole_declaration, super_export_whole_declaration, ExportWholeDeclaration {
+        self.child_ctx(ast, nd.rhs, key, 0, IdContext::Export);
+    }
+    visit_external_module_reference, super_external_module_reference, ExternalModuleReference {
+        self.child(ast, nd.expression, key, 0);
+    }
+    visit_dynamic_import, super_dynamic_import, DynamicImport {
+        self.child(ast, nd.source, key, 0);
+        self.child(ast, nd.attributes, key, 1);
+    }
+    visit_array_type_expr, super_array_type_expr, ArrayTypeExpr {
+        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
+    }
+    visit_union_type_expr, super_union_type_expr, UnionTypeExpr {
+        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
+    }
+    visit_indexed_access_type_expr, super_indexed_access_type_expr, IndexedAccessTypeExpr {
+        self.child_ctx(ast, nd.object_type, key, 0, TypeBind);
+        self.child_ctx(ast, nd.index_type, key, 1, TypeBind);
+    }
+    visit_intersection_type_expr, super_intersection_type_expr, IntersectionTypeExpr {
+        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
+    }
+    visit_parenthesized_type_expr, super_parenthesized_type_expr, ParenthesizedTypeExpr {
+        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
+    }
+    visit_unary_type_expr, super_unary_type_expr, UnaryTypeExpr {
+        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
+    }
+    visit_generic_type_expr, super_generic_type_expr, GenericTypeExpr {
+        self.child_ctx(ast, nd.type_name, key, -1, TypeBind);
+        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 0, 1);
+    }
+    visit_typeof_type_expr, super_typeof_type_expr, TypeofTypeExpr {
+        self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
+    }
+    visit_interface_type_expr, super_interface_type_expr, InterfaceTypeExpr {
+        self.all(ast, nd.body.iter().copied(), key, VarBind, 0, 1);
+    }
+    visit_expression_with_type_arguments, super_expression_with_type_arguments,
+        ExpressionWithTypeArguments {
+        self.child(ast, nd.expression, key, -1);
+        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 0, 1);
+    }
+    visit_function_type_expr, super_function_type_expr, FunctionTypeExpr {
+        self.child(ast, nd.function, key, 0);
+    }
+    visit_type_assertion, super_type_assertion, TypeAssertion {
+        self.child(ast, nd.expression, key, 0);
+        self.child_ctx(ast, nd.type_annotation, key, 1, TypeBind);
+    }
+    visit_satisfies_expr, super_satisfies_expr, SatisfiesExpr {
+        self.child(ast, nd.expression, key, 0);
+        self.child_ctx(ast, nd.type_annotation, key, 1, TypeBind);
+    }
+    visit_export_as_namespace_declaration, super_export_as_namespace_declaration,
+        ExportAsNamespaceDeclaration {
+        self.child_ctx(ast, nd.id, key, 0, LabelCtx);
+    }
+    visit_decorator_list, super_decorator_list, DecoratorList {
+        self.all(ast, nd.decorators.iter().copied(), key, VarBind, 0, 1);
+    }
+    visit_non_null_assertion, super_non_null_assertion, NonNullAssertion {
+        self.child(ast, nd.expression, key, 0);
+    }
+    visit_infer_type_expr, super_infer_type_expr, InferTypeExpr {
+        self.child_ctx(ast, nd.type_parameter, key, 0, IdContext::TypeDecl);
+    }
+    visit_import_type_expr, super_import_type_expr, ImportTypeExpr {
+        self.child_ctx(ast, nd.path, key, 0, TypeBind);
+    }
+    visit_optional_type_expr, super_optional_type_expr, OptionalTypeExpr {
+        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
+    }
+    visit_rest_type_expr, super_rest_type_expr, RestTypeExpr {
+        self.child_ctx(ast, nd.array_type, key, 0, TypeBind);
+    }
+    visit_xml_attribute_selector, super_xml_attribute_selector, XMLAttributeSelector {
+        self.child_ctx(ast, nd.attribute, key, 0, LabelCtx);
+    }
+    visit_xml_filter_expression, super_xml_filter_expression, XMLFilterExpression {
+        self.child(ast, nd.left, key, 0);
+        self.child(ast, nd.right, key, 1);
+    }
+    visit_xml_dot_dot_expression, super_xml_dot_dot_expression, XMLDotDotExpression {
+        self.child(ast, nd.left, key, 0);
+        self.child_ctx(ast, nd.right, key, 1, LabelCtx);
+    }
+    visit_angular_pipe_ref, super_angular_pipe_ref, AngularPipeRef {
+        self.child_ctx(ast, nd.identifier, key, 0, LabelCtx);
+    }
     }
 
     fn visit_binary_expression(
@@ -1201,55 +1405,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         for _ in 0..nd.blocks.len() {
             self.out.scopes.leave_scope();
         }
-        Some(key)
-    }
-
-    fn visit_logical_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ABinaryExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_logical_expression(self, ast, id, nd, c)?;
-        self.child(ast, Some(nd.left), key, 0);
-        self.child(ast, Some(nd.right), key, 1);
-        Some(key)
-    }
-
-    fn visit_unary_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a UnaryExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_unary_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.argument, key, 0);
-        Some(key)
-    }
-
-    fn visit_spread_element(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a SpreadElement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_spread_element(self, ast, id, nd, c)?;
-        self.child(ast, nd.argument, key, 0);
-        Some(key)
-    }
-
-    fn visit_update_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a UpdateExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_update_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.argument, key, 0);
         Some(key)
     }
 
@@ -1403,19 +1558,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_switch_case(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a SwitchCase,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_switch_case(self, ast, id, nd, c)?;
-        self.child(ast, nd.test, key, -1);
-        self.all(ast, nd.consequent.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
-    }
-
     fn visit_for_statement(
         &mut self,
         ast: &'a Ast,
@@ -1540,31 +1682,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_object_pattern(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ObjectPattern,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_object_pattern(self, ast, id, nd, c)?;
-        self.all(ast, nd.properties.iter().copied(), key, c.idcontext, 0, 1);
-        self.child_ctx(ast, nd.rest_pattern, key, -1, c.idcontext);
-        Some(key)
-    }
-
-    fn visit_object_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ObjectExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_object_expression(self, ast, id, nd, c)?;
-        self.all(ast, nd.properties.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
-    }
-
     fn visit_property(
         &mut self,
         ast: &'a Ast,
@@ -1598,34 +1715,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(propkey)
     }
 
-    fn visit_if_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a IfStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_if_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.test, key, 0);
-        self.child(ast, nd.consequent, key, 1);
-        self.child(ast, nd.alternate, key, 2);
-        Some(key)
-    }
-
-    fn visit_conditional_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ConditionalExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_conditional_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.test, key, 0);
-        self.child(ast, nd.consequent, key, 1);
-        self.child(ast, nd.alternate, key, 2);
-        Some(key)
-    }
-
     fn visit_labeled_statement(
         &mut self,
         ast: &'a Ast,
@@ -1638,19 +1727,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         self.cx.enter_labeled_statement(ast, id);
         self.child(ast, nd.body, key, 1);
         self.cx.leave_labeled_statement(id);
-        Some(key)
-    }
-
-    fn visit_with_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a WithStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_with_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.object, key, 0);
-        self.child(ast, nd.body, key, 1);
         Some(key)
     }
 
@@ -1704,20 +1780,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_try_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TryStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_try_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.block, key, 0);
-        self.all(ast, nd.all_handlers.iter().copied(), key, VarBind, 1, 1);
-        self.child(ast, nd.finalizer, key, -1);
-        Some(key)
-    }
-
     fn visit_jump_statement(
         &mut self,
         ast: &'a Ast,
@@ -1733,92 +1795,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
             None => self.out.tx.tw.local_id(NULL_OBJECT_KEY),
         };
         self.tuple("jump_targets", &[key.into(), target.into()]);
-        Some(key)
-    }
-
-    fn visit_return_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ReturnStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_return_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.argument, key, 0);
-        Some(key)
-    }
-
-    fn visit_throw_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ThrowStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_throw_statement(self, ast, id, nd, c)?;
-        self.child(ast, nd.argument, key, 0);
-        Some(key)
-    }
-
-    fn visit_sequence_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a SequenceExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_sequence_expression(self, ast, id, nd, c)?;
-        self.all(ast, nd.expressions.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_parenthesized_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ParenthesizedExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_parenthesized_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, 0);
-        Some(key)
-    }
-
-    fn visit_tagged_template_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TaggedTemplateExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_tagged_template_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.tag, key, 0);
-        self.child(ast, nd.quasi, key, 1);
-        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 2, 1);
-        Some(key)
-    }
-
-    fn visit_template_literal(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TemplateLiteral,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_template_literal(self, ast, id, nd, c)?;
-        self.all(ast, nd.children.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_template_literal_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TemplateLiteralTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_template_literal_type_expr(self, ast, id, nd, c)?;
-        self.all(ast, nd.children.iter().copied(), key, TypeBind, 0, 1);
         Some(key)
     }
 
@@ -1870,20 +1846,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
     ) -> Option<Label> {
         let key = visitor::super_class_expression(self, ast, id, nd, c)?;
         self.class(ast, &nd.class, key, id, true)
-    }
-
-    fn visit_type_parameter(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TypeParameter,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_type_parameter(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.id, key, 0, IdContext::TypeDecl);
-        self.child_ctx(ast, nd.bound, key, 1, TypeBind);
-        self.child_ctx(ast, nd.default, key, 2, TypeBind);
-        Some(key)
     }
 
     fn visit_namespace_declaration(
@@ -2028,31 +1990,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         self.visit_expression(ast, id, c)
     }
 
-    fn visit_export_all_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportAllDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_export_all_declaration(self, ast, id, nd, c)?;
-        self.child(ast, nd.source, key, 0);
-        self.child(ast, nd.attributes, key, -10);
-        Some(key)
-    }
-
-    fn visit_export_default_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportDefaultDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_export_default_declaration(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.declaration, key, 0, IdContext::Export);
-        Some(key)
-    }
-
     fn visit_export_named_declaration(
         &mut self,
         ast: &'a Ast,
@@ -2075,19 +2012,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         if nd.has_type_keyword {
             self.tuple("has_type_keyword", &[key.into()]);
         }
-        Some(key)
-    }
-
-    fn visit_export_specifier(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportSpecifier,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_export_specifier(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.local, key, 0, c.idcontext);
-        self.child_ctx(ast, nd.exported, key, 1, LabelCtx);
         Some(key)
     }
 
@@ -2200,32 +2124,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_jsx_member_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a JSXMemberExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_jsx_member_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.object, key, 0);
-        self.child_ctx(ast, nd.property, key, 1, LabelCtx);
-        Some(key)
-    }
-
-    fn visit_jsx_namespaced_name(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a JSXNamespacedName,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_jsx_namespaced_name(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.namespace, key, 0, LabelCtx);
-        self.child_ctx(ast, nd.name, key, 1, LabelCtx);
-        Some(key)
-    }
-
     fn visit_jsx_attribute(
         &mut self,
         ast: &'a Ast,
@@ -2296,93 +2194,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(self.emit_expr_kind(ast, id, kinds::JSX_EMPTY_EXPRESSION, c))
     }
 
-    fn visit_await_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a AwaitExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_await_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.argument, key, 0);
-        Some(key)
-    }
-
-    fn visit_decorator(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a Decorator,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_decorator(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, 0);
-        Some(key)
-    }
-
-    fn visit_bind_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a BindExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_bind_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.object, key, 0);
-        self.child(ast, nd.callee, key, 1);
-        Some(key)
-    }
-
-    fn visit_import_whole_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ImportWholeDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_import_whole_declaration(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.lhs, key, 0, IdContext::VarAndTypeAndNamespaceDecl);
-        self.child_ctx(ast, nd.rhs, key, 1, IdContext::Export);
-        Some(key)
-    }
-
-    fn visit_export_whole_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportWholeDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_export_whole_declaration(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.rhs, key, 0, IdContext::Export);
-        Some(key)
-    }
-
-    fn visit_external_module_reference(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExternalModuleReference,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_external_module_reference(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, 0);
-        Some(key)
-    }
-
-    fn visit_dynamic_import(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a DynamicImport,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_dynamic_import(self, ast, id, nd, c)?;
-        self.child(ast, nd.source, key, 0);
-        self.child(ast, nd.attributes, key, 1);
-        Some(key)
-    }
-
     fn visit_interface_declaration(
         &mut self,
         ast: &'a Ast,
@@ -2433,67 +2244,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_array_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ArrayTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_array_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
-        Some(key)
-    }
-
-    fn visit_union_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a UnionTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_union_type_expr(self, ast, id, nd, c)?;
-        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_indexed_access_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a IndexedAccessTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_indexed_access_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.object_type, key, 0, TypeBind);
-        self.child_ctx(ast, nd.index_type, key, 1, TypeBind);
-        Some(key)
-    }
-
-    fn visit_intersection_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a IntersectionTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_intersection_type_expr(self, ast, id, nd, c)?;
-        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_parenthesized_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ParenthesizedTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_parenthesized_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
-        Some(key)
-    }
-
     fn visit_tuple_type_expr(
         &mut self,
         ast: &'a Ast,
@@ -2515,43 +2265,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_unary_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a UnaryTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_unary_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
-        Some(key)
-    }
-
-    fn visit_generic_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a GenericTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_generic_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.type_name, key, -1, TypeBind);
-        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_typeof_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TypeofTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_typeof_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
-        Some(key)
-    }
-
     fn visit_predicate_type_expr(
         &mut self,
         ast: &'a Ast,
@@ -2565,69 +2278,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         if nd.has_asserts_keyword {
             self.tuple("has_asserts_keyword", &[key.into()]);
         }
-        Some(key)
-    }
-
-    fn visit_interface_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a InterfaceTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_interface_type_expr(self, ast, id, nd, c)?;
-        self.all(ast, nd.body.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_expression_with_type_arguments(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExpressionWithTypeArguments,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_expression_with_type_arguments(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, -1);
-        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 0, 1);
-        Some(key)
-    }
-
-    fn visit_function_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a FunctionTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_function_type_expr(self, ast, id, nd, c)?;
-        self.child(ast, nd.function, key, 0);
-        Some(key)
-    }
-
-    fn visit_type_assertion(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a TypeAssertion,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_type_assertion(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, 0);
-        self.child_ctx(ast, nd.type_annotation, key, 1, TypeBind);
-        Some(key)
-    }
-
-    fn visit_satisfies_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a SatisfiesExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_satisfies_expr(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, 0);
-        self.child_ctx(ast, nd.type_annotation, key, 1, TypeBind);
         Some(key)
     }
 
@@ -2747,30 +2397,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_export_as_namespace_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportAsNamespaceDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_export_as_namespace_declaration(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.id, key, 0, LabelCtx);
-        Some(key)
-    }
-
-    fn visit_decorator_list(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a DecoratorList,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_decorator_list(self, ast, id, nd, c)?;
-        self.all(ast, nd.decorators.iter().copied(), key, VarBind, 0, 1);
-        Some(key)
-    }
-
     // Declarations in `declare global { ... }` may refer to types not declared globally, so the
     // block gets a scope with the global scope's label that is otherwise a normal scope.
     fn visit_global_augmentation_declaration(
@@ -2788,18 +2414,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         self.add_names(&lexical);
         self.declaration_body(ast, key, &nd.body);
         self.out.scopes.leave_scope();
-        Some(key)
-    }
-
-    fn visit_non_null_assertion(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a NonNullAssertion,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_non_null_assertion(self, ast, id, nd, c)?;
-        self.child(ast, nd.expression, key, 0);
         Some(key)
     }
 
@@ -2831,92 +2445,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         Some(key)
     }
 
-    fn visit_infer_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a InferTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_infer_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.type_parameter, key, 0, IdContext::TypeDecl);
-        Some(key)
-    }
-
-    fn visit_import_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ImportTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_import_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.path, key, 0, TypeBind);
-        Some(key)
-    }
-
-    fn visit_optional_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a OptionalTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_optional_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
-        Some(key)
-    }
-
-    fn visit_rest_type_expr(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a RestTypeExpr,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_rest_type_expr(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.array_type, key, 0, TypeBind);
-        Some(key)
-    }
-
-    fn visit_xml_attribute_selector(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a XMLAttributeSelector,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_xml_attribute_selector(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.attribute, key, 0, LabelCtx);
-        Some(key)
-    }
-
-    fn visit_xml_filter_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a XMLFilterExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_xml_filter_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.left, key, 0);
-        self.child(ast, nd.right, key, 1);
-        Some(key)
-    }
-
-    fn visit_xml_dot_dot_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a XMLDotDotExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_xml_dot_dot_expression(self, ast, id, nd, c)?;
-        self.child(ast, nd.left, key, 0);
-        self.child_ctx(ast, nd.right, key, 1, LabelCtx);
-        Some(key)
-    }
-
     fn visit_assignment_pattern(
         &mut self,
         ast: &'a Ast,
@@ -2928,18 +2456,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
         self.additional_errors
             .push(ParseError::new("Unexpected assignment pattern.", start));
         visitor::super_assignment_pattern(self, ast, id, nd, c)
-    }
-
-    fn visit_angular_pipe_ref(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a AngularPipeRef,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_angular_pipe_ref(self, ast, id, nd, c)?;
-        self.child_ctx(ast, nd.identifier, key, 0, LabelCtx);
-        Some(key)
     }
 
     fn visit_generated_code_expr(
