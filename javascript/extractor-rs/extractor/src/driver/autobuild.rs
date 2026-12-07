@@ -182,7 +182,7 @@ impl<'a> AutoBuild<'a> {
         };
         let result = (|| {
             let plan = self.plan()?;
-            let pipeline = Pipeline::new(config, self.out).map_err(RunError)?;
+            let mut pipeline = Pipeline::new(config, self.out).map_err(RunError)?;
             runner.extract_concurrently(&plan.html, false, &pipeline);
             // Java extracts TypeScript on its main thread, one file at a time, for its single
             // Node.js parser process; the files are independent, so here they run on the pool.
