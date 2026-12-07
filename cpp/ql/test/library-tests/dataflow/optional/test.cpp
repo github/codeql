@@ -93,3 +93,24 @@ void regressions() {
   scalarConversions<std::optional>();
   scalarConversions<bsl::optional>();
 }
+
+void writesThroughEmplace() {
+  std::optional<int> a;
+  a.emplace(0) = source();
+  sink(*a); // $ ir
+
+  bsl::optional<int> b;
+  b.emplace(0) = source();
+  sink(b.value()); // $ ir
+
+  std::optional<int**> pointers;
+  **pointers.emplace(storage()) = source();
+  sink(**pointers.value()); // $ ir
+}
+
+void writeThroughSavedEmplaceReference() {
+  std::optional<int> value;
+  int& stored = value.emplace(0);
+  stored = source();
+  sink(*value); // $ MISSING: ir
+}

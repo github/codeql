@@ -69,9 +69,14 @@ private class OptionalValueOperation extends SummarizedCallable {
           output = "Argument[-1].Element[" + stars + "]"
           or
           this.hasName("emplace") and output = "ReturnValue[*" + stars + "]"
-        )
-      ) and
-      (if sourceType = targetType then preservesValue = true else preservesValue = false)
+        ) and
+        (if sourceType = targetType then preservesValue = true else preservesValue = false)
+        or
+        this.hasName("emplace") and
+        input = "ReturnValue[*" + stars + "]" and
+        output = "Argument[-1].Element[" + stars + "]" and
+        preservesValue = true
+      )
       or
       this.hasName("operator=") and
       input = "Argument[-1]" and
