@@ -3,6 +3,7 @@
 import csharp
 private import semmle.code.csharp.frameworks.System
 private import semmle.code.csharp.frameworks.system.Runtime
+private import semmle.code.csharp.frameworks.system.runtime.CompilerServices
 
 /** The `System.Runtime.InteropServices` namespace. */
 class SystemRuntimeInteropServicesNamespace extends Namespace {
@@ -52,4 +53,46 @@ class SystemRuntimeInteropServicesMarshalClass extends SystemRuntimeInteropServi
 /** The `System.Runtime.InteropServices.ComImportAttribute` class. */
 class SystemRuntimeInteropServicesComImportAttributeClass extends SystemRuntimeInteropServicesClass {
   SystemRuntimeInteropServicesComImportAttributeClass() { this.hasName("ComImportAttribute") }
+}
+
+/** The `System.Runtime.InteropServices.LibraryImportAttribute` class. */
+class SystemRuntimeInteropServicesLibraryImportAttributeClass extends SystemRuntimeInteropServicesClass
+{
+  SystemRuntimeInteropServicesLibraryImportAttributeClass() {
+    this.hasName("LibraryImportAttribute")
+  }
+}
+
+/**
+ * A method that is implemented by unmanaged code. That is, one of
+ *
+ * - an `extern` method with a `DllImport` attribute (P/Invoke),
+ * - a method with a `LibraryImport` attribute (source generated P/Invoke),
+ * - an `extern` method with a `MethodImpl(MethodImplOptions.InternalCall)` attribute, or
+ * - an `extern` method declared in a type with a `ComImport` attribute.
+ *
+ * Note that `extern` methods without any of these attributes (for example
+ * methods with an `UnsafeAccessor` attribute) are not considered to be unmanaged.
+ */
+class UnmanagedMethod extends Method {
+  UnmanagedMethod() {
+    exists(Method original | original = this.getUnboundDeclaration() |
+      original.getAnAttribute().getType() instanceof
+        SystemRuntimeInteropServicesLibraryImportAttributeClass
+      or
+      original.isExtern() and
+      (
+        original.getAnAttribute().getType() instanceof
+          SystemRuntimeInteropServicesDllImportAttributeClass
+        or
+        original
+            .getAnAttribute()
+            .(SystemRuntimeCompilerServicesMethodImplAttribute)
+            .isInternalCall()
+        or
+        original.getDeclaringType().getUnboundDeclaration().getAnAttribute().getType() instanceof
+          SystemRuntimeInteropServicesComImportAttributeClass
+      )
+    )
+  }
 }
