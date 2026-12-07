@@ -63,16 +63,6 @@ impl InputData {
             row_start: 0,
         }
     }
-
-    /// Port of `WstxInputData#copyBufferStateFrom` (`mXml11` is not copied).
-    pub fn copy_buffer_state_from(&mut self, src: &InputData) {
-        self.buf = src.buf;
-        self.ptr = src.ptr;
-        self.len = src.len;
-        self.processed = src.processed;
-        self.row = src.row;
-        self.row_start = src.row_start;
-    }
 }
 
 enum Kind {

@@ -29,6 +29,7 @@ const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
+#[derive(Default)]
 struct DtdState {
     param_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
     general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
@@ -103,33 +104,19 @@ impl DtdReader {
     pub fn read_internal_subset(
         io: Inputs,
         input: SourceId,
-        data: &InputData,
-        xml11: bool,
+        data: InputData,
         xml_version: i32,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
         let mut sc = Scanner::new(io, input, data.buf);
-        sc.d.xml11 = xml11;
+        sc.d = data;
         sc.replace_entities = true;
         sc.doc_xml_version = xml_version;
-        sc.d.copy_buffer_state_from(data);
         let mut r = DtdReader {
             sc,
-            st: DtdState {
-                param_entities: None,
-                general_entities: None,
-                notations: None,
-                elements: None,
-                curr_attr_default: None,
-                expanding_pe: false,
-                surrogate_second: 0,
-                include_count: 0,
-                check_forbidden_pes: false,
-            },
+            st: DtdState::default(),
         };
         let result = r.parse_dtd();
-        let mut out = *data;
-        out.copy_buffer_state_from(&r.sc.d);
-        (result, r.sc.io, out)
+        (result, r.sc.io, r.sc.d)
     }
 
     fn dtd_unexpected_char(&self, i: i32, extra: &str) -> Exc {

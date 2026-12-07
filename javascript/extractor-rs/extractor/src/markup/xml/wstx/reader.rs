@@ -26,7 +26,7 @@ use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
     PROCESSING_INSTRUCTION, SPACE, START_DOCUMENT, START_ELEMENT,
 };
-use super::input::{InputData, Inputs, SourceId};
+use super::input::{Inputs, SourceId};
 use super::io::{ByteStream, Recycler, StreamBootstrapper, XML_V_10, XML_V_UNKNOWN};
 use super::scanner::{EntArg, EntityDecl, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
@@ -699,12 +699,11 @@ impl StreamReader {
             let (result, io, data) = DtdReader::read_internal_subset(
                 io,
                 self.sc.input,
-                &self.sc.d,
-                self.sc.d.xml11,
+                self.sc.d,
                 self.sc.doc_xml_version,
             );
             self.sc.io = io;
-            self.restore_buffer_state(&data);
+            self.sc.d = data;
             int_subset = Some(result?);
             c = self
                 .sc
@@ -716,24 +715,17 @@ impl StreamReader {
                 "; expected '>' to finish DOCTYPE declaration.",
             ));
         }
-        let mut ext_subset = None;
-        if self.dtd_public_id.is_some() || self.dtd_system_id.is_some() {
-            ext_subset = Some(self.find_dtd_ext_subset()?);
-        }
+        let ext_subset = (self.dtd_public_id.is_some() || self.dtd_system_id.is_some())
+            .then(|| self.find_dtd_ext_subset())
+            .transpose()?;
         // `combineWithExternalSubset` with an empty external subset keeps the internal one.
-        let dtd: DtdSubset = match (int_subset, ext_subset) {
-            (Some(i), _) => i,
-            (None, Some(e)) => e,
-            (None, None) => return Ok(()),
+        let Some(dtd) = int_subset.or(ext_subset) else {
+            return Ok(());
         };
         self.st.general_entities.clone_from(&dtd.general_entities);
         let validator = DtdValidator::new(&dtd);
         self.st.elem.set_validator(validator);
         Ok(())
-    }
-
-    fn restore_buffer_state(&mut self, data: &InputData) {
-        self.sc.d.copy_buffer_state_from(data);
     }
 
     /// Port of `ValidatingStreamReader#findDtdExtSubset` with an empty DTD cache. The resolver
