@@ -1,0 +1,6 @@
+[package]
+name = "missingdep"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+definitely-missing-crate-xyz = "1"

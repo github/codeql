@@ -1,0 +1,3 @@
+[workspace]
+members = ["mac_dep", "pm", "app"]
+resolver = "2"

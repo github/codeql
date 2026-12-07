@@ -1,0 +1,14 @@
+[package]
+name = "expn-driver"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "expn-driver"
+path = "src/main.rs"
+
+[profile.release]
+debug = false
+
+# Built separately from the repository workspace, against the 1.99.0 compiler crates.
+[workspace]

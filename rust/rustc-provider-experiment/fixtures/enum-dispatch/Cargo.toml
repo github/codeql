@@ -1,0 +1,7 @@
+[package]
+name = "fxed"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+enum_dispatch = "=0.3.13"
+[workspace]
