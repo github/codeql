@@ -1350,16 +1350,8 @@ impl StreamReader {
                 continue;
             }
             if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(ptr);
-                } else if c == ch(b'\r') {
-                    if ptr < input_len {
-                        if self.sc.at(ptr) == ch(b'\n') {
-                            ptr += 1;
-                        }
-                        self.sc.mark_lf_at(ptr);
-                    } else {
-                        ptr -= 1;
+                if c == ch(b'\n') || c == ch(b'\r') {
+                    if !self.primary_lf(c, &mut ptr) {
                         break;
                     }
                 } else if c != ch(b'\t') {
@@ -1399,15 +1391,38 @@ impl StreamReader {
         *out_ptr += 1;
     }
 
-    /// Appends `c`, then starts a new segment if that filled the current one
-    /// (`outBuf[outPtr++] = c; if (outPtr >= outBuf.length) {...}`).
-    fn put_after(&mut self, out_ptr: &mut usize, c: u16) {
+    /// Appends `c`, then, if that filled the current segment, starts a new one
+    /// (`outBuf[outPtr++] = c; if (outPtr >= outBuf.length) {...}`), unless the text already has
+    /// `stop_at` units: then the full segment stays current and the result is true.
+    fn put_after(&mut self, out_ptr: &mut usize, c: u16, stop_at: usize) -> bool {
         self.text.cur_mut()[*out_ptr] = c;
         *out_ptr += 1;
         if *out_ptr >= self.text.current_len() {
+            self.text.set_current_length(*out_ptr);
+            if self.text.size() >= stop_at {
+                return true;
+            }
             self.text.finish_current_segment();
             *out_ptr = 0;
         }
+        false
+    }
+
+    /// A line break before `*ptr` in a primary reader, which only reads the current buffer:
+    /// marks the new line, after the `\n` of a CRLF. A `\r` that ends the buffer is unread
+    /// instead, and the result is false.
+    fn primary_lf(&mut self, c: u16, ptr: &mut usize) -> bool {
+        if c == ch(b'\r') {
+            if *ptr >= self.sc.d.len {
+                *ptr -= 1;
+                return false;
+            }
+            if self.sc.at(*ptr) == ch(b'\n') {
+                *ptr += 1;
+            }
+        }
+        self.sc.mark_lf_at(*ptr);
+        true
     }
 
     fn current_segment(&mut self) -> usize {
@@ -1422,9 +1437,7 @@ impl StreamReader {
         loop {
             let mut c = self.sc.next_char_from_current(SUFFIX_IN_COMMENT)?;
             if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf();
-                } else if c == ch(b'\r') {
+                if c == ch(b'\n') || c == ch(b'\r') {
                     if self.sc.skip_crlf(c)? {
                         self.put_before(&mut out_ptr, c);
                         c = ch(b'\n');
@@ -1485,17 +1498,10 @@ impl StreamReader {
         let start = ptr - 1;
         loop {
             if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(ptr);
-                } else if c == ch(b'\r') {
-                    if ptr >= input_len {
-                        ptr -= 1;
+                if c == ch(b'\n') || c == ch(b'\r') {
+                    if !self.primary_lf(c, &mut ptr) {
                         break;
                     }
-                    if self.sc.at(ptr) == ch(b'\n') {
-                        ptr += 1;
-                    }
-                    self.sc.mark_lf_at(ptr);
                 } else if c != ch(b'\t') {
                     return Err(self.sc.invalid_space(i32::from(c)));
                 }
@@ -1565,7 +1571,7 @@ impl StreamReader {
                 } else if c == ch(b'\r') {
                     self.sc.d.ptr = in_ptr;
                     if self.sc.skip_crlf(c)? {
-                        self.put_after(&mut out_ptr, c);
+                        self.put_after(&mut out_ptr, c, usize::MAX);
                         c = ch(b'\n');
                     }
                     in_ptr = self.sc.d.ptr;
@@ -1582,17 +1588,9 @@ impl StreamReader {
                 in_len = self.sc.d.len;
                 continue;
             }
-            self.text.cur_mut()[out_ptr] = c;
-            out_ptr += 1;
-            if out_ptr >= self.text.current_len() {
-                let len = self.text.current_len();
-                self.text.set_current_length(len);
-                if self.text.size() >= shortest_segment {
-                    self.sc.d.ptr = in_ptr;
-                    return Ok(false);
-                }
-                self.text.finish_current_segment();
-                out_ptr = 0;
+            if self.put_after(&mut out_ptr, c, shortest_segment) {
+                self.sc.d.ptr = in_ptr;
+                return Ok(false);
             }
         }
     }
@@ -1614,7 +1612,7 @@ impl StreamReader {
         }
         while bracket_count > 0 {
             bracket_count -= 1;
-            self.put_after(out_ptr, ch(b']'));
+            self.put_after(out_ptr, ch(b']'), usize::MAX);
         }
         self.text.set_current_length(*out_ptr);
         if is_match {
@@ -1642,17 +1640,10 @@ impl StreamReader {
                     return Ok(true);
                 }
                 if c < CHAR_SPACE {
-                    if c == ch(b'\n') {
-                        self.sc.mark_lf_at(ptr);
-                    } else if c == ch(b'\r') {
-                        if ptr >= input_len {
-                            ptr -= 1;
+                    if c == ch(b'\n') || c == ch(b'\r') {
+                        if !self.primary_lf(c, &mut ptr) {
                             break;
                         }
-                        if self.sc.at(ptr) == ch(b'\n') {
-                            ptr += 1;
-                        }
-                        self.sc.mark_lf_at(ptr);
                     } else if c != ch(b'\t') {
                         self.sc.d.ptr = ptr;
                         self.text
@@ -1702,11 +1693,9 @@ impl StreamReader {
             let mut c = self.sc.take();
             if c < CHAR_FIRST_PURE_TEXT {
                 if c < CHAR_SPACE {
-                    if c == ch(b'\n') {
-                        self.sc.mark_lf();
-                    } else if c == ch(b'\r') {
+                    if c == ch(b'\n') || c == ch(b'\r') {
                         if self.sc.skip_crlf(c)? {
-                            self.put_after(&mut out_ptr, c);
+                            self.put_after(&mut out_ptr, c, usize::MAX);
                             c = ch(b'\n');
                         }
                     } else if c != ch(b'\t') {
@@ -1740,16 +1729,8 @@ impl StreamReader {
                     }
                 }
             }
-            self.text.cur_mut()[out_ptr] = c;
-            out_ptr += 1;
-            if out_ptr >= self.text.current_len() {
-                let len = self.text.current_len();
-                self.text.set_current_length(len);
-                if self.text.size() >= shortest_segment {
-                    return Ok(false);
-                }
-                self.text.finish_current_segment();
-                out_ptr = 0;
+            if self.put_after(&mut out_ptr, c, shortest_segment) {
+                return Ok(false);
             }
         }
         self.text.set_current_length(out_ptr);
@@ -1769,17 +1750,10 @@ impl StreamReader {
                     .reset_with_shared(self.sc.d.buf, start, ptr - start);
                 return Ok(true);
             }
-            if c == ch(b'\n') {
-                self.sc.mark_lf_at(ptr);
-            } else if c == ch(b'\r') {
-                if ptr >= self.sc.d.len {
-                    ptr -= 1;
+            if c == ch(b'\n') || c == ch(b'\r') {
+                if !self.primary_lf(c, &mut ptr) {
                     break;
                 }
-                if self.sc.at(ptr) == ch(b'\n') {
-                    ptr += 1;
-                }
-                self.sc.mark_lf_at(ptr);
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.sc.invalid_space(i32::from(c)));
             }
@@ -1807,17 +1781,15 @@ impl StreamReader {
                 break;
             }
             self.sc.d.ptr += 1;
-            if c == ch(b'\n') {
-                self.sc.mark_lf();
-            } else if c == ch(b'\r') {
+            if c == ch(b'\n') || c == ch(b'\r') {
                 if self.sc.skip_crlf(c)? {
-                    self.put_after(&mut out_ptr, c);
+                    self.put_after(&mut out_ptr, c, usize::MAX);
                     c = ch(b'\n');
                 }
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.sc.invalid_space(i32::from(c)));
             }
-            self.put_after(&mut out_ptr, c);
+            self.put_after(&mut out_ptr, c, usize::MAX);
         }
         self.text.set_current_length(out_ptr);
         Ok(())
