@@ -383,9 +383,7 @@ fn read_source(file: &Path, encoding: Charset) -> Result<(String, String), FileE
         return Ok((text.clone(), text));
     }
     let units = text::decode_source_utf16(&bytes, encoding);
-    let archived = char::decode_utf16(units.iter().copied())
-        .map(|c| c.unwrap_or('?'))
-        .collect();
+    let archived = codeql_js_java::string::jstring(&units);
     Ok((archived, String::from_utf16_lossy(&units)))
 }
 

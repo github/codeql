@@ -14,6 +14,14 @@ pub fn trim_units<T: Copy + Into<u32>>(s: &[T]) -> &[T] {
     &s[start..end]
 }
 
+/// A Java `String` as Java prints it (to a log, `System.err` or the source archive): unpaired
+/// surrogates become `?` (TRAP strings have U+FFFD instead).
+pub fn jstring(units: &[u16]) -> String {
+    char::decode_utf16(units.iter().copied())
+        .map(|c| c.unwrap_or('?'))
+        .collect()
+}
+
 /// `\s` in a `java.util.regex` pattern without `UNICODE_CHARACTER_CLASS`: `[ \t\n\x0B\f\r]`.
 pub fn is_regex_space(c: impl Into<u32>) -> bool {
     matches!(c.into(), 0x20 | 0x09..=0x0D)

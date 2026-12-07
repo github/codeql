@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::{self, ThreadId};
 use std::time::Instant;
 
-use codeql_js_java::string::trim_units;
+use codeql_js_java::string::{jstring, trim_units};
 use codeql_js_trap::diagnostics::{DiagnosticLevel, DiagnosticLocation, DiagnosticWriter};
 use codeql_js_trap::paths::java_file_path;
 
@@ -155,9 +155,7 @@ impl Diagnostics {
         match writer {
             None => {
                 // Java's `System.err` encodes an unpaired surrogate as `?`.
-                let message: String = char::decode_utf16(message.iter().copied())
-                    .map(|c| c.unwrap_or('?'))
-                    .collect();
+                let message = jstring(message);
                 out.err(&format!(
                     "No diagnostics directory, so not writing diagnostic: {message}"
                 ));
