@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod html_entities;
 pub mod jcorn;
 pub mod jsdoc;
 pub mod json;
