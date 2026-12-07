@@ -46,9 +46,10 @@ also U+0130 and U+0131 for `i`, U+017F for `s` and U+212A for `k`; the generator
 and checks that no other non-ASCII character matches.
 
 Tries of all machines share one node pool and one pool of specials (trie entries that are not
-plain cells), in which a node reuses an earlier occurrence of its run of specials, and runs of
-children of consecutive nodes are written as one entry. Rows of output characters and texts share
-one string pool in which runs of equal or consecutive code points are shortened.
+plain cells), in which a node reuses an earlier occurrence of its run of specials. Runs of nodes
+whose rows are a constant stride apart and otherwise equal, and runs of children of consecutive
+nodes, are each written as one entry. Rows of output characters and texts share one string pool in
+which runs of equal or consecutive code points are shortened.
 
 `GenTestVectors.java` writes inputs and expected outputs for a representative subset of
 charsets, checked by `tests/charset.rs`.

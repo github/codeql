@@ -170,6 +170,7 @@ struct State(u32, T);
 /// state encoded at `nexts + (byte - lo)` in the pool (see `machine::next_state`). Other bytes
 /// use the default special `tables::SPECIALS[sbase]` (`lo..=hi` covers all bytes if there is none). `eof` is the output if the input ends at
 /// this node.
+#[derive(Clone, Copy)]
 struct N(u8, u8, u8, u16, u32, u32, u32, T);
 
 /// `N::nexts` when all cells continue in `N::next`.
@@ -185,6 +186,24 @@ enum S {
     Child(u32),
     /// A GB18030 four-byte sequence.
     Gb4,
+}
+
+/// Expands `(count, stride, node)` runs to `LEN` nodes: `count` copies of the node whose rows start
+/// `stride` cells apart.
+const fn nodes<const LEN: usize>(runs: &[(u32, u32, N)]) -> [N; LEN] {
+    let mut out = [N(0, 0, 0, 0, 0, 0, 0, T(0, 0)); LEN];
+    let (mut i, mut r, mut k) = (0, 0, 0);
+    while i < LEN {
+        let (count, stride, mut node) = runs[r];
+        node.5 += k * stride;
+        out[i] = node;
+        i += 1;
+        k += 1;
+        if k == count {
+            (r, k) = (r + 1, 0);
+        }
+    }
+    out
 }
 
 /// Expands `(count, special)` runs to `LEN` specials: `count` copies of the special, except that a

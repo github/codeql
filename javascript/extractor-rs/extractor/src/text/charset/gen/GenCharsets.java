@@ -280,7 +280,10 @@ public final class GenCharsets {
 
   private static final StringBuilder POOL = new StringBuilder();
   private static final Map<String, Integer> POOL_INDEX = new HashMap<>();
-  private static final List<String> NODE_LITERALS = new ArrayList<>();
+  /** A node literal around its row offset, e.g. {@code n(lo, hi, consume, } row {@code , sbase)}. */
+  private record NodeLiteral(String head, int row, String tail) {}
+
+  private static final List<NodeLiteral> NODE_LITERALS = new ArrayList<>();
   private static final Map<String, Integer> NODE_INDEX = new HashMap<>();
   private static final List<String> SPECIAL_LITERALS = new ArrayList<>();
 
@@ -441,16 +444,16 @@ public final class GenCharsets {
         sbase = SPECIAL_LITERALS.size();
         SPECIAL_LITERALS.addAll(nodeSpecials);
       }
-      String rowRef = hi >= lo ? Integer.toString(pool(row.toString())) : "0";
+      int rowRef = hi >= lo ? pool(row.toString()) : 0;
       String eof = text(raw.eof);
       existing = NODE_LITERALS.size();
       if (next == STAY && nextsRef.equals("NO_ROW") && raw.eof.equals("\uFFFD")) {
         replacementText = eof;
-        NODE_LITERALS.add("n(" + lo + ", " + hi + ", " + consume + ", " + rowRef + ", " + sbase + ")");
+        NODE_LITERALS.add(new NodeLiteral("n(" + lo + ", " + hi + ", " + consume + ", ", rowRef, ", " + sbase + ")"));
       } else {
-        NODE_LITERALS.add(
-            "N(" + lo + ", " + hi + ", " + consume + ", " + next + ", " + nextsRef + ", " + rowRef + ", " + sbase + ", "
-                + eof + ")");
+        NODE_LITERALS.add(new NodeLiteral(
+            "N(" + lo + ", " + hi + ", " + consume + ", " + next + ", " + nextsRef + ", ", rowRef, ", " + sbase + ", "
+                + eof + ")"));
       }
       NODE_INDEX.put(key, existing);
     }
@@ -769,6 +772,23 @@ public final class GenCharsets {
     return runs;
   }
 
+  /** {@code (count, stride, node)} runs of nodes that differ only in rows {@code stride} cells apart. */
+  private static List<String> strideRuns(List<NodeLiteral> nodes) {
+    List<String> runs = new ArrayList<>();
+    for (int i = 0; i < nodes.size(); ) {
+      NodeLiteral first = nodes.get(i);
+      int stride = i + 1 < nodes.size() ? nodes.get(i + 1).row() - first.row() : 0;
+      int n = 1;
+      while (stride > 0 && i + n < nodes.size()
+          && nodes.get(i + n).equals(new NodeLiteral(first.head(), first.row() + n * stride, first.tail()))) {
+        n++;
+      }
+      runs.add("(" + n + ", " + (n > 1 ? stride : 0) + ", " + first.head() + first.row() + first.tail() + ")");
+      i += n;
+    }
+    return runs;
+  }
+
   /** The items of an array literal, packed into lines of at most 100 characters. */
   private static String rows(List<String> items) {
     StringBuilder sb = new StringBuilder();
@@ -858,7 +878,7 @@ public final class GenCharsets {
     out.println();
     out.println("#![allow(clippy::unreadable_literal, clippy::unicode_not_nfc)]");
     out.println();
-    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T, specials};");
+    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T, nodes, specials};");
     out.println();
 
     List<String> charsets = new ArrayList<>();
@@ -959,9 +979,9 @@ public final class GenCharsets {
     out.println("}");
     out.println();
     out.println("/// Trie nodes of all machines.");
-    out.println("pub(super) static NODES: [N; " + NODE_LITERALS.size() + "] = [");
-    out.print(rows(NODE_LITERALS));
-    out.println("];");
+    out.println("pub(super) static NODES: [N; " + NODE_LITERALS.size() + "] = nodes(&[");
+    out.print(rows(strideRuns(NODE_LITERALS)));
+    out.println("]);");
     out.println();
     out.println("/// Trie entries that are not plain cells, referenced by `N`.");
     out.println("pub(super) static SPECIALS: [S; " + SPECIAL_LITERALS.size() + "] = specials(&[");
