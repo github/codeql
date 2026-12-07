@@ -318,58 +318,12 @@ pub struct DtdSubset {
 
 /// Port of `StringUtil#normalizeSpaces`: `None` if the text needs no change.
 pub fn normalize_spaces(buf: &[u16]) -> Option<Vec<u16>> {
-    const SP: u16 = 0x20;
-    if buf.is_empty() {
-        return Some(Vec::new());
-    }
-    let orig_end = buf.len() - 1;
-    let mut start = 0;
-    let mut end = orig_end;
-    while start <= end && buf[start] == SP {
-        start += 1;
-    }
-    if start > end {
-        return Some(Vec::new());
-    }
-    while end > start && buf[end] == SP {
-        end -= 1;
-    }
-    let mut i = start + 1;
-    while i < end {
-        if buf[i] == SP {
-            if buf[i + 1] == SP {
-                break;
-            }
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
-    if i >= end {
-        if start == 0 && end == orig_end {
-            return None;
-        }
-        return Some(buf[start..=end].to_vec());
-    }
-    let mut sb = buf[start..i].to_vec();
-    while i <= end {
-        let c = buf[i];
-        i += 1;
-        if c == SP {
-            sb.push(SP);
-            loop {
-                let c = buf[i];
-                i += 1;
-                if c != SP {
-                    sb.push(c);
-                    break;
-                }
-            }
-        } else {
-            sb.push(c);
-        }
-    }
-    Some(sb)
+    let words: Vec<&[u16]> = buf
+        .split(|&c| c == 0x20)
+        .filter(|w| !w.is_empty())
+        .collect();
+    let out = words.join(&0x20);
+    (buf.is_empty() || out != buf).then_some(out)
 }
 
 /// Port of `com.ctc.wstx.dtd.DTDTypingNonValidator` (with `DTDValidatorBase`).
@@ -569,6 +523,7 @@ mod tests {
         assert_eq!(norm("  a  b "), Some("a b".into()));
         assert_eq!(norm("a\t\tb"), None);
         assert_eq!(norm("   "), Some(String::new()));
+        assert_eq!(norm(""), Some(String::new()));
         assert_eq!(norm("a  b"), Some("a b".into()));
     }
 
