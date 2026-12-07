@@ -176,6 +176,7 @@ struct N(u8, u8, u8, u16, u32, u32, u32, T);
 const NO_ROW: u32 = u32::MAX;
 
 /// A trie entry that is not a plain cell.
+#[derive(Clone, Copy)]
 enum S {
     /// Consume this many bytes (from the state's root), switch to a state (or `machine::STAY`) and
     /// output text.
@@ -184,6 +185,25 @@ enum S {
     Child(u32),
     /// A GB18030 four-byte sequence.
     Gb4,
+}
+
+/// Expands `(count, special)` runs to `LEN` specials: `count` copies of the special, except that a
+/// run of `S::Child(k)` continues with `S::Child(k + 1)` and so on.
+const fn specials<const LEN: usize>(runs: &[(u32, S)]) -> [S; LEN] {
+    let mut out = [S::Gb4; LEN];
+    let (mut i, mut r, mut k) = (0, 0, 0);
+    while i < LEN {
+        out[i] = match runs[r] {
+            (_, S::Child(c)) => S::Child(c + k),
+            (_, s) => s,
+        };
+        i += 1;
+        k += 1;
+        if k == runs[r].0 {
+            (r, k) = (r + 1, 0);
+        }
+    }
+    out
 }
 
 /// Receives decoded UTF-16 code units.

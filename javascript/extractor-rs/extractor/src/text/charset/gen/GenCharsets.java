@@ -751,6 +751,24 @@ public final class GenCharsets {
     return sb.toString();
   }
 
+  /** {@code (count, special)} runs, in which children of consecutive nodes form one run. */
+  private static List<String> childRuns(List<String> specials) {
+    List<String> runs = new ArrayList<>();
+    for (int i = 0; i < specials.size(); ) {
+      String first = specials.get(i);
+      int n = 1;
+      if (first.startsWith("S::Child(")) {
+        int k = Integer.parseInt(first.substring(9, first.length() - 1));
+        while (i + n < specials.size() && specials.get(i + n).equals("S::Child(" + (k + n) + ")")) {
+          n++;
+        }
+      }
+      runs.add("(" + n + ", " + first + ")");
+      i += n;
+    }
+    return runs;
+  }
+
   /** The items of an array literal, packed into lines of at most 100 characters. */
   private static String rows(List<String> items) {
     StringBuilder sb = new StringBuilder();
@@ -840,7 +858,7 @@ public final class GenCharsets {
     out.println();
     out.println("#![allow(clippy::unreadable_literal, clippy::unicode_not_nfc)]");
     out.println();
-    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T};");
+    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T, specials};");
     out.println();
 
     List<String> charsets = new ArrayList<>();
@@ -946,9 +964,9 @@ public final class GenCharsets {
     out.println("];");
     out.println();
     out.println("/// Trie entries that are not plain cells, referenced by `N`.");
-    out.println("pub(super) static SPECIALS: [S; " + SPECIAL_LITERALS.size() + "] = [");
-    out.print(rows(SPECIAL_LITERALS));
-    out.println("];");
+    out.println("pub(super) static SPECIALS: [S; " + SPECIAL_LITERALS.size() + "] = specials(&[");
+    out.print(rows(childRuns(SPECIAL_LITERALS)));
+    out.println("]);");
     out.println();
     out.println("/// Code points referenced by `T` (text) and `N` (row) offsets.");
     out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString()), 64) + ";");
