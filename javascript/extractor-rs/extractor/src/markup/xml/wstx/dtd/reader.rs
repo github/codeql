@@ -610,12 +610,11 @@ impl DtdReader {
     /// Port of `FullDTDReader#parseAttrDefaultValue`.
     fn parse_attr_default_value(
         &mut self,
-        def: &mut DefaultAttrValue,
         quote: u16,
         attr_name: &NameKey,
         loc: &Location,
         got_fixed: bool,
-    ) -> Res<()> {
+    ) -> Res<DefaultAttrValue> {
         if quote != ch(b'"') && quote != ch(b'\'') {
             let mut msg =
                 "; expected a single or double quote to enclose the default value".to_owned();
@@ -626,6 +625,7 @@ impl DtdReader {
             return Err(self.dtd_unexpected_char(i32::from(quote), &msg));
         }
         let curr_scope = self.sc.input;
+        let mut def = DefaultAttrValue::default();
         let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
@@ -669,14 +669,13 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.get_next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        self.st.curr_attr_default =
-                            Some(std::mem::replace(def, DefaultAttrValue::implied()));
+                        self.st.curr_attr_default = Some(std::mem::take(&mut def));
                         self.st.expanding_pe = false;
                         let result =
                             self.sc
                                 .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge);
                         if let Some(d) = self.st.curr_attr_default.take() {
-                            *def = d;
+                            def = d;
                         }
                         result?;
                         continue;
@@ -693,7 +692,7 @@ impl DtdReader {
             out.push(c);
         }
         def.value = Some(String::from_utf16_lossy(&out));
-        Ok(())
+        Ok(def)
     }
 
     /// Port of `FullDTDReader#readPI` (without a DTD event listener).
@@ -1257,13 +1256,10 @@ impl DtdReader {
             let c = self.get_next_expanded()?;
             let def_type = self.read_dtd_name(c)?;
             match &*def_type {
-                "REQUIRED" => DefaultAttrValue::required(),
-                "IMPLIED" => DefaultAttrValue::implied(),
+                "REQUIRED" | "IMPLIED" => DefaultAttrValue::default(),
                 "FIXED" => {
-                    let mut def = DefaultAttrValue::fixed();
                     let c = self.skip_obligatory_dtd_ws()?;
-                    self.parse_attr_default_value(&mut def, c, &attr_name, loc, true)?;
-                    def
+                    self.parse_attr_default_value(c, &attr_name, loc, true)?
                 }
                 _ => {
                     return Err(self.wfc(format!(
@@ -1272,9 +1268,7 @@ impl DtdReader {
                 }
             }
         } else {
-            let mut def = DefaultAttrValue::optional();
-            self.parse_attr_default_value(&mut def, c, &attr_name, loc, false)?;
-            def
+            self.parse_attr_default_value(c, &attr_name, loc, false)?
         };
         // `DTDAttribute#normalizeDefault`, which only an attribute with a default value calls.
         if !is_cdata
@@ -1292,7 +1286,7 @@ impl DtdReader {
             .ok_or_else(|| Exc::internal("missing element"))?;
         if !attr_name.is_ns_declaration() {
             element.add_attribute(attr_name, is_cdata, def);
-        } else if def.has_default_value() {
+        } else if def.value.is_some() {
             element.add_ns_default(&attr_name, is_cdata, def);
         }
         Ok(())

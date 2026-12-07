@@ -55,57 +55,20 @@ impl std::fmt::Display for NameKey {
     }
 }
 
-const DEF_DEFAULT: i32 = 1;
-const DEF_IMPLIED: i32 = 2;
-const DEF_REQUIRED: i32 = 3;
-const DEF_FIXED: i32 = 4;
-
-/// Port of `com.ctc.wstx.dtd.DefaultAttrValue`.
-#[derive(Clone, Debug)]
+/// Port of `com.ctc.wstx.dtd.DefaultAttrValue`. Only a literal or `#FIXED` default has a value;
+/// the reader does not validate, so `#REQUIRED` and `#IMPLIED` need no other trace.
+#[derive(Clone, Debug, Default)]
 pub struct DefaultAttrValue {
-    def_type: i32,
     pub value: Option<String>,
     /// The first undeclared entity the value referred to: name, location, whether a PE.
     undeclared: Option<(Name, Location, bool)>,
 }
 
 impl DefaultAttrValue {
-    pub fn implied() -> Self {
-        Self::new(DEF_IMPLIED)
-    }
-
-    pub fn required() -> Self {
-        Self::new(DEF_REQUIRED)
-    }
-
-    pub fn fixed() -> Self {
-        Self::new(DEF_FIXED)
-    }
-
-    pub fn optional() -> Self {
-        Self::new(DEF_DEFAULT)
-    }
-
-    fn new(def_type: i32) -> Self {
-        DefaultAttrValue {
-            def_type,
-            value: None,
-            undeclared: None,
-        }
-    }
-
     pub fn add_undeclared(&mut self, name: Name, loc: Location, is_pe: bool) {
         if self.undeclared.is_none() {
             self.undeclared = Some((name, loc, is_pe));
         }
-    }
-
-    pub fn has_default_value(&self) -> bool {
-        self.def_type == DEF_DEFAULT || self.def_type == DEF_FIXED
-    }
-
-    pub fn is_special(&self) -> bool {
-        self.def_type != DEF_IMPLIED
     }
 }
 
@@ -140,8 +103,8 @@ impl DtdAttr {
 pub struct DtdElement {
     pub allowed_content: i32,
     pub attrs: Option<HashMap<NameKey, Rc<DtdAttr>>>,
+    /// The attributes with a default value, in declaration order.
     pub special_attrs: Vec<Rc<DtdAttr>>,
-    any_defaults: bool,
     /// `mNsDefaults`, in Java `HashMap` iteration order once the DTD is complete.
     pub ns_defaults: Option<Vec<(String, Rc<DtdAttr>)>>,
 }
@@ -156,7 +119,6 @@ impl DtdElement {
             allowed_content,
             attrs: None,
             special_attrs: Vec::new(),
-            any_defaults: false,
             ns_defaults: None,
         }
     }
@@ -176,7 +138,7 @@ impl DtdElement {
 
     /// Port of `DTDElement#addAttribute`; the first declaration of an attribute wins.
     pub fn add_attribute(&mut self, name: NameKey, is_cdata: bool, def: DefaultAttrValue) {
-        let special = def.is_special();
+        let special = def.value.is_some();
         let attrs = self.attrs.get_or_insert_with(HashMap::new);
         if attrs.contains_key(&name) {
             return;
@@ -195,9 +157,6 @@ impl DtdElement {
         attrs.insert(name, Rc::clone(&attr));
         if special {
             self.special_attrs.push(Rc::clone(&attr));
-        }
-        if !self.any_defaults {
-            self.any_defaults = attr.def.has_default_value();
         }
     }
 
@@ -291,7 +250,6 @@ pub struct DtdValidator {
     elems: Vec<Option<Rc<DtdElement>>>,
     elem_count: i32,
     curr_attr_defs: Option<Rc<DtdElement>>,
-    has_attr_defaults: bool,
     curr_default_attrs: Vec<bool>,
 }
 
@@ -305,7 +263,6 @@ impl DtdValidator {
             elems: vec![None; 16],
             elem_count: 0,
             curr_attr_defs: None,
-            has_attr_defaults: false,
             curr_default_attrs: Vec::new(),
         }
     }
@@ -349,11 +306,9 @@ impl DtdValidator {
         match elem.filter(|e| e.attrs.is_some()) {
             None => {
                 self.curr_attr_defs = None;
-                self.has_attr_defaults = false;
                 self.curr_default_attrs.clear();
             }
             Some(e) => {
-                self.has_attr_defaults = e.any_defaults;
                 self.curr_default_attrs = vec![false; e.special_attrs.len()];
                 self.curr_attr_defs = Some(e);
             }
@@ -373,7 +328,7 @@ impl DtdValidator {
             e.attrs.as_ref().and_then(|m| m.get(&key).cloned())
         });
         let attr = attr?;
-        if self.has_attr_defaults && attr.special_index >= 0 {
+        if attr.special_index >= 0 {
             self.curr_default_attrs[attr.special_index as usize] = true;
         }
         // `mNormAttrs` is always true here: `setAttrValueNormalization` is a no-op.
@@ -389,13 +344,9 @@ impl DtdValidator {
         ctx: &mut super::elem_stack::Ctx<'_>,
     ) -> Res<i32> {
         let elem = self.curr_elem.clone();
-        if self.has_attr_defaults
-            && let Some(elem) = &elem
-        {
+        if let Some(elem) = &elem {
             for (ix, attr) in elem.special_attrs.iter().enumerate() {
-                if !self.curr_default_attrs.get(ix).copied().unwrap_or(false)
-                    && attr.def.has_default_value()
-                {
+                if !self.curr_default_attrs.get(ix).copied().unwrap_or(false) {
                     Self::add_default_value(attr, ctx)?;
                 }
             }
