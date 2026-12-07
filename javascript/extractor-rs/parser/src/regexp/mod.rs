@@ -200,7 +200,7 @@ fn parse_long_or_zero(s: &[u16], radix: u32) -> i64 {
     value
 }
 
-impl Parser<'_> {
+impl<'a> Parser<'a> {
     fn text(&self, start: usize, end: usize) -> String {
         String::from_utf16_lossy(&self.src[start..end])
     }
@@ -242,44 +242,33 @@ impl Parser<'_> {
         c
     }
 
-    /// Port of `RegExpParser#readHexDigit`.
-    fn read_hex_digit(&mut self, res: &mut Vec<u16>) {
-        let c = self.peek_char(false);
-        if char::from_u32(u32::from(c)).is_some_and(|c| c.is_ascii_hexdigit()) {
-            self.pos += 1;
-            res.push(c);
-        } else if c != 0 {
-            self.error_at(ErrorCode::ExpectedHexDigit, self.pos);
-        }
-    }
-
-    /// Port of `RegExpParser#readHexDigits`.
-    fn read_hex_digits(&mut self, n: usize) -> Vec<u16> {
-        let mut res = Vec::new();
+    /// Port of `RegExpParser#readHexDigits`, with the digits parsed as hexadecimal by
+    /// [`parse_long_or_zero`] as at every call site; no digits parse as 0.
+    fn read_hex_digits(&mut self, n: usize) -> i64 {
+        let start = self.pos;
         for _ in 0..n {
-            self.read_hex_digit(&mut res);
+            // Port of `RegExpParser#readHexDigit`: a non-digit is not consumed, so it is reported
+            // again on each remaining iteration.
+            let c = self.peek_char(false);
+            if char::from_u32(u32::from(c)).is_some_and(|c| c.is_ascii_hexdigit()) {
+                self.pos += 1;
+            } else if c != 0 {
+                self.error_at(ErrorCode::ExpectedHexDigit, self.pos);
+            }
         }
-        if res.is_empty() {
-            res.push(u16::from(b'0'));
-        }
-        res
+        parse_long_or_zero(&self.src[start..self.pos], 16)
     }
 
     /// Port of `RegExpParser#readDigits`.
-    fn read_digits(&mut self, opt: bool) -> Vec<u16> {
-        let mut res = Vec::new();
-        loop {
-            let c = self.peek_char(true);
-            if !is_ascii_digit(c) {
-                break;
-            }
-            res.push(c);
+    fn read_digits(&mut self, opt: bool) -> &'a [u16] {
+        let start = self.pos;
+        while is_ascii_digit(self.peek_char(true)) {
             self.next_char();
         }
-        if res.is_empty() && !opt {
+        if start == self.pos && !opt {
             self.error(ErrorCode::ExpectedDigit);
         }
-        res
+        &self.src[start..self.pos]
     }
 
     /// Port of `RegExpParser#readIdentifier`.
@@ -546,19 +535,11 @@ impl Parser<'_> {
         if !self.match_("{") {
             return atom;
         }
-        // The text matched so far, in case this turns out not to be a quantifier.
-        let mut matched = vec![u16::from(b'{')];
-        let digits = self.read_digits(false);
-        matched.extend_from_slice(&digits);
-        let lo = to_number(&digits);
+        let brace = self.pos - 1;
+        let lo = to_number(self.read_digits(false));
         let hi = if self.match_(",") {
-            matched.push(u16::from(b','));
             // atom{lo,hi} or, if `}` follows, atom{lo,}
-            (!self.lookahead("}")).then(|| {
-                let digits = self.read_digits(false);
-                matched.extend_from_slice(&digits);
-                to_number(&digits)
-            })
+            (!self.lookahead("}")).then(|| to_number(self.read_digits(false)))
         } else {
             // atom{lo}
             Some(lo)
@@ -569,7 +550,7 @@ impl Parser<'_> {
             let loc = self.finish(loc);
             let constant = RegExpTerm {
                 loc,
-                kind: TermKind::Constant(String::from_utf16_lossy(&matched)),
+                kind: TermKind::Constant(self.text(brace, self.pos)),
             };
             return RegExpTerm {
                 loc,
@@ -625,8 +606,7 @@ impl Parser<'_> {
     #[allow(clippy::too_many_lines)]
     fn parse_atom_escape(&mut self, loc: Location, in_char_class: bool) -> RegExpTerm {
         if self.match_("x") {
-            let digits = self.read_hex_digits(2);
-            let value = from_code_point(parse_long_or_zero(&digits, 16) as i32);
+            let value = from_code_point(self.read_hex_digits(2) as i32);
             return self.finish_term(loc, TermKind::HexEscapeSequence(value));
         }
 
@@ -642,11 +622,11 @@ impl Parser<'_> {
                     Some(0) => 1,
                     Some(n) => n,
                 };
-                let digits = self.read_hex_digits(n);
+                let codepoint = self.read_hex_digits(n);
                 self.expect("}", ErrorCode::ExpectedClosingBrace);
-                parse_long_or_zero(&digits, 16)
+                codepoint
             } else {
-                parse_long_or_zero(&self.read_hex_digits(4), 16)
+                self.read_hex_digits(4)
             };
             let value = from_code_point(long_to_int(codepoint));
             return self.finish_term(loc, TermKind::UnicodeEscapeSequence(value));
@@ -678,11 +658,11 @@ impl Parser<'_> {
         let c = self.next_char();
 
         if is_ascii_digit(c) {
-            let mut raw = vec![c];
-            raw.extend(self.read_digits(true));
+            self.read_digits(true);
+            let raw = &self.src[startpos + 1..self.pos];
             if c == u16::from(b'0') || in_char_class {
                 let octal = c == u16::from(b'0') && raw.len() > 1;
-                let parsed = parse_long_or_zero(&raw, if octal { 8 } else { 10 });
+                let parsed = parse_long_or_zero(raw, if octal { 8 } else { 10 });
                 // A number that Java's `Long.parseLong` rejects becomes code point 0 and value
                 // "\0", which is also what `fromCodePoint(0)` gives.
                 let value = from_code_point(long_to_int(parsed));
@@ -694,7 +674,7 @@ impl Parser<'_> {
             }
             // Java passes the value through a `double`, which rounds values above 2^53.
             #[allow(clippy::cast_precision_loss)]
-            let value = parse_long_or_zero(&raw, 10) as f64 as i64;
+            let value = parse_long_or_zero(raw, 10) as f64 as i64;
             let term = self.finish_term(loc, TermKind::BackReference(value));
             self.backrefs.push((value, term.loc.start, term.loc.end));
             return term;
