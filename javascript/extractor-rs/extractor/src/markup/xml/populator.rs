@@ -315,9 +315,8 @@ impl<'a> Populator<'a> {
                     comment_lines.push(0);
                     let file = self.file_id();
                     let mut attributes = Vec::new();
-                    let ns_count = parser.namespace_count().map_err(PopulateError::Runtime)?;
-                    for i in 0..ns_count {
-                        let (prefix, uri) = parser.namespace(i).map_err(PopulateError::Runtime)?;
+                    for i in 0..parser.namespace_count() {
+                        let (prefix, uri) = parser.namespace(i);
                         let prefix = prefix.map_or_default(|p| p.to_string());
                         let ns_id = self.namespace_id(&uri);
                         self.tw.add_tuple(
@@ -355,10 +354,8 @@ impl<'a> Populator<'a> {
                     if let Some(parent) = self.stack.last_mut() {
                         parent.element_index += 1;
                     }
-                    let attr_count = parser.attribute_count().map_err(PopulateError::Runtime)?;
-                    for i in 0..attr_count {
-                        let (local, value, ns) =
-                            parser.attribute(i).map_err(PopulateError::Runtime)?;
+                    for i in 0..parser.attribute_count() {
+                        let (local, value, ns) = parser.attribute(i);
                         let attr_id = self.tw.fresh_label();
                         xml_trap::insert_attribute(
                             self.tw, element_id, &local, &value, i, file, attr_id,
@@ -544,9 +541,7 @@ impl<'a> Populator<'a> {
                     pops -= 1;
                 }
                 while pops > 0 && !parser.elem_stack_is_empty() {
-                    let name = parser
-                        .elem_stack_local_name()
-                        .map_err(PopulateError::Runtime)?;
+                    let name = parser.local_name().map_err(PopulateError::Runtime)?;
                     match parser.elem_stack_pop() {
                         Ok(_) => {}
                         // Java ignores the `XMLStreamException`s of this recovery.

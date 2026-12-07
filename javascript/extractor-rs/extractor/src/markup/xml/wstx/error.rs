@@ -329,42 +329,6 @@ impl StreamExc {
     }
 }
 
-/// `java.text.MessageFormat.format(pattern, args)` for string arguments: `{n}` is replaced by
-/// argument `n`, text between single quotes is literal and `''` is a quote.
-pub fn message_format(pattern: &str, args: &[&str]) -> String {
-    let mut out = String::with_capacity(pattern.len() + 16);
-    let mut chars = pattern.chars().peekable();
-    let mut quoted = false;
-    while let Some(c) = chars.next() {
-        if c == '\'' {
-            if chars.peek() == Some(&'\'') {
-                chars.next();
-                out.push('\'');
-            } else {
-                quoted = !quoted;
-            }
-        } else if c == '{' && !quoted {
-            let mut index = String::new();
-            for d in chars.by_ref() {
-                if d == '}' {
-                    break;
-                }
-                index.push(d);
-            }
-            if let Some(arg) = index.trim().parse::<usize>().ok().and_then(|i| args.get(i)) {
-                out.push_str(arg);
-            } else {
-                out.push('{');
-                out.push_str(&index);
-                out.push('}');
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
 /// A Java `char` in a message; an unpaired surrogate becomes `?`, as Java prints it.
 pub fn jchar(c: u16) -> char {
     char::from_u32(u32::from(c)).unwrap_or('?')
@@ -414,23 +378,14 @@ pub const ERR_HYPHENS_IN_COMMENT: &str = "String '--' not allowed in comment (mi
 pub const ERR_BRACKET_IN_TEXT: &str =
     "String ']]>' not allowed in textual content, except as the end marker of CDATA section";
 pub const ERR_WF_PI_MISSING_TARGET: &str = "Missing processing instruction target";
-pub const ERR_WF_PI_XML_TARGET: &str = "Illegal processing instruction target (\"{0}\"); 'xml' (case insensitive) is reserved by the specs.";
 pub const ERR_WF_PI_XML_MISSING_SPACE: &str = "excepted either space or \"?>\" after PI target";
-pub const ERR_NS_UNDECLARED: &str = "Undeclared namespace prefix \"{0}\"";
-pub const ERR_NS_UNDECLARED_FOR_ATTR: &str =
-    "Undeclared namespace prefix \"{0}\" (for attribute \"{1}\")";
-pub const ERR_NS_REDECL_XML: &str = "Trying to redeclare prefix 'xml' from its default URI 'http://www.w3.org/XML/1998/namespace' to \"{0}\"";
 pub const ERR_NS_REDECL_XMLNS: &str = "Trying to declare prefix 'xmlns' (illegal as per NS 1.1 #4)";
-pub const ERR_NS_REDECL_XML_URI: &str = "Trying to bind URI 'http://www.w3.org/XML/1998/namespace to prefix \"{0}\" (can only bind to 'xml')";
 pub const ERR_NS_REDECL_XMLNS_URI: &str = "Trying to bind URI 'http://www.w3.org/2000/xmlns/ to prefix \"{0}\" (can not be explicitly bound)";
 pub const ERR_NS_EMPTY: &str = "Non-default namespace can not map to empty URI (as per Namespace 1.0 # 2) in XML 1.0 documents";
 pub const ERR_DTD_MAINLEVEL_KEYWORD: &str =
     "; expected a keyword (ATTLIST, ELEMENT, ENTITY, NOTATION), comment, or conditional section";
 pub const ERR_DTD_ATTR_TYPE: &str = "; expected one of type (CDATA, ID, IDREF, IDREFS, ENTITY, ENTITIES NOTATION, NMTOKEN or NMTOKENS)";
 pub const ERR_DTD_DEFAULT_TYPE: &str = "; expected #REQUIRED, #IMPLIED or #FIXED";
-pub const ERR_DTD_NOTATION_REDEFD: &str =
-    "Trying to redefine notation \"{0}\" (originally defined at {1})";
-pub const ERR_DTD_UNDECLARED_ENTITY: &str = "Undeclared {0} entity \"{1}\"";
 
 /// Port of `ErrorConsts#tokenTypeDesc`.
 pub fn token_type_desc(t: i32) -> String {
@@ -457,18 +412,6 @@ pub fn token_type_desc(t: i32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn message_format_quotes() {
-        assert_eq!(
-            message_format(ERR_WF_PI_XML_TARGET, &["XmL"]),
-            "Illegal processing instruction target (\"XmL\"); xml (case insensitive) is reserved by the specs."
-        );
-        assert_eq!(
-            message_format(ERR_NS_REDECL_XML_URI, &["p"]),
-            "Trying to bind URI http://www.w3.org/XML/1998/namespace to prefix \"{0}\" (can only bind to xml)"
-        );
-    }
 
     #[test]
     fn location_text() {

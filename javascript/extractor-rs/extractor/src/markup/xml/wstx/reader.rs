@@ -17,16 +17,16 @@ use super::elem_stack::{Builder, ElemStack};
 use super::error::{
     ERR_BRACKET_IN_TEXT, ERR_CDATA_IN_EPILOG, ERR_DTD_DUP, ERR_DTD_IN_EPILOG,
     ERR_HYPHENS_IN_COMMENT, ERR_NS_EMPTY, ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE,
-    ERR_WF_PI_XML_TARGET, Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE,
-    SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD,
+    Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA,
+    SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD,
     SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG, SUFFIX_IN_PROC_INSTR,
-    SUFFIX_IN_PROLOG, message_format, token_type_desc,
+    SUFFIX_IN_PROLOG, token_type_desc,
 };
 use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
     PROCESSING_INSTRUCTION, SPACE, START_DOCUMENT, START_ELEMENT,
 };
-use super::input::{InputData, Inputs, SourceId};
+use super::input::{Inputs, SourceId};
 use super::io::{ByteStream, Recycler, StreamBootstrapper};
 use super::scanner::{EntArg, EntityDecl, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
@@ -49,10 +49,6 @@ const SHORTEST_TEXT_SEGMENT: usize = 16;
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
-/// The events whose text the populator asks for (Java's mask also has `DTD` and
-/// `ENTITY_REFERENCE`).
-const MASK_GET_TEXT: i32 = (1 << CHARACTERS) | (1 << CDATA) | (1 << SPACE) | (1 << COMMENT);
-
 /// The document reader's part of the scanner hooks.
 struct DocState {
     elem: ElemStack,
@@ -74,12 +70,11 @@ impl Hooks for DocState {
 
     /// Port of `BasicStreamReader#handleUndeclaredEntity`.
     fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        let pattern = if self.doc_standalone {
-            "Undeclared general entity \"{0}\" (document in stand-alone mode; perhaps declared externally?)"
+        Err(sc.parse_error(if self.doc_standalone {
+            format!("Undeclared general entity \"{id}\" (document in stand-alone mode; perhaps declared externally?)")
         } else {
-            "Undeclared general entity \"{0}\""
-        };
-        Err(sc.parse_error(message_format(pattern, &[id])))
+            format!("Undeclared general entity \"{id}\"")
+        }))
     }
 
     /// Port of `BasicStreamReader#handleIncompleteEntityProblem`.
@@ -211,81 +206,54 @@ impl StreamReader {
         self.dtd_system_id.as_deref()
     }
 
-    fn check_elem_state(&self, start_only: bool) -> Res<()> {
-        let ok =
-            self.curr_token == START_ELEMENT || (!start_only && self.curr_token == END_ELEMENT);
-        if ok {
-            Ok(())
-        } else if start_only {
-            Err(Exc::illegal_state("Current state not START_ELEMENT"))
-        } else {
-            Err(Exc::illegal_state(
-                "Current state not START_ELEMENT or END_ELEMENT",
-            ))
-        }
-    }
+    // The accessors below are only called right after `next` returned an event they apply to, so
+    // they omit Java's checks of the current event (the populator's recovery calls `local_name`
+    // for the element stack's top).
 
     /// Port of `BasicStreamReader#getNamespaceCount`.
-    pub fn namespace_count(&self) -> Res<usize> {
-        self.check_elem_state(false)?;
-        Ok(self.st.elem.current_ns_count())
+    pub fn namespace_count(&self) -> usize {
+        self.st.elem.current_ns_count()
     }
 
     /// Port of `getNamespacePrefix(i)` and `getNamespaceURI(i)` (null URIs as "").
-    pub fn namespace(&self, i: usize) -> Res<(Option<Name>, String)> {
-        self.check_elem_state(false)?;
+    pub fn namespace(&self, i: usize) -> (Option<Name>, String) {
         let (prefix, uri) = self.st.elem.local_ns(i);
-        Ok((prefix, uri.map_or_default(|u| u.to_string())))
+        (prefix, uri.map_or_default(|u| u.to_string()))
     }
 
     /// Port of `BasicStreamReader#getLocalName` for elements.
     pub fn local_name(&self) -> Res<Name> {
-        if self.curr_token == START_ELEMENT || self.curr_token == END_ELEMENT {
-            return self.st.elem.local_name();
-        }
-        Err(Exc::illegal_state(
-            "Current state not START_ELEMENT, END_ELEMENT or ENTITY_REFERENCE",
-        ))
+        self.st.elem.local_name()
     }
 
     /// `getName().getPrefix()`.
     pub fn prefix(&self) -> Res<Option<Name>> {
-        self.check_elem_state(false)?;
         self.st.elem.prefix()
     }
 
     /// `getName().getNamespaceURI()`.
     pub fn name_namespace_uri(&self) -> Res<String> {
-        self.check_elem_state(false)?;
         Ok(self.st.elem.ns_uri()?.map_or_default(|u| u.to_string()))
     }
 
-    pub fn attribute_count(&self) -> Res<usize> {
-        self.check_elem_state(true)?;
-        Ok(self.st.elem.attrs.count())
+    pub fn attribute_count(&self) -> usize {
+        self.st.elem.attrs.count()
     }
 
     /// `getAttributeLocalName(i)`, `getAttributeValue(i)` and
     /// `getAttributeName(i).getNamespaceURI()`.
-    pub fn attribute(&self, i: usize) -> Res<(Name, String, String)> {
-        self.check_elem_state(true)?;
+    pub fn attribute(&self, i: usize) -> (Name, String, String) {
         let a = &self.st.elem.attrs;
-        Ok((
+        (
             Rc::clone(a.local_name(i)),
             a.value(i),
             a.uri(i).map_or_default(|u| u.to_string()),
-        ))
+        )
     }
 
     /// Port of `BasicStreamReader#getText`, as UTF-16 (a text split into several events can
     /// split a surrogate pair).
     pub fn text(&mut self) -> Res<Vec<u16>> {
-        if (1 << self.curr_token) & MASK_GET_TEXT == 0 {
-            return Err(Exc::illegal_state(format!(
-                "Not a textual event ({})",
-                token_type_desc(self.curr_token)
-            )));
-        }
         if self.token_state < TEXT_THRESHOLD {
             self.safe_finish_token()?;
         }
@@ -295,10 +263,6 @@ impl StreamReader {
     /// The element stack, which the populator's error recovery manipulates.
     pub fn elem_stack_is_empty(&self) -> bool {
         self.st.elem.is_empty()
-    }
-
-    pub fn elem_stack_local_name(&self) -> Res<Name> {
-        self.st.elem.local_name()
     }
 
     pub fn elem_stack_pop(&mut self) -> Res<i32> {
@@ -682,9 +646,9 @@ impl StreamReader {
         let mut int_subset = None;
         if c == ch(b'[') {
             let io = std::mem::take(&mut self.sc.io);
-            let (result, io, data) = DtdReader::read_internal_subset(io, self.sc.input, &self.sc.d);
+            let (result, io, data) = DtdReader::read_internal_subset(io, self.sc.input, self.sc.d);
             self.sc.io = io;
-            self.restore_buffer_state(&data);
+            self.sc.d = data;
             int_subset = Some(result?);
             c = self
                 .sc
@@ -696,24 +660,17 @@ impl StreamReader {
                 "; expected '>' to finish DOCTYPE declaration.",
             ));
         }
-        let mut ext_subset = None;
-        if self.dtd_public_id.is_some() || self.dtd_system_id.is_some() {
-            ext_subset = Some(self.find_dtd_ext_subset()?);
-        }
+        let ext_subset = (self.dtd_public_id.is_some() || self.dtd_system_id.is_some())
+            .then(|| self.find_dtd_ext_subset())
+            .transpose()?;
         // `combineWithExternalSubset` with an empty external subset keeps the internal one.
-        let dtd: DtdSubset = match (int_subset, ext_subset) {
-            (Some(i), _) => i,
-            (None, Some(e)) => e,
-            (None, None) => return Ok(()),
+        let Some(dtd) = int_subset.or(ext_subset) else {
+            return Ok(());
         };
         self.st.general_entities.clone_from(&dtd.general_entities);
         let validator = DtdValidator::new(&dtd);
         self.st.elem.set_validator(validator);
         Ok(())
-    }
-
-    fn restore_buffer_state(&mut self, data: &InputData) {
-        self.sc.d.copy_buffer_state_from(data);
     }
 
     /// Port of `ValidatingStreamReader#findDtdExtSubset` with an empty DTD cache. The resolver
@@ -1365,16 +1322,8 @@ impl StreamReader {
                 continue;
             }
             if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(ptr);
-                } else if c == ch(b'\r') {
-                    if ptr < input_len {
-                        if self.sc.at(ptr) == ch(b'\n') {
-                            ptr += 1;
-                        }
-                        self.sc.mark_lf_at(ptr);
-                    } else {
-                        ptr -= 1;
+                if c == ch(b'\n') || c == ch(b'\r') {
+                    if !self.primary_lf(c, &mut ptr) {
                         break;
                     }
                 } else if c != ch(b'\t') {
@@ -1414,15 +1363,38 @@ impl StreamReader {
         *out_ptr += 1;
     }
 
-    /// Appends `c`, then starts a new segment if that filled the current one
-    /// (`outBuf[outPtr++] = c; if (outPtr >= outBuf.length) {...}`).
-    fn put_after(&mut self, out_ptr: &mut usize, c: u16) {
+    /// Appends `c`, then, if that filled the current segment, starts a new one
+    /// (`outBuf[outPtr++] = c; if (outPtr >= outBuf.length) {...}`), unless the text already has
+    /// `stop_at` units: then the full segment stays current and the result is true.
+    fn put_after(&mut self, out_ptr: &mut usize, c: u16, stop_at: usize) -> bool {
         self.text.cur_mut()[*out_ptr] = c;
         *out_ptr += 1;
         if *out_ptr >= self.text.current_len() {
+            self.text.set_current_length(*out_ptr);
+            if self.text.size() >= stop_at {
+                return true;
+            }
             self.text.finish_current_segment();
             *out_ptr = 0;
         }
+        false
+    }
+
+    /// A line break before `*ptr` in a primary reader, which only reads the current buffer:
+    /// marks the new line, after the `\n` of a CRLF. A `\r` that ends the buffer is unread
+    /// instead, and the result is false.
+    fn primary_lf(&mut self, c: u16, ptr: &mut usize) -> bool {
+        if c == ch(b'\r') {
+            if *ptr >= self.sc.d.len {
+                *ptr -= 1;
+                return false;
+            }
+            if self.sc.at(*ptr) == ch(b'\n') {
+                *ptr += 1;
+            }
+        }
+        self.sc.mark_lf_at(*ptr);
+        true
     }
 
     fn current_segment(&mut self) -> usize {
@@ -1437,9 +1409,7 @@ impl StreamReader {
         loop {
             let mut c = self.sc.next_char_from_current(SUFFIX_IN_COMMENT)?;
             if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf();
-                } else if c == ch(b'\r') {
+                if c == ch(b'\n') || c == ch(b'\r') {
                     if self.sc.skip_crlf(c)? {
                         self.put_before(&mut out_ptr, c);
                         c = ch(b'\n');
@@ -1473,9 +1443,7 @@ impl StreamReader {
             return Err(self.sc.parse_error(ERR_WF_PI_MISSING_TARGET));
         }
         if target.eq_ignore_ascii_case("xml") {
-            return Err(self
-                .sc
-                .parse_error(message_format(ERR_WF_PI_XML_TARGET, &[&target])));
+            return Err(self.sc.parse_error(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
         }
         let c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
         if c <= CHAR_SPACE {
@@ -1502,17 +1470,10 @@ impl StreamReader {
         let start = ptr - 1;
         loop {
             if c < CHAR_SPACE {
-                if c == ch(b'\n') {
-                    self.sc.mark_lf_at(ptr);
-                } else if c == ch(b'\r') {
-                    if ptr >= input_len {
-                        ptr -= 1;
+                if c == ch(b'\n') || c == ch(b'\r') {
+                    if !self.primary_lf(c, &mut ptr) {
                         break;
                     }
-                    if self.sc.at(ptr) == ch(b'\n') {
-                        ptr += 1;
-                    }
-                    self.sc.mark_lf_at(ptr);
                 } else if c != ch(b'\t') {
                     return Err(self.sc.invalid_space(i32::from(c)));
                 }
@@ -1582,7 +1543,7 @@ impl StreamReader {
                 } else if c == ch(b'\r') {
                     self.sc.d.ptr = in_ptr;
                     if self.sc.skip_crlf(c)? {
-                        self.put_after(&mut out_ptr, c);
+                        self.put_after(&mut out_ptr, c, usize::MAX);
                         c = ch(b'\n');
                     }
                     in_ptr = self.sc.d.ptr;
@@ -1599,17 +1560,9 @@ impl StreamReader {
                 in_len = self.sc.d.len;
                 continue;
             }
-            self.text.cur_mut()[out_ptr] = c;
-            out_ptr += 1;
-            if out_ptr >= self.text.current_len() {
-                let len = self.text.current_len();
-                self.text.set_current_length(len);
-                if self.text.size() >= shortest_segment {
-                    self.sc.d.ptr = in_ptr;
-                    return Ok(false);
-                }
-                self.text.finish_current_segment();
-                out_ptr = 0;
+            if self.put_after(&mut out_ptr, c, shortest_segment) {
+                self.sc.d.ptr = in_ptr;
+                return Ok(false);
             }
         }
     }
@@ -1631,7 +1584,7 @@ impl StreamReader {
         }
         while bracket_count > 0 {
             bracket_count -= 1;
-            self.put_after(out_ptr, ch(b']'));
+            self.put_after(out_ptr, ch(b']'), usize::MAX);
         }
         self.text.set_current_length(*out_ptr);
         if is_match {
@@ -1659,17 +1612,10 @@ impl StreamReader {
                     return Ok(true);
                 }
                 if c < CHAR_SPACE {
-                    if c == ch(b'\n') {
-                        self.sc.mark_lf_at(ptr);
-                    } else if c == ch(b'\r') {
-                        if ptr >= input_len {
-                            ptr -= 1;
+                    if c == ch(b'\n') || c == ch(b'\r') {
+                        if !self.primary_lf(c, &mut ptr) {
                             break;
                         }
-                        if self.sc.at(ptr) == ch(b'\n') {
-                            ptr += 1;
-                        }
-                        self.sc.mark_lf_at(ptr);
                     } else if c != ch(b'\t') {
                         self.sc.d.ptr = ptr;
                         self.text
@@ -1719,11 +1665,9 @@ impl StreamReader {
             let mut c = self.sc.take();
             if c < CHAR_FIRST_PURE_TEXT {
                 if c < CHAR_SPACE {
-                    if c == ch(b'\n') {
-                        self.sc.mark_lf();
-                    } else if c == ch(b'\r') {
+                    if c == ch(b'\n') || c == ch(b'\r') {
                         if self.sc.skip_crlf(c)? {
-                            self.put_after(&mut out_ptr, c);
+                            self.put_after(&mut out_ptr, c, usize::MAX);
                             c = ch(b'\n');
                         }
                     } else if c != ch(b'\t') {
@@ -1757,16 +1701,8 @@ impl StreamReader {
                     }
                 }
             }
-            self.text.cur_mut()[out_ptr] = c;
-            out_ptr += 1;
-            if out_ptr >= self.text.current_len() {
-                let len = self.text.current_len();
-                self.text.set_current_length(len);
-                if self.text.size() >= shortest_segment {
-                    return Ok(false);
-                }
-                self.text.finish_current_segment();
-                out_ptr = 0;
+            if self.put_after(&mut out_ptr, c, shortest_segment) {
+                return Ok(false);
             }
         }
         self.text.set_current_length(out_ptr);
@@ -1786,17 +1722,10 @@ impl StreamReader {
                     .reset_with_shared(self.sc.d.buf, start, ptr - start);
                 return Ok(true);
             }
-            if c == ch(b'\n') {
-                self.sc.mark_lf_at(ptr);
-            } else if c == ch(b'\r') {
-                if ptr >= self.sc.d.len {
-                    ptr -= 1;
+            if c == ch(b'\n') || c == ch(b'\r') {
+                if !self.primary_lf(c, &mut ptr) {
                     break;
                 }
-                if self.sc.at(ptr) == ch(b'\n') {
-                    ptr += 1;
-                }
-                self.sc.mark_lf_at(ptr);
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.sc.invalid_space(i32::from(c)));
             }
@@ -1824,17 +1753,15 @@ impl StreamReader {
                 break;
             }
             self.sc.d.ptr += 1;
-            if c == ch(b'\n') {
-                self.sc.mark_lf();
-            } else if c == ch(b'\r') {
+            if c == ch(b'\n') || c == ch(b'\r') {
                 if self.sc.skip_crlf(c)? {
-                    self.put_after(&mut out_ptr, c);
+                    self.put_after(&mut out_ptr, c, usize::MAX);
                     c = ch(b'\n');
                 }
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.sc.invalid_space(i32::from(c)));
             }
-            self.put_after(&mut out_ptr, c);
+            self.put_after(&mut out_ptr, c, usize::MAX);
         }
         self.text.set_current_length(out_ptr);
         Ok(())

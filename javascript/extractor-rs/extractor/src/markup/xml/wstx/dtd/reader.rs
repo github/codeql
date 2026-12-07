@@ -10,10 +10,9 @@ use std::fmt::Write as _;
 use std::rc::Rc;
 
 use super::super::error::{
-    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_DTD_NOTATION_REDEFD,
-    ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE, ERR_WF_PI_XML_TARGET, Exc, Location,
-    Res, SUFFIX_IN_DEF_ATTR_VALUE, SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
-    message_format,
+    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_WF_PI_MISSING_TARGET,
+    ERR_WF_PI_XML_MISSING_SPACE, Exc, Location, Res, SUFFIX_IN_DEF_ATTR_VALUE,
+    SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
 };
 use super::super::input::{InputData, Inputs, SourceId};
 use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
@@ -30,6 +29,7 @@ const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
+#[derive(Default)]
 struct DtdState {
     param_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
     general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
@@ -99,30 +99,17 @@ impl DtdReader {
     pub fn read_internal_subset(
         io: Inputs,
         input: SourceId,
-        data: &InputData,
+        data: InputData,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
         let mut sc = Scanner::new(io, input, data.buf);
-        sc.d.xml11 = data.xml11;
+        sc.d = data;
         sc.replace_entities = true;
-        sc.d.copy_buffer_state_from(data);
         let mut r = DtdReader {
             sc,
-            st: DtdState {
-                param_entities: None,
-                general_entities: None,
-                notations: None,
-                elements: None,
-                curr_attr_default: None,
-                expanding_pe: false,
-                surrogate_second: 0,
-                include_count: 0,
-                check_forbidden_pes: false,
-            },
+            st: DtdState::default(),
         };
         let result = r.parse_dtd();
-        let mut out = *data;
-        out.copy_buffer_state_from(&r.sc.d);
-        (result, r.sc.io, out)
+        (result, r.sc.io, r.sc.d)
     }
 
     fn dtd_unexpected_char(&self, i: i32, extra: &str) -> Exc {
@@ -143,10 +130,6 @@ impl DtdReader {
     }
 
     /// Port of `MinimalDTDReader#dtdNextChar`.
-    fn dtd_next_char(&mut self) -> Res<u16> {
-        self.sc.next_char(&mut self.st, IN_DTD)
-    }
-
     fn next_char(&mut self) -> Res<u16> {
         self.sc.next_char(&mut self.st, IN_DTD)
     }
@@ -607,12 +590,11 @@ impl DtdReader {
     /// Port of `FullDTDReader#parseAttrDefaultValue`.
     fn parse_attr_default_value(
         &mut self,
-        def: &mut DefaultAttrValue,
         quote: u16,
         attr_name: &NameKey,
         loc: &Location,
         got_fixed: bool,
-    ) -> Res<()> {
+    ) -> Res<DefaultAttrValue> {
         if quote != ch(b'"') && quote != ch(b'\'') {
             let mut msg =
                 "; expected a single or double quote to enclose the default value".to_owned();
@@ -623,6 +605,7 @@ impl DtdReader {
             return Err(self.dtd_unexpected_char(i32::from(quote), &msg));
         }
         let curr_scope = self.sc.input;
+        let mut def = DefaultAttrValue::default();
         let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
@@ -666,14 +649,13 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.get_next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        self.st.curr_attr_default =
-                            Some(std::mem::replace(def, DefaultAttrValue::implied()));
+                        self.st.curr_attr_default = Some(std::mem::take(&mut def));
                         self.st.expanding_pe = false;
                         let result =
                             self.sc
                                 .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge);
                         if let Some(d) = self.st.curr_attr_default.take() {
-                            *def = d;
+                            def = d;
                         }
                         result?;
                         continue;
@@ -690,7 +672,7 @@ impl DtdReader {
             out.push(c);
         }
         def.value = Some(String::from_utf16_lossy(&out));
-        Ok(())
+        Ok(def)
     }
 
     /// Port of `FullDTDReader#readPI` (without a DTD event listener).
@@ -700,7 +682,7 @@ impl DtdReader {
             return Err(self.wfc(ERR_WF_PI_MISSING_TARGET));
         }
         if target.eq_ignore_ascii_case("xml") {
-            return Err(self.wfc(message_format(ERR_WF_PI_XML_TARGET, &[&target])));
+            return Err(self.wfc(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
         }
         let mut c = self.dtd_next_from_curr()?;
         if c > CHAR_SPACE {
@@ -785,7 +767,7 @@ impl DtdReader {
                 .dtd_unexpected_char(i32::from(c), "; expected '[' to follow 'IGNORE' directive"));
         }
         loop {
-            let c = self.sc.next_char(&mut self.st, IN_DTD)?;
+            let c = self.next_char()?;
             if c < CHAR_SPACE {
                 if c == ch(b'\n') || c == ch(b'\r') {
                     self.sc.skip_crlf(c)?;
@@ -1091,7 +1073,7 @@ impl DtdReader {
                 self.sc.d.ptr -= 1;
                 got_separator = true;
                 self.expand_pe()?;
-                c = self.dtd_next_char()?;
+                c = self.next_char()?;
             } else if c > CHAR_SPACE {
                 break;
             } else {
@@ -1184,7 +1166,7 @@ impl DtdReader {
         let m = self.st.notations.get_or_insert_with(HashMap::new);
         if let Some(old) = m.get(&id) {
             return Err(Exc::parsing(
-                message_format(ERR_DTD_NOTATION_REDEFD, &[&id, &old.to_string()]),
+                format!("Trying to redefine notation \"{id}\" (originally defined at {old})"),
                 evt_loc,
             ));
         }
@@ -1254,13 +1236,10 @@ impl DtdReader {
             let c = self.get_next_expanded()?;
             let def_type = self.read_dtd_name(c)?;
             match &*def_type {
-                "REQUIRED" => DefaultAttrValue::required(),
-                "IMPLIED" => DefaultAttrValue::implied(),
+                "REQUIRED" | "IMPLIED" => DefaultAttrValue::default(),
                 "FIXED" => {
-                    let mut def = DefaultAttrValue::fixed();
                     let c = self.skip_obligatory_dtd_ws()?;
-                    self.parse_attr_default_value(&mut def, c, &attr_name, loc, true)?;
-                    def
+                    self.parse_attr_default_value(c, &attr_name, loc, true)?
                 }
                 _ => {
                     return Err(self.wfc(format!(
@@ -1269,9 +1248,7 @@ impl DtdReader {
                 }
             }
         } else {
-            let mut def = DefaultAttrValue::optional();
-            self.parse_attr_default_value(&mut def, c, &attr_name, loc, false)?;
-            def
+            self.parse_attr_default_value(c, &attr_name, loc, false)?
         };
         // `DTDAttribute#normalizeDefault`, which only an attribute with a default value calls.
         if !is_cdata
@@ -1289,7 +1266,7 @@ impl DtdReader {
             .ok_or_else(|| Exc::internal("missing element"))?;
         if !attr_name.is_ns_declaration() {
             element.add_attribute(attr_name, is_cdata, def);
-        } else if def.has_default_value() {
+        } else if def.value.is_some() {
             element.add_ns_default(&attr_name, is_cdata, def);
         }
         Ok(())
