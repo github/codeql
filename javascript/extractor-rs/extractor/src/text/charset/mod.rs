@@ -94,8 +94,10 @@ impl Charset {
             Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
             Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
             Kind::Sbcs(table) => {
-                let mut chars = ['\0'; 256];
-                for (slot, c) in chars.iter_mut().zip(tables::SBCS[table].chars()) {
+                // ASCII-compatible tables omit the bytes below 0x80.
+                let mut chars: [char; 256] = std::array::from_fn(|b| char::from(b as u8));
+                let table = tables::SBCS[table].chars().rev();
+                for (slot, c) in chars.iter_mut().rev().zip(table) {
                     *slot = c;
                 }
                 for &b in bytes {
@@ -168,12 +170,14 @@ struct State(u32, T);
 /// state encoded at `nexts + (byte - lo)` in the pool (see `machine::next_state`). Other bytes
 /// use the default special `tables::SPECIALS[sbase]` (`lo..=hi` covers all bytes if there is none). `eof` is the output if the input ends at
 /// this node.
+#[derive(Clone, Copy)]
 struct N(u8, u8, u8, u16, u32, u32, u32, T);
 
 /// `N::nexts` when all cells continue in `N::next`.
 const NO_ROW: u32 = u32::MAX;
 
 /// A trie entry that is not a plain cell.
+#[derive(Clone, Copy)]
 enum S {
     /// Consume this many bytes (from the state's root), switch to a state (or `machine::STAY`) and
     /// output text.
@@ -184,28 +188,52 @@ enum S {
     Gb4,
 }
 
+/// Expands `(count, stride, node)` runs to `LEN` nodes: `count` copies of the node whose rows start
+/// `stride` cells apart.
+const fn nodes<const LEN: usize>(runs: &[(u32, u32, N)]) -> [N; LEN] {
+    let mut out = [N(0, 0, 0, 0, 0, 0, 0, T(0, 0)); LEN];
+    let (mut i, mut r, mut k) = (0, 0, 0);
+    while i < LEN {
+        let (count, stride, mut node) = runs[r];
+        node.5 += k * stride;
+        out[i] = node;
+        i += 1;
+        k += 1;
+        if k == count {
+            (r, k) = (r + 1, 0);
+        }
+    }
+    out
+}
+
+/// Expands `(count, special)` runs to `LEN` specials: `count` copies of the special, except that a
+/// run of `S::Child(k)` continues with `S::Child(k + 1)` and so on.
+const fn specials<const LEN: usize>(runs: &[(u32, S)]) -> [S; LEN] {
+    let mut out = [S::Gb4; LEN];
+    let (mut i, mut r, mut k) = (0, 0, 0);
+    while i < LEN {
+        out[i] = match runs[r] {
+            (_, S::Child(c)) => S::Child(c + k),
+            (_, s) => s,
+        };
+        i += 1;
+        k += 1;
+        if k == runs[r].0 {
+            (r, k) = (r + 1, 0);
+        }
+    }
+    out
+}
+
 /// Receives decoded UTF-16 code units.
 trait Sink {
     fn push_char(&mut self, c: char);
-
-    /// Pushes a code unit that may be a surrogate.
-    fn push_unit(&mut self, u: u16);
-
-    fn push_str(&mut self, s: &str) {
-        for c in s.chars() {
-            self.push_char(c);
-        }
-    }
 }
 
 impl Sink for Vec<u16> {
     fn push_char(&mut self, c: char) {
         let mut buf = [0; 2];
         self.extend_from_slice(c.encode_utf16(&mut buf));
-    }
-
-    fn push_unit(&mut self, u: u16) {
-        self.push(u);
     }
 }
 

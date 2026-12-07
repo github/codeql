@@ -21,34 +21,31 @@ fn malformed3(b1: u8, b2: u8, b3: u8) -> Option<usize> {
     }
 }
 
-/// The length of the malformed sequence at the start of `rest` that the JDK's UTF-8 decoder
-/// reports (verified black-box against the JVM), and replaces with one U+FFFD: that of the
-/// maximal subpart of the ill-formed sequence, like `Utf8Error::error_len`, or the remaining
-/// bytes if the input ends within a sequence, except that the JDK accepts any continuation byte
-/// after `0xED` and then rejects the encoded surrogate as a whole.
-pub(crate) fn malformed_utf8_len(rest: &[u8]) -> usize {
+/// The length of the malformed sequence at the start of `rest`, where validation failed with `e`,
+/// that the JDK's UTF-8 decoder reports (verified black-box against the JVM), and replaces with
+/// one U+FFFD: that of the maximal subpart of the ill-formed sequence (`e.error_len()`), or the
+/// remaining bytes if the input ends within a sequence, except that the JDK accepts any
+/// continuation byte after `0xED` and then rejects the encoded surrogate as a whole.
+pub(crate) fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
     match rest {
         [0xED, 0xA0..=0xBF, third, ..] => 2 + usize::from(is_continuation(*third)),
         [0xED, 0xA0..=0xBF] => 2,
-        _ => std::str::from_utf8(rest)
-            .err()
-            .and_then(|e| e.error_len())
-            .unwrap_or(rest.len()),
+        _ => e.error_len().unwrap_or(rest.len()),
     }
 }
 
 /// Port of the observable behaviour of `sun.nio.cs.UTF_8` as used by `new String(bytes, charset)`.
-pub(super) fn decode_utf8(bytes: &[u8], out: &mut impl Sink) {
+pub(super) fn decode_utf8(bytes: &[u8], out: &mut Vec<u16>) {
     let mut rest = bytes;
     loop {
         match std::str::from_utf8(rest) {
-            Ok(s) => return out.push_str(s),
+            Ok(s) => return out.extend(s.encode_utf16()),
             Err(e) => {
                 let (valid, malformed) = rest.split_at(e.valid_up_to());
                 // The prefix is valid by construction.
-                out.push_str(std::str::from_utf8(valid).unwrap_or(""));
+                out.extend(std::str::from_utf8(valid).unwrap_or("").encode_utf16());
                 out.push_char(REPLACEMENT);
-                rest = &malformed[malformed_utf8_len(malformed)..];
+                rest = &malformed[malformed_utf8_len(malformed, e)..];
             }
         }
     }
@@ -57,7 +54,7 @@ pub(super) fn decode_utf8(bytes: &[u8], out: &mut impl Sink) {
 /// Decodes CESU-8, which has no four-byte sequences and allows encoded surrogates.
 ///
 /// Port of the observable behaviour of `sun.nio.cs.CESU_8` as used by `new String(bytes, charset)`.
-pub(super) fn decode_cesu8(bytes: &[u8], out: &mut impl Sink) {
+pub(super) fn decode_cesu8(bytes: &[u8], out: &mut Vec<u16>) {
     let n = bytes.len();
     let mut i = 0;
     while i < n {
@@ -78,7 +75,7 @@ pub(super) fn decode_cesu8(bytes: &[u8], out: &mut impl Sink) {
                     i += 1;
                 } else {
                     let c = (u32::from(b1 & 0x1F) << 6) | u32::from(bytes[i + 1] & 0x3F);
-                    out.push_unit(c as u16);
+                    out.push(c as u16);
                     i += 2;
                 }
             }
@@ -95,7 +92,7 @@ pub(super) fn decode_cesu8(bytes: &[u8], out: &mut impl Sink) {
                     let c = (u32::from(b1 & 0x0F) << 12)
                         | (u32::from(bytes[i + 1] & 0x3F) << 6)
                         | u32::from(bytes[i + 2] & 0x3F);
-                    out.push_unit(c as u16);
+                    out.push(c as u16);
                     i += 3;
                 }
             }
@@ -122,7 +119,7 @@ fn read_u32(b: &[u8], endian: Endian) -> u32 {
 }
 
 /// Port of the observable behaviour of `sun.nio.cs.UnicodeDecoder` (UTF-16 variants).
-pub(super) fn decode_utf16(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut impl Sink) {
+pub(super) fn decode_utf16(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut Vec<u16>) {
     let mut rest = bytes;
     if bom == Bom::Detect {
         match rest {
@@ -155,8 +152,8 @@ pub(super) fn decode_utf16(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut
                 }
                 let c2 = read_u16(&rest[2..], endian);
                 if (0xDC00..=0xDFFF).contains(&c2) {
-                    out.push_unit(c);
-                    out.push_unit(c2);
+                    out.push(c);
+                    out.push(c2);
                 } else {
                     // The JVM skips the unit after an unpaired high surrogate, too.
                     out.push_char(REPLACEMENT);
@@ -168,7 +165,7 @@ pub(super) fn decode_utf16(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut
                 rest = &rest[2..];
             }
             _ => {
-                out.push_unit(c);
+                out.push(c);
                 rest = &rest[2..];
             }
         }
@@ -177,7 +174,7 @@ pub(super) fn decode_utf16(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut
 
 /// Port of the observable behaviour of `sun.nio.cs.UTF_32Coder`. Surrogate code points decode to
 /// (possibly unpaired) surrogate code units.
-pub(super) fn decode_utf32(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut impl Sink) {
+pub(super) fn decode_utf32(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut Vec<u16>) {
     let mut rest = bytes;
     let (be, le) = ([0, 0, 0xFE, 0xFF], [0xFF, 0xFE, 0, 0]);
     if rest.len() >= 4 {
@@ -201,7 +198,7 @@ pub(super) fn decode_utf32(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut
         }
         let c = read_u32(rest, endian);
         match c {
-            0..=0xFFFF => out.push_unit(c as u16),
+            0..=0xFFFF => out.push(c as u16),
             _ => out.push_char(char::from_u32(c).unwrap_or(REPLACEMENT)),
         }
         rest = &rest[4..];
