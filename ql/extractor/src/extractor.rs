@@ -1,7 +1,7 @@
 use clap::Args;
 use std::path::PathBuf;
 
-use codeql_extractor::extractor::simple;
+use codeql_extractor::extractor::{run_extractor, simple};
 use extractor_common::trap;
 
 #[derive(Args)]
@@ -22,9 +22,9 @@ pub struct Options {
 pub fn run(options: Options) -> std::io::Result<()> {
     extractor_common::extractor::set_tracing_level("ql");
 
-    let extractor = simple::Extractor {
-        prefix: "ql".to_string(),
-        languages: vec![
+    run_extractor(
+        "ql",
+        &[
             simple::LanguageSpec {
                 prefix: "ql",
                 ts_language: tree_sitter_ql::LANGUAGE.into(),
@@ -50,14 +50,9 @@ pub fn run(options: Options) -> std::io::Result<()> {
                 file_globs: vec!["*.blame".into()],
             },
         ],
-        trap_dir: options.output_dir,
-        trap_compression: trap::Compression::from_env(
-            "CODEQL_QL_TRAP_COMPRESSION",
-            trap::Compression::Gzip,
-        ),
-        source_archive_dir: options.source_archive_dir,
-        file_lists: vec![options.file_list],
-    };
-
-    extractor.run()
+        &options.output_dir,
+        &options.source_archive_dir,
+        &[options.file_list],
+        trap::Compression::from_env("CODEQL_QL_TRAP_COMPRESSION", trap::Compression::Gzip),
+    )
 }

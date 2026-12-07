@@ -77,19 +77,7 @@ impl Schema {
     /// Register a field name, returning its ID.
     /// If already registered, returns the existing ID.
     pub fn register_field(&mut self, name: &str) -> FieldId {
-        if name == "child" {
-            return CHILD_FIELD;
-        }
-        if let Some(&id) = self.field_ids.get(name) {
-            return id;
-        }
-        let id = self.next_field_id;
-        assert!(id < CHILD_FIELD, "too many fields");
-        self.next_field_id += 1;
-        let leaked: &'static str = Box::leak(name.to_string().into_boxed_str());
-        self.field_ids.insert(name.to_string(), id);
-        self.field_names.insert(id, leaked);
-        id
+        self.register_field_with_id(name, self.next_field_id)
     }
 
     /// Register a field name with a specific ID, e.g. when importing IDs
