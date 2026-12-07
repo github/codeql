@@ -10,35 +10,21 @@
 //! - `expected-java-unit.jsonl`: the inline sources of `RobustnessTests`, `NumericSeparatorTests`
 //!   and `ObjectRestSpreadTests`.
 
+mod common;
+
 use std::path::Path;
 
 use codeql_js_ast::dump::to_json;
 use codeql_js_parser::jcorn::{Config, SourceType, parse};
+use common::read_str;
 
 /// The value of a string field at the start of an expected line or dump (`{"<key>":"..."`).
 fn string_field(json: &str, key: &str) -> String {
-    let prefix = format!("{{\"{key}\":\"");
-    assert!(json.starts_with(&prefix), "no {key} in {json:.100}");
-    let mut units = Vec::new();
-    let mut chars = json[prefix.len()..].chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '"' => return String::from_utf16(&units).expect("well-formed"),
-            '\\' => match chars.next() {
-                Some('u') => {
-                    let hex: String = chars.by_ref().take(4).collect();
-                    units.push(u16::from_str_radix(&hex, 16).expect("hex"));
-                }
-                Some('n') => units.push(10),
-                Some('t') => units.push(9),
-                Some('r') => units.push(13),
-                Some(c) => units.push(c as u16),
-                None => break,
-            },
-            c => units.extend(c.encode_utf16(&mut [0; 2]).iter()),
-        }
-    }
-    panic!("unterminated string");
+    let (units, _) = json
+        .strip_prefix(&format!("{{\"{key}\":"))
+        .and_then(read_str)
+        .unwrap_or_else(|| panic!("no {key} in {json:.100}"));
+    String::from_utf16(&units).expect("well-formed")
 }
 
 #[test]
@@ -47,6 +33,7 @@ fn dumps_match_java() {
     let mut files: Vec<_> = std::fs::read_dir(&dir)
         .expect("tests/jcorn")
         .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
         .collect();
     files.sort();
     let expected: String = files

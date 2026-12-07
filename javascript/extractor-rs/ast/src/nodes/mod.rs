@@ -86,8 +86,7 @@ macro_rules! unit_node_struct {
 
 pub(crate) use {node_struct, unit_node_struct};
 
-/// Abstract Java classes and interfaces, and concrete classes that have subclasses, for `instanceof`
-/// tests with [`NodeType::is`].
+/// Abstract Java classes and interfaces, for `instanceof` tests with [`NodeType::is`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NodeClass {
     Expression,
@@ -101,8 +100,6 @@ pub enum NodeClass {
     ITypeExpression,
     Chainable,
     IJSXName,
-    Identifier,
-    ImportSpecifier,
 }
 
 /// Defines [`NodeKind`], [`NodeType`] and their per-class tables.
@@ -154,7 +151,7 @@ macro_rules! node_kinds {
                 format!("{package}.{}", self.class_name())
             }
 
-            /// Java `instanceof` for abstract classes, interfaces and subclassed classes.
+            /// Java `instanceof` for abstract classes and interfaces.
             pub fn is(self, class: NodeClass) -> bool {
                 let supers: &[NodeClass] = match self {
                     $($(NodeType::$class => &[$(NodeClass::$super),*],)*)*
@@ -239,12 +236,12 @@ node_kinds! {
     FunctionDeclaration(Box<FunctionDeclaration>) [Statement, IFunction],
     FunctionExpression(Box<AFunctionExpression>) [Expression, AFunctionExpression, IFunction],
     GeneratedCodeExpr(GeneratedCodeExpr) [Expression],
-    Identifier(Identifier) [Expression, Identifier, IPattern, ITypeExpression],
+    Identifier(Identifier) [Expression, IPattern, ITypeExpression],
     IfStatement(IfStatement) [Statement],
     ImportDeclaration(Box<ImportDeclaration>) [Statement],
-    ImportDefaultSpecifier(ImportSpecifier) [Expression, ImportSpecifier],
-    ImportNamespaceSpecifier(ImportSpecifier) [Expression, ImportSpecifier],
-    ImportSpecifier(ImportSpecifier) [Expression, ImportSpecifier],
+    ImportDefaultSpecifier(ImportSpecifier) [Expression],
+    ImportNamespaceSpecifier(ImportSpecifier) [Expression],
+    ImportSpecifier(ImportSpecifier) [Expression],
     LabeledStatement(LabeledStatement) [Statement],
     LetExpression(LetExpression) [Expression],
     LetStatement(LetStatement) [Statement],
@@ -291,7 +288,7 @@ node_kinds! {
     JSXElement(JSXElement) [Expression],
     JSXEmptyExpression(JSXEmptyExpression) [],
     JSXExpressionContainer(JSXExpressionContainer) [],
-    JSXIdentifier(Identifier) [Expression, Identifier, IPattern, ITypeExpression, IJSXName],
+    JSXIdentifier(Identifier) [Expression, IPattern, ITypeExpression, IJSXName],
     JSXMemberExpression(JSXMemberExpression) [Expression, IJSXName],
     JSXNamespacedName(JSXNamespacedName) [Expression, IJSXName],
     JSXOpeningElement(JSXOpeningElement) [],
