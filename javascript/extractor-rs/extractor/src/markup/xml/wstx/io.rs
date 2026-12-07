@@ -1394,11 +1394,7 @@ impl StreamBootstrapper {
     }
 
     fn get_next_after_ws(&mut self, req_ws: bool) -> Res<i32> {
-        let count = match self.bytes_per_char {
-            1 => self.skip_sb_ws()?,
-            -1 => self.skip_translated_ws()?,
-            _ => self.skip_mb_ws()?,
-        };
+        let count = self.skip_ws()?;
         if req_ws && count == 0 {
             let c = self.get_next()?;
             return Err(self.unexpected_char(c, ERR_XMLDECL_EXP_SPACE));
@@ -1407,31 +1403,11 @@ impl StreamBootstrapper {
     }
 
     fn check_keyword(&mut self, exp: &str) -> Res<i32> {
-        let exp = exp.as_bytes();
-        for &e in &exp[1..] {
-            let c = match self.bytes_per_char {
-                1 => {
-                    let b = self.next_byte()?;
-                    if b == 0 {
-                        return Err(self.report_null());
-                    }
-                    i32::from(b)
-                }
-                -1 => {
-                    let c = self.next_translated()?;
-                    if c == 0 {
-                        return Err(self.report_null());
-                    }
-                    c
-                }
-                _ => {
-                    let c = self.next_multi_byte()?;
-                    if c == 0 {
-                        return Err(self.report_null());
-                    }
-                    c
-                }
-            };
+        for &e in &exp.as_bytes()[1..] {
+            let c = self.get_next()?;
+            if c == 0 {
+                return Err(self.report_null());
+            }
             if c != i32::from(e) {
                 return Ok(c);
             }
@@ -1444,35 +1420,16 @@ impl StreamBootstrapper {
         let mut i = 0;
         let len = kw.len();
         while i < len {
-            let c = match self.bytes_per_char {
-                1 => {
-                    let mut b = self.next_byte()?;
-                    if b == 0 {
-                        return Err(self.report_null());
-                    }
-                    if b == b'\r' || b == b'\n' {
-                        self.skip_sb_lf(b)?;
-                        b = b'\n';
-                    }
-                    i32::from(b)
-                }
-                n if n > 1 => {
-                    let mut c = self.next_multi_byte()?;
-                    if c == 13 || c == 10 {
-                        self.skip_mb_lf(c)?;
-                        c = 10;
-                    }
-                    c
-                }
-                _ => {
-                    let mut c = self.next_translated()?;
-                    if c == 13 || c == 10 {
-                        self.skip_translated_lf(c)?;
-                        c = 10;
-                    }
-                    c
-                }
-            };
+            let mut c = self.get_next()?;
+            // Woodstox checks for NUL here only in single-byte mode (`nextMultiByte` itself
+            // rejects it, and an EBCDIC NUL is taken).
+            if c == 0 && self.bytes_per_char == 1 {
+                return Err(self.report_null());
+            }
+            if c == 13 || c == 10 {
+                self.skip_lf(c)?;
+                c = 10;
+            }
             if c == quote {
                 return Ok(i as i32);
             }
@@ -1483,37 +1440,14 @@ impl StreamBootstrapper {
     }
 
     fn has_xml_decl(&mut self) -> Res<bool> {
-        if self.bytes_per_char == 1 {
-            if self.ensure_loaded(6) {
-                let p = self.input_ptr;
-                let b = &self.buf;
-                if &b[p..p + 5] == b"<?xml" && b[p + 5] <= 0x20 {
-                    self.input_ptr += 6;
-                    return Ok(true);
-                }
-            }
-        } else if self.bytes_per_char == -1 {
-            if self.ensure_loaded(6) {
-                let start = self.input_ptr;
-                if self.next_translated()? == 0x3C
-                    && self.next_translated()? == 0x3F
-                    && self.next_translated()? == 0x78
-                    && self.next_translated()? == 0x6D
-                    && self.next_translated()? == 0x6C
-                    && self.next_translated()? <= 0x20
-                {
-                    return Ok(true);
-                }
-                self.input_ptr = start;
-            }
-        } else if self.ensure_loaded(6 * self.bytes_per_char as usize) {
+        if self.ensure_loaded(6 * self.bytes_per_char.unsigned_abs() as usize) {
             let start = self.input_ptr;
-            if self.next_multi_byte()? == 0x3C
-                && self.next_multi_byte()? == 0x3F
-                && self.next_multi_byte()? == 0x78
-                && self.next_multi_byte()? == 0x6D
-                && self.next_multi_byte()? == 0x6C
-                && self.next_multi_byte()? <= 0x20
+            if self.get_next()? == 0x3C
+                && self.get_next()? == 0x3F
+                && self.get_next()? == 0x78
+                && self.get_next()? == 0x6D
+                && self.get_next()? == 0x6C
+                && self.get_next()? <= 0x20
             {
                 return Ok(true);
             }
@@ -1522,17 +1456,18 @@ impl StreamBootstrapper {
         Ok(false)
     }
 
-    fn skip_sb_ws(&mut self) -> Res<i32> {
+    /// `skipSbWs`, `skipMbWs` and `skipTranslatedWs`: in EBCDIC, NEL is white space too.
+    fn skip_ws(&mut self) -> Res<i32> {
         let mut count = 0;
         loop {
-            let b = self.next_byte()?;
-            if b > 0x20 {
-                self.input_ptr -= 1;
+            let c = self.get_next()?;
+            if c > 0x20 && (c != 0x85 || self.bytes_per_char != -1) {
+                self.pushback();
                 break;
             }
-            if b == b'\r' || b == b'\n' {
-                self.skip_sb_lf(b)?;
-            } else if b == 0 {
+            if c == 13 || c == 10 {
+                self.skip_lf(c)?;
+            } else if c == 0 {
                 return Err(self.report_null());
             }
             count += 1;
@@ -1540,12 +1475,10 @@ impl StreamBootstrapper {
         Ok(count)
     }
 
-    fn skip_sb_lf(&mut self, lf: u8) -> Res<()> {
-        if lf == b'\r' {
-            let b = self.next_byte()?;
-            if b != b'\n' {
-                self.input_ptr -= 1;
-            }
+    /// `skipSbLF`, `skipMbLF` and `skipTranslatedLF`.
+    fn skip_lf(&mut self, lf: i32) -> Res<()> {
+        if lf == 13 && self.get_next()? != 10 {
+            self.pushback();
         }
         self.input_row += 1;
         self.input_row_start = self.input_ptr as i64;
@@ -1579,66 +1512,6 @@ impl StreamBootstrapper {
     fn next_translated(&mut self) -> Res<i32> {
         let b = self.next_byte()?;
         Ok(cp037(b))
-    }
-
-    fn skip_mb_ws(&mut self) -> Res<i32> {
-        let mut count = 0;
-        loop {
-            let c = self.next_multi_byte()?;
-            if c > 0x20 {
-                self.input_ptr -= self.bytes_per_char as usize;
-                break;
-            }
-            if c == 13 || c == 10 {
-                self.skip_mb_lf(c)?;
-            } else if c == 0 {
-                return Err(self.report_null());
-            }
-            count += 1;
-        }
-        Ok(count)
-    }
-
-    fn skip_translated_ws(&mut self) -> Res<i32> {
-        let mut count = 0;
-        loop {
-            let c = self.next_translated()?;
-            if c > 0x20 && c != 0x85 {
-                self.input_ptr -= 1;
-                break;
-            }
-            if c == 13 || c == 10 {
-                self.skip_translated_lf(c)?;
-            } else if c == 0 {
-                return Err(self.report_null());
-            }
-            count += 1;
-        }
-        Ok(count)
-    }
-
-    fn skip_mb_lf(&mut self, lf: i32) -> Res<()> {
-        if lf == 13 {
-            let c = self.next_multi_byte()?;
-            if c != 10 {
-                self.input_ptr -= self.bytes_per_char as usize;
-            }
-        }
-        self.input_row += 1;
-        self.input_row_start = self.input_ptr as i64;
-        Ok(())
-    }
-
-    fn skip_translated_lf(&mut self, lf: i32) -> Res<()> {
-        if lf == 13 {
-            let c = self.next_translated()?;
-            if c != 10 {
-                self.input_ptr -= 1;
-            }
-        }
-        self.input_row += 1;
-        self.input_row_start = self.input_ptr as i64;
-        Ok(())
     }
 
     /// Port of `InputBootstrapper#readXmlDecl` for the main document (`isMainDoc`, with no
