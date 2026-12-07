@@ -2682,6 +2682,13 @@ impl Converter {
 /// Converts a node of a kind to its counterpart, if any.
 type Convert = fn(&mut Converter, P<Node>, LocId) -> Res<Option<NodeId>>;
 
+/// The arm converting a node with `Converter::$method`, which always yields a node.
+macro_rules! some {
+    ($method:ident $(, $arg:expr)*) => {
+        |cx, node, loc| cx.$method(node, loc $(, $arg)*).map(Some)
+    };
+}
+
 /// The conversion of nodes of `kind`. Choosing it in a separate function keeps the recursion's
 /// stack frames small, which matters in unoptimized builds.
 // Port of the dispatch of com.semmle.ts.extractor.TypeScriptASTConverter#convertNodeUntyped
@@ -2700,80 +2707,53 @@ fn converter(kind: Kind) -> Convert {
         Kind::UndefinedKeyword => |cx, _, loc| cx.keyword(loc, "undefined"),
         Kind::UnknownKeyword => |cx, _, loc| cx.keyword(loc, "unknown"),
         Kind::VoidKeyword => |cx, _, loc| cx.keyword(loc, "void"),
-        Kind::ArrayBindingPattern => |cx, node, loc| cx.array_binding_pattern(node, loc).map(Some),
-        Kind::ArrayLiteralExpression => {
-            |cx, node, loc| cx.convert_array_literal_expression(node, loc).map(Some)
-        }
-        Kind::ArrayType => |cx, node, loc| cx.convert_array_type(node, loc).map(Some),
-        Kind::ArrowFunction => |cx, node, loc| cx.arrow_function(node, loc).map(Some),
-        Kind::AsExpression | Kind::TypeAssertionExpression => {
-            |cx, node, loc| cx.type_assertion(node, loc).map(Some)
-        }
-        Kind::ImportAttributes => |cx, node, loc| cx.import_attributes(node, loc).map(Some),
+        Kind::ArrayBindingPattern => some!(array_binding_pattern),
+        Kind::ArrayLiteralExpression => some!(convert_array_literal_expression),
+        Kind::ArrayType => some!(convert_array_type),
+        Kind::ArrowFunction => some!(arrow_function),
+        Kind::AsExpression | Kind::TypeAssertionExpression => some!(type_assertion),
+        Kind::ImportAttributes => some!(import_attributes),
         Kind::ImportAttribute => |cx, _, loc| {
             // Java reads `key` and `value`, which the Node.js wrapper never serialized.
             let property = cx.property(loc, None, None, PropertyKind::Init, false, false);
             Ok(Some(property))
         },
-        Kind::SatisfiesExpression => {
-            |cx, node, loc| cx.convert_satisfies_expression(node, loc).map(Some)
-        }
-        Kind::AwaitExpression => |cx, node, loc| cx.convert_await_expression(node, loc).map(Some),
-        Kind::BigIntLiteral => |cx, node, loc| cx.convert_big_int_literal(node, loc).map(Some),
-        Kind::BinaryExpression => |cx, node, loc| cx.binary_expression(node, loc).map(Some),
-        Kind::Block | Kind::ModuleBlock => |cx, node, loc| cx.block(node, loc).map(Some),
-        Kind::BreakStatement | Kind::ContinueStatement => {
-            |cx, node, loc| cx.convert_break_statement(node, loc).map(Some)
-        }
-        Kind::CallExpression => |cx, node, loc| cx.call_expression(node, loc).map(Some),
-        Kind::CallSignature => |cx, node, loc| {
-            cx.signature(node, loc, MethodKind::FunctionCallSignature)
-                .map(Some)
-        },
-        Kind::ConstructSignature => |cx, node, loc| {
-            cx.signature(node, loc, MethodKind::ConstructorCallSignature)
-                .map(Some)
-        },
-        Kind::IndexSignature => |cx, node, loc| {
-            cx.signature(node, loc, MethodKind::IndexSignature)
-                .map(Some)
-        },
-        Kind::CaseClause | Kind::DefaultClause => {
-            |cx, node, loc| cx.convert_case_clause(node, loc).map(Some)
-        }
-        Kind::CatchClause => |cx, node, loc| cx.convert_catch_clause(node, loc).map(Some),
-        Kind::ClassDeclaration | Kind::ClassExpression => {
-            |cx, node, loc| cx.class(node, loc).map(Some)
-        }
+        Kind::SatisfiesExpression => some!(convert_satisfies_expression),
+        Kind::AwaitExpression => some!(convert_await_expression),
+        Kind::BigIntLiteral => some!(convert_big_int_literal),
+        Kind::BinaryExpression => some!(binary_expression),
+        Kind::Block | Kind::ModuleBlock => some!(block),
+        Kind::BreakStatement | Kind::ContinueStatement => some!(convert_break_statement),
+        Kind::CallExpression => some!(call_expression),
+        Kind::CallSignature => some!(signature, MethodKind::FunctionCallSignature),
+        Kind::ConstructSignature => some!(signature, MethodKind::ConstructorCallSignature),
+        Kind::IndexSignature => some!(signature, MethodKind::IndexSignature),
+        Kind::CaseClause | Kind::DefaultClause => some!(convert_case_clause),
+        Kind::CatchClause => some!(convert_catch_clause),
+        Kind::ClassDeclaration | Kind::ClassExpression => some!(class),
         Kind::ComputedPropertyName => |cx, node, _| cx.child(node.expression()),
-        Kind::ConditionalExpression => {
-            |cx, node, loc| cx.convert_conditional_expression(node, loc).map(Some)
-        }
-        Kind::ConditionalType => |cx, node, loc| cx.convert_conditional_type(node, loc).map(Some),
-        Kind::Constructor => |cx, node, loc| cx.constructor(node, loc).map(Some),
-        Kind::ConstructorType | Kind::FunctionType => {
-            |cx, node, loc| cx.convert_constructor_type(node, loc).map(Some)
-        }
+        Kind::ConditionalExpression => some!(convert_conditional_expression),
+        Kind::ConditionalType => some!(convert_conditional_type),
+        Kind::Constructor => some!(constructor),
+        Kind::ConstructorType | Kind::FunctionType => some!(convert_constructor_type),
         Kind::DebuggerStatement => |cx, _, loc| {
             Ok(Some(cx.alloc(
                 loc,
                 NodeKind::DebuggerStatement(DebuggerStatement),
             )))
         },
-        Kind::Decorator => |cx, node, loc| cx.decorator(node, loc).map(Some),
-        Kind::DeleteExpression => |cx, node, loc| cx.unary(node, loc, "delete").map(Some),
-        Kind::TypeOfExpression => |cx, node, loc| cx.unary(node, loc, "typeof").map(Some),
-        Kind::VoidExpression => |cx, node, loc| cx.unary(node, loc, "void").map(Some),
-        Kind::DoStatement => |cx, node, loc| cx.convert_do_statement(node, loc).map(Some),
-        Kind::ElementAccessExpression => {
-            |cx, node, loc| cx.convert_element_access_expression(node, loc).map(Some)
-        }
+        Kind::Decorator => some!(decorator),
+        Kind::DeleteExpression => some!(unary, "delete"),
+        Kind::TypeOfExpression => some!(unary, "typeof"),
+        Kind::VoidExpression => some!(unary, "void"),
+        Kind::DoStatement => some!(convert_do_statement),
+        Kind::ElementAccessExpression => some!(convert_element_access_expression),
         Kind::EmptyStatement => |cx, _, loc| {
             Ok(Some(
                 cx.alloc(loc, NodeKind::EmptyStatement(EmptyStatement)),
             ))
         },
-        Kind::EnumDeclaration => |cx, node, loc| cx.enum_declaration(node, loc).map(Some),
+        Kind::EnumDeclaration => some!(enum_declaration),
         Kind::EnumMember => |cx, node, loc| {
             let m = node.as_enum_member();
             let Some(id) = cx.node_as_identifier(m.name())? else {
@@ -2788,21 +2768,17 @@ fn converter(kind: Kind) -> Convert {
                 }),
             )))
         },
-        Kind::ExportAssignment => |cx, node, loc| cx.convert_export_assignment(node, loc).map(Some),
-        Kind::ExportDeclaration => |cx, node, loc| cx.export_declaration(node, loc).map(Some),
-        Kind::ExportSpecifier => |cx, node, loc| cx.convert_export_specifier(node, loc).map(Some),
-        Kind::NamespaceExport => |cx, node, loc| cx.convert_namespace_export(node, loc).map(Some),
-        Kind::ExpressionStatement => {
-            |cx, node, loc| cx.convert_expression_statement(node, loc).map(Some)
-        }
+        Kind::ExportAssignment => some!(convert_export_assignment),
+        Kind::ExportDeclaration => some!(export_declaration),
+        Kind::ExportSpecifier => some!(convert_export_specifier),
+        Kind::NamespaceExport => some!(convert_namespace_export),
+        Kind::ExpressionStatement => some!(convert_expression_statement),
         Kind::ExpressionWithTypeArguments => |cx, node, loc| {
             let e = node.as_expression_with_type_arguments();
             let expression = cx.child(e.expression())?;
             cx.with_type_arguments(loc, expression, e.type_arguments())
         },
-        Kind::ExternalModuleReference => {
-            |cx, node, loc| cx.convert_external_module_reference(node, loc).map(Some)
-        }
+        Kind::ExternalModuleReference => some!(convert_external_module_reference),
         Kind::FalseKeyword => |cx, _, loc| {
             Ok(Some(cx.literal(
                 loc,
@@ -2821,8 +2797,8 @@ fn converter(kind: Kind) -> Convert {
         Kind::NullKeyword => {
             |cx, _, loc| Ok(Some(cx.literal(loc, LiteralKind::Null, LiteralValue::Null)))
         }
-        Kind::NumericLiteral => |cx, node, loc| cx.convert_numeric_literal(node, loc).map(Some),
-        Kind::StringLiteral => |cx, node, loc| cx.convert_string_literal(node, loc).map(Some),
+        Kind::NumericLiteral => some!(convert_numeric_literal),
+        Kind::StringLiteral => some!(convert_string_literal),
         Kind::RegularExpressionLiteral => |cx, _, loc| {
             Ok(Some(cx.literal(
                 loc,
@@ -2830,46 +2806,36 @@ fn converter(kind: Kind) -> Convert {
                 LiteralValue::Null,
             )))
         },
-        Kind::ForStatement => |cx, node, loc| cx.convert_for_statement(node, loc).map(Some),
-        Kind::ForInStatement | Kind::ForOfStatement => {
-            |cx, node, loc| cx.convert_for_in_statement(node, loc).map(Some)
-        }
-        Kind::FunctionDeclaration => |cx, node, loc| cx.function_declaration(node, loc).map(Some),
-        Kind::FunctionExpression => |cx, node, loc| cx.function_expression(node, loc).map(Some),
+        Kind::ForStatement => some!(convert_for_statement),
+        Kind::ForInStatement | Kind::ForOfStatement => some!(convert_for_in_statement),
+        Kind::FunctionDeclaration => some!(function_declaration),
+        Kind::FunctionExpression => some!(function_expression),
         Kind::Identifier | Kind::PrivateIdentifier => {
             |cx, node, loc| Ok(Some(cx.identifier(node, loc)))
         }
-        Kind::IfStatement => |cx, node, loc| cx.convert_if_statement(node, loc).map(Some),
-        Kind::ImportClause => |cx, node, loc| cx.convert_import_clause(node, loc).map(Some),
-        Kind::ImportDeclaration => |cx, node, loc| cx.import_declaration(node, loc).map(Some),
-        Kind::ImportEqualsDeclaration => {
-            |cx, node, loc| cx.convert_import_equals_declaration(node, loc).map(Some)
-        }
+        Kind::IfStatement => some!(convert_if_statement),
+        Kind::ImportClause => some!(convert_import_clause),
+        Kind::ImportDeclaration => some!(import_declaration),
+        Kind::ImportEqualsDeclaration => some!(convert_import_equals_declaration),
         Kind::ImportKeyword => |cx, _, loc| {
             let name = cx.constant("import").into();
             Ok(Some(
                 cx.alloc(loc, NodeKind::Identifier(Identifier { name })),
             ))
         },
-        Kind::ImportSpecifier => |cx, node, loc| cx.convert_import_specifier(node, loc).map(Some),
-        Kind::ImportType => |cx, node, loc| cx.import_type(node, loc).map(Some),
-        Kind::IndexedAccessType => {
-            |cx, node, loc| cx.convert_indexed_access_type(node, loc).map(Some)
-        }
-        Kind::InferType => |cx, node, loc| cx.convert_infer_type(node, loc).map(Some),
-        Kind::InterfaceDeclaration => |cx, node, loc| cx.interface_declaration(node, loc).map(Some),
-        Kind::IntersectionType => |cx, node, loc| cx.convert_intersection_type(node, loc).map(Some),
-        Kind::UnionType => |cx, node, loc| cx.convert_union_type(node, loc).map(Some),
-        Kind::JsxAttribute => |cx, node, loc| cx.convert_jsx_attribute(node, loc).map(Some),
-        Kind::JsxClosingElement => {
-            |cx, node, loc| cx.convert_jsx_closing_element(node, loc).map(Some)
-        }
-        Kind::JsxElement => |cx, node, loc| cx.convert_jsx_element(node, loc).map(Some),
-        Kind::JsxFragment => |cx, node, loc| cx.convert_jsx_fragment(node, loc).map(Some),
-        Kind::JsxExpression => |cx, node, loc| cx.convert_jsx_expression(node, loc).map(Some),
-        Kind::JsxOpeningElement => {
-            |cx, node, loc| cx.convert_jsx_opening_element(node, loc).map(Some)
-        }
+        Kind::ImportSpecifier => some!(convert_import_specifier),
+        Kind::ImportType => some!(import_type),
+        Kind::IndexedAccessType => some!(convert_indexed_access_type),
+        Kind::InferType => some!(convert_infer_type),
+        Kind::InterfaceDeclaration => some!(interface_declaration),
+        Kind::IntersectionType => some!(convert_intersection_type),
+        Kind::UnionType => some!(convert_union_type),
+        Kind::JsxAttribute => some!(convert_jsx_attribute),
+        Kind::JsxClosingElement => some!(convert_jsx_closing_element),
+        Kind::JsxElement => some!(convert_jsx_element),
+        Kind::JsxFragment => some!(convert_jsx_fragment),
+        Kind::JsxExpression => some!(convert_jsx_expression),
+        Kind::JsxOpeningElement => some!(convert_jsx_opening_element),
         Kind::JsxOpeningFragment => |cx, _, loc| {
             Ok(Some(cx.alloc(
                 loc,
@@ -2886,139 +2852,82 @@ fn converter(kind: Kind) -> Convert {
                 NodeKind::JSXClosingElement(JSXClosingElement { name: None }),
             )))
         },
-        Kind::JsxSelfClosingElement => {
-            |cx, node, loc| cx.convert_jsx_self_closing_element(node, loc).map(Some)
-        }
-        Kind::JsxSpreadAttribute => {
-            |cx, node, loc| cx.convert_jsx_spread_attribute(node, loc).map(Some)
-        }
-        Kind::JsxText | Kind::JsxTextAllWhiteSpaces => {
-            |cx, node, loc| cx.convert_jsx_text(node, loc).map(Some)
-        }
-        Kind::LabeledStatement => |cx, node, loc| cx.convert_labeled_statement(node, loc).map(Some),
+        Kind::JsxSelfClosingElement => some!(convert_jsx_self_closing_element),
+        Kind::JsxSpreadAttribute => some!(convert_jsx_spread_attribute),
+        Kind::JsxText | Kind::JsxTextAllWhiteSpaces => some!(convert_jsx_text),
+        Kind::LabeledStatement => some!(convert_labeled_statement),
         Kind::LiteralType => |cx, node, loc| cx.literal_type(node, loc),
-        Kind::MappedType => |cx, node, loc| cx.convert_mapped_type(node, loc).map(Some),
-        Kind::MetaProperty => |cx, node, loc| cx.meta_property(node, loc).map(Some),
-        Kind::GetAccessor => {
-            |cx, node, loc| cx.method_declaration(node, loc, MethodKind::Get).map(Some)
+        Kind::MappedType => some!(convert_mapped_type),
+        Kind::MetaProperty => some!(meta_property),
+        Kind::GetAccessor => some!(method_declaration, MethodKind::Get),
+        Kind::SetAccessor => some!(method_declaration, MethodKind::Set),
+        Kind::MethodDeclaration | Kind::MethodSignature => {
+            some!(method_declaration, MethodKind::Method)
         }
-        Kind::SetAccessor => {
-            |cx, node, loc| cx.method_declaration(node, loc, MethodKind::Set).map(Some)
-        }
-        Kind::MethodDeclaration | Kind::MethodSignature => |cx, node, loc| {
-            cx.method_declaration(node, loc, MethodKind::Method)
-                .map(Some)
-        },
-        Kind::ModuleDeclaration => |cx, node, loc| cx.namespace_declaration(node, loc).map(Some),
-        Kind::NamespaceExportDeclaration => {
-            |cx, node, loc| cx.convert_namespace_export_declaration(node, loc).map(Some)
-        }
-        Kind::NamespaceImport => |cx, node, loc| cx.convert_namespace_import(node, loc).map(Some),
-        Kind::NewExpression => |cx, node, loc| cx.new_expression(node, loc).map(Some),
-        Kind::NonNullExpression => {
-            |cx, node, loc| cx.convert_non_null_expression(node, loc).map(Some)
-        }
-        Kind::NoSubstitutionTemplateLiteral => |cx, node, loc| {
-            Ok(Some(
-                cx.convert_no_substitution_template_literal(node, loc)?,
-            ))
-        },
-        Kind::ObjectBindingPattern => {
-            |cx, node, loc| cx.object_binding_pattern(node, loc).map(Some)
-        }
-        Kind::ObjectLiteralExpression => |cx, node, loc| cx.object_literal(node, loc).map(Some),
+        Kind::ModuleDeclaration => some!(namespace_declaration),
+        Kind::NamespaceExportDeclaration => some!(convert_namespace_export_declaration),
+        Kind::NamespaceImport => some!(convert_namespace_import),
+        Kind::NewExpression => some!(new_expression),
+        Kind::NonNullExpression => some!(convert_non_null_expression),
+        Kind::NoSubstitutionTemplateLiteral => some!(convert_no_substitution_template_literal),
+        Kind::ObjectBindingPattern => some!(object_binding_pattern),
+        Kind::ObjectLiteralExpression => some!(object_literal),
         Kind::OmittedExpression | Kind::SemicolonClassElement => |_cx, _, _| Ok(None),
-        Kind::OptionalType => |cx, node, loc| cx.convert_optional_type(node, loc).map(Some),
-        Kind::Parameter => |cx, node, loc| cx.parameter(node, loc).map(Some),
-        Kind::ParenthesizedExpression => {
-            |cx, node, loc| cx.convert_parenthesized_expression(node, loc).map(Some)
-        }
-        Kind::ParenthesizedType => {
-            |cx, node, loc| cx.convert_parenthesized_type(node, loc).map(Some)
-        }
-        Kind::PostfixUnaryExpression => {
-            |cx, node, loc| cx.convert_postfix_unary_expression(node, loc).map(Some)
-        }
-        Kind::PrefixUnaryExpression => {
-            |cx, node, loc| cx.convert_prefix_unary_expression(node, loc).map(Some)
-        }
-        Kind::PropertyAccessExpression => {
-            |cx, node, loc| cx.convert_property_access_expression(node, loc).map(Some)
-        }
-        Kind::PropertyAssignment => {
-            |cx, node, loc| cx.convert_property_assignment(node, loc).map(Some)
-        }
-        Kind::PropertyDeclaration | Kind::PropertySignature => {
-            |cx, node, loc| cx.property_declaration(node, loc).map(Some)
-        }
-        Kind::RestType => |cx, node, loc| cx.convert_rest_type(node, loc).map(Some),
-        Kind::QualifiedName => |cx, node, loc| cx.convert_qualified_name(node, loc).map(Some),
-        Kind::ReturnStatement => |cx, node, loc| cx.convert_return_statement(node, loc).map(Some),
-        Kind::ShorthandPropertyAssignment => |cx, node, loc| {
-            cx.convert_shorthand_property_assignment(node, loc)
-                .map(Some)
-        },
-        Kind::SpreadAssignment | Kind::SpreadElement => {
-            |cx, node, loc| cx.convert_spread_assignment(node, loc).map(Some)
-        }
+        Kind::OptionalType => some!(convert_optional_type),
+        Kind::Parameter => some!(parameter),
+        Kind::ParenthesizedExpression => some!(convert_parenthesized_expression),
+        Kind::ParenthesizedType => some!(convert_parenthesized_type),
+        Kind::PostfixUnaryExpression => some!(convert_postfix_unary_expression),
+        Kind::PrefixUnaryExpression => some!(convert_prefix_unary_expression),
+        Kind::PropertyAccessExpression => some!(convert_property_access_expression),
+        Kind::PropertyAssignment => some!(convert_property_assignment),
+        Kind::PropertyDeclaration | Kind::PropertySignature => some!(property_declaration),
+        Kind::RestType => some!(convert_rest_type),
+        Kind::QualifiedName => some!(convert_qualified_name),
+        Kind::ReturnStatement => some!(convert_return_statement),
+        Kind::ShorthandPropertyAssignment => some!(convert_shorthand_property_assignment),
+        Kind::SpreadAssignment | Kind::SpreadElement => some!(convert_spread_assignment),
         Kind::SuperKeyword => |cx, _, loc| Ok(Some(cx.alloc(loc, NodeKind::Super(Super)))),
         Kind::ThisKeyword => |cx, _, loc| {
             Ok(Some(
                 cx.alloc(loc, NodeKind::ThisExpression(ThisExpression)),
             ))
         },
-        Kind::SwitchStatement => |cx, node, loc| cx.convert_switch_statement(node, loc).map(Some),
-        Kind::TaggedTemplateExpression => {
-            |cx, node, loc| cx.convert_tagged_template_expression(node, loc).map(Some)
-        }
-        Kind::TemplateExpression => {
-            |cx, node, loc| cx.convert_template_expression(node, loc).map(Some)
-        }
+        Kind::SwitchStatement => some!(convert_switch_statement),
+        Kind::TaggedTemplateExpression => some!(convert_tagged_template_expression),
+        Kind::TemplateExpression => some!(convert_template_expression),
         Kind::TemplateHead | Kind::TemplateMiddle | Kind::TemplateTail => {
             |cx, node, loc| Ok(Some(cx.template_element(node, loc)))
         }
-        Kind::TemplateLiteralType => {
-            |cx, node, loc| cx.convert_template_literal_type(node, loc).map(Some)
-        }
+        Kind::TemplateLiteralType => some!(convert_template_literal_type),
         Kind::ThrowStatement => |cx, node, loc| {
             Ok(Some(match cx.child(node.expression())? {
                 None => cx.alloc(loc, NodeKind::EmptyStatement(EmptyStatement)),
                 argument => cx.alloc(loc, NodeKind::ThrowStatement(ThrowStatement { argument })),
             }))
         },
-        Kind::TryStatement => |cx, node, loc| cx.convert_try_statement(node, loc).map(Some),
-        Kind::TupleType => |cx, node, loc| cx.tuple_type(node, loc).map(Some),
+        Kind::TryStatement => some!(convert_try_statement),
+        Kind::TupleType => some!(tuple_type),
         // `tuple_type` has already taken the name.
         Kind::NamedTupleMember => |cx, node, _| cx.child(node.as_named_tuple_member().type_()),
-        Kind::TypeAliasDeclaration => {
-            |cx, node, loc| cx.convert_type_alias_declaration(node, loc).map(Some)
-        }
-        Kind::TypeLiteral => |cx, node, loc| cx.convert_type_literal(node, loc).map(Some),
-        Kind::TypeOperator => |cx, node, loc| cx.type_operator(node, loc).map(Some),
-        Kind::TypeParameter => |cx, node, loc| cx.convert_type_parameter(node, loc).map(Some),
-        Kind::TypePredicate => |cx, node, loc| cx.convert_type_predicate(node, loc).map(Some),
+        Kind::TypeAliasDeclaration => some!(convert_type_alias_declaration),
+        Kind::TypeLiteral => some!(convert_type_literal),
+        Kind::TypeOperator => some!(type_operator),
+        Kind::TypeParameter => some!(convert_type_parameter),
+        Kind::TypePredicate => some!(convert_type_predicate),
         Kind::TypeReference => |cx, node, loc| {
             let t = node.as_type_reference_node();
             let type_name = cx.child(t.type_name())?;
             cx.generic_type(loc, type_name, t.type_arguments())
         },
-        Kind::TypeQuery => |cx, node, loc| cx.convert_type_query(node, loc).map(Some),
-        Kind::VariableDeclaration => {
-            |cx, node, loc| cx.convert_variable_declaration(node, loc).map(Some)
-        }
-        Kind::VariableDeclarationList => {
-            |cx, node, loc| cx.convert_variable_declaration_list(node, loc).map(Some)
-        }
-        Kind::VariableStatement => {
-            |cx, node, loc| cx.convert_variable_statement(node, loc).map(Some)
-        }
-        Kind::WhileStatement => |cx, node, loc| cx.convert_while_statement(node, loc).map(Some),
-        Kind::WithStatement => |cx, node, loc| cx.convert_with_statement(node, loc).map(Some),
-        Kind::YieldExpression => |cx, node, loc| cx.convert_yield_expression(node, loc).map(Some),
-        Kind::ClassStaticBlockDeclaration => |cx, node, loc| {
-            cx.convert_class_static_block_declaration(node, loc)
-                .map(Some)
-        },
+        Kind::TypeQuery => some!(convert_type_query),
+        Kind::VariableDeclaration => some!(convert_variable_declaration),
+        Kind::VariableDeclarationList => some!(convert_variable_declaration_list),
+        Kind::VariableStatement => some!(convert_variable_statement),
+        Kind::WhileStatement => some!(convert_while_statement),
+        Kind::WithStatement => some!(convert_with_statement),
+        Kind::YieldExpression => some!(convert_yield_expression),
+        Kind::ClassStaticBlockDeclaration => some!(convert_class_static_block_declaration),
         _ => |cx, node, _| {
             let message = format!("Unsupported TypeScript syntax {}", kind_name(node.kind()));
             Err(cx.unsupported(node, &message))

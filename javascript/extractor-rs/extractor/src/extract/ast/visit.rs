@@ -51,8 +51,8 @@ impl Context {
 
 use IdContext::{Label as LabelCtx, TypeBind, VarBind};
 
-pub(super) struct V<'o, 'p, 'a> {
-    out: &'o mut AstOutput<'p, 'a>,
+pub(super) struct V<'o, 'p, 'a, 'h> {
+    out: &'o mut AstOutput<'p, 'a, 'h>,
     toplevel: Label,
     keys: NodeLabels,
     platform: Platform,
@@ -188,9 +188,9 @@ fn is_tag_name(ast: &Ast, name: Option<NodeId>) -> bool {
     first_lower || name.contains('-')
 }
 
-impl<'o, 'p, 'a> V<'o, 'p, 'a> {
+impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
     pub(super) fn new(
-        out: &'o mut AstOutput<'p, 'a>,
+        out: &'o mut AstOutput<'p, 'a, 'h>,
         toplevel: Label,
         keys: NodeLabels,
         platform: Platform,
@@ -465,7 +465,7 @@ impl<'o, 'p, 'a> V<'o, 'p, 'a> {
 }
 
 // Helpers of the visit methods that take several children.
-impl V<'_, '_, '_> {
+impl V<'_, '_, '_, '_> {
     // Port of ASTExtractor.V#visit(Program, Context)
     fn program(&mut self, ast: &Ast, nd: &Program) -> Option<Label> {
         let toplevel = self.toplevel;
@@ -910,17 +910,17 @@ impl V<'_, '_, '_> {
             &vfile,
         )
         .with_source_map(source_map);
-        let roots = match self.out.hooks.extract_embedded_html(
-            &mut inner,
-            self.out.config_source_type,
-            self.depth,
-        ) {
-            Ok(roots) => roots,
-            Err(e) => {
-                self.fail(e);
-                return;
-            }
+        let Some(html) = self.out.hooks.as_deref_mut() else {
+            return;
         };
+        let roots =
+            match html.extract_embedded_html(&mut inner, self.out.config_source_type, self.depth) {
+                Ok(roots) => roots,
+                Err(e) => {
+                    self.fail(e);
+                    return;
+                }
+            };
         let Some(expr_label) = expr_label else { return };
         for (i, root) in roots.into_iter().enumerate() {
             self.tuple(
@@ -931,7 +931,7 @@ impl V<'_, '_, '_> {
     }
 }
 
-impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_> {
+impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     // Java's `DefaultVisitor#visit(Node)` returns `null`.
     fn visit_node(&mut self, _ast: &'a Ast, _id: NodeId, _c: Context) -> Option<Label> {
         None
