@@ -5,27 +5,13 @@
 //! patterns from a small grammar, mutations of them and random strings of metacharacters, chosen
 //! to cover every term kind, parent/child pair and error code per flag set.
 
+use codeql_js_ast::dump::write_string;
 use codeql_js_ast::regexp::{Error, Location, RegExpTerm, TermKind};
 use codeql_js_parser::regexp;
 use std::fmt::Write as _;
 
-/// Appends UTF-16 code units (which may include unpaired surrogates) as a JSON string, escaping
-/// everything outside printable ASCII as `\uXXXX`.
-fn write_units(out: &mut String, units: impl IntoIterator<Item = u16>) {
-    out.push('"');
-    for unit in units {
-        match char::from_u32(u32::from(unit)) {
-            Some('"') => out.push_str("\\\""),
-            Some('\\') => out.push_str("\\\\"),
-            Some(c @ ' '..='~') => out.push(c),
-            _ => write!(out, "\\u{unit:04x}").unwrap(),
-        }
-    }
-    out.push('"');
-}
-
 fn write_str(out: &mut String, s: &str) {
-    write_units(out, s.encode_utf16());
+    write_string(out, s.encode_utf16());
 }
 
 fn write_opt_str(out: &mut String, s: Option<&str>) {
@@ -170,7 +156,7 @@ fn write_error(out: &mut String, src: &[u16], error: &Error) {
 pub fn dump(src: &[u16], flags: &str) -> String {
     let result = regexp::parse_utf16(src, flags).expect("fixtures are not nested deeply");
     let mut out = String::from("{\"src\":");
-    write_units(&mut out, src.iter().copied());
+    write_string(&mut out, src.iter().copied());
     out.push_str(",\"flags\":");
     write_str(&mut out, flags);
     out.push_str(",\"ast\":");

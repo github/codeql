@@ -82,7 +82,7 @@ pub fn to_json(result: &ParseResult) -> String {
         d.count_refs(root);
     }
     d.out.push_str("{\"source\":");
-    d.string_units(result.ast.source().encode_utf16());
+    write_string(&mut d.out, result.ast.source().encode_utf16());
     d.out.push_str(",\"ast\":");
     d.write(Value::Node(result.root));
     d.out.push_str(",\"tokens\":[");
@@ -99,7 +99,7 @@ pub fn to_json(result: &ParseResult) -> String {
     for (i, error) in result.errors.iter().enumerate() {
         d.sep(i);
         d.out.push_str("{\"message\":");
-        d.string_units(error.message.utf16_units().into_iter());
+        write_string(&mut d.out, error.message.utf16_units());
         d.out.push_str(",\"position\":");
         d.position(error.position);
         d.out.push('}');
@@ -150,6 +150,22 @@ struct Dumper<'a> {
     ids: HashMap<NodeId, usize>,
 }
 
+/// Pushes the nodes a field refers to, directly or through a non-node object (which holds no
+/// further objects).
+fn push_nodes(v: Value<'_>, stack: &mut Vec<NodeId>) {
+    match v {
+        Value::Node(n) => stack.extend(n),
+        Value::Nodes(ns) => stack.extend(ns),
+        Value::OptNodes(ns) => stack.extend(ns.iter().flatten()),
+        Value::Object(_, obj) => {
+            for (_, v) in obj.fields() {
+                push_nodes(v, stack);
+            }
+        }
+        _ => {}
+    }
+}
+
 impl<'a> Dumper<'a> {
     fn new(ast: &'a Ast) -> Self {
         Dumper {
@@ -168,24 +184,8 @@ impl<'a> Dumper<'a> {
             if *count > 1 {
                 continue;
             }
-            let push_value = |v: &Value<'_>, stack: &mut Vec<NodeId>| match *v {
-                Value::Node(n) => stack.extend(n),
-                Value::Nodes(ns) => stack.extend(ns),
-                Value::OptNodes(ns) => stack.extend(ns.iter().flatten()),
-                Value::Object(_, obj) => {
-                    for (_, v) in obj.fields() {
-                        match v {
-                            Value::Node(n) => stack.extend(n),
-                            Value::Nodes(ns) => stack.extend(ns),
-                            Value::OptNodes(ns) => stack.extend(ns.iter().flatten()),
-                            _ => {}
-                        }
-                    }
-                }
-                _ => {}
-            };
             for (_, v) in self.ast.kind(id).fields() {
-                push_value(&v, &mut stack);
+                push_nodes(v, &mut stack);
             }
         }
     }
@@ -337,30 +337,32 @@ impl<'a> Dumper<'a> {
 
     fn text(&mut self, t: Option<Text>) {
         match t {
-            Some(t) => self.string_units(self.ast.text(t).encode_utf16()),
+            Some(t) => write_string(&mut self.out, self.ast.text(t).encode_utf16()),
             None => self.out.push_str("null"),
         }
     }
 
     fn js_str(&mut self, s: JsStr) {
         match self.ast.js_str(s) {
-            JavaString::Str(s) => self.string_units(s.encode_utf16()),
-            JavaString::Utf16(units) => self.string_units(units.iter().copied()),
+            JavaString::Str(s) => write_string(&mut self.out, s.encode_utf16()),
+            JavaString::Utf16(units) => write_string(&mut self.out, units.iter().copied()),
         }
     }
+}
 
-    fn string_units(&mut self, units: impl Iterator<Item = u16>) {
-        self.out.push('"');
-        for u in units {
-            match u {
-                0x22 => self.out.push_str("\\\""),
-                0x5c => self.out.push_str("\\\\"),
-                0x20..=0x7e => self.out.push(char::from(u as u8)),
-                _ => {
-                    let _ = write!(self.out, "\\u{u:04x}");
-                }
+/// Appends UTF-16 units (which may include unpaired surrogates) as a JSON string, escaping
+/// everything outside printable ASCII as `\uXXXX`.
+pub fn write_string(out: &mut String, units: impl IntoIterator<Item = u16>) {
+    out.push('"');
+    for u in units {
+        match u {
+            0x22 => out.push_str("\\\""),
+            0x5c => out.push_str("\\\\"),
+            0x20..=0x7e => out.push(char::from(u as u8)),
+            _ => {
+                let _ = write!(out, "\\u{u:04x}");
             }
         }
-        self.out.push('"');
     }
+    out.push('"');
 }
