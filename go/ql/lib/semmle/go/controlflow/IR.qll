@@ -1049,7 +1049,7 @@ module IR {
       )
       or
       exists(FuncDef fd, int i | this = MkUnnamedResultTemp(fd, i) |
-        result = fd.getType().getResultType(i)
+        result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](i))
       )
     }
 
@@ -1281,7 +1281,9 @@ module IR {
       v = MkUnnamedResultTemp(fd, idx) and rhs = this.getRhs()
     }
 
-    override Type getResultType() { result = fd.getType().getResultType(idx) }
+    override Type getResultType() {
+      result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](idx))
+    }
   }
 
   /**
@@ -1307,7 +1309,9 @@ module IR {
 
     override predicate readsTemp(TempVariable v) { v = MkUnnamedResultTemp(fd, idx) }
 
-    override Type getResultType() { result = fd.getType().getResultType(idx) }
+    override Type getResultType() {
+      result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](idx))
+    }
   }
 
   /** An instruction initializing a parameter to the corresponding argument. */
