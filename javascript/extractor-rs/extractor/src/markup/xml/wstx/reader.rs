@@ -16,11 +16,11 @@ use super::dtd::{CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_WS, DtdSubset, DtdValidat
 use super::elem_stack::{Builder, ElemStack};
 use super::error::{
     ERR_BRACKET_IN_TEXT, ERR_CDATA_IN_EPILOG, ERR_DTD_DUP, ERR_DTD_IN_EPILOG,
-    ERR_HYPHENS_IN_COMMENT, ERR_NS_EMPTY, ERR_WF_ENTITY_EXT_DECLARED, ERR_WF_PI_MISSING_TARGET,
-    ERR_WF_PI_XML_MISSING_SPACE, ERR_WF_PI_XML_TARGET, Exc, Location, Res, SUFFIX_EOF_EXP_NAME,
-    SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT,
-    SUFFIX_IN_DOC, SUFFIX_IN_DTD, SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG,
-    SUFFIX_IN_PROC_INSTR, SUFFIX_IN_PROLOG, message_format, token_type_desc,
+    ERR_HYPHENS_IN_COMMENT, ERR_NS_EMPTY, ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE,
+    ERR_WF_PI_XML_TARGET, Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE,
+    SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD,
+    SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG, SUFFIX_IN_PROC_INSTR,
+    SUFFIX_IN_PROLOG, message_format, token_type_desc,
 };
 use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
@@ -68,22 +68,17 @@ impl Hooks for DocState {
     /// Port of `BasicStreamReader#findEntity`.
     fn find_entity(
         &mut self,
-        sc: &mut Scanner,
+        _sc: &mut Scanner,
         id: &str,
         _arg: EntArg,
     ) -> Res<Option<Rc<EntityDecl>>> {
-        let ed = self
+        // Java also rejects entities declared externally in a standalone document, but the
+        // external subset is always empty.
+        Ok(self
             .general_entities
             .as_ref()
             .and_then(|m| m.get(id))
-            .cloned();
-        if self.doc_standalone == DOC_STANDALONE_YES
-            && let Some(ed) = &ed
-            && ed.declared_externally
-        {
-            return Err(sc.parse_error(message_format(ERR_WF_ENTITY_EXT_DECLARED, &[&ed.name])));
-        }
-        Ok(ed)
+            .cloned())
     }
 
     /// Port of `BasicStreamReader#handleUndeclaredEntity`.
@@ -724,7 +719,7 @@ impl StreamReader {
         }
         let mut ext_subset = None;
         if self.dtd_public_id.is_some() || self.dtd_system_id.is_some() {
-            ext_subset = Some(self.find_dtd_ext_subset(int_subset.as_ref())?);
+            ext_subset = Some(self.find_dtd_ext_subset()?);
         }
         // `combineWithExternalSubset` with an empty external subset keeps the internal one.
         let dtd: DtdSubset = match (int_subset, ext_subset) {
@@ -742,8 +737,10 @@ impl StreamReader {
         self.sc.d.copy_buffer_state_from(data);
     }
 
-    /// Port of `ValidatingStreamReader#findDtdExtSubset` with an empty DTD cache.
-    fn find_dtd_ext_subset(&mut self, int_subset: Option<&DtdSubset>) -> Res<DtdSubset> {
+    /// Port of `ValidatingStreamReader#findDtdExtSubset` with an empty DTD cache. The resolver
+    /// yields an empty stream, so `FullDTDReader#readExternalSubset` only reads it once (hitting
+    /// its end, and closing it) and returns an empty subset.
+    fn find_dtd_ext_subset(&mut self) -> Res<DtdSubset> {
         // `constructDtdId` resolves the system id as a URL, which can fail.
         if let Some(sys_id) = self.dtd_system_id.as_deref()
             && !sys_id.is_empty()
@@ -765,17 +762,10 @@ impl StreamReader {
             .sc
             .io
             .add_empty_external_source(self.sc.input, None, version)?;
-        let io = std::mem::take(&mut self.sc.io);
-        let (result, io) = DtdReader::read_external_subset(
-            io,
-            src,
-            self.sc.d.buf,
-            self.sc.d.xml11,
-            self.sc.doc_xml_version,
-            int_subset,
-        );
-        self.sc.io = io;
-        result
+        let mut data = self.sc.d;
+        self.sc.io.read_into(src, &mut data)?;
+        self.sc.io.close(src);
+        Ok(DtdSubset::default())
     }
 
     /// Port of `BasicStreamReader#nextFromTree`.

@@ -12,9 +12,6 @@ const DEF_INITIAL_BUFFER_SIZE: usize = 500;
 /// Port of `com.ctc.wstx.util.TextBuffer`. The segment sizes are Java's, since the reader
 /// returns partial text events when a segment fills up.
 pub struct TextBuffer {
-    /// Recyclable buffers come from the reader's recycler; temporary ones (DTD reader) do not.
-    recyclable: bool,
-    initial_size: usize,
     /// Shared mode (`mInputStart >= 0`): a range of an input buffer.
     shared: Option<(BufId, usize, usize)>,
     segments: Vec<Vec<u16>>,
@@ -27,18 +24,7 @@ pub struct TextBuffer {
 impl TextBuffer {
     /// `TextBuffer.createRecyclableBuffer(cfg)`.
     pub fn recyclable() -> Self {
-        Self::new(true, DEF_INITIAL_BUFFER_SIZE)
-    }
-
-    /// `TextBuffer.createTemporaryBuffer(size)`.
-    pub fn temporary(initial_size: usize) -> Self {
-        Self::new(false, initial_size)
-    }
-
-    fn new(recyclable: bool, initial_size: usize) -> Self {
         TextBuffer {
-            recyclable,
-            initial_size,
             shared: None,
             segments: Vec::new(),
             segment_size: 0,
@@ -47,17 +33,9 @@ impl TextBuffer {
         }
     }
 
-    fn alloc(&self, needed: usize, recycler: &mut Recycler) -> Vec<u16> {
-        if self.recyclable {
-            recycler.alloc_medium_c(needed)
-        } else {
-            vec![0; needed]
-        }
-    }
-
     /// Port of `TextBuffer#recycle`.
     pub fn recycle(&mut self, force: bool, recycler: &mut Recycler) {
-        if self.recyclable && self.current.is_some() {
+        if self.current.is_some() {
             if force {
                 self.reset_with_empty();
             } else {
@@ -106,7 +84,7 @@ impl TextBuffer {
         if !self.segments.is_empty() {
             self.reuse_last_segment();
         } else if self.current.is_none() {
-            self.current = Some(self.alloc(self.initial_size, recycler));
+            self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
         }
         self.current_size = 0;
         self.segment_size = 0;
@@ -116,7 +94,7 @@ impl TextBuffer {
     pub fn reset_initialized(&mut self, recycler: &mut Recycler) {
         self.reset_with_empty();
         if self.current.is_none() {
-            self.current = Some(self.alloc(self.initial_size, recycler));
+            self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
         }
     }
 
@@ -140,11 +118,6 @@ impl TextBuffer {
             out.extend_from_slice(&cur[..self.current_size]);
         }
         out
-    }
-
-    /// Port of `TextBuffer#contentsAsString`.
-    pub fn contents_as_string(&self, bufs: &Bufs) -> String {
-        String::from_utf16_lossy(&self.contents(bufs))
     }
 
     /// Port of `TextBuffer#append(char)`.
@@ -187,7 +160,7 @@ impl TextBuffer {
         if self.shared.is_some() {
             self.unshare(1, bufs, recycler);
         } else if self.current.is_none() {
-            self.current = Some(self.alloc(self.initial_size, recycler));
+            self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
         } else if self.current_size >= self.current_len() {
             self.expand(1);
         }
@@ -220,8 +193,7 @@ impl TextBuffer {
         };
         let needed = len + need_extra;
         if self.current.as_ref().is_none_or(|c| needed > c.len()) {
-            let size = needed.max(self.initial_size);
-            self.current = Some(self.alloc(size, recycler));
+            self.current = Some(recycler.alloc_medium_c(needed.max(DEF_INITIAL_BUFFER_SIZE)));
         }
         if len > 0 {
             let src = &bufs.get(id)[start..start + len];

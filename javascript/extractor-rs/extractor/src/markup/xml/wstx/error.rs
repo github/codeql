@@ -402,7 +402,6 @@ pub const SUFFIX_IN_CDATA: &str = " in CDATA section";
 pub const SUFFIX_IN_CLOSE_ELEMENT: &str = " in end tag";
 pub const SUFFIX_IN_COMMENT: &str = " in comment";
 pub const SUFFIX_IN_DTD: &str = " in DOCTYPE declaration";
-pub const SUFFIX_IN_DTD_EXTERNAL: &str = " in external DTD subset";
 pub const SUFFIX_IN_DTD_INTERNAL: &str = " in internal DTD subset";
 pub const SUFFIX_IN_DOC: &str = " in main document content";
 pub const SUFFIX_IN_ELEMENT: &str = " in start tag";
@@ -423,7 +422,6 @@ pub const ERR_BRACKET_IN_TEXT: &str =
 pub const ERR_WF_PI_MISSING_TARGET: &str = "Missing processing instruction target";
 pub const ERR_WF_PI_XML_TARGET: &str = "Illegal processing instruction target (\"{0}\"); 'xml' (case insensitive) is reserved by the specs.";
 pub const ERR_WF_PI_XML_MISSING_SPACE: &str = "excepted either space or \"?>\" after PI target";
-pub const ERR_WF_ENTITY_EXT_DECLARED: &str = "Entity \"{0}\" declared externally, but referenced from a document declared 'standalone=\"yes\"'";
 pub const ERR_NS_UNDECLARED: &str = "Undeclared namespace prefix \"{0}\"";
 pub const ERR_NS_UNDECLARED_FOR_ATTR: &str =
     "Undeclared namespace prefix \"{0}\" (for attribute \"{1}\")";

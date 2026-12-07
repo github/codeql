@@ -12,21 +12,18 @@ use std::rc::Rc;
 use super::super::error::{
     ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_DTD_NOTATION_REDEFD,
     ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE, ERR_WF_PI_XML_TARGET, Exc, Location,
-    Res, SUFFIX_IN_DEF_ATTR_VALUE, SUFFIX_IN_DTD_EXTERNAL, SUFFIX_IN_DTD_INTERNAL,
-    SUFFIX_IN_ENTITY_REF, jstring, message_format,
+    Res, SUFFIX_IN_DEF_ATTR_VALUE, SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
+    message_format,
 };
-use super::super::input::{BufId, InputData, Inputs, SourceId};
+use super::super::input::{InputData, Inputs, SourceId};
 use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
-use super::super::text::TextBuffer;
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
-    DtdSubset, NameKey, TYPE_CDATA, TYPE_ENTITIES, TYPE_ENTITY, TYPE_ENUMERATED, TYPE_ID,
-    TYPE_IDREF, TYPE_IDREFS, TYPE_NMTOKEN, TYPE_NMTOKENS, TYPE_NOTATION,
+    DtdSubset, NameKey, normalize_spaces,
 };
 
 const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
-const EXP_ENTITY_VALUE_LEN: usize = 500;
 
 /// Nested content-model groups beyond which Java's recursive `readContentSpec` overflowed the
 /// CLI's default thread stack: 5,234 nested groups parsed, 5,281 did not (a warm JIT did worse).
@@ -34,31 +31,17 @@ pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
 struct DtdState {
-    is_external: bool,
     param_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    predefd_pes: Option<HashMap<Name, Rc<EntityDecl>>>,
     general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    predefd_ges: Option<HashMap<Name, Rc<EntityDecl>>>,
     /// Notation names and their locations.
     notations: Option<HashMap<Name, Location>>,
     elements: Option<HashMap<NameKey, DtdElement>>,
     /// The undeclared entities of the attribute default value being read (`mCurrAttrDefault`).
     curr_attr_default: Option<DefaultAttrValue>,
     expanding_pe: bool,
-    value_buffer: Option<TextBuffer>,
     surrogate_second: u16,
     include_count: i32,
     check_forbidden_pes: bool,
-}
-
-impl DtdState {
-    fn error_msg(&self) -> &'static str {
-        if self.is_external {
-            SUFFIX_IN_DTD_EXTERNAL
-        } else {
-            SUFFIX_IN_DTD_INTERNAL
-        }
-    }
 }
 
 impl Hooks for DtdState {
@@ -69,14 +52,11 @@ impl Hooks for DtdState {
         id: &str,
         arg: EntArg,
     ) -> Res<Option<Rc<EntityDecl>>> {
-        let (predefd, own) = match arg {
-            EntArg::Pe => (&self.predefd_pes, &self.param_entities),
-            EntArg::Ge => (&self.predefd_ges, &self.general_entities),
+        let own = match arg {
+            EntArg::Pe => &self.param_entities,
+            EntArg::Ge => &self.general_entities,
             EntArg::None => return Err(Exc::runtime("java.lang.Error", "Internal error")),
         };
-        if let Some(ed) = predefd.as_ref().and_then(|m| m.get(id)) {
-            return Ok(Some(Rc::clone(ed)));
-        }
         Ok(own.as_ref().and_then(|m| m.get(id)).cloned())
     }
 
@@ -119,7 +99,8 @@ pub struct DtdReader {
 
 impl DtdReader {
     /// Port of `FullDTDReader#readInternalSubset`: reads the internal subset from the document's
-    /// input, then hands the input state back.
+    /// input, then hands the input state back. (The external subset is always empty: see
+    /// `find_dtd_ext_subset` in the document reader.)
     pub fn read_internal_subset(
         io: Inputs,
         input: SourceId,
@@ -127,71 +108,33 @@ impl DtdReader {
         xml11: bool,
         xml_version: i32,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
-        let mut r = DtdReader::new(io, input, data.buf, xml11, xml_version, false, None);
-        r.sc.d.copy_buffer_state_from(data);
+        let mut sc = Scanner::new(io, input, data.buf);
+        sc.d.xml11 = xml11;
+        sc.replace_entities = true;
+        sc.doc_xml_version = xml_version;
+        sc.d.copy_buffer_state_from(data);
+        let mut r = DtdReader {
+            sc,
+            st: DtdState {
+                param_entities: None,
+                general_entities: None,
+                notations: None,
+                elements: None,
+                curr_attr_default: None,
+                expanding_pe: false,
+                surrogate_second: 0,
+                include_count: 0,
+                check_forbidden_pes: false,
+            },
+        };
         let result = r.parse_dtd();
         let mut out = *data;
         out.copy_buffer_state_from(&r.sc.d);
         (result, r.sc.io, out)
     }
 
-    /// Port of `FullDTDReader#readExternalSubset` for the (always empty) external subset.
-    pub fn read_external_subset(
-        io: Inputs,
-        input: SourceId,
-        buf: BufId,
-        xml11: bool,
-        xml_version: i32,
-        int_subset: Option<&DtdSubset>,
-    ) -> (Res<DtdSubset>, Inputs) {
-        let mut r = DtdReader::new(io, input, buf, xml11, xml_version, true, int_subset);
-        r.sc.io.init_input_location(input, &mut r.sc.d, 0);
-        let result = r.parse_dtd();
-        (result, r.sc.io)
-    }
-
-    fn new(
-        io: Inputs,
-        input: SourceId,
-        buf: BufId,
-        xml11: bool,
-        xml_version: i32,
-        is_external: bool,
-        int_subset: Option<&DtdSubset>,
-    ) -> Self {
-        let mut sc = Scanner::new(io, input, buf);
-        sc.d.xml11 = xml11;
-        sc.replace_entities = true;
-        sc.doc_xml_version = xml_version;
-        let non_empty =
-            |m: Option<&HashMap<Name, Rc<EntityDecl>>>| m.filter(|m| !m.is_empty()).cloned();
-        DtdReader {
-            sc,
-            st: DtdState {
-                is_external,
-                param_entities: None,
-                predefd_pes: non_empty(int_subset.and_then(|s| s.param_entities.as_ref())),
-                general_entities: None,
-                predefd_ges: non_empty(int_subset.and_then(|s| s.general_entities.as_ref())),
-                notations: None,
-                elements: None,
-                curr_attr_default: None,
-                expanding_pe: false,
-                value_buffer: None,
-                surrogate_second: 0,
-                include_count: 0,
-                check_forbidden_pes: false,
-            },
-        }
-    }
-
-    fn err_msg(&self) -> &'static str {
-        self.st.error_msg()
-    }
-
     fn dtd_unexpected_char(&self, i: i32, extra: &str) -> Exc {
-        self.sc
-            .unexpected_char(i, &format!("{}{extra}", self.err_msg()))
+        self.sc.unexpected_char(i, &format!("{IN_DTD}{extra}"))
     }
 
     fn wfc(&self, msg: impl Into<String>) -> Exc {
@@ -204,19 +147,16 @@ impl DtdReader {
 
     /// Port of `MinimalDTDReader#dtdNextFromCurr`.
     fn dtd_next_from_curr(&mut self) -> Res<u16> {
-        let err = self.err_msg();
-        self.sc.next_char_from_current(err)
+        self.sc.next_char_from_current(IN_DTD)
     }
 
     /// Port of `MinimalDTDReader#dtdNextChar`.
     fn dtd_next_char(&mut self) -> Res<u16> {
-        let err = self.err_msg();
-        self.sc.next_char(&mut self.st, err)
+        self.sc.next_char(&mut self.st, IN_DTD)
     }
 
     fn next_char(&mut self) -> Res<u16> {
-        let err = self.err_msg();
-        self.sc.next_char(&mut self.st, err)
+        self.sc.next_char(&mut self.st, IN_DTD)
     }
 
     /// Port of `FullDTDReader#parseDTD`.
@@ -225,10 +165,7 @@ impl DtdReader {
             self.st.check_forbidden_pes = false;
             let i = self.get_next_after_ws()?;
             if i < 0 {
-                if self.st.is_external {
-                    break;
-                }
-                return Err(self.sc.unexpected_eof(SUFFIX_IN_DTD_INTERNAL));
+                return Err(self.sc.unexpected_eof(IN_DTD));
             }
             if i == i32::from(b'%') {
                 self.expand_pe()?;
@@ -238,49 +175,33 @@ impl DtdReader {
             self.sc.token_row = self.sc.d.row;
             self.sc.token_col = self.sc.d.ptr as i64 - self.sc.d.row_start;
             if i == i32::from(b'<') {
-                self.st.check_forbidden_pes =
-                    !self.st.is_external && self.sc.input == self.sc.root_input;
+                self.st.check_forbidden_pes = self.sc.input == self.sc.root_input;
                 self.parse_directive()?;
                 continue;
             }
             if i == i32::from(b']') {
-                if self.st.include_count == 0 && !self.st.is_external {
+                if self.st.include_count == 0 {
                     break;
                 }
-                if self.st.include_count > 0 {
-                    let mut c = self.dtd_next_from_curr()?;
-                    if c == ch(b']') {
-                        c = self.dtd_next_from_curr()?;
-                        if c == ch(b'>') {
-                            self.st.include_count -= 1;
-                            continue;
-                        }
+                let mut c = self.dtd_next_from_curr()?;
+                if c == ch(b']') {
+                    c = self.dtd_next_from_curr()?;
+                    if c == ch(b'>') {
+                        self.st.include_count -= 1;
+                        continue;
                     }
-                    return Err(self.dtd_unexpected_char(
-                        i32::from(c),
-                        "; expected ']]>' to close conditional include section",
-                    ));
                 }
-            }
-            if self.st.is_external {
-                return Err(self.dtd_unexpected_char(i, "; expected a '<' to start a directive"));
+                return Err(self.dtd_unexpected_char(
+                    i32::from(c),
+                    "; expected ']]>' to close conditional include section",
+                ));
             }
             return Err(self.dtd_unexpected_char(
                 i,
                 "; expected a '<' to start a directive, or \"]>\" to end internal subset",
             ));
         }
-        if self.st.include_count > 0 {
-            let suffix = if self.st.include_count == 1 {
-                "an INCLUDE block".to_owned()
-            } else {
-                format!("{} INCLUDE blocks", self.st.include_count)
-            };
-            return Err(self.sc.unexpected_eof(&format!(
-                "{}; expected closing marker for {suffix}",
-                self.err_msg()
-            )));
-        }
+        // Java's check for unclosed INCLUDE blocks here only applies to the external subset.
         let elements = self.st.elements.take().map(|m| {
             m.into_iter()
                 .map(|(k, mut e)| {
@@ -294,11 +215,6 @@ impl DtdReader {
             .is_some_and(|m| m.values().any(|e| e.ns_defaults.is_some()));
         Ok(DtdSubset {
             general_entities: self.st.general_entities.take(),
-            param_entities: if self.st.is_external {
-                None
-            } else {
-                self.st.param_entities.take()
-            },
             elements,
             has_ns_defaults,
         })
@@ -354,8 +270,7 @@ impl DtdReader {
     /// Port of `FullDTDReader#loadMoreScoped`.
     fn load_more_scoped(&mut self, curr_scope: SourceId, entity: &str, loc: &Location) -> Res<()> {
         let check = self.sc.input == curr_scope;
-        let err = self.err_msg();
-        self.sc.load_more_err(&mut self.st, err)?;
+        self.sc.load_more_err(&mut self.st, IN_DTD)?;
         if check && self.sc.input != curr_scope {
             return Err(self.wfc(format!(
                 "Unterminated entity value for entity '{entity}' (definition started at {loc})"
@@ -616,34 +531,10 @@ impl DtdReader {
         Ok(CHAR_SPACE)
     }
 
-    fn value_buffer(&mut self) -> TextBuffer {
-        let mut tb = self
-            .st
-            .value_buffer
-            .take()
-            .unwrap_or_else(|| TextBuffer::temporary(EXP_ENTITY_VALUE_LEN));
-        tb.reset_initialized(&mut self.sc.io.recycler);
-        tb
-    }
-
-    /// Appends to the value buffer's current segment as Java's `outBuf[outPtr++] = c` does,
-    /// starting a new segment when it is full.
-    fn push_value(tb: &mut TextBuffer, out_ptr: &mut usize, c: u16) {
-        if *out_ptr >= tb.current_len() {
-            tb.set_current_length(*out_ptr);
-            tb.finish_current_segment();
-            *out_ptr = 0;
-        }
-        tb.cur_mut()[*out_ptr] = c;
-        *out_ptr += 1;
-    }
-
     /// Port of `FullDTDReader#parseEntityValue`: the replacement text.
     fn parse_entity_value(&mut self, id: &Name, loc: &Location, quote: u16) -> Res<Vec<u16>> {
         let curr_scope = self.sc.input;
-        let mut tb = self.value_buffer();
-        tb.get_current_segment(&self.sc.io.bufs, &mut self.sc.io.recycler);
-        let mut out_ptr = tb.current_segment_size();
+        let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
                 self.load_more_scoped(curr_scope, id, loc)?;
@@ -659,14 +550,14 @@ impl DtdReader {
                 if d != 0 {
                     c = d;
                     if self.st.surrogate_second != 0 {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         c = self.st.surrogate_second;
                         self.st.surrogate_second = 0;
                     }
                 } else {
                     let mut first = true;
                     loop {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         if self.sc.d.ptr >= self.sc.d.len {
                             self.load_more_scoped(curr_scope, id, loc)?;
                         }
@@ -702,16 +593,15 @@ impl DtdReader {
                     self.sc.mark_lf();
                 } else if c == ch(b'\r') {
                     if self.sc.skip_crlf(c)? {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         c = ch(b'\n');
                     }
                 } else if c != ch(b'\t') {
                     return Err(self.sc.invalid_space(i32::from(c)));
                 }
             }
-            Self::push_value(&mut tb, &mut out_ptr, c);
+            out.push(c);
         }
-        tb.set_current_length(out_ptr);
         let c = self.skip_dtd_ws(true)?;
         if c != ch(b'>') {
             return Err(self.dtd_unexpected_char(
@@ -719,9 +609,7 @@ impl DtdReader {
                 "; expected closing '>' after ENTITY declaration",
             ));
         }
-        let result = tb.contents(&self.sc.io.bufs);
-        self.st.value_buffer = Some(tb);
-        Ok(result)
+        Ok(out)
     }
 
     /// Port of `FullDTDReader#parseAttrDefaultValue`.
@@ -743,14 +631,11 @@ impl DtdReader {
             return Err(self.dtd_unexpected_char(i32::from(quote), &msg));
         }
         let curr_scope = self.sc.input;
-        let mut tb = self.value_buffer();
-        let mut out_ptr = 0;
-        tb.get_current_segment(&self.sc.io.bufs, &mut self.sc.io.recycler);
+        let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
                 let check = self.sc.input == curr_scope;
-                let err = self.err_msg();
-                self.sc.load_more_err(&mut self.st, err)?;
+                self.sc.load_more_err(&mut self.st, IN_DTD)?;
                 if check && self.sc.input != curr_scope {
                     return Err(self.wfc(format!(
                         "Unterminated attribute default value for attribute '{attr_name}' (definition started at {loc})"
@@ -770,7 +655,7 @@ impl DtdReader {
                             self.sc.d.ptr -= 1;
                             c = ch(b'\r');
                         } else {
-                            Self::push_value(&mut tb, &mut out_ptr, ch(b'\r'));
+                            out.push(ch(b'\r'));
                         }
                         self.sc.mark_lf();
                     } else if c != CHAR_SPACE && c != ch(b'\t') {
@@ -802,7 +687,7 @@ impl DtdReader {
                         continue;
                     }
                     if self.st.surrogate_second != 0 {
-                        Self::push_value(&mut tb, &mut out_ptr, c);
+                        out.push(c);
                         c = self.st.surrogate_second;
                         self.st.surrogate_second = 0;
                     }
@@ -810,11 +695,9 @@ impl DtdReader {
                     return Err(self.dtd_unexpected_char(i32::from(c), SUFFIX_IN_DEF_ATTR_VALUE));
                 }
             }
-            Self::push_value(&mut tb, &mut out_ptr, c);
+            out.push(c);
         }
-        tb.set_current_length(out_ptr);
-        def.value = Some(tb.contents_as_string(&self.sc.io.bufs));
-        self.st.value_buffer = Some(tb);
+        def.value = Some(String::from_utf16_lossy(&out));
         Ok(())
     }
 
@@ -862,7 +745,7 @@ impl DtdReader {
 
     /// Port of `FullDTDReader#checkInclusion`.
     fn check_inclusion(&mut self) -> Res<()> {
-        if !self.st.is_external && self.sc.input == self.sc.root_input {
+        if self.sc.input == self.sc.root_input {
             return Err(self.wfc("Internal DTD subset can not use (INCLUDE/IGNORE) directives (except via external entities)"));
         }
         let mut c = self.skip_dtd_ws(true)?;
@@ -909,9 +792,8 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected '[' to follow 'IGNORE' directive"));
         }
-        let err = self.err_msg();
         loop {
-            let c = self.sc.next_char(&mut self.st, err)?;
+            let c = self.sc.next_char(&mut self.st, IN_DTD)?;
             if c < CHAR_SPACE {
                 if c == ch(b'\n') || c == ch(b'\r') {
                     self.sc.skip_crlf(c)?;
@@ -919,8 +801,8 @@ impl DtdReader {
                     return Err(self.sc.invalid_space(i32::from(c)));
                 }
             } else if c == ch(b']') {
-                if self.sc.get_next_char(&mut self.st, err)? == ch(b']')
-                    && self.sc.get_next_char(&mut self.st, err)? == ch(b'>')
+                if self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b']')
+                    && self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'>')
                 {
                     count -= 1;
                     if count < 1 {
@@ -930,8 +812,8 @@ impl DtdReader {
                     self.sc.d.ptr -= 1;
                 }
             } else if c == ch(b'<') {
-                if self.sc.get_next_char(&mut self.st, err)? == ch(b'!')
-                    && self.sc.get_next_char(&mut self.st, err)? == ch(b'[')
+                if self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'!')
+                    && self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'[')
                 {
                     count += 1;
                 } else {
@@ -1262,7 +1144,6 @@ impl DtdReader {
         };
         let ent = Rc::new(EntityDecl {
             name: Rc::clone(&id),
-            declared_externally: self.st.is_external,
             kind,
         });
         let m = if is_param {
@@ -1282,7 +1163,6 @@ impl DtdReader {
         c = self.skip_obligatory_dtd_ws()?;
         let is_public = self.check_public_system_keyword(c)?;
         c = self.skip_obligatory_dtd_ws()?;
-        let err = self.err_msg();
         if is_public {
             if c != ch(b'"') && c != ch(b'\'') {
                 return Err(self.dtd_unexpected_char(
@@ -1290,11 +1170,11 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, err)?;
+            self.sc.parse_public_id(&mut self.st, c, IN_DTD)?;
             c = self.skip_dtd_ws(true)?;
         }
         if c == ch(b'"') || c == ch(b'\'') {
-            self.sc.parse_system_id(&mut self.st, c, err)?;
+            self.sc.parse_system_id(&mut self.st, c, IN_DTD)?;
             c = self.skip_dtd_ws(true)?;
         } else if !is_public {
             return Err(self.dtd_unexpected_char(
@@ -1351,21 +1231,15 @@ impl DtdReader {
     fn handle_attr_decl(&mut self, elem: &NameKey, c: u16, loc: &Location) -> Res<()> {
         let attr_name = self.read_dtd_qname(c)?;
         let mut c = self.skip_obligatory_dtd_ws()?;
-        let value_type;
-        if c == ch(b'(') {
+        let is_cdata = if c == ch(b'(') {
             self.parse_enumerated(false)?;
-            value_type = TYPE_ENUMERATED;
+            false
         } else {
             let type_str = self.read_dtd_name(c)?;
             match &*type_str {
-                "CDATA" => value_type = TYPE_CDATA,
-                "ID" => value_type = TYPE_ID,
-                "IDREF" => value_type = TYPE_IDREF,
-                "IDREFS" => value_type = TYPE_IDREFS,
-                "ENTITY" => value_type = TYPE_ENTITY,
-                "ENTITIES" => value_type = TYPE_ENTITIES,
+                "CDATA" => true,
+                "ID" | "IDREF" | "IDREFS" | "ENTITY" | "ENTITIES" | "NMTOKEN" | "NMTOKENS" => false,
                 "NOTATION" => {
-                    value_type = TYPE_NOTATION;
                     c = self.skip_obligatory_dtd_ws()?;
                     if c != ch(b'(') {
                         return Err(self.dtd_unexpected_char(
@@ -1374,16 +1248,15 @@ impl DtdReader {
                         ));
                     }
                     self.parse_enumerated(true)?;
+                    false
                 }
-                "NMTOKEN" => value_type = TYPE_NMTOKEN,
-                "NMTOKENS" => value_type = TYPE_NMTOKENS,
                 _ => {
                     return Err(self.wfc(format!(
                         "Attribute '{attr_name}' (of element <{elem}>): Unrecognized attribute type '{type_str}'{ERR_DTD_ATTR_TYPE}"
                     )));
                 }
             }
-        }
+        };
         c = self.skip_obligatory_dtd_ws()?;
         let mut def = if c == ch(b'#') {
             let c = self.get_next_expanded()?;
@@ -1408,6 +1281,13 @@ impl DtdReader {
             self.parse_attr_default_value(&mut def, c, &attr_name, loc, false)?;
             def
         };
+        // `DTDAttribute#normalizeDefault`, which only an attribute with a default value calls.
+        if !is_cdata
+            && let Some(v) = &def.value
+            && let Some(s) = normalize_spaces(&v.encode_utf16().collect::<Vec<_>>())
+        {
+            def.value = Some(String::from_utf16_lossy(&s));
+        }
         // `checkXmlIdAttr`/`checkXmlSpaceAttr` only report validity warnings.
         let element = self
             .st
@@ -1415,22 +1295,10 @@ impl DtdReader {
             .get_or_insert_with(HashMap::new)
             .get_mut(elem)
             .ok_or_else(|| Exc::internal("missing element"))?;
-        let attr = if attr_name.is_ns_declaration() {
-            if !def.has_default_value() {
-                return Ok(());
-            }
-            element.add_ns_default(
-                &attr_name,
-                value_type,
-                std::mem::replace(&mut def, DefaultAttrValue::implied()),
-            )
-        } else {
-            element.add_attribute(attr_name, value_type, def)
-        };
-        if let Some(attr) = attr
-            && attr.def.borrow().has_default_value()
-        {
-            attr.normalize_default();
+        if !attr_name.is_ns_declaration() {
+            element.add_attribute(attr_name, is_cdata, def);
+        } else if def.has_default_value() {
+            element.add_ns_default(&attr_name, is_cdata, def);
         }
         Ok(())
     }
@@ -1470,7 +1338,6 @@ impl DtdReader {
     /// Port of `FullDTDReader#handleExternalEntityDecl`.
     fn handle_external_entity_decl(&mut self, is_param: bool, c: u16) -> Res<EntityKind> {
         let is_public = self.check_public_system_keyword(c)?;
-        let err = self.err_msg();
         let mut c;
         if is_public {
             c = self.skip_obligatory_dtd_ws()?;
@@ -1480,7 +1347,7 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, err)?;
+            self.sc.parse_public_id(&mut self.st, c, IN_DTD)?;
             c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
                 c = self.skip_dtd_ws(true)?;
@@ -1500,7 +1367,7 @@ impl DtdReader {
                 "; expected a quote to start the system identifier",
             ));
         }
-        self.sc.parse_system_id(&mut self.st, c, err)?;
+        self.sc.parse_system_id(&mut self.st, c, IN_DTD)?;
         let mut unparsed = false;
         if is_param {
             c = self.skip_dtd_ws(true)?;
