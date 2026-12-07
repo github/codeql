@@ -406,8 +406,6 @@ impl From<(String, Option<PathBuf>)> for Failure {
     }
 }
 
-/// The body of `SimpleExtractor#extract`'s loop for one file: the TRAP file written, or how it
-/// failed.
 /// The TRAP file of the XML file `f`.
 fn trap_file_for(f: &Path, out: &XmlOutput) -> Option<PathBuf> {
     let transformed = out.paths.file_as_database_string(f);
@@ -420,6 +418,8 @@ thread_local! {
     static PANIC_ON: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
+/// The body of `SimpleExtractor#extract`'s loop for one file: the TRAP file written, or how it
+/// failed.
 fn extract_file(
     f: &Path,
     out: &XmlOutput,
