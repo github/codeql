@@ -195,7 +195,7 @@ func test1(password: String, passwordHash : String, passphrase: String, pass_phr
     log.log("\(password, privacy: .public)") // $ MISSING: Alert[unified/swift/cleartext-logging]
     log.log("\(passwordHash, privacy: .public)") // safe
     log.log("\(password, privacy: .sensitive)") // safe
-    log.log("\(bankAccount)") // $ MISSING: Alert[unified/swift/cleartext-logging]
+    log.log("\(bankAccount)") // $ Alert[unified/swift/cleartext-logging]
     log.log("\(bankAccount, privacy: .auto)") // $ MISSING: Alert[unified/swift/cleartext-logging]
     log.log("\(bankAccount, privacy: .private)") // safe
     log.log("\(bankAccount, privacy: .public)") // $ MISSING: Alert[unified/swift/cleartext-logging]
@@ -355,7 +355,7 @@ func test4(harmless: String, password: String) {
 	password.write(to: &myString12) // $ Alert[unified/swift/cleartext-logging]
 	print(myString12) // $ Sink[unified/swift/cleartext-logging]
 
-	print(password, to: &myString13) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] safe - only printed to another string
+	print(password, to: &myString13) // safe - only printed to another string
 	debugPrint(password, to: &myString13) // safe - only printed to another string
 	dump(password, to: &myString13) // safe - only printed to another string
 	myString13.write(password) // safe - only printed to another string
@@ -407,7 +407,7 @@ func test7(authKey: String, authKey2: Int, authKey3: Float, password: String, se
     logInfo(authKey) // $ Alert[unified/swift/cleartext-logging]
     logError(errorMsg: authKey) // $ Alert[unified/swift/cleartext-logging]
     harmless(authKey) // GOOD: not logging
-    _ = logarithm(authKey3) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] GOOD: not logging
+    _ = logarithm(authKey3) // not logging
     doLogin(login: authKey) // GOOD: not logging
 
     let logger = LogFile()

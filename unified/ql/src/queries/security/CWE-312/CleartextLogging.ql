@@ -17,12 +17,6 @@ import unified
 import codeql.unified.security.SensitiveData
 import codeql.unified.internal.typeinference.TypeInference as TypeInference
 
-private string getNameFromExpr(Expr e) {
-  result = e.(IdentifierExpr).getValue()
-  or
-  result = e.(MemberAccessExpr).getMemberName()
-}
-
 /**
  * Holds if `label` looks like the name of a logging function.
  */
@@ -32,19 +26,14 @@ private predicate logLikeHeuristic(string label) {
 }
 
 predicate heuristicSink(DataFlow::Node node) {
-  exists(CallExpr call, FunctionDeclaration f, Expr e |
-    f = TypeInference::resolveCallTarget(call) and
-    (
-      logLikeHeuristic(f.getName())
-      or
-      exists(ClassLikeElement type |
-        f = type.getAMember() and
-        logLikeHeuristic(type.getName())
-      )
-    ) and
-    e = call.getAnArgument().getValue() and
-    TypeInference::inferType(e).asClass().getName() = ["String", "NSString"] and
-    node.asExpr() = e
+  exists(CallExpr call, Expr e |
+    call.getAnArgument().getValue() = e and
+    node.asExpr() = e and
+    logLikeHeuristic([
+        call.getCalleeName(),
+        TypeInference::inferBaseType(call.getCallee()).asClass().getName()
+      ]) and
+    TypeInference::inferType(e).asClass().getName() = ["String", "NSString"]
   )
 }
 
@@ -61,14 +50,6 @@ module CleartextLoggingConfig implements DataFlow::ConfigSig {
     Models::isSink(node, "log-injection")
     or
     heuristicSink(node)
-    or
-    // TODO: port StringFormat.qll and use it, as in `PrintfCleartextLoggingSink` in the original Swift query
-    // TODO: then we shouldn't need this:
-    exists(CallExpr call |
-      getNameFromExpr(call.getCallee())
-          .regexpMatch("(?i)(ns)?(log(?!in$|out$)|warn(ing)?|error|print).*") and
-      node.asExpr() = call.getAnArgument().getValue()
-    )
   }
 
   predicate isBarrier(DataFlow::Node node) {
