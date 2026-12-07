@@ -6,6 +6,7 @@
 //! grammar of tags and types, realistic-looking comments made of generated prose, and mutations of
 //! these, chosen to cover the tags, type kinds, errors and character classes the parser handles.
 
+mod common;
 #[path = "jsdoc/dump.rs"]
 mod dump;
 

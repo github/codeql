@@ -24,7 +24,8 @@ its aliases, and classifies each charset:
 - **Hand-written** (`../utf.rs`): UTF-8, CESU-8 and the UTF-16 and UTF-32 variants. The
   generator only maps their names to a `Kind`.
 - **Single-byte**: charsets that decode every byte to one character, independently of its
-  neighbours (checked on all byte pairs). The table is the 256 decoded characters.
+  neighbours (checked on all byte pairs). The table is the 256 decoded characters, or the last
+  128 if bytes below 0x80 decode as ASCII.
 - **Machines** (`../machine.rs`): all other charsets. For each decoder state, the generator
   builds a trie over the next input bytes by feeding prefixes to a `CharsetDecoder` with
   `endOfInput` false: a prefix the decoder does not consume yet becomes an inner node; otherwise
@@ -45,9 +46,11 @@ also U+0130 and U+0131 for `i`, U+017F for `s` and U+212A for `k`; the generator
 and checks that no other non-ASCII character matches.
 
 Tries of all machines share one node pool and one pool of specials (trie entries that are not
-plain cells), in which a node reuses an earlier occurrence of its run of specials. Rows of output
-characters and texts share one string pool in which runs of equal or consecutive code points are
-shortened.
+plain cells), in which a node reuses an earlier occurrence of its run of specials. Runs of nodes
+whose rows are a constant stride apart and otherwise equal, and runs of children of consecutive
+nodes, are each written as one entry. Rows of output characters and texts share one string pool in
+which runs of equal or consecutive code points are shortened, and repeats of earlier text are
+written as copies.
 
 `GenTestVectors.java` writes inputs and expected outputs for a representative subset of
 charsets, checked by `tests/charset.rs`.

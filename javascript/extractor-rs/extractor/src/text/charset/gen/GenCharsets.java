@@ -280,7 +280,10 @@ public final class GenCharsets {
 
   private static final StringBuilder POOL = new StringBuilder();
   private static final Map<String, Integer> POOL_INDEX = new HashMap<>();
-  private static final List<String> NODE_LITERALS = new ArrayList<>();
+  /** A node literal around its row offset, e.g. {@code n(lo, hi, consume, } row {@code , sbase)}. */
+  private record NodeLiteral(String head, int row, String tail) {}
+
+  private static final List<NodeLiteral> NODE_LITERALS = new ArrayList<>();
   private static final Map<String, Integer> NODE_INDEX = new HashMap<>();
   private static final List<String> SPECIAL_LITERALS = new ArrayList<>();
 
@@ -441,16 +444,16 @@ public final class GenCharsets {
         sbase = SPECIAL_LITERALS.size();
         SPECIAL_LITERALS.addAll(nodeSpecials);
       }
-      String rowRef = hi >= lo ? Integer.toString(pool(row.toString())) : "0";
+      int rowRef = hi >= lo ? pool(row.toString()) : 0;
       String eof = text(raw.eof);
       existing = NODE_LITERALS.size();
       if (next == STAY && nextsRef.equals("NO_ROW") && raw.eof.equals("\uFFFD")) {
         replacementText = eof;
-        NODE_LITERALS.add("n(" + lo + ", " + hi + ", " + consume + ", " + rowRef + ", " + sbase + ")");
+        NODE_LITERALS.add(new NodeLiteral("n(" + lo + ", " + hi + ", " + consume + ", ", rowRef, ", " + sbase + ")"));
       } else {
-        NODE_LITERALS.add(
-            "N(" + lo + ", " + hi + ", " + consume + ", " + next + ", " + nextsRef + ", " + rowRef + ", " + sbase + ", "
-                + eof + ")");
+        NODE_LITERALS.add(new NodeLiteral(
+            "N(" + lo + ", " + hi + ", " + consume + ", " + next + ", " + nextsRef + ", ", rowRef, ", " + sbase + ", "
+                + eof + ")"));
       }
       NODE_INDEX.put(key, existing);
     }
@@ -723,15 +726,24 @@ public final class GenCharsets {
   /** {@code INCREMENT + n} continues with the n code points after the previous one. */
   private static final int INCREMENT = 0x108000;
 
-  /** Shortens runs of equal or consecutive code points in the pool (expanded by `machine.rs`). */
-  private static String compress(String pool) {
+  /** Repeated pool text of at least this many shortened code points becomes a copy. */
+  private static final int MIN_COPY = 16;
+
+  /**
+   * Shortens the pool (expanded by `machine.rs`): runs of equal or consecutive code points become a
+   * code point and a marker, and repeats of earlier text become {@code copies}: (pool offset, source
+   * offset, length) in code points, with the source before the pool offset.
+   */
+  private static String compress(String pool, List<String> copies) {
     int[] cps = pool.codePoints().toArray();
-    StringBuilder sb = new StringBuilder();
+    // Tokens: a code point and its run marker, if any, starting at pool offset starts[t].
+    List<String> tokens = new ArrayList<>();
+    List<Integer> starts = new ArrayList<>();
     for (int i = 0; i < cps.length; ) {
       if (cps[i] >= REPEAT) {
         throw new IllegalStateException("pool code point in the marker range");
       }
-      sb.appendCodePoint(cps[i]);
+      StringBuilder sb = new StringBuilder().appendCodePoint(cps[i]);
       int delta = -1;
       int n = 0;
       for (int d = 0; d <= 1 && n == 0; d++) {
@@ -746,9 +758,84 @@ public final class GenCharsets {
       if (n > 0) {
         sb.appendCodePoint((delta == 0 ? REPEAT : INCREMENT) + n);
       }
+      tokens.add(sb.toString());
+      starts.add(i);
       i += n + 1;
     }
+    starts.add(cps.length);
+    int count = tokens.size();
+    int[] cost = new int[count + 1];
+    for (int t = 0; t < count; t++) {
+      cost[t + 1] = cost[t] + tokens.get(t).codePointCount(0, tokens.get(t).length());
+    }
+    // Greedily copy the longest earlier run of tokens among the last 64 that start with the same
+    // four tokens.
+    Map<List<String>, Integer> last = new HashMap<>();
+    int[] prev = new int[count];
+    StringBuilder sb = new StringBuilder();
+    for (int t = 0, indexed = 0; t < count; ) {
+      int len = 0;
+      int from = 0;
+      int s = t + 4 <= count ? last.getOrDefault(tokens.subList(t, t + 4), -1) : -1;
+      for (int tries = 0; s >= 0 && tries < 64; s = prev[s], tries++) {
+        int m = 0;
+        while (s + m < t && t + m < count && tokens.get(s + m).equals(tokens.get(t + m))) {
+          m++;
+        }
+        if (m > len) {
+          len = m;
+          from = s;
+        }
+      }
+      int next = t + 1;
+      if (cost[t + len] - cost[t] >= MIN_COPY) {
+        copies.add("(" + starts.get(t) + ", " + starts.get(from) + ", " + (starts.get(t + len) - starts.get(t)) + ")");
+        next = t + len;
+      } else {
+        sb.append(tokens.get(t));
+      }
+      for (; indexed < next && indexed + 4 <= count; indexed++) {
+        prev[indexed] = last.getOrDefault(tokens.subList(indexed, indexed + 4), -1);
+        last.put(tokens.subList(indexed, indexed + 4), indexed);
+      }
+      t = next;
+    }
     return sb.toString();
+  }
+
+  /** {@code (count, special)} runs, in which children of consecutive nodes form one run. */
+  private static List<String> childRuns(List<String> specials) {
+    List<String> runs = new ArrayList<>();
+    for (int i = 0; i < specials.size(); ) {
+      String first = specials.get(i);
+      int n = 1;
+      if (first.startsWith("S::Child(")) {
+        int k = Integer.parseInt(first.substring(9, first.length() - 1));
+        while (i + n < specials.size() && specials.get(i + n).equals("S::Child(" + (k + n) + ")")) {
+          n++;
+        }
+      }
+      runs.add("(" + n + ", " + first + ")");
+      i += n;
+    }
+    return runs;
+  }
+
+  /** {@code (count, stride, node)} runs of nodes that differ only in rows {@code stride} cells apart. */
+  private static List<String> strideRuns(List<NodeLiteral> nodes) {
+    List<String> runs = new ArrayList<>();
+    for (int i = 0; i < nodes.size(); ) {
+      NodeLiteral first = nodes.get(i);
+      int stride = i + 1 < nodes.size() ? nodes.get(i + 1).row() - first.row() : 0;
+      int n = 1;
+      while (stride > 0 && i + n < nodes.size()
+          && nodes.get(i + n).equals(new NodeLiteral(first.head(), first.row() + n * stride, first.tail()))) {
+        n++;
+      }
+      runs.add("(" + n + ", " + (n > 1 ? stride : 0) + ", " + first.head() + first.row() + first.tail() + ")");
+      i += n;
+    }
+    return runs;
   }
 
   /** The items of an array literal, packed into lines of at most 100 characters. */
@@ -840,7 +927,7 @@ public final class GenCharsets {
     out.println();
     out.println("#![allow(clippy::unreadable_literal, clippy::unicode_not_nfc)]");
     out.println();
-    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T};");
+    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T, nodes, specials};");
     out.println();
 
     List<String> charsets = new ArrayList<>();
@@ -919,11 +1006,14 @@ public final class GenCharsets {
     out.print(rows(aliases.entrySet().stream().map(e -> "(\"" + e.getKey() + "\", " + e.getValue() + ")").toList()));
     out.println("];");
     out.println();
-    out.println("/// Single-byte charsets: the character each byte decodes to.");
+    out.println("/// Single-byte charsets: the character each byte decodes to. ASCII-compatible ones omit the");
+    out.println("/// bytes below 0x80, which decode to themselves.");
     out.println("pub(super) static SBCS: [&str; " + sbcs.size() + "] = [");
+    String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
     for (int i = 0; i < sbcs.size(); i++) {
+      String table = sbcs.get(i);
       out.println("    // " + sbcsNames.get(i));
-      out.println("    " + rustString(sbcs.get(i), 64) + ",");
+      out.println("    " + rustString(table.startsWith(ascii) ? table.substring(128) : table, 64) + ",");
     }
     out.println("];");
     out.println();
@@ -938,17 +1028,23 @@ public final class GenCharsets {
     out.println("}");
     out.println();
     out.println("/// Trie nodes of all machines.");
-    out.println("pub(super) static NODES: [N; " + NODE_LITERALS.size() + "] = [");
-    out.print(rows(NODE_LITERALS));
-    out.println("];");
+    out.println("pub(super) static NODES: [N; " + NODE_LITERALS.size() + "] = nodes(&[");
+    out.print(rows(strideRuns(NODE_LITERALS)));
+    out.println("]);");
     out.println();
     out.println("/// Trie entries that are not plain cells, referenced by `N`.");
-    out.println("pub(super) static SPECIALS: [S; " + SPECIAL_LITERALS.size() + "] = [");
-    out.print(rows(SPECIAL_LITERALS));
-    out.println("];");
+    out.println("pub(super) static SPECIALS: [S; " + SPECIAL_LITERALS.size() + "] = specials(&[");
+    out.print(rows(childRuns(SPECIAL_LITERALS)));
+    out.println("]);");
     out.println();
-    out.println("/// Code points referenced by `T` (text) and `N` (row) offsets.");
-    out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString()), 64) + ";");
+    List<String> copies = new ArrayList<>();
+    out.println("/// Code points referenced by `T` (text) and `N` (row) offsets, without `COPIES`.");
+    out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString(), copies), 64) + ";");
+    out.println();
+    out.println("/// Copies of earlier `POOL` text: (pool offset, source offset, length) in code points.");
+    out.println("pub(super) static COPIES: [(u32, u32, u32); " + copies.size() + "] = [");
+    out.print(rows(copies));
+    out.println("];");
     out.println();
     if (gbRanges != null) {
       out.print(gbRanges);
