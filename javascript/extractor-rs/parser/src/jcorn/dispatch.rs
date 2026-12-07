@@ -232,7 +232,7 @@ impl Parser {
         top_level: bool,
         exports: bool,
     ) -> PResult<Option<NodeId>> {
-        self.guarded(|p| p.flow_parse_statement(declaration, top_level, exports))
+        self.guarded(|p| p.esnext_parse_statement(declaration, top_level, exports))
     }
 
     pub(crate) fn parse_expression_statement(

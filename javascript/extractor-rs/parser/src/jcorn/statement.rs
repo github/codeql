@@ -422,9 +422,9 @@ impl Parser {
         self.next()?;
         let test = self.parse_paren_expression()?;
         // allow function declarations in branches, but only in non-strict mode
-        let consequent = self.parse_statement(!self.strict && self.is_function(), false, false)?;
+        let consequent = self.parse_statement(self.is_function(), false, false)?;
         let alternate = if self.eat(TokenType::Else)? {
-            self.parse_statement(!self.strict && self.is_function(), false, false)?
+            self.parse_statement(self.is_function(), false, false)?
         } else {
             None
         };
@@ -598,9 +598,6 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.Parser#parseWithStatement.
     fn parse_with_statement(&mut self, start_loc: Position) -> PResult<NodeId> {
-        if self.strict {
-            self.raise_loc(start_loc, "'with' in strict mode")?;
-        }
         self.next()?;
         let object = self.parse_paren_expression()?;
         let body = self.parse_statement(false, false, false)?;

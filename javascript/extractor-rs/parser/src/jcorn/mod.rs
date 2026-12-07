@@ -228,7 +228,8 @@ impl Parser {
             // We don't care to report syntax errors in code that might be using strict mode. In
             // the end, we don't know whether that code is put through additional build steps
             // causing our alleged syntax errors to disappear. Therefore, we hardcode
-            // `strict` to false.
+            // `strict` to false. Only `parse_function_body` sets it, to check the parameters of a
+            // function with a "use strict" directive.
             strict: false,
             in_module,
             in_function: false,

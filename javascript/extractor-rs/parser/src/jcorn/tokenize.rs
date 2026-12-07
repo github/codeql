@@ -703,7 +703,7 @@ impl Parser {
             }
         } else if !octal || s.len() == 1 {
             super::numbers::parse_int(&s, 10)
-        } else if s.contains(['8', '9']) || self.strict {
+        } else if s.contains(['8', '9']) {
             return self.raise(start, "Invalid number");
         } else {
             super::numbers::parse_int(&s, 8)
@@ -931,7 +931,7 @@ impl Parser {
                     len -= 1;
                     octal = digits(len);
                 }
-                if !(len == 1 && octal_units[0] == 48) && (self.strict || in_template) {
+                if !(len == 1 && octal_units[0] == 48) && in_template {
                     self.invalid_string_token(self.pos - 2, "Octal literal in strict mode")?;
                 }
                 self.pos += len - 1;

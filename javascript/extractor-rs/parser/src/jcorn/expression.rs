@@ -517,11 +517,6 @@ impl Parser {
             let node = self.new_node(start_loc, node);
             if update {
                 self.check_lval(Some(argument), false, None)?;
-            } else if self.strict
-                && self.ast.text(operator) == "delete"
-                && self.ast.node_type(argument) == NodeType::Identifier
-            {
-                self.raise_recoverable_node(node, "Deleting local variable in strict mode")?;
             } else {
                 saw_unary = true;
             }
@@ -1302,13 +1297,8 @@ impl Parser {
             let key = pi.key.unwrap_or_else(|| unreachable!());
             let name = self.ident_name(key).unwrap_or_default();
             let name_str = String::from_utf16_lossy(&name);
-            let reserved = if self.strict {
-                self.reserved_words_strict
-            } else {
-                self.reserved_words
-            };
             if self.keywords.contains_units(&name)
-                || reserved.contains_units(&name)
+                || self.reserved_words.contains_units(&name)
                 || (self.in_generator && name_str == "yield")
                 || (self.in_async && name_str == "await")
             {
@@ -1478,8 +1468,7 @@ impl Parser {
                 "Illegal 'use strict' directive in function with non-simple parameter list",
             )?;
         }
-        if self.strict || use_strict.is_some() {
-            let old_strict = self.strict;
+        if use_strict.is_some() {
             self.strict = true;
             let r = (|| {
                 if let Some(id) = id {
@@ -1487,7 +1476,7 @@ impl Parser {
                 }
                 self.check_params(params)
             })();
-            self.strict = old_strict;
+            self.strict = false;
             r?;
         } else if is_arrow_function || !self.is_simple_param_list(params) {
             self.check_params(params)?;
@@ -1558,12 +1547,11 @@ impl Parser {
         let mut name_text: Option<JsStr> = None;
         if self.ty == TokenType::Name {
             let value = self.value.clone();
-            let reserved = if self.strict {
-                self.reserved_words_strict
-            } else {
-                self.reserved_words
-            };
-            if !liberal && reserved.contains_units(&self.tok_val_slice(&value)) {
+            if !liberal
+                && self
+                    .reserved_words
+                    .contains_units(&self.tok_val_slice(&value))
+            {
                 let msg = JavaString::from("The keyword '")
                     .concat(&JavaString::from_utf16(&self.tok_val_slice(&value)))
                     .concat(&JavaString::from("' is reserved"));
