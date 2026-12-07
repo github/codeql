@@ -1,8 +1,7 @@
 use extractor_common::trap;
-use std::path::PathBuf;
 
 use crate::diagnostics;
-use crate::extractor::driver::{self, LanguageExtractor};
+use crate::extractor::LanguageExtractor;
 use crate::node_types::{self, NodeTypeMap};
 
 /// A tree-sitter language extracted directly from its parse tree, with no
@@ -47,30 +46,5 @@ impl LanguageExtractor for LanguageSpec {
             &[],
         );
         Ok(())
-    }
-}
-
-pub struct Extractor {
-    pub prefix: String,
-    pub languages: Vec<LanguageSpec>,
-    pub trap_dir: PathBuf,
-    pub source_archive_dir: PathBuf,
-    pub file_lists: Vec<PathBuf>,
-    // Typically constructed via `trap::Compression::from_env`.
-    // This allow us to report the error using our diagnostics system
-    // without exposing it to consumers.
-    pub trap_compression: Result<trap::Compression, String>,
-}
-
-impl Extractor {
-    pub fn run(&self) -> std::io::Result<()> {
-        driver::run_extractor(
-            &self.prefix,
-            &self.languages,
-            &self.trap_dir,
-            &self.source_archive_dir,
-            &self.file_lists,
-            &self.trap_compression,
-        )
     }
 }

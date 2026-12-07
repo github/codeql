@@ -447,22 +447,15 @@ fn write_source_skeleton<Id: TreeId>(
     }
 }
 
-fn node_source_range<Id: TreeId>(node: &Node<Id>) -> Option<crate::Range> {
-    match node.content {
-        NodeContent::Range(range) => Some(range),
-        _ => node.source_range,
-    }
-}
-
 fn is_external_child<Id: TreeId>(parent: &Node<Id>, child: &Node<Id>) -> bool {
-    let (Some(parent), Some(child)) = (node_source_range(parent), node_source_range(child)) else {
+    let (Some(parent), Some(child)) = (parent.source_range(), child.source_range()) else {
         return false;
     };
     child.start_byte < parent.start_byte || child.end_byte > parent.end_byte
 }
 
 fn source_skeleton<Id: TreeId>(ast: &Ast<Id>, node: &Node<Id>, source: &str) -> SourceSkeleton {
-    let Some(parent) = node_source_range(node) else {
+    let Some(parent) = node.source_range() else {
         return SourceSkeleton::Missing;
     };
     let parent = parent.start_byte..parent.end_byte;
@@ -487,7 +480,7 @@ fn source_skeleton<Id: TreeId>(ast: &Ast<Id>, node: &Node<Id>, source: &str) -> 
             if !child.is_named() {
                 continue;
             }
-            let Some(child) = node_source_range(child) else {
+            let Some(child) = child.source_range() else {
                 continue;
             };
             let child = child.start_byte..child.end_byte;

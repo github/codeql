@@ -12,6 +12,8 @@ pub mod desugaring;
 mod driver;
 pub mod simple;
 
+pub use driver::{LanguageExtractor, run_extractor};
+
 /// Trait abstracting over tree-sitter and yeast node types for extraction.
 trait AstNode {
     fn kind(&self) -> &str;

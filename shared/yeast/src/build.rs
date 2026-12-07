@@ -72,12 +72,8 @@ impl<'a, C> BuildCtx<'a, C> {
         user_ctx: &'a mut C,
     ) -> Self {
         Self {
-            ast,
-            output,
             source_range,
-            user_ctx,
-            translator: None,
-            created_nodes_without_source_range: BTreeSet::new(),
+            ..Self::new(ast, output, user_ctx)
         }
     }
 
@@ -91,12 +87,8 @@ impl<'a, C> BuildCtx<'a, C> {
         translator: TranslatorHandle<'a, C>,
     ) -> Self {
         Self {
-            ast,
-            output,
-            source_range,
-            user_ctx,
             translator: Some(translator),
-            created_nodes_without_source_range: BTreeSet::new(),
+            ..Self::with_source_range(ast, output, source_range, user_ctx)
         }
     }
 
