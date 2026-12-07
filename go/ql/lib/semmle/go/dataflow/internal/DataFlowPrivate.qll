@@ -95,12 +95,10 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
   deferredPostUpdateFlowStep(nodeFrom, nodeTo)
 }
 
+bindingset[insn]
+pragma[inline_late]
 private SsaDefinition insnReadsSsaDef(IR::Instruction insn) {
-  exists(SsaSourceVariable v, BasicBlock bb, int i |
-    insn = bb.getNode(i) and
-    insn.reads(v) and
-    SsaImpl::ssaDefReachesRead(v, result, bb, i)
-  )
+  result = SsaImpl::insnReadsSsaDef(insn)
 }
 
 private ControlFlow::Node epilogueNodeAfterDefer(DeferStmt d) {
@@ -162,6 +160,24 @@ private predicate deferMutatesInPlace(DeferStmt d, IR::Instruction anc) {
     )
   )
 }
+
+cached
+private module DataFlowInsnCached {
+  /** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
+  cached
+  predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
+    insn.getBoolValue() = val
+    or
+    exists(SsaExplicitWrite def |
+      constantBooleanInstruction(def.getDefinition().getRhs(), val) and
+      insn = SsaImpl::getAReadOfSsaDef(def)
+    )
+    or
+    constantBooleanInstruction(insn.(IR::DeferReadInstruction).getSavedInstruction(), val)
+  }
+}
+
+import DataFlowInsnCached
 
 /**
  * Holds if `nodeFrom` is a post-update node along the saved access path of
@@ -486,18 +502,6 @@ class DataFlowCall extends Expr {
 
   /** Gets the location of this call. */
   Location getLocation() { result = super.getLocation() }
-}
-
-/** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
-private predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
-  insn.getBoolValue() = val
-  or
-  exists(SsaExplicitWrite def |
-    def = insnReadsSsaDef(insn) and
-    constantBooleanInstruction(def.getDefinition().getRhs(), val)
-  )
-  or
-  constantBooleanInstruction(insn.(IR::DeferReadInstruction).getSavedInstruction(), val)
 }
 
 /** An argument that always has the same Boolean value. */

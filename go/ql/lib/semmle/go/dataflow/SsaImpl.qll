@@ -225,6 +225,32 @@ predicate ssaDefReachesRead(SsaSourceVariable v, Definition def, BasicBlock bb, 
 }
 
 /**
+ * Gets an SSA definition read by control-flow node `insn`.
+ */
+bindingset[insn]
+pragma[inline_late]
+Definition insnReadsSsaDef(ControlFlow::Node insn) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    Impl::ssaDefReachesRead(v, result, bb, i) and
+    useAt(bb, i, v) and
+    insn = bb.getNode(i)
+  )
+}
+
+/**
+ * Gets a control-flow node that reads SSA definition `def`.
+ */
+bindingset[def]
+pragma[inline_late]
+ControlFlow::Node getAReadOfSsaDef(Definition def) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    Impl::ssaDefReachesRead(v, def, bb, i) and
+    useAt(bb, i, v) and
+    result = bb.getNode(i)
+  )
+}
+
+/**
  * Holds if the SSA definition of `v` at `def` reaches the end of basic block `bb`.
  */
 predicate ssaDefReachesEndOfBlock(BasicBlock bb, Definition def, SsaSourceVariable v) {
