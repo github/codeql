@@ -18,7 +18,7 @@ pub struct JsonError {
     eof: bool,
     /// Whether `Gson#fromJson` lets the exception through instead of wrapping it in a
     /// `JsonSyntaxException` (a `NumberFormatException` from a bad `\\u` escape).
-    unwrapped: bool,
+    pub unwrapped: bool,
     message: String,
 }
 
@@ -30,14 +30,6 @@ impl fmt::Display for JsonError {
         } else {
             write!(f, "com.google.gson.JsonSyntaxException: {}", self.message)
         }
-    }
-}
-
-impl JsonError {
-    /// Whether Java's `Gson#fromJson` throws a `JsonSyntaxException` (rather than an unchecked
-    /// `NumberFormatException`).
-    pub fn is_syntax_exception(&self) -> bool {
-        !self.unwrapped
     }
 }
 
@@ -59,13 +51,6 @@ fn state_error<T>(message: &str) -> Result<T> {
     })
 }
 
-/// Port of `com.semmle.js.extractor.OverlayChanges`.
-#[derive(Debug, PartialEq, Eq)]
-pub struct OverlayChanges {
-    /// `None` for `null` elements.
-    pub changes: Option<Vec<Option<String>>>,
-}
-
 /// The `compilerOptions.outDir` of a `tsconfig.json` text (Java: `new Gson().fromJson(txt,
 /// TsConfigJson.class)`), or `None` if it is absent, `null` or the text cannot be read as a
 /// `TsConfigJson` (whose `compilerOptions` is a `CompilerOptions` with a String `outDir`).
@@ -76,25 +61,21 @@ pub fn tsconfig_out_dir(text: &str) -> Option<String> {
     config.ok()??.flatten()
 }
 
-/// Port of `com.semmle.js.extractor.ScriptExtractor.PackageJSON`.
-#[derive(Debug, PartialEq, Eq)]
-pub struct PackageJson {
-    pub r#type: Option<String>,
-}
-
 /// Reads a `package.json` text as `ScriptExtractor#getPackageType` does (Java: `new
-/// Gson().fromJson(reader, PackageJSON.class)`); `None` for an empty document or `null`.
-pub fn package_json(text: &str) -> Result<Option<PackageJson>> {
-    from_json(text, |r| {
-        Ok(object_field(r, "type", string)?.map(|r#type| PackageJson { r#type }))
-    })
+/// Gson().fromJson(reader, PackageJSON.class)`): the `type` of the `ScriptExtractor.PackageJSON`,
+/// or `None` for an empty document or `null`.
+#[allow(clippy::option_option)]
+pub fn package_json(text: &str) -> Result<Option<Option<String>>> {
+    from_json(text, |r| object_field(r, "type", string))
 }
 
-/// Reads an overlay change list (Java: `new Gson().fromJson(reader, OverlayChanges.class)`);
-/// `None` for an empty document or `null`.
-pub fn overlay_changes(text: &str) -> Result<Option<OverlayChanges>> {
+/// Reads an overlay change list (Java: `new Gson().fromJson(reader, OverlayChanges.class)`): the
+/// `changes` of the `OverlayChanges` (`None` elements for `null`), or `None` for an empty
+/// document or `null`.
+#[allow(clippy::option_option)]
+pub fn overlay_changes(text: &str) -> Result<Option<Option<Vec<Option<String>>>>> {
     from_json(text, |r| {
-        let changes = object_field(r, "changes", |r| {
+        object_field(r, "changes", |r| {
             // Port of `CollectionTypeAdapterFactory.Adapter#read`.
             if r.peeked()? == Peeked::Null {
                 return r.next_null().map(|()| None);
@@ -106,8 +87,7 @@ pub fn overlay_changes(text: &str) -> Result<Option<OverlayChanges>> {
             }
             r.end_array()?;
             Ok(Some(changes))
-        })?;
-        Ok(changes.map(|changes| OverlayChanges { changes }))
+        })
     })
 }
 
@@ -771,10 +751,7 @@ mod tests {
                 strict
             );
         }
-        assert_eq!(
-            package_json("{} \t\r\n"),
-            Ok(Some(PackageJson { r#type: None }))
-        );
+        assert_eq!(package_json("{} \t\r\n"), Ok(Some(None)));
         assert_eq!(package_json("null {"), Ok(None));
     }
 
@@ -782,15 +759,18 @@ mod tests {
     fn reads_overlay_changes() {
         assert_eq!(overlay_changes(""), Ok(None));
         assert_eq!(overlay_changes("null"), Ok(None));
-        let changes = |changes| Ok(Some(OverlayChanges { changes }));
-        assert_eq!(overlay_changes("{}"), changes(None));
+        assert_eq!(overlay_changes("{}"), Ok(Some(None)));
         assert_eq!(
             overlay_changes(r#"{"changes": ["x"], "changes": null}"#),
-            changes(None)
+            Ok(Some(None))
         );
         assert_eq!(
             overlay_changes(r#"{"changes": ["a.js", null, 'b.ts']}"#),
-            changes(Some(vec![Some("a.js".into()), None, Some("b.ts".into())]))
+            Ok(Some(Some(vec![
+                Some("a.js".into()),
+                None,
+                Some("b.ts".into())
+            ])))
         );
         assert!(overlay_changes(r#"{"changes": "a"}"#).is_err());
         // A digit after the integer value wraps to 0 makes the number an unquoted string.

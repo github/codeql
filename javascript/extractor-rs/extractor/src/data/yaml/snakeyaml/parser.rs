@@ -76,7 +76,8 @@ pub struct Parser<'a> {
     scanner: Scanner<'a>,
     current_event: Option<Event>,
     states: Vec<State>,
-    marks: Vec<Mark>,
+    /// The size of Java's `marks`, the start marks of the open collections, which are never read.
+    marks: usize,
     state: Option<State>,
     /// The tag handles of `directives` (its version is only checked within `process_directives`).
     tag_handles: HashMap<String, String>,
@@ -124,7 +125,7 @@ impl<'a> Parser<'a> {
             scanner: Scanner::new(StreamReader::new(code_points)),
             current_event: None,
             states: Vec::new(),
-            marks: Vec::new(),
+            marks: 0,
             state: Some(State::StreamStart),
             tag_handles: default_tags(),
         }
@@ -148,8 +149,9 @@ impl<'a> Parser<'a> {
         self.states.pop().ok_or_else(|| YamlError::empty_list(-1))
     }
 
-    fn pop_mark(&mut self) -> Result<Mark> {
-        self.marks.pop().ok_or_else(|| YamlError::empty_list(-1))
+    fn pop_mark(&mut self) -> Result<()> {
+        self.marks = (self.marks.checked_sub(1)).ok_or_else(|| YamlError::empty_list(-1))?;
+        Ok(())
     }
 
     fn peek_token_start(&mut self) -> Result<Mark> {
@@ -175,8 +177,7 @@ impl<'a> Parser<'a> {
             State::DocumentContent => self.parse_document_content(),
             State::BlockNode => self.parse_node(true, false),
             State::BlockSequenceFirstEntry => {
-                let token = self.scanner.get_token()?;
-                self.marks.push(token.start_mark);
+                self.marks += self.scanner.get_token().map(|_| 1)?;
                 self.parse_sequence_entry_key(false)
             }
             State::BlockSequenceEntryKey(indentless) => self.parse_sequence_entry_key(indentless),
@@ -184,8 +185,7 @@ impl<'a> Parser<'a> {
                 self.parse_sequence_entry_value(indentless, entry_end)
             }
             State::BlockMappingFirstKey => {
-                let token = self.scanner.get_token()?;
-                self.marks.push(token.start_mark);
+                self.marks += self.scanner.get_token().map(|_| 1)?;
                 self.parse_block_mapping_key()
             }
             State::BlockMappingKey => self.parse_block_mapping_key(),
@@ -201,8 +201,7 @@ impl<'a> Parser<'a> {
                 self.parse_block_mapping_key()
             }
             State::FlowSequenceFirstEntry => {
-                let token = self.scanner.get_token()?;
-                self.marks.push(token.start_mark);
+                self.marks += self.scanner.get_token().map(|_| 1)?;
                 self.parse_flow_sequence_entry(true)
             }
             State::FlowSequenceEntry(first) => self.parse_flow_sequence_entry(first),
@@ -230,8 +229,7 @@ impl<'a> Parser<'a> {
                 ))
             }
             State::FlowMappingFirstKey => {
-                let token = self.scanner.get_token()?;
-                self.marks.push(token.start_mark);
+                self.marks += self.scanner.get_token().map(|_| 1)?;
                 self.parse_flow_mapping_key(true)
             }
             State::FlowMappingKey(first) => self.parse_flow_mapping_key(first),
@@ -347,7 +345,7 @@ impl<'a> Parser<'a> {
                 "Unexpected end of stream. States left: [...]",
             ));
         }
-        if !self.marks.is_empty() {
+        if self.marks != 0 {
             return Err(YamlError::yaml_exception(
                 "Unexpected end of stream. Marks left: [...]",
             ));
@@ -805,6 +803,26 @@ mod tests {
             let properties = (p.anchor.as_deref(), p.tag.as_deref(), marks);
             assert_eq!(properties, (Some("a"), Some("!t"), Some(0..5)), "{source}");
         }
+    }
+
+    #[test]
+    fn required_simple_keys_go_stale_after_1024_code_points() {
+        let error = |n| events(&format!("a: b\n{}: v\n", "k".repeat(n))).1;
+        assert_eq!(error(1024), None);
+        let problem = "could not find expected ':'";
+        assert!(matches!(error(1025), Some(YamlError::Marked { problem: p, .. }) if p == problem));
+    }
+
+    #[test]
+    fn runs_stop_before_an_unprintable_character_in_the_next_chunk() {
+        // The first chunk ends at index 1022, the unprintable character follows the `!`.
+        let error = |n| events(&format!("%{}!\u{1}", "Y".repeat(n))).1;
+        let problem = "expected alphabetic or numeric character, but found !(33)";
+        assert!(matches!(error(1021), Some(YamlError::Marked { problem: p, .. }) if p == problem));
+        assert!(matches!(
+            error(1022),
+            Some(YamlError::Reader { position: 1024, .. })
+        ));
     }
 
     #[test]

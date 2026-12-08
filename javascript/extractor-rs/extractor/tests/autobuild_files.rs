@@ -117,14 +117,14 @@ impl Test {
         }
         // The XML phase extracts the files with the XML extensions.
         let xml = &autobuild.config.xml_extensions;
-        walk(&self.src, &mut |file| {
+        for file in common::files(&self.src) {
             let name = file.file_name().unwrap().to_string_lossy();
             if let Some((_, ext)) = name.rsplit_once('.')
                 && xml.iter().any(|x| x == ext)
             {
                 actual.insert(file.display().to_string());
             }
-        });
+        }
         Ok(actual)
     }
 
@@ -137,17 +137,6 @@ impl Test {
     fn symlink_and_run(&self, link: &Path, target: &Path) {
         std::os::unix::fs::symlink(target, link).unwrap();
         self.run();
-    }
-}
-
-fn walk(dir: &Path, f: &mut dyn FnMut(&Path)) {
-    for entry in fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            walk(&path, f);
-        } else {
-            f(&path);
-        }
     }
 }
 

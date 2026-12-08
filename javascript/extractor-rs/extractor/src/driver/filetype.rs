@@ -3,6 +3,7 @@
 //! Port of `com.semmle.js.extractor.FileExtractor.FileType` and the header sniffing in
 //! `FileExtractor`.
 
+use std::cell::LazyCell;
 use std::fmt;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
@@ -81,11 +82,51 @@ impl FileType {
         let name = java::file_name(file);
         let lc_ext = java::extension(&name).to_lowercase();
         // The header is read lazily and at most once (Java reads it again for each check).
-        let mut cached = None;
-        let mut header = || cached.get_or_insert_with(|| read_header(file)).clone();
-        FileType::ALL
-            .into_iter()
-            .find(|t| t.contains(file, &name, &lc_ext, utf8_default, &mut header))
+        let header = LazyCell::new(|| read_header(file));
+        let is_binary = || utf8_default && header.as_ref().is_some_and(|h| has_unprintable_utf8(h));
+        // Port of `FileType#contains` and its overrides.
+        FileType::ALL.into_iter().find(|&t| {
+            let has_extension = t.extensions().contains(&lc_ext.as_str());
+            match t {
+                FileType::Html => {
+                    if is_binary() {
+                        return false;
+                    }
+                    // Only `.html.erb` and `.html.dot` files are of interest.
+                    let lc_name = name.to_lowercase();
+                    if lc_ext == ".erb" && !lc_name.ends_with(".html.erb")
+                        || lc_ext == ".dot" && !lc_name.ends_with(".html.dot")
+                    {
+                        return false;
+                    }
+                    has_extension
+                }
+                FileType::Js => {
+                    if is_binary() {
+                        return false;
+                    }
+                    // Node.js scripts without an extension are recognised by their shebang line.
+                    has_extension
+                        || lc_ext.is_empty()
+                            && file.is_file()
+                            && first_line(file).is_some_and(|line| {
+                                line.starts_with(b"#!") && has_js_invocation(&line)
+                            })
+                }
+                FileType::Json => {
+                    // JSON configuration files named `.*rc` (e.g. `.babelrc`) or `.xsaccess`.
+                    has_extension
+                        || is_rc_or_xsaccess(&name)
+                            && file.is_file()
+                            && looks_like_json_object(file)
+                }
+                FileType::TypeScript => {
+                    !(header.as_ref()).is_some_and(|h| has_bad_typescript_header(h, utf8_default))
+                        && has_extension
+                }
+                FileType::Yaml => has_extension,
+            }
+        })
     }
 
     /// The type of `file` judged by its extension only. Port of `FileType#forFileExtension`.
@@ -94,57 +135,6 @@ impl FileType {
         FileType::ALL
             .into_iter()
             .find(|t| t.extensions().contains(&lc_ext.as_str()))
-    }
-
-    /// Port of `FileType#contains` and its overrides.
-    fn contains(
-        self,
-        file: &Path,
-        name: &str,
-        lc_ext: &str,
-        utf8_default: bool,
-        header: &mut dyn FnMut() -> Option<Vec<u8>>,
-    ) -> bool {
-        let has_extension = self.extensions().contains(&lc_ext);
-        let is_binary = |header: &mut dyn FnMut() -> Option<Vec<u8>>| {
-            utf8_default && header().is_some_and(|h| has_unprintable_utf8(&h))
-        };
-        match self {
-            FileType::Html => {
-                if is_binary(header) {
-                    return false;
-                }
-                // Only `.html.erb` and `.html.dot` files are of interest.
-                let lc_name = name.to_lowercase();
-                if lc_ext == ".erb" && !lc_name.ends_with(".html.erb")
-                    || lc_ext == ".dot" && !lc_name.ends_with(".html.dot")
-                {
-                    return false;
-                }
-                has_extension
-            }
-            FileType::Js => {
-                if is_binary(header) {
-                    return false;
-                }
-                // Node.js scripts without an extension are recognised by their shebang line.
-                has_extension
-                    || lc_ext.is_empty()
-                        && file.is_file()
-                        && first_line(file)
-                            .is_some_and(|line| line.starts_with(b"#!") && has_js_invocation(&line))
-            }
-            FileType::Json => {
-                // JSON configuration files named `.*rc` (e.g. `.babelrc`) or `.xsaccess`.
-                has_extension
-                    || is_rc_or_xsaccess(name) && file.is_file() && looks_like_json_object(file)
-            }
-            FileType::TypeScript => {
-                !header().is_some_and(|h| has_bad_typescript_header(&h, utf8_default))
-                    && has_extension
-            }
-            FileType::Yaml => has_extension,
-        }
     }
 }
 

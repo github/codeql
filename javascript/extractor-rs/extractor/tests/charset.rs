@@ -19,11 +19,7 @@ fn decoding_matches_the_jvm() {
     let mut failures = Vec::new();
     let mut count = 0;
     for line in vectors.lines().filter(|l| !l.starts_with('#')) {
-        let (name, rest) = line.split_once(' ').unwrap();
-        // The vectors come from a Linux JVM; on Windows, the JVM's x-JISAutoDetect uses windows-31j.
-        if cfg!(windows) && name == "x-JISAutoDetect" {
-            continue;
-        }
+        let (names, rest) = line.split_once(' ').unwrap();
         let (input, expected) = rest.split_once(' ').unwrap();
         let input = parse_hex(input);
         let expected: Vec<u16> = if expected == "-" {
@@ -34,14 +30,20 @@ fn decoding_matches_the_jvm() {
                 .map(|u| u16::from_str_radix(u, 16).unwrap())
                 .collect()
         };
-        let charset = Charset::for_name(name).unwrap();
         let lossy: String = char::decode_utf16(expected.iter().copied())
             .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
             .collect();
-        if charset.decode_utf16(&input) != expected || charset.decode(&input) != lossy {
-            failures.push(line);
+        for name in names.split(',') {
+            // The vectors come from a Linux JVM; on Windows, the JVM's x-JISAutoDetect uses windows-31j.
+            if cfg!(windows) && name == "x-JISAutoDetect" {
+                continue;
+            }
+            let charset = Charset::for_name(name).unwrap();
+            if charset.decode_utf16(&input) != expected || charset.decode(&input) != lossy {
+                failures.push(format!("{name} {rest}"));
+            }
+            count += 1;
         }
-        count += 1;
     }
     assert!(count > 1000);
     assert!(failures.is_empty(), "mismatches:\n{}", failures.join("\n"));

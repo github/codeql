@@ -82,11 +82,11 @@ impl PackageTypes {
         };
         match gson::package_json(&String::from_utf8_lossy(&bytes)) {
             Ok(None) => Ok(None),
-            Ok(Some(gson::PackageJson { r#type: result })) => {
+            Ok(Some(result)) => {
                 self.lock().insert(folder.to_owned(), result.clone());
                 Ok(result)
             }
-            Err(e) if e.is_syntax_exception() => Ok(None),
+            Err(e) if !e.unwrapped => Ok(None),
             Err(e) => Err(FileError::Exception(e.to_string())),
         }
     }

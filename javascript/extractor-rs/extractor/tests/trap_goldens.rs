@@ -95,18 +95,12 @@ fn runs(input: &Path) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
-/// The TRAP files under `dir`.
-fn trap_files(dir: &Path, files: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            trap_files(&path, files);
-        } else {
-            files.push(path);
-        }
+/// The TRAP files under `dir`, if it exists.
+fn trap_files(dir: &Path) -> Vec<PathBuf> {
+    if dir.is_dir() {
+        common::files(dir)
+    } else {
+        Vec::new()
     }
 }
 
@@ -151,9 +145,7 @@ fn trap_goldens_match() {
                 ));
                 continue;
             }
-            let mut produced = Vec::new();
-            trap_files(&out.join("trap"), &mut produced);
-            for trap in produced {
+            for trap in trap_files(&out.join("trap")) {
                 // `TrapTests` names the expected TRAP after the extracted file's name.
                 let name = trap.file_name().unwrap().to_string_lossy();
                 let name = name.strip_suffix(".zst").unwrap_or(&name);
@@ -179,10 +171,9 @@ fn trap_goldens_match() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     // Every golden was produced and compared, except those of inputs that are not extracted.
-    let mut goldens = Vec::new();
-    for group in &groups {
-        trap_files(&group.join("output/trap"), &mut goldens);
-    }
+    let goldens: Vec<_> = (groups.iter())
+        .flat_map(|group| trap_files(&group.join("output/trap")))
+        .collect();
     let id = |golden: &PathBuf| {
         let rel = normalise_path(&golden.strip_prefix(&tests).unwrap().to_string_lossy());
         rel.replace("/output/trap/", "/")

@@ -111,10 +111,9 @@ struct Frame {
     start_mark: Mark,
     /// The end mark of the start event, which ends the node if extraction fails within it.
     start_end_mark: Mark,
-    /// The index of the next child (sequences), or of the next key-value pair (mappings).
+    /// The index of the next child: 0, 1, 2, ... in a sequence, and 1, -1, 2, -2, ... for the
+    /// keys and values of a mapping.
     next_child: i64,
-    /// Whether the value of the current key-value pair is next.
-    value_pending: bool,
 }
 
 struct Populator<'a> {
@@ -243,12 +242,15 @@ impl Populator<'_> {
         stack: &mut Vec<Frame>,
     ) -> Result<(), YamlError> {
         self.start_node(parent, idx, stack)?;
-        while let Some(top) = stack.last() {
-            let (label, kind, value_pending, next_child) =
-                (top.label, top.kind, top.value_pending, top.next_child);
-            let child_idx = if value_pending {
-                -next_child
-            } else {
+        while let Some(top) = stack.last_mut() {
+            let (label, kind, idx) = (top.label, top.kind, top.next_child);
+            top.next_child = match kind {
+                YamlNodeKind::Mapping if idx > 0 => -idx,
+                YamlNodeKind::Mapping => 1 - idx,
+                _ => idx + 1,
+            };
+            // A collection can only end before a sequence element or a mapping key.
+            if idx >= 0 {
                 let end = match kind {
                     YamlNodeKind::Sequence => EventKind::SequenceEnd,
                     _ => EventKind::MappingEnd,
@@ -261,18 +263,8 @@ impl Populator<'_> {
                     }
                     continue;
                 }
-                next_child
-            };
-            if let Some(top) = stack.last_mut() {
-                match kind {
-                    YamlNodeKind::Mapping if !value_pending => top.value_pending = true,
-                    _ => {
-                        top.value_pending = false;
-                        top.next_child += 1;
-                    }
-                }
             }
-            self.start_node(label, child_idx, stack)?;
+            self.start_node(label, idx, stack)?;
         }
         Ok(())
     }
@@ -336,7 +328,6 @@ impl Populator<'_> {
             start_mark: start.start_mark,
             start_end_mark: start.end_mark,
             next_child: i64::from(matches!(kind, YamlNodeKind::Mapping)),
-            value_pending: false,
         };
         match kind {
             YamlNodeKind::Sequence | YamlNodeKind::Mapping => {

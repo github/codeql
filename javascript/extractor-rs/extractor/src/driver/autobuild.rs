@@ -518,16 +518,9 @@ fn fold_case(path: &Path) -> Cow<'_, Path> {
 /// has been extracted. Port of `AutoBuild#isFileDerivedFromTypeScriptFile`.
 fn is_derived_from_typescript(path: &Path, extracted: &HashSet<PathBuf>) -> bool {
     let name = java::file_name(path);
-    if ![".js", ".cjs", ".mjs", ".jsx", ".cjsx", ".mjsx"]
-        .iter()
-        .any(|e| name.ends_with(e))
-    {
-        return false;
-    }
-    let stem = name
-        .rfind('.')
-        .map_or_else(|| name.as_ref(), |dot| &name[..dot]);
-    let Some(dir) = path.parent() else {
+    let (Some((stem, "js" | "cjs" | "mjs" | "jsx" | "cjsx" | "mjsx")), Some(dir)) =
+        (name.rsplit_once('.'), path.parent())
+    else {
         return false;
     };
     FileType::TypeScript

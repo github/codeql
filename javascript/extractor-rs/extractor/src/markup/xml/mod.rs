@@ -15,7 +15,6 @@ pub mod wstx;
 
 use std::collections::HashSet;
 use std::fs;
-use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -329,18 +328,16 @@ pub fn extract_files(
         // A panic (an internal error) ends the XML extraction like a `java.lang.Error`: the
         // separate `index-files` process of the Java extractor died, and its exit status was
         // ignored, so the rest of the database extraction carries on.
-        let extracted = panic::catch_unwind(AssertUnwindSafe(|| {
-            extract_file(f, out, &mut recycler, log)
-        }));
+        let extracted =
+            crate::driver::runner::catch_panic(|| extract_file(f, out, &mut recycler, log));
         let extracted = match extracted {
             Ok(extracted) => extracted,
-            Err(payload) => {
+            Err(message) => {
                 if let Some(trap_file) = trap_file_for(f, out) {
                     let _ = fs::remove_file(trap_file);
                 }
                 log(XmlLog::Fatal(format!(
-                    "Exception in thread \"main\" {}",
-                    crate::driver::runner::panic_message(payload.as_ref())
+                    "Exception in thread \"main\" {message}"
                 )));
                 stats.files_failed += 1;
                 return stats;
