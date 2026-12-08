@@ -7,11 +7,14 @@ use crate::{JsStr, NodeId, Text};
 
 /// Defines a Java enum ported as a fieldless Rust enum, rendered by its Java constant name.
 macro_rules! java_enum {
-    ($(#[$meta:meta])* pub enum $name:ident { $($variant:ident = $java:literal),* $(,)? }) => {
+    (
+        $(#[$meta:meta])*
+        pub enum $name:ident { $($(#[$vmeta:meta])* $variant:ident = $java:literal),* $(,)? }
+    ) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum $name {
-            $($variant,)*
+            $($(#[$vmeta])* $variant,)*
         }
 
         impl $name {

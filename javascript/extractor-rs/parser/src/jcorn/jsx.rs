@@ -79,7 +79,7 @@ impl Parser {
             }
             _ if is_new_line(ch) => {
                 out.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                self.jsx_read_new_line(true, out);
+                out.push(self.jsx_read_new_line());
                 Ok(Some(self.pos))
             }
             _ => {
@@ -89,23 +89,18 @@ impl Parser {
         }
     }
 
-    /// Reads a line break, appending it to `out` (`\r\n` as `\n` if `normalize_crlf`).
+    /// Reads a line break and returns its last code unit: JSX text appends that (`\r\n` as `\n`),
+    /// JSX strings keep the line break as it is in the source.
     ///
     /// Port of `com.semmle.jcorn.jsx.JSXParser#jsx_readNewLine`.
-    fn jsx_read_new_line(&mut self, normalize_crlf: bool, out: &mut Vec<u16>) {
-        let ch = self.input.unit(self.pos);
-        self.pos += 1;
-        if ch == 13 && self.input.char_at(self.pos) == 10 {
+    fn jsx_read_new_line(&mut self) -> u16 {
+        if self.input.unit(self.pos) == 13 && self.input.char_at(self.pos + 1) == 10 {
             self.pos += 1;
-            if !normalize_crlf {
-                out.push(13);
-            }
-            out.push(10);
-        } else {
-            out.push(ch);
         }
+        self.pos += 1;
         self.cur_line += 1;
         self.line_start = self.pos;
+        self.input.unit(self.pos - 1)
     }
 
     /// Port of `com.semmle.jcorn.jsx.JSXParser#jsx_readString`.
@@ -126,9 +121,7 @@ impl Parser {
                 self.jsx_read_entity(&mut out)?;
                 chunk_start = self.pos;
             } else if is_new_line(i32::from(ch)) {
-                out.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                self.jsx_read_new_line(false, &mut out);
-                chunk_start = self.pos;
+                self.jsx_read_new_line();
             } else {
                 self.pos += 1;
             }

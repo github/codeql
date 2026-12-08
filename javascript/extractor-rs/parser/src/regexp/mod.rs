@@ -10,7 +10,6 @@ use codeql_js_ast::regexp::{
 };
 
 use codeql_js_java::chars::is_java_identifier_part;
-use codeql_js_java::exception::STACK_OVERFLOW;
 
 /// The maximum nesting depth of groups and lookarounds.
 ///
@@ -27,13 +26,6 @@ pub const MAX_CLASS_DEPTH: usize = 350_000;
 /// [`MAX_CLASS_DEPTH`] (and for jcorn's nesting guard, [`crate::jcorn::MAX_STACK`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StackOverflow;
-
-impl std::fmt::Display for StackOverflow {
-    /// Formats the error as Java's `Throwable#toString`.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(STACK_OVERFLOW)
-    }
-}
 
 /// The result of a parse.
 ///

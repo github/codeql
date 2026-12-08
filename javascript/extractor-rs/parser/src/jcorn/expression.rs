@@ -182,6 +182,21 @@ impl Parser {
         Ok(false)
     }
 
+    /// Expects the comma before every element of a list closed by `close` but the first; returns
+    /// whether the comma was a trailing one (only if `allow_trailing_comma`), which ends the list.
+    pub(crate) fn list_separator(
+        &mut self,
+        first: &mut bool,
+        close: TokenType,
+        allow_trailing_comma: bool,
+    ) -> PResult<bool> {
+        if std::mem::take(first) {
+            return Ok(false);
+        }
+        self.expect(TokenType::Comma)?;
+        Ok(allow_trailing_comma && self.after_trailing_comma(close, false)?)
+    }
+
     /// Port of com.semmle.jcorn.Parser#expect.
     pub(crate) fn expect(&mut self, ty: TokenType) -> PResult<()> {
         if !self.eat(ty)? {
@@ -1119,13 +1134,8 @@ impl Parser {
         let mut properties = Vec::new();
         self.next()?; // skip '{'
         while !self.eat(TokenType::BraceR)? {
-            if !first {
-                self.expect(TokenType::Comma)?;
-                if self.after_trailing_comma(TokenType::BraceR, false)? {
-                    break;
-                }
-            } else {
-                first = false;
+            if self.list_separator(&mut first, TokenType::BraceR, true)? {
+                break;
             }
             let prop = self.parse_property(is_pattern, &mut proto_seen)?;
             properties.push(self.finish_node(prop));
@@ -1515,13 +1525,8 @@ impl Parser {
         let mut elts = Vec::new();
         let mut first = true;
         while !self.eat(close)? {
-            if !first {
-                self.expect(TokenType::Comma)?;
-                if allow_trailing_comma && self.after_trailing_comma(close, false)? {
-                    break;
-                }
-            } else {
-                first = false;
+            if self.list_separator(&mut first, close, allow_trailing_comma)? {
+                break;
             }
             let elt = if allow_empty && self.ty == TokenType::Comma {
                 None
