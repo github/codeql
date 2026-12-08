@@ -943,41 +943,20 @@ impl StreamReader {
                 .sc
                 .unexpected_char(i32::from(c), "; expected an element name."));
         }
-        let exp_prefix = self.elem.prefix()?;
-        let exp_local = self.elem.local_name()?;
-        if let Some(prefix) = exp_prefix.as_ref().filter(|p| !p.is_empty()) {
-            let pu: Vec<u16> = prefix.encode_utf16().collect();
-            let mut i = 0;
-            loop {
-                if c != pu[i] {
-                    return Err(self.wrong_end(exp_prefix.as_ref(), &exp_local, i, true)?);
-                }
-                i += 1;
-                if i >= pu.len() {
-                    break;
-                }
-                c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
-            }
-            c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
-            if c != ch(b':') {
-                return Err(self.wrong_end(exp_prefix.as_ref(), &exp_local, i, true)?);
-            }
-            c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
-        } else if c == ch(b':') {
+        // The prefixed name is matched as one string (Java matches the prefix, the colon and
+        // the local name in turn); a leading colon is skipped when no prefix is expected.
+        let full = self.elem.top_element_desc();
+        if c == ch(b':') && !full.contains(':') {
             c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         }
-        let lu: Vec<u16> = exp_local.encode_utf16().collect();
-        let len = lu.len();
-        let mut i = 0;
-        loop {
-            if lu.get(i) != Some(&c) {
-                return Err(self.wrong_end(exp_prefix.as_ref(), &exp_local, i, false)?);
+        let units: Vec<u16> = full.encode_utf16().collect();
+        for (i, &u) in units.iter().enumerate() {
+            if i > 0 {
+                c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
             }
-            i += 1;
-            if i >= len {
-                break;
+            if c != u {
+                return Err(self.wrong_end(&full, &units[..i])?);
             }
-            c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         }
         c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         if c <= CHAR_SPACE {
@@ -986,7 +965,7 @@ impl StreamReader {
                 .get_next_in_curr_after_ws_from(SUFFIX_IN_CLOSE_ELEMENT, c)?;
         } else if c == ch(b'>') {
         } else if c == ch(b':') || self.sc.is_name_char(c) {
-            return Err(self.wrong_end(exp_prefix.as_ref(), &exp_local, len, false)?);
+            return Err(self.wrong_end(&full, &units)?);
         }
         if c != ch(b'>') {
             return Err(self.sc.unexpected_char(
@@ -997,31 +976,12 @@ impl StreamReader {
         Ok(())
     }
 
-    /// Port of `BasicStreamReader#reportWrongEndPrefix`/`#reportWrongEndElem`.
-    fn wrong_end(
-        &mut self,
-        prefix: Option<&Name>,
-        local: &Name,
-        mut done: usize,
-        in_prefix: bool,
-    ) -> Res<Exc> {
+    /// Port of `BasicStreamReader#reportWrongEndPrefix`/`#reportWrongEndElem`: `matched` is the
+    /// start of the expected name that matched (a lone surrogate is shown lossily).
+    fn wrong_end(&mut self, full: &str, matched: &[u16]) -> Res<Exc> {
         self.sc.d.ptr -= 1;
-        let full = match prefix.filter(|p| !p.is_empty()) {
-            Some(p) => {
-                if !in_prefix {
-                    done += 1 + p.encode_utf16().count();
-                }
-                format!("{p}:{local}")
-            }
-            None if in_prefix => format!("null:{local}"),
-            None => local.to_string(),
-        };
         let rest = self.sc.parse_fname_for_error(&mut self.elem)?;
-        let units: Vec<u16> = full.encode_utf16().collect();
-        let act = format!(
-            "{}{rest}",
-            String::from_utf16_lossy(&units[..done.min(units.len())])
-        );
+        let act = format!("{}{rest}", String::from_utf16_lossy(matched));
         Ok(self.sc.parse_error(format!(
             "Unexpected close tag </{act}>; expected </{full}>."
         )))
