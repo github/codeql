@@ -4,6 +4,9 @@
 | testXMLDocumentXXE.swift:76:36:76:47 | remoteString | testXMLDocumentXXE.swift:75:24:75:78 | String(...) | testXMLDocumentXXE.swift:76:36:76:47 | remoteString | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:75:24:75:78 | String(...) | user-provided value |
 | testXMLDocumentXXE.swift:91:36:91:47 | remoteString | testXMLDocumentXXE.swift:90:24:90:78 | String(...) | testXMLDocumentXXE.swift:91:36:91:47 | remoteString | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:90:24:90:78 | String(...) | user-provided value |
 | testXMLDocumentXXE.swift:101:36:101:47 | remoteString | testXMLDocumentXXE.swift:100:24:100:78 | String(...) | testXMLDocumentXXE.swift:101:36:101:47 | remoteString | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:100:24:100:78 | String(...) | user-provided value |
+| testXMLParserXXE.swift:34:34:34:43 | remoteData | testXMLParserXXE.swift:32:24:32:78 | String(...) | testXMLParserXXE.swift:34:34:34:43 | remoteData | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLParserXXE.swift:32:24:32:78 | String(...) | user-provided value |
+| testXMLParserXXE.swift:42:36:42:47 | remoteStream | testXMLParserXXE.swift:39:24:39:78 | String(...) | testXMLParserXXE.swift:42:36:42:47 | remoteStream | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLParserXXE.swift:39:24:39:78 | String(...) | user-provided value |
+| testXMLParserXXE.swift:49:40:49:48 | remoteUrl | testXMLParserXXE.swift:47:24:47:78 | String(...) | testXMLParserXXE.swift:49:40:49:48 | remoteUrl | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLParserXXE.swift:47:24:47:78 | String(...) | user-provided value |
 edges
 | testXMLDocumentXXE.swift:39:9:39:20 | remoteString | testXMLDocumentXXE.swift:40:33:40:44 | remoteString | provenance |  |
 | testXMLDocumentXXE.swift:39:24:39:78 | String(...) | testXMLDocumentXXE.swift:39:9:39:20 | remoteString | provenance |  |
@@ -20,6 +23,23 @@ edges
 | testXMLDocumentXXE.swift:90:24:90:78 | String(...) | testXMLDocumentXXE.swift:90:9:90:20 | remoteString | provenance |  |
 | testXMLDocumentXXE.swift:100:9:100:20 | remoteString | testXMLDocumentXXE.swift:101:36:101:47 | remoteString | provenance |  |
 | testXMLDocumentXXE.swift:100:24:100:78 | String(...) | testXMLDocumentXXE.swift:100:9:100:20 | remoteString | provenance |  |
+| testXMLParserXXE.swift:32:9:32:20 | remoteString | testXMLParserXXE.swift:33:27:33:38 | remoteString | provenance |  |
+| testXMLParserXXE.swift:32:24:32:78 | String(...) | testXMLParserXXE.swift:32:9:32:20 | remoteString | provenance |  |
+| testXMLParserXXE.swift:33:9:33:18 | remoteData | testXMLParserXXE.swift:34:34:34:43 | remoteData | provenance |  |
+| testXMLParserXXE.swift:33:22:33:39 | Data(...) | testXMLParserXXE.swift:33:9:33:18 | remoteData | provenance |  |
+| testXMLParserXXE.swift:33:27:33:38 | remoteString | testXMLParserXXE.swift:33:22:33:39 | Data(...) | provenance |  |
+| testXMLParserXXE.swift:39:9:39:20 | remoteString | testXMLParserXXE.swift:40:27:40:38 | remoteString | provenance |  |
+| testXMLParserXXE.swift:39:24:39:78 | String(...) | testXMLParserXXE.swift:39:9:39:20 | remoteString | provenance |  |
+| testXMLParserXXE.swift:40:9:40:18 | remoteData | testXMLParserXXE.swift:41:42:41:51 | remoteData | provenance |  |
+| testXMLParserXXE.swift:40:22:40:39 | Data(...) | testXMLParserXXE.swift:40:9:40:18 | remoteData | provenance |  |
+| testXMLParserXXE.swift:40:27:40:38 | remoteString | testXMLParserXXE.swift:40:22:40:39 | Data(...) | provenance |  |
+| testXMLParserXXE.swift:41:9:41:20 | remoteStream | testXMLParserXXE.swift:42:36:42:47 | remoteStream | provenance |  |
+| testXMLParserXXE.swift:41:24:41:52 | InputStream(...) | testXMLParserXXE.swift:41:9:41:20 | remoteStream | provenance |  |
+| testXMLParserXXE.swift:41:42:41:51 | remoteData | testXMLParserXXE.swift:41:24:41:52 | InputStream(...) | provenance |  |
+| testXMLParserXXE.swift:47:9:47:20 | remoteString | testXMLParserXXE.swift:48:33:48:44 | remoteString | provenance |  |
+| testXMLParserXXE.swift:47:24:47:78 | String(...) | testXMLParserXXE.swift:47:9:47:20 | remoteString | provenance |  |
+| testXMLParserXXE.swift:48:9:48:17 | remoteUrl | testXMLParserXXE.swift:49:40:49:48 | remoteUrl | provenance |  |
+| testXMLParserXXE.swift:48:33:48:44 | remoteString | testXMLParserXXE.swift:48:9:48:17 | remoteUrl | provenance |  |
 nodes
 | testXMLDocumentXXE.swift:39:9:39:20 | remoteString | semmle.label | remoteString |
 | testXMLDocumentXXE.swift:39:24:39:78 | String(...) | semmle.label | String(...) |
@@ -41,4 +61,24 @@ nodes
 | testXMLDocumentXXE.swift:100:9:100:20 | remoteString | semmle.label | remoteString |
 | testXMLDocumentXXE.swift:100:24:100:78 | String(...) | semmle.label | String(...) |
 | testXMLDocumentXXE.swift:101:36:101:47 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:32:9:32:20 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:32:24:32:78 | String(...) | semmle.label | String(...) |
+| testXMLParserXXE.swift:33:9:33:18 | remoteData | semmle.label | remoteData |
+| testXMLParserXXE.swift:33:22:33:39 | Data(...) | semmle.label | Data(...) |
+| testXMLParserXXE.swift:33:27:33:38 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:34:34:34:43 | remoteData | semmle.label | remoteData |
+| testXMLParserXXE.swift:39:9:39:20 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:39:24:39:78 | String(...) | semmle.label | String(...) |
+| testXMLParserXXE.swift:40:9:40:18 | remoteData | semmle.label | remoteData |
+| testXMLParserXXE.swift:40:22:40:39 | Data(...) | semmle.label | Data(...) |
+| testXMLParserXXE.swift:40:27:40:38 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:41:9:41:20 | remoteStream | semmle.label | remoteStream |
+| testXMLParserXXE.swift:41:24:41:52 | InputStream(...) | semmle.label | InputStream(...) |
+| testXMLParserXXE.swift:41:42:41:51 | remoteData | semmle.label | remoteData |
+| testXMLParserXXE.swift:42:36:42:47 | remoteStream | semmle.label | remoteStream |
+| testXMLParserXXE.swift:47:9:47:20 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:47:24:47:78 | String(...) | semmle.label | String(...) |
+| testXMLParserXXE.swift:48:9:48:17 | remoteUrl | semmle.label | remoteUrl |
+| testXMLParserXXE.swift:48:33:48:44 | remoteString | semmle.label | remoteString |
+| testXMLParserXXE.swift:49:40:49:48 | remoteUrl | semmle.label | remoteUrl |
 subpaths

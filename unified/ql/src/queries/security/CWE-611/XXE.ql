@@ -16,6 +16,56 @@
 import unified
 
 /**
+ * Models XXE sinks for Foundation's `XMLParser`.
+ */
+private module XmlParser {
+  /**
+   * Holds if `call` is an `XMLParser` initializer call whose XML input argument is `xmlArg`.
+   */
+  private predicate initCall(CallExpr call, DataFlow::Node xmlArg) {
+    Models::isSink(xmlArg, "xxe-xmlparser-xml") and
+    call.getAnArgument().getValue() = xmlArg.asExpr()
+  }
+
+  /**
+   * A data flow configuration tracking `XMLParser` instances to assignments that enable
+   * `shouldResolveExternalEntities = true`.
+   */
+  private module ResolvesEntitiesConfig implements DataFlow::ConfigSig {
+    predicate isSource(DataFlow::Node source) {
+      exists(CallExpr call | initCall(call, _) and source.asExpr() = call)
+    }
+
+    predicate isSink(DataFlow::Node sink) {
+      exists(AssignExpr assign, MemberAccessExpr access |
+        assign.getTarget() = access and
+        access.getMemberName() = "shouldResolveExternalEntities" and
+        assign.getValue().(BooleanLiteral).getValue() = "true" and
+        sink.asExpr() = access.getBase()
+      )
+    }
+
+    predicate observeDiffInformedIncrementalMode() {
+      none() // only used as secondary configuration
+    }
+  }
+
+  private module ResolvesEntitiesFlow = DataFlow::Global<ResolvesEntitiesConfig>;
+
+  /**
+   * Holds if `node` is an XML input argument to an `XMLParser` initializer whose parser enables
+   * external entity resolution via `shouldResolveExternalEntities = true`.
+   */
+  predicate isSink(DataFlow::Node node) {
+    exists(CallExpr call, DataFlow::Node parser |
+      initCall(call, node) and
+      parser.asExpr() = call and
+      ResolvesEntitiesFlow::flowFrom(parser)
+    )
+  }
+}
+
+/**
  * Models XXE sinks for Foundation's `XMLDocument`.
  */
 private module XmlDocument {
@@ -48,9 +98,10 @@ module XxeConfig implements DataFlow::ConfigSig {
   predicate isSink(DataFlow::Node sink) {
     Models::isSink(sink, "xxe")
     or
+    XmlParser::isSink(sink)
+    or
     XmlDocument::isSink(sink)
     // TODO: Add modules for remaining XML libraries from original Swift's XXEExtensions.qll:
-    // - XMLParser (when `shouldResolveExternalEntities = true`)
     // - AEXML (AEXMLDocument / AEXMLParser when `AEXMLOptions.parserSettings.shouldResolveExternalEntities = true`)
     // - Libxml2 (libxml2 parsing functions when options include `XML_PARSE_NOENT` or `XML_PARSE_DTDLOAD`)
   }
