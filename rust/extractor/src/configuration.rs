@@ -216,6 +216,7 @@ mod tests {
     use super::*;
     use ra_ap_base_db::{
         CrateGraphBuilder, CrateOrigin, CrateWorkspaceData, Env, FileChange, FileSet, SourceRoot,
+        TargetKind,
     };
     use ra_ap_intern::Symbol;
     use ra_ap_span::Edition;
@@ -257,7 +258,9 @@ mod tests {
                     name: Symbol::intern(name),
                 },
                 Vec::new(),
-                false,
+                TargetKind::Lib {
+                    is_proc_macro: false,
+                },
                 Arc::new(root.clone()),
                 Arc::new(CrateWorkspaceData {
                     target: Err("unused in these tests".into()),
