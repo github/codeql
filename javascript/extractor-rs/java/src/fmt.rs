@@ -61,31 +61,12 @@ fn precision(shortest: &str) -> usize {
 /// The decimal one unit in the last place above `sci` (in `{:e}` form), e.g. `9.99e3` -> `1.00e4`.
 fn next_decimal(sci: &str) -> String {
     let (mantissa, exp) = sci.split_once('e').unwrap_or((sci, "0"));
-    let mut exp: i32 = exp.parse().unwrap_or(0);
-    let mut digits: Vec<u8> = mantissa.bytes().filter(u8::is_ascii_digit).collect();
-    let mut i = digits.len();
-    loop {
-        if i == 0 {
-            // All nines: 9.99 becomes 10.00, i.e. 1.000 with the next exponent.
-            digits.insert(0, b'1');
-            digits.pop();
-            exp += 1;
-            break;
-        }
-        i -= 1;
-        if digits[i] == b'9' {
-            digits[i] = b'0';
-        } else {
-            digits[i] += 1;
-            break;
-        }
-    }
-    let (first, rest) = digits.split_at(1);
-    format!(
-        "{}.{}e{exp}",
-        String::from_utf8_lossy(first),
-        String::from_utf8_lossy(rest)
-    )
+    // At most 17 significant digits, so they fit in a `u64`.
+    let digits = mantissa.replace('.', "");
+    let next = (digits.parse::<u64>().unwrap() + 1).to_string();
+    // All nines: 9.99 becomes 10.00, i.e. 1.000 with the next exponent.
+    let exp = exp.parse::<i32>().unwrap_or(0) + i32::from(next.len() > digits.len());
+    format!("{}.{}e{exp}", &next[..1], &next[1..digits.len()])
 }
 
 /// Renders `d.ddde±x` (from `{:e}`) in Java's layout: plain notation for `1e-3 <= |x| < 1e7`,
@@ -171,6 +152,7 @@ mod tests {
         for (x, expected) in cases {
             assert_eq!(d(*x), *expected, "{x:e}");
         }
+        assert_eq!(next_decimal("9.99e3"), "1.00e4");
     }
 
     #[test]

@@ -7,7 +7,7 @@
 
 use std::sync::LazyLock;
 
-use codeql_js_java::chars::{is_digit, is_letter, to_lower_case, to_upper_case};
+use codeql_js_java::chars::{is_digit, is_letter, to_upper_case};
 
 use crate::text::charset::Charset;
 
@@ -736,26 +736,28 @@ fn chars_of(s: &str) -> Vec<u16> {
 
 /// Port of `StringUtil#equalEncodings`.
 fn equal_encodings(str1: &str, str2: &str) -> bool {
-    compare_encodings(str1, str2, false)
+    encoding_units(str1).eq(encoding_units(str2))
 }
 
 /// Port of `StringUtil#encodingStartsWith`.
 fn encoding_starts_with(enc: &str, prefix: &str) -> bool {
-    compare_encodings(enc, prefix, true)
+    let mut enc = encoding_units(enc);
+    encoding_units(prefix).all(|c| enc.next() == Some(c))
 }
 
-/// `equalEncodings`, or with `prefix` `encodingStartsWith`: compares the UTF-16 units with
-/// `Character#toLowerCase(char)`, skipping units up to U+0020, `_` and `-`. (Java skips them
-/// only where the strings differ, which is the same, as they never equal another unit.)
-fn compare_encodings(str1: &str, str2: &str, prefix: bool) -> bool {
-    let units = |s: &str| {
-        s.encode_utf16()
-            .filter(|&c| c > 0x20 && c != u16::from(b'_') && c != u16::from(b'-'))
-            .map(to_lower_case)
-            .collect::<Vec<_>>()
-    };
-    let (s1, s2) = (units(str1), units(str2));
-    s1.starts_with(&s2) && (prefix || s1.len() == s2.len())
+/// The UTF-16 units that `equalEncodings` and `encodingStartsWith` compare, skipping units up to
+/// U+0020, `_` and `-`. (Java skips them only where the strings differ, which is the same, as they
+/// never equal another unit.) Java compares `Character#toLowerCase(char)`, but the names are only
+/// compared with ASCII literals, and besides ASCII just U+0130 and U+212A lower-case to ASCII.
+fn encoding_units(s: &str) -> impl Iterator<Item = u16> {
+    s.encode_utf16()
+        .filter(|&c| c > 0x20 && c != u16::from(b'_') && c != u16::from(b'-'))
+        .map(|c| match c {
+            0x41..=0x5A => c + 0x20,
+            0x130 => u16::from(b'i'),
+            0x212A => u16::from(b'k'),
+            _ => c,
+        })
 }
 
 /// `Character#isLetterOrDigit(char)` (letters and `Nd` digits). Java sees a supplementary
