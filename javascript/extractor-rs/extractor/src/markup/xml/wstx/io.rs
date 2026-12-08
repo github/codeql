@@ -21,56 +21,16 @@ pub const INPUT_BUFFER_LENGTH: usize = 8000;
 /// recycler, so buffers (and their stale contents) pass from one file to the next.
 #[derive(Default)]
 pub struct Recycler {
-    full_b: Option<Vec<u8>>,
-    full_c: Option<Vec<u16>>,
-    medium_c: Option<Vec<u16>>,
+    pub full_b: Option<Vec<u8>>,
+    pub full_c: Option<Vec<u16>>,
+    pub medium_c: Option<Vec<u16>>,
 }
 
-impl Recycler {
-    /// Port of `ReaderConfig#allocFullBBuffer`.
-    pub fn alloc_full_b(&mut self, min: usize) -> Vec<u8> {
-        match self.full_b.take() {
-            Some(b) if b.len() >= min => b,
-            other => {
-                self.full_b = other;
-                vec![0; min]
-            }
-        }
-    }
-
-    pub fn free_full_b(&mut self, b: Vec<u8>) {
-        self.full_b = Some(b);
-    }
-
-    /// Port of `ReaderConfig#allocFullCBuffer`.
-    pub fn alloc_full_c(&mut self, min: usize) -> Vec<u16> {
-        match self.full_c.take() {
-            Some(b) if b.len() >= min => b,
-            other => {
-                self.full_c = other;
-                vec![0; min]
-            }
-        }
-    }
-
-    pub fn free_full_c(&mut self, b: Vec<u16>) {
-        self.full_c = Some(b);
-    }
-
-    /// Port of `ReaderConfig#allocMediumCBuffer`.
-    pub fn alloc_medium_c(&mut self, min: usize) -> Vec<u16> {
-        match self.medium_c.take() {
-            Some(b) if b.len() >= min => b,
-            other => {
-                self.medium_c = other;
-                vec![0; min]
-            }
-        }
-    }
-
-    pub fn free_medium_c(&mut self, b: Vec<u16>) {
-        self.medium_c = Some(b);
-    }
+/// Port of `ReaderConfig#allocFullBBuffer`, `#allocFullCBuffer` and `#allocMediumCBuffer`: the
+/// recycled buffer if it is long enough (a shorter one stays in its slot), else a new one.
+pub fn alloc<T: Copy + Default>(slot: &mut Option<Vec<T>>, min: usize) -> Vec<T> {
+    slot.take_if(|b| b.len() >= min)
+        .unwrap_or_else(|| vec![T::default(); min])
 }
 
 /// A `FileInputStream` (or the resolver's empty `ByteArrayInputStream`): reads return as many
@@ -200,10 +160,10 @@ impl BaseReader {
 
     fn free_buffers(&mut self, recycler: &mut Recycler) {
         if let Some(b) = self.buffer.take() {
-            recycler.free_full_b(b);
+            recycler.full_b = Some(b);
         }
         if let Some(b) = self.freed.take() {
-            recycler.free_full_b(b);
+            recycler.full_b = Some(b);
         }
     }
 
@@ -967,7 +927,7 @@ impl StreamBootstrapper {
     /// Port of `StreamBootstrapper#bootstrapInput`.
     #[allow(clippy::too_many_lines)] // a port of one Java method
     pub fn bootstrap_input(&mut self, recycler: &mut Recycler) -> Res<Reader> {
-        self.buf = recycler.alloc_full_b(INPUT_BUFFER_LENGTH.max(128));
+        self.buf = alloc(&mut recycler.full_b, INPUT_BUFFER_LENGTH.max(128));
         self.resolve_stream_encoding()?;
         let mut norm_enc = None;
         if self.has_xml_decl()? {
@@ -1039,7 +999,7 @@ impl StreamBootstrapper {
                 bytes.extend_from_slice(input.remaining());
                 if len > ptr {
                     // MergedStream frees the bootstrap buffer once it has been read.
-                    recycler.free_full_b(buf);
+                    recycler.full_b = Some(buf);
                 }
                 let enc = match name {
                     CsName::Utf16 => {

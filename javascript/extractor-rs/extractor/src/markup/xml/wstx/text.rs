@@ -4,7 +4,7 @@
 //! The buffer for token text.
 
 use super::input::{BufId, Bufs};
-use super::io::Recycler;
+use super::io::{Recycler, alloc};
 
 const DEF_INITIAL_BUFFER_SIZE: usize = 500;
 
@@ -47,7 +47,7 @@ impl TextBuffer {
                 }
             }
             if let Some(buf) = self.current.take() {
-                recycler.free_medium_c(buf);
+                recycler.medium_c = Some(buf);
             }
         }
     }
@@ -83,7 +83,7 @@ impl TextBuffer {
         if !self.segments.is_empty() {
             self.reuse_last_segment();
         } else if self.current.is_none() {
-            self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
+            self.current = Some(alloc(&mut recycler.medium_c, DEF_INITIAL_BUFFER_SIZE));
         }
         self.current_size = 0;
         self.segment_size = 0;
@@ -93,7 +93,7 @@ impl TextBuffer {
     pub fn reset_initialized(&mut self, recycler: &mut Recycler) {
         self.reset_with_empty();
         if self.current.is_none() {
-            self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
+            self.current = Some(alloc(&mut recycler.medium_c, DEF_INITIAL_BUFFER_SIZE));
         }
     }
 
@@ -146,7 +146,7 @@ impl TextBuffer {
         if self.shared.is_some() {
             self.unshare(bufs, recycler);
         } else if self.current.is_none() {
-            self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
+            self.current = Some(alloc(&mut recycler.medium_c, DEF_INITIAL_BUFFER_SIZE));
         } else if self.current_size >= self.current_len() {
             self.expand(1);
         }
@@ -179,7 +179,10 @@ impl TextBuffer {
         };
         let needed = len + 1;
         if self.current.as_ref().is_none_or(|c| needed > c.len()) {
-            self.current = Some(recycler.alloc_medium_c(needed.max(DEF_INITIAL_BUFFER_SIZE)));
+            self.current = Some(alloc(
+                &mut recycler.medium_c,
+                needed.max(DEF_INITIAL_BUFFER_SIZE),
+            ));
         }
         if len > 0 {
             let src = &bufs.get(id)[start..start + len];
