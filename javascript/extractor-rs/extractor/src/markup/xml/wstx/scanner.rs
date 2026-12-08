@@ -7,7 +7,9 @@
 use std::rc::Rc;
 
 use super::chars;
-use super::error::{Exc, Location, Res, SUFFIX_IN_ENTITY_REF, StreamClass, char_desc};
+use super::error::{
+    ERR_WF_PI_MISSING_TARGET, Exc, Location, Res, SUFFIX_IN_ENTITY_REF, StreamClass, char_desc,
+};
 use super::input::{BufId, InputData, Inputs, SourceId};
 
 /// An interned name (Java compares these by identity, which equals value equality here).
@@ -273,11 +275,7 @@ impl Scanner {
             if c > CHAR_SPACE {
                 return Ok(i32::from(c));
             }
-            if c == ch(b'\n') || c == ch(b'\r') {
-                self.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.invalid_space(i32::from(c)));
-            }
+            self.check_control_char(c)?;
         }
     }
 
@@ -298,11 +296,7 @@ impl Scanner {
     /// Port of `StreamScanner#getNextInCurrAfterWS(String, char)`.
     pub fn get_next_in_curr_after_ws_from(&mut self, err: &str, mut c: u16) -> Res<u16> {
         while c <= CHAR_SPACE {
-            if c == ch(b'\n') || c == ch(b'\r') {
-                self.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.invalid_space(i32::from(c)));
-            }
+            self.check_control_char(c)?;
             c = self.next_char_from_current(err)?;
         }
         Ok(c)
@@ -319,6 +313,43 @@ impl Scanner {
         self.d.row += 1;
         self.d.row_start = self.d.ptr as i64;
         Ok(result)
+    }
+
+    /// Skips a line break; other characters below a space but tab are illegal.
+    pub fn check_control_char(&mut self, c: u16) -> Res<()> {
+        if c == ch(b'\n') || c == ch(b'\r') {
+            self.skip_crlf(c)?;
+        } else if c < CHAR_SPACE && c != ch(b'\t') {
+            return Err(self.invalid_space(i32::from(c)));
+        }
+        Ok(())
+    }
+
+    /// The target of a processing instruction, as `BasicStreamReader#readPIPrimary` and
+    /// `FullDTDReader#readPI` parse and check it.
+    pub fn parse_pi_target(&mut self, h: &mut impl Hooks) -> Res<Name> {
+        let target = self.parse_full_name(h)?;
+        if target.is_empty() {
+            return Err(self.parse_error(ERR_WF_PI_MISSING_TARGET));
+        }
+        if target.eq_ignore_ascii_case("xml") {
+            return Err(self.parse_error(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
+        }
+        Ok(target)
+    }
+
+    /// Skips the rest of a processing instruction through its `?>`.
+    pub fn skip_pi_body(&mut self, err: &str) -> Res<()> {
+        loop {
+            let mut c = self.next_char_from_current(err)?;
+            while c == ch(b'?') {
+                c = self.next_char_from_current(err)?;
+                if c == ch(b'>') {
+                    return Ok(());
+                }
+            }
+            self.check_control_char(c)?;
+        }
     }
 
     pub fn mark_lf(&mut self) {
