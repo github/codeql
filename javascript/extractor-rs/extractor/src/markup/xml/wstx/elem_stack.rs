@@ -403,14 +403,16 @@ impl ElemStack {
         Ok(self.top()?.uri.clone())
     }
 
-    /// Port of `NsInputElementStack#getTopElementDesc`.
-    pub fn top_element_desc(&self) -> Res<String> {
-        let top = self.top()?;
-        let local = &*top.local;
-        Ok(match top.prefix.as_deref() {
-            None | Some("") => local.to_owned(),
-            Some(p) => format!("{p}:{local}"),
-        })
+    /// Port of `NsInputElementStack#getTopElementDesc`, with the `[ROOT]` that
+    /// `BasicStreamReader` reports for an empty stack.
+    pub fn top_element_desc(&self) -> String {
+        let Some(top) = self.elements.last() else {
+            return "[ROOT]".to_owned();
+        };
+        match &top.prefix {
+            Some(p) => format!("{p}:{}", top.local),
+            None => top.local.to_string(),
+        }
     }
 
     /// Port of `NsInputElementStack#getCurrentNsCount`.

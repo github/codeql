@@ -49,22 +49,14 @@ const CHAR_SPACE: u16 = 0x20;
 const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 
 /// The document reader's part of the scanner hooks.
-struct DocState {
-    elem: ElemStack,
-}
-
-impl Hooks for DocState {
+impl Hooks for ElemStack {
     /// Port of `BasicStreamReader#handleIncompleteEntityProblem`.
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()> {
-        let top = if self.elem.is_empty() {
-            "[ROOT]".to_owned()
-        } else {
-            self.elem.top_element_desc()?
-        };
         let id = sc.io.entity_id(closing);
         Err(sc.parse_error(format!(
-            "Unexpected end of entity expansion for entity &{}; was expecting a close tag for element <{top}>",
-            id.as_deref().unwrap_or("null")
+            "Unexpected end of entity expansion for entity &{}; was expecting a close tag for element <{}>",
+            id.as_deref().unwrap_or("null"),
+            self.top_element_desc()
         )))
     }
 
@@ -80,7 +72,7 @@ impl Hooks for DocState {
 /// Port of `ValidatingStreamReader` (with `BasicStreamReader`).
 pub struct StreamReader {
     sc: Scanner,
-    st: DocState,
+    elem: ElemStack,
     /// The entities `BasicStreamReader#findEntity` finds. (Java also rejects entities declared
     /// externally in a standalone document, but the external subset is always empty.)
     general_entities: HashMap<Name, Rc<EntityDecl>>,
@@ -124,9 +116,7 @@ impl StreamReader {
         sc.io.init_input_location(input, &mut sc.d, 0);
         Ok(StreamReader {
             sc,
-            st: DocState {
-                elem: ElemStack::default(),
-            },
+            elem: ElemStack::default(),
             general_entities: HashMap::new(),
             text: TextBuffer::recyclable(),
             root_prefix: None,
@@ -190,38 +180,38 @@ impl StreamReader {
 
     /// Port of `BasicStreamReader#getNamespaceCount`.
     pub fn namespace_count(&self) -> usize {
-        self.st.elem.current_ns_count()
+        self.elem.current_ns_count()
     }
 
     /// Port of `getNamespacePrefix(i)` and `getNamespaceURI(i)` (null URIs as "").
     pub fn namespace(&self, i: usize) -> (Option<Name>, String) {
-        let (prefix, uri) = self.st.elem.local_ns(i);
+        let (prefix, uri) = self.elem.local_ns(i);
         (prefix, uri.map_or_default(|u| u.to_string()))
     }
 
     /// Port of `BasicStreamReader#getLocalName` for elements.
     pub fn local_name(&self) -> Res<Name> {
-        self.st.elem.local_name()
+        self.elem.local_name()
     }
 
     /// `getName().getPrefix()`.
     pub fn prefix(&self) -> Res<Option<Name>> {
-        self.st.elem.prefix()
+        self.elem.prefix()
     }
 
     /// `getName().getNamespaceURI()`.
     pub fn name_namespace_uri(&self) -> Res<String> {
-        Ok(self.st.elem.ns_uri()?.map_or_default(|u| u.to_string()))
+        Ok(self.elem.ns_uri()?.map_or_default(|u| u.to_string()))
     }
 
     pub fn attribute_count(&self) -> usize {
-        self.st.elem.attrs.count()
+        self.elem.attrs.count()
     }
 
     /// `getAttributeLocalName(i)`, `getAttributeValue(i)` and
     /// `getAttributeName(i).getNamespaceURI()`.
     pub fn attribute(&self, i: usize) -> (Name, String, String) {
-        let a = &self.st.elem.attrs;
+        let a = &self.elem.attrs;
         (
             Rc::clone(a.local_name(i)),
             a.value(i),
@@ -240,11 +230,11 @@ impl StreamReader {
 
     /// The element stack, which the populator's error recovery manipulates.
     pub fn elem_stack_is_empty(&self) -> bool {
-        self.st.elem.is_empty()
+        self.elem.is_empty()
     }
 
     pub fn elem_stack_pop(&mut self) -> Res<i32> {
-        self.st.elem.pop()
+        self.elem.pop()
     }
 
     /// `getInputElementStack().push(null, "dummy")`.
@@ -255,7 +245,7 @@ impl StreamReader {
     }
 
     pub fn elem_stack_push_dummy(&mut self) {
-        self.st.elem.push(None, Rc::from("dummy"));
+        self.elem.push(None, Rc::from("dummy"));
     }
 
     /// Port of `BasicStreamReader#close`.
@@ -304,11 +294,11 @@ impl StreamReader {
     }
 
     fn get_next(&mut self) -> Res<i32> {
-        self.sc.get_next(&mut self.st)
+        self.sc.get_next(&mut self.elem)
     }
 
     fn next_char(&mut self, err: &str) -> Res<u16> {
-        self.sc.next_char(&mut self.st, err)
+        self.sc.next_char(&mut self.elem, err)
     }
 
     fn set_token_location(&mut self, back: i64) {
@@ -330,7 +320,7 @@ impl StreamReader {
         if (0..=i32::from(CHAR_SPACE)).contains(&i) {
             // Prolog white space is not reported.
             self.sc.d.ptr -= 1;
-            i = self.sc.get_next_after_ws(&mut self.st)?;
+            i = self.sc.get_next_after_ws(&mut self.elem)?;
             if i >= 0 {
                 self.set_token_location(1);
             }
@@ -552,7 +542,7 @@ impl StreamReader {
                         ));
                     }
                     self.dtd_public_id =
-                        Some(self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, true)?);
+                        Some(self.sc.parse_id(&mut self.elem, c, SUFFIX_IN_DTD, true)?);
                     let n = self.next_char(SUFFIX_IN_DTD)?;
                     if !self.skip_ws(n)? {
                         return Err(self.sc.unexpected_char(
@@ -569,7 +559,7 @@ impl StreamReader {
                         )));
                     }
                     self.dtd_system_id =
-                        Some(self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, false)?);
+                        Some(self.sc.parse_id(&mut self.elem, c, SUFFIX_IN_DTD, false)?);
                 }
             } else if c == ch(b'S') {
                 self.dtd_public_id = None;
@@ -583,7 +573,7 @@ impl StreamReader {
                             &format!("{SUFFIX_IN_DTD}; expected a system identifier."),
                         ));
                     }
-                    let id = self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, false)?;
+                    let id = self.sc.parse_id(&mut self.elem, c, SUFFIX_IN_DTD, false)?;
                     self.dtd_system_id = if id.is_empty() { None } else { Some(id) };
                 }
             } else if !self.sc.is_name_start_char(c) {
@@ -626,7 +616,7 @@ impl StreamReader {
             int_subset = Some(result?);
             c = self
                 .sc
-                .get_next_char_after_ws(&mut self.st, SUFFIX_IN_DTD_INTERNAL)?;
+                .get_next_char_after_ws(&mut self.elem, SUFFIX_IN_DTD_INTERNAL)?;
         }
         if c != ch(b'>') {
             return Err(self.sc.unexpected_char(
@@ -643,7 +633,7 @@ impl StreamReader {
         };
         self.general_entities = dtd.general_entities;
         let validator = DtdValidator::new(dtd.elements, dtd.has_ns_defaults);
-        self.st.elem.set_validator(validator);
+        self.elem.set_validator(validator);
         Ok(())
     }
 
@@ -682,8 +672,8 @@ impl StreamReader {
                     return Ok(END_ELEMENT);
                 }
             } else if self.curr_token == END_ELEMENT {
-                self.vld_content = self.st.elem.pop()?;
-                if self.st.elem.is_empty() {
+                self.vld_content = self.elem.pop()?;
+                if self.elem.is_empty() {
                     self.parse_state = STATE_EPILOG;
                     if self.next_from_prolog(false)? {
                         self.secondary_token = 0;
@@ -712,8 +702,8 @@ impl StreamReader {
             self.get_next()?
         };
         if i < 0 {
-            if !self.st.elem.is_empty() {
-                let desc = self.st.elem.top_element_desc()?;
+            if !self.elem.is_empty() {
+                let desc = self.elem.top_element_desc();
                 return Err(self
                     .sc
                     .unexpected_eof(&format!("; was expecting a close tag for element <{desc}>")));
@@ -722,7 +712,7 @@ impl StreamReader {
         }
         // Java loops here, but without entity replacement every iteration returns.
         if i == i32::from(b'&') {
-            let c = self.sc.resolve_char_only_entity(&mut self.st, true)?;
+            let c = self.sc.resolve_char_only_entity(&mut self.elem, true)?;
             if c != 0 {
                 self.text.reset_initialized(&mut self.sc.io.recycler);
                 self.text.append_slice(&[c]);
@@ -730,7 +720,7 @@ impl StreamReader {
                 return Ok(CHARACTERS);
             }
             // The entity (`mCurrEntity`) is never asked for.
-            self.sc.resolve_non_char_entity(&mut self.st)?;
+            self.sc.resolve_non_char_entity(&mut self.elem)?;
             self.token_state = TOKEN_FULL_COALESCED;
             return Ok(ENTITY_REFERENCE);
         }
@@ -745,11 +735,7 @@ impl StreamReader {
             if c == ch(b'/') {
                 self.read_end_elem()?;
                 if self.sc.curr_depth == self.sc.input_top_depth {
-                    let top = if self.st.elem.is_empty() {
-                        "[ROOT]".to_owned()
-                    } else {
-                        self.st.elem.top_element_desc()?
-                    };
+                    let top = self.elem.top_element_desc();
                     let id = self.sc.io.entity_id(self.sc.input);
                     return Err(self.sc.parse_error(format!(
                         "Improper GE/element nesting: entity &{} contains closing tag for <{top}>",
@@ -800,10 +786,10 @@ impl StreamReader {
         if c == ch(b':') {
             let n = self.sc.next_char_from_current(SUFFIX_EOF_EXP_NAME)?;
             let local = self.sc.parse_local_name(n)?;
-            self.st.elem.push(Some(s), local);
+            self.elem.push(Some(s), local);
             c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
         } else {
-            self.st.elem.push(None, s);
+            self.elem.push(None, s);
         }
         let empty = if c == ch(b'>') {
             false
@@ -814,7 +800,7 @@ impl StreamReader {
             self.sc.curr_depth += 1;
         }
         self.st_empty_elem = empty;
-        self.vld_content = self.st.elem.resolve_and_validate_element(&self.sc)?;
+        self.vld_content = self.elem.resolve_and_validate_element(&self.sc)?;
         Ok(())
     }
 
@@ -864,7 +850,7 @@ impl StreamReader {
                 ));
             }
             let ns_prefixed = prefix.as_deref() == Some("xmlns");
-            let attrs = &mut self.st.elem.attrs;
+            let attrs = &mut self.elem.attrs;
             let builder = if ns_prefixed || prefix.is_none() && &*local == "xmlns" {
                 let Some(b) = attrs.ns_builder(ns_prefixed.then(|| Rc::clone(&local))) else {
                     return Err(self.sc.parse_error(if ns_prefixed {
@@ -878,7 +864,7 @@ impl StreamReader {
                 attrs.attr_builder(prefix, local)
             };
             self.parse_non_normalized_attr_value(c, builder)?;
-            if !self.sc.d.xml11 && ns_prefixed && self.st.elem.attrs.builder(builder).is_empty() {
+            if !self.sc.d.xml11 && ns_prefixed && self.elem.attrs.builder(builder).is_empty() {
                 return Err(self.sc.parse_error(ERR_NS_EMPTY));
             }
             c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
@@ -900,7 +886,7 @@ impl StreamReader {
                             self.sc.d.ptr -= 1;
                             c = ch(b'\r');
                         } else {
-                            self.st.elem.attrs.builder(b).push(ch(b'\r'));
+                            self.elem.attrs.builder(b).push(ch(b'\r'));
                         }
                         self.sc.mark_lf();
                     } else if c != ch(b'\t') {
@@ -912,7 +898,7 @@ impl StreamReader {
                     }
                 } else if c == ch(b'&') {
                     let r = if self.sc.input_in_buffer() >= 3 {
-                        self.sc.resolve_simple_entity(&mut self.st, true)?
+                        self.sc.resolve_simple_entity(&mut self.elem, true)?
                     } else {
                         0
                     };
@@ -921,7 +907,7 @@ impl StreamReader {
                     } else {
                         c = self
                             .sc
-                            .fully_resolve_entity(&mut self.st, &self.general_entities)?;
+                            .fully_resolve_entity(&mut self.elem, &self.general_entities)?;
                         if c == 0 {
                             continue;
                         }
@@ -932,7 +918,7 @@ impl StreamReader {
                         .parse_error(format!("Unexpected '<' {SUFFIX_IN_ATTR_VALUE}")));
                 }
             }
-            self.st.elem.attrs.builder(b).push(c);
+            self.elem.attrs.builder(b).push(c);
         }
         Ok(())
     }
@@ -940,8 +926,8 @@ impl StreamReader {
     /// Port of `BasicStreamReader#readEndElem`.
     fn read_end_elem(&mut self) -> Res<()> {
         self.token_state = TOKEN_FULL_COALESCED;
-        if self.st.elem.is_empty() {
-            let name = self.sc.parse_fname_for_error(&mut self.st)?;
+        if self.elem.is_empty() {
+            let name = self.sc.parse_fname_for_error(&mut self.elem)?;
             return Err(self.sc.parse_error(format!(
                 "Unbalanced close tag </{name}>; no open start tag."
             )));
@@ -957,8 +943,8 @@ impl StreamReader {
                 .sc
                 .unexpected_char(i32::from(c), "; expected an element name."));
         }
-        let exp_prefix = self.st.elem.prefix()?;
-        let exp_local = self.st.elem.local_name()?;
+        let exp_prefix = self.elem.prefix()?;
+        let exp_local = self.elem.local_name()?;
         if let Some(prefix) = exp_prefix.as_ref().filter(|p| !p.is_empty()) {
             let pu: Vec<u16> = prefix.encode_utf16().collect();
             let mut i = 0;
@@ -1030,7 +1016,7 @@ impl StreamReader {
             None if in_prefix => format!("null:{local}"),
             None => local.to_string(),
         };
-        let rest = self.sc.parse_fname_for_error(&mut self.st)?;
+        let rest = self.sc.parse_fname_for_error(&mut self.elem)?;
         let units: Vec<u16> = full.encode_utf16().collect();
         let act = format!(
             "{}{rest}",
@@ -1092,7 +1078,7 @@ impl StreamReader {
                     }
                     self.sc.check_control_char(c)?;
                 }
-                if !self.sc.load_more(&mut self.st)? {
+                if !self.sc.load_more(&mut self.elem)? {
                     break -1;
                 }
             },
@@ -1162,7 +1148,7 @@ impl StreamReader {
                 return Ok(i);
             }
             if i == i32::from(b'&') {
-                if self.sc.resolve_char_only_entity(&mut self.st, true)? == 0 {
+                if self.sc.resolve_char_only_entity(&mut self.elem, true)? == 0 {
                     return Ok(i);
                 }
             } else if i < i32::from(CHAR_SPACE) {
@@ -1353,7 +1339,7 @@ impl StreamReader {
 
     /// Port of `BasicStreamReader#readPIPrimary`.
     fn read_pi_primary(&mut self) -> Res<i32> {
-        self.sc.parse_pi_target(&mut self.st)?;
+        self.sc.parse_pi_target(&mut self.elem)?;
         let c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
         if c <= CHAR_SPACE {
             self.token_state = TOKEN_STARTED;
@@ -1438,7 +1424,7 @@ impl StreamReader {
         let mut out_ptr = self.current_segment();
         loop {
             if in_ptr >= in_len {
-                self.sc.load_more_err(&mut self.st, SUFFIX_IN_CDATA)?;
+                self.sc.load_more_err(&mut self.elem, SUFFIX_IN_CDATA)?;
                 in_ptr = self.sc.d.ptr;
                 in_len = self.sc.d.len;
             }
@@ -1566,7 +1552,7 @@ impl StreamReader {
     fn read_text_secondary(&mut self, shortest_segment: usize, defer_errors: bool) -> Res<bool> {
         let mut out_ptr = self.current_segment();
         loop {
-            if self.sc.d.ptr >= self.sc.d.len && !self.sc.load_more(&mut self.st)? {
+            if self.sc.d.ptr >= self.sc.d.len && !self.sc.load_more(&mut self.elem)? {
                 break;
             }
             let mut c = self.sc.take();
@@ -1590,7 +1576,7 @@ impl StreamReader {
                     self.sc.d.ptr -= 1;
                     break;
                 } else if c == ch(b'&') {
-                    c = self.sc.resolve_char_only_entity(&mut self.st, true)?;
+                    c = self.sc.resolve_char_only_entity(&mut self.elem, true)?;
                     if c == 0 {
                         self.sc.d.ptr -= 1;
                         break;
@@ -1652,7 +1638,7 @@ impl StreamReader {
     fn read_space_secondary(&mut self) -> Res<()> {
         let mut out_ptr = self.current_segment();
         loop {
-            if self.sc.d.ptr >= self.sc.d.len && !self.sc.load_more(&mut self.st)? {
+            if self.sc.d.ptr >= self.sc.d.len && !self.sc.load_more(&mut self.elem)? {
                 break;
             }
             let mut c = self.sc.at(self.sc.d.ptr);
