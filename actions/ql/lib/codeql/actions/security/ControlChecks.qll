@@ -384,8 +384,8 @@ class PullRequestTargetRepositoryIfCheck extends RepositoryCheck instanceof If {
     // eg: github.event.pull_request.head.repo.full_name == github.repository
     exists(
       normalizeExpr(this.getCondition())
+          // github.repository and github.repository_owner in a pull_request_target event always refer to the base repository
           .regexpFind([
-              "\\bgithub\\.repository\\b", "\\bgithub\\.repository_owner\\b",
               "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.full_name\\b",
               "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.owner\\.login\\b"
             ], _, _)
