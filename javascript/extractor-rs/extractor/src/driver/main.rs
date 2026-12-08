@@ -23,7 +23,7 @@ use super::java;
 use super::output::Output;
 use super::path_matcher::PathMatcher;
 use super::pipeline::Pipeline;
-use super::runner::{self, FileExtractor, FileJob};
+use super::runner::{self, FileExtractor};
 use super::trapcache::TrapCache;
 use crate::extract::FileError;
 use crate::extract::ast::Platform;
@@ -522,17 +522,14 @@ impl Main<'_> {
                 .out_partial(&format!("Extracting {}...", file.display()));
         }
         let start = Instant::now();
-        let job = FileJob {
-            file,
-            file_type: self.file_type(file),
-            externs: false,
-        };
-        let result = panic::catch_unwind(AssertUnwindSafe(|| self.pipeline.extract(&job)))
-            .unwrap_or_else(|payload| {
-                Err(FileError::Exception(runner::panic_message(
-                    payload.as_ref(),
-                )))
-            });
+        let result = panic::catch_unwind(AssertUnwindSafe(|| {
+            self.pipeline.extract(file, self.file_type(file), false)
+        }))
+        .unwrap_or_else(|payload| {
+            Err(FileError::Exception(runner::panic_message(
+                payload.as_ref(),
+            )))
+        });
         match result {
             Ok(_) => {}
             Err(FileError::User(message)) => return Err(user(message)),

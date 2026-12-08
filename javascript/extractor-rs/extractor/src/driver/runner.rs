@@ -65,28 +65,16 @@ pub struct PlannedFile {
     pub file_type: Option<FileType>,
 }
 
-/// A file to extract, as passed to the [`FileExtractor`].
-#[derive(Debug, Clone, Copy)]
-pub struct FileJob<'a> {
-    pub file: &'a Path,
-    /// The type to extract the file as (Java: `FileExtractor#getFileType`; `None` if the file is
-    /// no longer recognised).
-    pub file_type: Option<FileType>,
-    /// Whether the file is one of the bundled externs (Java: `ExtractorConfig#isExterns`).
-    pub externs: bool,
-}
-
-/// The result of extracting a file (Java: the `ParseResultInfo` of `FileExtractor#extract`,
-/// which is `null` if the output was taken from the TRAP cache).
-#[derive(Debug, Clone)]
-pub enum FileOutcome {
-    Extracted(ParseResultInfo),
-    Cached,
-}
+/// The result of extracting a file: Java's `ParseResultInfo` of `FileExtractor#extract`, which is
+/// `None` (`null`) if the output was taken from the TRAP cache.
+pub type FileResult = Result<Option<ParseResultInfo>, FileError>;
 
 /// Extracts single files; implemented by the extraction pipeline.
 pub trait FileExtractor: Sync {
-    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError>;
+    /// Extracts `file` as `file_type` (Java: `FileExtractor#getFileType`; `None` if the file is no
+    /// longer recognised); `externs` is whether it is one of the bundled externs (Java:
+    /// `ExtractorConfig#isExterns`).
+    fn extract(&self, file: &Path, file_type: Option<FileType>, externs: bool) -> FileResult;
 }
 
 /// Port of `AutoBuild.JSDiagnosticKind`.
@@ -278,14 +266,11 @@ impl<'a> Runner<'a> {
         }
         self.out.out(&format!("Extracting {}", path.display()));
         let start = Instant::now();
-        let job = FileJob {
-            file: path,
-            file_type: file.file_type,
-            externs,
-        };
-        let result = panic::catch_unwind(AssertUnwindSafe(|| extractor.extract(&job)))
-            .unwrap_or_else(|payload| Err(FileError::Exception(panic_message(payload.as_ref()))))
-            .and_then(|outcome| self.record(path, externs, &outcome));
+        let result = panic::catch_unwind(AssertUnwindSafe(|| {
+            extractor.extract(path, file.file_type, externs)
+        }))
+        .unwrap_or_else(|payload| Err(FileError::Exception(panic_message(payload.as_ref()))))
+        .and_then(|info| self.record(path, externs, info.as_ref()));
         if let Err(error) = result {
             std::process::exit(self.fail(path, &error));
         }
@@ -297,11 +282,12 @@ impl<'a> Runner<'a> {
     }
 
     /// Notes what was seen and reports the syntax errors of an extracted file.
-    fn record(&self, path: &Path, externs: bool, outcome: &FileOutcome) -> Result<(), FileError> {
-        let info = match outcome {
-            FileOutcome::Extracted(info) => Some(info),
-            FileOutcome::Cached => None,
-        };
+    fn record(
+        &self,
+        path: &Path,
+        externs: bool,
+        info: Option<&ParseResultInfo>,
+    ) -> Result<(), FileError> {
         if !externs {
             if info.is_none_or(|info| info.lines_of_code != 0) {
                 self.seen_code.store(true, Ordering::Relaxed);
@@ -427,8 +413,8 @@ mod tests {
     struct Fake;
 
     impl FileExtractor for Fake {
-        fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-            let name = job.file.file_name().unwrap().to_string_lossy();
+        fn extract(&self, file: &Path, _: Option<FileType>, _: bool) -> FileResult {
+            let name = file.file_name().unwrap().to_string_lossy();
             let parse_errors = if name.contains("bad") {
                 vec![ParseError::new(
                     " Unexpected `token` ",
@@ -437,7 +423,7 @@ mod tests {
             } else {
                 vec![]
             };
-            Ok(FileOutcome::Extracted(ParseResultInfo::new(
+            Ok(Some(ParseResultInfo::new(
                 i32::from(!name.contains("empty")),
                 0,
                 parse_errors,
@@ -551,8 +537,8 @@ mod tests {
     struct Panicking;
 
     impl FileExtractor for Panicking {
-        fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-            panic!("boom in {}", job.file.display());
+        fn extract(&self, file: &Path, _: Option<FileType>, _: bool) -> FileResult {
+            panic!("boom in {}", file.display());
         }
     }
 
@@ -626,14 +612,14 @@ mod tests {
         struct DeepJsdoc;
 
         impl FileExtractor for DeepJsdoc {
-            fn extract(&self, _: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+            fn extract(&self, _: &Path, _: Option<FileType>, _: bool) -> FileResult {
                 let text = format!(
                     "* @type {{{}x{}}}",
                     "(".repeat(JAVA_MAX_PARENS),
                     ")".repeat(JAVA_MAX_PARENS)
                 );
                 jsdoc::parse(&text, codeql_js_ast::Position::new(1, 0, 0))
-                    .map(|_| FileOutcome::Extracted(ParseResultInfo::default()))
+                    .map(|_| Some(ParseResultInfo::default()))
                     .map_err(|e| FileError::Exception(e.to_string()))
             }
         }
