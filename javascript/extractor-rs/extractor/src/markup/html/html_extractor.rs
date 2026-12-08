@@ -13,9 +13,7 @@ use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::paths::{lexically_normalise, simplify_path};
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
-use super::extract::{
-    HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetOutcome, SnippetScope, extract,
-};
+use super::extract::{HtmlOptions, HtmlOutcome, Snippet, SnippetExtractor, SnippetScope, extract};
 use crate::driver::java;
 use crate::extract::FileError;
 use crate::extract::ast::Platform;
@@ -317,7 +315,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         tw: &mut TrapWriter,
         mut location_manager: LocationManager,
         snippet: &Snippet,
-    ) -> Result<SnippetOutcome, FileError> {
+    ) -> Result<(Option<Label>, ParseResultInfo), FileError> {
         // Template tags get a scope manager of their own (created before the extraction).
         let mut fresh = match snippet.scope {
             SnippetScope::Shared => None,
@@ -349,12 +347,7 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
         };
         // HTMLExtractor#extractSnippet: a syntax error, at its position in the file, is a user
         // error.
-        let (toplevel, info) = extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse)?;
-        Ok(SnippetOutcome {
-            toplevel,
-            lines_of_code: info.lines_of_code,
-            lines_of_comments: info.lines_of_comments,
-        })
+        extract_js(&mut tx, &source, snippet.kind, scopes, &mut cx, parse)
     }
 
     fn record_typescript(&mut self, snippet: &Snippet) -> Result<(), FileError> {
