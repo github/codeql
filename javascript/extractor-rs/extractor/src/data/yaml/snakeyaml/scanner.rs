@@ -69,13 +69,9 @@ fn describe(c: char) -> String {
 }
 
 /// Port of `org.yaml.snakeyaml.scanner.SimpleKey`.
-#[derive(Clone, Copy)]
 struct SimpleKey {
     token_number: usize,
     required: bool,
-    index: usize,
-    line: usize,
-    column: usize,
     mark: Mark,
 }
 
@@ -214,23 +210,18 @@ impl<'a> Scanner<'a> {
             .map(|(_, key)| key.token_number)
     }
 
+    /// Java removes the stale keys in order and fails at the first required one; the keys it
+    /// has already removed then no longer matter.
     fn stale_possible_simple_keys(&mut self) -> Result<()> {
-        let (line, index) = (self.reader.mark().line, self.reader.mark().index);
-        let mut i = 0;
-        while i < self.possible_simple_keys.len() {
-            let key = self.possible_simple_keys[i].1;
-            if key.line != line || index.saturating_sub(key.index) > 1024 {
-                if key.required {
-                    return Err(YamlError::marked(
-                        "could not find expected ':'",
-                        self.reader.mark(),
-                    ));
-                }
-                self.possible_simple_keys.remove(i);
-            } else {
-                i += 1;
-            }
+        let mark = self.reader.mark();
+        let stale = |key: &SimpleKey| {
+            key.mark.line != mark.line || mark.index.saturating_sub(key.mark.index) > 1024
+        };
+        let keys = &mut self.possible_simple_keys;
+        if keys.iter().any(|(_, key)| key.required && stale(key)) {
+            return Err(YamlError::marked("could not find expected ':'", mark));
         }
+        keys.retain(|(_, key)| !stale(key));
         Ok(())
     }
 
@@ -246,9 +237,6 @@ impl<'a> Scanner<'a> {
             let key = SimpleKey {
                 token_number: self.tokens_taken + self.tokens.len(),
                 required,
-                index: self.reader.mark().index,
-                line: self.reader.mark().line,
-                column: self.reader.mark().column,
                 mark: self.reader.mark(),
             };
             self.possible_simple_keys.push((self.flow_level, key));
@@ -438,7 +426,7 @@ impl<'a> Scanner<'a> {
             // The parser never takes a token while it may still become a simple key.
             let index = key.token_number.saturating_sub(self.tokens_taken);
             self.insert_token(index, Token::new(TokenKind::Key, key.mark, key.mark))?;
-            if self.flow_level == 0 && self.add_indent(key.column) {
+            if self.flow_level == 0 && self.add_indent(key.mark.column) {
                 self.insert_token(
                     index,
                     Token::new(TokenKind::BlockMappingStart, key.mark, key.mark),
@@ -509,7 +497,6 @@ impl<'a> Scanner<'a> {
         }
         loop {
             let start_mark = self.reader.mark();
-            let column_before_comment = self.reader.mark().column;
             let mut comment_seen = false;
             let mut ff = 0;
             while self.reader.peek(ff)? == ' ' {
@@ -530,7 +517,7 @@ impl<'a> Scanner<'a> {
             if self.scan_line_break()?.is_none() {
                 return Ok(());
             }
-            if !comment_seen && column_before_comment == 0 {
+            if !comment_seen && start_mark.column == 0 {
                 let end_mark = self.reader.mark();
                 self.tokens
                     .push_back(Token::new(TokenKind::Comment(None), start_mark, end_mark));

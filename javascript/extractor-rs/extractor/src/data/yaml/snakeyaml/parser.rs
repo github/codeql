@@ -806,6 +806,14 @@ mod tests {
     }
 
     #[test]
+    fn required_simple_keys_go_stale_after_1024_code_points() {
+        let error = |n| events(&format!("a: b\n{}: v\n", "k".repeat(n))).1;
+        assert_eq!(error(1024), None);
+        let problem = "could not find expected ':'";
+        assert!(matches!(error(1025), Some(YamlError::Marked { problem: p, .. }) if p == problem));
+    }
+
+    #[test]
     fn error_after_events() {
         let (ids, error) = events("a: [b\n");
         assert_eq!(ids.last(), Some(&"Scalar".to_owned()));
