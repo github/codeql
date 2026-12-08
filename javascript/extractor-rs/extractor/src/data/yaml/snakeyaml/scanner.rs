@@ -233,7 +233,7 @@ impl<'a> Scanner<'a> {
             ));
         }
         if self.allow_simple_key {
-            self.remove_possible_simple_key()?;
+            self.remove_possible_simple_key(true)?;
             let key = SimpleKey {
                 token_number: self.tokens_taken + self.tokens.len(),
                 required,
@@ -252,7 +252,9 @@ impl<'a> Scanner<'a> {
         Some(self.possible_simple_keys.remove(i).1)
     }
 
-    fn remove_possible_simple_key(&mut self) -> Result<()> {
+    /// Port of `removePossibleSimpleKey`; first sets `allow_simple_key`, as all its callers do.
+    fn remove_possible_simple_key(&mut self, allow_simple_key: bool) -> Result<()> {
+        self.allow_simple_key = allow_simple_key;
         match self.take_possible_simple_key() {
             Some(key) if key.required => Err(YamlError::marked(
                 "could not find expected ':'",
@@ -297,8 +299,7 @@ impl<'a> Scanner<'a> {
 
     fn fetch_stream_end(&mut self) -> Result<()> {
         self.unwind_indent(-1);
-        self.remove_possible_simple_key()?;
-        self.allow_simple_key = false;
+        self.remove_possible_simple_key(false)?;
         self.possible_simple_keys.clear();
         let mark = self.reader.mark();
         self.tokens
@@ -309,8 +310,7 @@ impl<'a> Scanner<'a> {
 
     fn fetch_directive(&mut self) -> Result<()> {
         self.unwind_indent(-1);
-        self.remove_possible_simple_key()?;
-        self.allow_simple_key = false;
+        self.remove_possible_simple_key(false)?;
         let tokens = self.scan_directive()?;
         self.tokens.extend(tokens);
         Ok(())
@@ -318,8 +318,7 @@ impl<'a> Scanner<'a> {
 
     fn fetch_document_indicator(&mut self, is_document_start: bool) -> Result<()> {
         self.unwind_indent(-1);
-        self.remove_possible_simple_key()?;
-        self.allow_simple_key = false;
+        self.remove_possible_simple_key(false)?;
         let start_mark = self.reader.mark();
         self.reader.forward(3)?;
         let end_mark = self.reader.mark();
@@ -351,9 +350,8 @@ impl<'a> Scanner<'a> {
     }
 
     fn fetch_flow_collection_end(&mut self, is_mapping_end: bool) -> Result<()> {
-        self.remove_possible_simple_key()?;
+        self.remove_possible_simple_key(false)?;
         self.flow_level -= 1;
-        self.allow_simple_key = false;
         let start_mark = self.reader.mark();
         self.reader.forward(1)?;
         let end_mark = self.reader.mark();
@@ -368,8 +366,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn fetch_flow_entry(&mut self) -> Result<()> {
-        self.allow_simple_key = true;
-        self.remove_possible_simple_key()?;
+        self.remove_possible_simple_key(true)?;
         self.add_indicator_token(TokenKind::FlowEntry)
     }
 
@@ -397,8 +394,7 @@ impl<'a> Scanner<'a> {
                     .push_back(Token::new(TokenKind::BlockSequenceStart, mark, mark));
             }
         }
-        self.allow_simple_key = true;
-        self.remove_possible_simple_key()?;
+        self.remove_possible_simple_key(true)?;
         self.add_indicator_token(TokenKind::BlockEntry)
     }
 
@@ -416,8 +412,7 @@ impl<'a> Scanner<'a> {
                     .push_back(Token::new(TokenKind::BlockMappingStart, mark, mark));
             }
         }
-        self.allow_simple_key = self.flow_level == 0;
-        self.remove_possible_simple_key()?;
+        self.remove_possible_simple_key(self.flow_level == 0)?;
         self.add_indicator_token(TokenKind::Key)
     }
 
@@ -445,8 +440,7 @@ impl<'a> Scanner<'a> {
                 self.tokens
                     .push_back(Token::new(TokenKind::BlockMappingStart, mark, mark));
             }
-            self.allow_simple_key = self.flow_level == 0;
-            self.remove_possible_simple_key()?;
+            self.remove_possible_simple_key(self.flow_level == 0)?;
         }
         self.add_indicator_token(TokenKind::Value)
     }
@@ -462,8 +456,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn fetch_block_scalar(&mut self, style: char) -> Result<()> {
-        self.allow_simple_key = true;
-        self.remove_possible_simple_key()?;
+        self.remove_possible_simple_key(true)?;
         let tokens = self.scan_block_scalar(style)?;
         self.tokens.extend(tokens);
         Ok(())
