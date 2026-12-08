@@ -99,6 +99,10 @@
 | launchers.js:44:3:44:30 | cp.spaw ... Change) | launchers.js:5:17:5:23 | req.url | launchers.js:43:36:43:42 | command | This command line depends on a $@. | launchers.js:5:17:5:23 | req.url | user-provided value |
 | launchers.js:49:3:49:30 | cp.spaw ... tional) | launchers.js:5:17:5:23 | req.url | launchers.js:47:36:47:42 | command | This command line depends on a $@. | launchers.js:5:17:5:23 | req.url | user-provided value |
 | launchers.js:53:3:53:23 | cp.spaw ... , args) | launchers.js:5:17:5:23 | req.url | launchers.js:19:32:19:38 | command | This command line depends on a $@. | launchers.js:5:17:5:23 | req.url | user-provided value |
+| launchers.js:59:3:59:73 | cp.spaw ... mmand]) | launchers.js:57:27:57:33 | req.url | launchers.js:59:65:59:71 | command | This command line depends on a $@. | launchers.js:57:27:57:33 | req.url | user-provided value |
+| launchers.js:62:3:62:38 | cp.spaw ... arded)) | launchers.js:57:27:57:33 | req.url | launchers.js:61:34:61:40 | command | This command line depends on a $@. | launchers.js:57:27:57:33 | req.url | user-provided value |
+| launchers.js:71:3:71:36 | cp.spaw ... operty) | launchers.js:57:27:57:33 | req.url | launchers.js:68:42:68:48 | command | This command line depends on a $@. | launchers.js:57:27:57:33 | req.url | user-provided value |
+| launchers.js:76:3:76:33 | cp.spaw ... warded) | launchers.js:57:27:57:33 | req.url | launchers.js:65:46:65:52 | command | This command line depends on a $@. | launchers.js:57:27:57:33 | req.url | user-provided value |
 | other.js:7:33:7:35 | cmd | other.js:5:25:5:31 | req.url | other.js:7:33:7:35 | cmd | This command line depends on a $@. | other.js:5:25:5:31 | req.url | user-provided value |
 | other.js:8:28:8:30 | cmd | other.js:5:25:5:31 | req.url | other.js:8:28:8:30 | cmd | This command line depends on a $@. | other.js:5:25:5:31 | req.url | user-provided value |
 | other.js:9:32:9:34 | cmd | other.js:5:25:5:31 | req.url | other.js:9:32:9:34 | cmd | This command line depends on a $@. | other.js:5:25:5:31 | req.url | user-provided value |
@@ -434,6 +438,11 @@ edges
 | launchers.js:6:9:6:15 | command | launchers.js:43:36:43:42 | command | provenance |  |
 | launchers.js:6:9:6:15 | command | launchers.js:47:36:47:42 | command | provenance |  |
 | launchers.js:6:27:6:31 | input | launchers.js:6:9:6:15 | command | provenance |  |
+| launchers.js:57:9:57:15 | command | launchers.js:59:65:59:71 | command | provenance |  |
+| launchers.js:57:9:57:15 | command | launchers.js:61:34:61:40 | command | provenance |  |
+| launchers.js:57:9:57:15 | command | launchers.js:65:46:65:52 | command | provenance |  |
+| launchers.js:57:9:57:15 | command | launchers.js:68:42:68:48 | command | provenance |  |
+| launchers.js:57:27:57:33 | req.url | launchers.js:57:9:57:15 | command | provenance |  |
 | other.js:5:9:5:11 | cmd | other.js:7:33:7:35 | cmd | provenance |  |
 | other.js:5:9:5:11 | cmd | other.js:8:28:8:30 | cmd | provenance |  |
 | other.js:5:9:5:11 | cmd | other.js:9:32:9:34 | cmd | provenance |  |
@@ -770,6 +779,12 @@ nodes
 | launchers.js:19:32:19:38 | command | semmle.label | command |
 | launchers.js:43:36:43:42 | command | semmle.label | command |
 | launchers.js:47:36:47:42 | command | semmle.label | command |
+| launchers.js:57:9:57:15 | command | semmle.label | command |
+| launchers.js:57:27:57:33 | req.url | semmle.label | req.url |
+| launchers.js:59:65:59:71 | command | semmle.label | command |
+| launchers.js:61:34:61:40 | command | semmle.label | command |
+| launchers.js:65:46:65:52 | command | semmle.label | command |
+| launchers.js:68:42:68:48 | command | semmle.label | command |
 | other.js:5:9:5:11 | cmd | semmle.label | cmd |
 | other.js:5:15:5:38 | url.par ... , true) | semmle.label | url.par ... , true) |
 | other.js:5:25:5:31 | req.url | semmle.label | req.url |

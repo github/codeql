@@ -52,3 +52,35 @@ http.createServer((req, res) => {
 function runWithLauncher(args) {
   cp.spawn("env", args); // $ Alert
 }
+
+http.createServer((req, res) => {
+  const command = "ls " + req.url; // $ Source
+  const end = "--";
+  cp.spawn("env", [end, "PATH=" + process.env.PATH, "sh", "-c", command]); // $ Alert
+
+  const forwarded = ["sh", "-c", command]; // $ Sink
+  cp.spawn("env", identity(forwarded)); // $ Alert
+
+  const executable = "env";
+  runWithExecutable(executable, ["sh", "-c", command]); // $ Sink
+  runWithReplacedArgs(["sh", "-c", command]);
+
+  const unrelatedProperty = ["sh", "-c", command]; // $ Sink
+  unrelatedProperty.foo = "value";
+  delete unrelatedProperty.foo;
+  cp.spawn("env", unrelatedProperty); // $ Alert
+});
+
+function runWithExecutable(executable, args) {
+  const forwarded = args;
+  cp.spawn(executable, forwarded); // $ Alert
+}
+
+function runWithReplacedArgs(args) {
+  args = ["echo"];
+  cp.spawn("env", args);
+}
+
+function identity(value) {
+  return value;
+}

@@ -111,19 +111,12 @@ private predicate envOptions(DataFlow::ArrayCreationNode args, int n) {
 
 /** Holds if `element` is an environment assignment, possibly with a dynamic value. */
 private predicate isEnvAssignment(DataFlow::Node element) {
-  exists(string value |
-    value = element.getStringValue() and
-    value.regexpMatch("[A-Za-z_][A-Za-z0-9_]*=.*")
-  )
-  or
-  exists(AddExpr add |
-    add = element.asExpr() and
-    add.getLeftOperand().getStringValue().regexpMatch("[A-Za-z_][A-Za-z0-9_]*=")
-  )
-  or
-  exists(DataFlow::Node prefix |
-    prefix = StringConcatenation::getFirstOperand(element) and
-    prefix.getStringValue().regexpMatch("[A-Za-z_][A-Za-z0-9_]*=")
+  exists(DataFlow::Node value | value = [element, element.getALocalSource()] |
+    value.getStringValue().regexpMatch("[A-Za-z_][A-Za-z0-9_]*=.*")
+    or
+    StringConcatenation::getFirstOperand(value)
+        .getStringValue()
+        .regexpMatch("[A-Za-z_][A-Za-z0-9_]*=")
   )
 }
 
@@ -134,19 +127,8 @@ private predicate envPrefix(DataFlow::ArrayCreationNode args, int n) {
   envOptions(args, n - 1) and
   args.getElement(n - 1).getALocalSource().getStringValue() = ["--", "-"]
   or
-  envOptions(args, n - 1) and
-  (
-    isEnvAssignment(args.getElement(n - 1))
-    or
-    isEnvAssignment(args.getElement(n - 1).getALocalSource())
-  )
-  or
   envPrefix(args, n - 1) and
-  (
-    isEnvAssignment(args.getElement(n - 1))
-    or
-    isEnvAssignment(args.getElement(n - 1).getALocalSource())
-  )
+  isEnvAssignment(args.getElement(n - 1))
 }
 
 /** Holds if the first `n` elements are recognized `nice` options. */
@@ -176,152 +158,109 @@ private predicate shellOptions(DataFlow::ArrayCreationNode args, int shellIndex,
 }
 
 /** Holds if a launcher runs the shell at index `i` in its argument array. */
-private predicate launcherShell(SystemCommandExecution sys, DataFlow::ArrayCreationNode args, int i) {
-  exists(string launcher | launcher = commandArgument(sys).getStringValue() |
-    launcher = ["env", "/usr/bin/env", "/bin/env"] and envPrefix(args, i)
-    or
-    launcher = ["nice", "/usr/bin/nice", "/bin/nice"] and
-    (
-      nicePrefix(args, i)
-      or
-      nicePrefix(args, i - 1) and
-      args.getElement(i - 1).getALocalSource().getStringValue() = "--"
-    )
-  )
-}
-
-/** Holds if the array can reach the call without its elements being modified. */
-private predicate positionalArrayReaches(
-  DataFlow::ArrayCreationNode args, ControlFlowNode node, SystemCommandExecution sys
-) {
-  args = positionalArgumentList(sys, DataFlow::TypeBackTracker::end()) and
-  exists(int i | launcherShell(sys, args, i)) and
-  (
-    node = sys.asExpr()
-    or
-    not exists(DataFlow::PropWrite write |
-      write = args.getAPropertyWrite() and
-      write.getWriteNode() = node and
-      (
-        not exists(write.getPropertyName())
-        or
-        write.getPropertyName().regexpMatch("([0-9]+|length)")
-      )
-    ) and
-    not exists(DeleteExpr del, DataFlow::PropRef ref |
-      del.getOperand().flow() = ref and
-      args.flowsTo(ref.getBase()) and
-      del = node and
-      (
-        not exists(ref.getPropertyName())
-        or
-        ref.getPropertyName().regexpMatch("[0-9]+")
-      )
-    ) and
-    not exists(DataFlow::MethodCallNode call |
-      call =
-        args.getAMethodCall([
-            "copyWithin", "fill", "pop", "push", "reverse", "shift", "sort", "splice", "unshift"
-          ]) and
-      node = call.asExpr()
-    ) and
-    positionalArrayReaches(args, node.getASuccessor(), sys)
-  )
-}
-
-/** Holds if an array reaches `use` without its positional elements being modified. */
-private predicate positionalArrayReachesUse(
-  DataFlow::SourceNode args, ControlFlowNode node, ControlFlowNode use
-) {
-  node = use and args.getFile() = use.getFile()
+private predicate launcherShell(DataFlow::Node launcher, DataFlow::ArrayCreationNode args, int i) {
+  launcher.getStringValue() = ["env", "/usr/bin/env", "/bin/env"] and envPrefix(args, i)
   or
-  not exists(DataFlow::PropWrite write |
+  launcher.getStringValue() = ["nice", "/usr/bin/nice", "/bin/nice"] and
+  (
+    nicePrefix(args, i)
+    or
+    nicePrefix(args, i - 1) and
+    args.getElement(i - 1).getALocalSource().getStringValue() = "--"
+  )
+}
+
+/** Holds if `node` may change the positional elements of `args`. */
+private predicate modifiesArray(DataFlow::SourceNode args, ControlFlowNode node) {
+  exists(DataFlow::PropWrite write |
     write = args.getAPropertyWrite() and
-    write.getWriteNode() = node and
+    node = write.getWriteNode() and
     (
       not exists(write.getPropertyName())
       or
       write.getPropertyName().regexpMatch("([0-9]+|length)")
     )
-  ) and
-  not exists(DeleteExpr del, DataFlow::PropRef ref |
+  )
+  or
+  exists(DeleteExpr del, DataFlow::PropRef ref |
     del.getOperand().flow() = ref and
     args.flowsTo(ref.getBase()) and
-    del = node and
+    node = del and
     (
       not exists(ref.getPropertyName())
       or
       ref.getPropertyName().regexpMatch("[0-9]+")
     )
-  ) and
-  not exists(DataFlow::MethodCallNode call |
-    call =
-      args.getAMethodCall([
-          "copyWithin", "fill", "pop", "push", "reverse", "shift", "sort", "splice", "unshift"
-        ]) and
-    node = call.asExpr()
-  ) and
-  positionalArrayReachesUse(args, node.getASuccessor(), use)
-}
-
-/** Holds if a launcher call uses a wrapper's array parameter. */
-private predicate positionalWrapperArray(
-  SystemCommandExecution sys, DataFlow::ArrayCreationNode args, DataFlow::InvokeNode wrapperCall,
-  Function wrapper
-) {
-  exists(int argsIndex |
-    sys.asExpr().getContainer() = wrapper and
-    wrapperCall.getACallee() = wrapper and
-    args = wrapperCall.getArgument(argsIndex).getALocalSource() and
-    positionalArrayReachesUse(args, args.asExpr().getASuccessor(), wrapperCall.asExpr()) and
-    positionalArrayReachesUse(args, wrapper.getStart(), sys.asExpr()) and
-    exists(DataFlow::ParameterNode argsParam, VarAccess access |
-      argsParam.getParameter() = wrapper.getParameter(argsIndex) and
-      access = sys.getArgumentList().asExpr() and
-      access.getVariable() = argsParam.getParameter().getAVariable() and
-      positionalArrayReachesUse(argsParam, wrapper.getStart(), sys.asExpr())
-    )
-  )
-}
-
-/** Holds if one wrapper call launches `env` or `nice` with `args`. */
-private predicate wrappedLauncherShell(
-  SystemCommandExecution sys, DataFlow::ArrayCreationNode args, DataFlow::InvokeNode wrapperCall,
-  Function wrapper, int i
-) {
-  exists(
-    DataFlow::ParameterNode launcherParam, DataFlow::ParameterNode argsParam, string launcher,
-    int launcherIndex, int argsIndex
-  |
-    wrapperCall.getACallee() = wrapper and
-    sys.asExpr().getContainer() = wrapper and
-    launcherParam = sys.getACommandArgument().getALocalSource() and
-    argsParam = sys.getArgumentList().getALocalSource() and
-    launcherParam.getParameter() = wrapper.getParameter(launcherIndex) and
-    argsParam.getParameter() = wrapper.getParameter(argsIndex) and
-    args = wrapperCall.getArgument(argsIndex).getALocalSource() and
-    launcher = wrapperCall.getInvokeExpr().getArgument(launcherIndex).getStringValue()
-  |
-    launcher = ["env", "/usr/bin/env", "/bin/env"] and envPrefix(args, i)
-    or
-    launcher = ["nice", "/usr/bin/nice", "/bin/nice"] and
-    (
-      nicePrefix(args, i)
-      or
-      nicePrefix(args, i - 1) and
-      args.getElement(i - 1).getALocalSource().getStringValue() = "--"
-    )
   )
   or
-  exists(string launcher | launcher = sys.getACommandArgument().getStringValue() |
-    launcher = ["env", "/usr/bin/env", "/bin/env"] and envPrefix(args, i)
-    or
-    launcher = ["nice", "/usr/bin/nice", "/bin/nice"] and
+  node =
+    args.getAMethodCall([
+        "copyWithin", "fill", "pop", "push", "reverse", "shift", "sort", "splice", "unshift"
+      ]).asExpr()
+}
+
+/** Holds if `use` is a command execution or a call to a wrapper around one. */
+private predicate argumentListUse(DataFlow::SourceNode args, ControlFlowNode use) {
+  exists(SystemCommandExecution sys |
+    use = sys.asExpr() and
+    args = positionalArgumentList(sys, DataFlow::TypeBackTracker::end()) and
     (
-      nicePrefix(args, i)
+      args instanceof DataFlow::ParameterNode
       or
-      nicePrefix(args, i - 1) and
-      args.getElement(i - 1).getALocalSource().getStringValue() = "--"
+      exists(int i | launcherShell(commandArgument(sys), args.(DataFlow::ArrayCreationNode), i))
+    )
+    or
+    exists(DataFlow::InvokeNode call |
+      call.getACallee() = sys.asExpr().getContainer() and
+      args = call.getAnArgument().getALocalSource() and
+      use = [sys.asExpr(), call.asExpr()]
+    )
+  )
+}
+
+/** Holds if `args` can reach `use` from `node` without changing positions. */
+private predicate positionalArrayReaches(
+  DataFlow::SourceNode args, ControlFlowNode node, ControlFlowNode use
+) {
+  argumentListUse(args, use) and
+  args.getFile() = use.getFile() and
+  (
+    node = use
+    or
+    not modifiesArray(args, node) and
+    positionalArrayReaches(args, node.getASuccessor(), use)
+  )
+}
+
+/** Holds if `sys` invokes `launcher` with the positional array `args`. */
+private predicate launcherCall(
+  SystemCommandExecution sys, DataFlow::Node launcher, DataFlow::ArrayCreationNode args
+) {
+  args = positionalArgumentList(sys, DataFlow::TypeBackTracker::end()) and
+  launcher = commandArgument(sys) and
+  not exists(VarAccess access |
+    access = sys.getACommandArgument().asExpr() and access.getVariable().isParameter()
+  ) and
+  not sys.getACommandArgument().getALocalSource() instanceof DataFlow::ParameterNode and
+  positionalArrayReaches(args, args.asExpr().getASuccessor(), sys.asExpr())
+  or
+  exists(Function wrapper, DataFlow::InvokeNode call, DataFlow::ParameterNode parameter, int i |
+    wrapper = sys.asExpr().getContainer() and
+    call.getACallee() = wrapper and
+    parameter = sys.getArgumentList().getALocalSource() and
+    parameter.getParameter() = wrapper.getParameter(i) and
+    args = call.getArgument(i).getALocalSource() and
+    positionalArrayReaches(args, args.asExpr().getASuccessor(), call.asExpr()) and
+    positionalArrayReaches(args, wrapper.getStart(), sys.asExpr()) and
+    positionalArrayReaches(parameter, wrapper.getStart(), sys.asExpr()) and
+    (
+      launcher = sys.getACommandArgument().getALocalSource()
+      or
+      exists(int j |
+        sys.getACommandArgument().getALocalSource() =
+          DataFlow::parameterNode(wrapper.getParameter(j)) and
+        launcher = call.getArgument(j).getALocalSource()
+      )
     )
   )
 }
@@ -359,32 +298,9 @@ predicate isIndirectCommandArgument(DataFlow::Node source, SystemCommandExecutio
     )
   )
   or
-  exists(DataFlow::ArrayCreationNode args, int i, string dashC |
-    args = positionalArgumentList(sys, DataFlow::TypeBackTracker::end()) and
-    not exists(VarAccess access |
-      access = sys.getACommandArgument().asExpr() and access.getVariable().isParameter()
-    ) and
-    not exists(DataFlow::ParameterNode parameter |
-      parameter = sys.getACommandArgument().getALocalSource()
-    ) and
-    positionalArrayReaches(args, args.asExpr().getASuccessor(), sys) and
-    launcherShell(sys, args, i) and
-    shellCmd(args.getElement(i).getALocalSource().asExpr(), dashC) and
-    exists(int optionCount, int cIndex |
-      shellOptions(args, i, optionCount) and
-      cIndex = i + optionCount + 1 and
-      args.getElement(cIndex).getALocalSource().getStringValue() = dashC and
-      source = args.getElement(cIndex + 1)
-    ) and
-    not source.asExpr() instanceof SpreadElement
-  )
-  or
-  exists(
-    DataFlow::ArrayCreationNode args, int i, string dashC, DataFlow::InvokeNode wrapperCall,
-    Function wrapper
-  |
-    positionalWrapperArray(sys, args, wrapperCall, wrapper) and
-    wrappedLauncherShell(sys, args, wrapperCall, wrapper, i) and
+  exists(DataFlow::ArrayCreationNode args, DataFlow::Node launcher, int i, string dashC |
+    launcherCall(sys, launcher, args) and
+    launcherShell(launcher, args, i) and
     shellCmd(args.getElement(i).getALocalSource().asExpr(), dashC) and
     exists(int optionCount, int cIndex |
       shellOptions(args, i, optionCount) and
