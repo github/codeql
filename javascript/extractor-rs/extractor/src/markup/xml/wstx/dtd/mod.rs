@@ -65,12 +65,6 @@ pub struct DefaultAttrValue {
 }
 
 impl DefaultAttrValue {
-    pub fn add_undeclared(&mut self, name: Name, loc: Location) {
-        if self.undeclared.is_none() {
-            self.undeclared = Some((name, loc));
-        }
-    }
-
     /// Port of `DTDAttribute#getDefaultValue`: an undeclared entity in the default value is a
     /// fatal validation problem.
     pub fn default_value(&self) -> Res<String> {

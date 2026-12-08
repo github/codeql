@@ -631,7 +631,8 @@ impl DtdReader {
                             self.sc
                                 .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge)?;
                         if ed.is_none() {
-                            def.add_undeclared(id, self.sc.last_char_location().checked()?);
+                            let loc = self.sc.last_char_location().checked()?;
+                            def.undeclared.get_or_insert((id, loc));
                         }
                         continue;
                     }
