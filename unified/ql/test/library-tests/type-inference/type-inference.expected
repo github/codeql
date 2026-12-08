@@ -3700,6 +3700,12 @@ inferType
 | metatypes.swift:25:9:25:9 | n |  | {EXTERNAL LOCATION} | String |
 | metatypes.swift:25:13:25:13 | t |  | metatypes.swift:1:1:5:1 | Meta.Type |
 | metatypes.swift:25:13:25:20 | ... .name(...) |  | {EXTERNAL LOCATION} | String |
+| metatypes.swift:29:27:29:38 | Block |  | {EXTERNAL LOCATION} | Int |
+| metatypes.swift:29:36:29:36 | 0 |  | {EXTERNAL LOCATION} | Int |
+| metatypes.swift:32:13:32:13 | x |  | metatypes.swift:28:1:35:1 | WithDeinit.Type |
+| metatypes.swift:32:17:32:20 | self |  | metatypes.swift:28:1:35:1 | WithDeinit.Type |
+| metatypes.swift:33:13:33:13 | r |  | {EXTERNAL LOCATION} | Int |
+| metatypes.swift:33:17:33:25 | cleanup(...) |  | {EXTERNAL LOCATION} | Int |
 | modified-expressions.swift:2:7:2:11 | value |  | {EXTERNAL LOCATION} | Int |
 | modified-expressions.swift:2:15:2:16 | 42 |  | {EXTERNAL LOCATION} | Int |
 | modified-expressions.swift:3:7:3:14 | borrowed |  | {EXTERNAL LOCATION} | Int |

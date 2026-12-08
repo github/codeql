@@ -24,3 +24,12 @@ func metaTypeAnnotation() {
     let t: Meta.Type = Meta.self  // $ type=t:Meta.Type
     let n = t.name()  // $ type=n:String target=Meta.name
 }
+
+class WithDeinit {
+    func cleanup() -> Int { return 0 }
+
+    deinit {
+        let x = self  // $ MISSING: type=x:WithDeinit
+        let r = cleanup()  // $ type=r:Int target=WithDeinit.cleanup
+    }
+}
