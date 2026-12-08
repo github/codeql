@@ -9,7 +9,7 @@ use codeql_js_java::fmt::double_to_string;
 use super::{
     MAX_QUALIFIED_NAME_TEXT, MAX_TYPE_NESTING, is_decimal_digit, is_hex_digit, is_identifier_start,
     is_line_terminator, is_octal_digit, is_type_name, is_white_space_or_line_terminator,
-    skip_stars, unit, utf16_to_string,
+    skip_stars, unit,
 };
 
 /// Why a type expression could not be parsed.
@@ -241,7 +241,7 @@ impl<'a> TypeExpressionParser<'a> {
             return throw_error();
         }
 
-        self.value = utf16_to_string(&str);
+        self.value = String::from_utf16_lossy(&str);
         Ok(Token::String)
     }
 
@@ -364,7 +364,7 @@ impl<'a> TypeExpressionParser<'a> {
             self.advance();
         }
         // A type name never spans a line terminator, so `advance` did not skip anything.
-        self.value = utf16_to_string(&self.source[start..self.index]);
+        self.value = String::from_utf16_lossy(&self.source[start..self.index]);
         Token::Name
     }
 
