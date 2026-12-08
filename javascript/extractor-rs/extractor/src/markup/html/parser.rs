@@ -240,12 +240,9 @@ pub enum TagKind {
     CData,
     /// `<!DOCTYPE ...>`.
     Doctype,
-    /// `<!ELEMENT ...>`, `<!ATTLIST ...>`, `<!ENTITY ...>`, `<!NOTATION ...>`.
-    MarkupDeclaration,
-    /// `<?xml ...?>`.
-    XmlDeclaration,
-    /// `<?name ...?>`.
-    ProcessingInstruction,
+    /// `<!ELEMENT ...>`, `<!ATTLIST ...>`, `<!ENTITY ...>`, `<!NOTATION ...>`, `<?xml ...?>` or
+    /// another `<?name ...?>`.
+    Declaration,
     /// `<% ... %>`.
     Server,
     /// `<%-- ... --%>`.
@@ -582,12 +579,7 @@ impl<'a> Scanner<'a> {
             if keyword(kw) {
                 let content = begin + kw.len();
                 let close = self.declaration_end(content, false)?;
-                return special(
-                    TagKind::MarkupDeclaration,
-                    close + 1,
-                    name,
-                    (content, close),
-                );
+                return special(TagKind::Declaration, close + 1, name, (content, close));
             }
         }
         if starts_with(t, begin, b"<?") {
@@ -597,7 +589,7 @@ impl<'a> Scanner<'a> {
             if name.eq_ignore_ascii_case("xml") {
                 let (attributes, ok, _) = self.attributes(name_end, Some(close), false);
                 return Some(Tag {
-                    kind: TagKind::XmlDeclaration,
+                    kind: TagKind::Declaration,
                     begin,
                     end: close + 2,
                     name: "?xml".to_owned(),
@@ -607,7 +599,7 @@ impl<'a> Scanner<'a> {
                 });
             }
             return special(
-                TagKind::ProcessingInstruction,
+                TagKind::Declaration,
                 close + 2,
                 &format!("?{name}"),
                 (name_end, close),
