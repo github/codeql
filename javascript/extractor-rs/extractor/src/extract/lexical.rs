@@ -217,7 +217,7 @@ impl<'t, 'a> LexicalExtractor<'t, 'a> {
             let Some(source) = comment.loc.source else {
                 panic!("java.lang.NullPointerException")
             };
-            let to_string = textual::sanitise_to_string(self.ast.text(source));
+            let to_string = textual::sanitise_to_string(self.ast.text(source).chars());
             self.tx.tw.add_tuple(
                 "comments",
                 &[

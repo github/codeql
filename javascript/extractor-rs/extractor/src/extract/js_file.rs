@@ -101,7 +101,6 @@ impl PackageTypes {
 /// What JavaScript and TypeScript extraction needs besides the file.
 pub struct JsContext<'c, 'h> {
     pub config: &'c ExtractorConfig,
-    pub package_types: &'c PackageTypes,
     /// Extracts inline HTML templates (Angular components).
     pub hooks: Option<&'c mut HtmlExtractor<'h>>,
     /// The AST depth at which the extracted text is embedded (see [`AstOutput::depth`]): 0, except
@@ -109,12 +108,14 @@ pub struct JsContext<'c, 'h> {
     pub depth: u32,
 }
 
-/// Extracts a stand-alone JavaScript file.
+/// Extracts a stand-alone JavaScript file; unlike other JavaScript (`JSExtractor`), it reads the
+/// `type` of the nearest `package.json`.
 ///
 /// Port of `com.semmle.js.extractor.ScriptExtractor#extract`.
 pub fn extract_script(
     tx: &mut TextualExtractor<'_>,
     cx: &mut JsContext<'_, '_>,
+    package_types: &PackageTypes,
 ) -> Result<ParseResultInfo, FileError> {
     let mut config = cx.config.clone();
     let mut source = tx.source();
@@ -145,7 +146,7 @@ pub fn extract_script(
     }
 
     let source_file = tx.lm.source_file().to_owned();
-    let package_type = cx.package_types.get(source_file.parent())?;
+    let package_type = package_types.get(source_file.parent())?;
     let extension = java::extension(&java::file_name(&source_file)).to_owned();
 
     // Some files are always modules.
@@ -162,7 +163,6 @@ pub fn extract_script(
     let mut scopes = ScopeManager::new(tx.tw, FileKind::Plain);
     let cx = &mut JsContext {
         config: &config,
-        package_types: cx.package_types,
         hooks: cx.hooks.as_deref_mut(),
         depth: cx.depth,
     };

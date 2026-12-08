@@ -10,8 +10,6 @@ mod machine;
 mod tables;
 pub(crate) mod utf;
 
-use std::fmt;
-
 /// A charset known to the JVM.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Charset(u8);
@@ -90,21 +88,10 @@ impl Charset {
                     out.push_char(chars[usize::from(b)]);
                 }
             }
-            Kind::Machine(m) => machine::decode(tables::MACHINES[m], bytes, &mut out),
+            Kind::Machine(roots) => machine::decode(roots, bytes, &mut out),
             Kind::JisAutoDetect => machine::decode_jis_auto_detect(bytes, &mut out),
         }
         out
-    }
-
-    /// All charsets, in the JVM's order.
-    pub fn all() -> impl Iterator<Item = Charset> {
-        (0..tables::CHARSETS.len()).map(|i| Charset(i as u8))
-    }
-}
-
-impl fmt::Display for Charset {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name())
     }
 }
 
@@ -118,8 +105,8 @@ enum Kind {
     /// A single-byte charset: the character each byte decodes to. ASCII-compatible ones omit the
     /// bytes below 0x80, which decode to themselves.
     Sbcs(&'static str),
-    /// Index into `tables::MACHINES`.
-    Machine(usize),
+    /// A multi-byte or stateful charset: the root node in `tables::NODES` of each decoder state.
+    Machine(&'static [u32]),
     JisAutoDetect,
 }
 
@@ -143,9 +130,6 @@ enum Endian {
 /// Text in `tables::POOL`: code point offset and length.
 #[derive(Clone, Copy)]
 struct T(u32, u32);
-
-/// A decoder state: root node in `tables::NODES` and the output at the end of input.
-struct State(u32, T);
 
 /// A trie node over the next input byte.
 ///
@@ -250,7 +234,6 @@ mod tests {
         assert_eq!(name("B\u{130}G5"), None);
         assert_eq!(name(""), None);
         assert_eq!(name("default"), None);
-        assert_eq!(Charset::all().count(), tables::CHARSETS.len());
         assert_eq!(Charset::UTF_8.name(), "UTF-8");
         assert_eq!(Charset::UTF_16BE.name(), "UTF-16BE");
         assert_eq!(Charset::UTF_16LE.name(), "UTF-16LE");

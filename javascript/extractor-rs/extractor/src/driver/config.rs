@@ -271,16 +271,14 @@ impl Config {
 /// The JVM charset `name` (Java `Charset.forName(name)`), or the message of the `UserError` that
 /// `ExtractorConfig#withDefaultEncoding` throws.
 pub(crate) fn charset(name: &str) -> Result<Charset, String> {
-    // Port of `java.nio.charset.Charset#checkName`, which decides the class of the cause.
+    if let Some(charset) = Charset::for_name(name) {
+        return Ok(charset);
+    }
+    // Port of `java.nio.charset.Charset#checkName`, which `forName` runs only on unknown names.
     let legal = name.starts_with(|c: char| c.is_ascii_alphanumeric())
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | ':' | '_' | '.'));
+        && !name.contains(|c: char| !c.is_ascii_alphanumeric() && !"-+:_.".contains(c));
     let cause = if legal {
-        match Charset::for_name(name) {
-            Some(charset) => return Ok(charset),
-            None => "java.nio.charset.UnsupportedCharsetException",
-        }
+        "java.nio.charset.UnsupportedCharsetException"
     } else {
         "java.nio.charset.IllegalCharsetNameException"
     };
@@ -719,6 +717,7 @@ mod tests {
     fn charset_names() {
         assert_eq!(charset("utf8"), Ok(Charset::UTF_8));
         assert_eq!(charset("latin1").map(Charset::name), Ok("ISO-8859-1"));
+        assert_eq!(charset("\u{130}BM037").map(Charset::name), Ok("IBM037"));
         assert_eq!(
             charset("bad name").unwrap_err(),
             "Unsupported encoding bad name.\n(eventual cause: IllegalCharsetNameException \"bad name\")"

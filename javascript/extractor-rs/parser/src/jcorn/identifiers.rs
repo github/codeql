@@ -77,25 +77,11 @@ fn is_in_astral_set(code: i32, set: &[u32]) -> bool {
 ///
 /// Port of com.semmle.jcorn.Identifiers#isIdentifierStart.
 pub(crate) fn is_identifier_start(code: i32, astral: bool) -> bool {
-    if code < 65 {
-        return code == 36;
-    }
-    if code < 91 {
-        return true;
-    }
-    if code < 97 {
-        return code == 95;
-    }
-    if code < 123 {
-        return true;
-    }
-    if let Ok(c) = u16::try_from(code) {
-        return c >= 0xaa && in_table(NON_ASCII_IDENTIFIER_START, c);
-    }
-    if !astral {
-        return false;
-    }
-    is_in_astral_set(code, ASTRAL_IDENTIFIER_START_CODES)
+    matches!(code, 36 | 65..=90 | 95 | 97..=122)
+        || match u16::try_from(code) {
+            Ok(c) => c >= 0xaa && in_table(NON_ASCII_IDENTIFIER_START, c),
+            Err(_) => astral && is_in_astral_set(code, ASTRAL_IDENTIFIER_START_CODES),
+        }
 }
 
 /// Port of com.semmle.jcorn.Identifiers#isIdentifierChar: the identifier start characters,

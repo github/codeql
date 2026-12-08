@@ -1,21 +1,22 @@
 //! Tokens and comments.
 
 use crate::location::SourceLocation;
-use crate::{Ast, Text};
+use crate::{Ast, Text, dump::Value, java_enum};
 
-/// Port of `com.semmle.js.ast.Token.Type`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TokenKind {
-    Eof,
-    Null,
-    True,
-    False,
-    Num,
-    String,
-    Regexp,
-    Name,
-    Keyword,
-    Punctuator,
+java_enum! {
+    /// Port of `com.semmle.js.ast.Token.Type`.
+    pub enum TokenKind {
+        Eof = "EOF",
+        Null = "NULL",
+        True = "TRUE",
+        False = "FALSE",
+        Num = "NUM",
+        String = "STRING",
+        Regexp = "REGEXP",
+        Name = "NAME",
+        Keyword = "KEYWORD",
+        Punctuator = "PUNCTUATOR",
+    }
 }
 
 impl TokenKind {
@@ -36,22 +37,6 @@ impl TokenKind {
             (_, None) => TokenKind::Punctuator,
         }
     }
-
-    /// The Java constant name.
-    pub fn java_name(self) -> &'static str {
-        match self {
-            TokenKind::Eof => "EOF",
-            TokenKind::Null => "NULL",
-            TokenKind::True => "TRUE",
-            TokenKind::False => "FALSE",
-            TokenKind::Num => "NUM",
-            TokenKind::String => "STRING",
-            TokenKind::Regexp => "REGEXP",
-            TokenKind::Name => "NAME",
-            TokenKind::Keyword => "KEYWORD",
-            TokenKind::Punctuator => "PUNCTUATOR",
-        }
-    }
 }
 
 /// A source code token; its value is the source text of its location.
@@ -63,28 +48,17 @@ pub struct Token {
     pub kind: TokenKind,
 }
 
-/// Port of `com.semmle.js.ast.Comment.Kind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CommentKind {
-    /// `// ...`
-    Line,
-    /// `/* ... */`
-    Block,
-    /// `<!--`
-    HtmlStart,
-    /// `-->`
-    HtmlEnd,
-}
-
-impl CommentKind {
-    /// The Java constant name.
-    pub fn java_name(self) -> &'static str {
-        match self {
-            CommentKind::Line => "LINE",
-            CommentKind::Block => "BLOCK",
-            CommentKind::HtmlStart => "HTML_START",
-            CommentKind::HtmlEnd => "HTML_END",
-        }
+java_enum! {
+    /// Port of `com.semmle.js.ast.Comment.Kind`.
+    pub enum CommentKind {
+        /// `// ...`
+        Line = "LINE",
+        /// `/* ... */`
+        Block = "BLOCK",
+        /// `<!--`
+        HtmlStart = "HTML_START",
+        /// `-->`
+        HtmlEnd = "HTML_END",
     }
 }
 

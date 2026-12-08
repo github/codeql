@@ -63,15 +63,6 @@ impl fmt::Display for Crash {
     }
 }
 
-impl fmt::Display for JsonError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Syntax(e) => e.fmt(f),
-            Self::Crash(c) => c.fmt(f),
-        }
-    }
-}
-
 type Result<T> = std::result::Result<T, JsonError>;
 
 /// Parses `src` (UTF-16 code units) as a single JSON value.
