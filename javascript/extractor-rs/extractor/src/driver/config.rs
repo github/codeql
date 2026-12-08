@@ -194,7 +194,7 @@ impl Config {
 
         let (includes, excludes) = includes_and_excludes(env, &src, out)?;
         let allow_minified = get("CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES")
-            .is_some_and(|v| java::parse_boolean(&v));
+            .is_some_and(|v| v.eq_ignore_ascii_case("true"));
         let filters = filters(
             &src,
             &file_types,
@@ -227,7 +227,7 @@ impl Config {
             actions_extractor: get("CODEQL_EXTRACTOR_ACTIONS_WIP_DATABASE").is_some(),
             github_actions: env
                 .get("GITHUB_ACTIONS")
-                .is_some_and(|v| java::parse_boolean(&v)),
+                .is_some_and(|v| v.eq_ignore_ascii_case("true")),
         })
     }
 

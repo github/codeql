@@ -3,7 +3,9 @@
 //! Port of `com.semmle.util.projectstructure.ProjectLayout` (only what path transformation and
 //! the extractor's file filters need: parsing, `artificialPath` and `includeFile`).
 
+use std::cmp::Reverse;
 use std::collections::HashMap;
+use std::iter::{once, successors};
 use std::sync::LazyLock;
 
 use codeql_js_java::string::trim;
@@ -95,10 +97,9 @@ impl ProjectLayout {
         if !path.is_empty() && !path.starts_with('/') {
             return None;
         }
-        let prefixes = prefixes(path);
         self.sections
             .iter()
-            .find_map(|section| section.best_match(&prefixes)?.rewrite(path))
+            .find_map(|section| section.best_match(path)?.rewrite(path))
     }
 
     /// Whether a path (with a leading `/`) is mapped to some location, i.e. not excluded.
@@ -138,46 +139,17 @@ impl Section {
         }
     }
 
-    fn best_match(&self, prefixes: &[&str]) -> Option<&Rewrite> {
-        let mut best: Option<&Rewrite> = None;
-        for prefix in prefixes {
-            if let Some(m) = self.simple_rewrites.get(*prefix)
-                && best.is_none_or(|b| b.index < m.index)
-            {
-                best = Some(m);
-            }
-        }
-        // Last matching complex rewrite wins.
-        if let Some(rewrite) = self
-            .complex_rewrites
-            .iter()
-            .rev()
-            .find(|r| r.pattern.matches(prefixes[0]))
-            && best.is_none_or(|b| b.index < rewrite.index)
-        {
-            best = Some(rewrite);
-        }
-        best
+    /// The rewrite with the highest index among those for the simple prefixes of `path` (the path
+    /// itself, each of its ancestors and `/`, as `ProjectLayout.Section#prefixes`) and the last
+    /// matching complex rewrite; the first of them wins a tie.
+    fn best_match(&self, path: &str) -> Option<&Rewrite> {
+        let prefixes = successors(Some(path), |p| {
+            p.rfind('/').filter(|_| p.len() > 1).map(|i| &p[..i])
+        });
+        let simple = (prefixes.chain(once("/"))).filter_map(|p| self.simple_rewrites.get(p));
+        let complex = (self.complex_rewrites.iter().rev()).find(|r| r.pattern.matches(path));
+        simple.chain(complex).min_by_key(|r| Reverse(r.index))
     }
-}
-
-/// Port of `ProjectLayout.Section#prefixes`: the path itself, each of its ancestors and `/`.
-fn prefixes(path: &str) -> Vec<&str> {
-    let mut result = vec![path];
-    let mut i = path.len();
-    while i > 1 {
-        // Java: `path.lastIndexOf('/', i - 1)`, which yields -1 (and then index 0 after the
-        // substring call fails... it cannot, since paths start with '/') when there is no slash.
-        match path[..i].rfind('/') {
-            Some(j) => {
-                i = j;
-                result.push(&path[..i]);
-            }
-            None => break,
-        }
-    }
-    result.push("/");
-    result
 }
 
 /// One include or exclude line. Port of `ProjectLayout.Rewrite`.
@@ -385,6 +357,19 @@ mod tests {
         let l = layout("#/v\n-/a/b\n-/a/b\n/a\n");
         assert_eq!(l.artificial_path("/a/b/c.js"), None);
         assert_eq!(l.artificial_path("/a/c.js").as_deref(), Some("/v/a/c.js"));
+        // A simple rewrite also wins a tie with a later complex one.
+        let l = layout("#/v\n-/a/b\n-/a/b\n/a/*\n");
+        assert_eq!(l.artificial_path("/a/b/c.js"), None);
+        // `/` is a prefix of every path, including `` and `//a`.
+        let l = layout("#/v\n/\n-/a\n");
+        for (path, expected) in [
+            ("", Some("/v")),
+            ("/", Some("/v/")),
+            ("//a", Some("/v//a")),
+            ("/a/b", None),
+        ] {
+            assert_eq!(l.artificial_path(path).as_deref(), expected);
+        }
     }
 
     #[test]

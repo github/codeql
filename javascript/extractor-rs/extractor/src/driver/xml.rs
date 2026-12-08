@@ -94,13 +94,10 @@ fn index_files(config: &Config, database: &Path, out: &dyn Output) {
     // The Java extractor ran this as a separate process and ignored its exit status, so an
     // internal error here must not end the database extraction either. A panic while extracting
     // a file is handled there (removing its partial TRAP); this catches the rest.
-    let indexed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let indexed = super::runner::catch_panic(|| {
         xml::index_files(&source_root, &config.xml_extensions, &output, &mut log);
-    }));
-    if let Err(payload) = indexed {
-        out.err(&format!(
-            "Exception in thread \"main\" {}",
-            super::runner::panic_message(payload.as_ref())
-        ));
+    });
+    if let Err(message) = indexed {
+        out.err(&format!("Exception in thread \"main\" {message}"));
     }
 }
