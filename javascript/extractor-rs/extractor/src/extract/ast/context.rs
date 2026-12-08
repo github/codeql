@@ -123,3 +123,39 @@ impl SyntacticContextManager {
             .map(|t| t.node)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use codeql_js_ast::{
+        Ast, Identifier, JumpStatement, LabeledStatement, NodeKind, SourceLocation, Super,
+    };
+    use codeql_js_trap::{PathTransformer, TrapWriter};
+
+    use super::SyntacticContextManager;
+
+    /// `L: <not a loop>` around `while (x) switch (y) { ... }`: a `continue` skips the `switch`,
+    /// and `continue L` has no target.
+    #[test]
+    fn continue_targets_only_loops() {
+        let mut ast = Ast::new("".into());
+        let name = ast.alloc_text("L").into();
+        let mut node = |kind| ast.alloc_at(SourceLocation::default(), kind);
+        let label = Some(node(NodeKind::Identifier(Identifier { name })));
+        let [labeled, body, loop_, switch] = [(); 4].map(|()| node(NodeKind::Super(Super)));
+        let jumps = [
+            node(NodeKind::ContinueStatement(JumpStatement { label: None })),
+            node(NodeKind::BreakStatement(JumpStatement { label: None })),
+            node(NodeKind::ContinueStatement(JumpStatement { label })),
+            node(NodeKind::BreakStatement(JumpStatement { label })),
+        ];
+        let mut tw = TrapWriter::in_memory(std::sync::Arc::new(PathTransformer::new(None, false)));
+        let mut cx = SyntacticContextManager::default();
+        cx.enter_container(tw.fresh_label());
+        let body = Some(body);
+        cx.enter_labeled_statement(&ast, labeled, &LabeledStatement { label, body });
+        cx.enter_loop_stmt(loop_);
+        cx.enter_switch_statement(switch);
+        let targets = jumps.map(|j| cx.target(&ast, j));
+        assert_eq!(targets, [Some(loop_), Some(switch), None, Some(labeled)]);
+    }
+}
