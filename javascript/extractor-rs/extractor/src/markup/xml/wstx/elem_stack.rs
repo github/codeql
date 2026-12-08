@@ -22,7 +22,6 @@ pub struct AttrCollector {
     /// The attribute values and (`ns_uris`) namespace URIs, Java's `TextBuilder` entries.
     values: Vec<Vec<u16>>,
     uris: Vec<Option<Name>>,
-    xml_id_index: Option<usize>,
     ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
     /// The `(local name, URI)` of each attribute, which Java finds in its hash area.
@@ -43,7 +42,6 @@ impl AttrCollector {
         self.ns_prefixes.clear();
         self.names.clear();
         self.values.clear();
-        self.xml_id_index = None;
     }
 
     pub fn count(&self) -> usize {
@@ -72,21 +70,13 @@ impl AttrCollector {
 
     /// Port of `NsAttributeCollector#getAttrBuilder`.
     pub fn attr_builder(&mut self, prefix: Option<Name>, local: Name) -> Builder {
-        let is_xml_id = prefix.as_deref() == Some("xml") && &*local == "id";
         self.names.push((prefix, local));
-        if is_xml_id {
-            self.xml_id_index = Some(self.names.len() - 1);
-        }
         self.values.push(Vec::new());
         Builder::Attr
     }
 
-    /// Port of `NsAttributeCollector#resolveNamespaces`: the index of `xml:id`.
-    fn resolve_namespaces(
-        &mut self,
-        sc: &Scanner,
-        ns: &[(Option<Name>, Option<Name>)],
-    ) -> Res<Option<usize>> {
+    /// Port of `NsAttributeCollector#resolveNamespaces`.
+    fn resolve_namespaces(&mut self, sc: &Scanner, ns: &[(Option<Name>, Option<Name>)]) -> Res<()> {
         let count = self.names.len();
         self.uris.clear();
         for i in 0..count {
@@ -125,7 +115,7 @@ impl AttrCollector {
                 return Err(sc.parse_error(format!("Duplicate attribute '{}'.", self.qname(first))));
             }
         }
-        Ok(self.xml_id_index)
+        Ok(())
     }
 
     /// `QName#toString` of attribute `i`.
@@ -308,9 +298,11 @@ impl ElemStack {
             },
         };
         self.elements[top].uri = ns;
-        let xmlid_ix = self.attrs.resolve_namespaces(sc, &self.namespaces)?;
+        self.attrs.resolve_namespaces(sc, &self.namespaces)?;
         let Some(vld) = &mut self.validator else {
-            if let Some(ix) = xmlid_ix
+            // Java remembers the index of `xml:id` (a duplicate fails above).
+            if let Some(ix) = (self.attrs.names.iter())
+                .rposition(|(p, l)| p.as_deref() == Some("xml") && &**l == "id")
                 && let Some(v) = normalize_spaces(&self.attrs.values[ix])
             {
                 self.attrs.values[ix] = v;
