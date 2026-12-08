@@ -7,7 +7,10 @@ private import codeql.actions.ast.internal.Yaml
 
 bindingset[path]
 private string normalizeLocalCompositePath(string path) {
-  result = path.regexpReplaceAll("(^|/)\\./", "$1").regexpReplaceAll("/+$", "")
+  result =
+    path.regexpReplaceAll("(^|/)\\./", "$1")
+        .regexpReplaceAll("/{2,}", "/")
+        .regexpReplaceAll("/+$", "")
 }
 
 private string compositeActionPath(CompositeAction action) {
@@ -30,6 +33,18 @@ private predicate hasUncoveredDotCaller(CompositeAction action) {
     (
       normalizeLocalCompositePath(path) = compositeActionPath(action) or
       normalizeLocalCompositePath(path).endsWith("/" + compositeActionPath(action))
+    )
+    or
+    caller.getCallee().indexOf("$/") = 0 and
+    (caller.getCallee().indexOf("..") >= 0 or caller.getCallee().indexOf("//") >= 0) and
+    path = caller.getCallee().suffix(2) and
+    (
+      normalizeLocalCompositePath(path) = compositeActionPath(action) or
+      normalizeLocalCompositePath(path).endsWith("/" + compositeActionPath(action)) or
+      normalizeLocalCompositePath(path.regexpReplaceAll("/[^/]+/\\.\\./", "/")) =
+        compositeActionPath(action) or
+      normalizeLocalCompositePath(path.regexpReplaceAll("/[^/]+/\\.\\./", "/"))
+          .endsWith("/" + compositeActionPath(action))
     )
   )
 }

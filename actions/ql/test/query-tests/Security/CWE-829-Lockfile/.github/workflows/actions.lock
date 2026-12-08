@@ -8,6 +8,8 @@ workflows:
     - covered/action@v1
     - partial/action@v1
     - only-rust/action@v1
+    - alias/slash-action@v1
+    - alias/parent-action@v1
   .github/workflows/other.yml:
     - other-workflow/action@v1
     - covered/action@v1
@@ -43,3 +45,9 @@ dependencies:
   only-rust/action@v1:
     ref: v1
     commit: sha1-5555555555555555555555555555555555555555
+  alias/slash-action@v1:
+    ref: v1
+    commit: sha1-6666666666666666666666666666666666666666
+  alias/parent-action@v1:
+    ref: v1
+    commit: sha1-7777777777777777777777777777777777777777

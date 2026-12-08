@@ -13,6 +13,8 @@ jobs:
     - uses: malformed/action@v1 # $ Alert
     - uses: missing/action@v1 # $ Alert
     - uses: $/.github/actions/nested
+    - uses: $/.github/actions/alias-slash
+    - uses: $/.github/actions/alias-parent
     - uses: ./.github/actions/covered
     - uses: $/.github/actions/shared
     - uses: $/.github/actions/dot-called
