@@ -146,7 +146,7 @@ impl StreamReader {
         Ok(StreamReader {
             sc,
             st: DocState {
-                elem: ElemStack::new(),
+                elem: ElemStack::default(),
                 general_entities: None,
                 doc_standalone: bs.standalone,
             },

@@ -15,9 +15,8 @@ use super::text::TextBuilder;
 pub const XML_NS_URI: &str = "http://www.w3.org/XML/1998/namespace";
 pub const XMLNS_ATTRIBUTE_NS_URI: &str = "http://www.w3.org/2000/xmlns/";
 
-const XMLID_IX_NONE: i32 = -1;
-
 /// Port of `com.ctc.wstx.sr.NsAttributeCollector`.
+#[derive(Default)]
 pub struct AttrCollector {
     /// `(prefix, local name)` of each attribute.
     names: Vec<(Option<Name>, Name)>,
@@ -25,7 +24,7 @@ pub struct AttrCollector {
     uris: Vec<Option<Name>>,
     /// `mAttrValues`: values set by normalisation or defaulting.
     overrides: Vec<Option<String>>,
-    xml_id_index: i32,
+    xml_id_index: Option<usize>,
     ns_uris: TextBuilder,
     ns_prefixes: Vec<Option<Name>>,
     default_ns_declared: bool,
@@ -41,32 +40,14 @@ pub enum Builder {
 }
 
 impl AttrCollector {
-    fn new() -> Self {
-        AttrCollector {
-            names: Vec::new(),
-            values: TextBuilder::default(),
-            uris: Vec::new(),
-            overrides: Vec::new(),
-            xml_id_index: XMLID_IX_NONE,
-            ns_uris: TextBuilder::default(),
-            ns_prefixes: Vec::new(),
-            default_ns_declared: false,
-            seen: HashSet::new(),
-        }
-    }
-
     /// Port of `NsAttributeCollector#reset`.
     fn reset(&mut self) {
         self.ns_uris.reset();
         self.default_ns_declared = false;
         self.ns_prefixes.clear();
-        if !self.names.is_empty() {
-            self.names.clear();
-            self.values.reset();
-            if self.xml_id_index >= 0 {
-                self.xml_id_index = XMLID_IX_NONE;
-            }
-        }
+        self.names.clear();
+        self.values.reset();
+        self.xml_id_index = None;
     }
 
     pub fn count(&self) -> usize {
@@ -108,17 +89,17 @@ impl AttrCollector {
         let is_xml_id = prefix.as_deref() == Some("xml") && &*local == "id";
         self.names.push((prefix, local));
         if is_xml_id {
-            self.xml_id_index = self.names.len() as i32 - 1;
+            self.xml_id_index = Some(self.names.len() - 1);
         }
         Builder::Attr
     }
 
-    /// Port of `NsAttributeCollector#resolveNamespaces`: the index of `xml:id`, or -1.
+    /// Port of `NsAttributeCollector#resolveNamespaces`: the index of `xml:id`.
     fn resolve_namespaces(
         &mut self,
         sc: &Scanner,
         ns: &[(Option<Name>, Option<Name>)],
-    ) -> Res<i32> {
+    ) -> Res<Option<usize>> {
         let count = self.names.len();
         self.uris.clear();
         self.overrides.clear();
@@ -229,12 +210,13 @@ fn find_last_from_map(ns: &[(Option<Name>, Option<Name>)], prefix: &str) -> Opti
 
 struct Entry {
     prefix: Option<Name>,
-    local: Option<Name>,
+    local: Name,
     uri: Option<Name>,
     default_ns: Option<Name>,
 }
 
 /// Port of `com.ctc.wstx.sr.NsInputElementStack`.
+#[derive(Default)]
 pub struct ElemStack {
     elements: Vec<Entry>,
     ns_counts: Vec<usize>,
@@ -271,18 +253,6 @@ impl Ctx<'_> {
 }
 
 impl ElemStack {
-    pub fn new() -> Self {
-        ElemStack {
-            elements: Vec::new(),
-            ns_counts: Vec::new(),
-            namespaces: Vec::new(),
-            attrs: AttrCollector::new(),
-            validator: None,
-            ns_default_provider: false,
-            may_have_ns_defaults: false,
-        }
-    }
-
     /// Port of `NsInputElementStack#setAutomaticDTDValidator`.
     pub fn set_validator(&mut self, validator: DtdValidator) {
         self.ns_default_provider = validator.has_ns_defaults();
@@ -299,7 +269,7 @@ impl ElemStack {
         }
         self.elements.push(Entry {
             prefix,
-            local: Some(local),
+            local,
             uri: None,
             default_ns,
         });
@@ -380,8 +350,7 @@ impl ElemStack {
         self.elements[top].uri = ns;
         let xmlid_ix = self.attrs.resolve_namespaces(sc, &self.namespaces)?;
         let Some(vld) = &mut self.validator else {
-            if xmlid_ix >= 0 {
-                let ix = xmlid_ix as usize;
+            if let Some(ix) = xmlid_ix {
                 let start = self.attrs.values.offset(ix);
                 let end = self.attrs.values.offset(ix + 1);
                 if let Some(v) = normalize_spaces(&self.attrs.values.chars()[start..end]) {
@@ -391,11 +360,7 @@ impl ElemStack {
             }
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         };
-        let local = self.elements[top]
-            .local
-            .clone()
-            .unwrap_or_else(|| Rc::from(""));
-        vld.validate_element_start(&local, prefix.as_ref());
+        vld.validate_element_start(&self.elements[top].local, prefix.as_ref());
         for nr in 0..self.attrs.count() {
             let start = self.attrs.values.offset(nr);
             let end = self.attrs.values.offset(nr + 1);
@@ -475,9 +440,9 @@ impl ElemStack {
         Ok(self.top()?.prefix.clone())
     }
 
-    /// `getLocalName()` (Java's `null` for the populator's dummy element never occurs).
+    /// `getLocalName()`.
     pub fn local_name(&self) -> Res<Name> {
-        Ok(self.top()?.local.clone().unwrap_or_else(|| Rc::from("")))
+        Ok(Rc::clone(&self.top()?.local))
     }
 
     /// `getNsURI()`.
@@ -488,7 +453,7 @@ impl ElemStack {
     /// Port of `NsInputElementStack#getTopElementDesc`.
     pub fn top_element_desc(&self) -> Res<String> {
         let top = self.top()?;
-        let local = top.local.as_deref().unwrap_or("null");
+        let local = &*top.local;
         Ok(match top.prefix.as_deref() {
             None | Some("") => local.to_owned(),
             Some(p) => format!("{p}:{local}"),
@@ -505,12 +470,6 @@ impl ElemStack {
     pub fn local_ns(&self, i: usize) -> (Option<Name>, Option<Name>) {
         let offset = self.ns_counts.last().copied().unwrap_or(0);
         self.namespaces[offset + i].clone()
-    }
-}
-
-impl Default for ElemStack {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
