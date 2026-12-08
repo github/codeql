@@ -222,17 +222,16 @@ pub fn expr_kind(ast: &Ast, id: NodeId, idcontext: IdContext) -> i32 {
 ///
 /// Port of `StmtKinds#getStmtKind`.
 pub fn stmt_kind(ast: &Ast, id: NodeId) -> i32 {
-    let ty = ast.node_type(id);
-    let kind = match ast.kind(id) {
+    match ast.kind(id) {
         NodeKind::VariableDeclaration(d) => match ast.text(d.kind) {
-            "var" => Some(18),
-            "const" => Some(22),
-            "let" => Some(23),
-            "using" => Some(40),
-            _ => None,
+            "var" => 18,
+            "const" => 22,
+            "let" => 23,
+            "using" => 40,
+            _ => unsupported_stmt(ast, id),
         },
-        NodeKind::ForInStatement(f) if f.each => Some(25),
-        _ if ty.is(NodeClass::Statement) => Some(match ty {
+        NodeKind::ForInStatement(f) if f.each => 25,
+        _ => match ast.node_type(id) {
             NodeType::EmptyStatement => 0,
             NodeType::BlockStatement => 1,
             NodeType::ExpressionStatement => 2,
@@ -270,10 +269,8 @@ pub fn stmt_kind(ast: &Ast, id: NodeId) -> i32 {
             NodeType::ExportAsNamespaceDeclaration => 38,
             NodeType::GlobalAugmentationDeclaration => 39,
             _ => unsupported_stmt(ast, id),
-        }),
-        _ => None,
-    };
-    kind.unwrap_or_else(|| unsupported_stmt(ast, id))
+        },
+    }
 }
 
 fn unsupported_stmt(ast: &Ast, id: NodeId) -> ! {
