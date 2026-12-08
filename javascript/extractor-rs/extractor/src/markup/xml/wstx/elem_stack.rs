@@ -481,11 +481,7 @@ mod tests {
         // "a" and "e" share a slot of the 4-slot hash area.
         let xml: Rc<[u8]> = Rc::from(&b"<r a='1' e='2' e='3'/>"[..]);
         let mut reader = StreamReader::new(xml, Recycler::default()).ok().unwrap();
-        let err = loop {
-            if let Err(e) = reader.next() {
-                break e;
-            }
-        };
+        let err = reader.next().unwrap_err();
         assert!(err.message().starts_with("Duplicate attribute 'a'."));
     }
 }
