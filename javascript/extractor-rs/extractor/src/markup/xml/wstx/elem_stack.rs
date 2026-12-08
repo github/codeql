@@ -25,7 +25,6 @@ pub struct AttrCollector {
     xml_id_index: Option<usize>,
     ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
-    default_ns_declared: bool,
     /// The `(local name, URI)` of each attribute, which Java finds in its hash area.
     seen: HashSet<(Name, Option<Name>)>,
 }
@@ -41,7 +40,6 @@ impl AttrCollector {
     /// Port of `NsAttributeCollector#reset`.
     fn reset(&mut self) {
         self.ns_uris.clear();
-        self.default_ns_declared = false;
         self.ns_prefixes.clear();
         self.names.clear();
         self.values.clear();
@@ -61,27 +59,13 @@ impl AttrCollector {
         entries.last_mut().expect("a value was started")
     }
 
-    /// Port of `NsAttributeCollector#getDefaultNsBuilder`: `None` for a duplicate.
-    pub fn default_ns_builder(&mut self) -> Option<Builder> {
-        if self.default_ns_declared {
+    /// Port of `NsAttributeCollector#getNsBuilder` (and of `getDefaultNsBuilder` for no prefix):
+    /// `None` for a duplicate.
+    pub fn ns_builder(&mut self, prefix: Option<Name>) -> Option<Builder> {
+        if self.ns_prefixes.contains(&prefix) {
             return None;
         }
-        self.default_ns_declared = true;
-        self.ns_prefixes.push(None);
-        self.ns_uris.push(Vec::new());
-        Some(Builder::Ns)
-    }
-
-    /// Port of `NsAttributeCollector#getNsBuilder`: `None` for a duplicate.
-    pub fn ns_builder(&mut self, prefix: &Name) -> Option<Builder> {
-        if self
-            .ns_prefixes
-            .iter()
-            .any(|p| p.as_deref() == Some(&**prefix))
-        {
-            return None;
-        }
-        self.ns_prefixes.push(Some(Rc::clone(prefix)));
+        self.ns_prefixes.push(prefix);
         self.ns_uris.push(Vec::new());
         Some(Builder::Ns)
     }

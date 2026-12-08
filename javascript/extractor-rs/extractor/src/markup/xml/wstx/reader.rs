@@ -891,18 +891,13 @@ impl StreamReader {
             }
             let ns_prefixed = prefix.as_deref() == Some("xmlns");
             let attrs = &mut self.st.elem.attrs;
-            let builder = if ns_prefixed {
-                let Some(b) = attrs.ns_builder(&local) else {
-                    return Err(self.sc.parse_error(format!(
-                        "Duplicate declaration for namespace prefix '{local}'."
-                    )));
-                };
-                b
-            } else if &*local == "xmlns" && prefix.is_none() {
-                let Some(b) = attrs.default_ns_builder() else {
-                    return Err(self
-                        .sc
-                        .parse_error("Duplicate default namespace declaration."));
+            let builder = if ns_prefixed || prefix.is_none() && &*local == "xmlns" {
+                let Some(b) = attrs.ns_builder(ns_prefixed.then(|| Rc::clone(&local))) else {
+                    return Err(self.sc.parse_error(if ns_prefixed {
+                        format!("Duplicate declaration for namespace prefix '{local}'.")
+                    } else {
+                        "Duplicate default namespace declaration.".to_owned()
+                    }));
                 };
                 b
             } else {
