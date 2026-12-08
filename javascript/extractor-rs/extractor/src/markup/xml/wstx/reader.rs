@@ -1158,15 +1158,13 @@ impl StreamReader {
     /// Port of `BasicStreamReader#skipTokenText` (entities not replaced).
     fn skip_token_text(&mut self, mut i: i32) -> Res<i32> {
         'main: loop {
-            if i == i32::from(b'<') {
+            if i == i32::from(b'<') || i < 0 {
                 return Ok(i);
             }
             if i == i32::from(b'&') {
                 if self.sc.resolve_char_only_entity(&mut self.st, true)? == 0 {
                     return Ok(i);
                 }
-            } else if i < 0 {
-                return Ok(i);
             } else if i < i32::from(CHAR_SPACE) {
                 self.sc.check_control_char(i as u16)?;
             }
