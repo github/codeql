@@ -67,7 +67,7 @@ pub struct DefaultAttrValue {
 impl DefaultAttrValue {
     /// Port of `DTDAttribute#getDefaultValue`: an undeclared entity in the default value is a
     /// fatal validation problem.
-    pub fn default_value(&self) -> Res<String> {
+    pub fn default_value(&self) -> Res<&str> {
         if let Some((name, loc)) = &self.undeclared {
             return Err(Exc::stream(
                 StreamClass::Validation,
@@ -75,7 +75,7 @@ impl DefaultAttrValue {
                 Some(loc.clone()),
             ));
         }
-        Ok(self.value.clone().unwrap_or_default())
+        Ok(self.value.as_deref().unwrap_or(""))
     }
 }
 
@@ -96,8 +96,9 @@ pub struct DtdElement {
     pub attrs: HashMap<NameKey, Rc<DtdAttr>>,
     /// The attributes with a default value, in declaration order.
     pub special_attrs: Vec<Rc<DtdAttr>>,
-    /// `mNsDefaults` by prefix, in Java `HashMap` iteration order once the DTD is complete.
-    pub ns_defaults: Vec<(String, Rc<DefaultAttrValue>)>,
+    /// `mNsDefaults` by prefix (`None` for the default namespace, Java's ""), in Java `HashMap`
+    /// iteration order once the DTD is complete.
+    pub ns_defaults: Vec<(Option<Name>, Rc<DefaultAttrValue>)>,
 }
 
 impl DtdElement {
@@ -153,20 +154,17 @@ impl DtdElement {
     /// Port of `DTDElement#addNsDefault` (non-CDATA types become NMTOKEN, which only matters for
     /// the normalisation of the default, done by the caller); the first default for a prefix wins.
     pub fn add_ns_default(&mut self, name: &NameKey, def: DefaultAttrValue) {
-        let prefix = if name.prefix.is_none() {
-            String::new()
-        } else {
-            name.local.to_string()
-        };
-        if self.ns_defaults.iter().any(|(p, _)| *p == prefix) {
-            return;
+        let prefix = name.prefix.as_ref().map(|_| Rc::clone(&name.local));
+        if self.ns_defaults.iter().all(|(p, _)| *p != prefix) {
+            self.ns_defaults.push((prefix, Rc::new(def)));
         }
-        self.ns_defaults.push((prefix, Rc::new(def)));
     }
 
     /// Orders the namespace defaults like the iteration of Java's `HashMap`.
     pub fn finish(&mut self) {
-        java_hash_map_order(&mut self.ns_defaults, |(k, _)| java_string_hash(k));
+        java_hash_map_order(&mut self.ns_defaults, |(k, _)| {
+            java_string_hash(k.as_deref().unwrap_or(""))
+        });
     }
 
     /// Port of `DTDElement#getAllowedContentIfSpace`.
@@ -255,7 +253,7 @@ impl DtdValidator {
     }
 
     /// The namespace defaults `checkNsDefaults` applies, in iteration order.
-    pub fn ns_defaults(&self) -> Vec<(String, Rc<DefaultAttrValue>)> {
+    pub fn ns_defaults(&self) -> Vec<(Option<Name>, Rc<DefaultAttrValue>)> {
         self.curr_elem
             .as_ref()
             .map_or_default(|e| e.ns_defaults.clone())
@@ -332,7 +330,7 @@ impl DtdValidator {
             }
         }
         ctx.attrs
-            .add_default_attribute(&attr.name.local, &uri, prefix, &def);
+            .add_default_attribute(&attr.name.local, &uri, prefix, def);
         Ok(())
     }
 
