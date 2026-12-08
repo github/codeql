@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use codeql_js_extractor::driver::autobuild::AutoBuild;
-use codeql_js_extractor::driver::config::{ConfigError, Env};
+use codeql_js_extractor::driver::config::{ConfigError, Env, Setup};
 use codeql_js_extractor::driver::filetype::FileType;
 use codeql_js_extractor::driver::output::CapturedOutput;
 use codeql_js_trap::paths::{java_file_path, real_path};
@@ -97,7 +97,7 @@ impl Test {
     /// The files the driver would extract. Port of `AutoBuildTests#runTest`, which saw code.
     fn actual(&self) -> Result<BTreeSet<String>, ConfigError> {
         let out = CapturedOutput::default();
-        let autobuild = AutoBuild::new(&Env::from_map(self.env.clone()), &out)?;
+        let autobuild = AutoBuild::new(&Env::from_map(self.env.clone()), &out, Setup::Discover)?;
         let plan = autobuild.plan().unwrap();
         let externs = autobuild.externs().unwrap();
         let mut actual = BTreeSet::new();
