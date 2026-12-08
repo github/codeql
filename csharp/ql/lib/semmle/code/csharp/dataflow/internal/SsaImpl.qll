@@ -814,7 +814,7 @@ private module Cached {
   cached
   predicate implicitEntryDefinition(BasicBlock bb, Ssa::SourceVariable v) {
     exists(Callable c | c = v.getEnclosingCallable() |
-      c = bb.(EntryBasicBlock).getEnclosingCallable() and
+      c = bb.(ControlFlow::EntryBasicBlock).getEnclosingCallable() and
       (
         // Captured variable
         exists(LocalScopeVariable lsv |
