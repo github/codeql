@@ -228,14 +228,12 @@ pub fn resolve_files(dir: &Path, extensions: &[String], size_limit: u64) -> Vec<
 /// `ResourceError("Error opening file " + file, FileNotFoundException)`'s message.
 fn open_error(file: &Path, e: &std::io::Error) -> String {
     let path = file.display();
-    let reason = match e.kind() {
-        std::io::ErrorKind::NotFound => "No such file or directory".to_owned(),
-        std::io::ErrorKind::PermissionDenied => "Permission denied".to_owned(),
-        std::io::ErrorKind::IsADirectory => "Is a directory".to_owned(),
-        _ => e.to_string(),
-    };
-    format!(
-        "Error opening file {path}\n(eventual cause: FileNotFoundException \"{path} ({reason})\")"
+    let cause = format!("{path} ({})", crate::driver::java::os_error_text(e));
+    crate::driver::java::nested_message_with(
+        &format!("Error opening file {path}"),
+        "FileNotFoundException",
+        Some(&cause),
+        Some('?'),
     )
 }
 
