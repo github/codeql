@@ -31,9 +31,9 @@ its aliases, and classifies each charset:
   `endOfInput` false: a prefix the decoder does not consume yet becomes an inner node; otherwise
   the leaf records the bytes consumed (or the length of the malformed input), the output, and
   the state the decoder is in afterwards. States are told apart by fingerprints: the decoder's
-  output on a set of probe inputs. Each inner node also records the output if the input ends
-  there. Every machine is then compared with `new String(bytes, charset)` on random and
-  structured inputs, and generation fails on any difference.
+  output on a set of probe inputs. Each inner node, a state's root too, records the output if
+  the input ends there. Every machine is then compared with `new String(bytes, charset)` on
+  random and structured inputs, and generation fails on any difference.
 - **GB18030** four-byte sequences are decoded arithmetically from runs of
   (sequence index, code point); the generator checks their structure exhaustively.
 - **x-JISAutoDetect** picks a decoder by looking at the whole input, so it is no state machine.

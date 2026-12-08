@@ -78,7 +78,7 @@ extraction code in `extractor` maps AST to TRAP. `ts` only needs `ast` (its conv
 ## jcorn parser
 
 `parser/src/jcorn` ports `com.semmle.jcorn` and `JcornWrapper`. Entry point:
-`jcorn::parse(&Config, SourceType, extension, Arc<str>) -> Result<ParseResult, Crash>` (Java
+`jcorn::parse(&Config, SourceType, extension, Arc<str>) -> Result<ParseResult, StackOverflow>` (Java
 `JcornWrapper.parse`: a first attempt with `esnext` only (plus JSX for `.jsx` files), then a
 retry with every configured extension and recoverable errors collected; a failed retry keeps its
 partial tokens and comments, like Java).
@@ -90,7 +90,7 @@ flags, which Java always sets together.
 Angular template expressions (HTML attributes and `{{ }}` tags) use the same entry point with
 `SourceType::AngularStyleTemplate`, which selects `AngularExpressionParser` like Java's
 `SourceType#createParser`.
-`Crash::StackOverflow` is Java's `StackOverflowError` (fail the file); Java runtime exceptions on
+`jcorn::StackOverflow` is Java's `StackOverflowError` (fail the file); Java runtime exceptions on
 pathological input are panics carrying the exception's `toString()`.
 
 - One `Parser` struct holds the state of the whole Java class chain
@@ -127,7 +127,7 @@ pathological input are panics carrying the exception's `toString()`.
   `parse_maybe_unary`, `parse_expr_atom`, `parse_binding_atom`, `to_assignable`, `check_lval`, Flow's
   type parser (`flow_parse_type`, `flow_parse_prefix_type`, `flow_parse_primary_type`) and
   `flow_parse_declare`, nested JSX elements, and the tokenizer's recursion over consecutive HTML
-  comments) run under `Parser::guarded`, which fails with `Crash::StackOverflow` once parsing has
+  comments) run under `Parser::guarded`, which fails with `StackOverflow` once parsing has
   used `jcorn::MAX_STACK` bytes of stack (sized so that every construct nests at least as deep as in
   Java with a warm JIT).
   Run the parser on a thread with at least `jcorn::STACK_SIZE` bytes of stack. New recursion that

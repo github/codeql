@@ -160,7 +160,6 @@ public final class GenCharsets {
     final List<RawNode> nodes = new ArrayList<>();
     final List<byte[]> stateEntries = new ArrayList<>();
     final List<Integer> stateRoots = new ArrayList<>();
-    final List<String> stateFlush = new ArrayList<>();
     final Map<String, Integer> statesByFingerprint = new HashMap<>();
     final Map<String, Integer> statesByEntry = new HashMap<>();
     final Map<Leaf, Leaf> leaves = new HashMap<>();
@@ -241,7 +240,6 @@ public final class GenCharsets {
       state(new byte[0]);
       for (int s = 0; s < stateEntries.size(); s++) {
         stateRoots.add(build(s, new byte[0]));
-        stateFlush.add(prober.finish(stateEntries.get(s), new byte[0]));
       }
     }
 
@@ -470,9 +468,7 @@ public final class GenCharsets {
     Prober p = new Prober(cs);
     byte[] none = new byte[0];
     List<String> runs = new ArrayList<>();
-    int runStart = 0;
-    int runCp = -1;
-    int runLen = 0;
+    int nextCp = -1;
     for (int b1 = 0x81; b1 <= 0xfe; b1++) {
       for (int b2 = 0x30; b2 <= 0x39; b2++) {
         expect(p.finish(none, bytes(b1, b2)), "\uFFFD", b1, b2);
@@ -508,24 +504,16 @@ public final class GenCharsets {
               throw new IllegalStateException("GB18030 multi-char or U+0000 output");
             }
             if (cp == 0xFFFD) {
-              continue;
+              cp = 0;
             }
-            if (index == runStart + runLen && cp == runCp + runLen) {
-              runLen++;
-            } else {
-              if (index != runStart + runLen) {
-                runs.add("(" + (runStart + runLen) + ", 0)");
-              }
+            if (cp != nextCp) {
               runs.add("(" + index + ", " + cp + ")");
-              runStart = index;
-              runCp = cp;
-              runLen = 1;
             }
+            nextCp = cp == 0 ? 0 : cp + 1;
           }
         }
       }
     }
-    runs.add("(" + (runStart + runLen) + ", 0)");
     // The decoder is stateless after a four-byte sequence.
     Machine m = new Machine(cs);
     String fp0 = m.fingerprint(none);
@@ -553,10 +541,6 @@ public final class GenCharsets {
     int state = 0;
     int i = 0;
     while (true) {
-      if (i == in.length) {
-        out.append(m.stateFlush.get(state));
-        return out.toString();
-      }
       RawNode node = m.nodes.get(m.stateRoots.get(state));
       int j = i;
       while (true) {
@@ -928,14 +912,12 @@ public final class GenCharsets {
     out.println();
     out.println("#![allow(clippy::unreadable_literal, clippy::unicode_not_nfc)]");
     out.println();
-    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, State, T, nodes, specials};");
+    out.println("use super::{Bom, Endian, Kind, N, NO_ROW, S, T, nodes, specials};");
     out.println();
 
     List<String> charsets = new ArrayList<>();
     List<String> names = new ArrayList<>();
     TreeMap<String, Integer> aliases = new TreeMap<>();
-    List<String> machines = new ArrayList<>();
-    Map<String, Integer> machineIndex = new HashMap<>();
     String gbRanges = null;
     String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
     checkNameFolds();
@@ -954,22 +936,14 @@ public final class GenCharsets {
         m.derive();
         selfCheck(m);
         Map<Integer, Integer> done = new HashMap<>();
-        StringBuilder states = new StringBuilder("&[");
-        for (int s = 0; s < m.stateRoots.size(); s++) {
-          states.append("State(").append(canonical(m, m.stateRoots.get(s), done)).append(", ")
-              .append(text(m.stateFlush.get(s))).append("), ");
-        }
-        String lit = states.append("]").toString();
-        Integer k = machineIndex.get(lit);
-        if (k == null) {
-          k = machines.size();
-          machines.add("    // " + name + "\n    " + lit + ",\n");
-          machineIndex.put(lit, k);
+        List<String> roots = new ArrayList<>();
+        for (int root : m.stateRoots) {
+          roots.add(Integer.toString(canonical(m, root, done)));
         }
         if (m.gb18030) {
           gbRanges = gb18030Ranges(cs);
         }
-        kind = "Kind::Machine(" + k + ")";
+        kind = "Kind::Machine(&[" + String.join(", ", roots) + "])";
         how = "machine: " + m.stateRoots.size() + " states, " + m.nodes.size() + " raw nodes";
       }
       System.err.printf("%-20s %s (%d ms)%n", name, how, (System.nanoTime() - t0) / 1_000_000);
@@ -998,11 +972,6 @@ public final class GenCharsets {
     out.println("/// Lower-cased canonical names and aliases, sorted, with their index in `CHARSETS`.");
     out.println("pub(super) static NAMES: [(&str, u8); " + aliases.size() + "] = [");
     out.print(rows(aliases.entrySet().stream().map(e -> "(\"" + e.getKey() + "\", " + e.getValue() + ")").toList()));
-    out.println("];");
-    out.println();
-    out.println("/// Multi-byte and stateful charsets: the states of each decoder.");
-    out.println("pub(super) static MACHINES: [&[State]; " + machines.size() + "] = [");
-    machines.forEach(out::print);
     out.println("];");
     out.println();
     out.println("/// The most common node: all cells stay in the current state, and U+FFFD at the end of input.");

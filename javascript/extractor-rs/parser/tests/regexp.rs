@@ -1,98 +1,51 @@
 //! Differential fixtures for the regular expression parser: each line of `regexp/*.jsonl` holds a
 //! pattern, its flags and the syntax tree and errors that the Java `RegExpParser` produces for it,
-//! as dumped by a test-only Java harness. The test dumps the Rust parse result in the same format
-//! and compares the lines (see `without_raw`). `curated.jsonl` holds hand-written cases;
+//! as dumped by a test-only Java harness. The test builds the same JSON from the Rust parse result
+//! and compares it with the line (see `without_raw`). `curated.jsonl` holds hand-written cases;
 //! `generated.jsonl` holds random patterns from a small grammar, mutations of them and random
 //! strings of metacharacters, chosen to cover every term kind, parent/child pair and error code per
 //! flag set.
 
 mod common;
 
-use codeql_js_ast::dump::write_string;
-use codeql_js_ast::regexp::{Error, Location, RegExpTerm, TermKind};
+use codeql_js_ast::regexp::{Location, RegExpTerm, TermKind};
 use codeql_js_parser::regexp;
 use common::read_str;
+use serde_json::{Value, json};
 use std::fmt::Write as _;
+use std::path::Path;
 
-fn write_str(out: &mut String, s: &str) {
-    write_string(out, s.encode_utf16());
+fn with_loc(mut v: Value, src: &[u16], loc: &Location) -> Value {
+    v["start"] = loc.start.into();
+    v["end"] = loc.end.into();
+    v["source"] = loc.source(src).into();
+    v
 }
 
-fn write_opt_str(out: &mut String, s: Option<&str>) {
-    match s {
-        Some(s) => write_str(out, s),
-        None => out.push_str("null"),
-    }
-}
-
-fn write_loc(out: &mut String, src: &[u16], loc: &Location) {
-    write!(
-        out,
-        "\"start\":{},\"end\":{},\"source\":",
-        loc.start, loc.end
-    )
-    .unwrap();
-    write_str(out, &loc.source(src));
-}
-
-fn write_elements(out: &mut String, src: &[u16], terms: &[RegExpTerm]) {
-    out.push_str(",\"elements\":[");
-    for (i, term) in terms.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        write_term(out, src, term);
-    }
-    out.push(']');
-}
-
-fn write_child(out: &mut String, src: &[u16], key: &str, term: &RegExpTerm) {
-    write!(out, ",\"{key}\":").unwrap();
-    write_term(out, src, term);
-}
-
-fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
-    write!(out, "{{\"type\":\"{}\",", term.kind.type_name()).unwrap();
-    write_loc(out, src, &term.loc);
-    match &term.kind {
+/// A term in the format of the Java harness.
+fn term(src: &[u16], t: &RegExpTerm) -> Value {
+    let terms = |ts: &[RegExpTerm]| ts.iter().map(|t| term(src, t)).collect::<Vec<_>>();
+    let mut v = match &t.kind {
         TermKind::Disjunction(elements)
         | TermKind::Sequence(elements)
         | TermKind::CharacterClassIntersection(elements)
-        | TermKind::CharacterClassSubtraction(elements) => write_elements(out, src, elements),
+        | TermKind::CharacterClassSubtraction(elements) => json!({"elements": terms(elements)}),
         TermKind::ZeroWidthPositiveLookahead(operand)
         | TermKind::ZeroWidthNegativeLookahead(operand)
         | TermKind::ZeroWidthPositiveLookbehind(operand)
         | TermKind::ZeroWidthNegativeLookbehind(operand)
-        | TermKind::CharacterClassQuotedString(operand) => {
-            write_child(out, src, "operand", operand);
-        }
-        TermKind::Range(r) => {
-            write!(
-                out,
-                ",\"greedy\":{},\"lo\":{},\"hi\":",
-                r.greedy, r.lower_bound
-            )
-            .unwrap();
-            match r.upper_bound {
-                Some(hi) => write!(out, "{hi}").unwrap(),
-                None => out.push_str("null"),
-            }
-            write_child(out, src, "operand", &r.operand);
-        }
+        | TermKind::CharacterClassQuotedString(operand) => json!({"operand": term(src, operand)}),
+        TermKind::Range(r) => json!({
+            "greedy": r.greedy, "lo": r.lower_bound, "hi": r.upper_bound,
+            "operand": term(src, &r.operand),
+        }),
         TermKind::Star(q) | TermKind::Plus(q) | TermKind::Opt(q) => {
-            write!(out, ",\"greedy\":{}", q.greedy).unwrap();
-            write_child(out, src, "operand", &q.operand);
+            json!({"greedy": q.greedy, "operand": term(src, &q.operand)})
         }
-        TermKind::Group(g) => {
-            write!(
-                out,
-                ",\"capture\":{},\"number\":{},\"name\":",
-                g.capture, g.number
-            )
-            .unwrap();
-            write_opt_str(out, g.name.as_deref());
-            write_child(out, src, "operand", &g.operand);
-        }
+        TermKind::Group(g) => json!({
+            "capture": g.capture, "number": g.number, "name": g.name,
+            "operand": term(src, &g.operand),
+        }),
         TermKind::Constant(value)
         | TermKind::HexEscapeSequence(value)
         | TermKind::UnicodeEscapeSequence(value)
@@ -100,131 +53,82 @@ fn write_term(out: &mut String, src: &[u16], term: &RegExpTerm) {
         | TermKind::OctalEscape(value)
         | TermKind::ControlEscape(value)
         | TermKind::ControlLetter(value)
-        | TermKind::IdentityEscape(value) => {
-            out.push_str(",\"value\":");
-            write_str(out, value);
-        }
-        TermKind::CharacterClassEscape(class) => {
-            out.push_str(",\"class\":");
-            write_str(out, class);
-        }
-        TermKind::BackReference(value) => write!(out, ",\"value\":{value}").unwrap(),
-        TermKind::NamedBackReference(name) => {
-            out.push_str(",\"name\":");
-            write_str(out, name);
-        }
+        | TermKind::IdentityEscape(value) => json!({"value": value}),
+        TermKind::CharacterClassEscape(class) => json!({"class": class}),
+        TermKind::BackReference(value) => json!({"value": value}),
+        TermKind::NamedBackReference(name) => json!({"name": name}),
         TermKind::CharacterClass(c) => {
-            write!(out, ",\"inverted\":{}", c.inverted).unwrap();
-            write_elements(out, src, &c.elements);
+            json!({"inverted": c.inverted, "elements": terms(&c.elements)})
         }
         TermKind::CharacterClassRange(r) => {
-            write_child(out, src, "left", &r.left);
-            write_child(out, src, "right", &r.right);
+            json!({"left": term(src, &r.left), "right": term(src, &r.right)})
         }
-        TermKind::UnicodePropertyEscape(u) => {
-            out.push_str(",\"name\":");
-            write_str(out, &u.name);
-            out.push_str(",\"value\":");
-            write_opt_str(out, u.value.as_deref());
-        }
+        TermKind::UnicodePropertyEscape(u) => json!({"name": u.name, "value": u.value}),
         TermKind::Caret
         | TermKind::Dollar
         | TermKind::WordBoundary
         | TermKind::NonWordBoundary
-        | TermKind::Dot => {}
-    }
-    out.push('}');
+        | TermKind::Dot => json!({}),
+    };
+    v["type"] = t.kind.type_name().into();
+    with_loc(v, src, &t.loc)
 }
 
-fn write_error(out: &mut String, src: &[u16], error: &Error) {
-    write!(out, "{{\"code\":{},", error.code as i32).unwrap();
-    write_loc(out, src, &error.loc);
-    out.push('}');
-}
-
-/// Dumps the parse of `src` in the format of the Java harness.
-pub fn dump(src: &[u16], flags: &str) -> String {
-    let result = regexp::parse_utf16(src, flags).expect("fixtures are not nested deeply");
-    let mut out = String::from("{\"src\":");
-    write_string(&mut out, src.iter().copied());
-    out.push_str(",\"flags\":");
-    write_str(&mut out, flags);
-    out.push_str(",\"ast\":");
-    write_term(&mut out, src, &result.ast);
-    out.push_str(",\"errors\":[");
-    for (i, error) in result.errors.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
+/// Drops the `codepoint` and `raw` fields of escapes, which the parser does not keep as the
+/// extractor does not use them.
+fn without_raw(v: &mut Value) {
+    match v {
+        Value::Object(fields) => {
+            fields.remove("raw");
+            fields.remove("codepoint");
+            fields.values_mut().for_each(without_raw);
         }
-        write_error(&mut out, src, error);
+        Value::Array(elements) => elements.iter_mut().for_each(without_raw),
+        _ => {}
     }
-    out.push_str("]}");
-    out
 }
 
-/// A Java dump line without the `codepoint` and `raw` fields of escapes, which the parser does not
-/// keep as the extractor does not use them.
-pub fn without_raw(mut line: &str) -> String {
-    let mut out = String::new();
-    while let Some(i) = line.find(",\"raw\":") {
-        // `codepoint` directly precedes `raw`.
-        let before = &line[..i];
-        out.push_str(
-            before
-                .rfind(",\"codepoint\":")
-                .map_or(before, |j| &before[..j]),
-        );
-        line = read_str(&line[i + ",\"raw\":".len()..])
-            .expect("raw string")
-            .1;
-    }
-    out + line
-}
-
-/// Extracts the `src` and `flags` fields from the start of a fixture line.
-pub fn read_input(line: &str) -> Option<(Vec<u16>, String)> {
-    let (src, rest) = read_str(line.strip_prefix("{\"src\":")?)?;
-    let (flags, _) = read_str(rest.strip_prefix(",\"flags\":")?)?;
-    Some((src, String::from_utf16(&flags).ok()?))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{dump, read_input, without_raw};
-    use std::fmt::Write as _;
-    use std::path::Path;
-
-    fn check_fixture(name: &str) {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/regexp")
-            .join(name);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let mut failures = String::new();
-        let mut count = 0;
-        for (n, line) in text.lines().enumerate() {
-            let (src, flags) = read_input(line).unwrap_or_else(|| panic!("bad line {}", n + 1));
-            let (actual, java) = (dump(&src, &flags), without_raw(line));
-            if actual != java {
-                writeln!(
-                    failures,
-                    "line {}:\n  java: {java}\n  rust: {actual}",
-                    n + 1
-                )
-                .unwrap();
-            }
-            count += 1;
+fn check_fixture(name: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/regexp")
+        .join(name);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(!text.is_empty(), "no cases in {name}");
+    let mut failures = String::new();
+    for (n, line) in text.lines().enumerate() {
+        // `src` may hold unpaired surrogates, which serde_json rejects; the other fields do not.
+        let (src, rest) = line
+            .strip_prefix("{\"src\":")
+            .and_then(read_str)
+            .unwrap_or_else(|| panic!("bad line {}", n + 1));
+        let mut java: Value = serde_json::from_str(&format!("{{{}", &rest[1..])).unwrap();
+        without_raw(&mut java);
+        let flags = java["flags"].as_str().unwrap();
+        let result = regexp::parse_utf16(&src, flags).expect("fixtures are not nested deeply");
+        let errors: Vec<_> = result
+            .errors
+            .iter()
+            .map(|e| with_loc(json!({"code": e.code as i32}), &src, &e.loc))
+            .collect();
+        let actual = json!({"flags": flags, "ast": term(&src, &result.ast), "errors": errors});
+        if actual != java {
+            writeln!(
+                failures,
+                "line {}:\n  java: {java}\n  rust: {actual}",
+                n + 1
+            )
+            .unwrap();
         }
-        assert!(count > 0, "no cases in {name}");
-        assert!(failures.is_empty(), "{name}: mismatches\n{failures}");
     }
+    assert!(failures.is_empty(), "{name}: mismatches\n{failures}");
+}
 
-    #[test]
-    fn curated() {
-        check_fixture("curated.jsonl");
-    }
+#[test]
+fn curated() {
+    check_fixture("curated.jsonl");
+}
 
-    #[test]
-    fn generated() {
-        check_fixture("generated.jsonl");
-    }
+#[test]
+fn generated() {
+    check_fixture("generated.jsonl");
 }

@@ -63,8 +63,8 @@ impl From<codeql_js_parser::jsdoc::Error> for FileError {
 }
 
 impl From<codeql_js_parser::regexp::StackOverflow> for FileError {
-    fn from(e: codeql_js_parser::regexp::StackOverflow) -> Self {
-        FileError::Exception(e.to_string())
+    fn from(_: codeql_js_parser::regexp::StackOverflow) -> Self {
+        FileError::Exception(STACK_OVERFLOW.to_owned())
     }
 }
 
