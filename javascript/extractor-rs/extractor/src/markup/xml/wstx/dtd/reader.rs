@@ -31,11 +31,11 @@ pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
 #[derive(Default)]
 struct DtdState {
-    param_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
+    param_entities: HashMap<Name, Rc<EntityDecl>>,
+    general_entities: HashMap<Name, Rc<EntityDecl>>,
     /// Notation names and their locations.
-    notations: Option<HashMap<Name, Location>>,
-    elements: Option<HashMap<NameKey, DtdElement>>,
+    notations: HashMap<Name, Location>,
+    elements: HashMap<NameKey, DtdElement>,
     /// The undeclared entities of the attribute default value being read (`mCurrAttrDefault`).
     curr_attr_default: Option<DefaultAttrValue>,
     expanding_pe: bool,
@@ -52,7 +52,7 @@ impl Hooks for DtdState {
             EntArg::Ge => &self.general_entities,
             EntArg::None => return Err(Exc::runtime("java.lang.Error", "Internal error")),
         };
-        Ok(own.as_ref().and_then(|m| m.get(id)).cloned())
+        Ok(own.get(id).cloned())
     }
 
     /// Port of `FullDTDReader#handleUndeclaredEntity` (the validity violation is only a
@@ -177,19 +177,16 @@ impl DtdReader {
             ));
         }
         // Java's check for unclosed INCLUDE blocks here only applies to the external subset.
-        let elements = self.st.elements.take().map(|m| {
-            m.into_iter()
-                .map(|(k, mut e)| {
-                    e.finish();
-                    (k, Rc::new(e))
-                })
-                .collect::<HashMap<_, _>>()
-        });
-        let has_ns_defaults = elements
-            .as_ref()
-            .is_some_and(|m| m.values().any(|e| e.ns_defaults.is_some()));
+        let elements: HashMap<_, _> = std::mem::take(&mut self.st.elements)
+            .into_iter()
+            .map(|(k, mut e)| {
+                e.finish();
+                (k, Rc::new(e))
+            })
+            .collect();
+        let has_ns_defaults = elements.values().any(|e| e.ns_defaults.is_some());
         Ok(DtdSubset {
-            general_entities: self.st.general_entities.take(),
+            general_entities: std::mem::take(&mut self.st.general_entities),
             elements,
             has_ns_defaults,
         })
@@ -851,7 +848,6 @@ impl DtdReader {
         let loc = self.sc.start_location().checked()?;
         self.st
             .elements
-            .get_or_insert_with(HashMap::new)
             .entry(elem_name.clone())
             .or_insert_with(DtdElement::placeholder);
         loop {
@@ -920,7 +916,7 @@ impl DtdReader {
                 &format!("; expected '>' to finish the element declaration for <{elem_name}>"),
             ));
         }
-        let m = self.st.elements.get_or_insert_with(HashMap::new);
+        let m = &mut self.st.elements;
         match m.remove(&elem_name) {
             Some(old) if old.is_defined() => {
                 m.insert(elem_name, old);
@@ -1121,9 +1117,9 @@ impl DtdReader {
             kind,
         });
         let m = if is_param {
-            self.st.param_entities.get_or_insert_with(HashMap::new)
+            &mut self.st.param_entities
         } else {
-            self.st.general_entities.get_or_insert_with(HashMap::new)
+            &mut self.st.general_entities
         };
         // A redefinition is ignored (with a warning nobody listens to).
         m.entry(id).or_insert(ent);
@@ -1163,7 +1159,7 @@ impl DtdReader {
             ));
         }
         let evt_loc = self.sc.start_location().checked()?;
-        let m = self.st.notations.get_or_insert_with(HashMap::new);
+        let m = &mut self.st.notations;
         if let Some(old) = m.get(&id) {
             return Err(Exc::parsing(
                 format!("Trying to redefine notation \"{id}\" (originally defined at {old})"),
@@ -1261,7 +1257,6 @@ impl DtdReader {
         let element = self
             .st
             .elements
-            .get_or_insert_with(HashMap::new)
             .get_mut(elem)
             .ok_or_else(|| Exc::internal("missing element"))?;
         if !attr_name.is_ns_declaration() {

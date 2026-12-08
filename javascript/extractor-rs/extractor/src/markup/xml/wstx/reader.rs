@@ -52,7 +52,7 @@ const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 /// The document reader's part of the scanner hooks.
 struct DocState {
     elem: ElemStack,
-    general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
+    general_entities: HashMap<Name, Rc<EntityDecl>>,
     doc_standalone: bool,
 }
 
@@ -61,11 +61,7 @@ impl Hooks for DocState {
     fn find_entity(&mut self, id: &str, _arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
         // Java also rejects entities declared externally in a standalone document, but the
         // external subset is always empty.
-        Ok(self
-            .general_entities
-            .as_ref()
-            .and_then(|m| m.get(id))
-            .cloned())
+        Ok(self.general_entities.get(id).cloned())
     }
 
     /// Port of `BasicStreamReader#handleUndeclaredEntity`.
@@ -147,7 +143,7 @@ impl StreamReader {
             sc,
             st: DocState {
                 elem: ElemStack::default(),
-                general_entities: None,
+                general_entities: HashMap::new(),
                 doc_standalone: bs.standalone,
             },
             text: TextBuffer::recyclable(),
@@ -667,8 +663,8 @@ impl StreamReader {
         let Some(dtd) = int_subset.or(ext_subset) else {
             return Ok(());
         };
-        self.st.general_entities.clone_from(&dtd.general_entities);
-        let validator = DtdValidator::new(&dtd);
+        self.st.general_entities = dtd.general_entities;
+        let validator = DtdValidator::new(dtd.elements, dtd.has_ns_defaults);
         self.st.elem.set_validator(validator);
         Ok(())
     }

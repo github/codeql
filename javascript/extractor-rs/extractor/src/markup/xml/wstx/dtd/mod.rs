@@ -102,7 +102,7 @@ impl DtdAttr {
 #[derive(Debug)]
 pub struct DtdElement {
     pub allowed_content: i32,
-    pub attrs: Option<HashMap<NameKey, Rc<DtdAttr>>>,
+    pub attrs: HashMap<NameKey, Rc<DtdAttr>>,
     /// The attributes with a default value, in declaration order.
     pub special_attrs: Vec<Rc<DtdAttr>>,
     /// `mNsDefaults`, in Java `HashMap` iteration order once the DTD is complete.
@@ -117,7 +117,7 @@ impl DtdElement {
     pub fn defined(allowed_content: i32) -> Self {
         DtdElement {
             allowed_content,
-            attrs: None,
+            attrs: HashMap::new(),
             special_attrs: Vec::new(),
             ns_defaults: None,
         }
@@ -139,8 +139,7 @@ impl DtdElement {
     /// Port of `DTDElement#addAttribute`; the first declaration of an attribute wins.
     pub fn add_attribute(&mut self, name: NameKey, is_cdata: bool, def: DefaultAttrValue) {
         let special = def.value.is_some();
-        let attrs = self.attrs.get_or_insert_with(HashMap::new);
-        if attrs.contains_key(&name) {
+        if self.attrs.contains_key(&name) {
             return;
         }
         let special_index = if special {
@@ -154,7 +153,7 @@ impl DtdElement {
             special_index,
             def,
         });
-        attrs.insert(name, Rc::clone(&attr));
+        self.attrs.insert(name, Rc::clone(&attr));
         if special {
             self.special_attrs.push(Rc::clone(&attr));
         }
@@ -218,8 +217,8 @@ fn java_hash_map_order<T>(entries: &mut [T], hash: impl Fn(&T) -> i32) {
 /// Port of `com.ctc.wstx.dtd.DTDSubsetImpl` (as a non-validating reader uses it).
 #[derive(Debug, Default)]
 pub struct DtdSubset {
-    pub general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    pub elements: Option<HashMap<NameKey, Rc<DtdElement>>>,
+    pub general_entities: HashMap<Name, Rc<EntityDecl>>,
+    pub elements: HashMap<NameKey, Rc<DtdElement>>,
     pub has_ns_defaults: bool,
 }
 
@@ -235,7 +234,7 @@ pub fn normalize_spaces(buf: &[u16]) -> Option<Vec<u16>> {
 
 /// Port of `com.ctc.wstx.dtd.DTDTypingNonValidator` (with `DTDValidatorBase`).
 pub struct DtdValidator {
-    elem_specs: Rc<HashMap<NameKey, Rc<DtdElement>>>,
+    elem_specs: HashMap<NameKey, Rc<DtdElement>>,
     has_ns_defaults: bool,
     curr_elem: Option<Rc<DtdElement>>,
     /// `mElems` with its Java array length.
@@ -245,11 +244,10 @@ pub struct DtdValidator {
 }
 
 impl DtdValidator {
-    pub fn new(subset: &DtdSubset) -> Self {
-        let elem_specs = subset.elements.clone().unwrap_or_default();
+    pub fn new(elem_specs: HashMap<NameKey, Rc<DtdElement>>, has_ns_defaults: bool) -> Self {
         DtdValidator {
-            elem_specs: Rc::new(elem_specs),
-            has_ns_defaults: subset.has_ns_defaults,
+            elem_specs,
+            has_ns_defaults,
             curr_elem: None,
             elems: vec![None; 16],
             elem_count: 0,
@@ -305,7 +303,7 @@ impl DtdValidator {
         value: &[u16],
     ) -> Option<Vec<u16>> {
         let key = NameKey::new(prefix.cloned(), Rc::clone(local));
-        let attr = self.curr_elem.as_ref()?.attrs.as_ref()?.get(&key)?;
+        let attr = self.curr_elem.as_ref()?.attrs.get(&key)?;
         if attr.special_index >= 0 {
             self.curr_default_attrs[attr.special_index as usize] = true;
         }
