@@ -33,7 +33,7 @@ use codeql_js_ast::{
 };
 use codeql_js_java::fmt::double_to_string;
 use codeql_js_java::string::trim;
-use tsrs_ast::{Kind, ModifierList, Node, NodeFlags, NodeList};
+use tsrs_ast::{Kind, Node, NodeFlags, NodeList};
 use tsrs_core::P;
 
 use super::{
@@ -59,12 +59,6 @@ impl Nodes for P<NodeList> {
 }
 
 impl Nodes for Option<P<NodeList>> {
-    fn slice(self) -> &'static [P<Node>] {
-        self.map_or(&[], |l| l.nodes())
-    }
-}
-
-impl Nodes for Option<P<ModifierList>> {
     fn slice(self) -> &'static [P<Node>] {
         self.map_or(&[], |l| l.nodes())
     }
@@ -1346,28 +1340,9 @@ impl Converter {
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertClass
-    #[allow(clippy::too_many_lines)]
     fn class(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let (name, type_parameters, heritage_clauses, members) =
-            if node.kind() == Kind::ClassExpression {
-                let c = node.as_class_expression();
-                (
-                    c.name(),
-                    c.type_parameters(),
-                    c.heritage_clauses(),
-                    c.members(),
-                )
-            } else {
-                let c = node.as_class_declaration();
-                (
-                    c.name(),
-                    c.type_parameters(),
-                    c.heritage_clauses(),
-                    c.members(),
-                )
-            };
-        let id = self.child(name)?;
-        let type_parameters = self.nodes(type_parameters)?;
+        let id = self.child(node.name())?;
+        let type_parameters = self.nodes(node.type_parameters())?;
         let mut super_class = None;
         let mut super_interfaces = Vec::new();
         let l = *self.ast.loc(loc);
@@ -1375,6 +1350,7 @@ impl Converter {
             None => l.start.offset + 5,
             Some(id) => self.ast.node_loc(id).end.unwrap_or_default().offset,
         };
+        let heritage_clauses = node.class_like_data().and_then(|c| c.heritage_clauses());
         for &clause in heritage_clauses.slice() {
             let h = clause.as_heritage_clause();
             let supers = h.types().nodes();
@@ -1393,7 +1369,7 @@ impl Converter {
         let skipped = head_len + self.match_whitespace(after_head).len();
         let body_loc = self.ast.alloc_loc(l);
         self.advance(body_loc, skipped);
-        let body = self.nodes(members)?;
+        let body = self.nodes(node.members())?;
         let body = self.alloc(body_loc, NodeKind::ClassBody(ClassBody { body }));
         let class = AClass {
             id,
