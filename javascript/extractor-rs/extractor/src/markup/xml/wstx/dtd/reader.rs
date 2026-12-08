@@ -155,7 +155,7 @@ impl DtdReader {
                 (k, Rc::new(e))
             })
             .collect();
-        let has_ns_defaults = elements.values().any(|e| e.ns_defaults.is_some());
+        let has_ns_defaults = elements.values().any(|e| !e.ns_defaults.is_empty());
         Ok(DtdSubset {
             general_entities: std::mem::take(&mut self.st.general_entities),
             elements,
@@ -268,32 +268,27 @@ impl DtdReader {
 
     /// Port of `FullDTDReader#skipObligatoryDtdWs`.
     fn skip_obligatory_dtd_ws(&mut self) -> Res<u16> {
-        let i = self.sc.peek_next()?;
-        let mut c;
-        if i == -1 {
-            c = self.next_char()?;
-            if c > CHAR_SPACE && c != ch(b'%') {
+        // The end of the current input block also separates.
+        let at_end = self.sc.peek_next()? == -1;
+        let c = if at_end {
+            self.next_char()?
+        } else {
+            self.sc.take()
+        };
+        if c > CHAR_SPACE && c != ch(b'%') {
+            if at_end {
                 return Ok(c);
             }
+            return Err(
+                self.dtd_unexpected_char(i32::from(c), "; expected a separating white space")
+            );
+        }
+        if c == ch(b'%') {
+            self.expand_pe()?;
         } else {
-            c = self.sc.take();
-            if c > CHAR_SPACE && c != ch(b'%') {
-                return Err(
-                    self.dtd_unexpected_char(i32::from(c), "; expected a separating white space")
-                );
-            }
+            self.sc.check_control_char(c)?;
         }
-        loop {
-            if c == ch(b'%') {
-                self.expand_pe()?;
-            } else if c > CHAR_SPACE {
-                break;
-            } else {
-                self.sc.check_control_char(c)?;
-            }
-            c = self.next_char()?;
-        }
-        Ok(c)
+        self.skip_dtd_ws(true)
     }
 
     /// Port of `FullDTDReader#expandPE`.
@@ -502,24 +497,19 @@ impl DtdReader {
                         if c == ch(b';') {
                             break;
                         }
-                        if first {
-                            first = false;
-                            if self.sc.is_name_start_char(c) {
-                                continue;
-                            }
-                        } else if self.sc.is_name_char(c) {
-                            continue;
-                        }
-                        if first {
+                        // An invalid first character also gets the semi-colon error.
+                        let name_char = if first {
+                            self.sc.is_name_start_char(c)
+                        } else {
+                            self.sc.is_name_char(c)
+                        };
+                        if !name_char {
                             return Err(self.dtd_unexpected_char(
                                 i32::from(c),
-                                "; expected entity name after '&'",
+                                "; expected semi-colon after entity name",
                             ));
                         }
-                        return Err(self.dtd_unexpected_char(
-                            i32::from(c),
-                            "; expected semi-colon after entity name",
-                        ));
+                        first = false;
                     }
                 }
             } else if c == ch(b'%') {
@@ -614,7 +604,8 @@ impl DtdReader {
                         } else {
                             // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
                             // reported); the default records the entity, as `mCurrAttrDefault`.
-                            def.add_undeclared(id, self.sc.last_char_location().checked()?);
+                            let loc = self.sc.last_char_location().checked()?;
+                            def.undeclared.get_or_insert((id, loc));
                         }
                         continue;
                     }
@@ -1192,7 +1183,7 @@ impl DtdReader {
         if !attr_name.is_ns_declaration() {
             element.add_attribute(attr_name, is_cdata, def);
         } else if def.value.is_some() {
-            element.add_ns_default(&attr_name, is_cdata, def);
+            element.add_ns_default(&attr_name, def);
         }
         Ok(())
     }

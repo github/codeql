@@ -865,18 +865,13 @@ impl StreamReader {
             }
             let ns_prefixed = prefix.as_deref() == Some("xmlns");
             let attrs = &mut self.st.elem.attrs;
-            let builder = if ns_prefixed {
-                let Some(b) = attrs.ns_builder(&local) else {
-                    return Err(self.sc.parse_error(format!(
-                        "Duplicate declaration for namespace prefix '{local}'."
-                    )));
-                };
-                b
-            } else if &*local == "xmlns" && prefix.is_none() {
-                let Some(b) = attrs.default_ns_builder() else {
-                    return Err(self
-                        .sc
-                        .parse_error("Duplicate default namespace declaration."));
+            let builder = if ns_prefixed || prefix.is_none() && &*local == "xmlns" {
+                let Some(b) = attrs.ns_builder(ns_prefixed.then(|| Rc::clone(&local))) else {
+                    return Err(self.sc.parse_error(if ns_prefixed {
+                        format!("Duplicate declaration for namespace prefix '{local}'.")
+                    } else {
+                        "Duplicate default namespace declaration.".to_owned()
+                    }));
                 };
                 b
             } else {
@@ -1170,14 +1165,10 @@ impl StreamReader {
                 if self.sc.resolve_char_only_entity(&mut self.st, true)? == 0 {
                     return Ok(i);
                 }
+            } else if i < 0 {
+                return Ok(i);
             } else if i < i32::from(CHAR_SPACE) {
-                if i == 13 || i == 10 {
-                    self.sc.skip_crlf(i as u16)?;
-                } else if i < 0 {
-                    return Ok(i);
-                } else if i != 9 {
-                    return Err(self.sc.invalid_space(i));
-                }
+                self.sc.check_control_char(i as u16)?;
             }
             while self.sc.d.ptr < self.sc.d.len {
                 let c = self.sc.take();

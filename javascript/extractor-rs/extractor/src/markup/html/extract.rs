@@ -17,6 +17,7 @@ use super::parser::{AttributeValue, Document, Element, TagKind, parse, starts_wi
 use super::template::{find_template_tags, is_expression_tag, make_location};
 use crate::extract::ast::{TopLevelKind, make_toplevel_label};
 use crate::extract::config::ExtractorConfig;
+use crate::extract::lexical::ParseResultInfo;
 use crate::extract::source_map::{LineTable, Position, SourceMap};
 use crate::extract::textual::utf16;
 use crate::markup::xml_trap;
@@ -76,15 +77,6 @@ impl Snippet {
     }
 }
 
-/// The result of extracting a JavaScript snippet.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct SnippetOutcome {
-    /// The snippet's toplevel; `None` if it was extracted as JSON.
-    pub toplevel: Option<Label>,
-    pub lines_of_code: i32,
-    pub lines_of_comments: i32,
-}
-
 /// Extracts the JavaScript (and records the TypeScript) snippets found in HTML. The calls happen
 /// in TRAP order, interleaved with the HTML facts in the same TRAP writer.
 pub trait SnippetExtractor {
@@ -92,14 +84,15 @@ pub trait SnippetExtractor {
 
     /// Extracts a JavaScript snippet as a toplevel of kind [`Snippet::kind`], with locations
     /// relative to `location_manager` (which starts at the snippet). Port of the JavaScript part
-    /// of `HTMLExtractor#extractSnippet` (a `JSExtractor` run). The HTML side writes
-    /// `toplevel_parent_xml_node` afterwards.
+    /// of `HTMLExtractor#extractSnippet` (a `JSExtractor` run), returning the snippet's toplevel
+    /// (`None` if it was extracted as JSON). The HTML side writes `toplevel_parent_xml_node`
+    /// afterwards.
     fn extract(
         &mut self,
         tw: &mut TrapWriter,
         location_manager: LocationManager,
         snippet: &Snippet,
-    ) -> Result<SnippetOutcome, Self::Error>;
+    ) -> Result<(Option<Label>, ParseResultInfo), Self::Error>;
 
     /// Records a TypeScript `<script>` of a (non-embedded) HTML file for later extraction as a
     /// virtual file (`<name>.vue.ts` for `.vue` files, otherwise
@@ -243,8 +236,9 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 return Ok(());
             };
             // The parser treats `<script .../>` as a start tag; skip these to avoid spurious
-            // syntax errors.
-            let tag_content = &self.text[element.tag_content.0..element.tag_content.1];
+            // syntax errors. The tag content lies between the name (`script` in any ASCII case)
+            // and the closing `>`.
+            let tag_content = &self.text[element.begin + 7..element.start_tag_end - 1];
             if trim_units(tag_content).last() == Some(&u16::from(b'/')) {
                 return Ok(());
             }
@@ -452,12 +446,11 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 script_location_manager.start_column(),
             ))
         } else {
-            let outcome = self
-                .snippets
-                .extract(self.tw, script_location_manager, &snippet)?;
-            self.outcome.lines_of_code += outcome.lines_of_code;
-            self.outcome.lines_of_comments += outcome.lines_of_comments;
-            outcome.toplevel
+            let (toplevel, info) =
+                (self.snippets).extract(self.tw, script_location_manager, &snippet)?;
+            self.outcome.lines_of_code += info.lines_of_code;
+            self.outcome.lines_of_comments += info.lines_of_comments;
+            toplevel
         };
         if let Some(toplevel) = toplevel {
             self.tw.add_tuple(
@@ -752,10 +745,10 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use codeql_js_trap::{LocationManager, PathTransformer, TrapWriter};
+    use codeql_js_trap::{Label, LocationManager, PathTransformer, TrapWriter};
 
     use super::{
-        ExtractorConfig, HtmlOptions, Snippet, SnippetExtractor, SnippetOutcome, SnippetScope,
+        ExtractorConfig, HtmlOptions, ParseResultInfo, Snippet, SnippetExtractor, SnippetScope,
         SourceType, TopLevelKind, angular_for_loop_expression, extract, is_event_handler_name,
         is_valid_attribute_name, utf16,
     };
@@ -798,9 +791,9 @@ mod tests {
             _: &mut TrapWriter,
             _: LocationManager,
             snippet: &Snippet,
-        ) -> Result<SnippetOutcome, ()> {
+        ) -> Result<(Option<Label>, ParseResultInfo), ()> {
             self.record(snippet, false);
-            Ok(SnippetOutcome::default())
+            Ok((None, ParseResultInfo::default()))
         }
 
         fn record_typescript(&mut self, snippet: &Snippet) -> Result<(), ()> {
@@ -895,7 +888,7 @@ xmllocations(#20016,#20017)
                 "<script type=\"text/template\">no</script>\n",
                 "<a onclick=\"g(&quot;x&quot;)\" href=\"javascript:h()\">{{ y }}</a>\n",
                 "<b [x]=\"z\" *ngFor=\"let i of items\" title=\"{{ t }}\">\n",
-                "<script lang=\"ts\">let n: number;</script><script src=a.js/>x()</script>\n",
+                "<script lang=\"ts\">let n: number;</script><script src=\"a>.js\"/>x()</script>\n",
             ),
             HtmlOptions::default(),
             &mut recorder,

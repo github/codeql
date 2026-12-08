@@ -22,12 +22,9 @@ pub struct AttrCollector {
     /// The attribute values and (`ns_uris`) namespace URIs, Java's `TextBuilder` entries.
     values: Vec<Vec<u16>>,
     uris: Vec<Option<Name>>,
-    /// `mAttrValues`: values set by normalisation or defaulting.
-    overrides: Vec<Option<String>>,
     xml_id_index: Option<usize>,
     ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
-    default_ns_declared: bool,
     /// The `(local name, URI)` of each attribute, which Java finds in its hash area.
     seen: HashSet<(Name, Option<Name>)>,
 }
@@ -43,7 +40,6 @@ impl AttrCollector {
     /// Port of `NsAttributeCollector#reset`.
     fn reset(&mut self) {
         self.ns_uris.clear();
-        self.default_ns_declared = false;
         self.ns_prefixes.clear();
         self.names.clear();
         self.values.clear();
@@ -63,27 +59,13 @@ impl AttrCollector {
         entries.last_mut().expect("a value was started")
     }
 
-    /// Port of `NsAttributeCollector#getDefaultNsBuilder`: `None` for a duplicate.
-    pub fn default_ns_builder(&mut self) -> Option<Builder> {
-        if self.default_ns_declared {
+    /// Port of `NsAttributeCollector#getNsBuilder` (and of `getDefaultNsBuilder` for no prefix):
+    /// `None` for a duplicate.
+    pub fn ns_builder(&mut self, prefix: Option<Name>) -> Option<Builder> {
+        if self.ns_prefixes.contains(&prefix) {
             return None;
         }
-        self.default_ns_declared = true;
-        self.ns_prefixes.push(None);
-        self.ns_uris.push(Vec::new());
-        Some(Builder::Ns)
-    }
-
-    /// Port of `NsAttributeCollector#getNsBuilder`: `None` for a duplicate.
-    pub fn ns_builder(&mut self, prefix: &Name) -> Option<Builder> {
-        if self
-            .ns_prefixes
-            .iter()
-            .any(|p| p.as_deref() == Some(&**prefix))
-        {
-            return None;
-        }
-        self.ns_prefixes.push(Some(Rc::clone(prefix)));
+        self.ns_prefixes.push(prefix);
         self.ns_uris.push(Vec::new());
         Some(Builder::Ns)
     }
@@ -107,8 +89,6 @@ impl AttrCollector {
     ) -> Res<Option<usize>> {
         let count = self.names.len();
         self.uris.clear();
-        self.overrides.clear();
-        self.overrides.resize(count, None);
         for i in 0..count {
             let (prefix, local) = &self.names[i];
             let uri = match prefix.as_deref() {
@@ -132,27 +112,20 @@ impl AttrCollector {
                 .insert((Rc::clone(&self.names[i].1), self.uris[i].clone()))
             {
                 // Java names the first attribute in the duplicate's slot of its hash area (the
-                // smallest power of two from 4 that is at least 5/4 of the count), not
-                // necessarily the attribute it duplicates.
-                let mut slots = 4;
-                while slots < count + (count >> 2) {
-                    slots += slots;
-                }
-                let slot = |j| self.attr_hash(j) as usize & (slots - 1);
-                let first = (0..i).find(|&j| slot(j) == slot(i)).unwrap_or(i);
+                // smallest power of two ≥ 4 that is at least count + ⌊count/4⌋), not
+                // necessarily the attribute it duplicates. The hash is `name.hashCode() ^
+                // uri.hashCode()`.
+                let mask = (count + (count >> 2)).next_power_of_two().max(4) - 1;
+                let slot = |j: usize| {
+                    let uri = self.uris[j].as_deref().map_or(0, java_string_hash);
+                    (java_string_hash(&self.names[j].1) ^ uri) as usize & mask
+                };
+                let dup = slot(i);
+                let first = (0..i).find(|&j| slot(j) == dup).unwrap_or(i);
                 return Err(sc.parse_error(format!("Duplicate attribute '{}'.", self.qname(first))));
             }
         }
         Ok(self.xml_id_index)
-    }
-
-    /// The hash of attribute `i` in the hash area: `name.hashCode() ^ uri.hashCode()`.
-    fn attr_hash(&self, i: usize) -> i32 {
-        let mut hash = java_string_hash(&self.names[i].1);
-        if let Some(uri) = &self.uris[i] {
-            hash ^= java_string_hash(uri);
-        }
-        hash
     }
 
     /// `QName#toString` of attribute `i`.
@@ -173,22 +146,7 @@ impl AttrCollector {
 
     /// Port of `AttributeCollector#getValue(int)`.
     pub fn value(&self, i: usize) -> String {
-        match self.overrides.get(i) {
-            Some(Some(v)) => v.clone(),
-            _ => String::from_utf16_lossy(&self.values[i]),
-        }
-    }
-
-    /// The parsed value of attribute `i` (empty if it has none).
-    fn value_chars(&self, i: usize) -> &[u16] {
-        self.values.get(i).map_or(&[], Vec::as_slice)
-    }
-
-    fn set_normalized_value(&mut self, i: usize, value: String) {
-        if self.overrides.len() <= i {
-            self.overrides.resize(i + 1, None);
-        }
-        self.overrides[i] = Some(value);
+        String::from_utf16_lossy(&self.values[i])
     }
 
     /// Port of `NsAttributeCollector#addDefaultAttribute` (a duplicate is not added).
@@ -197,16 +155,15 @@ impl AttrCollector {
         local: &Name,
         uri: &str,
         prefix: Option<&Name>,
-        value: String,
+        value: &str,
     ) {
         let uri: Name = Rc::from(uri);
         if !self.seen.insert((Rc::clone(local), Some(Rc::clone(&uri)))) {
             return;
         }
-        let attr_index = self.names.len();
         self.names.push((prefix.cloned(), Rc::clone(local)));
         self.uris.push(Some(uri));
-        self.set_normalized_value(attr_index, value);
+        self.values.push(value.encode_utf16().collect());
     }
 }
 
@@ -240,25 +197,19 @@ pub struct ElemStack {
 /// The element stack as the validator's `ValidationContext`; `location` is
 /// `getValidationLocation()`, the reader's location.
 pub struct Ctx<'a> {
-    elements: &'a [Entry],
     namespaces: &'a [(Option<Name>, Option<Name>)],
     pub attrs: &'a mut AttrCollector,
     pub location: &'a dyn Fn() -> Location,
 }
 
 impl Ctx<'_> {
-    /// Port of `NsInputElementStack#getNamespaceURI(String)`.
+    /// Port of `NsInputElementStack#getNamespaceURI(String)` for a non-empty prefix.
     pub fn namespace_uri(&self, prefix: &str) -> Option<Name> {
-        if prefix.is_empty() {
-            return self.elements.last().and_then(|e| e.default_ns.clone());
+        match prefix {
+            "xml" => Some(Rc::from(XML_NS_URI)),
+            "xmlns" => Some(Rc::from(XMLNS_ATTRIBUTE_NS_URI)),
+            _ => find_last_from_map(self.namespaces, prefix),
         }
-        if prefix == "xml" {
-            return Some(Rc::from(XML_NS_URI));
-        }
-        if prefix == "xmlns" {
-            return Some(Rc::from(XMLNS_ATTRIBUTE_NS_URI));
-        }
-        find_last_from_map(self.namespaces, prefix)
     }
 }
 
@@ -360,10 +311,9 @@ impl ElemStack {
         let xmlid_ix = self.attrs.resolve_namespaces(sc, &self.namespaces)?;
         let Some(vld) = &mut self.validator else {
             if let Some(ix) = xmlid_ix
-                && let Some(v) = normalize_spaces(self.attrs.value_chars(ix))
+                && let Some(v) = normalize_spaces(&self.attrs.values[ix])
             {
-                self.attrs
-                    .set_normalized_value(ix, String::from_utf16_lossy(&v));
+                self.attrs.values[ix] = v;
             }
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         };
@@ -372,16 +322,14 @@ impl ElemStack {
             let norm = vld.validate_attribute(
                 &self.attrs.names[nr].1,
                 self.attrs.names[nr].0.as_ref(),
-                self.attrs.value_chars(nr),
+                &self.attrs.values[nr],
             );
             if let Some(v) = norm {
-                self.attrs
-                    .set_normalized_value(nr, String::from_utf16_lossy(&v));
+                self.attrs.values[nr] = v;
             }
         }
         let location = || sc.start_location();
         let mut ctx = Ctx {
-            elements: &self.elements,
             namespaces: &self.namespaces,
             attrs: &mut self.attrs,
             location: &location,
@@ -488,11 +436,7 @@ mod tests {
         // "a" and "e" share a slot of the 4-slot hash area.
         let xml: Rc<[u8]> = Rc::from(&b"<r a='1' e='2' e='3'/>"[..]);
         let mut reader = StreamReader::new(xml, Recycler::default()).ok().unwrap();
-        let err = loop {
-            if let Err(e) = reader.next() {
-                break e;
-            }
-        };
+        let err = reader.next().unwrap_err();
         assert!(err.message().starts_with("Duplicate attribute 'a'."));
     }
 }

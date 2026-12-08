@@ -288,9 +288,6 @@ pub struct Element {
     pub content_end: usize,
     /// The element name (lowercase for normal elements), or the special tag's name such as `!--`.
     pub name: String,
-    /// Range of the tag content: between the name and the closing `>` for start tags, inside the
-    /// delimiters for special tags.
-    pub tag_content: (usize, usize),
     /// Attributes; `None` for special tags other than XML declarations.
     pub attributes: Option<Vec<Attribute>>,
     /// Child elements ([`Document::elements`] indices) in document order; none outside the tree.
@@ -313,7 +310,6 @@ struct Tag {
     begin: usize,
     end: usize,
     name: String,
-    content: (usize, usize),
     attributes: Option<Vec<Attribute>>,
     /// Ends in `/>` (normal start tags only).
     empty_syntax: bool,
@@ -382,10 +378,8 @@ impl Occurrences {
 struct Scanner<'a> {
     t: &'a [u16],
     n: usize,
-    /// Server tags, sorted by (unique) begin.
+    /// Server tags, sorted by (unique) begin. No server tag begins inside a server comment.
     server: Vec<Tag>,
-    /// The ranges of the server comment tags (which do not overlap), sorted.
-    server_comments: Vec<(usize, usize)>,
     comment_end: Occurrences,
     cdata_end: Occurrences,
     pi_end: Occurrences,
@@ -403,7 +397,6 @@ impl<'a> Scanner<'a> {
             t,
             n: t.len(),
             server: Vec::new(),
-            server_comments: Vec::new(),
             comment_end: Occurrences::new(t, b"-->", false),
             cdata_end: Occurrences::new(t, b"]]>", false),
             pi_end: Occurrences::new(t, b"?>", false),
@@ -413,10 +406,6 @@ impl<'a> Scanner<'a> {
             declaration_ends: RefCell::default(),
         };
         scanner.server = scanner.server_tags();
-        scanner.server_comments = (scanner.server.iter())
-            .filter(|s| s.kind == TagKind::ServerComment)
-            .map(|s| (s.begin, s.end))
-            .collect();
         scanner
     }
 
@@ -440,7 +429,6 @@ impl<'a> Scanner<'a> {
                     begin: i,
                     end: j + 4,
                     name: "%--".to_owned(),
-                    content: (i + 4, j),
                     attributes: None,
                     empty_syntax: false,
                 });
@@ -453,7 +441,6 @@ impl<'a> Scanner<'a> {
                     begin: i,
                     end: j + 2,
                     name: "%".to_owned(),
-                    content: (i + 2, j),
                     attributes: None,
                     empty_syntax: false,
                 });
@@ -517,11 +504,13 @@ impl<'a> Scanner<'a> {
                 let mut k = self.script_end.find(tag.begin + 7);
                 tags.push(tag);
                 while let Some(found) = k {
-                    let i = self.server_comments.partition_point(|&(b, _)| b < found);
-                    match i.checked_sub(1).map(|i| self.server_comments[i]) {
-                        Some((_, end)) if found < end => k = self.script_end.find(end),
-                        _ => break,
-                    }
+                    let i = self.server.partition_point(|server| server.begin < found);
+                    let Some(comment) = (i.checked_sub(1).map(|i| &self.server[i]))
+                        .filter(|c| c.kind == TagKind::ServerComment && found < c.end)
+                    else {
+                        break;
+                    };
+                    k = self.script_end.find(comment.end);
                 }
                 let Some(k) = k else { break };
                 match self.end_tag_at(k) {
@@ -541,13 +530,12 @@ impl<'a> Scanner<'a> {
 
     fn tag_at(&self, begin: usize) -> Option<Tag> {
         let t = self.t;
-        let special = |kind, end, name: &str, content| {
+        let special = |kind, end, name: &str| {
             Some(Tag {
                 kind,
                 begin,
                 end,
                 name: name.to_owned(),
-                content,
                 attributes: None,
                 empty_syntax: false,
             })
@@ -560,15 +548,15 @@ impl<'a> Scanner<'a> {
         };
         if starts_with(t, begin, b"<!--") {
             let close = self.comment_end.find(begin + 4)?;
-            return special(TagKind::Comment, close + 3, "!--", (begin + 4, close));
+            return special(TagKind::Comment, close + 3, "!--");
         }
         if starts_with_ci(t, begin, b"<![cdata[") {
             let close = self.cdata_end.find(begin + 9)?;
-            return special(TagKind::CData, close + 3, "![cdata[", (begin + 9, close));
+            return special(TagKind::CData, close + 3, "![cdata[");
         }
         if keyword(b"<!doctype") {
             let close = self.declaration_end(begin + 9, true)?;
-            return special(TagKind::Doctype, close + 1, "!doctype", (begin + 9, close));
+            return special(TagKind::Doctype, close + 1, "!doctype");
         }
         for (kw, name) in [
             (&b"<!element"[..], "!element"),
@@ -577,9 +565,8 @@ impl<'a> Scanner<'a> {
             (b"<!notation", "!notation"),
         ] {
             if keyword(kw) {
-                let content = begin + kw.len();
-                let close = self.declaration_end(content, false)?;
-                return special(TagKind::Declaration, close + 1, name, (content, close));
+                let close = self.declaration_end(begin + kw.len(), false)?;
+                return special(TagKind::Declaration, close + 1, name);
             }
         }
         if starts_with(t, begin, b"<?") {
@@ -593,17 +580,11 @@ impl<'a> Scanner<'a> {
                     begin,
                     end: close + 2,
                     name: "?xml".to_owned(),
-                    content: (name_end, close),
                     attributes: Some(if ok { attributes } else { Vec::new() }),
                     empty_syntax: false,
                 });
             }
-            return special(
-                TagKind::Declaration,
-                close + 2,
-                &format!("?{name}"),
-                (name_end, close),
-            );
+            return special(TagKind::Declaration, close + 2, &format!("?{name}"));
         }
         if starts_with(t, begin, b"</") {
             return self.end_tag_at(begin);
@@ -682,7 +663,6 @@ impl<'a> Scanner<'a> {
             begin,
             end: close + 1,
             name,
-            content: (name_end, close),
             attributes: None,
             empty_syntax: false,
         })
@@ -714,7 +694,6 @@ impl<'a> Scanner<'a> {
             begin,
             end,
             name,
-            content: (name_end, end - 1),
             attributes: Some(attributes),
             empty_syntax,
         })
@@ -911,9 +890,9 @@ struct NameTags {
     items: Vec<usize>,
     /// The last position in `items` holding an end tag.
     last_end: Option<usize>,
-    /// For each position `p` in `items`, the first later position whose nesting depth (before
-    /// it) is lower than at `p`.
-    next_lower: Vec<Option<usize>>,
+    /// For each position `p` in `items` (and after the last), the first end tag at or after `p`
+    /// that is not matched by a start tag from `p` on.
+    unmatched_end: Vec<Option<usize>>,
 }
 
 /// Parses `text` into elements and their hierarchy.
@@ -1028,28 +1007,19 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
     for (name, nt) in &mut by_name {
         let html = is_one_of(REQUIRED, name) || is_one_of(OPTIONAL, name);
         nt.last_end = (nt.items.iter()).rposition(|&s| tags[seq[s]].kind == TagKind::End);
-        // The nesting depth before each position (and after the last).
-        let mut depths = vec![0i64];
-        for &s in &nt.items {
-            let tag = &tags[seq[s]];
-            let step = if tag.kind == TagKind::End {
-                -1
+        nt.unmatched_end = vec![None; nt.items.len() + 1];
+        for p in (0..nt.items.len()).rev() {
+            let tag = &tags[seq[nt.items[p]]];
+            let next = nt.unmatched_end[p + 1];
+            nt.unmatched_end[p] = if tag.kind == TagKind::End {
+                Some(p)
+            } else if html || !tag.empty_syntax {
+                // The first unmatched end tag after this start tag matches it.
+                next.and_then(|q| nt.unmatched_end[q + 1])
             } else {
-                i64::from(html || !tag.empty_syntax)
+                // A non-HTML element in `/>` syntax takes no end tag.
+                next
             };
-            depths.push(depths[depths.len() - 1] + step);
-        }
-        // "Next smaller element", with a stack of positions of increasing depth.
-        nt.next_lower = vec![None; nt.items.len()];
-        let mut stack: Vec<usize> = Vec::new();
-        for p in (0..depths.len()).rev() {
-            while stack.last().is_some_and(|&q| depths[q] >= depths[p]) {
-                stack.pop();
-            }
-            if p < nt.items.len() {
-                nt.next_lower[p] = stack.last().copied();
-            }
-            stack.push(p);
         }
     }
     by_name
@@ -1075,10 +1045,8 @@ impl NameTags {
                 (tag(p0).begin, tag(p0).begin)
             });
         }
-        // Nesting-aware match: the first later end tag that brings the depth below the depth
-        // before this element (depths change by at most one per tag).
-        let p = (*self.next_lower.get(p0)?)?;
-        Some(end_tag(p - 1))
+        // Nesting-aware match: the first later end tag not matched by a later start tag.
+        self.unmatched_end[p0].map(end_tag)
     }
 }
 
@@ -1090,7 +1058,6 @@ fn element(tag: &mut Tag, (end, content_end): Extent) -> Element {
         start_tag_end: tag.end,
         content_end,
         name: std::mem::take(&mut tag.name),
-        tag_content: tag.content,
         attributes: tag.attributes.take(),
         children: Vec::new(),
     }
