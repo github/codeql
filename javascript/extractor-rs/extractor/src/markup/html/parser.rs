@@ -1056,51 +1056,40 @@ fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
     struct Frame {
         owner: Option<usize>,
         end: usize,
-        cursor: usize,
         k: usize,
-        children: Vec<usize>,
     }
     let begins: Vec<usize> = elements.iter().map(|e| e.begin).collect();
     let mut assigned = vec![false; elements.len()];
     let frame = |owner, b: usize, end| Frame {
         owner,
         end,
-        cursor: b,
         k: begins.partition_point(|&x| x < b),
-        children: Vec::new(),
     };
     let mut roots = Vec::new();
     let mut stack: Vec<Frame> = vec![frame(None, 0, n)];
     while let Some(top) = stack.last_mut() {
-        if top.k < elements.len() && begins[top.k] < top.end {
-            let c = top.k;
-            top.k += 1;
-            if begins[c] < top.cursor {
-                let cursor = top.cursor;
-                top.k = top.k.max(begins.partition_point(|&x| x < cursor));
-                continue;
-            }
-            if assigned[c] {
-                continue;
-            }
-            let child = &elements[c];
-            if child.kind.is_server() {
-                top.cursor = child.end;
-                continue;
-            }
-            top.children.push(c);
-            assigned[c] = true;
-            top.cursor = child.end;
-            if child.kind == TagKind::Normal {
-                let (b, e) = (child.start_tag_end, child.end);
-                stack.push(frame(Some(c), b, e));
-            }
+        if top.k == elements.len() || begins[top.k] >= top.end {
+            stack.pop();
             continue;
         }
-        let Some(done) = stack.pop() else { break };
-        match done.owner {
-            Some(owner) => elements[owner].children = done.children,
-            None => roots = done.children,
+        let c = top.k;
+        top.k += 1;
+        if assigned[c] {
+            continue;
+        }
+        let (kind, start_tag_end, end) =
+            (elements[c].kind, elements[c].start_tag_end, elements[c].end);
+        top.k = top.k.max(begins.partition_point(|&x| x < end));
+        if kind.is_server() {
+            continue;
+        }
+        assigned[c] = true;
+        match top.owner {
+            Some(owner) => elements[owner].children.push(c),
+            None => roots.push(c),
+        }
+        if kind == TagKind::Normal {
+            stack.push(frame(Some(c), start_tag_end, end));
         }
     }
     roots
