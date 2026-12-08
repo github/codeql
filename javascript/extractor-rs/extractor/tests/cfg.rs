@@ -70,92 +70,58 @@ fn number_nodes(ast: &Ast, root: NodeId, order: &mut HashMap<NodeId, usize>) {
 // ---------------------------------------------------------------------------------------------
 // TRAP parsing and normalisation
 
-#[derive(Default)]
-struct Trap<'a> {
-    keys: HashMap<u32, &'a str>,
-    tuples: Vec<(&'a str, Vec<&'a str>)>,
-}
-
 /// Parses the CFG extractor's TRAP: one label definition (`#n=*` or `#n=@"key"`, where no key
 /// contains a quote) or tuple (`rel(a,b,…)`, whose arguments are labels and integers) per line.
-fn parse_trap(text: &str) -> Trap<'_> {
-    let mut trap = Trap::default();
+/// Keyed labels are named by their keys, in which a reference to the label `file` reads `{file}`.
+fn parse_trap<'a>(
+    text: &'a str,
+    file: u32,
+    names: &mut HashMap<u32, String>,
+) -> Vec<(&'a str, Vec<&'a str>)> {
+    let mut tuples = Vec::new();
     for line in text.lines() {
         if let Some((n, def)) = line.strip_prefix('#').and_then(|l| l.split_once('=')) {
             if let Some(key) = def.strip_prefix("@\"") {
-                trap.keys
-                    .insert(n.parse().unwrap(), key.strip_suffix('"').unwrap());
+                let key = key.strip_suffix('"').unwrap();
+                names.insert(
+                    n.parse().unwrap(),
+                    key.replace(&format!("{{#{file}}}"), "{file}"),
+                );
             }
         } else {
             let (rel, args) = line.strip_suffix(')').unwrap().split_once('(').unwrap();
-            trap.tuples.push((rel, args.split(',').collect()));
+            tuples.push((rel, args.split(',').collect()));
         }
     }
-    trap
+    tuples
 }
 
 const CFG_RELATIONS: [&str; 4] = ["successor", "guard_node", "entry_cfg_node", "exit_cfg_node"];
 
-/// The CFG relations of `trap` as sorted text lines. `names` names the AST node labels, the
-/// toplevel and the file; other labels are synthetic CFG nodes (named by their attributes) or
-/// keyed labels (named by their keys).
-fn normalise(trap: &Trap, names: &HashMap<u32, String>) -> Vec<String> {
-    fn key_name(trap: &Trap, names: &HashMap<u32, String>, key: &str) -> String {
-        let mut out = String::new();
-        let mut rest = key;
-        while let Some(p) = rest.find("{#") {
-            out.push_str(&rest[..p]);
-            let end = rest[p..].find('}').unwrap() + p;
-            let l: u32 = rest[p + 2..end].parse().unwrap();
-            out.push('{');
-            out.push_str(&plain_name(trap, names, l));
-            out.push('}');
-            rest = &rest[end + 1..];
-        }
-        out.push_str(rest);
-        out
-    }
-    fn plain_name(trap: &Trap, names: &HashMap<u32, String>, l: u32) -> String {
-        if let Some(n) = names.get(&l) {
-            n.clone()
-        } else if let Some(k) = trap.keys.get(&l) {
-            key_name(trap, names, k)
-        } else {
-            format!("?{l}")
-        }
-    }
+/// The CFG relations of `tuples` as sorted text lines. `names` names the AST node labels, the
+/// toplevel, the file and the keyed labels; other labels are synthetic CFG nodes (named by their
+/// attributes).
+fn normalise(tuples: &[(&str, Vec<&str>)], names: &HashMap<u32, String>) -> Vec<String> {
+    let plain_name = |l: u32| names.get(&l).cloned().unwrap_or_else(|| format!("?{l}"));
     let label = |a: &str| a.strip_prefix('#').unwrap().parse::<u32>().unwrap();
     // synthetic nodes, in order of definition
     let mut synthetic: HashMap<u32, String> = HashMap::new();
     let mut ordinals: HashMap<String, usize> = HashMap::new();
-    for (rel, args) in &trap.tuples {
+    for (rel, args) in tuples {
         let base = match *rel {
             "entry_cfg_node" | "exit_cfg_node" => {
-                format!(
-                    "{}({})",
-                    &rel[..rel.len() - 9],
-                    plain_name(trap, names, label(args[1]))
-                )
+                format!("{}({})", &rel[..rel.len() - 9], plain_name(label(args[1])))
             }
-            "guard_node" => format!(
-                "guard{}({})",
-                args[1],
-                plain_name(trap, names, label(args[2]))
-            ),
+            "guard_node" => format!("guard{}({})", args[1], plain_name(label(args[2]))),
             _ => continue,
         };
         let ord = ordinals.entry(base.clone()).or_default();
         *ord += 1;
         synthetic.insert(label(args[0]), format!("{base}#{ord}"));
     }
-    let name = |l: u32| {
-        synthetic
-            .get(&l)
-            .cloned()
-            .unwrap_or_else(|| plain_name(trap, names, l))
-    };
+    let name = |l: u32| synthetic.get(&l).cloned().unwrap_or_else(|| plain_name(l));
     let mut lines = Vec::new();
-    for (rel, args) in &trap.tuples {
+    for (rel, args) in tuples {
         let keep = CFG_RELATIONS.contains(rel)
             || *rel == "hasLocation" && synthetic.contains_key(&label(args[0]));
         if !keep {
@@ -209,7 +175,7 @@ fn rust_cfg(mut result: ParseResult) -> Vec<String> {
         }
     }
     let mut locations = LocationManager::new(PathBuf::from("file"), file);
-    let mut metrics = ExtractionMetrics::new();
+    let mut metrics = ExtractionMetrics::default();
     let path = PathBuf::from("file");
     let mut textual = TextualExtractor::new(
         &mut tw,
@@ -221,7 +187,8 @@ fn rust_cfg(mut result: ParseResult) -> Vec<String> {
     );
     CfgExtractor::new(&mut textual, toplevel, NodeLabels { parse: 0 }).extract(ast, root);
     let text = String::from_utf8(tw.finish().unwrap()).unwrap();
-    normalise(&parse_trap(&text), &names)
+    let tuples = parse_trap(&text, file.id(), &mut names);
+    normalise(&tuples, &names)
 }
 
 /// Lines only in `a` (`-`) and only in `b` (`+`).

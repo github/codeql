@@ -856,11 +856,13 @@ fn decorators_of_class(ast: &Ast, ac: &AClass, body: &ClassBody) -> Vec<Option<N
 }
 
 /// Defines `Visitor` overrides from rows `visit_x(nd: Data) => body;`, or `visit_x(nd: Data):
-/// children;` for `visit_after_children` with the children and all successors.
+/// children;` for `visit_after_children` with the children and all successors. A body need not
+/// use `id` or `c`.
 macro_rules! overrides {
     (|$this:ident, $id:ident, $c:ident| $($visit:ident($nd:tt: $data:ident)
         $(: $children:expr)? $(=> $body:expr)?;)*) => {$(
         fn $visit(&mut $this, _: &'a Ast, $id: NodeId, $nd: &'a $data, $c: &'i SuccessorInfo) {
+            let _ = ($id, $c);
             $($this.visit_after_children($id, &$children, &$c.all());)?
             $($body;)?
         }
@@ -929,20 +931,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.loop_labels = loop_labels;
         self.following = following;
         self.chain_roots = chain_roots;
-    }
-
-    fn visit_class_declaration(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ClassDeclaration,
-        c: &'i SuccessorInfo,
-    ) {
-        if nd.has_declare_keyword {
-            self.write_successors(id.into(), &c.all());
-        } else {
-            self.visit_class(id, &nd.class, c);
-        }
     }
 
     fn visit_namespace_declaration(
@@ -1149,31 +1137,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.visit_sequence(&seq![&nd.consequent], c.all());
     }
 
-    fn visit_return_statement(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ReturnStatement,
-        _: &'i SuccessorInfo,
-    ) {
-        // `return` comes after its operand: it happens once the operand is evaluated.
-        self.visit_with(nd.argument, one(id.into()));
-        let succs = self.find_target(JumpType::Return, None);
-        self.write_successors(id.into(), &succs);
-    }
-
-    fn visit_throw_statement(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ThrowStatement,
-        _: &'i SuccessorInfo,
-    ) {
-        self.visit_with(nd.argument, one(id.into()));
-        let succs = self.find_target(JumpType::Throw, None);
-        self.write_successors(id.into(), &succs);
-    }
-
     fn visit_try_statement(
         &mut self,
         _: &'a Ast,
@@ -1231,7 +1194,34 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
 
     overrides! {
         |self, id, c|
+        visit_class_declaration(nd: ClassDeclaration) => if nd.has_declare_keyword {
+            self.write_successors(id.into(), &c.all());
+        } else {
+            self.visit_class(id, &nd.class, c);
+        };
         visit_class_expression(nd: ClassExpression) => self.visit_class(id, &nd.class, c);
+        visit_return_statement(nd: ReturnStatement) => {
+            // `return` comes after its operand: it happens once the operand is evaluated.
+            self.visit_with(nd.argument, one(id.into()));
+            let succs = self.find_target(JumpType::Return, None);
+            self.write_successors(id.into(), &succs);
+        };
+        visit_throw_statement(nd: ThrowStatement) => {
+            self.visit_with(nd.argument, one(id.into()));
+            let succs = self.find_target(JumpType::Throw, None);
+            self.write_successors(id.into(), &succs);
+        };
+        visit_let_statement(nd: LetStatement) => {
+            let first = self.first(first_element(&nd.head));
+            self.write_successor(id.into(), first);
+            self.visit_sequence(&seq![&nd.head, nd.body], c.all());
+        };
+        visit_let_expression(nd: LetExpression) => {
+            let first = self.first(first_element(&nd.head));
+            self.write_successor(id.into(), first);
+            let succs = self.guarded_successors(c, id);
+            self.visit_sequence(&seq![&nd.head, nd.body], succs);
+        };
         visit_literal(nd: Literal) =>
             self.write_successors(id.into(), &c.get(!nd.is_falsy(self.ast)));
         visit_parenthesized_expression(nd: ParenthesizedExpression) => {
@@ -1262,6 +1252,19 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             self.visit_array_like(id, &nd.elements, c.all());
         visit_object_expression(nd: ObjectExpression) =>
             self.visit_object_like(id, &seq![&nd.properties], c);
+        visit_object_pattern(nd: ObjectPattern) => {
+            let mut properties = seq![&nd.properties];
+            if nd.rest_pattern.is_some() {
+                properties.push(nd.rest_pattern);
+            }
+            self.visit_object_like(id, &properties, c);
+        };
+        visit_member_definition(nd: MemberDefinition) => {
+            if is_concrete(self.ast, id) && !is_parameter_field(self.ast, id) {
+                self.visit_sequence(&[nd.key, nd.value], one(id.into()));
+            }
+            self.write_successors(id.into(), &c.all());
+        };
         visit_property(nd: Property): seq![nd.key, nd.value, nd.default_value, &nd.decorators];
         visit_variable_declarator(nd: VariableDeclarator) => {
             self.visit_assign(id, nd.id, nd.init);
@@ -1278,10 +1281,32 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             let succs = self.guarded_successors(c, id);
             self.write_successors(id.into(), &succs);
         };
+        visit_yield_expression(nd: YieldExpression) => {
+            self.visit_with(nd.argument, one(id.into()));
+            // yield expressions may throw
+            let throw = self.find_target(JumpType::Throw, None);
+            let succs = self.guarded_successors(c, id);
+            self.write_successors(id.into(), &union(throw, succs));
+        };
+        visit_await_expression(nd: AwaitExpression) => {
+            self.visit_sequence(&[nd.argument], one(id.into()));
+            // `await` may throw
+            let throw = self.find_target(JumpType::Throw, None);
+            let succs = self.guarded_successors(c, id);
+            self.write_successors(id.into(), &union(throw, succs));
+        };
+        visit_tagged_template_expression(nd: TaggedTemplateExpression) => {
+            let first = self.first_of(nd.tag);
+            self.write_successor(id.into(), first);
+            let succs = self.guarded_successors(c, id);
+            self.visit_sequence(&[nd.tag, nd.quasi], succs);
+        };
         visit_comprehension_expression(nd: ComprehensionExpression) => {
             let first = self.visit_comprehension_block(nd, 0, c.get(true));
             self.write_successor(id.into(), first);
         };
+        visit_jsx_expression_container(nd: JSXExpressionContainer) =>
+            self.accept(req(nd.expression), c);
         visit_jsx_member_expression(nd: JSXMemberExpression): [nd.object, nd.property];
         visit_jsx_namespaced_name(nd: JSXNamespacedName): [nd.namespace, nd.name];
         visit_jsx_attribute(nd: JSXAttribute): [nd.name, nd.value];
@@ -1302,31 +1327,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         visit_xml_attribute_selector(nd: XMLAttributeSelector): [nd.attribute];
         visit_xml_filter_expression(nd: XMLFilterExpression): [nd.left, nd.right];
         visit_xml_dot_dot_expression(nd: XMLDotDotExpression): [nd.left, nd.right];
-    }
-
-    fn visit_let_statement(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a LetStatement,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.first(first_element(&nd.head));
-        self.write_successor(id.into(), first);
-        self.visit_sequence(&seq![&nd.head, nd.body], c.all());
-    }
-
-    fn visit_let_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a LetExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.first(first_element(&nd.head));
-        self.write_successor(id.into(), first);
-        let succs = self.guarded_successors(c, id);
-        self.visit_sequence(&seq![&nd.head, nd.body], succs);
     }
 
     fn visit_while_statement(
@@ -1441,20 +1441,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.visit_array_like(id, &elements_and_defaults, c.all());
     }
 
-    fn visit_object_pattern(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ObjectPattern,
-        c: &'i SuccessorInfo,
-    ) {
-        let mut properties = seq![&nd.properties];
-        if nd.rest_pattern.is_some() {
-            properties.push(nd.rest_pattern);
-        }
-        self.visit_object_like(id, &properties, c);
-    }
-
     fn visit_class_body(
         &mut self,
         ast: &'a Ast,
@@ -1486,19 +1472,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             .collect();
         self.visit_sequence(&methods, c.all());
         self.instance_fields.pop();
-    }
-
-    fn visit_member_definition(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a MemberDefinition,
-        c: &'i SuccessorInfo,
-    ) {
-        if is_concrete(ast, id) && !is_parameter_field(ast, id) {
-            self.visit_sequence(&[nd.key, nd.value], one(id.into()));
-        }
-        self.write_successors(id.into(), &c.all());
     }
 
     fn visit_assignment_expression(
@@ -1574,20 +1547,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         self.accept(nd.right, c);
     }
 
-    fn visit_yield_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a YieldExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_with(nd.argument, one(id.into()));
-        // yield expressions may throw
-        let throw = self.find_target(JumpType::Throw, None);
-        let succs = self.guarded_successors(c, id);
-        self.write_successors(id.into(), &union(throw, succs));
-    }
-
     fn visit_member_expression(
         &mut self,
         _: &'a Ast,
@@ -1627,19 +1586,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         let throw = self.find_target(JumpType::Throw, None);
         self.write_successors(id.into(), &union(throw, succs));
         self.post_visit_chainable(id, nd.callee, nd.optional);
-    }
-
-    fn visit_tagged_template_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a TaggedTemplateExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        let first = self.first_of(nd.tag);
-        self.write_successor(id.into(), first);
-        let succs = self.guarded_successors(c, id);
-        self.visit_sequence(&[nd.tag, nd.quasi], succs);
     }
 
     fn visit_template_literal(
@@ -1737,30 +1683,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             self.write_successor_key(prop, succ);
         }
     }
-
-    fn visit_jsx_expression_container(
-        &mut self,
-        _: &'a Ast,
-        _: NodeId,
-        nd: &'a JSXExpressionContainer,
-        c: &'i SuccessorInfo,
-    ) {
-        self.accept(req(nd.expression), c);
-    }
-
-    fn visit_await_expression(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a AwaitExpression,
-        c: &'i SuccessorInfo,
-    ) {
-        self.visit_sequence(&[nd.argument], one(id.into()));
-        // `await` may throw
-        let throw = self.find_target(JumpType::Throw, None);
-        let succs = self.guarded_successors(c, id);
-        self.write_successors(id.into(), &union(throw, succs));
-    }
 }
 
 #[cfg(test)]
@@ -1805,7 +1727,7 @@ mod tests {
             .map(|&id| NodeLabels { parse: 0 }.label(&mut tw, id).to_string())
             .collect();
         let mut lm = LocationManager::new("f.js".into(), file);
-        let mut metrics = ExtractionMetrics::new();
+        let mut metrics = ExtractionMetrics::default();
         let mut textual = TextualExtractor::new(
             &mut tw,
             &mut lm,

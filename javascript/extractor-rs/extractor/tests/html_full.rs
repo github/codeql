@@ -89,6 +89,7 @@ fn fixtures_match_java() {
         "#20001=@\"script;{#10000},7,19\"",
         "toplevels(#20001,1)",
         "is_module(#20001)",
+        "extraction_data(#10000,\"\",false,20)",
     ] {
         assert!(
             snippet.lines().any(|l| l == tuple),

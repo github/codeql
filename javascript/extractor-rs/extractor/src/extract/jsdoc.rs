@@ -331,7 +331,7 @@ mod tests {
                 let mut tw = TrapWriter::in_memory(Arc::default());
                 let file = tw.fresh_label();
                 let mut lm = LocationManager::new("/a.js".into(), file);
-                let mut metrics = ExtractionMetrics::new();
+                let mut metrics = ExtractionMetrics::default();
                 let path = Path::new("/a.js");
                 let mut tx =
                     TextualExtractor::new(&mut tw, &mut lm, &source, false, &mut metrics, path);

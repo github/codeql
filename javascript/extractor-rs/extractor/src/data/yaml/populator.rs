@@ -5,7 +5,7 @@ use std::path::Path;
 use codeql_js_trap::{Label, TrapWriter, Value};
 
 use crate::extract::source_map::LineTable;
-use crate::extract::textual::sanitise_to_string_utf16;
+use crate::extract::textual::sanitise_chars;
 use crate::markup::xml_trap;
 
 use super::snakeyaml::{
@@ -387,25 +387,7 @@ impl Populator<'_> {
         let line = (self.line_breaks.get(i))
             .and_then(|&b| text.get(..b - start.index))
             .unwrap_or(text);
-        let utf16 = |chars: &[char]| -> Vec<u16> {
-            let mut units = Vec::new();
-            for c in chars {
-                units.extend_from_slice(c.encode_utf16(&mut [0; 2]));
-            }
-            units
-        };
-        if line.len() <= 20 {
-            return sanitise_to_string_utf16(&utf16(line));
-        }
-        // More than 20 code points, so more than 20 UTF-16 units: only the first and last seven
-        // units are shown.
-        let head = utf16(&line[..7]);
-        let tail = utf16(&line[line.len() - 7..]);
-        let abbreviated: Vec<u16> = (head[..7].iter().copied())
-            .chain(" ... ".encode_utf16())
-            .chain(tail[tail.len() - 7..].iter().copied())
-            .collect();
-        sanitise_to_string_utf16(&abbreviated)
+        sanitise_chars(line.iter().copied())
     }
 
     /// Port of `YamlPopulator#extractLocation`.

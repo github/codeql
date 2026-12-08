@@ -642,3 +642,13 @@ fn dump_handles_deep_trees_and_missing_bodies() {
     assert!(json.contains(r#""body":[null,{"$class":"ExpressionStatement""#));
     assert_eq!(json.matches("ParenthesizedExpression").count(), 2 * 100_000);
 }
+
+#[test]
+fn line_terminators_match_java() {
+    let terms = |s| line_terminators(s).collect::<Vec<_>>();
+    assert_eq!(terms(""), []);
+    // CRLF counts once, U+0085 not at all, and a trailing CR does.
+    let mixed = "a\r\n😀\n\r\u{2028}\u{2029}\u{85}b\r";
+    let expected = [(1, 3), (7, 8), (8, 9), (9, 12), (12, 15), (18, 19)];
+    assert_eq!(terms(mixed), expected);
+}

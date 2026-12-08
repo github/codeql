@@ -67,6 +67,17 @@ impl fmt::Display for Position {
     }
 }
 
+/// The byte ranges of the line terminators of `src` in order: the matches of Java's
+/// `\n|\r\n|\r|\u2028|\u2029`, which are also the line breaks of `ts.computeLineStarts`.
+pub fn line_terminators(src: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
+    src.match_indices(['\n', '\r', '\u{2028}', '\u{2029}'])
+        .filter(move |&(i, m)| !(m == "\n" && src[..i].ends_with('\r')))
+        .map(move |(i, m)| match m {
+            "\r" if src[i + 1..].starts_with('\n') => (i, i + 2),
+            _ => (i, i + m.len()),
+        })
+}
+
 /// A range of characters without its source text: a start position and an exclusive end position.
 ///
 /// Port of `com.semmle.js.ast.SourceLocation` for the models without an [`crate::Ast`], which slice
