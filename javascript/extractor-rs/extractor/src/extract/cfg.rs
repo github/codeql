@@ -1241,13 +1241,8 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             self.visit_array_like(id, &nd.elements, c.all());
         visit_object_expression(nd: ObjectExpression) =>
             self.visit_array_like(id, &seq![&nd.properties], c.all());
-        visit_object_pattern(nd: ObjectPattern) => {
-            let mut properties = seq![&nd.properties];
-            if nd.rest_pattern.is_some() {
-                properties.push(nd.rest_pattern);
-            }
-            self.visit_array_like(id, &properties, c.all());
-        };
+        visit_object_pattern(nd: ObjectPattern) =>
+            self.visit_array_like(id, &seq![&nd.properties, nd.rest_pattern], c.all());
         visit_member_definition(nd: MemberDefinition) => {
             if is_concrete(self.ast, id) && !is_parameter_field(self.ast, id) {
                 self.visit_sequence(&[nd.key, nd.value], one(id.into()));
@@ -1424,9 +1419,7 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             elements_and_defaults.push(default);
             elements_and_defaults.push(element);
         }
-        if nd.rest_pattern.is_some() {
-            elements_and_defaults.push(nd.rest_pattern);
-        }
+        elements_and_defaults.push(nd.rest_pattern);
         self.visit_array_like(id, &elements_and_defaults, c.all());
     }
 
