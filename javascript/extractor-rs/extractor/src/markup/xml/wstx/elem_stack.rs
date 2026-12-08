@@ -132,27 +132,20 @@ impl AttrCollector {
                 .insert((Rc::clone(&self.names[i].1), self.uris[i].clone()))
             {
                 // Java names the first attribute in the duplicate's slot of its hash area (the
-                // smallest power of two from 4 that is at least 5/4 of the count), not
-                // necessarily the attribute it duplicates.
-                let mut slots = 4;
-                while slots < count + (count >> 2) {
-                    slots += slots;
-                }
-                let slot = |j| self.attr_hash(j) as usize & (slots - 1);
-                let first = (0..i).find(|&j| slot(j) == slot(i)).unwrap_or(i);
+                // smallest power of two ≥ 4 that is at least count + ⌊count/4⌋), not
+                // necessarily the attribute it duplicates. The hash is `name.hashCode() ^
+                // uri.hashCode()`.
+                let mask = (count + (count >> 2)).next_power_of_two().max(4) - 1;
+                let slot = |j: usize| {
+                    let uri = self.uris[j].as_deref().map_or(0, java_string_hash);
+                    (java_string_hash(&self.names[j].1) ^ uri) as usize & mask
+                };
+                let dup = slot(i);
+                let first = (0..i).find(|&j| slot(j) == dup).unwrap_or(i);
                 return Err(sc.parse_error(format!("Duplicate attribute '{}'.", self.qname(first))));
             }
         }
         Ok(self.xml_id_index)
-    }
-
-    /// The hash of attribute `i` in the hash area: `name.hashCode() ^ uri.hashCode()`.
-    fn attr_hash(&self, i: usize) -> i32 {
-        let mut hash = java_string_hash(&self.names[i].1);
-        if let Some(uri) = &self.uris[i] {
-            hash ^= java_string_hash(uri);
-        }
-        hash
     }
 
     /// `QName#toString` of attribute `i`.
