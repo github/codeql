@@ -289,8 +289,8 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | ':' | '_' | '.'));
     let cause = if legal {
         match Charset::for_name(name) {
-            Ok(charset) => return Ok(charset),
-            Err(_) => "java.nio.charset.UnsupportedCharsetException",
+            Some(charset) => return Ok(charset),
+            None => "java.nio.charset.UnsupportedCharsetException",
         }
     } else {
         "java.nio.charset.IllegalCharsetNameException"
