@@ -466,11 +466,11 @@ public final class GenCharsets {
 
   private static String gb18030Ranges(Charset cs) {
     // Verify the shape of four-byte sequences exhaustively against the decoder, and collect the
-    // linear runs of index -> code point.
+    // linear runs of index -> code point, and the gaps between them (code point 0).
     Prober p = new Prober(cs);
     byte[] none = new byte[0];
     List<String> runs = new ArrayList<>();
-    int runStart = -1;
+    int runStart = 0;
     int runCp = -1;
     int runLen = 0;
     for (int b1 = 0x81; b1 <= 0xfe; b1++) {
@@ -504,18 +504,19 @@ public final class GenCharsets {
             int index = (((b1 - 0x81) * 10 + (b2 - 0x30)) * 126 + (b3 - 0x81)) * 10 + (b4 - 0x30);
             checkNoLoneSurrogates(o4.out());
             int cp = o4.out().codePointAt(0);
-            if (o4.out().codePointCount(0, o4.out().length()) != 1) {
-              throw new IllegalStateException("GB18030 multi-char output");
+            if (o4.out().codePointCount(0, o4.out().length()) != 1 || cp == 0) {
+              throw new IllegalStateException("GB18030 multi-char or U+0000 output");
             }
             if (cp == 0xFFFD) {
               continue;
             }
-            if (runStart >= 0 && index == runStart + runLen && cp == runCp + runLen) {
+            if (index == runStart + runLen && cp == runCp + runLen) {
               runLen++;
             } else {
-              if (runStart >= 0) {
-                runs.add("(" + runStart + ", " + runCp + ", " + runLen + ")");
+              if (index != runStart + runLen) {
+                runs.add("(" + (runStart + runLen) + ", 0)");
               }
+              runs.add("(" + index + ", " + cp + ")");
               runStart = index;
               runCp = cp;
               runLen = 1;
@@ -524,7 +525,7 @@ public final class GenCharsets {
         }
       }
     }
-    runs.add("(" + runStart + ", " + runCp + ", " + runLen + ")");
+    runs.add("(" + (runStart + runLen) + ", 0)");
     // The decoder is stateless after a four-byte sequence.
     Machine m = new Machine(cs);
     String fp0 = m.fingerprint(none);
@@ -532,9 +533,9 @@ public final class GenCharsets {
         || !fp0.equals(m.fingerprint(bytes(0x81, 0x30, 0x81)))) {
       throw new IllegalStateException("GB18030 four-byte sequences change the decoder state");
     }
-    return "/// GB18030 four-byte sequences: (linear index, first code point, length) runs; other\n"
-        + "/// indices decode to U+FFFD.\n"
-        + "pub(super) static GB18030_RANGES: [(u32, u32, u32); " + runs.size() + "] = [\n" + rows(runs) + "];\n";
+    return "/// GB18030 four-byte sequences: (linear index, first code point) runs, each up to the next;\n"
+        + "/// runs from code point 0 decode to U+FFFD.\n"
+        + "pub(super) static GB18030_RANGES: [(u32, u32); " + runs.size() + "] = [\n" + rows(runs) + "];\n";
   }
 
   private static void expect(Object actual, Object expected, int... bs) {

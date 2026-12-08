@@ -266,12 +266,9 @@ fn gb18030_four_byte(rest: &[u8]) -> Option<(char, usize)> {
         * 10
         + (u32::from(b4) - 0x30);
     let ranges = &tables::GB18030_RANGES;
-    let c = ranges
-        .partition_point(|&(start, _, _)| start <= index)
-        .checked_sub(1)
-        .map(|k| ranges[k])
-        .filter(|&(start, _, len)| index < start + len)
-        .and_then(|(start, cp, _)| char::from_u32(cp + (index - start)))
+    let (start, cp) = ranges[ranges.partition_point(|&(start, _)| start <= index) - 1];
+    let c = char::from_u32(cp + (index - start))
+        .filter(|_| cp != 0)
         .unwrap_or(char::REPLACEMENT_CHARACTER);
     Some((c, 4))
 }
