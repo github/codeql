@@ -977,45 +977,31 @@ impl Converter {
         self.alloc(loc, NodeKind::Property(Box::new(property)))
     }
 
-    /// `typeName` with `typeArguments` if there are any valid ones.
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeReference
-    fn generic_type(
-        &mut self,
-        loc: LocId,
-        type_name: Option<NodeId>,
-        args: Option<P<NodeList>>,
-    ) -> Res<Option<NodeId>> {
-        let type_arguments = self.children_as_types(args)?;
-        if type_arguments.is_empty() {
-            return Ok(type_name);
-        }
-        Ok(Some(self.alloc(
-            loc,
-            NodeKind::GenericTypeExpr(GenericTypeExpr {
-                type_name,
-                type_arguments,
-            }),
-        )))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertExpressionWithTypeArguments
+    /// `base` with `typeArguments` if there are any valid ones, as a generic type if `generic`.
+    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTypeReference and #convertExpressionWithTypeArguments
     fn with_type_arguments(
         &mut self,
         loc: LocId,
-        expression: Option<NodeId>,
+        base: Option<NodeId>,
         args: Option<P<NodeList>>,
+        generic: bool,
     ) -> Res<Option<NodeId>> {
         let type_arguments = self.children_as_types(args)?;
         if type_arguments.is_empty() {
-            return Ok(expression);
+            return Ok(base);
         }
-        Ok(Some(self.alloc(
-            loc,
-            NodeKind::ExpressionWithTypeArguments(ExpressionWithTypeArguments {
-                expression,
+        let kind = if generic {
+            NodeKind::GenericTypeExpr(GenericTypeExpr {
+                type_name: base,
                 type_arguments,
-            }),
-        )))
+            })
+        } else {
+            NodeKind::ExpressionWithTypeArguments(ExpressionWithTypeArguments {
+                expression: base,
+                type_arguments,
+            })
+        };
+        Ok(Some(self.alloc(loc, kind)))
     }
 
     /// Converts an element of a heritage clause. TypeScript 7 parses class `implements` and
@@ -1035,7 +1021,7 @@ impl Converter {
     fn heritage_reference(&mut self, node: P<Node>, loc: LocId) -> Res<Option<NodeId>> {
         let r = node.as_type_reference_node();
         let expression = self.entity_name_as_expression(r.type_name())?;
-        self.with_type_arguments(loc, expression, r.type_arguments())
+        self.with_type_arguments(loc, expression, r.type_arguments(), false)
     }
 
     /// Converts an entity name as the expression TypeScript 5.9 parsed it as: a `QualifiedName`
@@ -1875,7 +1861,7 @@ impl Converter {
             ));
         }
         Ok(self
-            .generic_type(loc, Some(type_name), i.type_arguments())?
+            .with_type_arguments(loc, Some(type_name), i.type_arguments(), true)?
             .unwrap_or(type_name))
     }
 
@@ -2453,7 +2439,7 @@ fn converter(kind: Kind) -> Convert {
         Kind::ExpressionWithTypeArguments => |cx, node, loc| {
             let e = node.as_expression_with_type_arguments();
             let expression = cx.child(e.expression())?;
-            cx.with_type_arguments(loc, expression, e.type_arguments())
+            cx.with_type_arguments(loc, expression, e.type_arguments(), false)
         },
         Kind::ExternalModuleReference => some!(convert_external_module_reference),
         Kind::FalseKeyword => some!(@lit False, Boolean(false)),
@@ -2571,7 +2557,7 @@ fn converter(kind: Kind) -> Convert {
         Kind::TypeReference => |cx, node, loc| {
             let t = node.as_type_reference_node();
             let type_name = cx.child(t.type_name())?;
-            cx.generic_type(loc, type_name, t.type_arguments())
+            cx.with_type_arguments(loc, type_name, t.type_arguments(), true)
         },
         Kind::TypeQuery => some!(convert_type_query),
         Kind::VariableDeclaration => some!(convert_variable_declaration),
