@@ -1,0 +1,50 @@
+on:
+  pull_request_target:
+    types: [opened]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+jobs:
+  # Note: the `pull_request_target` test cases below avoid `github.repository`
+  # and `github.repository_owner` because `PullRequestTargetRepositoryIfCheck`
+  # still matches those properties standalone; testing `owner.login`,
+  # `owner.name`, and `workflow_run.head_repository` in isolation requires
+  # avoiding them on the right-hand side.
+
+  # Protected on `pull_request_target`: checks `head.repo.owner.login`.
+  prt-valid-owner-login:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.owner.login == 'trusted-org'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `pull_request_target`: `owner` has no `name` property, so
+  # comparing `.owner.name` on both sides evaluates `null == null` (true).
+  prt-invalid-owner-name:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.owner.name == github.event.pull_request.base.repo.owner.name
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `pull_request_target`: `github.event.workflow_run` is not
+  # populated for `pull_request_target` events, making this comparison vacuous.
+  prt-wrong-event-workflow-run-repo:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.head_repository.full_name == github.event.workflow_run.repository.full_name
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Protected on `workflow_run`: checks `head_repository.owner.login`.
+  wr-valid-owner-login:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.head_repository.owner.login == github.repository_owner
+    steps:
+      - run: echo '${{ github.event.workflow_run.head_branch }}'
+
+  # Unprotected on `workflow_run`: `owner` has no `name` property.
+  wr-invalid-owner-name:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.head_repository.owner.name == github.repository_owner
+    steps:
+      - run: echo '${{ github.event.workflow_run.head_branch }}'
