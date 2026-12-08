@@ -319,7 +319,7 @@ impl Utf8Reader {
                 c &= 0x0F;
                 3
             } else {
-                return Err(self.invalid_initial(c & 0xFF, out_ptr - start));
+                return Err(self.invalid_byte("start", c & 0xFF, out_ptr - start + 1));
             };
             if in_buf_len - in_ptr < needed {
                 in_ptr -= 1;
@@ -328,21 +328,21 @@ impl Utf8Reader {
             let mut d = i32::from(buf[in_ptr] as i8);
             in_ptr += 1;
             if (d & 0xC0) != 0x080 {
-                return Err(self.invalid_other(d & 0xFF, out_ptr - start));
+                return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
             }
             c = (c << 6) | (d & 0x3F);
             if needed > 1 {
                 d = i32::from(buf[in_ptr] as i8);
                 in_ptr += 1;
                 if (d & 0xC0) != 0x080 {
-                    return Err(self.invalid_other(d & 0xFF, out_ptr - start));
+                    return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
                 }
                 c = (c << 6) | (d & 0x3F);
                 if needed > 2 {
                     d = i32::from(buf[in_ptr] as i8);
                     in_ptr += 1;
                     if (d & 0xC0) != 0x080 {
-                        return Err(self.invalid_other(d & 0xFF, out_ptr - start));
+                        return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
                     }
                     c = (c << 6) | (d & 0x3F);
                     if c > 0x0010_FFFF {
@@ -389,20 +389,13 @@ impl Utf8Reader {
         Ok(n as i32)
     }
 
-    // The error positions use the (unadvanced) `mPtr`, as in Java.
-    fn invalid_initial(&self, mask: i32, offset: usize) -> Exc {
-        let byte_pos = self.byte_count + self.base.ptr as i64 - 1;
-        let char_pos = self.char_count + offset as i64 + 1;
-        char_conversion(format!(
-            "Invalid UTF-8 start byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
-        ))
-    }
-
-    fn invalid_other(&self, mask: i32, offset: usize) -> Exc {
+    // The error positions use the (unadvanced) `mPtr`, as in Java. `reportInvalidInitial`
+    // (`kind` "start", one character further) and `reportInvalidOther` ("middle").
+    fn invalid_byte(&self, kind: &str, mask: i32, offset: usize) -> Exc {
         let byte_pos = self.byte_count + self.base.ptr as i64 - 1;
         let char_pos = self.char_count + offset as i64;
         char_conversion(format!(
-            "Invalid UTF-8 middle byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
+            "Invalid UTF-8 {kind} byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
         ))
     }
 
@@ -430,7 +423,7 @@ impl Utf8Reader {
         } else if (c & 0xF8) == 0xF0 {
             4
         } else {
-            return Err(self.invalid_initial(c & 0xFF, 0));
+            return Err(self.invalid_byte("start", c & 0xFF, 1));
         };
         if !self.base.load_to(needed) {
             let got = self.base.length;
@@ -1494,6 +1487,11 @@ mod tests {
         assert_eq!(
             err.message(),
             "Invalid UTF-8 start byte 0xff (at char #4, byte #-1)"
+        );
+        let err = read_all(b"<a>\xc3(</a>").err().unwrap();
+        assert_eq!(
+            err.message(),
+            "Invalid UTF-8 middle byte 0x28 (at char #3, byte #-1)"
         );
         assert!(read_all(b"<?xml version='2.0'?><a/>").is_err());
         assert!(read_all(b"<?xml version='1.0' encoding='no-such-charset'?><a/>").is_err());
