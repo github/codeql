@@ -95,7 +95,7 @@ fn user(message: String) -> Failure {
 pub fn main(args: Vec<String>, env: &Env, out: &dyn Output) -> i32 {
     match runner::on_large_stack(|| run(args, env, out)) {
         Err(e) => {
-            out.err(&e.to_string());
+            out.err(&e);
             1
         }
         Ok(Ok(())) => 0,

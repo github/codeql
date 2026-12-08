@@ -159,7 +159,7 @@ impl<'a> AutoBuild<'a> {
     /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see [`Runner`]).
     pub fn run(&self) -> i32 {
         runner::on_large_stack(|| self.run_on_this_thread()).unwrap_or_else(|e| {
-            self.out.err(&e.to_string());
+            self.out.err(&e);
             1
         })
     }
@@ -176,7 +176,7 @@ impl<'a> AutoBuild<'a> {
         ) {
             Ok(runner) => runner,
             Err(e) => {
-                self.out.err(&e.to_string());
+                self.out.err(&e);
                 return 1;
             }
         };

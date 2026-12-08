@@ -44,23 +44,17 @@ const _: () = assert!(
     WORKER_STACK_SIZE >= codeql_js_parser::jcorn::STACK_SIZE + crate::extract::ast::AST_STACK_SIZE
 );
 
-/// A failure to start a thread with a [`WORKER_STACK_SIZE`] stack, typically because a limit on
-/// virtual memory (`ulimit -v`) or strict overcommit accounting does not allow reserving it.
-#[derive(Debug)]
-pub struct StackError(std::io::Error);
-
-impl std::fmt::Display for StackError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Could not start an extraction thread with a stack of {} MiB: {}. The JavaScript \
-             extractor reserves this much virtual memory for each extraction thread and only \
-             commits what it uses; raise the virtual memory limit (ulimit -v) or allow the \
-             system to overcommit memory.",
-            WORKER_STACK_SIZE >> 20,
-            self.0
-        )
-    }
+/// The message for a failure to start a thread with a [`WORKER_STACK_SIZE`] stack, typically
+/// because a limit on virtual memory (`ulimit -v`) or strict overcommit accounting does not allow
+/// reserving it.
+fn stack_error(cause: impl std::fmt::Display) -> String {
+    format!(
+        "Could not start an extraction thread with a stack of {} MiB: {cause}. The JavaScript \
+         extractor reserves this much virtual memory for each extraction thread and only \
+         commits what it uses; raise the virtual memory limit (ulimit -v) or allow the \
+         system to overcommit memory.",
+        WORKER_STACK_SIZE >> 20
+    )
 }
 
 /// A file scheduled for extraction.
@@ -209,7 +203,7 @@ impl<'a> Runner<'a> {
         diagnostics: &'a Diagnostics,
         src: &'a Path,
         github_actions: bool,
-    ) -> Result<Self, StackError> {
+    ) -> Result<Self, String> {
         let pool = if threads > 1 {
             out.out(&format!("Parallel extraction with {threads} threads."));
             let pool = rayon::ThreadPoolBuilder::new()
@@ -217,7 +211,7 @@ impl<'a> Runner<'a> {
                 .stack_size(WORKER_STACK_SIZE)
                 .thread_name(|i| format!("extractor-{i}"))
                 .build()
-                .map_err(|e| StackError(std::io::Error::other(e.to_string())))?;
+                .map_err(stack_error)?;
             Some(pool)
         } else {
             out.out("Single-threaded extraction.");
@@ -402,13 +396,13 @@ pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// Runs `f` on a new thread with a [`WORKER_STACK_SIZE`] stack (Java runs the main thread with
 /// `-Xss16m` as well) and returns its result; a panic in `f` is resumed on this thread.
-pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, StackError> {
+pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, String> {
     thread::scope(|scope| {
         let handle = thread::Builder::new()
             .name("main".to_owned())
             .stack_size(WORKER_STACK_SIZE)
             .spawn_scoped(scope, f)
-            .map_err(StackError)?;
+            .map_err(stack_error)?;
         Ok(handle.join().unwrap_or_else(|p| panic::resume_unwind(p)))
     })
 }
