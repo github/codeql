@@ -27,7 +27,7 @@ use super::events::{
 };
 use super::input::{InputData, Inputs, SourceId};
 use super::io::{ByteStream, Recycler, StreamBootstrapper};
-use super::scanner::{EntArg, EntityDecl, Hooks, Name, Scanner, ch};
+use super::scanner::{EntityDecl, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
 
 const STATE_PROLOG: i32 = 0;
@@ -51,27 +51,9 @@ const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 /// The document reader's part of the scanner hooks.
 struct DocState {
     elem: ElemStack,
-    general_entities: HashMap<Name, Rc<EntityDecl>>,
-    doc_standalone: bool,
 }
 
 impl Hooks for DocState {
-    /// Port of `BasicStreamReader#findEntity`.
-    fn find_entity(&mut self, id: &str, _arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
-        // Java also rejects entities declared externally in a standalone document, but the
-        // external subset is always empty.
-        Ok(self.general_entities.get(id).cloned())
-    }
-
-    /// Port of `BasicStreamReader#handleUndeclaredEntity`.
-    fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        Err(sc.parse_error(if self.doc_standalone {
-            format!("Undeclared general entity \"{id}\" (document in stand-alone mode; perhaps declared externally?)")
-        } else {
-            format!("Undeclared general entity \"{id}\"")
-        }))
-    }
-
     /// Port of `BasicStreamReader#handleIncompleteEntityProblem`.
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()> {
         let top = if self.elem.is_empty() {
@@ -99,6 +81,9 @@ impl Hooks for DocState {
 pub struct StreamReader {
     sc: Scanner,
     st: DocState,
+    /// The entities `BasicStreamReader#findEntity` finds. (Java also rejects entities declared
+    /// externally in a standalone document, but the external subset is always empty.)
+    general_entities: HashMap<Name, Rc<EntityDecl>>,
     text: TextBuffer,
     root_prefix: Option<Name>,
     root_lname: Option<Name>,
@@ -141,9 +126,8 @@ impl StreamReader {
             sc,
             st: DocState {
                 elem: ElemStack::default(),
-                general_entities: HashMap::new(),
-                doc_standalone: bs.standalone,
             },
+            general_entities: HashMap::new(),
             text: TextBuffer::recyclable(),
             root_prefix: None,
             root_lname: None,
@@ -568,7 +552,7 @@ impl StreamReader {
                         ));
                     }
                     self.dtd_public_id =
-                        Some(self.sc.parse_public_id(&mut self.st, c, SUFFIX_IN_DTD)?);
+                        Some(self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, true)?);
                     let n = self.next_char(SUFFIX_IN_DTD)?;
                     if !self.skip_ws(n)? {
                         return Err(self.sc.unexpected_char(
@@ -585,7 +569,7 @@ impl StreamReader {
                         )));
                     }
                     self.dtd_system_id =
-                        Some(self.sc.parse_system_id(&mut self.st, c, SUFFIX_IN_DTD)?);
+                        Some(self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, false)?);
                 }
             } else if c == ch(b'S') {
                 self.dtd_public_id = None;
@@ -599,7 +583,7 @@ impl StreamReader {
                             &format!("{SUFFIX_IN_DTD}; expected a system identifier."),
                         ));
                     }
-                    let id = self.sc.parse_system_id(&mut self.st, c, SUFFIX_IN_DTD)?;
+                    let id = self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, false)?;
                     self.dtd_system_id = if id.is_empty() { None } else { Some(id) };
                 }
             } else if !self.sc.is_name_start_char(c) {
@@ -657,7 +641,7 @@ impl StreamReader {
         let Some(dtd) = int_subset.or(ext_subset) else {
             return Ok(());
         };
-        self.st.general_entities = dtd.general_entities;
+        self.general_entities = dtd.general_entities;
         let validator = DtdValidator::new(dtd.elements, dtd.has_ns_defaults);
         self.st.elem.set_validator(validator);
         Ok(())
@@ -868,21 +852,11 @@ impl StreamReader {
                 self.sc.d.ptr -= 1;
                 (None, s)
             };
-            c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
-            if c <= CHAR_SPACE {
-                c = self
-                    .sc
-                    .get_next_in_curr_after_ws_from(SUFFIX_IN_ELEMENT, c)?;
-            }
+            c = self.sc.get_next_in_curr_after_ws(SUFFIX_IN_ELEMENT)?;
             if c != ch(b'=') {
                 return Err(self.sc.unexpected_char(i32::from(c), " expected '='"));
             }
-            c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
-            if c <= CHAR_SPACE {
-                c = self
-                    .sc
-                    .get_next_in_curr_after_ws_from(SUFFIX_IN_ELEMENT, c)?;
-            }
+            c = self.sc.get_next_in_curr_after_ws(SUFFIX_IN_ELEMENT)?;
             if c != ch(b'"') && c != ch(b'\'') {
                 return Err(self.sc.unexpected_char(
                     i32::from(c),
@@ -945,7 +919,9 @@ impl StreamReader {
                     if r != 0 {
                         c = r;
                     } else {
-                        c = self.sc.fully_resolve_entity(&mut self.st, false)?;
+                        c = self
+                            .sc
+                            .fully_resolve_entity(&mut self.st, &self.general_entities)?;
                         if c == 0 {
                             continue;
                         }

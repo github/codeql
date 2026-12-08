@@ -12,7 +12,7 @@
 use std::rc::Rc;
 
 use super::error::{Location, Res};
-use super::io::{ByteStream, INPUT_BUFFER_LENGTH, Reader, Recycler, StreamBootstrapper};
+use super::io::{ByteStream, INPUT_BUFFER_LENGTH, Reader, Recycler, StreamBootstrapper, alloc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BufId(usize);
@@ -129,7 +129,7 @@ impl Inputs {
         reader: Reader,
         bs: &StreamBootstrapper,
     ) -> SourceId {
-        let buf = self.recycler.alloc_full_c(INPUT_BUFFER_LENGTH);
+        let buf = alloc(&mut self.recycler.full_c, INPUT_BUFFER_LENGTH);
         let buffer = self.bufs.add(buf);
         self.sources.push(Source {
             parent,
@@ -263,7 +263,7 @@ impl Inputs {
                 let cap = buf.len();
                 let count = r.read(buf, 0, cap);
                 if let Some(freed) = r.take_freed() {
-                    recycler.free_full_b(freed);
+                    recycler.full_b = Some(freed);
                 }
                 let count = count?;
                 if count < 1 {
@@ -332,7 +332,7 @@ impl Inputs {
                         Some(r) => {
                             let n = r.read(buf, curr_amount as usize, amount);
                             if let Some(freed) = r.take_freed() {
-                                recycler.free_full_b(freed);
+                                recycler.full_b = Some(freed);
                             }
                             n?
                         }
@@ -402,7 +402,7 @@ impl Inputs {
         if let Kind::Reader { reader, .. } = &mut s.kind {
             // `closeAndRecycle`: the char buffer and the reader's byte buffer go back to the
             // recycler (Java keeps sharing the array; a copy keeps this buffer valid).
-            recycler.free_full_c(bufs.get(buffer).to_vec());
+            recycler.full_c = Some(bufs.get(buffer).to_vec());
             if let Some(mut r) = reader.take() {
                 r.free_buffers(recycler);
             }

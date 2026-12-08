@@ -15,7 +15,7 @@ use super::super::error::{
     SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF,
 };
 use super::super::input::{InputData, Inputs, SourceId};
-use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
+use super::super::scanner::{EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
     DtdSubset, NameKey, normalize_spaces,
@@ -42,23 +42,6 @@ struct DtdState {
 }
 
 impl Hooks for DtdState {
-    /// Port of `FullDTDReader#findEntity(String, Object)`.
-    fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
-        let own = match arg {
-            EntArg::Pe => &self.param_entities,
-            EntArg::Ge => &self.general_entities,
-            EntArg::None => return Err(Exc::runtime("java.lang.Error", "Internal error")),
-        };
-        Ok(own.get(id).cloned())
-    }
-
-    /// Port of `FullDTDReader#handleUndeclaredEntity`: the validity violation is only a
-    /// warning, and no warnings are reported. (An attribute default value records the entity
-    /// itself, as `mCurrAttrDefault`.)
-    fn handle_undeclared_entity(&mut self, _sc: &mut Scanner, _id: &str) -> Res<()> {
-        Ok(())
-    }
-
     /// Port of `FullDTDReader#handleIncompleteEntityProblem`.
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()> {
         if sc.io.scope_id(closing) == 0 {
@@ -92,10 +75,8 @@ impl DtdReader {
         input: SourceId,
         data: InputData,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
-        let mut sc = Scanner::new(io, input, data);
-        sc.replace_entities = true;
         let mut r = DtdReader {
-            sc,
+            sc: Scanner::new(io, input, data),
             st: DtdState::default(),
         };
         let result = r.parse_dtd();
@@ -322,8 +303,9 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected ';' to end parameter entity name"));
         }
-        self.sc
-            .expand_entity_by_name(&mut self.st, &id, true, EntArg::Pe)?;
+        if let Some(ed) = self.st.param_entities.get(&id) {
+            self.sc.expand_entity(ed, true)?;
+        }
         Ok(())
     }
 
@@ -617,10 +599,11 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        let ed =
-                            self.sc
-                                .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge)?;
-                        if ed.is_none() {
+                        if let Some(ed) = self.st.general_entities.get(&id) {
+                            self.sc.expand_entity(ed, false)?;
+                        } else {
+                            // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
+                            // reported); the default records the entity, as `mCurrAttrDefault`.
                             let loc = self.sc.last_char_location().checked()?;
                             def.undeclared.get_or_insert((id, loc));
                         }
@@ -1078,11 +1061,11 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, IN_DTD)?;
+            self.sc.parse_id(&mut self.st, c, IN_DTD, true)?;
             c = self.skip_dtd_ws(true)?;
         }
         if c == ch(b'"') || c == ch(b'\'') {
-            self.sc.parse_system_id(&mut self.st, c, IN_DTD)?;
+            self.sc.parse_id(&mut self.st, c, IN_DTD, false)?;
             c = self.skip_dtd_ws(true)?;
         } else if !is_public {
             return Err(self.dtd_unexpected_char(
@@ -1125,7 +1108,7 @@ impl DtdReader {
             ));
         }
         self.sc
-            .parse_system_id(&mut self.st, c, "in namespace URI")?;
+            .parse_id(&mut self.st, c, "in namespace URI", false)?;
         c = self.skip_dtd_ws(true)?;
         if c != ch(b'>') {
             return Err(
@@ -1249,7 +1232,7 @@ impl DtdReader {
                     "; expected a quote to start the public identifier",
                 ));
             }
-            self.sc.parse_public_id(&mut self.st, c, IN_DTD)?;
+            self.sc.parse_id(&mut self.st, c, IN_DTD, true)?;
             c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
                 c = self.skip_dtd_ws(true)?;
@@ -1269,7 +1252,7 @@ impl DtdReader {
                 "; expected a quote to start the system identifier",
             ));
         }
-        self.sc.parse_system_id(&mut self.st, c, IN_DTD)?;
+        self.sc.parse_id(&mut self.st, c, IN_DTD, false)?;
         let mut unparsed = false;
         if is_param {
             c = self.skip_dtd_ws(true)?;

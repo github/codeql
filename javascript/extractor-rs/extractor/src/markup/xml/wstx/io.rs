@@ -21,56 +21,16 @@ pub const INPUT_BUFFER_LENGTH: usize = 8000;
 /// recycler, so buffers (and their stale contents) pass from one file to the next.
 #[derive(Default)]
 pub struct Recycler {
-    full_b: Option<Vec<u8>>,
-    full_c: Option<Vec<u16>>,
-    medium_c: Option<Vec<u16>>,
+    pub full_b: Option<Vec<u8>>,
+    pub full_c: Option<Vec<u16>>,
+    pub medium_c: Option<Vec<u16>>,
 }
 
-impl Recycler {
-    /// Port of `ReaderConfig#allocFullBBuffer`.
-    pub fn alloc_full_b(&mut self, min: usize) -> Vec<u8> {
-        match self.full_b.take() {
-            Some(b) if b.len() >= min => b,
-            other => {
-                self.full_b = other;
-                vec![0; min]
-            }
-        }
-    }
-
-    pub fn free_full_b(&mut self, b: Vec<u8>) {
-        self.full_b = Some(b);
-    }
-
-    /// Port of `ReaderConfig#allocFullCBuffer`.
-    pub fn alloc_full_c(&mut self, min: usize) -> Vec<u16> {
-        match self.full_c.take() {
-            Some(b) if b.len() >= min => b,
-            other => {
-                self.full_c = other;
-                vec![0; min]
-            }
-        }
-    }
-
-    pub fn free_full_c(&mut self, b: Vec<u16>) {
-        self.full_c = Some(b);
-    }
-
-    /// Port of `ReaderConfig#allocMediumCBuffer`.
-    pub fn alloc_medium_c(&mut self, min: usize) -> Vec<u16> {
-        match self.medium_c.take() {
-            Some(b) if b.len() >= min => b,
-            other => {
-                self.medium_c = other;
-                vec![0; min]
-            }
-        }
-    }
-
-    pub fn free_medium_c(&mut self, b: Vec<u16>) {
-        self.medium_c = Some(b);
-    }
+/// Port of `ReaderConfig#allocFullBBuffer`, `#allocFullCBuffer` and `#allocMediumCBuffer`: the
+/// recycled buffer if it is long enough (a shorter one stays in its slot), else a new one.
+pub fn alloc<T: Copy + Default>(slot: &mut Option<Vec<T>>, min: usize) -> Vec<T> {
+    slot.take_if(|b| b.len() >= min)
+        .unwrap_or_else(|| vec![T::default(); min])
 }
 
 /// A `FileInputStream` (or the resolver's empty `ByteArrayInputStream`): reads return as many
@@ -200,10 +160,10 @@ impl BaseReader {
 
     fn free_buffers(&mut self, recycler: &mut Recycler) {
         if let Some(b) = self.buffer.take() {
-            recycler.free_full_b(b);
+            recycler.full_b = Some(b);
         }
         if let Some(b) = self.freed.take() {
-            recycler.free_full_b(b);
+            recycler.full_b = Some(b);
         }
     }
 
@@ -359,7 +319,7 @@ impl Utf8Reader {
                 c &= 0x0F;
                 3
             } else {
-                return Err(self.invalid_initial(c & 0xFF, out_ptr - start));
+                return Err(self.invalid_byte("start", c & 0xFF, out_ptr - start + 1));
             };
             if in_buf_len - in_ptr < needed {
                 in_ptr -= 1;
@@ -368,21 +328,21 @@ impl Utf8Reader {
             let mut d = i32::from(buf[in_ptr] as i8);
             in_ptr += 1;
             if (d & 0xC0) != 0x080 {
-                return Err(self.invalid_other(d & 0xFF, out_ptr - start));
+                return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
             }
             c = (c << 6) | (d & 0x3F);
             if needed > 1 {
                 d = i32::from(buf[in_ptr] as i8);
                 in_ptr += 1;
                 if (d & 0xC0) != 0x080 {
-                    return Err(self.invalid_other(d & 0xFF, out_ptr - start));
+                    return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
                 }
                 c = (c << 6) | (d & 0x3F);
                 if needed > 2 {
                     d = i32::from(buf[in_ptr] as i8);
                     in_ptr += 1;
                     if (d & 0xC0) != 0x080 {
-                        return Err(self.invalid_other(d & 0xFF, out_ptr - start));
+                        return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
                     }
                     c = (c << 6) | (d & 0x3F);
                     if c > 0x0010_FFFF {
@@ -429,20 +389,13 @@ impl Utf8Reader {
         Ok(n as i32)
     }
 
-    // The error positions use the (unadvanced) `mPtr`, as in Java.
-    fn invalid_initial(&self, mask: i32, offset: usize) -> Exc {
-        let byte_pos = self.byte_count + self.base.ptr as i64 - 1;
-        let char_pos = self.char_count + offset as i64 + 1;
-        char_conversion(format!(
-            "Invalid UTF-8 start byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
-        ))
-    }
-
-    fn invalid_other(&self, mask: i32, offset: usize) -> Exc {
+    // The error positions use the (unadvanced) `mPtr`, as in Java. `reportInvalidInitial`
+    // (`kind` "start", one character further) and `reportInvalidOther` ("middle").
+    fn invalid_byte(&self, kind: &str, mask: i32, offset: usize) -> Exc {
         let byte_pos = self.byte_count + self.base.ptr as i64 - 1;
         let char_pos = self.char_count + offset as i64;
         char_conversion(format!(
-            "Invalid UTF-8 middle byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
+            "Invalid UTF-8 {kind} byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
         ))
     }
 
@@ -470,7 +423,7 @@ impl Utf8Reader {
         } else if (c & 0xF8) == 0xF0 {
             4
         } else {
-            return Err(self.invalid_initial(c & 0xFF, 0));
+            return Err(self.invalid_byte("start", c & 0xFF, 1));
         };
         if !self.base.load_to(needed) {
             let got = self.base.length;
@@ -793,13 +746,42 @@ pub fn normalize(cs_name: &str) -> CsName {
             got_cs_prefix = true;
         }
     }
+    // Java's `switch` on the (raw) first unit, and for `U` names on the second one, picks the
+    // names compared with `equalEncodings`; `Unicode` names need the `cs` prefix.
+    let lead = utf16(&name);
+    for (alias, norm) in [
+        ("ASCII", CsName::UsAscii),
+        ("ISO-8859-1", CsName::IsoLatin1),
+        ("ISO-Latin1", CsName::IsoLatin1),
+        ("JIS_Encoding", CsName::ShiftJis),
+        ("Shift_JIS", CsName::ShiftJis),
+        ("UCS-2", CsName::Utf16),
+        ("UCS-4", CsName::Utf32),
+        ("Unicode", CsName::Utf16),
+        ("UnicodeAscii", CsName::IsoLatin1),
+        ("US-ASCII", CsName::UsAscii),
+        ("UTF-8", CsName::Utf8),
+        ("UTF-16BE", CsName::Utf16Be),
+        ("UTF-16LE", CsName::Utf16Le),
+        ("UTF-16", CsName::Utf16),
+        ("UTF-32BE", CsName::Utf32Be),
+        ("UTF-32LE", CsName::Utf32Le),
+        ("UTF-32", CsName::Utf32),
+        ("UTF", CsName::Utf16),
+    ] {
+        let gate = if alias.starts_with('U') { 2 } else { 1 };
+        if lead.get(..gate).is_some_and(|lead| {
+            lead.iter()
+                .zip(alias.bytes())
+                .all(|(&u, a)| u < 0x80 && (u as u8).eq_ignore_ascii_case(&a))
+        }) && (got_cs_prefix || !alias.starts_with("Unicode"))
+            && equal_encodings(&name, alias)
+        {
+            return norm;
+        }
+    }
     let other = |name: String| CsName::Other(name);
     match c as u8 {
-        b'a' | b'A' if c < 0x80 => {
-            if equal_encodings(&name, "ASCII") {
-                return CsName::UsAscii;
-            }
-        }
         b'c' | b'C' if c < 0x80 => {
             if encoding_starts_with(&name, "cp") {
                 return other(format!(
@@ -834,9 +816,6 @@ pub fn normalize(cs_name: &str) -> CsName {
             }
         }
         b'i' | b'I' if c < 0x80 => {
-            if equal_encodings(&name, "ISO-8859-1") || equal_encodings(&name, "ISO-Latin1") {
-                return CsName::IsoLatin1;
-            }
             if encoding_starts_with(&name, "ISO-10646") {
                 // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
                 let ix = name
@@ -858,61 +837,6 @@ pub fn normalize(cs_name: &str) -> CsName {
                 }
             } else if encoding_starts_with(&name, "IBM") {
                 return other(name);
-            }
-        }
-        b'j' | b'J' if c < 0x80 => {
-            if equal_encodings(&name, "JIS_Encoding") {
-                return CsName::ShiftJis;
-            }
-        }
-        b's' | b'S' if c < 0x80 => {
-            if equal_encodings(&name, "Shift_JIS") {
-                return CsName::ShiftJis;
-            }
-        }
-        b'u' | b'U' if c < 0x80 => {
-            let second = utf16(&name).get(1).copied().unwrap_or(0);
-            match second as u8 {
-                b'c' | b'C' if second < 0x80 => {
-                    if equal_encodings(&name, "UCS-2") {
-                        return CsName::Utf16;
-                    }
-                    if equal_encodings(&name, "UCS-4") {
-                        return CsName::Utf32;
-                    }
-                }
-                b'n' | b'N' if second < 0x80 => {
-                    if got_cs_prefix {
-                        if equal_encodings(&name, "Unicode") {
-                            return CsName::Utf16;
-                        }
-                        if equal_encodings(&name, "UnicodeAscii") {
-                            return CsName::IsoLatin1;
-                        }
-                    }
-                }
-                b's' | b'S' if second < 0x80 => {
-                    if equal_encodings(&name, "US-ASCII") {
-                        return CsName::UsAscii;
-                    }
-                }
-                b't' | b'T' if second < 0x80 => {
-                    for (s, r) in [
-                        ("UTF-8", CsName::Utf8),
-                        ("UTF-16BE", CsName::Utf16Be),
-                        ("UTF-16LE", CsName::Utf16Le),
-                        ("UTF-16", CsName::Utf16),
-                        ("UTF-32BE", CsName::Utf32Be),
-                        ("UTF-32LE", CsName::Utf32Le),
-                        ("UTF-32", CsName::Utf32),
-                        ("UTF", CsName::Utf16),
-                    ] {
-                        if equal_encodings(&name, s) {
-                            return r;
-                        }
-                    }
-                }
-                _ => {}
             }
         }
         _ => {}
@@ -947,8 +871,6 @@ pub struct StreamBootstrapper {
     /// Whether the declaration has `version="1.1"`.
     pub xml11: bool,
     pub found_encoding: Option<String>,
-    /// Whether the declaration has `standalone="yes"`.
-    pub standalone: bool,
     pub input_encoding: Option<String>,
 }
 
@@ -973,7 +895,6 @@ impl StreamBootstrapper {
             input_row_start: 0,
             xml11: false,
             found_encoding: None,
-            standalone: false,
             input_encoding: None,
         }
     }
@@ -999,7 +920,7 @@ impl StreamBootstrapper {
     /// Port of `StreamBootstrapper#bootstrapInput`.
     #[allow(clippy::too_many_lines)] // a port of one Java method
     pub fn bootstrap_input(&mut self, recycler: &mut Recycler) -> Res<Reader> {
-        self.buf = recycler.alloc_full_b(INPUT_BUFFER_LENGTH.max(128));
+        self.buf = alloc(&mut recycler.full_b, INPUT_BUFFER_LENGTH.max(128));
         self.resolve_stream_encoding()?;
         let mut norm_enc = None;
         if self.has_xml_decl()? {
@@ -1071,7 +992,7 @@ impl StreamBootstrapper {
                 bytes.extend_from_slice(input.remaining());
                 if len > ptr {
                     // MergedStream frees the bootstrap buffer once it has been read.
-                    recycler.free_full_b(buf);
+                    recycler.full_b = Some(buf);
                 }
                 let enc = match name {
                     CsName::Utf16 => {
@@ -1252,7 +1173,8 @@ impl StreamBootstrapper {
     fn get_next(&mut self) -> Res<i32> {
         if self.bytes_per_char != 1 {
             if self.bytes_per_char == -1 {
-                return self.next_translated();
+                // Port of `StreamBootstrapper#nextTranslated`.
+                return Ok(cp037(self.next_byte()?));
             }
             return self.next_multi_byte();
         }
@@ -1363,11 +1285,6 @@ impl StreamBootstrapper {
         Ok(c)
     }
 
-    fn next_translated(&mut self) -> Res<i32> {
-        let b = self.next_byte()?;
-        Ok(cp037(b))
-    }
-
     /// Port of `InputBootstrapper#readXmlDecl` for the main document (`isMainDoc`, with no
     /// enclosing version): only the main document is read from bytes that can hold a declaration,
     /// since external entities and the external subset read as empty streams.
@@ -1376,14 +1293,14 @@ impl StreamBootstrapper {
         if c != i32::from(b'v') {
             return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
-        self.xml11 = self.read_xml_version()?;
+        self.xml11 = self.read_choice("version", "1.0", "1.1")?;
         c = self.get_ws_or_char(i32::from(b'?'))?;
         if c == i32::from(b'e') {
             self.found_encoding = Some(self.read_xml_encoding()?);
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c == i32::from(b's') {
-            self.standalone = self.read_xml_standalone()?;
+            self.read_choice("standalone", "yes", "no")?;
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c != i32::from(b'?') {
@@ -1415,18 +1332,18 @@ impl StreamBootstrapper {
         }
     }
 
-    /// Whether the version is 1.1 (else 1.0).
-    fn read_xml_version(&mut self) -> Res<bool> {
-        let (kw, len) = self.read_keyword_value("version")?;
-        if len == 3
-            && kw[0] == u16::from(b'1')
-            && kw[1] == u16::from(b'.')
-            && (kw[2] == u16::from(b'0') || kw[2] == u16::from(b'1'))
-        {
-            return Ok(kw[2] == u16::from(b'1'));
+    /// Reads the pseudo-attribute `keyword`, which must be `first` or `second`: whether it is
+    /// `second`.
+    fn read_choice(&mut self, keyword: &str, first: &str, second: &str) -> Res<bool> {
+        let (kw, len) = self.read_keyword_value(keyword)?;
+        if let Ok(len) = usize::try_from(len) {
+            let value = String::from_utf16_lossy(&kw[..len]);
+            if value == first || value == second {
+                return Ok(value == second);
+            }
         }
         let got = Self::got_desc(&kw, len);
-        Err(self.pseudo_attr_problem("version", Some(&got), Some(("1.0", "1.1"))))
+        Err(self.pseudo_attr_problem(keyword, Some(&got), Some((first, second))))
     }
 
     fn read_xml_encoding(&mut self) -> Res<String> {
@@ -1438,22 +1355,6 @@ impl StreamBootstrapper {
             return Ok(String::from_utf16_lossy(&kw));
         }
         Ok(String::from_utf16_lossy(&kw[..len as usize]))
-    }
-
-    fn read_xml_standalone(&mut self) -> Res<bool> {
-        let (kw, len) = self.read_keyword_value("standalone")?;
-        if len == 2 && kw[0] == u16::from(b'n') && kw[1] == u16::from(b'o') {
-            return Ok(false);
-        }
-        if len == 3
-            && kw[0] == u16::from(b'y')
-            && kw[1] == u16::from(b'e')
-            && kw[2] == u16::from(b's')
-        {
-            return Ok(true);
-        }
-        let got = Self::got_desc(&kw, len);
-        Err(self.pseudo_attr_problem("standalone", Some(&got), Some(("yes", "no"))))
     }
 
     fn handle_eq(&mut self, attr: &str) -> Res<i32> {
@@ -1532,6 +1433,12 @@ mod tests {
         );
         // Compared per character, as by Java's `Character#toLowerCase(char)`: `İ` is `i`.
         assert_eq!(normalize("asc\u{130}i"), CsName::UsAscii);
+        // Only the raw first (and for `U` names second) unit selects the names to compare.
+        assert_eq!(normalize("U-TF8"), CsName::Other("U-TF8".into()));
+        assert_eq!(
+            normalize("\u{130}SO-8859-1"),
+            CsName::Other("\u{130}SO-8859-1".into())
+        );
         // Upper-cased per character, as by Java's `Character#toUpperCase(char)`: `ß` stays.
         assert_eq!(
             normalize("cp-a\u{DF}b"),
@@ -1580,6 +1487,11 @@ mod tests {
         assert_eq!(
             err.message(),
             "Invalid UTF-8 start byte 0xff (at char #4, byte #-1)"
+        );
+        let err = read_all(b"<a>\xc3(</a>").err().unwrap();
+        assert_eq!(
+            err.message(),
+            "Invalid UTF-8 middle byte 0x28 (at char #3, byte #-1)"
         );
         assert!(read_all(b"<?xml version='2.0'?><a/>").is_err());
         assert!(read_all(b"<?xml version='1.0' encoding='no-such-charset'?><a/>").is_err());

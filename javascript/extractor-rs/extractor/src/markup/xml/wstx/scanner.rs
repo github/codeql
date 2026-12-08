@@ -4,6 +4,7 @@
 
 //! Port of `StreamScanner`, the input handling shared by the document reader and the DTD reader.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::chars;
@@ -36,30 +37,9 @@ pub enum EntityKind {
     UnparsedExt,
 }
 
-impl EntityDecl {
-    pub fn is_external(&self) -> bool {
-        !matches!(self.kind, EntityKind::Int { .. })
-    }
-
-    pub fn is_parsed(&self) -> bool {
-        !matches!(self.kind, EntityKind::UnparsedExt)
-    }
-}
-
-/// The `Object extraArg` of `StreamScanner#findEntity`: which entity kind the DTD reader looks
-/// up.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum EntArg {
-    None,
-    Ge,
-    Pe,
-}
-
 /// The abstract methods of `StreamScanner` that `BasicStreamReader` and `FullDTDReader`
 /// implement.
 pub trait Hooks {
-    fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>>;
-    fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()>;
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()>;
     fn handle_expanded_surrogate(&mut self, sc: &mut Scanner, first: u16, second: u16) -> u16;
 }
@@ -76,7 +56,6 @@ pub const fn ch(c: u8) -> u16 {
 pub struct Scanner {
     pub d: InputData,
     pub io: Inputs,
-    pub replace_entities: bool,
     pub input: SourceId,
     pub root_input: SourceId,
     pub curr_depth: i32,
@@ -98,7 +77,6 @@ impl Scanner {
         Scanner {
             d,
             io,
-            replace_entities: false,
             input,
             root_input: input,
             curr_depth: 0,
@@ -259,8 +237,9 @@ impl Scanner {
     /// Port of `StreamScanner#getNextCharFromCurrent` (and of its inlined form).
     #[inline]
     pub fn next_char_from_current(&mut self, err: &str) -> Res<u16> {
-        if self.d.ptr >= self.d.len {
-            self.load_more_from_current_err(err)?;
+        // Port of `StreamScanner#loadMoreFromCurrent(String)`.
+        if self.d.ptr >= self.d.len && !self.load_more_from_current()? {
+            return Err(self.unexpected_eob(err));
         }
         Ok(self.take())
     }
@@ -418,22 +397,6 @@ impl Scanner {
         Ok(count > 0)
     }
 
-    /// Port of `StreamScanner#loadMoreFromCurrent(String)`.
-    pub fn load_more_from_current_err(&mut self, err: &str) -> Res<()> {
-        if !self.load_more_from_current()? {
-            return Err(self.unexpected_eob(err));
-        }
-        Ok(())
-    }
-
-    /// Port of `StreamScanner#ensureInput`.
-    pub fn ensure_input(&mut self, min_amount: usize) -> Res<bool> {
-        if self.input_in_buffer() >= min_amount {
-            return Ok(true);
-        }
-        self.io.read_more(self.input, &mut self.d, min_amount)
-    }
-
     /// Port of `StreamScanner#closeAllInput(false)`.
     pub fn close_all_input(&mut self) {
         let mut input = self.input;
@@ -455,60 +418,21 @@ impl Scanner {
     /// Port of `StreamScanner#resolveSimpleEntity`.
     pub fn resolve_simple_entity(&mut self, h: &mut impl Hooks, check_std: bool) -> Res<u16> {
         let mut ptr = self.d.ptr;
-        let mut c = self.at_checked(ptr)?;
+        let c = self.at_checked(ptr)?;
         ptr += 1;
         if c == ch(b'#') {
-            c = self.at_checked(ptr)?;
-            ptr += 1;
+            // The callers make sure that the character after the `#` is in the buffer.
+            let hex = self.at_checked(ptr)? == ch(b'x');
+            ptr += usize::from(hex);
             let mut value: i32 = 0;
-            let input_len = self.d.len;
-            if c == ch(b'x') {
-                while ptr < input_len {
-                    c = self.at(ptr);
-                    ptr += 1;
-                    if c == ch(b';') {
-                        break;
-                    }
-                    value <<= 4;
-                    match c {
-                        0x30..=0x39 => value += i32::from(c - 0x30),
-                        0x61..=0x66 => value += 10 + i32::from(c - 0x61),
-                        0x41..=0x46 => value += 10 + i32::from(c - 0x41),
-                        _ => {
-                            self.d.ptr = ptr;
-                            return Err(self.unexpected_char(
-                                i32::from(c),
-                                "; expected a hex digit (0-9a-fA-F).",
-                            ));
-                        }
-                    }
-                    if value > MAX_UNICODE_CHAR {
-                        return Err(self.unicode_overflow());
-                    }
+            while ptr < self.d.len {
+                let c = self.at(ptr);
+                ptr += 1;
+                if c == ch(b';') {
+                    self.d.ptr = ptr;
+                    return self.check_and_expand_char(h, value);
                 }
-            } else {
-                while c != ch(b';') {
-                    if (0x30..=0x39).contains(&c) {
-                        value = value * 10 + i32::from(c - 0x30);
-                        if value > MAX_UNICODE_CHAR {
-                            return Err(self.unicode_overflow());
-                        }
-                    } else {
-                        self.d.ptr = ptr;
-                        return Err(
-                            self.unexpected_char(i32::from(c), "; expected a decimal number.")
-                        );
-                    }
-                    if ptr >= input_len {
-                        break;
-                    }
-                    c = self.at(ptr);
-                    ptr += 1;
-                }
-            }
-            if c == ch(b';') {
-                self.d.ptr = ptr;
-                return self.check_and_expand_char(h, value);
+                value = self.add_char_ref_digit(value, c, hex, Some(ptr))?;
             }
         } else if check_std {
             // The rest of `amp;`, `apos;`, `gt;`, `lt;` or `quot;`, and whether Java checks the
@@ -554,7 +478,10 @@ impl Scanner {
         let mut avail = self.input_in_buffer();
         if avail < 6 {
             self.d.ptr -= 1;
-            self.ensure_input(6)?;
+            // Port of `StreamScanner#ensureInput(6)`: with the `&`, 6 may be there already.
+            if self.input_in_buffer() < 6 {
+                self.io.read_more(self.input, &mut self.d, 6)?;
+            }
             avail = self.input_in_buffer();
             if avail < 3 {
                 return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
@@ -617,20 +544,25 @@ impl Scanner {
     }
 
     /// Port of `StreamScanner#resolveNonCharEntity`.
-    pub fn resolve_non_char_entity(&mut self, h: &mut impl Hooks) -> Res<Option<Rc<EntityDecl>>> {
+    pub fn resolve_non_char_entity(&mut self, h: &mut impl Hooks) -> Res<()> {
         let avail = self.entity_lookahead()?;
         let p = self.d.ptr;
         let c = self.at(p);
         if c == ch(b'#') || self.std_entity_at(p, avail)?.is_some() {
-            return Ok(None);
+            return Ok(());
         }
         self.d.ptr += 1;
-        let id = self.parse_entity_name(h, c)?;
-        h.find_entity(&id, EntArg::None)
+        self.parse_entity_name(h, c)?;
+        Ok(())
     }
 
-    /// Port of `StreamScanner#fullyResolveEntity`.
-    pub fn fully_resolve_entity(&mut self, h: &mut impl Hooks, allow_ext: bool) -> Res<u16> {
+    /// Port of `StreamScanner#fullyResolveEntity(false)` (in an attribute value, where an
+    /// external entity is an error), with the reader's general entities.
+    pub fn fully_resolve_entity(
+        &mut self,
+        h: &mut impl Hooks,
+        entities: &HashMap<Name, Rc<EntityDecl>>,
+    ) -> Res<u16> {
         let c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'#') {
             return self.resolve_char_ent(h);
@@ -644,44 +576,27 @@ impl Scanner {
             "quot" => return Ok(ch(b'"')),
             _ => {}
         }
-        self.expand_entity_by_name(h, &id, allow_ext, EntArg::None)?;
+        if let Some(ed) = entities.get(&id) {
+            self.expand_entity(ed, false)?;
+        }
         Ok(0)
     }
 
-    /// Port of `StreamScanner#expandEntity(String, boolean, Object)`.
-    pub fn expand_entity_by_name(
-        &mut self,
-        h: &mut impl Hooks,
-        id: &Name,
-        allow_ext: bool,
-        arg: EntArg,
-    ) -> Res<Option<Rc<EntityDecl>>> {
-        let Some(ed) = h.find_entity(id, arg)? else {
-            if self.replace_entities {
-                // `expandUnresolvedEntity`: there is no undeclared-entity resolver.
-                h.handle_undeclared_entity(self, id)?;
-            }
-            return Ok(None);
-        };
-        self.expand_entity(&ed, allow_ext)?;
-        Ok(Some(ed))
-    }
-
-    /// Port of `StreamScanner#expandEntity(EntityDecl, boolean)`.
-    fn expand_entity(&mut self, ed: &EntityDecl, allow_ext: bool) -> Res<()> {
+    /// Port of `StreamScanner#expandEntity(EntityDecl, boolean)` (`expandEntity(String, ...)`
+    /// first looks the entity up; an undeclared one expands to nothing).
+    pub fn expand_entity(&mut self, ed: &EntityDecl, allow_ext: bool) -> Res<()> {
         let id = &ed.name;
         if self.io.is_or_is_expanded_from(self.input, id) {
             return Err(self.parse_error(format!(
                 "Illegal entity expansion: entity '{id}' expands itself recursively."
             )));
         }
-        if !ed.is_parsed() {
+        if matches!(ed.kind, EntityKind::UnparsedExt) {
             return Err(self.parse_error(format!(
                 "Illegal reference to unparsed external entity '{id}'."
             )));
         }
-        let is_ext = ed.is_external();
-        if is_ext && !allow_ext {
+        if !allow_ext && !matches!(ed.kind, EntityKind::Int { .. }) {
             return Err(self.parse_error(format!("Encountered a reference to external parsed entity '{id}' when expanding attribute value: not legal as per XML 1.0/1.1 #3.1.")));
         }
         let old_input = self.input;
@@ -867,28 +782,15 @@ impl Scanner {
         Ok(id)
     }
 
-    /// Port of `StreamScanner#parseSystemId` (no caller asks it to convert line feeds).
-    pub fn parse_system_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
-        let mut buf = Vec::new();
-        loop {
-            let mut c = self.next_char(h, err)?;
-            if c == quote {
-                break;
-            }
-            if c == ch(b'\n') {
-                self.mark_lf();
-            } else if c == ch(b'\r') && self.peek_next()? == i32::from(b'\n') {
-                self.d.ptr += 1;
-                buf.push(c);
-                c = ch(b'\n');
-            }
-            buf.push(c);
-        }
-        Ok(String::from_utf16_lossy(&buf))
-    }
-
-    /// Port of `StreamScanner#parsePublicId` (no caller asks it to normalise white space).
-    pub fn parse_public_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
+    /// Port of `StreamScanner#parseSystemId` and (`public`) `#parsePublicId`. No caller asks
+    /// them to convert line feeds or to normalise white space.
+    pub fn parse_id(
+        &mut self,
+        h: &mut impl Hooks,
+        quote: u16,
+        err: &str,
+        public: bool,
+    ) -> Res<String> {
         let mut buf = Vec::new();
         loop {
             let mut c = self.next_char(h, err)?;
@@ -903,7 +805,7 @@ impl Scanner {
                     buf.push(c);
                     c = ch(b'\n');
                 }
-            } else if c != CHAR_SPACE && !is_pubid_char(c) {
+            } else if public && !is_pubid_char(c) {
                 return Err(self.unexpected_char(i32::from(c), " in public identifier"));
             }
             buf.push(c);
@@ -913,42 +815,46 @@ impl Scanner {
 
     /// Port of `StreamScanner#resolveCharEnt`.
     fn resolve_char_ent(&mut self, h: &mut impl Hooks) -> Res<u16> {
-        let mut value: i32 = 0;
         let mut c = self.next_char(h, SUFFIX_IN_ENTITY_REF)?;
-        if c == ch(b'x') {
-            loop {
-                c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
-                if c == ch(b';') {
-                    break;
-                }
-                value <<= 4;
-                match c {
-                    0x30..=0x39 => value += i32::from(c - 0x30),
-                    0x61..=0x66 => value += 10 + i32::from(c - 0x61),
-                    0x41..=0x46 => value += 10 + i32::from(c - 0x41),
-                    _ => {
-                        return Err(self
-                            .unexpected_char(i32::from(c), "; expected a hex digit (0-9a-fA-F)."));
-                    }
-                }
-                if value > MAX_UNICODE_CHAR {
-                    return Err(self.unicode_overflow());
-                }
-            }
-        } else {
-            while c != ch(b';') {
-                if (0x30..=0x39).contains(&c) {
-                    value = value * 10 + i32::from(c - 0x30);
-                    if value > MAX_UNICODE_CHAR {
-                        return Err(self.unicode_overflow());
-                    }
-                } else {
-                    return Err(self.unexpected_char(i32::from(c), "; expected a decimal number."));
-                }
-                c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
-            }
+        let hex = c == ch(b'x');
+        if hex {
+            c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
+        }
+        let mut value: i32 = 0;
+        while c != ch(b';') {
+            value = self.add_char_ref_digit(value, c, hex, None)?;
+            c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         }
         self.check_and_expand_char(h, value)
+    }
+
+    /// One more digit of a character reference, checked against the maximum after each digit.
+    /// `resolveSimpleEntity` moves the cursor to `ptr` before a bad-digit error, not before an
+    /// overflow.
+    fn add_char_ref_digit(
+        &mut self,
+        value: i32,
+        c: u16,
+        hex: bool,
+        ptr: Option<usize>,
+    ) -> Res<i32> {
+        let radix = if hex { 16 } else { 10 };
+        let Some(d) = char::from_u32(c.into()).and_then(|c| c.to_digit(radix)) else {
+            if let Some(ptr) = ptr {
+                self.d.ptr = ptr;
+            }
+            let msg = if hex {
+                "; expected a hex digit (0-9a-fA-F)."
+            } else {
+                "; expected a decimal number."
+            };
+            return Err(self.unexpected_char(i32::from(c), msg));
+        };
+        let value = value * radix as i32 + d as i32;
+        if value > MAX_UNICODE_CHAR {
+            return Err(self.unicode_overflow());
+        }
+        Ok(value)
     }
 
     /// Port of `StreamScanner#checkAndExpandChar`.
@@ -958,9 +864,6 @@ impl Scanner {
                 return Err(self.illegal_char(value));
             }
             if value > 0xFFFF {
-                if value > MAX_UNICODE_CHAR {
-                    return Err(self.unicode_overflow());
-                }
                 value -= 0x10000;
                 let first = ((value >> 10) + 0xD800) as u16;
                 let second = ((value & 0x3FF) + 0xDC00) as u16;
