@@ -140,7 +140,7 @@ impl StreamReader {
             return Err((Exc::internal("no input buffer"), io.recycler));
         };
         let mut sc = Scanner::new(io, input, InputData::new(buf));
-        sc.d.xml11 = bs.declared_xml11();
+        sc.d.xml11 = bs.xml11;
         sc.io.init_input_location(input, &mut sc.d, 0);
         Ok(StreamReader {
             sc,

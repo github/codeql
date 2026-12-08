@@ -14,10 +14,6 @@ use crate::text::charset::Charset;
 
 use super::error::{Exc, Location, Res, StreamClass};
 
-pub const XML_V_UNKNOWN: i32 = 0x0000;
-pub const XML_V_10: i32 = 0x0100;
-pub const XML_V_11: i32 = 0x0110;
-
 /// The input buffer length set by `ReaderConfig#configureForSpeed`.
 pub const INPUT_BUFFER_LENGTH: usize = 8000;
 
@@ -946,11 +942,11 @@ pub struct StreamBootstrapper {
     input_processed: i64,
     pub input_row: i32,
     input_row_start: i64,
-    pub declared_version: i32,
+    /// Whether the declaration has `version="1.1"`.
+    pub xml11: bool,
     pub found_encoding: Option<String>,
     /// Whether the declaration has `standalone="yes"`.
     pub standalone: bool,
-    xml11_handling: bool,
     pub input_encoding: Option<String>,
 }
 
@@ -973,16 +969,11 @@ impl StreamBootstrapper {
             input_processed: 0,
             input_row: 1,
             input_row_start: 0,
-            declared_version: XML_V_UNKNOWN,
+            xml11: false,
             found_encoding: None,
             standalone: false,
-            xml11_handling: false,
             input_encoding: None,
         }
-    }
-
-    pub fn declared_xml11(&self) -> bool {
-        self.declared_version == XML_V_11
     }
 
     /// Port of `StreamBootstrapper#getInputTotal`.
@@ -1033,7 +1024,7 @@ impl StreamBootstrapper {
         let input = std::mem::replace(&mut self.input, ByteStream::empty());
         let buf = std::mem::take(&mut self.buf);
         let (ptr, len) = (self.input_ptr, self.input_len);
-        let xml11 = self.xml11_handling;
+        let xml11 = self.xml11;
         let reader = match &norm_enc {
             CsName::Utf8 => Reader::Utf8(Utf8Reader {
                 base: BaseReader::new(input, buf, ptr, len),
@@ -1383,9 +1374,8 @@ impl StreamBootstrapper {
         if c != i32::from(b'v') {
             return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
-        self.declared_version = self.read_xml_version()?;
+        self.xml11 = self.read_xml_version()?;
         c = self.get_ws_or_char(i32::from(b'?'))?;
-        self.xml11_handling = self.declared_version == XML_V_11;
         if c == i32::from(b'e') {
             self.found_encoding = Some(self.read_xml_encoding()?);
             c = self.get_ws_or_char(i32::from(b'?'))?;
@@ -1423,15 +1413,15 @@ impl StreamBootstrapper {
         }
     }
 
-    fn read_xml_version(&mut self) -> Res<i32> {
+    /// Whether the version is 1.1 (else 1.0).
+    fn read_xml_version(&mut self) -> Res<bool> {
         let (kw, len) = self.read_keyword_value("version")?;
-        if len == 3 && kw[0] == u16::from(b'1') && kw[1] == u16::from(b'.') {
-            if kw[2] == u16::from(b'0') {
-                return Ok(XML_V_10);
-            }
-            if kw[2] == u16::from(b'1') {
-                return Ok(XML_V_11);
-            }
+        if len == 3
+            && kw[0] == u16::from(b'1')
+            && kw[1] == u16::from(b'.')
+            && (kw[2] == u16::from(b'0') || kw[2] == u16::from(b'1'))
+        {
+            return Ok(kw[2] == u16::from(b'1'));
         }
         let got = Self::got_desc(&kw, len);
         Err(self.pseudo_attr_problem("version", Some(&got), Some(("1.0", "1.1"))))
@@ -1567,7 +1557,7 @@ mod tests {
         let (text, bs) =
             read_all(b"<?xml version='1.1' encoding=\"ISO-8859-1\"?><a>\xe9</a>").unwrap();
         assert_eq!(String::from_utf16_lossy(&text), "<a>\u{e9}</a>");
-        assert!(bs.declared_xml11());
+        assert!(bs.xml11);
         assert_eq!(bs.input_encoding.as_deref(), Some("ISO-8859-1"));
 
         let utf16: Vec<u8> = [0xFE, 0xFF]
