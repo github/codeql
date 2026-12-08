@@ -287,32 +287,27 @@ impl DtdReader {
 
     /// Port of `FullDTDReader#skipObligatoryDtdWs`.
     fn skip_obligatory_dtd_ws(&mut self) -> Res<u16> {
-        let i = self.sc.peek_next()?;
-        let mut c;
-        if i == -1 {
-            c = self.next_char()?;
-            if c > CHAR_SPACE && c != ch(b'%') {
+        // The end of the current input block also separates.
+        let at_end = self.sc.peek_next()? == -1;
+        let c = if at_end {
+            self.next_char()?
+        } else {
+            self.sc.take()
+        };
+        if c > CHAR_SPACE && c != ch(b'%') {
+            if at_end {
                 return Ok(c);
             }
+            return Err(
+                self.dtd_unexpected_char(i32::from(c), "; expected a separating white space")
+            );
+        }
+        if c == ch(b'%') {
+            self.expand_pe()?;
         } else {
-            c = self.sc.take();
-            if c > CHAR_SPACE && c != ch(b'%') {
-                return Err(
-                    self.dtd_unexpected_char(i32::from(c), "; expected a separating white space")
-                );
-            }
+            self.sc.check_control_char(c)?;
         }
-        loop {
-            if c == ch(b'%') {
-                self.expand_pe()?;
-            } else if c > CHAR_SPACE {
-                break;
-            } else {
-                self.sc.check_control_char(c)?;
-            }
-            c = self.next_char()?;
-        }
-        Ok(c)
+        self.skip_dtd_ws(true)
     }
 
     /// Port of `FullDTDReader#expandPE`.
