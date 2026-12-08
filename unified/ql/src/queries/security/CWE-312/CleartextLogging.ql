@@ -22,7 +22,7 @@ import codeql.unified.internal.typeinference.TypeInference as TypeInference
  */
 bindingset[label]
 private predicate logLikeHeuristic(string label) {
-  label.regexpMatch("(l|.*L)og(?!(?i:in|out)$)([A-Z0-9].*|file|ging)?") // e.g. "logMessage", "debugLog"
+  label.regexpMatch("(l|.*L)og(?!(?i:in|out)(?![a-z]))([A-Z0-9].*|file|ging)?") // e.g. "logMessage", "debugLog"
 }
 
 predicate heuristicSink(DataFlow::Node node) {
