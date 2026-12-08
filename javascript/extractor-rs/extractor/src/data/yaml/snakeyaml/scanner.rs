@@ -832,23 +832,17 @@ impl<'a> Scanner<'a> {
     fn scan_block_scalar_indicators(&mut self) -> Result<Chomping> {
         let mut value = None;
         let mut increment = -1;
-        let c = self.reader.peek(0)?;
-        if c == '-' || c == '+' {
-            value = Some(c == '+');
-            self.reader.forward(1)?;
+        // A chomping and an indentation indicator, in either order.
+        for _ in 0..2 {
             let c = self.reader.peek(0)?;
-            if is_digit(c.into()) {
-                increment = self.indentation_indicator(c)?;
-                self.reader.forward(1)?;
-            }
-        } else if is_digit(c.into()) {
-            increment = self.indentation_indicator(c)?;
-            self.reader.forward(1)?;
-            let c = self.reader.peek(0)?;
-            if c == '-' || c == '+' {
+            if value.is_none() && (c == '-' || c == '+') {
                 value = Some(c == '+');
-                self.reader.forward(1)?;
+            } else if increment == -1 && is_digit(c.into()) {
+                increment = self.indentation_indicator(c)?;
+            } else {
+                break;
             }
+            self.reader.forward(1)?;
         }
         let c = self.reader.peek(0)?;
         if NULL_BL_LINEBR.has_no(c) {
