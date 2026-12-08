@@ -45,7 +45,7 @@ private module BaseSsaImpl {
   }
 
   private predicate entryDef(Callable c, BasicBlock bb, SsaImplInput::SourceVariable v) {
-    exists(EntryBasicBlock entry |
+    exists(ControlFlow::EntryBasicBlock entry |
       c = entry.getEnclosingCallable() and
       // In case `c` has multiple bodies, we want each body to get its own implicit
       // entry definition. In case `c` doesn't have multiple bodies, the line below

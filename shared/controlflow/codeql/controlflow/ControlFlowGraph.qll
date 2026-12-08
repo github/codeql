@@ -2299,6 +2299,10 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           /** A control flow node indicating the termination of a callable. */
           final class ExitNode extends ControlFlowNode, ExitNodeImpl { }
 
+          class EntryBasicBlock = Cfg_::EntryBasicBlock;
+
+          predicate dominatingEdge = Cfg_::dominatingEdge/2;
+
           import SuccessorType
           import Additional
         }
@@ -2334,7 +2338,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           class Callable = Ast::Callable;
         }
 
-        import Cfg_
+        class BasicBlock = Cfg_::BasicBlock;
       }
 
       private import test.TestCfg as TestCfg
