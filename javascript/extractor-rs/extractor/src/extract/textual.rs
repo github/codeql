@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use codeql_js_ast::{Ast, SourceLocation};
+use codeql_js_ast::{SourceLocation, line_terminators};
 use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
@@ -216,16 +216,6 @@ pub fn utf16_len(s: &str) -> i32 {
     units as i32
 }
 
-/// The byte ranges of the matches of Java's `\n|\r\n|\r|\u2028|\u2029` in `src`, in order.
-fn line_terminators(src: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
-    src.match_indices(['\n', '\r', '\u{2028}', '\u{2029}'])
-        .filter(move |&(i, m)| !(m == "\n" && src[..i].ends_with('\r')))
-        .map(move |(i, m)| match m {
-            "\r" if src[i + 1..].starts_with('\n') => (i, i + 2),
-            _ => (i, i + m.len()),
-        })
-}
-
 /// The number of lines of `src`, where `\n`, `\r\n`, `\r`, U+2028 and U+2029 end lines and a
 /// last line without terminator counts too.
 ///
@@ -255,26 +245,22 @@ fn indentation(line: &str) -> Option<(char, usize)> {
     Some((indent_char, depth))
 }
 
-/// The `toString` of a syntax element: its sanitised source text.
-///
-/// Port of `TextualExtractor#mkToString`; like Java, this fails if the location has no source.
-pub fn mk_to_string(ast: &Ast, loc: &SourceLocation) -> String {
-    let Some(source) = loc.source else {
-        panic!("java.lang.NullPointerException")
-    };
-    sanitise_to_string(ast.text(source))
-}
-
 /// Shortens `s` to at most 19 characters and escapes it to printable ASCII.
 ///
 /// Port of `com.semmle.js.extractor.TextualExtractor#sanitiseToString`.
 pub fn sanitise_to_string(s: &str) -> String {
-    let reversed = s.chars().rev().flat_map(|c| {
+    sanitise_chars(s.chars())
+}
+
+/// [`sanitise_to_string`] on the characters of a string.
+pub fn sanitise_chars(chars: impl DoubleEndedIterator<Item = char> + Clone) -> String {
+    let units = |c: char| {
         let mut buf = [0; 2];
         let n = c.encode_utf16(&mut buf).len();
-        buf.into_iter().take(n).rev()
-    });
-    abbreviate(s.encode_utf16(), reversed)
+        buf.into_iter().take(n)
+    };
+    let reversed = chars.clone().rev().flat_map(|c| units(c).rev());
+    abbreviate(chars.flat_map(units), reversed)
 }
 
 /// [`sanitise_to_string`] on UTF-16 code units, for text that may contain unpaired surrogates.
@@ -392,7 +378,7 @@ mod tests {
             Fixture {
                 tw,
                 lm: LocationManager::new(file.clone(), file_label),
-                metrics: ExtractionMetrics::new(),
+                metrics: ExtractionMetrics::default(),
                 file,
             }
         }

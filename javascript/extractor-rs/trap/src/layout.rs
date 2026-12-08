@@ -327,8 +327,8 @@ pub fn escape_string_literal_for_regexp(literal: &str, chars_to_preserve: &str) 
 /// The lines of `text` as `BufferedReader#readLine` returns them (terminated by `\n`, `\r` or
 /// `\r\n`; no empty last line).
 ///
-/// Java splits project layouts with `StringUtil.lines(s)`, which
-/// also returns an empty last line, but parsing skips empty lines.
+/// Java splits project layouts with `StringUtil.lines(s)`, which also returns an empty last line,
+/// but parsing skips empty lines.
 pub fn lines(text: &str) -> impl Iterator<Item = &str> {
     let mut rest = Some(text).filter(|s| !s.is_empty());
     std::iter::from_fn(move || {

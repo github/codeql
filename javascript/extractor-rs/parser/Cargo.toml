@@ -13,3 +13,6 @@ workspace = true
 [dependencies]
 codeql-js-ast = { path = "../ast" }
 codeql-js-java = { path = "../java" }
+
+[dev-dependencies]
+serde_json = "1.0.154"

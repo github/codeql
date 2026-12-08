@@ -497,43 +497,22 @@ impl<'a> Parser<'a> {
     /// The anchor and tag of a node, and their start and end marks if present.
     fn parse_node_properties(&mut self) -> Result<NodeProperties> {
         let mut marks = None;
-        let mut tag_mark = Mark::default();
-        let mut anchor = None;
-        let mut tag_token = None;
-        if check!(self, Anchor) {
+        let (mut anchor, mut tag) = (None, None);
+        // At most one anchor and one tag, in either order.
+        while anchor.is_none() && check!(self, Anchor) || tag.is_none() && check!(self, Tag) {
             let token = self.scanner.get_token()?;
-            let start_mark = token.start_mark;
-            let mut end_mark = token.end_mark;
-            if let TokenKind::Anchor(value) = token.kind {
-                anchor = Some(value);
+            marks = Some((
+                marks.map_or(token.start_mark, |(start, _)| start),
+                token.end_mark,
+            ));
+            match token.kind {
+                TokenKind::Anchor(value) => anchor = Some(value),
+                TokenKind::Tag { handle, suffix } => tag = Some((handle, suffix, token.start_mark)),
+                _ => {}
             }
-            if check!(self, Tag) {
-                let token = self.scanner.get_token()?;
-                tag_mark = token.start_mark;
-                end_mark = token.end_mark;
-                tag_token = Some(token.kind);
-            }
-            marks = Some((start_mark, end_mark));
-        } else if check!(self, Tag) {
-            let token = self.scanner.get_token()?;
-            let start_mark = token.start_mark;
-            tag_mark = start_mark;
-            let mut end_mark = token.end_mark;
-            tag_token = Some(token.kind);
-            if check!(self, Anchor) {
-                let token = self.scanner.get_token()?;
-                end_mark = token.end_mark;
-                if let TokenKind::Anchor(value) = token.kind {
-                    anchor = Some(value);
-                }
-            }
-            marks = Some((start_mark, end_mark));
         }
-        let tag = match tag_token {
-            Some(TokenKind::Tag {
-                handle: Some(handle),
-                suffix,
-            }) => {
+        let tag = match tag {
+            Some((Some(handle), suffix, tag_mark)) => {
                 let Some(prefix) = self.tag_handles.get(&handle) else {
                     return Err(YamlError::marked(
                         format!("found undefined tag handle {handle}"),
@@ -542,11 +521,7 @@ impl<'a> Parser<'a> {
                 };
                 Some(format!("{prefix}{suffix}"))
             }
-            Some(TokenKind::Tag {
-                handle: None,
-                suffix,
-            }) => Some(suffix),
-            _ => None,
+            tag => tag.map(|(_, suffix, _)| suffix),
         };
         Ok(NodeProperties { anchor, tag, marks })
     }
@@ -816,6 +791,20 @@ mod tests {
         // An escaped line break with no further breaks appends nothing.
         assert_eq!(value("\"\\uD83D\\\n\\uDE00\""), "\u{1F600}");
         assert_eq!(value(r#""\uD83D \uDE00""#), "\u{FFFD} \u{FFFD}");
+    }
+
+    #[test]
+    fn node_properties_in_either_order() {
+        // Stops after one anchor and one tag: resolving `!u!x` would fail.
+        for source in ["&a !t x", "!t &a x", "&a !t &b x", "!t &a !u!x"] {
+            let code_points: Vec<char> = source.chars().collect();
+            let mut parser = Parser::new(&code_points);
+            parser.scanner.get_token().unwrap();
+            let p = parser.parse_node_properties().unwrap();
+            let marks = p.marks.map(|(s, e)| s.index..e.index);
+            let properties = (p.anchor.as_deref(), p.tag.as_deref(), marks);
+            assert_eq!(properties, (Some("a"), Some("!t"), Some(0..5)), "{source}");
+        }
     }
 
     #[test]

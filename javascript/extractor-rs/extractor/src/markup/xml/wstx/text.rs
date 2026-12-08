@@ -1,8 +1,7 @@
 // Derived from Woodstox 3.2.4 (wstx-asl), Copyright (c) 2004- Tatu Saloranta, licensed under the
-// Apache License, Version 2.0 (see the crate's NOTICE file): com.ctc.wstx.util.TextBuffer and
-// com.ctc.wstx.util.TextBuilder.
+// Apache License, Version 2.0 (see the crate's NOTICE file): com.ctc.wstx.util.TextBuffer.
 
-//! Buffers for token text and attribute values.
+//! The buffer for token text.
 
 use super::input::{BufId, Bufs};
 use super::io::Recycler;
@@ -120,19 +119,6 @@ impl TextBuffer {
         out
     }
 
-    /// Port of `TextBuffer#append(char)`.
-    pub fn append_char(&mut self, c: u16, bufs: &Bufs, recycler: &mut Recycler) {
-        if self.shared.is_some() {
-            self.unshare(16, bufs, recycler);
-        }
-        if self.current_size >= self.current_len() {
-            self.expand(1);
-        }
-        let size = self.current_size;
-        self.cur_mut()[size] = c;
-        self.current_size += 1;
-    }
-
     /// Port of `TextBuffer#append(char[], int, int)` (not in shared mode).
     pub fn append_slice(&mut self, chars: &[u16]) {
         debug_assert!(self.shared.is_none());
@@ -158,7 +144,7 @@ impl TextBuffer {
     /// nothing; callers write through [`TextBuffer::cur_mut`].
     pub fn get_current_segment(&mut self, bufs: &Bufs, recycler: &mut Recycler) {
         if self.shared.is_some() {
-            self.unshare(1, bufs, recycler);
+            self.unshare(bufs, recycler);
         } else if self.current.is_none() {
             self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
         } else if self.current_size >= self.current_len() {
@@ -187,11 +173,11 @@ impl TextBuffer {
         self.expand(0);
     }
 
-    fn unshare(&mut self, need_extra: usize, bufs: &Bufs, recycler: &mut Recycler) {
+    fn unshare(&mut self, bufs: &Bufs, recycler: &mut Recycler) {
         let Some((id, start, len)) = self.shared.take() else {
             return;
         };
-        let needed = len + need_extra;
+        let needed = len + 1;
         if self.current.as_ref().is_none_or(|c| needed > c.len()) {
             self.current = Some(recycler.alloc_medium_c(needed.max(DEF_INITIAL_BUFFER_SIZE)));
         }
@@ -211,55 +197,5 @@ impl TextBuffer {
         let addition = (old_len >> 1).max(min_new_segment_size);
         self.current = Some(vec![0; old_len + addition]);
         self.current_size = 0;
-    }
-}
-
-/// Port of `com.ctc.wstx.util.TextBuilder`: attribute values or namespace URIs, one entry each.
-#[derive(Default)]
-pub struct TextBuilder {
-    buf: Vec<u16>,
-    offsets: Vec<usize>,
-}
-
-impl TextBuilder {
-    pub fn reset(&mut self) {
-        self.buf.clear();
-        self.offsets.clear();
-    }
-
-    pub fn size(&self) -> usize {
-        self.offsets.len()
-    }
-
-    /// Port of `TextBuilder#getEntry`.
-    pub fn entry(&self, index: usize) -> &[u16] {
-        let start = self.offsets[index];
-        let end = self
-            .offsets
-            .get(index + 1)
-            .copied()
-            .unwrap_or(self.buf.len());
-        &self.buf[start..end]
-    }
-
-    /// Port of `TextBuilder#getOffset`.
-    pub fn offset(&self, index: usize) -> usize {
-        self.offsets.get(index).copied().unwrap_or(self.buf.len())
-    }
-
-    pub fn chars(&self) -> &[u16] {
-        &self.buf
-    }
-
-    pub fn char_size(&self) -> usize {
-        self.buf.len()
-    }
-
-    pub fn start_new_entry(&mut self) {
-        self.offsets.push(self.buf.len());
-    }
-
-    pub fn push(&mut self, c: u16) {
-        self.buf.push(c);
     }
 }

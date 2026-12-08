@@ -6,7 +6,6 @@
 //! grammar of tags and types, realistic-looking comments made of generated prose, and mutations of
 //! these, chosen to cover the tags, type kinds, errors and character classes the parser handles.
 
-mod common;
 #[path = "jsdoc/dump.rs"]
 mod dump;
 
@@ -20,13 +19,15 @@ fn matches_java_parser() {
     assert_eq!(fixtures.lines().count(), expected.lines().count());
     let mut mismatches = Vec::new();
     for (i, (input, expected)) in fixtures.lines().zip(expected.lines()).enumerate() {
-        let input = dump::read_input(input);
-        let actual = dump::dump(&parse(&input.text, input.start));
+        let input: serde_json::Value = serde_json::from_str(input).expect("fixture");
+        let text = input["text"].as_str().expect("text");
+        let int = |key: &str| input[key].as_i64().expect(key) as i32;
+        let actual = dump::dump(&parse(text, Position::new(int("line"), int("col"), -1)));
+        let expected: serde_json::Value = serde_json::from_str(expected).expect("expected");
         if actual != expected {
             mismatches.push(format!(
-                "fixture line {}: {:?}\n  expected: {expected}\n  actual:   {actual}",
+                "fixture line {}: {text:?}\n  expected: {expected}\n  actual:   {actual}",
                 i + 1,
-                input.text
             ));
         }
     }

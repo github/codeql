@@ -11,7 +11,7 @@
 
 use std::rc::Rc;
 
-use super::error::{Exc, Location, Res};
+use super::error::{Location, Res};
 use super::io::{ByteStream, INPUT_BUFFER_LENGTH, Reader, Recycler, StreamBootstrapper};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -270,14 +270,6 @@ impl Inputs {
                     s.input_len = 0;
                     data.ptr = 0;
                     data.len = 0;
-                    if count == 0 {
-                        return Err(Exc::io(
-                            "IOException",
-                            format!(
-                                "Reader returned 0 characters, even when asked to read up to {cap}"
-                            ),
-                        ));
-                    }
                     return Ok(-1);
                 }
                 data.buf = buffer;
@@ -347,14 +339,6 @@ impl Inputs {
                         None => -1,
                     };
                     if actual < 1 {
-                        if actual == 0 {
-                            return Err(Exc::io(
-                                "IOException",
-                                format!(
-                                    "Reader returned 0 characters, even when asked to read up to {amount}"
-                                ),
-                            ));
-                        }
                         s.input_len = curr_amount as usize;
                         data.len = curr_amount as usize;
                         return Ok(false);

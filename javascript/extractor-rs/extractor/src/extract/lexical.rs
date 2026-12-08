@@ -89,11 +89,6 @@ impl<'t, 'a> LexicalExtractor<'t, 'a> {
         *self.comment_labels[index].get_or_insert_with(|| self.tx.tw.fresh_label())
     }
 
-    /// The `toString` of a syntax element of this parse. Port of `LexicalExtractor#mkToString`.
-    pub fn mk_to_string(&self, loc: &SourceLocation) -> String {
-        textual::mk_to_string(self.ast, loc)
-    }
-
     /// Extracts the lines of `src` and the `numlines` of `toplevel`.
     ///
     /// Port of `LexicalExtractor#extractLines`.
@@ -218,7 +213,11 @@ impl<'t, 'a> LexicalExtractor<'t, 'a> {
                 }
                 CommentKind::Block => 1,
             };
-            let to_string = self.mk_to_string(&comment.loc);
+            // Port of `TextualExtractor#mkToString`; like Java, this fails if there is no source.
+            let Some(source) = comment.loc.source else {
+                panic!("java.lang.NullPointerException")
+            };
+            let to_string = textual::sanitise_to_string(self.ast.text(source));
             self.tx.tw.add_tuple(
                 "comments",
                 &[
@@ -299,7 +298,7 @@ mod tests {
         let file_label = tw.fresh_label();
         let file = PathBuf::from("/a.js");
         let mut lm = LocationManager::new(file.clone(), file_label);
-        let mut metrics = ExtractionMetrics::new();
+        let mut metrics = ExtractionMetrics::default();
         let toplevel = tw.fresh_label();
         let mut tx = TextualExtractor::new(&mut tw, &mut lm, source, true, &mut metrics, &file);
         let mut lex = LexicalExtractor::new(&mut tx, &ast, tokens, &comments);

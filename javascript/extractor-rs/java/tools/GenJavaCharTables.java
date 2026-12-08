@@ -8,7 +8,6 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
-import java.util.function.IntUnaryOperator;
 
 public class GenJavaCharTables {
   public static void main(String[] args) {
@@ -41,44 +40,23 @@ public class GenJavaCharTables {
     System.out.print(sb);
   }
 
-  // Character.toUpperCase(char) and Character.toLowerCase(char) as runs (lo, hi, step, delta):
-  // every step-th character from lo to hi maps to itself plus delta (mod 2^16), so that
-  // alternating upper/lower-case pairs take one run. CASE_PAIRS maps the characters whose upper
-  // case maps back to them, so that its inverse gives the lower case of those upper cases; the
-  // other mappings are in UPPER_ONLY and LOWER_ONLY.
+  // Character.toUpperCase(char) as runs (lo, hi, step, delta): every step-th character from lo to
+  // hi maps to itself plus delta (mod 2^16), so that alternating upper/lower-case pairs take one run.
   private static void caseMaps(StringBuilder sb) {
     sb.append("/// Java's `Character.toUpperCase(char)`.\n")
         .append("pub fn to_upper_case(c: u16) -> u16 {\n")
-        .append("    let u = map_case(UPPER_ONLY, c);\n")
-        .append("    if u == c { map_case(CASE_PAIRS, c) } else { u }\n}\n\n")
-        .append("/// Java's `Character.toLowerCase(char)`.\n")
-        .append("pub fn to_lower_case(c: u16) -> u16 {\n")
-        .append("    let pair = CASE_PAIRS.iter().find_map(|&(lo, hi, step, delta)| {\n")
-        .append("        let l = c.wrapping_add_signed(delta.wrapping_neg());\n")
-        .append("        (lo <= l && l <= hi && (l - lo).is_multiple_of(step)).then_some(l)\n")
-        .append("    });\n")
-        .append("    pair.unwrap_or_else(|| map_case(LOWER_ONLY, c))\n}\n\n")
-        .append("fn map_case(table: &[(u16, u16, u16, i16)], c: u16) -> u16 {\n")
-        .append("    let i = table.partition_point(|&(_, hi, _, _)| hi < c);\n")
-        .append("    match table.get(i) {\n")
+        .append("    let i = UPPER_CASE.partition_point(|&(_, hi, _, _)| hi < c);\n")
+        .append("    match UPPER_CASE.get(i) {\n")
         .append("        Some(&(lo, _, step, delta)) if lo <= c && (c - lo).is_multiple_of(step) => {\n")
         .append("            c.wrapping_add_signed(delta)\n")
         .append("        }\n")
         .append("        _ => c,\n")
         .append("    }\n")
         .append("}\n\n");
-    IntUnaryOperator upper = c -> Character.toUpperCase((char) c);
-    IntUnaryOperator lower = c -> Character.toLowerCase((char) c);
-    caseRuns(sb, "CASE_PAIRS", c -> lower.applyAsInt(upper.applyAsInt(c)) == c ? upper.applyAsInt(c) : c);
-    caseRuns(sb, "UPPER_ONLY", c -> lower.applyAsInt(upper.applyAsInt(c)) == c ? c : upper.applyAsInt(c));
-    caseRuns(sb, "LOWER_ONLY", c -> upper.applyAsInt(lower.applyAsInt(c)) == c ? c : lower.applyAsInt(c));
-  }
-
-  private static void caseRuns(StringBuilder sb, String table, IntUnaryOperator map) {
     List<String> runs = new ArrayList<>();
     int lo = -1, last = -1, step = 0, delta = 0;
     for (int c = 0; c <= 0xFFFF; c++) {
-      int d = (short) (map.applyAsInt(c) - c);
+      int d = (short) (Character.toUpperCase((char) c) - c);
       if (d == 0) continue;
       if (lo >= 0 && d == delta && (step == 0 ? c - last <= 2 : c - last == step)) {
         step = c - last;
@@ -91,7 +69,7 @@ public class GenJavaCharTables {
       last = c;
     }
     if (lo >= 0) runs.add(String.format("(0x%04X, 0x%04X, %d, %d)", lo, last, Math.max(step, 1), delta));
-    table(sb, table + ": &[(u16, u16, u16, i16)]", runs);
+    table(sb, "UPPER_CASE: &[(u16, u16, u16, i16)]", runs);
   }
 
   // Character.isDigit(int) holds for the code points of category Nd, which come in runs of ten

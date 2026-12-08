@@ -9,24 +9,12 @@ fn is_continuation(b: u8) -> bool {
     b & 0xC0 == 0x80
 }
 
-/// The length of the malformed prefix of a three-byte sequence (`b3` is a continuation byte if
-/// the caller has not seen it yet).
-fn malformed3(b1: u8, b2: u8, b3: u8) -> Option<usize> {
-    if (b1 == 0xE0 && b2 & 0xE0 == 0x80) || !is_continuation(b2) {
-        Some(1)
-    } else if !is_continuation(b3) {
-        Some(2)
-    } else {
-        None
-    }
-}
-
 /// The length of the malformed sequence at the start of `rest`, where validation failed with `e`,
 /// that the JDK's UTF-8 decoder reports (verified black-box against the JVM), and replaces with
 /// one U+FFFD: that of the maximal subpart of the ill-formed sequence (`e.error_len()`), or the
 /// remaining bytes if the input ends within a sequence, except that the JDK accepts any
 /// continuation byte after `0xED` and then rejects the encoded surrogate as a whole.
-pub(crate) fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
+fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
     match rest {
         [0xED, 0xA0..=0xBF, third, ..] => 2 + usize::from(is_continuation(*third)),
         [0xED, 0xA0..=0xBF] => 2,
@@ -35,11 +23,12 @@ pub(crate) fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
 }
 
 /// Decodes UTF-8 like a `java.nio` UTF-8 decoder with `CodingErrorAction.REPORT`. On malformed
-/// input, returns the length that its `MalformedInputException` reports.
-pub(crate) fn java_decode_utf8(bytes: &[u8]) -> Result<String, usize> {
-    std::str::from_utf8(bytes)
-        .map(str::to_owned)
-        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..], e))
+/// input, returns the message of its `MalformedInputException`.
+pub(crate) fn java_decode_utf8(bytes: &[u8]) -> Result<&str, String> {
+    std::str::from_utf8(bytes).map_err(|e| {
+        let len = malformed_utf8_len(&bytes[e.valid_up_to()..], e);
+        format!("Input length = {len}")
+    })
 }
 
 /// Port of the observable behaviour of `sun.nio.cs.UTF_8` as used by `new String(bytes, charset)`.
@@ -63,52 +52,29 @@ pub(super) fn decode_utf8(bytes: &[u8], out: &mut Vec<u16>) {
 ///
 /// Port of the observable behaviour of `sun.nio.cs.CESU_8` as used by `new String(bytes, charset)`.
 pub(super) fn decode_cesu8(bytes: &[u8], out: &mut Vec<u16>) {
-    let n = bytes.len();
-    let mut i = 0;
-    while i < n {
-        let b1 = bytes[i];
-        let rem = n - i;
-        let at = |k: usize| bytes.get(i + k).copied().unwrap_or(0x80);
-        match b1 {
-            0x00..=0x7F => {
-                out.push_char(char::from(b1));
-                i += 1;
+    const BAD: u16 = REPLACEMENT as u16;
+    let mut rest = bytes;
+    while let [b1, tail @ ..] = rest {
+        let b1 = u16::from(*b1);
+        // A truncated sequence at the end of input is one malformed sequence unless its known bytes
+        // are already malformed.
+        let (unit, len) = match (b1, tail) {
+            (0x00..=0x7F, _) => (b1, 1),
+            (0xC2..=0xDF, [b2, ..]) if is_continuation(*b2) => {
+                (((b1 & 0x1F) << 6) | u16::from(b2 & 0x3F), 2)
             }
-            0xC2..=0xDF => {
-                if rem < 2 {
-                    out.push_char(REPLACEMENT);
-                    i = n;
-                } else if !is_continuation(bytes[i + 1]) {
-                    out.push_char(REPLACEMENT);
-                    i += 1;
-                } else {
-                    let c = (u32::from(b1 & 0x1F) << 6) | u32::from(bytes[i + 1] & 0x3F);
-                    out.push(c as u16);
-                    i += 2;
-                }
+            (0xE0..=0xEF, [b2, ..]) if !is_continuation(*b2) || (b1 == 0xE0 && *b2 < 0xA0) => {
+                (BAD, 1)
             }
-            0xE0..=0xEF => {
-                // A truncated sequence at the end of input is one malformed sequence unless its
-                // known bytes are already malformed.
-                if let Some(len) = malformed3(b1, at(1), at(2)).filter(|&l| l < rem) {
-                    out.push_char(REPLACEMENT);
-                    i += len;
-                } else if rem < 3 {
-                    out.push_char(REPLACEMENT);
-                    i = n;
-                } else {
-                    let c = (u32::from(b1 & 0x0F) << 12)
-                        | (u32::from(bytes[i + 1] & 0x3F) << 6)
-                        | u32::from(bytes[i + 2] & 0x3F);
-                    out.push(c as u16);
-                    i += 3;
-                }
+            (0xE0..=0xEF, [b2, b3, ..]) if is_continuation(*b3) => {
+                let c = ((b1 & 0x0F) << 12) | (u16::from(b2 & 0x3F) << 6) | u16::from(b3 & 0x3F);
+                (c, 3)
             }
-            _ => {
-                out.push_char(REPLACEMENT);
-                i += 1;
-            }
-        }
+            (0xE0..=0xEF, [_, ..]) => (BAD, 2),
+            _ => (BAD, 1),
+        };
+        out.push(unit);
+        rest = &rest[len..];
     }
 }
 
@@ -216,6 +182,7 @@ pub(super) fn decode_utf32(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut
 #[cfg(test)]
 mod tests {
     use super::super::Charset;
+    use super::java_decode_utf8;
 
     fn units(name: &str, bytes: &[u8]) -> Vec<u16> {
         Charset::for_name(name).unwrap().decode_utf16(bytes)
@@ -232,6 +199,21 @@ mod tests {
         assert_eq!(units("UTF-8", b"\xF0\x90\x80\x80"), [0xD800, 0xDC00]);
         assert_eq!(units("CESU-8", b"\xF0\x90\x80\x80"), [0xFFFD; 4]);
         assert_eq!(units("CESU-8", b"\xED\xB0\x80"), [0xDC00]);
+    }
+
+    #[test]
+    fn java_utf8_malformed_lengths() {
+        let len = |bytes: &[u8]| java_decode_utf8(bytes).unwrap_err();
+        assert_eq!(len(&[0xE2, 0x82]), "Input length = 2");
+        assert_eq!(len(&[0xE2, 0x41]), "Input length = 1");
+        assert_eq!(len(&[0xE2, 0x82, 0x41]), "Input length = 2");
+        assert_eq!(len(&[0xED, 0xA0, 0x80]), "Input length = 3");
+        assert_eq!(len(&[0xED, 0xA0, 0x41]), "Input length = 2");
+        assert_eq!(len(&[0xED, 0xA0]), "Input length = 2");
+        assert_eq!(len(&[0xC0, 0x80]), "Input length = 1");
+        assert_eq!(len(&[0xF0, 0x9F, 0x98]), "Input length = 3");
+        assert_eq!(len(&[0xF0, 0x9F, 0x98, 0x41]), "Input length = 3");
+        assert_eq!(java_decode_utf8(&[0xE2, 0x82, 0xAC]), Ok("\u{20AC}"));
     }
 
     #[test]

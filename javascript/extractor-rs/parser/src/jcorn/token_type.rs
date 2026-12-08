@@ -111,15 +111,15 @@ pub(crate) enum TokenType {
 
 /// The token can be followed by an expression, so that a slash after it starts a regular
 /// expression rather than a division.
-const BEFORE_EXPR: u16 = 1 << 4;
+pub(crate) const BEFORE_EXPR: u16 = 1 << 4;
 /// The token can start an expression (like a quotation mark) or continue one (like the body of a
 /// string); used to check whether it ends a `yield` expression.
-const STARTS_EXPR: u16 = 1 << 5;
+pub(crate) const STARTS_EXPR: u16 = 1 << 5;
 /// The keyword starts a loop, so that a label on it allows `continue`.
-const LOOP: u16 = 1 << 6;
-const ASSIGN: u16 = 1 << 7;
-const PREFIX: u16 = 1 << 8;
-const POSTFIX: u16 = 1 << 9;
+pub(crate) const LOOP: u16 = 1 << 6;
+pub(crate) const ASSIGN: u16 = 1 << 7;
+pub(crate) const PREFIX: u16 = 1 << 8;
+pub(crate) const POSTFIX: u16 = 1 << 9;
 /// The token is a keyword, whose name is its label.
 const KEYWORD: u16 = 1 << 10;
 
@@ -232,36 +232,12 @@ impl TokenType {
         self.props().0
     }
 
-    fn has(self, flag: u16) -> bool {
+    pub(crate) fn has(self, flag: u16) -> bool {
         self.props().1 & flag != 0
     }
 
     pub(crate) fn keyword(self) -> Option<&'static str> {
         self.has(KEYWORD).then(|| self.label())
-    }
-
-    pub(crate) fn before_expr(self) -> bool {
-        self.has(BEFORE_EXPR)
-    }
-
-    pub(crate) fn starts_expr(self) -> bool {
-        self.has(STARTS_EXPR)
-    }
-
-    pub(crate) fn is_loop(self) -> bool {
-        self.has(LOOP)
-    }
-
-    pub(crate) fn is_assign(self) -> bool {
-        self.has(ASSIGN)
-    }
-
-    pub(crate) fn is_prefix(self) -> bool {
-        self.has(PREFIX)
-    }
-
-    pub(crate) fn is_postfix(self) -> bool {
-        self.has(POSTFIX)
     }
 
     pub(crate) fn binop(self) -> i32 {

@@ -3,7 +3,7 @@
 //! Port of the `tokencontext.js` part of `com.semmle.jcorn.Parser` and the `updateContext` methods
 //! of `com.semmle.jcorn.TokenType`.
 
-use super::token_type::TokenType;
+use super::token_type::{BEFORE_EXPR, TokenType};
 use super::{Parser, input};
 
 /// Port of `com.semmle.jcorn.Parser.TokContext`; the JSX contexts are those of
@@ -121,7 +121,7 @@ impl Parser {
                 // exprAllowed stays unchanged
             }
             T::Function => {
-                if prev_type.before_expr()
+                if prev_type.has(BEFORE_EXPR)
                     && prev_type != T::Semi
                     && prev_type != T::Else
                     && !((prev_type == T::Colon || prev_type == T::BraceL)
@@ -132,7 +132,7 @@ impl Parser {
                 self.expr_allowed = false;
             }
             T::JsxTagStart | T::JsxTagEnd => self.jsx_token_update_context(ty, prev_type),
-            _ => self.expr_allowed = ty.before_expr(),
+            _ => self.expr_allowed = ty.has(BEFORE_EXPR),
         }
     }
 

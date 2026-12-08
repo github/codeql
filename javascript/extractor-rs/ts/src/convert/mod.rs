@@ -19,6 +19,7 @@ use std::sync::{Arc, LazyLock};
 use codeql_js_ast::{
     Ast, Comment, ExportDefaultDeclaration, ExportNamedDeclaration, JavaString, JsStr, LocId,
     NodeId, NodeKind, ParseError, ParseResult, Position, SourceLocation, Text, Token, TokenKind,
+    line_terminators,
 };
 use regex::Regex;
 use tsrs_ast::{Kind, Node, SourceFile, is_keyword_kind, is_punctuation_kind};
@@ -26,8 +27,8 @@ use tsrs_core::P;
 
 use crate::parse::{MAX_DEPTH, NestingTooDeep, with_source_file};
 use crate::source::{
-    Rescan, Utf16Map, collect_rescans, line_starts, offset, parse_diagnostics, scan_tokens,
-    source_offset, token_start,
+    Rescan, Utf16Map, collect_rescans, offset, parse_diagnostics, scan_tokens, source_offset,
+    token_start,
 };
 
 /// Parses `source`, the text of the TypeScript file `file_name`, and converts it into an AST.
@@ -221,9 +222,9 @@ struct Converter {
 impl Converter {
     fn new(text: &'static str, source: Arc<str>) -> Self {
         let utf16 = Utf16Map::new(text);
-        let line_starts = line_starts(text)
-            .into_iter()
-            .map(|s| i32::try_from(utf16.get(s)).unwrap_or(i32::MAX))
+        // `ts.computeLineStarts`, as UTF-16 offsets
+        let line_starts = (std::iter::once(0).chain(line_terminators(text).map(|(_, end)| end)))
+            .map(|s| i32::try_from(utf16.get(offset(s))).unwrap_or(i32::MAX))
             .collect();
         Converter {
             ast: Ast::new(source),
@@ -353,32 +354,13 @@ impl Converter {
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#advance(Position, String)
     fn advance_pos(pos: Position, skipped: &str) -> Position {
         let len = to_i32(utf16_len(skipped));
-        let mut line = pos.line;
-        // The UTF-16 end of the last line terminator (`\n|\r\n|\r|\u2028|\u2029`).
-        let mut last_end = 0;
-        let mut units = 0;
-        let mut chars = skipped.chars();
-        while let Some(c) = chars.next() {
-            units += to_i32(c.len_utf16());
-            match c {
-                '\r' => {
-                    if chars.as_str().starts_with('\n') {
-                        chars.next();
-                        units += 1;
-                    }
-                }
-                '\n' | '\u{2028}' | '\u{2029}' => {}
-                _ => continue,
-            }
-            line += 1;
-            last_end = units;
-        }
-        let column = if last_end > 0 {
-            len - last_end
-        } else {
-            pos.column + len
+        let (lines, last_end) =
+            line_terminators(skipped).fold((0, None), |(n, _), (_, end)| (n + 1, Some(end)));
+        let column = match last_end {
+            Some(end) => to_i32(utf16_len(&skipped[end..])),
+            None => pos.column + len,
         };
-        Position::new(line, column, pos.offset + len)
+        Position::new(pos.line + lines, column, pos.offset + len)
     }
 
     /// Moves the start of `loc` over the first `skipped` bytes of its source.

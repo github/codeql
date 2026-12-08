@@ -6,9 +6,9 @@ use crate::literal::{LiteralKind, LiteralValue};
 use crate::nodes::{
     ABinaryExpression, AFunction, ArrayPattern, EnhancedForStatement, ExportSpecifier,
     ImportSpecifier, Literal, NodeClass, NodeKind, ObjectPattern, Property, PropertyKind,
-    TemplateLiteral, TemplateLiteralTypeExpr, TryStatement,
+    TemplateLiteral, TryStatement,
 };
-use crate::{Ast, LocId, NodeId};
+use crate::{Ast, LocId, NodeId, class_cast};
 
 impl Ast {
     /// Port of com.semmle.js.ast.Literal#Literal: normalises integral doubles to longs and records
@@ -81,18 +81,12 @@ impl Ast {
         }
     }
 
-    /// Java's cast `(IPattern) node`. A failing cast fails the extraction of the file in Java, so this
-    /// panics with the `toString()` of Java's `ClassCastException` (see `CONTRACTS.md`); the parser
-    /// produces such parameters for example for `async ((a) = 1) => 0`.
+    /// Java's cast `(IPattern) node`, which fails for example for the parameter of
+    /// `async ((a) = 1) => 0`.
     fn cast_to_pattern(&self, id: NodeId) -> NodeId {
         let ty = self.node_type(id);
         if !ty.is(NodeClass::IPattern) {
-            let class = ty.java_class();
-            let pattern = "com.semmle.js.ast.IPattern";
-            panic!(
-                "java.lang.ClassCastException: class {class} cannot be cast to class {pattern} \
-                 ({class} and {pattern} are in unnamed module of loader 'app')"
-            );
+            class_cast(ty, "com.semmle.js.ast.IPattern");
         }
         id
     }
@@ -237,45 +231,23 @@ impl Ast {
         ExportSpecifier { local, exported }
     }
 
-    /// Port of com.semmle.js.ast.TemplateLiteral#TemplateLiteral.
+    /// Port of com.semmle.js.ast.TemplateLiteral#TemplateLiteral, also used for
+    /// com.semmle.ts.ast.TemplateLiteralTypeExpr.
     pub fn make_template_literal(
         &self,
         expressions: Vec<NodeId>,
         quasis: Vec<NodeId>,
     ) -> TemplateLiteral {
-        let children = self.merge_template_children(&expressions, &quasis);
-        TemplateLiteral {
-            expressions,
-            quasis,
-            children,
-        }
-    }
-
-    /// Port of com.semmle.ts.ast.TemplateLiteralTypeExpr#TemplateLiteralTypeExpr.
-    pub fn make_template_literal_type(
-        &self,
-        expressions: Vec<NodeId>,
-        quasis: Vec<NodeId>,
-    ) -> TemplateLiteralTypeExpr {
-        let children = self.merge_template_children(&expressions, &quasis);
-        TemplateLiteralTypeExpr {
-            expressions,
-            quasis,
-            children,
-        }
-    }
-
-    /// Merges expressions and quasis in source order, dropping quasis with empty raw text.
-    ///
-    /// Port of com.semmle.js.ast.TemplateLiteral#mergeChildren.
-    fn merge_template_children(&self, expressions: &[NodeId], quasis: &[NodeId]) -> Vec<NodeId> {
+        // Merges expressions and quasis in source order, dropping quasis with empty raw text.
+        //
+        // Port of com.semmle.js.ast.TemplateLiteral#mergeChildren.
         let raw_is_empty = |q: NodeId| match self.kind(q) {
             NodeKind::TemplateElement(te) => self.text(te.raw).is_empty(),
             _ => false,
         };
         let mut children = Vec::with_capacity(expressions.len() + quasis.len());
         let mut j = 0;
-        for &expr in expressions {
+        for &expr in &expressions {
             let expr_start = self.node_loc(expr).start;
             while let Some(&quasi) = quasis.get(j) {
                 if self.node_loc(quasi).start > expr_start {
@@ -293,7 +265,11 @@ impl Ast {
                 .iter()
                 .filter(|&&q| !raw_is_empty(q)),
         );
-        children
+        TemplateLiteral {
+            expressions,
+            quasis,
+            children,
+        }
     }
 
     /// Port of com.semmle.js.ast.TryStatement#TryStatement.

@@ -93,8 +93,7 @@ pub struct NameSet {
 
 impl NameSet {
     pub fn insert(&mut self, name: &str) {
-        if !self.index.contains(name) {
-            self.index.insert(name.to_owned());
+        if self.index.insert(name.to_owned()) {
             self.names.push(name.to_owned());
         }
     }
@@ -307,9 +306,7 @@ impl ScopeManager {
             return label;
         }
         let label = self.add_name(tw, DeclKind::VAR, name, self.implicit_variable_scope);
-        if !self.implicit_globals.contains(name) {
-            self.implicit_globals.insert(name.to_owned());
-        }
+        self.implicit_globals.insert(name.to_owned());
         label
     }
 

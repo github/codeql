@@ -553,6 +553,7 @@ version = "0.1.0"
 dependencies = [
  "codeql-js-ast",
  "codeql-js-java",
+ "serde_json",
 ]
 
 [[package]]

@@ -51,10 +51,6 @@ pub struct ExtractionMetrics {
 }
 
 impl ExtractionMetrics {
-    pub fn new() -> Self {
-        ExtractionMetrics::default()
-    }
-
     /// Writes the `extraction_time` tuples. Port of `ExtractionMetrics#writeTimingsToTrap`.
     #[expect(
         clippy::cast_precision_loss,
@@ -106,7 +102,7 @@ mod tests {
     fn writes_timings() {
         let mut tw = TrapWriter::in_memory(Arc::default());
         let file = tw.fresh_label();
-        let mut m = ExtractionMetrics::new();
+        let mut m = ExtractionMetrics::default();
         m.start_phase(ExtractionPhase::FileExtractorExtractContents);
         m.start_phase(ExtractionPhase::LexicalExtractorExtractLines);
         let start = current_thread_cpu_time();

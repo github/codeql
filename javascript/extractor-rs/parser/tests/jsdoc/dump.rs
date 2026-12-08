@@ -1,205 +1,99 @@
-//! JSON dump of parsed `JSDoc` comments in the format of the Java differential harness, and a
-//! reader for the JSONL fixture inputs (`{"text":...,"line":...,"col":...}`).
+//! JSON dump of parsed `JSDoc` comments in the format of the Java differential harness.
 
-use std::fmt::Write as _;
-
-use codeql_js_ast::dump::write_string;
-use codeql_js_ast::jsdoc::{FieldType, JSDocComment, JSDocTypeExpression, TypeExprKind};
-use codeql_js_ast::{Position, Span};
+use codeql_js_ast::Span;
+use codeql_js_ast::jsdoc::{JSDocComment, JSDocTypeExpression, TypeExprKind};
 use codeql_js_parser::jsdoc::Error;
+use serde_json::{Value, json};
 
-use crate::common::read_str;
-
-pub fn dump(result: &Result<JSDocComment, Error>) -> String {
-    let mut out = String::new();
-    match result {
-        Err(e) => {
-            out.push_str("{\"crash\":");
-            string(&mut out, &e.to_string());
-            out.push('}');
-        }
-        Ok(doc) => {
-            out.push_str("{\"description\":");
-            string(&mut out, &doc.description);
-            out.push_str(",\"tags\":[");
-            for (i, t) in doc.tags.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                out.push_str("{\"title\":");
-                string(&mut out, &t.title);
-                out.push_str(",\"loc\":");
-                loc(&mut out, t.loc);
-                out.push_str(",\"description\":");
-                opt_string(&mut out, t.description.as_deref());
-                out.push_str(",\"name\":");
-                opt_string(&mut out, t.name.as_deref());
-                out.push_str(",\"errors\":[");
-                for (j, e) in t.errors.iter().enumerate() {
-                    if j > 0 {
-                        out.push(',');
-                    }
-                    string(&mut out, e);
-                }
-                out.push_str("],\"type\":");
-                opt_type(&mut out, t.type_.as_ref());
-                out.push('}');
-            }
-            out.push_str("]}");
-        }
-    }
-    out
+pub fn dump(result: &Result<JSDocComment, Error>) -> Value {
+    let doc = match result {
+        Err(e) => return json!({"crash": e.to_string()}),
+        Ok(doc) => doc,
+    };
+    let tags: Vec<_> = doc
+        .tags
+        .iter()
+        .map(|t| {
+            json!({
+                "title": t.title,
+                "loc": loc(t.loc),
+                "description": t.description,
+                "name": t.name,
+                "errors": t.errors,
+                "type": t.type_.as_ref().map(ty),
+            })
+        })
+        .collect();
+    json!({"description": doc.description, "tags": tags})
 }
 
-fn string(out: &mut String, s: &str) {
-    write_string(out, s.encode_utf16());
+fn loc(l: Span) -> Value {
+    json!([l.start.line, l.start.column, l.end.line, l.end.column])
 }
 
-fn opt_string(out: &mut String, s: Option<&str>) {
-    match s {
-        Some(s) => string(out, s),
-        None => out.push_str("null"),
-    }
+fn list(l: &[JSDocTypeExpression]) -> Vec<Value> {
+    l.iter().map(ty).collect()
 }
 
-fn pos(out: &mut String, p: Position) {
-    let _ = write!(out, "{},{}", p.line, p.column);
-}
-
-fn loc(out: &mut String, l: Span) {
-    out.push('[');
-    pos(out, l.start);
-    out.push(',');
-    pos(out, l.end);
-    out.push(']');
-}
-
-fn list(out: &mut String, l: &[JSDocTypeExpression]) {
-    out.push('[');
-    for (i, t) in l.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        ty(out, t);
-    }
-    out.push(']');
-}
-
-fn opt_type(out: &mut String, t: Option<&JSDocTypeExpression>) {
-    match t {
-        Some(t) => ty(out, t),
-        None => out.push_str("null"),
-    }
-}
-
-fn field(out: &mut String, f: &FieldType) {
-    out.push_str("{\"key\":");
-    string(out, &f.key);
-    out.push_str(",\"loc\":");
-    loc(out, f.loc);
-    out.push_str(",\"pp\":");
-    string(out, &f.pp());
-    out.push_str(",\"value\":");
-    opt_type(out, f.value.as_ref());
-    out.push('}');
-}
-
-fn ty(out: &mut String, t: &JSDocTypeExpression) {
-    out.push_str("{\"kind\":\"");
-    out.push_str(t.type_name());
-    out.push_str("\",\"loc\":");
-    loc(out, t.loc);
-    out.push_str(",\"pp\":");
-    string(out, &t.pp());
-    match &t.kind {
+fn ty(t: &JSDocTypeExpression) -> Value {
+    let mut v = match &t.kind {
         TypeExprKind::AllLiteral
         | TypeExprKind::NullLiteral
         | TypeExprKind::UndefinedLiteral
         | TypeExprKind::NullableLiteral
-        | TypeExprKind::VoidLiteral => {}
-        TypeExprKind::Identifier { name } => {
-            out.push_str(",\"name\":");
-            string(out, name);
-        }
+        | TypeExprKind::VoidLiteral => json!({}),
+        TypeExprKind::Identifier { name } => json!({"name": name}),
         TypeExprKind::QualifiedNameExpression { base, name } => {
-            out.push_str(",\"base\":");
-            ty(out, base);
-            out.push_str(",\"nameNode\":");
-            ty(out, name);
+            json!({"base": ty(base), "nameNode": ty(name)})
         }
         TypeExprKind::TypeApplication {
             expression,
             applications,
-        } => {
-            out.push_str(",\"expression\":");
-            ty(out, expression);
-            out.push_str(",\"applications\":");
-            list(out, applications);
-        }
+        } => json!({"expression": ty(expression), "applications": list(applications)}),
         TypeExprKind::NullableType { expression, prefix }
-        | TypeExprKind::NonNullableType { expression, prefix } => unary(out, *prefix, expression),
-        TypeExprKind::OptionalType { expression } => unary(out, false, expression),
-        TypeExprKind::RestType { expression } => unary(out, true, expression),
+        | TypeExprKind::NonNullableType { expression, prefix } => {
+            json!({"prefix": prefix, "expression": ty(expression)})
+        }
+        TypeExprKind::OptionalType { expression } => {
+            json!({"prefix": false, "expression": ty(expression)})
+        }
+        TypeExprKind::RestType { expression } => {
+            json!({"prefix": true, "expression": ty(expression)})
+        }
         TypeExprKind::RecordType { fields } => {
-            out.push_str(",\"fields\":[");
-            for (i, f) in fields.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                field(out, f);
-            }
-            out.push(']');
+            let fields: Vec<_> = fields
+                .iter()
+                .map(|f| {
+                    json!({
+                        "key": f.key,
+                        "loc": loc(f.loc),
+                        "pp": f.pp(),
+                        "value": f.value.as_ref().map(ty),
+                    })
+                })
+                .collect();
+            json!({"fields": fields})
         }
         TypeExprKind::ArrayType { elements } | TypeExprKind::UnionType { elements } => {
-            out.push_str(",\"elements\":");
-            list(out, elements);
+            json!({"elements": list(elements)})
         }
         TypeExprKind::FunctionType {
             this,
             is_new,
             params,
             result,
-        } => {
-            out.push_str(",\"this\":");
-            opt_type(out, this.as_deref());
-            let _ = write!(out, ",\"new\":{is_new},\"params\":");
-            list(out, params);
-            out.push_str(",\"result\":");
-            opt_type(out, result.as_deref());
-        }
+        } => json!({
+            "this": this.as_deref().map(ty),
+            "new": is_new,
+            "params": list(params),
+            "result": result.as_deref().map(ty),
+        }),
         TypeExprKind::ParameterType { name, expression } => {
-            out.push_str(",\"name\":");
-            string(out, name);
-            out.push_str(",\"expression\":");
-            ty(out, expression);
+            json!({"name": name, "expression": ty(expression)})
         }
-    }
-    out.push('}');
-}
-
-fn unary(out: &mut String, prefix: bool, expression: &JSDocTypeExpression) {
-    let _ = write!(out, ",\"prefix\":{prefix},\"expression\":");
-    ty(out, expression);
-}
-
-/// A fixture input: the comment text (without `/*` and `*/`) and the position of its `/`.
-pub struct Input {
-    pub text: String,
-    pub start: Position,
-}
-
-/// Reads a compact JSON line `{"text":"...","line":N,"col":N}`.
-pub fn read_input(line: &str) -> Input {
-    let (text, rest) = read_str(line.strip_prefix("{\"text\":").expect("text")).expect("text");
-    let rest = rest.strip_prefix(",\"line\":").expect("line");
-    let (line_no, rest) = rest.split_once(",\"col\":").expect("col");
-    let col = rest.strip_suffix('}').expect("end of object");
-    Input {
-        text: String::from_utf16_lossy(&text),
-        start: Position::new(
-            line_no.parse().expect("line"),
-            col.parse().expect("col"),
-            -1,
-        ),
-    }
+    };
+    v["kind"] = t.type_name().into();
+    v["loc"] = loc(t.loc);
+    v["pp"] = t.pp().into();
+    v
 }
