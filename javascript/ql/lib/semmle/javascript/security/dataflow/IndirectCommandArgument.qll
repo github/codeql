@@ -287,7 +287,11 @@ predicate isIndirectCommandArgument(DataFlow::Node source, SystemCommandExecutio
     if isUnix = true and args = argumentListPrefix(sys) and exists(unixCommandStringIndex(args))
     then source = arrayElementAt(args, unixCommandStringIndex(args))
     else (
-      not (isUnix = true and not args = argumentListPrefix(sys) and prefixFixesUnixCommand(sys)) and
+      (
+        isUnix = false or
+        args = argumentListPrefix(sys) or
+        not prefixFixesUnixCommand(sys)
+      ) and
       exists(DataFlow::SourceNode argsSource | argsSource = argumentList(sys) |
         if exists(argsSource.getAPropertyWrite())
         then source = argsSource.getAPropertyWrite().getRhs()
