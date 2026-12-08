@@ -378,10 +378,8 @@ impl Occurrences {
 struct Scanner<'a> {
     t: &'a [u16],
     n: usize,
-    /// Server tags, sorted by (unique) begin.
+    /// Server tags, sorted by (unique) begin. No server tag begins inside a server comment.
     server: Vec<Tag>,
-    /// The ranges of the server comment tags (which do not overlap), sorted.
-    server_comments: Vec<(usize, usize)>,
     comment_end: Occurrences,
     cdata_end: Occurrences,
     pi_end: Occurrences,
@@ -399,7 +397,6 @@ impl<'a> Scanner<'a> {
             t,
             n: t.len(),
             server: Vec::new(),
-            server_comments: Vec::new(),
             comment_end: Occurrences::new(t, b"-->", false),
             cdata_end: Occurrences::new(t, b"]]>", false),
             pi_end: Occurrences::new(t, b"?>", false),
@@ -409,10 +406,6 @@ impl<'a> Scanner<'a> {
             declaration_ends: RefCell::default(),
         };
         scanner.server = scanner.server_tags();
-        scanner.server_comments = (scanner.server.iter())
-            .filter(|s| s.kind == TagKind::ServerComment)
-            .map(|s| (s.begin, s.end))
-            .collect();
         scanner
     }
 
@@ -511,11 +504,13 @@ impl<'a> Scanner<'a> {
                 let mut k = self.script_end.find(tag.begin + 7);
                 tags.push(tag);
                 while let Some(found) = k {
-                    let i = self.server_comments.partition_point(|&(b, _)| b < found);
-                    match i.checked_sub(1).map(|i| self.server_comments[i]) {
-                        Some((_, end)) if found < end => k = self.script_end.find(end),
-                        _ => break,
-                    }
+                    let i = self.server.partition_point(|server| server.begin < found);
+                    let Some(comment) = (i.checked_sub(1).map(|i| &self.server[i]))
+                        .filter(|c| c.kind == TagKind::ServerComment && found < c.end)
+                    else {
+                        break;
+                    };
+                    k = self.script_end.find(comment.end);
                 }
                 let Some(k) = k else { break };
                 match self.end_tag_at(k) {
