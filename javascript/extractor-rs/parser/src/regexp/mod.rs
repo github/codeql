@@ -35,8 +35,6 @@ impl std::fmt::Display for StackOverflow {
     }
 }
 
-impl std::error::Error for StackOverflow {}
-
 /// The result of a parse.
 ///
 /// Port of `com.semmle.js.parser.RegExpParser.Result`.
@@ -828,8 +826,7 @@ impl<'a> Parser<'a> {
         let c = self.next_char();
         if c == u16::from(b'\\') {
             if self.match_("b") {
-                let value = "\u{8}".to_string();
-                return self.finish_term(loc, TermKind::ControlEscape(value));
+                return self.finish_term(loc, TermKind::ControlEscape("\u{8}".to_string()));
             }
             return self.parse_atom_escape(loc, true);
         }

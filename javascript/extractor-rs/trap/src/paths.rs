@@ -9,7 +9,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::layout::{LayoutError, ProjectLayout};
+use crate::layout::ProjectLayout;
 
 /// Converts source files to the canonical, normalised, possibly rewritten path strings stored in
 /// the database (and used to name TRAP and source-archive files).
@@ -17,33 +17,6 @@ use crate::layout::{LayoutError, ProjectLayout};
 pub struct PathTransformer {
     layout: Option<ProjectLayout>,
     preserve_symlinks: bool,
-}
-
-/// An error loading the path transformer named by `CODEQL_PATH_TRANSFORMER`.
-#[derive(Debug)]
-pub enum PathTransformerError {
-    Io { path: PathBuf, source: io::Error },
-    Layout(LayoutError),
-}
-
-impl std::fmt::Display for PathTransformerError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            PathTransformerError::Io { path, source } => {
-                write!(f, "Failed to read {}: {source}", path.display())
-            }
-            PathTransformerError::Layout(e) => e.fmt(f),
-        }
-    }
-}
-
-impl std::error::Error for PathTransformerError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            PathTransformerError::Io { source, .. } => Some(source),
-            PathTransformerError::Layout(e) => Some(e),
-        }
-    }
 }
 
 impl PathTransformer {
@@ -60,7 +33,7 @@ impl PathTransformer {
     /// Port of `PathTransformer#std` plus the environment lookup in `#fileAsDatabaseString`.
     /// Java resolves both lazily on every call; the extractor's environment does not change
     /// during extraction, so we read it once.
-    pub fn from_env() -> Result<Self, PathTransformerError> {
+    pub fn from_env() -> Result<Self, String> {
         let layout = env::var_os("CODEQL_PATH_TRANSFORMER")
             .or_else(|| env::var_os("SEMMLE_PATH_TRANSFORMER"))
             .map(|file| load_layout(Path::new(&file)))
@@ -116,15 +89,12 @@ impl PathTransformer {
 }
 
 /// Reads a project-layout file (Java: `new ProjectLayout(File)`).
-pub fn load_layout(file: &Path) -> Result<ProjectLayout, PathTransformerError> {
-    let bytes = fs::read(file).map_err(|source| PathTransformerError::Io {
-        path: file.to_owned(),
-        source,
-    })?;
+pub fn load_layout(file: &Path) -> Result<ProjectLayout, String> {
+    let bytes =
+        fs::read(file).map_err(|source| format!("Failed to read {}: {source}", file.display()))?;
     let text = String::from_utf8_lossy(&bytes);
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     ProjectLayout::parse(text, Some(&java_file_path(&file.to_string_lossy())))
-        .map_err(PathTransformerError::Layout)
 }
 
 /// Port of `ProjectLayoutTransformer#isWindowsPath`.

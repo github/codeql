@@ -306,20 +306,17 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 )?;
             } else if is_angular_template_attribute_name(name) {
                 // For `*ngFor="let var of EXPR"`, only EXPR is parsed.
-                let (source, offset) = if name.iter().copied().eq("*ngFor".encode_utf16()) {
-                    match angular_for_loop_expression(value) {
-                        Some(start) => (value[start..].to_vec(), start),
-                        None => (value.clone(), 0),
-                    }
+                let offset = if name.iter().copied().eq("*ngFor".encode_utf16()) {
+                    angular_for_loop_expression(value).unwrap_or(0)
                 } else {
-                    (value.clone(), 0)
+                    0
                 };
                 let parent = self.node_label(parent_node);
                 self.extract_snippet(
                     TopLevelKind::AngularStyleTemplate,
                     SourceType::AngularStyleTemplate,
                     SnippetScope::Shared,
-                    source,
+                    value[offset..].to_vec(),
                     value_start + offset,
                     false,
                     parent,

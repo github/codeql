@@ -63,9 +63,6 @@ impl std::fmt::Display for PathMatcher {
 
 /// Port of `PathMatcher#toRegex` in `Ant` mode.
 fn to_regex(b: &mut String, pattern: &str) {
-    if pattern.is_empty() {
-        return;
-    }
     let mut pattern = pattern.replace('\\', "/");
     while pattern.contains("//") {
         pattern = pattern.replace("//", "/");
@@ -75,25 +72,16 @@ fn to_regex(b: &mut String, pattern: &str) {
     }
     // This leaves `|` (alternation) and the other characters as they are, as in Java.
     let pattern = escape_string_literal_for_regexp(&pattern, "*?");
-    let chars: Vec<char> = pattern.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '*' && chars.get(i + 1) == Some(&'*') && chars.get(i + 2) == Some(&'/') {
-            b.push_str("(?:^|.*/)");
-            i += 3;
-        } else if c == '*' && chars.get(i + 1) == Some(&'*') {
-            b.push_str(".*");
-            i += 2;
-        } else if c == '*' {
-            b.push_str("[^/]*");
-            i += 1;
-        } else if c == '?' {
-            b.push_str("[^/]");
-            i += 1;
-        } else {
-            b.push(c);
-            i += 1;
+    let mut chars = pattern.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '*' if chars.next_if_eq(&'*').is_some() => b.push_str(match chars.next_if_eq(&'/') {
+                Some(_) => "(?:^|.*/)",
+                None => ".*",
+            }),
+            '*' => b.push_str("[^/]*"),
+            '?' => b.push_str("[^/]"),
+            c => b.push(c),
         }
     }
 }

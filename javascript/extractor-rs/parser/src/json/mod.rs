@@ -72,8 +72,6 @@ impl fmt::Display for JsonError {
     }
 }
 
-impl std::error::Error for JsonError {}
-
 type Result<T> = std::result::Result<T, JsonError>;
 
 /// Parses `src` (UTF-16 code units) as a single JSON value.

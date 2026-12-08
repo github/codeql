@@ -42,8 +42,6 @@ impl fmt::Display for JavaException {
     }
 }
 
-impl std::error::Error for JavaException {}
-
 /// The class of `com.semmle.util.exception.UserError`.
 pub const USER_ERROR: &str = "com.semmle.util.exception.UserError";
 

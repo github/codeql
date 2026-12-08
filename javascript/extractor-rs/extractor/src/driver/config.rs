@@ -8,7 +8,6 @@
 //! is not read: the Rust extractor does not bound its memory.
 
 use std::collections::{HashMap, HashSet};
-use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -78,16 +77,6 @@ impl ConfigError {
         }
     }
 }
-
-impl fmt::Display for ConfigError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            ConfigError::User(message) | ConfigError::Uncaught(message) => f.write_str(message),
-        }
-    }
-}
-
-impl std::error::Error for ConfigError {}
 
 /// What a [`Config`] is set up for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -306,7 +295,7 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
 /// `new ExtractorOutputConfig(LegacyLanguage.JAVASCRIPT)` (but the TRAP is zstd-compressed), with
 /// the path transformer, which Java loads on first use.
 pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
-    let paths = PathTransformer::from_env().map_err(|e| ConfigError::User(e.to_string()))?;
+    let paths = PathTransformer::from_env().map_err(ConfigError::User)?;
     ExtractorOutputConfig::from_env(Arc::new(paths)).map_err(|e| match e {
         OutputError::User(message) => ConfigError::User(message),
         OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
@@ -668,8 +657,7 @@ fn filters(
             pattern
         });
     }
-    ProjectLayout::from_lines(patterns.iter().map(String::as_str), None)
-        .map_err(|e| ConfigError::User(e.to_string()))
+    ProjectLayout::from_lines(patterns.iter().map(String::as_str), None).map_err(ConfigError::User)
 }
 
 #[cfg(test)]

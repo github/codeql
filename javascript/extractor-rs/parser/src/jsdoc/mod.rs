@@ -49,8 +49,6 @@ impl fmt::Display for Error {
     }
 }
 
-impl std::error::Error for Error {}
-
 type Result<T> = std::result::Result<T, Error>;
 
 /// How deeply type expressions may nest before parsing fails like Java's `StackOverflowError`.

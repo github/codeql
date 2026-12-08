@@ -12,7 +12,7 @@ use std::rc::Rc;
 use super::super::error::{
     ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD,
     ERR_WF_PI_XML_MISSING_SPACE, Exc, Location, Res, SUFFIX_IN_DEF_ATTR_VALUE,
-    SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
+    SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF,
 };
 use super::super::input::{InputData, Inputs, SourceId};
 use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
@@ -343,7 +343,7 @@ impl DtdReader {
             } else {
                 c = self.dtd_next_if_available()?;
                 if c == 0 {
-                    return Ok(Some(jstring(&exp[..i])));
+                    return Ok(Some(codeql_js_java::string::jstring(&exp[..i])));
                 }
             }
             if c != exp[i] {
@@ -374,7 +374,7 @@ impl DtdReader {
             }
             sb.push(c);
         }
-        Ok(Some(jstring(&sb)))
+        Ok(Some(codeql_js_java::string::jstring(&sb)))
     }
 
     /// Port of `FullDTDReader#readDTDKeyword`.
@@ -396,7 +396,7 @@ impl DtdReader {
             }
             sb.push(c);
         }
-        Ok(jstring(&sb))
+        Ok(codeql_js_java::string::jstring(&sb))
     }
 
     /// Port of `FullDTDReader#checkPublicSystemKeyword`: whether the keyword is `PUBLIC`.
