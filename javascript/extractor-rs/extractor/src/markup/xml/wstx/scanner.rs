@@ -45,7 +45,6 @@ pub trait Hooks {
 }
 
 const CHAR_SPACE: u16 = 0x20;
-const CHAR_LOWEST_LEGAL_LOCALNAME_CHAR: u16 = b'-' as u16;
 const MAX_UNICODE_CHAR: i32 = 0x0010_FFFF;
 
 pub const fn ch(c: u8) -> u16 {
@@ -632,43 +631,28 @@ impl Scanner {
             }
             return Err(self.unexpected_char(i32::from(c), " (expected a name start character)"));
         }
-        let mut ptr = self.d.ptr;
-        let start = ptr - 1;
-        loop {
-            if ptr >= self.d.len {
-                self.d.ptr = ptr;
-                return self.parse_local_name2(start);
-            }
-            let c = self.at(ptr);
-            if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
-            ptr += 1;
-        }
-        self.d.ptr = ptr;
-        Ok(self.name_from(start, ptr))
+        Ok(self.parse_name_body()?.0)
     }
 
-    fn name_from(&self, start: usize, end: usize) -> Name {
-        Rc::from(String::from_utf16_lossy(
-            &self.io.bufs.get(self.d.buf)[start..end],
-        ))
-    }
-
-    fn parse_local_name2(&mut self, start: usize) -> Res<Name> {
-        let mut out: Vec<u16> = self.io.bufs.get(self.d.buf)[start..self.d.len].to_vec();
-        loop {
-            if self.d.ptr >= self.d.len && !self.load_more_from_current()? {
-                break;
-            }
-            let c = self.at(self.d.ptr);
-            if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
+    /// The rest of a name whose first unit was just read: the name characters up to the first
+    /// other unit (a colon included), which is left unread; and whether the current input had
+    /// to be refilled (`parseLocalName2`/`parseFullName2`).
+    fn parse_name_body(&mut self) -> Res<(Name, bool)> {
+        let start = self.d.ptr - 1;
+        while self.d.ptr < self.d.len && self.is_name_char(self.at(self.d.ptr)) {
             self.d.ptr += 1;
-            out.push(c);
         }
-        Ok(Rc::from(String::from_utf16_lossy(&out)))
+        if self.d.ptr < self.d.len {
+            let name = String::from_utf16_lossy(&self.io.bufs.get(self.d.buf)[start..self.d.ptr]);
+            return Ok((Rc::from(name), false));
+        }
+        let mut out: Vec<u16> = self.io.bufs.get(self.d.buf)[start..self.d.len].to_vec();
+        while (self.d.ptr < self.d.len || self.load_more_from_current()?)
+            && self.is_name_char(self.at(self.d.ptr))
+        {
+            out.push(self.take());
+        }
+        Ok((Rc::from(String::from_utf16_lossy(&out)), true))
     }
 
     /// Port of `StreamScanner#parseFullName()`.
@@ -694,48 +678,14 @@ impl Scanner {
             }
             return Err(self.unexpected_char(i32::from(c), " (expected a name start character)"));
         }
-        let mut ptr = self.d.ptr;
-        let start = ptr - 1;
-        loop {
-            if ptr >= self.d.len {
-                self.d.ptr = ptr;
-                return self.parse_full_name2(h, start);
-            }
-            let c = self.at(ptr);
-            if c == ch(b':') {
-                self.d.ptr = ptr;
-                let prefix = String::from_utf16_lossy(&self.io.bufs.get(self.d.buf)[start..ptr]);
-                let rest = self.parse_fname_for_error(h)?;
-                return Err(self.ns_colon_error(&format!("{prefix}{rest}")));
-            }
-            if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
-            ptr += 1;
+        let (name, refilled) = self.parse_name_body()?;
+        if self.d.ptr < self.d.len && self.at(self.d.ptr) == ch(b':') {
+            let rest = self.parse_fname_for_error(h)?;
+            // `parseFullName2` adds the colon that `parseFNameForError` reads again.
+            let colon = if refilled { ":" } else { "" };
+            return Err(self.ns_colon_error(&format!("{name}{colon}{rest}")));
         }
-        self.d.ptr = ptr;
-        Ok(self.name_from(start, ptr))
-    }
-
-    fn parse_full_name2(&mut self, h: &mut impl Hooks, start: usize) -> Res<Name> {
-        let mut out: Vec<u16> = self.io.bufs.get(self.d.buf)[start..self.d.len].to_vec();
-        loop {
-            if self.d.ptr >= self.d.len && !self.load_more_from_current()? {
-                break;
-            }
-            let c = self.at(self.d.ptr);
-            if c == ch(b':') {
-                let rest = self.parse_fname_for_error(h)?;
-                return Err(
-                    self.ns_colon_error(&format!("{}:{rest}", String::from_utf16_lossy(&out)))
-                );
-            } else if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
-            self.d.ptr += 1;
-            out.push(c);
-        }
-        Ok(Rc::from(String::from_utf16_lossy(&out)))
+        Ok(name)
     }
 
     fn ns_colon_error(&self, name: &str) -> Exc {
