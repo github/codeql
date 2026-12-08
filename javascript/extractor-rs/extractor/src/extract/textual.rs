@@ -392,7 +392,7 @@ mod tests {
             Fixture {
                 tw,
                 lm: LocationManager::new(file.clone(), file_label),
-                metrics: ExtractionMetrics::new(),
+                metrics: ExtractionMetrics::default(),
                 file,
             }
         }

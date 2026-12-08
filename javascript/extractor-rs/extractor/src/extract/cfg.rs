@@ -1805,7 +1805,7 @@ mod tests {
             .map(|&id| NodeLabels { parse: 0 }.label(&mut tw, id).to_string())
             .collect();
         let mut lm = LocationManager::new("f.js".into(), file);
-        let mut metrics = ExtractionMetrics::new();
+        let mut metrics = ExtractionMetrics::default();
         let mut textual = TextualExtractor::new(
             &mut tw,
             &mut lm,

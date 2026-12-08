@@ -299,7 +299,7 @@ mod tests {
         let file_label = tw.fresh_label();
         let file = PathBuf::from("/a.js");
         let mut lm = LocationManager::new(file.clone(), file_label);
-        let mut metrics = ExtractionMetrics::new();
+        let mut metrics = ExtractionMetrics::default();
         let toplevel = tw.fresh_label();
         let mut tx = TextualExtractor::new(&mut tw, &mut lm, source, true, &mut metrics, &file);
         let mut lex = LexicalExtractor::new(&mut tx, &ast, tokens, &comments);

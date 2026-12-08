@@ -179,7 +179,7 @@ impl<'a> Pipeline<'a> {
         externs: bool,
     ) -> Result<FileOutcome, FileError> {
         let file_label = lm.file_label();
-        let mut metrics = ExtractionMetrics::new();
+        let mut metrics = ExtractionMetrics::default();
         metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
 
         // Labels from #20000 on do not depend on the file's location, so they can be cached,

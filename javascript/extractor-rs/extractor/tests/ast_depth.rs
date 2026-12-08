@@ -118,7 +118,7 @@ fn extract_ast(mut ast: Ast, root: NodeId, base: u32) -> Result<(), FileError> {
     let extractor = AstExtractor::new(&mut tw, &lm, NodeLabels { parse: 0 });
     add_default_constructors(&mut ast);
     let source = Arc::clone(ast.source_arc());
-    let mut metrics = ExtractionMetrics::new();
+    let mut metrics = ExtractionMetrics::default();
     let mut tx = TextualExtractor::new(&mut tw, &mut lm, &source, false, &mut metrics, file);
     let mut out = AstOutput {
         tx: &mut tx,

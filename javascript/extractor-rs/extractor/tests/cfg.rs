@@ -209,7 +209,7 @@ fn rust_cfg(mut result: ParseResult) -> Vec<String> {
         }
     }
     let mut locations = LocationManager::new(PathBuf::from("file"), file);
-    let mut metrics = ExtractionMetrics::new();
+    let mut metrics = ExtractionMetrics::default();
     let path = PathBuf::from("file");
     let mut textual = TextualExtractor::new(
         &mut tw,
