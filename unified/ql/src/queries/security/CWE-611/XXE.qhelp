@@ -22,7 +22,7 @@ so unless you have explicitly enabled entity expansion, no further action needs 
 
 <example>
 <p>
-The following example uses the <code>XMLParser</code> class to parse a string <code>data</code>.
+The following example uses the <code>XMLParser</code> class to parse a string <code>remoteData</code>.
 If that string is from an untrusted source, this code may be vulnerable to an XXE attack, since
 the parser is also setting its <code>shouldResolveExternalEntities</code> option to <code>true</code>:
 </p>
@@ -39,15 +39,11 @@ left unset or explicitly set to <code>false</code>.
 <references>
 <li>
 OWASP:
-<a href="https://www.owasp.org/index.php/XML_External_Entity_(XXE)_Processing">XML External Entity (XXE) Processing</a>.
+<a href="https://community.owasp.org/vulnerabilities/XML_External_Entity_(XXE)_Processing">XML External Entity (XXE) Processing</a>.
 </li>
 <li>
 OWASP:
 <a href="https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html">XML External Entity Prevention Cheat Sheet</a>.
-</li>
-<li>
-Timothy D. Morgan and Omar Al Ibrahim
-<a href="https://research.nccgroup.com/2014/05/19/xml-schema-dtd-and-entity-attacks-a-compendium-of-known-techniques/">XML Schema, DTD, and Entity Attacks: A Compendium of Known Techniques</a>.
 </li>
 <li>
 Timur Yunusov, Alexey Osipov:
