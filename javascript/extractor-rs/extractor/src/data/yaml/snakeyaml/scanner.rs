@@ -165,15 +165,17 @@ impl<'a> Scanner<'a> {
         let c = self.reader.peek(0)?;
         match c {
             '\0' => return self.fetch_stream_end(),
-            '%' if self.check_directive() => return self.fetch_directive(),
+            '%' if self.reader.column() == 0 => return self.fetch_directive(),
             '-' => {
-                if self.check_document_start()? {
+                if self.check_document_indicator("---")? {
                     return self.fetch_document_indicator(true);
-                } else if self.check_block_entry()? {
+                } else if NULL_BL_T_LINEBR.has(self.reader.peek(1)?) {
                     return self.fetch_block_entry();
                 }
             }
-            '.' if self.check_document_end()? => return self.fetch_document_indicator(false),
+            '.' if self.check_document_indicator("...")? => {
+                return self.fetch_document_indicator(false);
+            }
             '[' => return self.fetch_flow_collection_start(false),
             '{' => return self.fetch_flow_collection_start(true),
             ']' => return self.fetch_flow_collection_end(false),
@@ -182,15 +184,15 @@ impl<'a> Scanner<'a> {
             '?' if self.check_key()? => return self.fetch_key(),
             // `checkValue` is the same test as `checkKey`.
             ':' if self.check_key()? => return self.fetch_value(),
-            '*' => return self.fetch_anchor_or_alias(false),
-            '&' => return self.fetch_anchor_or_alias(true),
-            '!' => return self.fetch_tag(),
+            '*' => return self.fetch_scanned(|s| s.scan_anchor(false)),
+            '&' => return self.fetch_scanned(|s| s.scan_anchor(true)),
+            '!' => return self.fetch_scanned(Self::scan_tag),
             '|' | '>' if self.flow_level == 0 => return self.fetch_block_scalar(c),
-            '\'' | '"' => return self.fetch_flow_scalar(c),
+            '\'' | '"' => return self.fetch_scanned(|s| s.scan_flow_scalar(c)),
             _ => {}
         }
         if self.check_plain()? {
-            return self.fetch_plain();
+            return self.fetch_scanned(Self::scan_plain);
         }
         let mut representation = escape_char(c);
         if c == '\t' {
@@ -461,19 +463,12 @@ impl<'a> Scanner<'a> {
         self.add_indicator_token(TokenKind::Value)
     }
 
-    /// Port of `fetchAlias` and `fetchAnchor`.
-    fn fetch_anchor_or_alias(&mut self, is_anchor: bool) -> Result<()> {
+    /// Port of `fetchAlias`, `fetchAnchor`, `fetchTag`, `fetchFlowScalar` and `fetchPlain`, which
+    /// differ only in the scanner they call.
+    fn fetch_scanned(&mut self, scan: impl FnOnce(&mut Self) -> Result<Token>) -> Result<()> {
         self.save_possible_simple_key()?;
         self.allow_simple_key = false;
-        let token = self.scan_anchor(is_anchor)?;
-        self.tokens.push_back(token);
-        Ok(())
-    }
-
-    fn fetch_tag(&mut self) -> Result<()> {
-        self.save_possible_simple_key()?;
-        self.allow_simple_key = false;
-        let token = self.scan_tag()?;
+        let token = scan(self)?;
         self.tokens.push_back(token);
         Ok(())
     }
@@ -486,44 +481,12 @@ impl<'a> Scanner<'a> {
         Ok(())
     }
 
-    fn fetch_flow_scalar(&mut self, style: char) -> Result<()> {
-        self.save_possible_simple_key()?;
-        self.allow_simple_key = false;
-        let token = self.scan_flow_scalar(style)?;
-        self.tokens.push_back(token);
-        Ok(())
-    }
-
-    fn fetch_plain(&mut self) -> Result<()> {
-        self.save_possible_simple_key()?;
-        self.allow_simple_key = false;
-        let token = self.scan_plain()?;
-        self.tokens.push_back(token);
-        Ok(())
-    }
-
     // Checkers.
-
-    fn check_directive(&self) -> bool {
-        self.reader.column() == 0
-    }
 
     fn check_document_indicator(&mut self, indicator: &str) -> Result<bool> {
         Ok(self.reader.column() == 0
             && prefix_is(self.reader.prefix(3)?, indicator)
             && NULL_BL_T_LINEBR.has(self.reader.peek(3)?))
-    }
-
-    fn check_document_start(&mut self) -> Result<bool> {
-        self.check_document_indicator("---")
-    }
-
-    fn check_document_end(&mut self) -> Result<bool> {
-        self.check_document_indicator("...")
-    }
-
-    fn check_block_entry(&mut self) -> Result<bool> {
-        Ok(NULL_BL_T_LINEBR.has(self.reader.peek(1)?))
     }
 
     /// Port of `checkKey` and `checkValue`.
