@@ -26,7 +26,7 @@ fn malformed3(b1: u8, b2: u8, b3: u8) -> Option<usize> {
 /// one U+FFFD: that of the maximal subpart of the ill-formed sequence (`e.error_len()`), or the
 /// remaining bytes if the input ends within a sequence, except that the JDK accepts any
 /// continuation byte after `0xED` and then rejects the encoded surrogate as a whole.
-pub(crate) fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
+fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
     match rest {
         [0xED, 0xA0..=0xBF, third, ..] => 2 + usize::from(is_continuation(*third)),
         [0xED, 0xA0..=0xBF] => 2,
