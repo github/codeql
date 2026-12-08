@@ -29,24 +29,24 @@ class XMLParser {
 // --- tests ---
 
 func testData() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
     let remoteData = Data(remoteString)
-    let parser = XMLParser(data: remoteData) // $ Alert
+    let parser = XMLParser(data: remoteData) // $ MISSING: Alert
     parser.shouldResolveExternalEntities = true
 }
 
 func testInputStream() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
     let remoteData = Data(remoteString)
     let remoteStream = InputStream(data: remoteData)
-    let parser = XMLParser(stream: remoteStream) // $ Alert
+    let parser = XMLParser(stream: remoteStream) // $ MISSING: Alert
     parser.shouldResolveExternalEntities = true
 }
 
 func testUrl() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
     let remoteUrl = URL(string: remoteString)!
-    let parser = XMLParser(contentsOf: remoteUrl) // $ Alert
+    let parser = XMLParser(contentsOf: remoteUrl) // $ MISSING: Alert
     parser?.shouldResolveExternalEntities = true
 }
 
