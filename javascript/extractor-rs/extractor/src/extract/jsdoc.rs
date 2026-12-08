@@ -141,7 +141,7 @@ impl<'d> Visitor<'_, 'd> {
         }
         for msg in &tag.errors {
             let error = self.tw.fresh_label();
-            let sanitised = sanitise_to_string(msg);
+            let sanitised = sanitise_to_string(msg.chars());
             self.tw.add_tuple(
                 "jsdoc_errors",
                 &[

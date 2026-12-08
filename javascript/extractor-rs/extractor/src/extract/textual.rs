@@ -245,38 +245,32 @@ fn indentation(line: &str) -> Option<(char, usize)> {
     Some((indent_char, depth))
 }
 
-/// Shortens `s` to at most 19 characters and escapes it to printable ASCII.
+/// Escapes `chars` to printable ASCII, keeping only the first and last seven UTF-16 code units
+/// (joined by " ... ") of text longer than 20 units.
 ///
 /// Port of `com.semmle.js.extractor.TextualExtractor#sanitiseToString`.
-pub fn sanitise_to_string(s: &str) -> String {
-    sanitise_chars(s.chars())
-}
-
-/// [`sanitise_to_string`] on the characters of a string.
-pub fn sanitise_chars(chars: impl DoubleEndedIterator<Item = char> + Clone) -> String {
-    let units = |c: char| {
+pub fn sanitise_to_string(chars: impl DoubleEndedIterator<Item = char> + Clone) -> String {
+    abbreviate(chars.flat_map(|c| {
         let mut buf = [0; 2];
         let n = c.encode_utf16(&mut buf).len();
         buf.into_iter().take(n)
-    };
-    let reversed = chars.clone().rev().flat_map(|c| units(c).rev());
-    abbreviate(chars.flat_map(units), reversed)
+    }))
 }
 
 /// [`sanitise_to_string`] on UTF-16 code units, for text that may contain unpaired surrogates.
 pub fn sanitise_to_string_utf16(s: &[u16]) -> String {
-    abbreviate(s.iter().copied(), s.iter().rev().copied())
+    abbreviate(s.iter().copied())
 }
 
-/// [`sanitise_to_string`] on the code units of a string, given forwards and backwards; looks at
-/// no more than 21 units from each end.
-fn abbreviate(units: impl Iterator<Item = u16>, reversed: impl Iterator<Item = u16>) -> String {
-    let mut res: Vec<u16> = units.take(21).collect();
+/// [`sanitise_to_string`] on code units; looks at no more than 21 units from the start and seven
+/// from the end.
+fn abbreviate(units: impl DoubleEndedIterator<Item = u16> + Clone) -> String {
+    let mut res: Vec<u16> = units.clone().take(21).collect();
     if res.len() > 20 {
         // Java keeps the first and last seven code units, possibly splitting surrogate pairs.
         res.truncate(7);
         res.extend([0x20, 0x2E, 0x2E, 0x2E, 0x20]);
-        let tail: Vec<u16> = reversed.take(7).collect();
+        let tail: Vec<u16> = units.rev().take(7).collect();
         res.extend(tail.into_iter().rev());
     }
     sanitise_units(&res)
@@ -332,14 +326,17 @@ mod tests {
                 "abcde\\u1f600\\ude00 ... xxxxx\\u1f600\\ude00",
             ),
         ] {
-            assert_eq!(sanitise_to_string(input), expected, "{input:?}");
+            assert_eq!(sanitise_to_string(input.chars()), expected, "{input:?}");
             assert_eq!(sanitise_to_string_utf16(&utf16(input)), expected);
         }
         assert_eq!(sanitise_to_string_utf16(&[0xD800, 0x61]), "\\ud800a");
         // 20 three-byte characters are 60 bytes and not abbreviated; 21 are.
-        assert_eq!(sanitise_to_string(&"€".repeat(20)), "\\u20ac".repeat(20));
         assert_eq!(
-            sanitise_to_string(&"€".repeat(21)),
+            sanitise_to_string("€".repeat(20).chars()),
+            "\\u20ac".repeat(20)
+        );
+        assert_eq!(
+            sanitise_to_string("€".repeat(21).chars()),
             format!("{} ... {}", "\\u20ac".repeat(7), "\\u20ac".repeat(7))
         );
     }
