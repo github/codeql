@@ -11,12 +11,13 @@ use std::collections::VecDeque;
 use codeql_js_java::chars::is_digit;
 
 use super::chars::{
-    ALPHA, LINEBR, NULL_BL_LINEBR, NULL_BL_T_LINEBR, NULL_OR_LINEBR, URI_CHARS, java_decode_utf8,
-    java_parse_int, number_format_message,
+    ALPHA, LINEBR, NULL_BL_LINEBR, NULL_BL_T_LINEBR, NULL_OR_LINEBR, URI_CHARS, java_parse_int,
+    number_format_message,
 };
 use super::error::{Mark, YamlError};
 use super::reader::StreamReader;
 use super::tokens::{DirectiveValue, Token, TokenKind};
+use crate::text::charset::utf::java_decode_utf8;
 
 type Result<T> = std::result::Result<T, YamlError>;
 
@@ -1309,12 +1310,9 @@ impl<'a> Scanner<'a> {
             bytes.push(code as u8);
             self.reader.forward(2)?;
         }
-        java_decode_utf8(&bytes).map_err(|length| {
-            YamlError::marked(
-                format!("expected URI in UTF-8: Input length = {length}"),
-                beginning_mark,
-            )
-        })
+        java_decode_utf8(&bytes)
+            .map(str::to_owned)
+            .map_err(|m| YamlError::marked(format!("expected URI in UTF-8: {m}"), beginning_mark))
     }
 
     /// Scans a line break, returning `'\n'` for `"\r\n"`, `'\r'`, `'\n'` and U+0085, U+2028 or

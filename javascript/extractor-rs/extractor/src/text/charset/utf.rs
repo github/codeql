@@ -35,11 +35,12 @@ pub(crate) fn malformed_utf8_len(rest: &[u8], e: std::str::Utf8Error) -> usize {
 }
 
 /// Decodes UTF-8 like a `java.nio` UTF-8 decoder with `CodingErrorAction.REPORT`. On malformed
-/// input, returns the length that its `MalformedInputException` reports.
-pub(crate) fn java_decode_utf8(bytes: &[u8]) -> Result<String, usize> {
-    std::str::from_utf8(bytes)
-        .map(str::to_owned)
-        .map_err(|e| malformed_utf8_len(&bytes[e.valid_up_to()..], e))
+/// input, returns the message of its `MalformedInputException`.
+pub(crate) fn java_decode_utf8(bytes: &[u8]) -> Result<&str, String> {
+    std::str::from_utf8(bytes).map_err(|e| {
+        let len = malformed_utf8_len(&bytes[e.valid_up_to()..], e);
+        format!("Input length = {len}")
+    })
 }
 
 /// Port of the observable behaviour of `sun.nio.cs.UTF_8` as used by `new String(bytes, charset)`.
@@ -216,6 +217,7 @@ pub(super) fn decode_utf32(bytes: &[u8], bom: Bom, mut endian: Endian, out: &mut
 #[cfg(test)]
 mod tests {
     use super::super::Charset;
+    use super::java_decode_utf8;
 
     fn units(name: &str, bytes: &[u8]) -> Vec<u16> {
         Charset::for_name(name).unwrap().decode_utf16(bytes)
@@ -232,6 +234,21 @@ mod tests {
         assert_eq!(units("UTF-8", b"\xF0\x90\x80\x80"), [0xD800, 0xDC00]);
         assert_eq!(units("CESU-8", b"\xF0\x90\x80\x80"), [0xFFFD; 4]);
         assert_eq!(units("CESU-8", b"\xED\xB0\x80"), [0xDC00]);
+    }
+
+    #[test]
+    fn java_utf8_malformed_lengths() {
+        let len = |bytes: &[u8]| java_decode_utf8(bytes).unwrap_err();
+        assert_eq!(len(&[0xE2, 0x82]), "Input length = 2");
+        assert_eq!(len(&[0xE2, 0x41]), "Input length = 1");
+        assert_eq!(len(&[0xE2, 0x82, 0x41]), "Input length = 2");
+        assert_eq!(len(&[0xED, 0xA0, 0x80]), "Input length = 3");
+        assert_eq!(len(&[0xED, 0xA0, 0x41]), "Input length = 2");
+        assert_eq!(len(&[0xED, 0xA0]), "Input length = 2");
+        assert_eq!(len(&[0xC0, 0x80]), "Input length = 1");
+        assert_eq!(len(&[0xF0, 0x9F, 0x98]), "Input length = 3");
+        assert_eq!(len(&[0xF0, 0x9F, 0x98, 0x41]), "Input length = 3");
+        assert_eq!(java_decode_utf8(&[0xE2, 0x82, 0xAC]), Ok("\u{20AC}"));
     }
 
     #[test]
