@@ -375,26 +375,14 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
         self.tuple(relation, &[key.into(), var.into()]);
     }
 
-    // Port of ASTExtractor.V#addTypeBinding
-    fn add_type_binding(&mut self, relation: &str, key: Label, name: &str) -> bool {
-        match self.out.scopes.type_key(name) {
-            Some(t) => {
-                self.tuple(relation, &[key.into(), t.into()]);
-                true
-            }
-            None => false,
-        }
-    }
-
-    // Port of ASTExtractor.V#addNamespaceBinding
-    fn add_namespace_binding(&mut self, relation: &str, key: Label, name: &str) -> bool {
-        match self.out.scopes.namespace_key(name) {
-            Some(t) => {
-                self.tuple(relation, &[key.into(), t.into()]);
-                true
-            }
-            None => false,
-        }
+    // Port of ASTExtractor.V#addTypeBinding and #addNamespaceBinding; there are no implicit
+    // global types or namespaces.
+    fn add_binding(&mut self, space: u8, relation: &str, key: Label, name: &str) -> bool {
+        let Some(t) = self.out.scopes.lookup(name, space) else {
+            return false;
+        };
+        self.tuple(relation, &[key.into(), t.into()]);
+        true
     }
 
     fn enter_scope(&mut self, ast: &Ast, id: NodeId) {
@@ -997,58 +985,44 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         let name = name.to_string_lossy();
         let name = &*name;
         self.tuple("literals", &[name.into(), name.into(), key.into()]);
-        match c.idcontext {
-            IdContext::VarBind | IdContext::VarInTypeBind => {
-                self.add_variable_binding("bind", key, name);
-            }
-            IdContext::VarDecl => self.add_variable_binding("decl", key, name),
-            IdContext::VarAndTypeDecl => {
-                self.add_variable_binding("decl", key, name);
-                self.add_type_binding("typedecl", key, name);
-            }
-            IdContext::TypeBind => {
-                self.add_type_binding("typebind", key, name);
-            }
-            IdContext::TypeDecl => {
-                self.add_type_binding("typedecl", key, name);
-            }
-            IdContext::NamespaceBind => {
-                self.add_namespace_binding("namespacebind", key, name);
-            }
-            IdContext::NamespaceDecl => {
-                self.add_namespace_binding("namespacedecl", key, name);
-            }
-            IdContext::VarAndNamespaceDecl => {
-                self.add_variable_binding("decl", key, name);
-                self.add_namespace_binding("namespacedecl", key, name);
-            }
-            IdContext::TypeOnlyImport => {
-                self.add_type_binding("typedecl", key, name);
-                self.add_namespace_binding("namespacedecl", key, name);
-            }
-            IdContext::TypeOnlyExport => {
-                self.add_type_binding("typebind", key, name);
-                self.add_namespace_binding("namespacebind", key, name);
-            }
+        let (var, ty, ns) = match c.idcontext {
+            IdContext::VarBind | IdContext::VarInTypeBind => (Some("bind"), None, None),
+            IdContext::VarDecl => (Some("decl"), None, None),
+            IdContext::VarAndTypeDecl => (Some("decl"), Some("typedecl"), None),
+            IdContext::TypeBind => (None, Some("typebind"), None),
+            IdContext::TypeDecl => (None, Some("typedecl"), None),
+            IdContext::NamespaceBind => (None, None, Some("namespacebind")),
+            IdContext::NamespaceDecl => (None, None, Some("namespacedecl")),
+            IdContext::VarAndNamespaceDecl => (Some("decl"), None, Some("namespacedecl")),
+            IdContext::TypeOnlyImport => (None, Some("typedecl"), Some("namespacedecl")),
+            IdContext::TypeOnlyExport => (None, Some("typebind"), Some("namespacebind")),
             IdContext::VarAndTypeAndNamespaceDecl => {
-                self.add_variable_binding("decl", key, name);
-                self.add_type_binding("typedecl", key, name);
-                self.add_namespace_binding("namespacedecl", key, name);
+                (Some("decl"), Some("typedecl"), Some("namespacedecl"))
             }
             IdContext::Export | IdContext::ExportBase => {
                 // This kind of export is only allowed at the top level.
                 let mut resolved = false;
                 if c.idcontext != IdContext::ExportBase {
-                    resolved |= self.add_type_binding("typebind", key, name);
+                    resolved |= self.add_binding(DeclKind::TYPE, "typebind", key, name);
                 }
-                resolved |= self.add_namespace_binding("namespacebind", key, name);
+                resolved |= self.add_binding(DeclKind::NAMESPACE, "namespacebind", key, name);
                 // Implicit globals are only referenced if nothing else is in scope (see
                 // `IdContext::Export`).
                 if self.out.scopes.is_strictly_in_scope(name) || !resolved {
                     self.add_variable_binding("bind", key, name);
                 }
+                (None, None, None)
             }
-            IdContext::Label | IdContext::TypeLabel => {}
+            IdContext::Label | IdContext::TypeLabel => (None, None, None),
+        };
+        if let Some(relation) = var {
+            self.add_variable_binding(relation, key, name);
+        }
+        if let Some(relation) = ty {
+            self.add_binding(DeclKind::TYPE, relation, key, name);
+        }
+        if let Some(relation) = ns {
+            self.add_binding(DeclKind::NAMESPACE, relation, key, name);
         }
         Some(key)
     }
