@@ -537,18 +537,16 @@ impl Scanner {
     }
 
     /// The start of `resolveCharOnlyEntity` and `resolveNonCharEntity`: makes sure that (at
-    /// least 3 of) the 6 characters after the `&` are in the buffer; how many are (up to 6).
+    /// least 3 of) the 6 characters from the `&` on are in the buffer, and returns how many are
+    /// there for checks of up to 5 (counted after the `&` when 6 were there already).
     fn entity_lookahead(&mut self) -> Res<usize> {
         let mut avail = self.input_in_buffer();
         if avail < 6 {
             self.d.ptr -= 1;
-            if !self.ensure_input(6)? {
-                avail = self.input_in_buffer();
-                if avail < 3 {
-                    return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
-                }
-            } else {
-                avail = 6;
+            self.ensure_input(6)?;
+            avail = self.input_in_buffer();
+            if avail < 3 {
+                return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
             }
             self.d.ptr += 1;
         }
