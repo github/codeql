@@ -431,19 +431,11 @@ mod tests {
         }
     }
 
-    fn temp_dir(name: &str) -> PathBuf {
-        let dir: std::path::PathBuf =
-            std::env::temp_dir().join(format!("codeql-js-runner-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
     #[test]
     fn extracts_and_reports_parse_errors() {
-        let dir = temp_dir("parse");
-        let src = dir.join("src");
-        let diag = dir.join("diag");
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("src");
+        let diag = dir.path().join("diag");
         std::fs::create_dir_all(&src).unwrap();
         std::fs::create_dir_all(&diag).unwrap();
         for f in ["a.js", "empty.js", "bad.js"] {
@@ -477,7 +469,6 @@ mod tests {
             ),
             "{jsonl}"
         );
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -504,10 +495,11 @@ mod tests {
 
     #[test]
     fn failures_are_reported_like_java() {
-        let dir = temp_dir("fail");
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some(dir.to_string_lossy().into_owned()));
-        let runner = Runner::new(1, &out, &diagnostics, &dir, false).unwrap();
+        let runner = Runner::new(1, &out, &diagnostics, dir, false).unwrap();
         let status = runner.fail(
             Path::new("/x/a.js"),
             &FileError::Exception("boom".to_owned()),
@@ -531,7 +523,6 @@ mod tests {
             out.lines().last().unwrap(),
             "err: Out of memory while extracting a file."
         );
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     struct Panicking;
@@ -565,7 +556,8 @@ mod tests {
             std::process::exit(99);
         }
         for threads in [1, 4] {
-            let dir = temp_dir(&format!("panic{threads}"));
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = tmp.path();
             std::fs::write(dir.join("a.js"), "").unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -596,7 +588,6 @@ mod tests {
                 )),
                 "{jsonl}"
             );
-            std::fs::remove_dir_all(&dir).unwrap();
         }
     }
 

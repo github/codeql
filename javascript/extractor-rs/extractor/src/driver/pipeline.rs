@@ -439,9 +439,8 @@ mod tests {
 
     #[test]
     fn archives_unpaired_surrogates_as_question_marks() {
-        let dir = std::env::temp_dir().join(format!("codeql-js-pipeline-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("a.js");
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.js");
         std::fs::write(&file, b"'\xED\xA0\x80'").unwrap();
         let cesu8 = Charset::for_name("CESU-8").unwrap();
         let (archived, source) = read_source(&file, cesu8).unwrap();
@@ -449,7 +448,6 @@ mod tests {
         assert_eq!(source, "'\u{FFFD}'");
         let (archived, source) = read_source(&file, Charset::UTF_8).unwrap();
         assert_eq!(archived, source);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
