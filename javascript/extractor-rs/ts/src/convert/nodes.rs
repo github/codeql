@@ -6,7 +6,7 @@
 //! list here.
 
 use codeql_js_ast::{
-    ABinaryExpression, AClass, AFunctionExpression, ArrayExpression, ArrayTypeExpr,
+    ABinaryExpression, AClass, AFunction, AFunctionExpression, ArrayExpression, ArrayTypeExpr,
     AwaitExpression, BlockStatement, CatchClause, ClassBody, ClassDeclaration, ClassExpression,
     ConditionalExpression, ConditionalTypeExpr, DebuggerStatement, DeclarationFlags, Decorator,
     DecoratorList, DoWhileStatement, DynamicImport, EmptyStatement, EnumDeclaration, EnumMember,
@@ -29,7 +29,7 @@ use codeql_js_ast::{
     TemplateElement, ThisExpression, ThrowStatement, TupleTypeExpr, TypeAliasDeclaration,
     TypeAssertion, TypeParameter, TypeofTypeExpr, UnaryExpression, UnaryTypeExpr, UnaryTypeKind,
     UnionTypeExpr, UpdateExpression, VariableDeclaration, VariableDeclarator, WhileStatement,
-    WithStatement, YieldExpression,
+    WithStatement, YieldExpression, class_cast,
 };
 use codeql_js_java::fmt::double_to_string;
 use codeql_js_java::string::trim;
@@ -165,6 +165,19 @@ macro_rules! converters {
             Ok(id)
         }
     )*};
+}
+
+/// The function of `$node` with the fields `field` (a variable) or `field: value`, built from the
+/// raw parameters `$params` like Java's `AFunction` constructor, which runs after the conversion of
+/// all children.
+macro_rules! function {
+    ($cx:ident, $node:ident, $params:ident; $($field:ident $(: $value:expr)?),* $(,)?) => {
+        AFunction {
+            $($field $(: $value)?,)*
+            optional_parameter_indices: optional_parameter_indices($node),
+            ..$cx.ast.make_function($params)
+        }
+    };
 }
 
 impl Converter {
@@ -658,36 +671,25 @@ impl Converter {
         ))
     }
 
+    /// Also the opening element of a self-closing element.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxOpeningElement
     fn convert_jsx_opening_element(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let e = node.as_jsx_opening_element();
-        let attributes = self.nodes(e.attributes().properties())?;
-        let tag = self.child(e.tag_name())?;
+        let attributes = self.nodes(node.attributes().map_or(&[][..], |a| a.properties()))?;
+        let tag = self.child(node.tag_name())?;
         let name = self.jsx_name(tag);
         Ok(self.alloc(
             loc,
             NodeKind::JSXOpeningElement(JSXOpeningElement {
                 name,
                 attributes,
-                self_closing: false,
+                self_closing: node.kind() == Kind::JsxSelfClosingElement,
             }),
         ))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertJsxSelfClosingElement
     fn convert_jsx_self_closing_element(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let e = node.as_jsx_self_closing_element();
-        let attributes = self.nodes(e.attributes().properties())?;
-        let tag = self.child(e.tag_name())?;
-        let name = self.jsx_name(tag);
-        let opening = self.alloc(
-            loc,
-            NodeKind::JSXOpeningElement(JSXOpeningElement {
-                name,
-                attributes,
-                self_closing: true,
-            }),
-        );
+        let opening = self.convert_jsx_opening_element(node, loc)?;
         Ok(self.alloc(
             loc,
             NodeKind::JSXElement(JSXElement {
@@ -826,7 +828,7 @@ impl Converter {
             expressions.push(required(self.child_as_type(s.type_())?));
             quasis.push(required(self.child(s.literal())?));
         }
-        let literal = self.ast.make_template_literal_type(expressions, quasis);
+        let literal = self.ast.make_template_literal(expressions, quasis);
         Ok(self.alloc(loc, NodeKind::TemplateLiteralTypeExpr(Box::new(literal))))
     }
 
@@ -843,15 +845,20 @@ impl Converter {
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertVariableDeclarationList
-    fn convert_variable_declaration_list(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let kind = self.declaration_kind(node);
-        let declarations = self.variable_declarations(node)?;
+    fn convert_variable_declaration_list(
+        &mut self,
+        list: P<Node>,
+        loc: LocId,
+        has_declare_keyword: bool,
+    ) -> Res<NodeId> {
+        let kind = self.declaration_kind(list);
+        let declarations = self.variable_declarations(list)?;
         Ok(self.alloc(
             loc,
             NodeKind::VariableDeclaration(VariableDeclaration {
                 kind,
                 declarations,
-                has_declare_keyword: false,
+                has_declare_keyword,
             }),
         ))
     }
@@ -859,17 +866,8 @@ impl Converter {
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertVariableStatement
     fn convert_variable_statement(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let list = node.as_variable_statement().declaration_list();
-        let kind = self.declaration_kind(list);
-        let declarations = self.variable_declarations(list)?;
         let has_declare_keyword = has_modifier(node, Kind::DeclareKeyword);
-        let decl = self.alloc(
-            loc,
-            NodeKind::VariableDeclaration(VariableDeclaration {
-                kind,
-                declarations,
-                has_declare_keyword,
-            }),
-        );
+        let decl = self.convert_variable_declaration_list(list, loc, has_declare_keyword)?;
         Ok(self.fix_exports(loc, decl))
     }
 
@@ -1211,17 +1209,11 @@ impl Converter {
     fn arrow_function(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
         let params = self.parameters(node)?;
         let body = self.child(node.body())?;
-        let is_async = has_modifier(node, Kind::AsyncKeyword);
         let type_parameters = self.nodes(node.type_parameters())?;
         let parameter_types = self.parameter_types(node)?;
         let return_type = self.child_as_type(node.type_node())?;
-        let mut function = self.ast.make_function(params);
-        function.body = body;
-        function.is_async = is_async;
-        function.type_parameters = type_parameters;
-        function.parameter_types = parameter_types;
-        function.return_type = return_type;
-        function.optional_parameter_indices = optional_parameter_indices(node);
+        let function = function!(self, node, params; body, type_parameters, parameter_types,
+            return_type, is_async: has_modifier(node, Kind::AsyncKeyword));
         Ok(self.alloc(
             loc,
             NodeKind::ArrowFunctionExpression(Box::new(AFunctionExpression { function })),
@@ -1529,11 +1521,7 @@ impl Converter {
         let parameter_types = self.parameter_types(node)?;
         let parameter_decorators = self.parameter_decorators(node)?;
         let body = self.child(node.body())?;
-        let mut function = self.ast.make_function(params);
-        function.body = body;
-        function.parameter_types = parameter_types;
-        function.parameter_decorators = parameter_decorators;
-        function.optional_parameter_indices = optional_parameter_indices(node);
+        let function = function!(self, node, params; body, parameter_types, parameter_decorators);
         let value = self.alloc(
             loc,
             NodeKind::FunctionExpression(Box::new(AFunctionExpression { function })),
@@ -1627,23 +1615,14 @@ impl Converter {
             return Ok(self.fix_exports(loc, function));
         };
         let body = self.child(node.body())?;
-        let generator = has_asterisk(node);
-        let is_async = has_modifier(node, Kind::AsyncKeyword);
         let has_declare_keyword = has_modifier(node, Kind::DeclareKeyword);
         let parameter_types = self.parameter_types(node)?;
         let type_parameters = self.nodes(node.type_parameters())?;
         let return_type = self.child_as_type(node.type_node())?;
         let this_parameter_type = self.this_parameter_type(node)?;
-        let mut function = self.ast.make_function(params);
-        function.id = Some(id);
-        function.body = body;
-        function.generator = generator;
-        function.is_async = is_async;
-        function.type_parameters = type_parameters;
-        function.parameter_types = parameter_types;
-        function.return_type = return_type;
-        function.this_parameter_type = this_parameter_type;
-        function.optional_parameter_indices = optional_parameter_indices(node);
+        let function = function!(self, node, params; id: Some(id), body, type_parameters,
+            parameter_types, return_type, this_parameter_type, generator: has_asterisk(node),
+            is_async: has_modifier(node, Kind::AsyncKeyword));
         let decl = self.alloc(
             loc,
             NodeKind::FunctionDeclaration(Box::new(FunctionDeclaration {
@@ -1659,24 +1638,14 @@ impl Converter {
         let id = self.child(node.name())?;
         let params = self.parameters(node)?;
         let body = self.child(node.body())?;
-        let generator = has_asterisk(node);
-        let is_async = has_modifier(node, Kind::AsyncKeyword);
         let parameter_types = self.parameter_types(node)?;
         let parameter_decorators = self.parameter_decorators(node)?;
         let return_type = self.child_as_type(node.type_node())?;
         let this_parameter_type = self.this_parameter_type(node)?;
         let type_parameters = self.nodes(node.type_parameters())?;
-        let mut function = self.ast.make_function(params);
-        function.id = id;
-        function.body = body;
-        function.generator = generator;
-        function.is_async = is_async;
-        function.type_parameters = type_parameters;
-        function.parameter_types = parameter_types;
-        function.parameter_decorators = parameter_decorators;
-        function.return_type = return_type;
-        function.this_parameter_type = this_parameter_type;
-        function.optional_parameter_indices = optional_parameter_indices(node);
+        let function = function!(self, node, params; id, body, type_parameters, parameter_types,
+            parameter_decorators, return_type, this_parameter_type, generator: has_asterisk(node),
+            is_async: has_modifier(node, Kind::AsyncKeyword));
         Ok(self.alloc(
             loc,
             NodeKind::FunctionExpression(Box::new(AFunctionExpression { function })),
@@ -1694,16 +1663,9 @@ impl Converter {
         let this_parameter_type = self.this_parameter_type(node)?;
         let params = self.parameters(node)?;
         let body = self.child(node.body())?;
-        let mut function = self.ast.make_function(params);
-        function.body = body;
-        function.generator = has_asterisk(node);
-        function.is_async = has_modifier(node, Kind::AsyncKeyword);
-        function.type_parameters = type_parameters;
-        function.parameter_types = parameter_types;
-        function.parameter_decorators = parameter_decorators;
-        function.return_type = return_type;
-        function.this_parameter_type = this_parameter_type;
-        function.optional_parameter_indices = optional_parameter_indices(node);
+        let function = function!(self, node, params; body, type_parameters, parameter_types,
+            parameter_decorators, return_type, this_parameter_type, generator: has_asterisk(node),
+            is_async: has_modifier(node, Kind::AsyncKeyword));
         Ok(self.alloc(
             loc,
             NodeKind::FunctionExpression(Box::new(AFunctionExpression { function })),
@@ -2057,7 +2019,7 @@ impl Converter {
             // A literal type of a template literal without substitutions is a template literal type.
             let quasis = t.quasis.clone();
             let literal_loc = self.ast.node(literal).loc;
-            let t = self.ast.make_template_literal_type(Vec::new(), quasis);
+            let t = self.ast.make_template_literal(Vec::new(), quasis);
             return Ok(Some(self.alloc(
                 literal_loc,
                 NodeKind::TemplateLiteralTypeExpr(Box::new(t)),
@@ -2637,7 +2599,7 @@ fn converter(kind: Kind) -> Convert {
         },
         Kind::TypeQuery => some!(convert_type_query),
         Kind::VariableDeclaration => some!(convert_variable_declaration),
-        Kind::VariableDeclarationList => some!(convert_variable_declaration_list),
+        Kind::VariableDeclarationList => some!(convert_variable_declaration_list, false),
         Kind::VariableStatement => some!(convert_variable_statement),
         Kind::WhileStatement => some!(convert_while_statement),
         Kind::WithStatement => some!(convert_with_statement),
@@ -2659,14 +2621,4 @@ fn optional_parameter_indices(function: P<Node>) -> Vec<i32> {
         .filter(|(_, p)| p.question_token().is_some())
         .map(|(i, _)| to_i32(i))
         .collect()
-}
-
-/// Java's failing cast of a node of type `ty` to `class`, which fails the file (see
-/// `CONTRACTS.md`).
-fn class_cast(ty: NodeType, class: &str) -> ! {
-    let from = ty.java_class();
-    panic!(
-        "java.lang.ClassCastException: class {from} cannot be cast to class {class} ({from} and \
-         {class} are in unnamed module of loader 'app')"
-    )
 }

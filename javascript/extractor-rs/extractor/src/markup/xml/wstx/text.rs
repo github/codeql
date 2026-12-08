@@ -120,19 +120,6 @@ impl TextBuffer {
         out
     }
 
-    /// Port of `TextBuffer#append(char)`.
-    pub fn append_char(&mut self, c: u16, bufs: &Bufs, recycler: &mut Recycler) {
-        if self.shared.is_some() {
-            self.unshare(16, bufs, recycler);
-        }
-        if self.current_size >= self.current_len() {
-            self.expand(1);
-        }
-        let size = self.current_size;
-        self.cur_mut()[size] = c;
-        self.current_size += 1;
-    }
-
     /// Port of `TextBuffer#append(char[], int, int)` (not in shared mode).
     pub fn append_slice(&mut self, chars: &[u16]) {
         debug_assert!(self.shared.is_none());
@@ -158,7 +145,7 @@ impl TextBuffer {
     /// nothing; callers write through [`TextBuffer::cur_mut`].
     pub fn get_current_segment(&mut self, bufs: &Bufs, recycler: &mut Recycler) {
         if self.shared.is_some() {
-            self.unshare(1, bufs, recycler);
+            self.unshare(bufs, recycler);
         } else if self.current.is_none() {
             self.current = Some(recycler.alloc_medium_c(DEF_INITIAL_BUFFER_SIZE));
         } else if self.current_size >= self.current_len() {
@@ -187,11 +174,11 @@ impl TextBuffer {
         self.expand(0);
     }
 
-    fn unshare(&mut self, need_extra: usize, bufs: &Bufs, recycler: &mut Recycler) {
+    fn unshare(&mut self, bufs: &Bufs, recycler: &mut Recycler) {
         let Some((id, start, len)) = self.shared.take() else {
             return;
         };
-        let needed = len + need_extra;
+        let needed = len + 1;
         if self.current.as_ref().is_none_or(|c| needed > c.len()) {
             self.current = Some(recycler.alloc_medium_c(needed.max(DEF_INITIAL_BUFFER_SIZE)));
         }

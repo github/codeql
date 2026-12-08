@@ -16,28 +16,16 @@ use std::fmt;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Charset(u8);
 
-/// The error for a charset name the JVM does not know.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UnsupportedCharset(pub String);
-
-impl fmt::Display for UnsupportedCharset {
-    // Port of the `UserError` in com.semmle.js.extractor.ExtractorConfig#withDefaultEncoding.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Unsupported encoding {}.", self.0)
-    }
-}
-
-impl std::error::Error for UnsupportedCharset {}
-
 impl Charset {
     pub const UTF_8: Charset = Charset(tables::UTF_8);
     pub const UTF_16BE: Charset = Charset(tables::UTF_16BE);
     pub const UTF_16LE: Charset = Charset(tables::UTF_16LE);
 
-    /// Looks up a charset by its canonical name or an alias, ignoring case.
+    /// Looks up a charset by its canonical name or an alias, ignoring case; `None` where the JVM
+    /// does not know it.
     ///
     /// Port of `java.nio.charset.Charset#forName`.
-    pub fn for_name(name: &str) -> Result<Charset, UnsupportedCharset> {
+    pub fn for_name(name: &str) -> Option<Charset> {
         let mut non_ascii = false;
         let lower: String = name
             .chars()
@@ -58,7 +46,6 @@ impl Charset {
             .map(|i| tables::NAMES[i].1)
             .filter(|&id| !non_ascii || tables::CHARSETS[usize::from(id)].2)
             .map(Charset)
-            .ok_or_else(|| UnsupportedCharset(name.to_owned()))
     }
 
     /// The canonical name, as `java.nio.charset.Charset#name`.
@@ -94,9 +81,8 @@ impl Charset {
             Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
             Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
             Kind::Sbcs(table) => {
-                // ASCII-compatible tables omit the bytes below 0x80.
                 let mut chars: [char; 256] = std::array::from_fn(|b| char::from(b as u8));
-                let table = tables::SBCS[table].chars().rev();
+                let table = table.chars().rev();
                 for (slot, c) in chars.iter_mut().rev().zip(table) {
                     *slot = c;
                 }
@@ -129,8 +115,9 @@ enum Kind {
     Cesu8,
     Utf16(Bom, Endian),
     Utf32(Bom, Endian),
-    /// Index into `tables::SBCS`.
-    Sbcs(usize),
+    /// A single-byte charset: the character each byte decodes to. ASCII-compatible ones omit the
+    /// bytes below 0x80, which decode to themselves.
+    Sbcs(&'static str),
     /// Index into `tables::MACHINES`.
     Machine(usize),
     JisAutoDetect,
@@ -248,27 +235,21 @@ mod tests {
     #[test]
     fn names_resolve_case_insensitively_to_canonical_names() {
         let name = |n: &str| Charset::for_name(n).map(Charset::name);
-        assert_eq!(name("utf8"), Ok("UTF-8"));
-        assert_eq!(name("Cp1252"), Ok("windows-1252"));
-        assert_eq!(name("LATIN1"), Ok("ISO-8859-1"));
-        assert_eq!(name("sjis"), Ok("Shift_JIS"));
-        assert_eq!(name("UnicodeLittle"), Ok("x-UTF-16LE-BOM"));
-        assert_eq!(name("x-utf-32be-bom"), Ok("X-UTF-32BE-BOM"));
-        assert_eq!(name("utf_8"), Err(UnsupportedCharset("utf_8".into())));
+        assert_eq!(name("utf8"), Some("UTF-8"));
+        assert_eq!(name("Cp1252"), Some("windows-1252"));
+        assert_eq!(name("LATIN1"), Some("ISO-8859-1"));
+        assert_eq!(name("sjis"), Some("Shift_JIS"));
+        assert_eq!(name("UnicodeLittle"), Some("x-UTF-16LE-BOM"));
+        assert_eq!(name("x-utf-32be-bom"), Some("X-UTF-32BE-BOM"));
+        assert_eq!(name("utf_8"), None);
         // Like the JVM, some charsets' names also match non-ASCII forms of `i`, `s` and `k`.
-        assert_eq!(name("\u{130}BM037"), Ok("IBM037"));
-        assert_eq!(name("x-wİndows-950"), Ok("x-windows-950"));
-        assert_eq!(name("\u{131}bm037"), Ok("IBM037"));
-        assert_eq!(name("x-mac\u{17F}ymbol"), Ok("x-MacSymbol"));
-        assert_eq!(
-            name("B\u{130}G5"),
-            Err(UnsupportedCharset("B\u{130}G5".into()))
-        );
-        assert_eq!(name(""), Err(UnsupportedCharset(String::new())));
-        assert_eq!(
-            Charset::for_name("default").unwrap_err().to_string(),
-            "Unsupported encoding default."
-        );
+        assert_eq!(name("\u{130}BM037"), Some("IBM037"));
+        assert_eq!(name("x-wİndows-950"), Some("x-windows-950"));
+        assert_eq!(name("\u{131}bm037"), Some("IBM037"));
+        assert_eq!(name("x-mac\u{17F}ymbol"), Some("x-MacSymbol"));
+        assert_eq!(name("B\u{130}G5"), None);
+        assert_eq!(name(""), None);
+        assert_eq!(name("default"), None);
         assert_eq!(Charset::all().count(), tables::CHARSETS.len());
         assert_eq!(Charset::UTF_8.name(), "UTF-8");
         assert_eq!(Charset::UTF_16BE.name(), "UTF-16BE");

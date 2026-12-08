@@ -98,35 +98,15 @@ pub(crate) fn is_identifier_start(code: i32, astral: bool) -> bool {
     is_in_astral_set(code, ASTRAL_IDENTIFIER_START_CODES)
 }
 
-/// Port of com.semmle.jcorn.Identifiers#isIdentifierChar.
+/// Port of com.semmle.jcorn.Identifiers#isIdentifierChar: the identifier start characters,
+/// ASCII digits, and the extra characters of `nonASCIIidentifierChars` and `astralIdentifierCodes`.
 pub(crate) fn is_identifier_char(code: i32, astral: bool) -> bool {
-    if code < 48 {
-        return code == 36;
-    }
-    if code < 58 {
-        return true;
-    }
-    if code < 65 {
-        return false;
-    }
-    if code < 91 {
-        return true;
-    }
-    if code < 97 {
-        return code == 95;
-    }
-    if code < 123 {
-        return true;
-    }
-    if let Ok(c) = u16::try_from(code) {
-        return c >= 0xaa
-            && (in_table(NON_ASCII_IDENTIFIER_START, c) || in_table(NON_ASCII_IDENTIFIER_CONT, c));
-    }
-    if !astral {
-        return false;
-    }
-    is_in_astral_set(code, ASTRAL_IDENTIFIER_START_CODES)
-        || is_in_astral_set(code, ASTRAL_IDENTIFIER_CODES)
+    (48..58).contains(&code)
+        || is_identifier_start(code, astral)
+        || match u16::try_from(code) {
+            Ok(c) => c >= 0xaa && in_table(NON_ASCII_IDENTIFIER_CONT, c),
+            Err(_) => astral && is_in_astral_set(code, ASTRAL_IDENTIFIER_CODES),
+        }
 }
 
 #[cfg(test)]

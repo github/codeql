@@ -635,7 +635,7 @@ impl V<'_, '_, '_, '_> {
         key: Label,
         head: &[NodeId],
         body: Option<NodeId>,
-    ) -> Option<Label> {
+    ) {
         let lexicals = Self::collect(
             ast,
             head.iter().map(|&h| Some(h)),
@@ -648,7 +648,6 @@ impl V<'_, '_, '_, '_> {
         self.all(ast, head.iter().copied(), key, VarBind, 0, 1);
         self.child_ctx(ast, body, key, -1, VarBind);
         self.out.scopes.leave_scope();
-        Some(key)
     }
 
     // Port of ASTExtractor.V#extractFunction
@@ -774,7 +773,7 @@ impl V<'_, '_, '_, '_> {
         key: Label,
         scope_node: NodeId,
         is_class_expression: bool,
-    ) -> Option<Label> {
+    ) {
         self.all(ast, ac.decorators.iter().copied(), key, VarBind, -2, -3);
         // The name of a class declaration is visited outside the class scope: it binds in the
         // enclosing block.
@@ -815,38 +814,30 @@ impl V<'_, '_, '_, '_> {
         // The default constructor was added by `add_default_constructors`.
         self.child(ast, ac.body, key, 2);
         self.out.scopes.leave_scope();
-        Some(key)
     }
 
-    /// Visits the body of a namespace, external module or global augmentation in a new container.
-    fn declaration_body(&mut self, ast: &Ast, key: Label, body: &[Option<NodeId>]) {
-        self.cx.enter_container(key);
-        self.all(ast, body.iter().copied(), key, VarBind, 0, 1);
-        self.cx.leave_container();
-    }
-
-    /// The hoisted and lexical declarations of a namespace-like body.
-    fn body_declarations(
-        &self,
+    /// Visits the body of a namespace, external module or global augmentation in a new scope (that
+    /// of `scope_node`, or the global augmentation scope) and container.
+    fn declaration_body(
+        &mut self,
         ast: &Ast,
+        key: Label,
+        scope_node: Option<NodeId>,
         body: &[Option<NodeId>],
-    ) -> [crate::extract::scope::DeclaredNames; 2] {
-        [
-            Self::collect(
-                ast,
-                body.iter().copied(),
-                self.is_strict,
-                false,
-                DeclKind::NONE,
-            ),
-            Self::collect(
-                ast,
-                body.iter().copied(),
-                self.is_strict,
-                true,
-                DeclKind::NONE,
-            ),
-        ]
+    ) {
+        let body = body.iter().copied();
+        let hoisted = Self::collect(ast, body.clone(), self.is_strict, false, DeclKind::NONE);
+        let lexical = Self::collect(ast, body.clone(), self.is_strict, true, DeclKind::NONE);
+        match scope_node {
+            Some(id) => self.enter_scope(ast, id),
+            None => self.out.scopes.enter_global_augmentation_scope(),
+        }
+        self.add_names(&hoisted);
+        self.add_names(&lexical);
+        self.cx.enter_container(key);
+        self.all(ast, body, key, VarBind, 0, 1);
+        self.cx.leave_container();
+        self.out.scopes.leave_scope();
     }
 
     // Port of ASTExtractor.V#extractStringValueAsHtml
@@ -1187,7 +1178,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_template_literal, super_template_literal, TemplateLiteral {
         self.all(ast, nd.children.iter().copied(), key, VarBind, 0, 1);
     }
-    visit_template_literal_type_expr, super_template_literal_type_expr, TemplateLiteralTypeExpr {
+    visit_template_literal_type_expr, super_template_literal_type_expr, TemplateLiteral {
         self.all(ast, nd.children.iter().copied(), key, TypeBind, 0, 1);
     }
     visit_type_parameter, super_type_parameter, TypeParameter {
@@ -1523,12 +1514,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         if nd.has_declare_keyword {
             self.tuple("has_declare_keyword", &[key.into()]);
         }
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.enter_scope(ast, id);
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
+        self.declaration_body(ast, key, Some(id), &nd.body);
         if nd.is_instantiated {
             self.tuple("is_instantiated", &[key.into()]);
         }
@@ -1658,24 +1644,14 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         ExternalModuleDeclaration {
         self.tuple("has_declare_keyword", &[key.into()]);
         self.child_ctx(ast, nd.name, key, -1, LabelCtx);
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.enter_scope(ast, id);
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
+        self.declaration_body(ast, key, Some(id), &nd.body);
     }
     // Declarations in `declare global { ... }` may refer to types not declared globally, so the
     // block gets a scope with the global scope's label that is otherwise a normal scope.
     visit_global_augmentation_declaration, super_global_augmentation_declaration,
         GlobalAugmentationDeclaration {
         self.tuple("has_declare_keyword", &[key.into()]);
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.out.scopes.enter_global_augmentation_scope();
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
+        self.declaration_body(ast, key, None, &nd.body);
     }
     visit_conditional_type_expr, super_conditional_type_expr, ConditionalTypeExpr {
         self.child_ctx(ast, nd.check_type, key, 0, TypeBind);
@@ -1705,28 +1681,24 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             &[key.into(), template.into()],
         );
     }
+    visit_let_statement, super_let_statement, LetStatement {
+        self.extract_let(ast, id, key, &nd.head, nd.body);
     }
-
-    fn visit_let_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a LetStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_let_statement(self, ast, id, nd, c)?;
-        self.extract_let(ast, id, key, &nd.head, nd.body)
+    visit_let_expression, super_let_expression, LetExpression {
+        self.extract_let(ast, id, key, &nd.head, nd.body);
     }
-
-    fn visit_let_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a LetExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_let_expression(self, ast, id, nd, c)?;
-        self.extract_let(ast, id, key, &nd.head, nd.body)
+    visit_class_declaration, super_class_declaration, ClassDeclaration {
+        if nd.has_declare_keyword {
+            self.tuple("has_declare_keyword", &[key.into()]);
+        }
+        if nd.has_abstract_keyword {
+            self.tuple("is_abstract_class", &[key.into()]);
+        }
+        self.class(ast, &nd.class, key, id, false);
+    }
+    visit_class_expression, super_class_expression, ClassExpression {
+        self.class(ast, &nd.class, key, id, true);
+    }
     }
 
     fn visit_for_statement(
@@ -1826,34 +1798,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             self.extract_string_value_as_html(ast, nd.value, value_label);
         }
         Some(propkey)
-    }
-
-    fn visit_class_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ClassDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_class_declaration(self, ast, id, nd, c)?;
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
-        if nd.has_abstract_keyword {
-            self.tuple("is_abstract_class", &[key.into()]);
-        }
-        self.class(ast, &nd.class, key, id, false)
-    }
-
-    fn visit_class_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ClassExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_class_expression(self, ast, id, nd, c)?;
-        self.class(ast, &nd.class, key, id, true)
     }
 
     fn visit_class_body(
