@@ -10,5 +10,6 @@ isSink
 | test.swift:36:9:36:18 | launchPath | command-injection |
 isSource
 | test.swift:12:9:12:22 | ... .text | local |
+| test.swift:42:13:42:17 | count | string-length |
 | test.swift:43:13:43:22 | ... .count | string-length |
 matchesCryptoCallable

@@ -39,7 +39,7 @@ extension ProcessAlias {
 
 extension String {
     func testImplicitSelfSourceOnBuiltin() {
-        _ = count  // $ MISSING: isSource=string-length
+        _ = count  // $ isSource=string-length
         _ = self.count  // $ isSource=string-length
     }
 }
