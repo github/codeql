@@ -26,7 +26,7 @@ use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
     PROCESSING_INSTRUCTION, SPACE, START_DOCUMENT, START_ELEMENT,
 };
-use super::input::{Inputs, SourceId};
+use super::input::{InputData, Inputs, SourceId};
 use super::io::{ByteStream, Recycler, StreamBootstrapper};
 use super::scanner::{EntArg, EntityDecl, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
@@ -134,14 +134,13 @@ impl StreamReader {
             Ok(r) => r,
             Err(e) => return Err((e.wrap_io(), recycler)),
         };
-        let xml11 = bs.declared_xml11();
         let mut io = Inputs::new(recycler);
         let input = io.add_reader_source(None, None, reader, &bs);
         let Some(buf) = io.buffer_of(input) else {
             return Err((Exc::internal("no input buffer"), io.recycler));
         };
-        let mut sc = Scanner::new(io, input, buf);
-        sc.d.xml11 = xml11;
+        let mut sc = Scanner::new(io, input, InputData::new(buf));
+        sc.d.xml11 = bs.xml11;
         sc.io.init_input_location(input, &mut sc.d, 0);
         Ok(StreamReader {
             sc,
@@ -329,10 +328,6 @@ impl StreamReader {
         self.sc.get_next(&mut self.st)
     }
 
-    fn get_next_char(&mut self, err: &str) -> Res<u16> {
-        self.sc.get_next_char(&mut self.st, err)
-    }
-
     fn next_char(&mut self, err: &str) -> Res<u16> {
         self.sc.next_char(&mut self.st, err)
     }
@@ -376,7 +371,7 @@ impl StreamReader {
                 .sc
                 .unexpected_char(i, &format!("{suffix}; expected '<'")));
         }
-        let c = self.get_next_char(suffix)?;
+        let c = self.next_char(suffix)?;
         if c == ch(b'?') {
             self.curr_token = self.read_pi_primary()?;
         } else if c == ch(b'!') {
@@ -451,7 +446,7 @@ impl StreamReader {
             } else {
                 SUFFIX_IN_EPILOG
             };
-            let c = self.get_next_char(suffix)?;
+            let c = self.next_char(suffix)?;
             if c != ch(b'-') {
                 return Err(self.sc.unexpected_char(i, " (malformed comment?)"));
             }
@@ -518,13 +513,13 @@ impl StreamReader {
 
     /// Port of `BasicStreamReader#checkCData`.
     fn check_cdata(&mut self) -> Res<()> {
-        let c = self.sc.get_next_char_from_current(SUFFIX_IN_CDATA)?;
+        let c = self.sc.next_char_from_current(SUFFIX_IN_CDATA)?;
         if let Some(wrong) = self.check_keyword(c, "CDATA")? {
             return Err(self.sc.parse_error(format!(
                 "Unrecognized XML directive '{wrong}'; expected 'CDATA'."
             )));
         }
-        let c = self.sc.get_next_char_from_current(SUFFIX_IN_CDATA)?;
+        let c = self.sc.next_char_from_current(SUFFIX_IN_CDATA)?;
         if c != ch(b'[') {
             return Err(self
                 .sc
@@ -539,10 +534,10 @@ impl StreamReader {
         self.text.reset_initialized(&mut self.sc.io.recycler);
         let mut c = self.sc.get_next_in_curr_after_ws(SUFFIX_IN_DTD)?;
         let s = self.sc.parse_local_name(c)?;
-        c = self.get_next_char(SUFFIX_IN_DTD)?;
+        c = self.next_char(SUFFIX_IN_DTD)?;
         if c == ch(b':') {
             self.root_prefix = Some(s);
-            let c = self.get_next_char(SUFFIX_EOF_EXP_NAME)?;
+            let c = self.next_char(SUFFIX_EOF_EXP_NAME)?;
             self.root_lname = Some(self.sc.parse_local_name(c)?);
         } else if c <= CHAR_SPACE || c == ch(b'[') || c == ch(b'>') {
             self.sc.d.ptr -= 1;
@@ -558,10 +553,10 @@ impl StreamReader {
         if c != ch(b'[') && c != ch(b'>') {
             let keyw;
             if c == ch(b'P') {
-                let n = self.get_next_char(SUFFIX_IN_DTD)?;
+                let n = self.next_char(SUFFIX_IN_DTD)?;
                 keyw = self.check_keyword(n, "UBLIC")?.map(|k| format!("P{k}"));
                 if keyw.is_none() {
-                    let n = self.get_next_char(SUFFIX_IN_DTD)?;
+                    let n = self.next_char(SUFFIX_IN_DTD)?;
                     if !self.skip_ws(n)? {
                         return Err(self.sc.unexpected_char(
                             i32::from(c),
@@ -570,7 +565,7 @@ impl StreamReader {
                             ),
                         ));
                     }
-                    c = self.sc.get_next_char_from_current(SUFFIX_IN_DTD)?;
+                    c = self.sc.next_char_from_current(SUFFIX_IN_DTD)?;
                     if c != ch(b'"') && c != ch(b'\'') {
                         return Err(self.sc.unexpected_char(
                             i32::from(c),
@@ -579,7 +574,7 @@ impl StreamReader {
                     }
                     self.dtd_public_id =
                         Some(self.sc.parse_public_id(&mut self.st, c, SUFFIX_IN_DTD)?);
-                    let n = self.get_next_char(SUFFIX_IN_DTD)?;
+                    let n = self.next_char(SUFFIX_IN_DTD)?;
                     if !self.skip_ws(n)? {
                         return Err(self.sc.unexpected_char(
                             i32::from(c),
@@ -588,7 +583,7 @@ impl StreamReader {
                             ),
                         ));
                     }
-                    c = self.sc.get_next_char_from_current(SUFFIX_IN_DTD)?;
+                    c = self.sc.next_char_from_current(SUFFIX_IN_DTD)?;
                     if c != ch(b'"') && c != ch(b'\'') {
                         return Err(self.sc.parse_error(format!(
                             "{SUFFIX_IN_DTD}; expected a system identifier."
@@ -599,7 +594,7 @@ impl StreamReader {
                 }
             } else if c == ch(b'S') {
                 self.dtd_public_id = None;
-                let n = self.get_next_char(SUFFIX_IN_DTD)?;
+                let n = self.next_char(SUFFIX_IN_DTD)?;
                 keyw = self.check_keyword(n, "YSTEM")?.map(|k| format!("S{k}"));
                 if keyw.is_none() {
                     c = self.sc.get_next_in_curr_after_ws(SUFFIX_IN_DTD)?;
@@ -642,7 +637,7 @@ impl StreamReader {
     /// Port of `ValidatingStreamReader#finishDTD` (DTD support on, not validating; the
     /// internal subset text is never needed).
     fn finish_dtd(&mut self) -> Res<()> {
-        let mut c = self.get_next_char(SUFFIX_IN_DTD)?;
+        let mut c = self.next_char(SUFFIX_IN_DTD)?;
         let mut int_subset = None;
         if c == ch(b'[') {
             let io = std::mem::take(&mut self.sc.io);
@@ -751,8 +746,7 @@ impl StreamReader {
             let c = self.sc.resolve_char_only_entity(&mut self.st, true)?;
             if c != 0 {
                 self.text.reset_initialized(&mut self.sc.io.recycler);
-                self.text
-                    .append_char(c, &self.sc.io.bufs, &mut self.sc.io.recycler);
+                self.text.append_slice(&[c]);
                 self.token_state = TOKEN_STARTED;
                 return Ok(CHARACTERS);
             }
@@ -762,7 +756,7 @@ impl StreamReader {
             return Ok(ENTITY_REFERENCE);
         }
         if i == i32::from(b'<') {
-            let c = self.get_next_char(SUFFIX_IN_ELEMENT)?;
+            let c = self.next_char(SUFFIX_IN_ELEMENT)?;
             if c == ch(b'?') {
                 return self.read_pi_primary();
             }
@@ -858,7 +852,7 @@ impl StreamReader {
                     .unexpected_char(i32::from(c), " excepted space, or '>' or \"/>\""));
             }
             if c == ch(b'/') {
-                c = self.sc.get_next_char_from_current(SUFFIX_IN_ELEMENT)?;
+                c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
                 if c != ch(b'>') {
                     return Err(self.sc.unexpected_char(i32::from(c), " expected '>'"));
                 }
@@ -942,7 +936,7 @@ impl StreamReader {
                     if c == ch(b'\n') {
                         self.sc.mark_lf();
                     } else if c == ch(b'\r') {
-                        c = self.get_next_char(SUFFIX_IN_ATTR_VALUE)?;
+                        c = self.next_char(SUFFIX_IN_ATTR_VALUE)?;
                         if c != ch(b'\n') {
                             self.sc.d.ptr -= 1;
                             c = ch(b'\r');
@@ -1088,14 +1082,14 @@ impl StreamReader {
 
     /// Port of `BasicStreamReader#nextFromTreeCommentOrCData`.
     fn next_from_tree_comment_or_cdata(&mut self) -> Res<i32> {
-        let c = self.sc.get_next_char_from_current(SUFFIX_IN_DOC)?;
+        let c = self.sc.next_char_from_current(SUFFIX_IN_DOC)?;
         if c == ch(b'[') {
             self.check_cdata()?;
             let c = self.sc.next_char_from_current(SUFFIX_IN_CDATA)?;
             self.read_cdata_primary(c)?;
             return Ok(CDATA);
         }
-        if c == ch(b'-') && self.sc.get_next_char_from_current(SUFFIX_IN_DOC)? == ch(b'-') {
+        if c == ch(b'-') && self.sc.next_char_from_current(SUFFIX_IN_DOC)? == ch(b'-') {
             self.token_state = TOKEN_STARTED;
             return Ok(COMMENT);
         }
@@ -1204,9 +1198,9 @@ impl StreamReader {
                     break;
                 }
             }
-            c = self.get_next_char(err)?;
+            c = self.next_char(err)?;
             if c == end {
-                c = self.get_next_char(err)?;
+                c = self.next_char(err)?;
                 if c == ch(b'>') {
                     break;
                 }
@@ -1418,9 +1412,9 @@ impl StreamReader {
                     return Err(self.sc.invalid_space(i32::from(c)));
                 }
             } else if c == ch(b'-') {
-                c = self.sc.get_next_char_from_current(SUFFIX_IN_COMMENT)?;
+                c = self.sc.next_char_from_current(SUFFIX_IN_COMMENT)?;
                 if c == ch(b'-') {
-                    c = self.sc.get_next_char_from_current(SUFFIX_IN_COMMENT)?;
+                    c = self.sc.next_char_from_current(SUFFIX_IN_COMMENT)?;
                     if c != ch(b'>') {
                         return Err(self.sc.parse_error(ERR_HYPHENS_IN_COMMENT));
                     }
@@ -1438,7 +1432,6 @@ impl StreamReader {
     /// Port of `BasicStreamReader#readPIPrimary`.
     fn read_pi_primary(&mut self) -> Res<i32> {
         let target = self.sc.parse_full_name(&mut self.st)?;
-        self.sc.curr_name = Some(Rc::clone(&target));
         if target.is_empty() {
             return Err(self.sc.parse_error(ERR_WF_PI_MISSING_TARGET));
         }
@@ -1452,9 +1445,7 @@ impl StreamReader {
         } else {
             self.token_state = TOKEN_FULL_COALESCED;
             self.text.reset_with_empty();
-            if c != ch(b'?')
-                || self.sc.get_next_char_from_current(SUFFIX_IN_PROC_INSTR)? != ch(b'>')
-            {
+            if c != ch(b'?') || self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)? != ch(b'>') {
                 return Err(self
                     .sc
                     .unexpected_char(i32::from(c), ERR_WF_PI_XML_MISSING_SPACE));
