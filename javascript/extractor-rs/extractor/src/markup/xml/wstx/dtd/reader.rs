@@ -15,7 +15,7 @@ use super::super::error::{
     SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF,
 };
 use super::super::input::{InputData, Inputs, SourceId};
-use super::super::scanner::{EntArg, EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
+use super::super::scanner::{EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
     DtdSubset, NameKey, normalize_spaces,
@@ -42,16 +42,6 @@ struct DtdState {
 }
 
 impl Hooks for DtdState {
-    /// Port of `FullDTDReader#findEntity(String, Object)`.
-    fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>> {
-        let own = match arg {
-            EntArg::Pe => &self.param_entities,
-            EntArg::Ge => &self.general_entities,
-            EntArg::None => return Err(Exc::runtime("java.lang.Error", "Internal error")),
-        };
-        Ok(own.get(id).cloned())
-    }
-
     /// Port of `FullDTDReader#handleIncompleteEntityProblem`.
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()> {
         if sc.io.scope_id(closing) == 0 {
@@ -318,8 +308,9 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected ';' to end parameter entity name"));
         }
-        self.sc
-            .expand_entity_by_name(&mut self.st, &id, true, EntArg::Pe)?;
+        if let Some(ed) = self.st.param_entities.get(&id) {
+            self.sc.expand_entity(ed, true)?;
+        }
         Ok(())
     }
 
@@ -618,12 +609,11 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        let ed =
-                            self.sc
-                                .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge)?;
-                        // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
-                        // reported); the default value records the entity, as `mCurrAttrDefault`.
-                        if ed.is_none() {
+                        if let Some(ed) = self.st.general_entities.get(&id) {
+                            self.sc.expand_entity(ed, false)?;
+                        } else {
+                            // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
+                            // reported); the default records the entity, as `mCurrAttrDefault`.
                             def.add_undeclared(id, self.sc.last_char_location().checked()?);
                         }
                         continue;

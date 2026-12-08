@@ -4,6 +4,7 @@
 
 //! Port of `StreamScanner`, the input handling shared by the document reader and the DTD reader.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::chars;
@@ -46,19 +47,9 @@ impl EntityDecl {
     }
 }
 
-/// The `Object extraArg` of `StreamScanner#findEntity`: which entity kind the DTD reader looks
-/// up.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum EntArg {
-    None,
-    Ge,
-    Pe,
-}
-
 /// The abstract methods of `StreamScanner` that `BasicStreamReader` and `FullDTDReader`
 /// implement.
 pub trait Hooks {
-    fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>>;
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()>;
     fn handle_expanded_surrogate(&mut self, sc: &mut Scanner, first: u16, second: u16) -> u16;
 }
@@ -614,20 +605,25 @@ impl Scanner {
     }
 
     /// Port of `StreamScanner#resolveNonCharEntity`.
-    pub fn resolve_non_char_entity(&mut self, h: &mut impl Hooks) -> Res<Option<Rc<EntityDecl>>> {
+    pub fn resolve_non_char_entity(&mut self, h: &mut impl Hooks) -> Res<()> {
         let avail = self.entity_lookahead()?;
         let p = self.d.ptr;
         let c = self.at(p);
         if c == ch(b'#') || self.std_entity_at(p, avail)?.is_some() {
-            return Ok(None);
+            return Ok(());
         }
         self.d.ptr += 1;
-        let id = self.parse_entity_name(h, c)?;
-        h.find_entity(&id, EntArg::None)
+        self.parse_entity_name(h, c)?;
+        Ok(())
     }
 
-    /// Port of `StreamScanner#fullyResolveEntity`.
-    pub fn fully_resolve_entity(&mut self, h: &mut impl Hooks, allow_ext: bool) -> Res<u16> {
+    /// Port of `StreamScanner#fullyResolveEntity(false)` (in an attribute value, where an
+    /// external entity is an error), with the reader's general entities.
+    pub fn fully_resolve_entity(
+        &mut self,
+        h: &mut impl Hooks,
+        entities: &HashMap<Name, Rc<EntityDecl>>,
+    ) -> Res<u16> {
         let c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'#') {
             return self.resolve_char_ent(h);
@@ -641,27 +637,15 @@ impl Scanner {
             "quot" => return Ok(ch(b'"')),
             _ => {}
         }
-        self.expand_entity_by_name(h, &id, allow_ext, EntArg::None)?;
+        if let Some(ed) = entities.get(&id) {
+            self.expand_entity(ed, false)?;
+        }
         Ok(0)
     }
 
-    /// Port of `StreamScanner#expandEntity(String, boolean, Object)`.
-    pub fn expand_entity_by_name(
-        &mut self,
-        h: &mut impl Hooks,
-        id: &Name,
-        allow_ext: bool,
-        arg: EntArg,
-    ) -> Res<Option<Rc<EntityDecl>>> {
-        let Some(ed) = h.find_entity(id, arg)? else {
-            return Ok(None);
-        };
-        self.expand_entity(&ed, allow_ext)?;
-        Ok(Some(ed))
-    }
-
-    /// Port of `StreamScanner#expandEntity(EntityDecl, boolean)`.
-    fn expand_entity(&mut self, ed: &EntityDecl, allow_ext: bool) -> Res<()> {
+    /// Port of `StreamScanner#expandEntity(EntityDecl, boolean)` (`expandEntity(String, ...)`
+    /// first looks the entity up; an undeclared one expands to nothing).
+    pub fn expand_entity(&mut self, ed: &EntityDecl, allow_ext: bool) -> Res<()> {
         let id = &ed.name;
         if self.io.is_or_is_expanded_from(self.input, id) {
             return Err(self.parse_error(format!(
