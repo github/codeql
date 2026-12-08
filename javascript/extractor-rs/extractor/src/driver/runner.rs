@@ -161,7 +161,7 @@ impl Diagnostics {
             }
             Some(writer) => {
                 let (id, name, level) = kind.parts();
-                writer.write_markdown(level, "javascript", id, name, message, location)
+                writer.write_markdown(level, id, name, message, location)
             }
         }
     }
