@@ -1264,25 +1264,21 @@ impl StreamBootstrapper {
         Ok((kw, len))
     }
 
-    fn got_desc(kw: &[u16; 60], len: i32) -> String {
-        match usize::try_from(len) {
-            Err(_) => format!("'{}[..]'", String::from_utf16_lossy(kw)),
-            Ok(0) => "<empty>".to_owned(),
-            Ok(len) => format!("'{}'", String::from_utf16_lossy(&kw[..len])),
-        }
-    }
-
     /// Reads the pseudo-attribute `keyword`, which must be `first` or `second`: whether it is
     /// `second`.
     fn read_choice(&mut self, keyword: &str, first: &str, second: &str) -> Res<bool> {
         let (kw, len) = self.read_keyword_value(keyword)?;
-        if let Ok(len) = usize::try_from(len) {
-            let value = String::from_utf16_lossy(&kw[..len]);
-            if value == first || value == second {
-                return Ok(value == second);
+        let got = match usize::try_from(len) {
+            Err(_) => format!("'{}[..]'", String::from_utf16_lossy(&kw)),
+            Ok(0) => "<empty>".to_owned(),
+            Ok(len) => {
+                let value = String::from_utf16_lossy(&kw[..len]);
+                if value == first || value == second {
+                    return Ok(value == second);
+                }
+                format!("'{value}'")
             }
-        }
-        let got = Self::got_desc(&kw, len);
+        };
         Err(self.pseudo_attr_problem(keyword, Some(&got), Some((first, second))))
     }
 
