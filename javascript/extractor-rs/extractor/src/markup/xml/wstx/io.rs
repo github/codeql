@@ -1108,87 +1108,40 @@ impl StreamBootstrapper {
         Ok(reader)
     }
 
+    /// Port of `StreamBootstrapper#resolveStreamEncoding` (on a fresh bootstrapper).
     fn resolve_stream_encoding(&mut self) -> Res<()> {
-        self.bytes_per_char = 0;
-        self.big_endian = true;
-        if self.ensure_loaded(4) {
+        // (BOM length, bytes per char (0 when unknown, -1 for EBCDIC), big-endian)
+        let (bom, bpc, big_endian) = if self.ensure_loaded(4) {
             let b = &self.buf;
             let quartet = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
-            'bom: {
-                match quartet {
-                    0x0000_FEFF => {
-                        self.big_endian = true;
-                        self.input_ptr = 4;
-                        self.bytes_per_char = 4;
-                        break 'bom;
-                    }
-                    0xFFFE_0000 => {
-                        self.input_ptr = 4;
-                        self.bytes_per_char = 4;
-                        self.big_endian = false;
-                        break 'bom;
-                    }
-                    0x0000_FFFE => return Err(weird_ucs4("2143")),
-                    0xFEFF_0000 => return Err(weird_ucs4("3412")),
-                    _ => {}
-                }
-                let msw = quartet >> 16;
-                if msw == 0xFEFF {
-                    self.input_ptr = 2;
-                    self.bytes_per_char = 2;
-                    self.big_endian = true;
-                    break 'bom;
-                }
-                if msw == 0xFFFE {
-                    self.input_ptr = 2;
-                    self.bytes_per_char = 2;
-                    self.big_endian = false;
-                    break 'bom;
-                }
-                if quartet >> 8 == 0xEF_BBBF {
-                    self.input_ptr = 3;
-                    self.bytes_per_char = 1;
-                    self.big_endian = true;
-                    break 'bom;
-                }
-                match quartet {
-                    0x0000_003C => {
-                        self.big_endian = true;
-                        self.bytes_per_char = 4;
-                    }
-                    0x3C00_0000 => {
-                        self.bytes_per_char = 4;
-                        self.big_endian = false;
-                    }
-                    0x0000_3C00 => return Err(weird_ucs4("2143")),
-                    0x003C_0000 => return Err(weird_ucs4("3412")),
-                    0x003C_003F => {
-                        self.bytes_per_char = 2;
-                        self.big_endian = true;
-                    }
-                    0x3C00_3F00 => {
-                        self.bytes_per_char = 2;
-                        self.big_endian = false;
-                    }
-                    0x3C3F_786D => {
-                        self.bytes_per_char = 1;
-                        self.big_endian = true;
-                    }
-                    0x4C6F_A794 => {
-                        self.bytes_per_char = -1;
-                        self.ebcdic = true;
-                    }
-                    _ => {}
-                }
+            match quartet {
+                0x0000_FEFF => (4, 4, true),
+                0xFFFE_0000 => (4, 4, false),
+                0x0000_FFFE => return Err(weird_ucs4("2143")),
+                0xFEFF_0000 => return Err(weird_ucs4("3412")),
+                _ if quartet >> 16 == 0xFEFF => (2, 2, true),
+                _ if quartet >> 16 == 0xFFFE => (2, 2, false),
+                _ if quartet >> 8 == 0xEF_BBBF => (3, 1, true),
+                0x0000_003C => (0, 4, true),
+                0x3C00_0000 => (0, 4, false),
+                0x0000_3C00 => return Err(weird_ucs4("2143")),
+                0x003C_0000 => return Err(weird_ucs4("3412")),
+                0x003C_003F => (0, 2, true),
+                0x3C00_3F00 => (0, 2, false),
+                0x3C3F_786D => (0, 1, true),
+                0x4C6F_A794 => (0, -1, true),
+                _ => (0, 0, true),
             }
-            self.input_processed = -(self.input_ptr as i64);
-            self.input_row_start = self.input_ptr as i64;
-        }
-        self.byte_size_found = self.bytes_per_char != 0;
-        if !self.byte_size_found {
-            self.bytes_per_char = 1;
-            self.big_endian = true;
-        }
+        } else {
+            (0, 0, true)
+        };
+        self.input_ptr = bom;
+        self.input_processed = -(bom as i64);
+        self.input_row_start = bom as i64;
+        self.ebcdic = bpc == -1;
+        self.byte_size_found = bpc != 0;
+        self.bytes_per_char = if bpc == 0 { 1 } else { bpc };
+        self.big_endian = big_endian;
         Ok(())
     }
 
