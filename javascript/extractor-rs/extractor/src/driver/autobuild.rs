@@ -51,14 +51,9 @@ pub struct AutoBuild<'a> {
 }
 
 impl<'a> AutoBuild<'a> {
-    /// Reads the configuration for planning only. Port of the `AutoBuild` constructor.
-    pub fn new(env: &Env, out: &'a dyn Output) -> Result<Self, ConfigError> {
-        Self::new_for(env, out, Setup::Discover)
-    }
-
     /// Reads the configuration and, for [`Setup::Extract`], sets up the output. Port of the
     /// `AutoBuild` constructor.
-    pub fn new_for(env: &Env, out: &'a dyn Output, setup: Setup) -> Result<Self, ConfigError> {
+    pub fn new(env: &Env, out: &'a dyn Output, setup: Setup) -> Result<Self, ConfigError> {
         Ok(AutoBuild {
             config: Config::from_env_for(env, out, setup)?,
             out,
@@ -382,7 +377,7 @@ impl<'a> AutoBuild<'a> {
 /// Extracts the source root into the database named by the environment and returns the exit
 /// status. Port of `AutoBuild#main`.
 pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
-    match AutoBuild::new_for(env, out, Setup::Extract) {
+    match AutoBuild::new(env, out, Setup::Extract) {
         Ok(autobuild) => autobuild.run(),
         Err(e) => {
             e.report(out);
@@ -401,7 +396,7 @@ pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
 ///
 /// Returns the exit status.
 pub fn discover_only(env: &Env, out: &dyn Output) -> i32 {
-    let autobuild = match AutoBuild::new(env, out) {
+    let autobuild = match AutoBuild::new(env, out, Setup::Discover) {
         Ok(autobuild) => autobuild,
         Err(e) => {
             e.report(out);
