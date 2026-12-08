@@ -729,26 +729,19 @@ fn substring_units(s: &str, n: usize) -> String {
 }
 
 /// Port of `CharsetNames#normalize`.
-#[allow(clippy::too_many_lines)] // a port of one Java method
 pub fn normalize(cs_name: &str) -> CsName {
-    let units = utf16(cs_name);
-    if units.len() < 3 {
+    if cs_name.encode_utf16().nth(2).is_none() {
         return CsName::Other(cs_name.to_owned());
     }
-    let mut name = cs_name.to_owned();
-    let mut got_cs_prefix = false;
-    let mut c = units[0];
-    if c == u16::from(b'c') || c == u16::from(b'C') {
-        let d = units[1];
-        if d == u16::from(b's') || d == u16::from(b'S') {
-            name = substring_units(cs_name, 2);
-            c = units[2];
-            got_cs_prefix = true;
-        }
-    }
+    // A two-byte ASCII prefix is a char boundary; no byte of a non-ASCII character is ASCII.
+    let got_cs_prefix = cs_name.as_bytes()[..2].eq_ignore_ascii_case(b"cs");
+    let name = if got_cs_prefix {
+        &cs_name[2..]
+    } else {
+        cs_name
+    };
     // Java's `switch` on the (raw) first unit, and for `U` names on the second one, picks the
     // names compared with `equalEncodings`; `Unicode` names need the `cs` prefix.
-    let lead = utf16(&name);
     for (alias, norm) in [
         ("ASCII", CsName::UsAscii),
         ("ISO-8859-1", CsName::IsoLatin1),
@@ -770,78 +763,72 @@ pub fn normalize(cs_name: &str) -> CsName {
         ("UTF", CsName::Utf16),
     ] {
         let gate = if alias.starts_with('U') { 2 } else { 1 };
-        if lead.get(..gate).is_some_and(|lead| {
-            lead.iter()
-                .zip(alias.bytes())
-                .all(|(&u, a)| u < 0x80 && (u as u8).eq_ignore_ascii_case(&a))
-        }) && (got_cs_prefix || !alias.starts_with("Unicode"))
-            && equal_encodings(&name, alias)
+        if name
+            .as_bytes()
+            .get(..gate)
+            .is_some_and(|p| p.eq_ignore_ascii_case(&alias.as_bytes()[..gate]))
+            && (got_cs_prefix || !alias.starts_with("Unicode"))
+            && equal_encodings(name, alias)
         {
             return norm;
         }
     }
-    let other = |name: String| CsName::Other(name);
-    match c as u8 {
-        b'c' | b'C' if c < 0x80 => {
-            if encoding_starts_with(&name, "cp") {
+    let other = CsName::Other;
+    match name.as_bytes()[0].to_ascii_lowercase() {
+        b'c' => {
+            if encoding_starts_with(name, "cp") {
                 return other(format!(
                     "IBM{}",
-                    substring_units(&trim_encoding_upper(&name), 2)
+                    substring_units(&trim_encoding_upper(name), 2)
                 ));
             }
-            if encoding_starts_with(&name, "cs") && encoding_starts_with(&name, "csIBM") {
-                return other(substring_units(&trim_encoding_upper(&name), 2));
+            if encoding_starts_with(name, "csIBM") {
+                return other(substring_units(&trim_encoding_upper(name), 2));
             }
         }
-        b'e' | b'E' if c < 0x80 => {
-            if name.starts_with("EBCDIC-CP-") || name.starts_with("ebcdic-cp-") {
-                let t = substring_units(&trim_encoding_upper(&name), 8);
-                let ibm = match t.as_str() {
-                    "US" | "CA" | "WT" | "NL" => return CsName::EbcdicSubset,
-                    "DK" | "NO" => "IBM277",
-                    "FI" | "SE" => "IBM278",
-                    "ROECE" | "YU" => "IBM870",
-                    "IT" => "IBM280",
-                    "ES" => "IBM284",
-                    "GB" => "IBM285",
-                    "FR" => "IBM297",
-                    "AR1" => "IBM420",
-                    "AR2" => "IBM918",
-                    "HE" => "IBM424",
-                    "CH" => "IBM500",
-                    "IS" => "IBM871",
-                    _ => return CsName::EbcdicSubset,
-                };
-                return other(ibm.to_owned());
-            }
+        b'e' if name.starts_with("EBCDIC-CP-") || name.starts_with("ebcdic-cp-") => {
+            let t = substring_units(&trim_encoding_upper(name), 8);
+            let ibm = match t.as_str() {
+                "US" | "CA" | "WT" | "NL" => return CsName::EbcdicSubset,
+                "DK" | "NO" => "IBM277",
+                "FI" | "SE" => "IBM278",
+                "ROECE" | "YU" => "IBM870",
+                "IT" => "IBM280",
+                "ES" => "IBM284",
+                "GB" => "IBM285",
+                "FR" => "IBM297",
+                "AR1" => "IBM420",
+                "AR2" => "IBM918",
+                "HE" => "IBM424",
+                "CH" => "IBM500",
+                "IS" => "IBM871",
+                _ => return CsName::EbcdicSubset,
+            };
+            return other(ibm.to_owned());
         }
-        b'i' | b'I' if c < 0x80 => {
-            if encoding_starts_with(&name, "ISO-10646") {
-                // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
-                let ix = name
-                    .find("10646")
-                    .map_or(-1, |i| utf16(&name[..i]).len() as i64);
-                let suffix = substring_units(&name, (ix + 5) as usize);
-                for (s, r) in [
-                    ("UCS-Basic", CsName::UsAscii),
-                    ("Unicode-Latin1", CsName::IsoLatin1),
-                    ("UCS-2", CsName::Utf16),
-                    ("UCS-4", CsName::Utf32),
-                    ("UTF-1", CsName::UsAscii),
-                    ("J-1", CsName::UsAscii),
-                    ("US-ASCII", CsName::UsAscii),
-                ] {
-                    if equal_encodings(&suffix, s) {
-                        return r;
-                    }
+        b'i' if encoding_starts_with(name, "ISO-10646") => {
+            // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
+            let ix = name
+                .find("10646")
+                .map_or(-1, |i| utf16(&name[..i]).len() as i64);
+            let suffix = substring_units(name, (ix + 5) as usize);
+            for (s, r) in [
+                ("UCS-Basic", CsName::UsAscii),
+                ("Unicode-Latin1", CsName::IsoLatin1),
+                ("UCS-2", CsName::Utf16),
+                ("UCS-4", CsName::Utf32),
+                ("UTF-1", CsName::UsAscii),
+                ("J-1", CsName::UsAscii),
+                ("US-ASCII", CsName::UsAscii),
+            ] {
+                if equal_encodings(&suffix, s) {
+                    return r;
                 }
-            } else if encoding_starts_with(&name, "IBM") {
-                return other(name);
             }
         }
         _ => {}
     }
-    other(name)
+    other(name.to_owned())
 }
 
 /// Code page 037 as `StreamBootstrapper#nextTranslated` sees `EBCDICCodec.getCp037Mapping()`,
@@ -1433,12 +1420,17 @@ mod tests {
         );
         // Compared per character, as by Java's `Character#toLowerCase(char)`: `İ` is `i`.
         assert_eq!(normalize("asc\u{130}i"), CsName::UsAscii);
-        // Only the raw first (and for `U` names second) unit selects the names to compare.
-        assert_eq!(normalize("U-TF8"), CsName::Other("U-TF8".into()));
-        assert_eq!(
-            normalize("\u{130}SO-8859-1"),
-            CsName::Other("\u{130}SO-8859-1".into())
-        );
+        // Only the raw first (and for `U` names second) unit selects the names to compare, after
+        // a raw `cs` prefix, which is stripped.
+        for (name, other) in [
+            ("U-TF8", "U-TF8"),
+            ("\u{130}SO-8859-1", "\u{130}SO-8859-1"),
+            ("csU", "U"),
+            ("c\u{17F}Unicode", "c\u{17F}Unicode"),
+            ("cs\u{1F600}", "\u{1F600}"),
+        ] {
+            assert_eq!(normalize(name), CsName::Other(other.into()));
+        }
         // Upper-cased per character, as by Java's `Character#toUpperCase(char)`: `ß` stays.
         assert_eq!(
             normalize("cp-a\u{DF}b"),
