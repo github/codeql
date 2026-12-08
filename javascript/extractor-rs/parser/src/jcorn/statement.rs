@@ -19,7 +19,7 @@ use super::identifiers::{
     is_identifier_char, is_identifier_start, is_reserved, is_reserved_strict, keyword,
 };
 use super::input;
-use super::token_type::TokenType;
+use super::token_type::{LOOP, TokenType};
 use super::{LabelInfo, PResult, Parser};
 
 impl Parser {
@@ -590,7 +590,7 @@ impl Parser {
                 .concat(&JavaString::from("' is already declared"));
             self.raise_node(expr, msg)?;
         }
-        let kind = if self.ty.is_loop() {
+        let kind = if self.ty.has(LOOP) {
             Some("loop")
         } else if self.ty == TokenType::Switch {
             Some("switch")

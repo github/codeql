@@ -28,7 +28,7 @@ pub(super) fn parse_deep(
     source_type: SourceType,
     extension: &'static str,
     src: String,
-) -> Result<bool, super::Crash> {
+) -> Result<bool, super::StackOverflow> {
     std::thread::Builder::new()
         .stack_size(super::STACK_SIZE)
         .spawn(move || {
@@ -78,7 +78,7 @@ fn nesting_beyond_the_guard_fails_like_java() {
     let src = format!("{}x{}", "(".repeat(1_000_000), ")".repeat(1_000_000));
     assert_eq!(
         parse_deep(SourceType::Script, ".js", src),
-        Err(super::Crash::StackOverflow)
+        Err(super::StackOverflow)
     );
 }
 

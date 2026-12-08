@@ -653,6 +653,9 @@ _NORMAL_DEV_DEPENDENCIES = {
     "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
+        _COMMON_CONDITION: {
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
+        },
     },
     "javascript/extractor-rs/trap": {
     },
@@ -709,6 +712,8 @@ _NORMAL_DEV_ALIASES = {
     "javascript/extractor-rs/java": {
     },
     "javascript/extractor-rs/parser": {
+        _COMMON_CONDITION: {
+        },
     },
     "javascript/extractor-rs/trap": {
     },

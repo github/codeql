@@ -50,7 +50,8 @@ use codeql_js_ast::{
     Ast, Comment, JavaString, JsStr, LocId, NodeId, NodeKind, Position, SourceLocation, Text, Token,
 };
 
-pub use wrapper::{Config, Crash, SourceType, parse};
+pub use crate::regexp::StackOverflow;
+pub use wrapper::{Config, SourceType, parse};
 
 use context::TokContext;
 use input::Input;
@@ -446,12 +447,8 @@ impl Parser {
     /// The code units of a token value: Java `String.valueOf(value)`.
     pub(crate) fn tok_val_units(&self, v: &TokVal) -> Rc<[u16]> {
         match v {
-            TokVal::Src(s, e) => self.input.slice(*s, *e).into(),
             TokVal::Units(u) => Rc::clone(u),
-            TokVal::None => "null".encode_utf16().collect(),
-            TokVal::Num(d) => codeql_js_java::fmt::double_to_string(*d)
-                .encode_utf16()
-                .collect(),
+            v => self.tok_val_slice(v).into(),
         }
     }
 

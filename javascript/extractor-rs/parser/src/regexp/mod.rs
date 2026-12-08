@@ -24,7 +24,7 @@ pub const MAX_DEPTH: usize = 180_000;
 pub const MAX_CLASS_DEPTH: usize = 350_000;
 
 /// Java's `StackOverflowError` for patterns nested deeper than [`MAX_DEPTH`] or
-/// [`MAX_CLASS_DEPTH`]; the extractor reports it as an internal error for the file.
+/// [`MAX_CLASS_DEPTH`] (and for jcorn's nesting guard, [`crate::jcorn::MAX_STACK`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StackOverflow;
 
@@ -184,20 +184,12 @@ fn long_to_int(v: i64) -> i32 {
 /// Java's `Long.parseLong(s, radix)` for strings of ASCII digits, with the `catch
 /// (NumberFormatException)` fallback of 0 the parser uses at every call site.
 fn parse_long_or_zero(s: &[u16], radix: u32) -> i64 {
-    let mut value: i64 = 0;
-    for &c in s {
-        let Some(digit) = char::from_u32(u32::from(c)).and_then(|c| c.to_digit(radix)) else {
-            return 0;
-        };
-        match value
-            .checked_mul(i64::from(radix))
-            .and_then(|v| v.checked_add(i64::from(digit)))
-        {
-            Some(v) => value = v,
-            None => return 0,
-        }
-    }
-    value
+    s.iter()
+        .try_fold(0i64, |v, &c| {
+            let digit = char::from_u32(u32::from(c))?.to_digit(radix)?;
+            v.checked_mul(radix.into())?.checked_add(digit.into())
+        })
+        .unwrap_or(0)
 }
 
 impl<'a> Parser<'a> {

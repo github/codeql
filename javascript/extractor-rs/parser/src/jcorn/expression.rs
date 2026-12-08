@@ -16,7 +16,7 @@ use codeql_js_ast::{
 
 use super::identifiers::{is_reserved, keyword};
 use super::input;
-use super::token_type::TokenType;
+use super::token_type::{ASSIGN, POSTFIX, PREFIX, STARTS_EXPR, TokenType};
 use super::{PResult, Parser, TokVal};
 
 /// Port of `com.semmle.jcorn.Parser.ParenthesisedExpressions`: information about a list of
@@ -336,7 +336,7 @@ impl Parser {
         if after_left_parse {
             left = self.parse_paren_item(left, start_pos, start_loc)?;
         }
-        if self.ty.is_assign() {
+        if self.ty.has(ASSIGN) {
             let l = if self.ty == TokenType::Eq {
                 self.to_assignable(Some(left), false)?.unwrap_or(left)
             } else {
@@ -497,7 +497,7 @@ impl Parser {
         {
             expr = self.parse_await()?;
             saw_unary = true;
-        } else if self.ty.is_prefix() {
+        } else if self.ty.has(PREFIX) {
             let operator = self.cur_value_text();
             let update = self.ty == TokenType::IncDec;
             self.next()?;
@@ -543,7 +543,7 @@ impl Parser {
         start_loc: Position,
         saw_unary: bool,
     ) -> PResult<NodeId> {
-        while self.ty.is_postfix() && !self.can_insert_semicolon() {
+        while self.ty.has(POSTFIX) && !self.can_insert_semicolon() {
             let operator = self.cur_value_text();
             let node = self.new_node(
                 start_loc,
@@ -1612,7 +1612,7 @@ impl Parser {
 
         let (delegate, argument) = if self.ty == TokenType::Semi
             || self.can_insert_semicolon()
-            || (self.ty != TokenType::Star && !self.ty.starts_expr())
+            || (self.ty != TokenType::Star && !self.ty.has(STARTS_EXPR))
         {
             (false, None)
         } else {
