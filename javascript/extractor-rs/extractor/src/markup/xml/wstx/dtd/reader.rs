@@ -174,7 +174,7 @@ impl DtdReader {
                 (k, Rc::new(e))
             })
             .collect();
-        let has_ns_defaults = elements.values().any(|e| e.ns_defaults.is_some());
+        let has_ns_defaults = elements.values().any(|e| !e.ns_defaults.is_empty());
         Ok(DtdSubset {
             general_entities: std::mem::take(&mut self.st.general_entities),
             elements,
@@ -1209,7 +1209,7 @@ impl DtdReader {
         if !attr_name.is_ns_declaration() {
             element.add_attribute(attr_name, is_cdata, def);
         } else if def.value.is_some() {
-            element.add_ns_default(&attr_name, is_cdata, def);
+            element.add_ns_default(&attr_name, def);
         }
         Ok(())
     }
