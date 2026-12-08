@@ -220,11 +220,10 @@ impl<'a> Pipeline<'a> {
         ];
         tw.add_tuple("extraction_data", &data);
 
-        let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
-        else {
-            let (info, _) = self.write_contents(
-                &mut tw,
-                &mut lm,
+        let mut write = |tw: &mut TrapWriter, lm: &mut LocationManager| {
+            let contents = self.write_contents(
+                tw,
+                lm,
                 &mut metrics,
                 file,
                 source,
@@ -233,7 +232,12 @@ impl<'a> Pipeline<'a> {
                 externs,
             )?;
             metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-            metrics.write_timings_to_trap(&mut tw, file_label);
+            metrics.write_timings_to_trap(tw, file_label);
+            Ok::<_, FileError>(contents)
+        };
+        let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
+        else {
+            let (info, _) = write(&mut tw, &mut lm)?;
             tw.finish().map_err(|e| io_exception(&e))?;
             return Ok(FileOutcome::Extracted(info));
         };
@@ -252,18 +256,7 @@ impl<'a> Pipeline<'a> {
         // Java makes a new location manager for the caching writer.
         let mut lm = LocationManager::new(file.to_owned(), file_label);
         // On failure, dropping `cw` abandons the entry.
-        let (info, cacheable) = self.write_contents(
-            &mut cw.writer,
-            &mut lm,
-            &mut metrics,
-            file,
-            source,
-            file_type,
-            snippet,
-            externs,
-        )?;
-        metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-        metrics.write_timings_to_trap(&mut cw.writer, file_label);
+        let (info, cacheable) = write(&mut cw.writer, &mut lm)?;
         cw.commit(cacheable).map_err(|e| io_exception(&e))?;
         Ok(FileOutcome::Extracted(info))
     }
