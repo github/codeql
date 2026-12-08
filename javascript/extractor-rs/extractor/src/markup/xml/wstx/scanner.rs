@@ -16,13 +16,7 @@ use super::input::{BufId, InputData, Inputs, SourceId};
 /// An interned name (Java compares these by identity, which equals value equality here).
 pub type Name = Rc<str>;
 
-/// Port of `com.ctc.wstx.ent.EntityDecl` and its subclasses.
-#[derive(Debug)]
-pub struct EntityDecl {
-    pub name: Name,
-    pub kind: EntityKind,
-}
-
+/// Port of `com.ctc.wstx.ent.EntityDecl` and its subclasses, which the maps key by name.
 #[derive(Debug)]
 pub enum EntityKind {
     /// `IntEntity`: the replacement text lives in a buffer of the arena.
@@ -560,7 +554,7 @@ impl Scanner {
     pub fn fully_resolve_entity(
         &mut self,
         h: &mut impl Hooks,
-        entities: &HashMap<Name, Rc<EntityDecl>>,
+        entities: &HashMap<Name, EntityKind>,
     ) -> Res<u16> {
         let c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'#') {
@@ -575,27 +569,26 @@ impl Scanner {
             "quot" => return Ok(ch(b'"')),
             _ => {}
         }
-        if let Some(ed) = entities.get(&id) {
-            self.expand_entity(ed, false)?;
+        if let Some((id, kind)) = entities.get_key_value(&id) {
+            self.expand_entity(id, kind, false)?;
         }
         Ok(0)
     }
 
     /// Port of `StreamScanner#expandEntity(EntityDecl, boolean)` (`expandEntity(String, ...)`
     /// first looks the entity up; an undeclared one expands to nothing).
-    pub fn expand_entity(&mut self, ed: &EntityDecl, allow_ext: bool) -> Res<()> {
-        let id = &ed.name;
+    pub fn expand_entity(&mut self, id: &Name, kind: &EntityKind, allow_ext: bool) -> Res<()> {
         if self.io.is_or_is_expanded_from(self.input, id) {
             return Err(self.parse_error(format!(
                 "Illegal entity expansion: entity '{id}' expands itself recursively."
             )));
         }
-        if matches!(ed.kind, EntityKind::UnparsedExt) {
+        if matches!(kind, EntityKind::UnparsedExt) {
             return Err(self.parse_error(format!(
                 "Illegal reference to unparsed external entity '{id}'."
             )));
         }
-        if !allow_ext && !matches!(ed.kind, EntityKind::Int { .. }) {
+        if !allow_ext && !matches!(kind, EntityKind::Int { .. }) {
             return Err(self.parse_error(format!("Encountered a reference to external parsed entity '{id}' when expanding attribute value: not legal as per XML 1.0/1.1 #3.1.")));
         }
         let old_input = self.input;
@@ -604,7 +597,7 @@ impl Scanner {
             repl,
             len,
             content_location,
-        } = &ed.kind
+        } = kind
         {
             self.io.add_char_array_source(
                 old_input,

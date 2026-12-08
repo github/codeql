@@ -15,7 +15,7 @@ use super::super::error::{
     SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF,
 };
 use super::super::input::{InputData, Inputs, SourceId};
-use super::super::scanner::{EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
+use super::super::scanner::{EntityKind, Hooks, Name, Scanner, ch};
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
     DtdSubset, NameKey, normalize_spaces,
@@ -31,8 +31,8 @@ pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
 #[derive(Default)]
 struct DtdState {
-    param_entities: HashMap<Name, Rc<EntityDecl>>,
-    general_entities: HashMap<Name, Rc<EntityDecl>>,
+    param_entities: HashMap<Name, EntityKind>,
+    general_entities: HashMap<Name, EntityKind>,
     /// Notation names and their locations.
     notations: HashMap<Name, Location>,
     elements: HashMap<NameKey, DtdElement>,
@@ -303,8 +303,8 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected ';' to end parameter entity name"));
         }
-        if let Some(ed) = self.st.param_entities.get(&id) {
-            self.sc.expand_entity(ed, true)?;
+        if let Some((id, kind)) = self.st.param_entities.get_key_value(&id) {
+            self.sc.expand_entity(id, kind, true)?;
         }
         Ok(())
     }
@@ -599,8 +599,8 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        if let Some(ed) = self.st.general_entities.get(&id) {
-                            self.sc.expand_entity(ed, false)?;
+                        if let Some((id, kind)) = self.st.general_entities.get_key_value(&id) {
+                            self.sc.expand_entity(id, kind, false)?;
                         } else {
                             // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
                             // reported); the default records the entity, as `mCurrAttrDefault`.
@@ -1033,17 +1033,13 @@ impl DtdReader {
             }
             self.handle_external_entity_decl(is_param, c)?
         };
-        let ent = Rc::new(EntityDecl {
-            name: Rc::clone(&id),
-            kind,
-        });
         let m = if is_param {
             &mut self.st.param_entities
         } else {
             &mut self.st.general_entities
         };
         // A redefinition is ignored (with a warning nobody listens to).
-        m.entry(id).or_insert(ent);
+        m.entry(id).or_insert(kind);
         Ok(())
     }
 

@@ -27,7 +27,7 @@ use super::events::{
 };
 use super::input::{InputData, Inputs, SourceId};
 use super::io::{ByteStream, Recycler, StreamBootstrapper};
-use super::scanner::{EntityDecl, Hooks, Name, Scanner, ch};
+use super::scanner::{EntityKind, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
 
 const STATE_PROLOG: i32 = 0;
@@ -83,7 +83,7 @@ pub struct StreamReader {
     st: DocState,
     /// The entities `BasicStreamReader#findEntity` finds. (Java also rejects entities declared
     /// externally in a standalone document, but the external subset is always empty.)
-    general_entities: HashMap<Name, Rc<EntityDecl>>,
+    general_entities: HashMap<Name, EntityKind>,
     text: TextBuffer,
     root_prefix: Option<Name>,
     root_lname: Option<Name>,

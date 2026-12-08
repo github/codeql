@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::error::{Exc, Location, Res, StreamClass};
-use super::scanner::{EntityDecl, Name};
+use super::scanner::{EntityKind, Name};
 
 /// `XMLValidator.CONTENT_ALLOW_*`.
 pub const CONTENT_ALLOW_NONE: i32 = 0;
@@ -199,7 +199,7 @@ fn java_hash_map_order<T>(entries: &mut [T], hash: impl Fn(&T) -> i32) {
 /// Port of `com.ctc.wstx.dtd.DTDSubsetImpl` (as a non-validating reader uses it).
 #[derive(Debug, Default)]
 pub struct DtdSubset {
-    pub general_entities: HashMap<Name, Rc<EntityDecl>>,
+    pub general_entities: HashMap<Name, EntityKind>,
     pub elements: HashMap<NameKey, Rc<DtdElement>>,
     pub has_ns_defaults: bool,
 }
