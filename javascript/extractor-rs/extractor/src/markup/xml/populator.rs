@@ -170,6 +170,11 @@ fn insert_xml_file(tw: &mut TrapWriter, file: &Path) -> Label {
     file_id
 }
 
+/// `java.util.Stack#peek`/`#pop` on an empty stack.
+fn empty_stack() -> PopulateError {
+    PopulateError::Runtime(Exc::runtime("java.util.EmptyStackException", ""))
+}
+
 fn lines_between(start: &Location, end: &Location) -> i32 {
     end.line_number() - start.line_number() + 1
 }
@@ -215,8 +220,10 @@ impl<'a> Populator<'a> {
         (result, parser.into_recycler())
     }
 
-    fn file_id(&self) -> Label {
-        self.file_id
+    /// `parse`, then the location after the event.
+    fn step(&mut self, parser: &mut StreamReader) -> Result<(i32, Location), PopulateError> {
+        let event = self.parse(parser)?;
+        Ok((event, parser.location().map_err(PopulateError::Runtime)?))
     }
 
     #[allow(clippy::too_many_lines)] // a port of one Java method
@@ -227,14 +234,13 @@ impl<'a> Populator<'a> {
         let mut comment_lines: Vec<i32> = Vec::new();
         loop {
             let next_event;
-            let end_location;
+            let mut end_location;
             let mut stop = false;
             match event {
                 DTD => {
                     let root = parser.dtd_root_name().unwrap_or_default();
                     let public_id = parser.dtd_public_id().unwrap_or("").to_owned();
                     let system_id = parser.dtd_system_id().unwrap_or("").to_owned();
-                    let file = self.file_id();
                     let dtd_id = self.tw.fresh_label();
                     self.tw.add_tuple(
                         "xmlDTDs",
@@ -243,11 +249,10 @@ impl<'a> Populator<'a> {
                             (&root).into(),
                             (&public_id).into(),
                             (&system_id).into(),
-                            file.into(),
+                            self.file_id.into(),
                         ],
                     );
-                    next_event = self.parse(parser)?;
-                    end_location = parser.location().map_err(PopulateError::Runtime)?;
+                    (next_event, end_location) = self.step(parser)?;
                     self.insert_location(dtd_id, &start_location, &end_location);
                     let lines = lines_between(&start_location, &end_location);
                     self.insert_numlines(dtd_id, lines, lines, 0);
@@ -258,8 +263,7 @@ impl<'a> Populator<'a> {
                     self.stack.clear();
                     self.stack
                         .push(XmlElement::new(file_id, None, start_location.clone(), None));
-                    next_event = self.parse(parser)?;
-                    end_location = parser.location().map_err(PopulateError::Runtime)?;
+                    (next_event, end_location) = self.step(parser)?;
                     // `element` is the document entry pushed above.
                     if let Some(doc) = self.stack.first_mut() {
                         doc.end = Some(end_location.clone());
@@ -274,7 +278,7 @@ impl<'a> Populator<'a> {
                     if let Some(element) = element {
                         self.populate_characters(&element);
                     }
-                    let file = self.file_id();
+                    let file = self.file_id;
                     self.tw
                         .add_tuple("xmlEncoding", &[file.into(), (&encoding).into()]);
                     let comments = pop_or_zero(&mut comment_lines);
@@ -282,7 +286,7 @@ impl<'a> Populator<'a> {
                 }
                 START_ELEMENT => {
                     comment_lines.push(0);
-                    let file = self.file_id();
+                    let file = self.file_id;
                     let mut attributes = Vec::new();
                     for i in 0..parser.namespace_count() {
                         let (prefix, uri) = parser.namespace(i);
@@ -296,12 +300,7 @@ impl<'a> Populator<'a> {
                     }
                     let name = parser.local_name().map_err(PopulateError::Runtime)?;
                     let element_id = self.tw.fresh_label();
-                    let Some(parent) = self.stack.last_mut() else {
-                        return Err(PopulateError::Runtime(Exc::runtime(
-                            "java.util.EmptyStackException",
-                            "",
-                        )));
-                    };
+                    let parent = self.stack.last_mut().ok_or_else(empty_stack)?;
                     parent.start_new_characters();
                     let (parent_id, parent_index) = (parent.element_id, parent.element_index);
                     xml_trap::insert_element(
@@ -344,57 +343,43 @@ impl<'a> Populator<'a> {
                         start_location.clone(),
                         Some(name),
                     ));
-                    next_event = self.parse(parser)?;
-                    end_location = parser.location().map_err(PopulateError::Runtime)?;
+                    (next_event, end_location) = self.step(parser)?;
                     if let Some(elem) = self.stack.last_mut() {
                         elem.end = Some(end_location.clone());
                     }
                 }
                 END_ELEMENT => {
-                    let Some(element) = self.stack.pop() else {
-                        return Err(PopulateError::Runtime(Exc::runtime(
-                            "java.util.EmptyStackException",
-                            "",
-                        )));
-                    };
+                    let element = self.stack.pop().ok_or_else(empty_stack)?;
                     self.populate_characters(&element);
-                    next_event = self.parse(parser)?;
-                    let mut end = parser.location().map_err(PopulateError::Runtime)?;
+                    (next_event, end_location) = self.step(parser)?;
                     start_location = element.start.clone();
-                    self.insert_location(element.element_id, &start_location, &end);
+                    self.insert_location(element.element_id, &start_location, &end_location);
                     let child_comment_lines = pop_or_zero(&mut comment_lines);
                     let parent_comment_lines = pop_or_zero(&mut comment_lines);
                     let total = child_comment_lines + parent_comment_lines;
-                    let code_lines = lines_between(&element.start, &end);
+                    let code_lines = lines_between(&element.start, &end_location);
                     self.insert_numlines(element.element_id, code_lines, code_lines, total);
                     comment_lines.push(total);
                     if let Some(attributes) = &element.attributes {
                         if let Some(elem_end) = &element.end
                             && element.start.character_offset() != elem_end.character_offset()
                         {
-                            end = elem_end.clone();
+                            end_location = elem_end.clone();
                         }
                         for &attr in attributes {
-                            self.insert_location(attr, &start_location, &end);
+                            self.insert_location(attr, &start_location, &end_location);
                         }
                     }
-                    end_location = end;
                 }
                 CDATA | CHARACTERS | SPACE => {
                     let is_cdata = event == CDATA;
-                    let Some(element) = self.stack.last_mut() else {
-                        return Err(PopulateError::Runtime(Exc::runtime(
-                            "java.util.EmptyStackException",
-                            "",
-                        )));
-                    };
+                    let element = self.stack.last_mut().ok_or_else(empty_stack)?;
                     if (element.characters.last()).is_some_and(|c| c.is_cdata != is_cdata) {
                         element.start_new_characters();
                     }
                     let characters = parser.text().map_err(PopulateError::Runtime)?;
                     start_location = parser.location().map_err(PopulateError::Runtime)?;
-                    next_event = self.parse(parser)?;
-                    end_location = parser.location().map_err(PopulateError::Runtime)?;
+                    (next_event, end_location) = self.step(parser)?;
                     if let Some(cur) = self.stack.last_mut().and_then(|e| e.characters.last_mut()) {
                         cur.buf.extend_from_slice(&characters);
                         cur.start.get_or_insert_with(|| start_location.clone());
@@ -403,31 +388,22 @@ impl<'a> Populator<'a> {
                     }
                 }
                 COMMENT => {
-                    let Some(element) = self.stack.last_mut() else {
-                        return Err(PopulateError::Runtime(Exc::runtime(
-                            "java.util.EmptyStackException",
-                            "",
-                        )));
-                    };
+                    let element = self.stack.last_mut().ok_or_else(empty_stack)?;
                     element.start_new_characters();
                     let element_id = element.element_id;
                     let text =
                         String::from_utf16_lossy(&parser.text().map_err(PopulateError::Runtime)?);
                     let comment_id =
-                        xml_trap::insert_comment(self.tw, &text, element_id, self.file_id());
+                        xml_trap::insert_comment(self.tw, &text, element_id, self.file_id);
                     start_location = parser.location().map_err(PopulateError::Runtime)?;
-                    next_event = self.parse(parser)?;
-                    end_location = parser.location().map_err(PopulateError::Runtime)?;
+                    (next_event, end_location) = self.step(parser)?;
                     let lines = lines_between(&start_location, &end_location);
                     let prev = pop_or_zero(&mut comment_lines);
                     comment_lines.push(prev + lines);
                     self.insert_location(comment_id, &start_location, &end_location);
                     self.insert_numlines(comment_id, lines, 0, lines);
                 }
-                _ => {
-                    next_event = self.parse(parser)?;
-                    end_location = parser.location().map_err(PopulateError::Runtime)?;
-                }
+                _ => (next_event, end_location) = self.step(parser)?,
             }
             last_line = last_line.max(end_location.line_number());
             start_location = end_location;
@@ -447,12 +423,11 @@ impl<'a> Populator<'a> {
     }
 
     fn insert_location(&mut self, node: Label, start: &Location, end: &Location) {
-        let file = self.file_id();
         xml_trap::insert_location(
             self.tw,
             "xmllocations",
             node,
-            file,
+            self.file_id,
             start.line_number(),
             start.column_number(),
             end.line_number(),
@@ -469,7 +444,6 @@ impl<'a> Populator<'a> {
 
     /// Port of `StAXXmlPopulator#populateCharacters`.
     fn populate_characters(&mut self, element: &XmlElement) {
-        let file = self.file_id();
         let mut i = 0;
         for set in &element.characters {
             // Java: `\s*`.
@@ -482,7 +456,7 @@ impl<'a> Populator<'a> {
                 element.element_id,
                 i,
                 set.is_cdata,
-                file,
+                self.file_id,
             );
             if let (Some(start), Some(end)) = (&set.start, &set.end) {
                 self.insert_location(id, start, end);
