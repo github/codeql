@@ -73,31 +73,6 @@ impl Utf16Map {
     }
 }
 
-/// `ts.computeLineStarts`, as UTF-8 offsets.
-pub(crate) fn line_starts(text: &str) -> Vec<u32> {
-    let bytes = text.as_bytes();
-    let mut starts = vec![0];
-    let mut i = 0;
-    while i < bytes.len() {
-        i += match bytes[i] {
-            b'\r' if bytes.get(i + 1) == Some(&b'\n') => 2,
-            b'\r' | b'\n' => 1,
-            // U+2028 and U+2029
-            0xe2 if bytes.get(i + 1) == Some(&0x80)
-                && matches!(bytes.get(i + 2), Some(0xa8 | 0xa9)) =>
-            {
-                3
-            }
-            _ => {
-                i += 1;
-                continue;
-            }
-        };
-        starts.push(offset(i));
-    }
-    starts
-}
-
 pub(crate) fn offset(i: usize) -> u32 {
     u32::try_from(i).unwrap_or(u32::MAX)
 }

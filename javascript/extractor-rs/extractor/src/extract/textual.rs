@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use codeql_js_ast::SourceLocation;
+use codeql_js_ast::{SourceLocation, line_terminators};
 use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
@@ -214,16 +214,6 @@ pub fn utf16_len(s: &str) -> i32 {
         .map(|b| usize::from(b & 0xC0 != 0x80) + usize::from(b >= 0xF0))
         .sum();
     units as i32
-}
-
-/// The byte ranges of the matches of Java's `\n|\r\n|\r|\u2028|\u2029` in `src`, in order.
-fn line_terminators(src: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
-    src.match_indices(['\n', '\r', '\u{2028}', '\u{2029}'])
-        .filter(move |&(i, m)| !(m == "\n" && src[..i].ends_with('\r')))
-        .map(move |(i, m)| match m {
-            "\r" if src[i + 1..].starts_with('\n') => (i, i + 2),
-            _ => (i, i + m.len()),
-        })
 }
 
 /// The number of lines of `src`, where `\n`, `\r\n`, `\r`, U+2028 and U+2029 end lines and a
