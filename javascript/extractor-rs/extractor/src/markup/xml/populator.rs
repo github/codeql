@@ -61,34 +61,6 @@ struct CharSet {
     is_cdata: bool,
 }
 
-/// Port of `StAXXmlPopulator.XMLCharacterSets`: Java's `isNew` holds while the last set has no
-/// text, that is, no start.
-struct CharSets {
-    sets: Vec<CharSet>,
-}
-
-impl CharSets {
-    fn start_new(&mut self) {
-        if self.current().start.is_some() {
-            self.sets.push(CharSet::default());
-        }
-    }
-
-    fn current(&mut self) -> &mut CharSet {
-        self.sets.last_mut().expect("there is always a set")
-    }
-
-    fn append(&mut self, s: &[u16], start: Location, end: Location, is_cdata: bool) {
-        let cur = self.current();
-        cur.buf.extend_from_slice(s);
-        if cur.start.is_none() {
-            cur.start = Some(start);
-        }
-        cur.end = Some(end);
-        cur.is_cdata = is_cdata;
-    }
-}
-
 /// Port of `StAXXmlPopulator.XMLElement`.
 struct XmlElement {
     element_id: Label,
@@ -97,7 +69,8 @@ struct XmlElement {
     end: Option<Location>,
     name: Option<Rc<str>>,
     element_index: usize,
-    characters: CharSets,
+    /// `XMLCharacterSets`: starts with one empty set.
+    characters: Vec<CharSet>,
 }
 
 impl XmlElement {
@@ -114,9 +87,15 @@ impl XmlElement {
             end: None,
             name,
             element_index: 0,
-            characters: CharSets {
-                sets: vec![CharSet::default()],
-            },
+            characters: vec![CharSet::default()],
+        }
+    }
+
+    /// `XMLCharacterSets#startNew`: Java's `isNew` holds while the last set has no text, that
+    /// is, no start.
+    fn start_new_characters(&mut self) {
+        if self.characters.last().is_some_and(|c| c.start.is_some()) {
+            self.characters.push(CharSet::default());
         }
     }
 }
@@ -323,7 +302,7 @@ impl<'a> Populator<'a> {
                             "",
                         )));
                     };
-                    parent.characters.start_new();
+                    parent.start_new_characters();
                     let (parent_id, parent_index) = (parent.element_id, parent.element_index);
                     xml_trap::insert_element(
                         self.tw,
@@ -409,20 +388,18 @@ impl<'a> Populator<'a> {
                             "",
                         )));
                     };
-                    if is_cdata ^ element.characters.current().is_cdata {
-                        element.characters.start_new();
+                    if (element.characters.last()).is_some_and(|c| c.is_cdata != is_cdata) {
+                        element.start_new_characters();
                     }
                     let characters = parser.text().map_err(PopulateError::Runtime)?;
                     start_location = parser.location().map_err(PopulateError::Runtime)?;
                     next_event = self.parse(parser)?;
                     end_location = parser.location().map_err(PopulateError::Runtime)?;
-                    if let Some(element) = self.stack.last_mut() {
-                        element.characters.append(
-                            &characters,
-                            start_location.clone(),
-                            end_location.clone(),
-                            is_cdata,
-                        );
+                    if let Some(cur) = self.stack.last_mut().and_then(|e| e.characters.last_mut()) {
+                        cur.buf.extend_from_slice(&characters);
+                        cur.start.get_or_insert_with(|| start_location.clone());
+                        cur.end = Some(end_location.clone());
+                        cur.is_cdata = is_cdata;
                     }
                 }
                 COMMENT => {
@@ -432,7 +409,7 @@ impl<'a> Populator<'a> {
                             "",
                         )));
                     };
-                    element.characters.start_new();
+                    element.start_new_characters();
                     let element_id = element.element_id;
                     let text =
                         String::from_utf16_lossy(&parser.text().map_err(PopulateError::Runtime)?);
@@ -494,7 +471,7 @@ impl<'a> Populator<'a> {
     fn populate_characters(&mut self, element: &XmlElement) {
         let file = self.file_id();
         let mut i = 0;
-        for set in &element.characters.sets {
+        for set in &element.characters {
             // Java: `\s*`.
             if set.buf.iter().all(|&c| is_regex_space(c)) {
                 continue;
