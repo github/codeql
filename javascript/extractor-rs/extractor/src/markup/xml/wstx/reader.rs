@@ -746,8 +746,7 @@ impl StreamReader {
             let c = self.sc.resolve_char_only_entity(&mut self.st, true)?;
             if c != 0 {
                 self.text.reset_initialized(&mut self.sc.io.recycler);
-                self.text
-                    .append_char(c, &self.sc.io.bufs, &mut self.sc.io.recycler);
+                self.text.append_slice(&[c]);
                 self.token_state = TOKEN_STARTED;
                 return Ok(CHARACTERS);
             }
