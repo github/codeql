@@ -305,7 +305,7 @@ private module LogicInputCommon {
 
 private module LogicInput_v1 implements GuardsImpl::LogicInputSig {
   private import semmle.code.java.dataflow.internal.BaseSSA as Base
-  import Base::Ssa
+  import Base::Ssa::Public
 
   predicate additionalNullCheck = LogicInputCommon::additionalNullCheck/4;
 
@@ -314,7 +314,7 @@ private module LogicInput_v1 implements GuardsImpl::LogicInputSig {
 
 private module LogicInput_v2 implements GuardsImpl::LogicInputSig {
   private import semmle.code.java.dataflow.SSA
-  import Ssa
+  import Ssa::Public
 
   predicate additionalNullCheck = LogicInputCommon::additionalNullCheck/4;
 

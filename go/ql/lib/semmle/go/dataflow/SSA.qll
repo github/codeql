@@ -7,7 +7,7 @@ module;
 import go
 private import SsaImpl
 import SsaImpl::Ssa as Ssa
-import Ssa
+import Ssa::Public
 
 /**
  * A variable that can be SSA converted, that is, a local variable, but not a variable

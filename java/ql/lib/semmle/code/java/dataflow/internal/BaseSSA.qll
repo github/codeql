@@ -216,7 +216,7 @@ private module SsaInput implements Impl::SsaInputSig {
 
 module Ssa = Impl::MakeSsa<SsaInput>;
 
-import Ssa
+import Ssa::Public
 private import Cached
 
 cached

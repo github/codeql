@@ -11,7 +11,7 @@ private import semmle.code.java.controlflow.Guards as Guards
 
 private module ControlFlowInput implements InputSig<Location, ControlFlowNode, BasicBlock> {
   private import java as J
-  import Ssa
+  import Ssa::Public
 
   AstNode getEnclosingAstNode(ControlFlowNode node) { node.getAstNode() = result }
 

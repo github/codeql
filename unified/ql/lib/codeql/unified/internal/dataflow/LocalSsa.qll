@@ -87,9 +87,9 @@ private module SsaInput implements SsaInputSig {
 }
 
 module SsaPublic {
-  module Ssa = MakeSsa<SsaInput>;
+  private module Ssa = MakeSsa<SsaInput>;
 
-  import Ssa
+  import Ssa::Public
 }
 
 module LocalSsaDataFlowInput implements DataFlowIntegrationInputSig {

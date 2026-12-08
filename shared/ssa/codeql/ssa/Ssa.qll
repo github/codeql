@@ -1092,10 +1092,9 @@ module Make<
   module MakeSsa<SsaInputSig SsaInput> implements
     SsaSig<Location, ControlFlowNode, BasicBlock, SsaInput::Expr, SsaInput::Parameter, SsaInput::VariableWrite>
   {
-    class SourceVariable = Input::SourceVariable;
-
     private import SsaInput
     private import Cached
+    import Public
 
     private predicate explicitRead(Expr e, BasicBlock bb, int i, SourceVariable v) {
       explicitRead(e, v) and
@@ -1143,188 +1142,198 @@ module Make<
 
     final private class FinalDefinition = Definition;
 
-    /** A static single assignment (SSA) definition. */
-    class SsaDefinition extends FinalDefinition {
-      /** Gets a textual representation of this SSA definition. */
-      string toString() { result = "SSA def(" + this.getSourceVariable() + ")" }
+    /**
+     * Provides the public SSA classes, without any of the additional
+     * predicates exposed by this module.
+     */
+    additional module Public {
+      class SourceVariable = Input::SourceVariable;
 
-      /**
-       * Gets the control flow node of this SSA definition.
-       *
-       * For SSA definitions occurring at the beginning of a basic block, such as
-       * phi nodes, this will get the first control flow node of the basic block.
-       */
-      ControlFlowNode getControlFlowNode() {
-        exists(BasicBlock bb, int i | this.definesAt(_, bb, i) | result = bb.getNode(0.maximum(i)))
+      /** A static single assignment (SSA) definition. */
+      class SsaDefinition extends FinalDefinition {
+        /** Gets a textual representation of this SSA definition. */
+        string toString() { result = "SSA def(" + this.getSourceVariable() + ")" }
+
+        /**
+         * Gets the control flow node of this SSA definition.
+         *
+         * For SSA definitions occurring at the beginning of a basic block, such as
+         * phi nodes, this will get the first control flow node of the basic block.
+         */
+        ControlFlowNode getControlFlowNode() {
+          exists(BasicBlock bb, int i | this.definesAt(_, bb, i) |
+            result = bb.getNode(0.maximum(i))
+          )
+        }
+
+        /** Gets a read of this SSA definition. */
+        Expr getARead() { ssaDefReachesExplicitRead(this, result) }
+
+        /**
+         * Holds if this SSA definition is live at the end of basic block `bb`.
+         * That is, this definition reaches the end of basic block `bb`, at which
+         * point it is still live, without crossing another SSA definition of the
+         * same source variable.
+         */
+        predicate isLiveAtEndOfBlock(BasicBlock bb) { ssaDefReachesEndOfBlock(bb, this, _) }
+
+        /**
+         * Gets an SSA definition whose value can flow to this one in one step. This
+         * includes inputs to phi definitions, the prior definition of uncertain writes,
+         * and the captured ssa definition for a closure definition.
+         */
+        private SsaDefinition getAPhiInputOrPriorDefinition() {
+          result = this.(SsaPhiDefinition).getAnInput() or
+          result = this.(SsaUncertainWrite).getPriorDefinition()
+        }
+
+        /**
+         * Gets a definition that ultimately defines this SSA definition and is
+         * not itself a phi definition.
+         *
+         * Example:
+         *
+         * ```rb
+         * def m b
+         *   i = 0        # defines i_0
+         *   if b
+         *     i = 1      # defines i_1
+         *   else
+         *     i = 2      # defines i_2
+         *   end
+         *                # defines i_3 = phi(i_1, i_2); ultimate definitions are i_1 and i_2
+         *   puts i
+         * end
+         * ```
+         */
+        SsaDefinition getAnUltimateDefinition() {
+          result = this.getAPhiInputOrPriorDefinition*() and not result instanceof SsaPhiDefinition
+        }
       }
 
-      /** Gets a read of this SSA definition. */
-      Expr getARead() { ssaDefReachesExplicitRead(this, result) }
+      /**
+       * A write definition. This includes every definition that is not a phi
+       * definition.
+       */
+      class SsaWriteDefinition extends SsaDefinition instanceof WriteDefinition { }
 
       /**
-       * Holds if this SSA definition is live at the end of basic block `bb`.
-       * That is, this definition reaches the end of basic block `bb`, at which
-       * point it is still live, without crossing another SSA definition of the
-       * same source variable.
+       * An SSA definition that corresponds to an explicit variable update or
+       * declaration.
        */
-      predicate isLiveAtEndOfBlock(BasicBlock bb) { ssaDefReachesEndOfBlock(bb, this, _) }
+      class SsaExplicitWrite extends SsaWriteDefinition {
+        SsaExplicitWrite() { explicitWrite(this, _) }
 
-      /**
-       * Gets an SSA definition whose value can flow to this one in one step. This
-       * includes inputs to phi definitions, the prior definition of uncertain writes,
-       * and the captured ssa definition for a closure definition.
-       */
-      private SsaDefinition getAPhiInputOrPriorDefinition() {
-        result = this.(SsaPhiDefinition).getAnInput() or
-        result = this.(SsaUncertainWrite).getPriorDefinition()
+        /** Gets the write underlying this SSA definition. */
+        VariableWrite getDefinition() { explicitWrite(this, result) }
+
+        /**
+         * Gets the expression representing this write, if any. This is equivalent
+         * to `getDefinition().asExpr()`.
+         */
+        Expr getDefiningExpr() { result = this.getDefinition().asExpr() }
+
+        /**
+         * Gets the expression with the value being written, if any. This is
+         * equivalent to `getDefinition().getValue()`.
+         */
+        Expr getValue() { result = this.getDefinition().getValue() }
       }
 
       /**
-       * Gets a definition that ultimately defines this SSA definition and is
-       * not itself a phi definition.
+       * An SSA definition representing the initialization of a parameter at the
+       * beginning of a callable.
+       */
+      class SsaParameterInit extends SsaExplicitWrite {
+        SsaParameterInit() { parameterInit(this, _) }
+
+        override string toString() { result = "SSA param(" + this.getSourceVariable() + ")" }
+
+        /**
+         * Gets the parameter that this definition represents. This is equivalent
+         * to `getDefinition().isParameterInit(result)`
+         */
+        Parameter getParameter() { parameterInit(this, result) }
+      }
+
+      /**
+       * An SSA definition that does not correspond to an explicit variable
+       * update or declaration.
        *
-       * Example:
+       * This includes implicit entry definitions for fields and captured
+       * variables, as well as field updates through side-effects and implicit
+       * definitions for fields whenever the qualifier is updated.
+       */
+      class SsaImplicitWrite extends SsaWriteDefinition {
+        SsaImplicitWrite() { not explicitWrite(this, _) }
+
+        override string toString() { result = "SSA implicit def(" + this.getSourceVariable() + ")" }
+      }
+
+      /**
+       * An SSA definition representing the implicit initialization of a variable
+       * at the beginning of a callable. This includes fields and captured
+       * variables, but excludes parameters as they have explicit declarations.
+       */
+      class SsaImplicitEntryDefinition extends SsaImplicitWrite {
+        SsaImplicitEntryDefinition() { this.definesAt(_, any(EntryBasicBlock bb), -1) }
+
+        override string toString() { result = "SSA entry def(" + this.getSourceVariable() + ")" }
+      }
+
+      /** An SSA definition that represents an uncertain variable update. */
+      class SsaUncertainWrite extends SsaWriteDefinition instanceof UncertainWriteDefinition {
+        /**
+         * Gets the immediately preceding definition. Since this update is uncertain,
+         * the value from the preceding definition might still be valid.
+         */
+        SsaDefinition getPriorDefinition() { uncertainWriteDefinitionInput(this, result) }
+      }
+
+      /**
+       * An SSA phi definition, that is, a pseudo definition for a variable at a
+       * point in the flow graph where otherwise two or more definitions for the
+       * variable would be visible.
        *
+       * For example, in
        * ```rb
-       * def m b
-       *   i = 0        # defines i_0
-       *   if b
-       *     i = 1      # defines i_1
-       *   else
-       *     i = 2      # defines i_2
-       *   end
-       *                # defines i_3 = phi(i_1, i_2); ultimate definitions are i_1 and i_2
-       *   puts i
+       * if b
+       *   x = 0
+       * else
+       *   x = 1
        * end
+       * puts x
        * ```
+       * a phi definition for `x` is inserted just before the call `puts x`.
        */
-      SsaDefinition getAnUltimateDefinition() {
-        result = this.getAPhiInputOrPriorDefinition*() and not result instanceof SsaPhiDefinition
+      class SsaPhiDefinition extends SsaDefinition instanceof PhiNode {
+        override string toString() { result = "SSA phi(" + this.getSourceVariable() + ")" }
+
+        /** Holds if `inp` is an input to this phi definition along the edge originating in `bb`. */
+        predicate hasInputFromBlock(SsaDefinition inp, BasicBlock bb) {
+          phiHasInputFromBlock(this, inp, bb)
+        }
+
+        /**
+         * Gets an input of this phi definition.
+         *
+         * Example:
+         *
+         * ```rb
+         * def m b
+         *   i = 0        # defines i_0
+         *   if b
+         *     i = 1      # defines i_1
+         *   else
+         *     i = 2      # defines i_2
+         *   end
+         *                # defines i_3 = phi(i_1, i_2); inputs are i_1 and i_2
+         *   puts i
+         * end
+         * ```
+         */
+        SsaDefinition getAnInput() { this.hasInputFromBlock(result, _) }
       }
-    }
-
-    /**
-     * A write definition. This includes every definition that is not a phi
-     * definition.
-     */
-    class SsaWriteDefinition extends SsaDefinition instanceof WriteDefinition { }
-
-    /**
-     * An SSA definition that corresponds to an explicit variable update or
-     * declaration.
-     */
-    class SsaExplicitWrite extends SsaWriteDefinition {
-      SsaExplicitWrite() { explicitWrite(this, _) }
-
-      /** Gets the write underlying this SSA definition. */
-      VariableWrite getDefinition() { explicitWrite(this, result) }
-
-      /**
-       * Gets the expression representing this write, if any. This is equivalent
-       * to `getDefinition().asExpr()`.
-       */
-      Expr getDefiningExpr() { result = this.getDefinition().asExpr() }
-
-      /**
-       * Gets the expression with the value being written, if any. This is
-       * equivalent to `getDefinition().getValue()`.
-       */
-      Expr getValue() { result = this.getDefinition().getValue() }
-    }
-
-    /**
-     * An SSA definition representing the initialization of a parameter at the
-     * beginning of a callable.
-     */
-    class SsaParameterInit extends SsaExplicitWrite {
-      SsaParameterInit() { parameterInit(this, _) }
-
-      override string toString() { result = "SSA param(" + this.getSourceVariable() + ")" }
-
-      /**
-       * Gets the parameter that this definition represents. This is equivalent
-       * to `getDefinition().isParameterInit(result)`
-       */
-      Parameter getParameter() { parameterInit(this, result) }
-    }
-
-    /**
-     * An SSA definition that does not correspond to an explicit variable
-     * update or declaration.
-     *
-     * This includes implicit entry definitions for fields and captured
-     * variables, as well as field updates through side-effects and implicit
-     * definitions for fields whenever the qualifier is updated.
-     */
-    class SsaImplicitWrite extends SsaWriteDefinition {
-      SsaImplicitWrite() { not explicitWrite(this, _) }
-
-      override string toString() { result = "SSA implicit def(" + this.getSourceVariable() + ")" }
-    }
-
-    /**
-     * An SSA definition representing the implicit initialization of a variable
-     * at the beginning of a callable. This includes fields and captured
-     * variables, but excludes parameters as they have explicit declarations.
-     */
-    class SsaImplicitEntryDefinition extends SsaImplicitWrite {
-      SsaImplicitEntryDefinition() { this.definesAt(_, any(EntryBasicBlock bb), -1) }
-
-      override string toString() { result = "SSA entry def(" + this.getSourceVariable() + ")" }
-    }
-
-    /** An SSA definition that represents an uncertain variable update. */
-    class SsaUncertainWrite extends SsaWriteDefinition instanceof UncertainWriteDefinition {
-      /**
-       * Gets the immediately preceding definition. Since this update is uncertain,
-       * the value from the preceding definition might still be valid.
-       */
-      SsaDefinition getPriorDefinition() { uncertainWriteDefinitionInput(this, result) }
-    }
-
-    /**
-     * An SSA phi definition, that is, a pseudo definition for a variable at a
-     * point in the flow graph where otherwise two or more definitions for the
-     * variable would be visible.
-     *
-     * For example, in
-     * ```rb
-     * if b
-     *   x = 0
-     * else
-     *   x = 1
-     * end
-     * puts x
-     * ```
-     * a phi definition for `x` is inserted just before the call `puts x`.
-     */
-    class SsaPhiDefinition extends SsaDefinition instanceof PhiNode {
-      override string toString() { result = "SSA phi(" + this.getSourceVariable() + ")" }
-
-      /** Holds if `inp` is an input to this phi definition along the edge originating in `bb`. */
-      predicate hasInputFromBlock(SsaDefinition inp, BasicBlock bb) {
-        phiHasInputFromBlock(this, inp, bb)
-      }
-
-      /**
-       * Gets an input of this phi definition.
-       *
-       * Example:
-       *
-       * ```rb
-       * def m b
-       *   i = 0        # defines i_0
-       *   if b
-       *     i = 1      # defines i_1
-       *   else
-       *     i = 2      # defines i_2
-       *   end
-       *                # defines i_3 = phi(i_1, i_2); inputs are i_1 and i_2
-       *   puts i
-       * end
-       * ```
-       */
-      SsaDefinition getAnInput() { this.hasInputFromBlock(result, _) }
     }
   }
 

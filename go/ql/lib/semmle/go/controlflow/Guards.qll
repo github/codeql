@@ -335,7 +335,7 @@ private module GuardsInput implements
 private module GuardsImpl = SharedGuards::Make<Location, CfgImpl::Cfg, GuardsInput>;
 
 private module LogicInput implements GuardsImpl::LogicInputSig {
-  import GoSsa::Ssa
+  import GoSsa::Ssa::Public
 
   predicate implicitReturnDefinition(GuardsInput::NonOverridableMethod method, SsaDefinition def) {
     exists(IR::ReadResultInstruction read, BasicBlock bb, int i |

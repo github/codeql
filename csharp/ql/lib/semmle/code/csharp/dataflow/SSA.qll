@@ -4,13 +4,13 @@
 
 import csharp
 private import internal.SsaImpl as SsaImpl
-import SsaImpl::Ssa_
+import SsaImpl::Ssa_::Public
 
 /**
  * Provides classes for working with static single assignment (SSA) form.
  */
 module Ssa {
-  import SsaImpl::Ssa_
+  import SsaImpl::Ssa_::Public
 
   pragma[nomagic]
   private predicate assignableDefinitionLocalScopeVariable(

@@ -10,7 +10,7 @@ module BaseSsa {
 
   module Ssa = SsaImpl::MakeSsa<SsaInput>;
 
-  import Ssa
+  import Ssa::Public
 }
 
 private module BaseSsaImpl {
@@ -122,7 +122,7 @@ private module BaseSsaImpl {
       )
     }
 
-    predicate ssaCachedStageRevRef() { BaseSsa::ssaCachedStageRevRef1() }
+    predicate ssaCachedStageRevRef() { BaseSsa::Ssa::ssaCachedStageRevRef1() }
   }
 
   module SsaImpl = SsaImplCommon::Make<Location, Cfg, SsaImplInput>;
