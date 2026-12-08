@@ -110,7 +110,7 @@ impl Parser {
 
     /// Port of `com.semmle.jcorn.jsx.JSXParser#jsx_readString`.
     fn jsx_read_string(&mut self, quote: u16) -> PResult<()> {
-        let mut out: Option<Vec<u16>> = None;
+        let mut out = Vec::new();
         self.pos += 1;
         let mut chunk_start = self.pos;
         loop {
@@ -122,29 +122,22 @@ impl Parser {
                 break;
             }
             if ch == 38 {
-                let o = out.get_or_insert_with(Vec::new);
-                o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                let mut buf = std::mem::take(o);
-                self.jsx_read_entity(&mut buf)?;
-                out = Some(buf);
+                out.extend_from_slice(self.input.slice(chunk_start, self.pos));
+                self.jsx_read_entity(&mut out)?;
                 chunk_start = self.pos;
             } else if is_new_line(i32::from(ch)) {
-                let o = out.get_or_insert_with(Vec::new);
-                o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                let mut buf = std::mem::take(o);
-                self.jsx_read_new_line(false, &mut buf);
-                out = Some(buf);
+                out.extend_from_slice(self.input.slice(chunk_start, self.pos));
+                self.jsx_read_new_line(false, &mut out);
                 chunk_start = self.pos;
             } else {
                 self.pos += 1;
             }
         }
-        let val = match out {
-            None => TokVal::Src(chunk_start, self.pos),
-            Some(mut o) => {
-                o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                TokVal::Units(o.into())
-            }
+        let val = if out.is_empty() {
+            TokVal::Src(chunk_start, self.pos)
+        } else {
+            out.extend_from_slice(self.input.slice(chunk_start, self.pos));
+            TokVal::Units(out.into())
         };
         self.pos += 1;
         self.finish_token_val(TokenType::String, val);
