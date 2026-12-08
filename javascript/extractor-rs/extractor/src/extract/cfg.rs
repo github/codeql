@@ -647,7 +647,8 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
         }
     }
 
-    /// Port of WriteSuccessorsVisitor#visitArrayLike.
+    /// Port of WriteSuccessorsVisitor#visitArrayLike, and of #visitObjectLike, whose properties
+    /// are never omitted.
     fn visit_array_like(&mut self, nd: NodeId, elements: &[Option<NodeId>], following: Nodes) {
         // `nd` is followed by the first non-omitted element, if any
         match elements.iter().flatten().next() {
@@ -658,18 +659,6 @@ impl<'a> WriteSuccessors<'a, '_, '_> {
             None => self.write_successors(nd.into(), &following),
         }
         self.visit_sequence(elements, following);
-    }
-
-    /// Port of WriteSuccessorsVisitor#visitObjectLike.
-    fn visit_object_like(&mut self, nd: NodeId, properties: &[Option<NodeId>], i: &SuccessorInfo) {
-        match properties.first() {
-            None => self.write_successors(nd.into(), &i.all()),
-            Some(&property) => {
-                let first = self.first_of(property);
-                self.write_successor(nd.into(), first);
-            }
-        }
-        self.visit_sequence(properties, i.all());
     }
 
     /// Port of WriteSuccessorsVisitor#preVisitChainable.
@@ -1251,13 +1240,13 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         visit_array_expression(nd: ArrayExpression) =>
             self.visit_array_like(id, &nd.elements, c.all());
         visit_object_expression(nd: ObjectExpression) =>
-            self.visit_object_like(id, &seq![&nd.properties], c);
+            self.visit_array_like(id, &seq![&nd.properties], c.all());
         visit_object_pattern(nd: ObjectPattern) => {
             let mut properties = seq![&nd.properties];
             if nd.rest_pattern.is_some() {
                 properties.push(nd.rest_pattern);
             }
-            self.visit_object_like(id, &properties, c);
+            self.visit_array_like(id, &properties, c.all());
         };
         visit_member_definition(nd: MemberDefinition) => {
             if is_concrete(self.ast, id) && !is_parameter_field(self.ast, id) {
