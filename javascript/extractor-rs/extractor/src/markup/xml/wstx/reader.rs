@@ -552,7 +552,7 @@ impl StreamReader {
                         ));
                     }
                     self.dtd_public_id =
-                        Some(self.sc.parse_public_id(&mut self.st, c, SUFFIX_IN_DTD)?);
+                        Some(self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, true)?);
                     let n = self.next_char(SUFFIX_IN_DTD)?;
                     if !self.skip_ws(n)? {
                         return Err(self.sc.unexpected_char(
@@ -569,7 +569,7 @@ impl StreamReader {
                         )));
                     }
                     self.dtd_system_id =
-                        Some(self.sc.parse_system_id(&mut self.st, c, SUFFIX_IN_DTD)?);
+                        Some(self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, false)?);
                 }
             } else if c == ch(b'S') {
                 self.dtd_public_id = None;
@@ -583,7 +583,7 @@ impl StreamReader {
                             &format!("{SUFFIX_IN_DTD}; expected a system identifier."),
                         ));
                     }
-                    let id = self.sc.parse_system_id(&mut self.st, c, SUFFIX_IN_DTD)?;
+                    let id = self.sc.parse_id(&mut self.st, c, SUFFIX_IN_DTD, false)?;
                     self.dtd_system_id = if id.is_empty() { None } else { Some(id) };
                 }
             } else if !self.sc.is_name_start_char(c) {

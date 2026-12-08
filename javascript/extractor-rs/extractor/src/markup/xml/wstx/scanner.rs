@@ -805,28 +805,15 @@ impl Scanner {
         Ok(id)
     }
 
-    /// Port of `StreamScanner#parseSystemId` (no caller asks it to convert line feeds).
-    pub fn parse_system_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
-        let mut buf = Vec::new();
-        loop {
-            let mut c = self.next_char(h, err)?;
-            if c == quote {
-                break;
-            }
-            if c == ch(b'\n') {
-                self.mark_lf();
-            } else if c == ch(b'\r') && self.peek_next()? == i32::from(b'\n') {
-                self.d.ptr += 1;
-                buf.push(c);
-                c = ch(b'\n');
-            }
-            buf.push(c);
-        }
-        Ok(String::from_utf16_lossy(&buf))
-    }
-
-    /// Port of `StreamScanner#parsePublicId` (no caller asks it to normalise white space).
-    pub fn parse_public_id(&mut self, h: &mut impl Hooks, quote: u16, err: &str) -> Res<String> {
+    /// Port of `StreamScanner#parseSystemId` and (`public`) `#parsePublicId`. No caller asks
+    /// them to convert line feeds or to normalise white space.
+    pub fn parse_id(
+        &mut self,
+        h: &mut impl Hooks,
+        quote: u16,
+        err: &str,
+        public: bool,
+    ) -> Res<String> {
         let mut buf = Vec::new();
         loop {
             let mut c = self.next_char(h, err)?;
@@ -841,7 +828,7 @@ impl Scanner {
                     buf.push(c);
                     c = ch(b'\n');
                 }
-            } else if c != CHAR_SPACE && !is_pubid_char(c) {
+            } else if public && !is_pubid_char(c) {
                 return Err(self.unexpected_char(i32::from(c), " in public identifier"));
             }
             buf.push(c);
