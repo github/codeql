@@ -35,8 +35,6 @@ impl std::fmt::Display for StackOverflow {
     }
 }
 
-impl std::error::Error for StackOverflow {}
-
 /// The result of a parse.
 ///
 /// Port of `com.semmle.js.parser.RegExpParser.Result`.
