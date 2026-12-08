@@ -1,0 +1,20 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySinkModel"
+      },
+      "data": [
+        // namespace, type, subtypes, name, signature, ext, input, kind, provenance
+        // Foundation XMLDocument
+        ["", "XMLDocument", true, "init(contentsOf:options:)", "", "", "Argument[contentsOf:]", "xxe-xmldocument-xml", "manual"],
+        ["", "XMLDocument", true, "init(data:options:)", "", "", "Argument[data:]", "xxe-xmldocument-xml", "manual"],
+        ["", "XMLDocument", true, "init(xmlString:options:)", "", "", "Argument[xmlString:]", "xxe-xmldocument-xml", "manual"],
+        ["", "XMLDocument", true, "init(contentsOf:options:)", "", "", "Argument[options:]", "xxe-xmldocument-options", "manual"],
+        ["", "XMLDocument", true, "init(data:options:)", "", "", "Argument[options:]", "xxe-xmldocument-options", "manual"],
+        ["", "XMLDocument", true, "init(xmlString:options:)", "", "", "Argument[options:]", "xxe-xmldocument-options", "manual"]
+      ]
+    }
+  ]
+}

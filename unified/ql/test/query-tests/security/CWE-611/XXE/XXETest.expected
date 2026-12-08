@@ -1,4 +1,44 @@
 #select
+| testXMLDocumentXXE.swift:41:37:41:45 | remoteUrl | testXMLDocumentXXE.swift:39:24:39:78 | String(...) | testXMLDocumentXXE.swift:41:37:41:45 | remoteUrl | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:39:24:39:78 | String(...) | user-provided value |
+| testXMLDocumentXXE.swift:59:31:59:40 | remoteData | testXMLDocumentXXE.swift:57:24:57:78 | String(...) | testXMLDocumentXXE.swift:59:31:59:40 | remoteData | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:57:24:57:78 | String(...) | user-provided value |
+| testXMLDocumentXXE.swift:76:36:76:47 | remoteString | testXMLDocumentXXE.swift:75:24:75:78 | String(...) | testXMLDocumentXXE.swift:76:36:76:47 | remoteString | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:75:24:75:78 | String(...) | user-provided value |
+| testXMLDocumentXXE.swift:91:36:91:47 | remoteString | testXMLDocumentXXE.swift:90:24:90:78 | String(...) | testXMLDocumentXXE.swift:91:36:91:47 | remoteString | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:90:24:90:78 | String(...) | user-provided value |
+| testXMLDocumentXXE.swift:101:36:101:47 | remoteString | testXMLDocumentXXE.swift:100:24:100:78 | String(...) | testXMLDocumentXXE.swift:101:36:101:47 | remoteString | XML parsing depends on a $@ without guarding against external entity expansion. | testXMLDocumentXXE.swift:100:24:100:78 | String(...) | user-provided value |
 edges
+| testXMLDocumentXXE.swift:39:9:39:20 | remoteString | testXMLDocumentXXE.swift:40:33:40:44 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:39:24:39:78 | String(...) | testXMLDocumentXXE.swift:39:9:39:20 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:40:9:40:17 | remoteUrl | testXMLDocumentXXE.swift:41:37:41:45 | remoteUrl | provenance |  |
+| testXMLDocumentXXE.swift:40:33:40:44 | remoteString | testXMLDocumentXXE.swift:40:9:40:17 | remoteUrl | provenance |  |
+| testXMLDocumentXXE.swift:57:9:57:20 | remoteString | testXMLDocumentXXE.swift:58:27:58:38 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:57:24:57:78 | String(...) | testXMLDocumentXXE.swift:57:9:57:20 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:58:9:58:18 | remoteData | testXMLDocumentXXE.swift:59:31:59:40 | remoteData | provenance |  |
+| testXMLDocumentXXE.swift:58:22:58:39 | Data(...) | testXMLDocumentXXE.swift:58:9:58:18 | remoteData | provenance |  |
+| testXMLDocumentXXE.swift:58:27:58:38 | remoteString | testXMLDocumentXXE.swift:58:22:58:39 | Data(...) | provenance |  |
+| testXMLDocumentXXE.swift:75:9:75:20 | remoteString | testXMLDocumentXXE.swift:76:36:76:47 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:75:24:75:78 | String(...) | testXMLDocumentXXE.swift:75:9:75:20 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:90:9:90:20 | remoteString | testXMLDocumentXXE.swift:91:36:91:47 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:90:24:90:78 | String(...) | testXMLDocumentXXE.swift:90:9:90:20 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:100:9:100:20 | remoteString | testXMLDocumentXXE.swift:101:36:101:47 | remoteString | provenance |  |
+| testXMLDocumentXXE.swift:100:24:100:78 | String(...) | testXMLDocumentXXE.swift:100:9:100:20 | remoteString | provenance |  |
 nodes
+| testXMLDocumentXXE.swift:39:9:39:20 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:39:24:39:78 | String(...) | semmle.label | String(...) |
+| testXMLDocumentXXE.swift:40:9:40:17 | remoteUrl | semmle.label | remoteUrl |
+| testXMLDocumentXXE.swift:40:33:40:44 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:41:37:41:45 | remoteUrl | semmle.label | remoteUrl |
+| testXMLDocumentXXE.swift:57:9:57:20 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:57:24:57:78 | String(...) | semmle.label | String(...) |
+| testXMLDocumentXXE.swift:58:9:58:18 | remoteData | semmle.label | remoteData |
+| testXMLDocumentXXE.swift:58:22:58:39 | Data(...) | semmle.label | Data(...) |
+| testXMLDocumentXXE.swift:58:27:58:38 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:59:31:59:40 | remoteData | semmle.label | remoteData |
+| testXMLDocumentXXE.swift:75:9:75:20 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:75:24:75:78 | String(...) | semmle.label | String(...) |
+| testXMLDocumentXXE.swift:76:36:76:47 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:90:9:90:20 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:90:24:90:78 | String(...) | semmle.label | String(...) |
+| testXMLDocumentXXE.swift:91:36:91:47 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:100:9:100:20 | remoteString | semmle.label | remoteString |
+| testXMLDocumentXXE.swift:100:24:100:78 | String(...) | semmle.label | String(...) |
+| testXMLDocumentXXE.swift:101:36:101:47 | remoteString | semmle.label | remoteString |
 subpaths

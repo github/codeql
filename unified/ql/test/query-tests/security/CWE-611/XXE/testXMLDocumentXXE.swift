@@ -36,9 +36,9 @@ class XMLDocument {
 // --- tests ---
 
 func testUrl() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
     let remoteUrl = URL(string: remoteString)!
-    let _ = XMLDocument(contentsOf: remoteUrl, options: [.nodeLoadExternalEntitiesAlways]) // $ MISSING: Alert
+    let _ = XMLDocument(contentsOf: remoteUrl, options: [.nodeLoadExternalEntitiesAlways]) // $ Alert
 }
 
 func testUrlSafeImplicit() {
@@ -54,9 +54,9 @@ func testUrlSafeExplicit() {
 }
 
 func testData() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
     let remoteData = Data(remoteString)
-    let _ = XMLDocument(data: remoteData, options: [.nodeLoadExternalEntitiesAlways]) // $ MISSING: Alert
+    let _ = XMLDocument(data: remoteData, options: [.nodeLoadExternalEntitiesAlways]) // $ Alert
 }
 
 func testDataSafeImplicit() {
@@ -72,8 +72,8 @@ func testDataSafeExplicit() {
 }
 
 func testString() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
-    let _ = XMLDocument(xmlString: remoteString, options: [.nodeLoadExternalEntitiesAlways]) // $ MISSING: Alert
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
+    let _ = XMLDocument(xmlString: remoteString, options: [.nodeLoadExternalEntitiesAlways]) // $ Alert
 }
 
 func testStringSafeImplicit() {
@@ -87,8 +87,8 @@ func testStringSafeExplicit() {
 }
 
 func testStringDirectOption() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
-    let _ = XMLDocument(xmlString: remoteString, options: .nodeLoadExternalEntitiesAlways) // $ MISSING: Alert
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
+    let _ = XMLDocument(xmlString: remoteString, options: .nodeLoadExternalEntitiesAlways) // $ Alert
 }
 
 func testStringDirectOptionSafe() {
@@ -97,6 +97,6 @@ func testStringDirectOptionSafe() {
 }
 
 func testStringWithMultipleOptions() {
-    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
-    let _ = XMLDocument(xmlString: remoteString, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesAlways]) // $ MISSING: Alert
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ Source
+    let _ = XMLDocument(xmlString: remoteString, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesAlways]) // $ Alert
 }
