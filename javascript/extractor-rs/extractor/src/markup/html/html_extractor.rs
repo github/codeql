@@ -223,12 +223,7 @@ impl<'a> HtmlExtractor<'a> {
     ///
     /// Port of `HTMLExtractor#extract`.
     pub fn extract(&mut self, tx: &mut TextualExtractor<'_>) -> Result<ParseResultInfo, FileError> {
-        let outcome = self.extract_ex(tx, self.config.source_type, false, 0)?;
-        Ok(ParseResultInfo::new(
-            outcome.lines_of_code,
-            outcome.lines_of_comments,
-            Vec::new(),
-        ))
+        Ok(self.extract_ex(tx, self.config.source_type, false, 0)?.info)
     }
 
     /// Port of `HTMLExtractor#extractEx`, with `source_type` as the configured source type.

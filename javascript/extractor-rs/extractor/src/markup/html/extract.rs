@@ -102,13 +102,12 @@ pub trait SnippetExtractor {
 }
 
 /// The result of an HTML extraction.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub struct HtmlOutcome {
     /// The labels of the root elements, in document order.
     pub root_elements: Vec<Label>,
     /// Lines of code and comments of the extracted JavaScript snippets.
-    pub lines_of_code: i32,
-    pub lines_of_comments: i32,
+    pub info: ParseResultInfo,
 }
 
 /// An HTML node that can get a label before it is extracted.
@@ -428,8 +427,8 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
         } else {
             let (toplevel, info) =
                 (self.snippets).extract(self.tw, script_location_manager, &snippet)?;
-            self.outcome.lines_of_code += info.lines_of_code;
-            self.outcome.lines_of_comments += info.lines_of_comments;
+            self.outcome.info.lines_of_code += info.lines_of_code;
+            self.outcome.info.lines_of_comments += info.lines_of_comments;
             toplevel
         };
         if let Some(toplevel) = toplevel {
