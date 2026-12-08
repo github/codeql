@@ -88,45 +88,29 @@ impl<'a> AutoBuild<'a> {
             .collect();
         files.retain(|f| !fold_case(f).ancestors().any(|dir| out_dirs.contains(dir)));
 
-        let planned: Vec<PlannedFile> = files
-            .into_iter()
-            .map(|path| PlannedFile {
-                file_type: self.file_type(&path, utf8),
-                path,
-            })
-            .collect();
         // Port of `AutoBuild#hasTypeScriptFiles`: by extension only, as files with a bad header
         // are already left out.
-        let has_typescript = planned
+        let has_typescript = files
             .iter()
-            .any(|f| FileType::for_file_extension(&f.path) == Some(FileType::TypeScript));
-        let of_type = |t| -> Vec<PlannedFile> {
-            planned
-                .iter()
-                .filter(|f| f.file_type == Some(t))
-                .cloned()
-                .collect()
-        };
-        let mut plan = Plan {
-            html: of_type(FileType::Html),
-            typescript: of_type(FileType::TypeScript),
-            rest: Vec::new(),
-        };
-        let mut extracted: HashSet<&Path> = plan
-            .html
-            .iter()
-            .chain(&plan.typescript)
-            .map(|f| f.path.as_path())
-            .collect();
-        for file in &planned {
-            if extracted.contains(file.path.as_path())
-                || has_typescript && is_derived_from_typescript(&file.path, &extracted)
-            {
-                continue;
+            .any(|f| FileType::for_file_extension(f) == Some(FileType::TypeScript));
+        let mut plan = Plan::default();
+        for path in files {
+            let file_type = self.file_type(&path, utf8);
+            match file_type {
+                Some(FileType::Html) => &mut plan.html,
+                Some(FileType::TypeScript) => &mut plan.typescript,
+                _ => &mut plan.rest,
             }
-            extracted.insert(&file.path);
-            plan.rest.push(file.clone());
+            .push(PlannedFile { path, file_type });
         }
+        let mut extracted: HashSet<PathBuf> = (plan.html.iter())
+            .chain(&plan.typescript)
+            .map(|f| f.path.clone())
+            .collect();
+        plan.rest.retain(|file| {
+            !(has_typescript && is_derived_from_typescript(&file.path, &extracted))
+                && extracted.insert(file.path.clone())
+        });
         Ok(plan)
     }
 
@@ -532,7 +516,7 @@ fn fold_case(path: &Path) -> Cow<'_, Path> {
 
 /// Whether `path` is a JavaScript file whose TypeScript counterpart (same directory and stem)
 /// has been extracted. Port of `AutoBuild#isFileDerivedFromTypeScriptFile`.
-fn is_derived_from_typescript(path: &Path, extracted: &HashSet<&Path>) -> bool {
+fn is_derived_from_typescript(path: &Path, extracted: &HashSet<PathBuf>) -> bool {
     let name = java::file_name(path);
     if ![".js", ".cjs", ".mjs", ".jsx", ".cjsx", ".mjsx"]
         .iter()
@@ -593,9 +577,7 @@ mod tests {
 
     #[test]
     fn derived_javascript_files() {
-        let ts = PathBuf::from("/s/a.ts");
-        let tsx = PathBuf::from("/s/b.tsx");
-        let extracted: HashSet<&Path> = [ts.as_path(), tsx.as_path()].into();
+        let extracted: HashSet<PathBuf> = ["/s/a.ts", "/s/b.tsx"].map(PathBuf::from).into();
         assert!(is_derived_from_typescript(Path::new("/s/a.js"), &extracted));
         assert!(is_derived_from_typescript(
             Path::new("/s/b.mjsx"),
