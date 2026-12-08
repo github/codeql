@@ -61,32 +61,21 @@ struct CharSet {
     is_cdata: bool,
 }
 
-/// Port of `StAXXmlPopulator.XMLCharacterSets`.
+/// Port of `StAXXmlPopulator.XMLCharacterSets`: Java's `isNew` holds while the last set has no
+/// text, that is, no start.
 struct CharSets {
     sets: Vec<CharSet>,
-    is_new: bool,
 }
 
 impl CharSets {
-    fn new() -> Self {
-        let mut sets = CharSets {
-            sets: Vec::new(),
-            is_new: false,
-        };
-        sets.start_new();
-        sets
-    }
-
     fn start_new(&mut self) {
-        if !self.is_new {
+        if self.current().start.is_some() {
             self.sets.push(CharSet::default());
-            self.is_new = true;
         }
     }
 
     fn current(&mut self) -> &mut CharSet {
-        let last = self.sets.len() - 1;
-        &mut self.sets[last]
+        self.sets.last_mut().expect("there is always a set")
     }
 
     fn append(&mut self, s: &[u16], start: Location, end: Location, is_cdata: bool) {
@@ -97,7 +86,6 @@ impl CharSets {
         }
         cur.end = Some(end);
         cur.is_cdata = is_cdata;
-        self.is_new = false;
     }
 }
 
@@ -126,7 +114,9 @@ impl XmlElement {
             end: None,
             name,
             element_index: 0,
-            characters: CharSets::new(),
+            characters: CharSets {
+                sets: vec![CharSet::default()],
+            },
         }
     }
 }
