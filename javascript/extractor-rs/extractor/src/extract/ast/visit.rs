@@ -1727,12 +1727,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
                 .init
                 .expect("lexical declarations come from the initialiser");
             let Some(decl) = ast.get::<VariableDeclaration>(init) else {
-                let class = ast.node_type(init).java_class();
-                let decl = "com.semmle.js.ast.VariableDeclaration";
-                panic!(
-                    "java.lang.ClassCastException: class {class} cannot be cast to class {decl} \
-                     ({class} and {decl} are in unnamed module of loader 'app')"
-                );
+                class_cast(ast.node_type(init), "com.semmle.js.ast.VariableDeclaration");
             };
             let decl_key = self.visit_statement(ast, init, Context::new(key, 0, VarBind));
             let decl_key = decl_key.expect("statement label");
@@ -1901,16 +1896,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             self.tuple("has_declare_keyword", &[methkey.into()]);
         }
         Some(methkey)
-    }
-
-    fn visit_meta_property(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        _nd: &'a MetaProperty,
-        c: Context,
-    ) -> Option<Label> {
-        self.visit_expression(ast, id, c)
     }
 
     fn visit_jsx_identifier(
