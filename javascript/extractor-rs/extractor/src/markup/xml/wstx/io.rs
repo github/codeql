@@ -242,7 +242,6 @@ pub struct Utf8Reader {
 }
 
 impl Utf8Reader {
-    #[allow(clippy::too_many_lines)] // a port of one Java method
     fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
         if self.base.buffer.is_none() {
             return Ok(-1);
@@ -251,6 +250,7 @@ impl Utf8Reader {
             return Ok(len as i32);
         }
         let len = len + start;
+        let cbuf = &mut cbuf[..len];
         let mut out_ptr = start;
         if self.surrogate != 0 {
             cbuf[out_ptr] = self.surrogate;
@@ -267,49 +267,13 @@ impl Utf8Reader {
         }
         let in_buf_len = self.base.length;
         let mut in_ptr = self.base.ptr;
-        'main: while out_ptr < len {
-            let buf = self.base.buf();
+        let buf = self.base.buf();
+        while out_ptr < len {
             let mut c = i32::from(buf[in_ptr] as i8);
             in_ptr += 1;
-            if c >= 0 {
-                if c == 0x7F && self.xml11 {
-                    let byte_pos = self.byte_count + in_ptr as i64 - 1;
-                    let char_pos = self.char_count + (out_ptr - start) as i64;
-                    return Err(invalid_xml11(c as u32, byte_pos, char_pos));
-                }
-                cbuf[out_ptr] = c as u16;
-                out_ptr += 1;
-                let out_max = len - out_ptr;
-                let in_max = in_buf_len - in_ptr;
-                let in_end = in_ptr + in_max.min(out_max);
-                loop {
-                    if in_ptr >= in_end {
-                        break 'main;
-                    }
-                    c = i32::from(buf[in_ptr]);
-                    in_ptr += 1;
-                    if c >= 0x7F {
-                        break;
-                    }
-                    cbuf[out_ptr] = c as u16;
-                    out_ptr += 1;
-                }
-                if c == 0x7F {
-                    if self.xml11 {
-                        let byte_pos = self.byte_count + in_ptr as i64 - 1;
-                        let char_pos = self.char_count + (out_ptr - start) as i64;
-                        return Err(invalid_xml11(c as u32, byte_pos, char_pos));
-                    }
-                    cbuf[out_ptr] = c as u16;
-                    out_ptr += 1;
-                    if in_ptr >= in_end {
-                        break 'main;
-                    }
-                    continue 'main;
-                }
-            }
-
-            let needed = if (c & 0xE0) == 0xC0 {
+            let needed = if c >= 0 {
+                0
+            } else if (c & 0xE0) == 0xC0 {
                 c &= 0x1F;
                 1
             } else if (c & 0xF0) == 0xE0 {
@@ -323,45 +287,33 @@ impl Utf8Reader {
             };
             if in_buf_len - in_ptr < needed {
                 in_ptr -= 1;
-                break 'main;
+                break;
             }
-            let mut d = i32::from(buf[in_ptr] as i8);
-            in_ptr += 1;
-            if (d & 0xC0) != 0x080 {
-                return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
-            }
-            c = (c << 6) | (d & 0x3F);
-            if needed > 1 {
-                d = i32::from(buf[in_ptr] as i8);
+            for _ in 0..needed {
+                let d = i32::from(buf[in_ptr] as i8);
                 in_ptr += 1;
                 if (d & 0xC0) != 0x080 {
                     return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
                 }
                 c = (c << 6) | (d & 0x3F);
-                if needed > 2 {
-                    d = i32::from(buf[in_ptr] as i8);
-                    in_ptr += 1;
-                    if (d & 0xC0) != 0x080 {
-                        return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
-                    }
-                    c = (c << 6) | (d & 0x3F);
-                    if c > 0x0010_FFFF {
-                        return Err(self.invalid(c, out_ptr - start, "(above 10ffff) "));
-                    }
-                    c -= 0x10000;
-                    cbuf[out_ptr] = (0xD800 + (c >> 10)) as u16;
-                    out_ptr += 1;
-                    c = 0xDC00 | (c & 0x03FF);
-                    if out_ptr >= len {
-                        self.surrogate = c as u16;
-                        break 'main;
-                    }
-                } else if c >= 0xD800 {
-                    if c < 0xE000 {
-                        return Err(self.invalid(c, out_ptr - start, "(a surrogate character) "));
-                    } else if c >= 0xFFFE {
-                        return Err(self.invalid(c, out_ptr - start, ""));
-                    }
+            }
+            if needed == 3 {
+                if c > 0x0010_FFFF {
+                    return Err(self.invalid(c, out_ptr - start, "(above 10ffff) "));
+                }
+                c -= 0x10000;
+                cbuf[out_ptr] = (0xD800 + (c >> 10)) as u16;
+                out_ptr += 1;
+                c = 0xDC00 | (c & 0x03FF);
+                if out_ptr >= len {
+                    self.surrogate = c as u16;
+                    break;
+                }
+            } else if needed == 2 {
+                if (0xD800..0xE000).contains(&c) {
+                    return Err(self.invalid(c, out_ptr - start, "(a surrogate character) "));
+                } else if c >= 0xFFFE {
+                    return Err(self.invalid(c, out_ptr - start, ""));
                 } else if self.xml11 && c == 0x2028 {
                     if out_ptr > start && cbuf[out_ptr - 1] == u16::from(b'\r') {
                         cbuf[out_ptr - 1] = u16::from(b'\n');
@@ -369,6 +321,7 @@ impl Utf8Reader {
                     c = i32::from(b'\n');
                 }
             } else if self.xml11 && c <= 0x9F {
+                // Single bytes and two-byte sequences: DEL and the C1 controls but NEL.
                 if c == 0x85 {
                     c = i32::from(b'\n');
                 } else if c >= 0x7F {
@@ -380,7 +333,7 @@ impl Utf8Reader {
             cbuf[out_ptr] = c as u16;
             out_ptr += 1;
             if in_ptr >= in_buf_len {
-                break 'main;
+                break;
             }
         }
         self.base.ptr = in_ptr;
@@ -729,26 +682,19 @@ fn substring_units(s: &str, n: usize) -> String {
 }
 
 /// Port of `CharsetNames#normalize`.
-#[allow(clippy::too_many_lines)] // a port of one Java method
 pub fn normalize(cs_name: &str) -> CsName {
-    let units = utf16(cs_name);
-    if units.len() < 3 {
+    if cs_name.encode_utf16().nth(2).is_none() {
         return CsName::Other(cs_name.to_owned());
     }
-    let mut name = cs_name.to_owned();
-    let mut got_cs_prefix = false;
-    let mut c = units[0];
-    if c == u16::from(b'c') || c == u16::from(b'C') {
-        let d = units[1];
-        if d == u16::from(b's') || d == u16::from(b'S') {
-            name = substring_units(cs_name, 2);
-            c = units[2];
-            got_cs_prefix = true;
-        }
-    }
+    // A two-byte ASCII prefix is a char boundary; no byte of a non-ASCII character is ASCII.
+    let got_cs_prefix = cs_name.as_bytes()[..2].eq_ignore_ascii_case(b"cs");
+    let name = if got_cs_prefix {
+        &cs_name[2..]
+    } else {
+        cs_name
+    };
     // Java's `switch` on the (raw) first unit, and for `U` names on the second one, picks the
     // names compared with `equalEncodings`; `Unicode` names need the `cs` prefix.
-    let lead = utf16(&name);
     for (alias, norm) in [
         ("ASCII", CsName::UsAscii),
         ("ISO-8859-1", CsName::IsoLatin1),
@@ -770,78 +716,72 @@ pub fn normalize(cs_name: &str) -> CsName {
         ("UTF", CsName::Utf16),
     ] {
         let gate = if alias.starts_with('U') { 2 } else { 1 };
-        if lead.get(..gate).is_some_and(|lead| {
-            lead.iter()
-                .zip(alias.bytes())
-                .all(|(&u, a)| u < 0x80 && (u as u8).eq_ignore_ascii_case(&a))
-        }) && (got_cs_prefix || !alias.starts_with("Unicode"))
-            && equal_encodings(&name, alias)
+        if name
+            .as_bytes()
+            .get(..gate)
+            .is_some_and(|p| p.eq_ignore_ascii_case(&alias.as_bytes()[..gate]))
+            && (got_cs_prefix || !alias.starts_with("Unicode"))
+            && equal_encodings(name, alias)
         {
             return norm;
         }
     }
-    let other = |name: String| CsName::Other(name);
-    match c as u8 {
-        b'c' | b'C' if c < 0x80 => {
-            if encoding_starts_with(&name, "cp") {
+    let other = CsName::Other;
+    match name.as_bytes()[0].to_ascii_lowercase() {
+        b'c' => {
+            if encoding_starts_with(name, "cp") {
                 return other(format!(
                     "IBM{}",
-                    substring_units(&trim_encoding_upper(&name), 2)
+                    substring_units(&trim_encoding_upper(name), 2)
                 ));
             }
-            if encoding_starts_with(&name, "cs") && encoding_starts_with(&name, "csIBM") {
-                return other(substring_units(&trim_encoding_upper(&name), 2));
+            if encoding_starts_with(name, "csIBM") {
+                return other(substring_units(&trim_encoding_upper(name), 2));
             }
         }
-        b'e' | b'E' if c < 0x80 => {
-            if name.starts_with("EBCDIC-CP-") || name.starts_with("ebcdic-cp-") {
-                let t = substring_units(&trim_encoding_upper(&name), 8);
-                let ibm = match t.as_str() {
-                    "US" | "CA" | "WT" | "NL" => return CsName::EbcdicSubset,
-                    "DK" | "NO" => "IBM277",
-                    "FI" | "SE" => "IBM278",
-                    "ROECE" | "YU" => "IBM870",
-                    "IT" => "IBM280",
-                    "ES" => "IBM284",
-                    "GB" => "IBM285",
-                    "FR" => "IBM297",
-                    "AR1" => "IBM420",
-                    "AR2" => "IBM918",
-                    "HE" => "IBM424",
-                    "CH" => "IBM500",
-                    "IS" => "IBM871",
-                    _ => return CsName::EbcdicSubset,
-                };
-                return other(ibm.to_owned());
-            }
+        b'e' if name.starts_with("EBCDIC-CP-") || name.starts_with("ebcdic-cp-") => {
+            let t = substring_units(&trim_encoding_upper(name), 8);
+            let ibm = match t.as_str() {
+                "US" | "CA" | "WT" | "NL" => return CsName::EbcdicSubset,
+                "DK" | "NO" => "IBM277",
+                "FI" | "SE" => "IBM278",
+                "ROECE" | "YU" => "IBM870",
+                "IT" => "IBM280",
+                "ES" => "IBM284",
+                "GB" => "IBM285",
+                "FR" => "IBM297",
+                "AR1" => "IBM420",
+                "AR2" => "IBM918",
+                "HE" => "IBM424",
+                "CH" => "IBM500",
+                "IS" => "IBM871",
+                _ => return CsName::EbcdicSubset,
+            };
+            return other(ibm.to_owned());
         }
-        b'i' | b'I' if c < 0x80 => {
-            if encoding_starts_with(&name, "ISO-10646") {
-                // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
-                let ix = name
-                    .find("10646")
-                    .map_or(-1, |i| utf16(&name[..i]).len() as i64);
-                let suffix = substring_units(&name, (ix + 5) as usize);
-                for (s, r) in [
-                    ("UCS-Basic", CsName::UsAscii),
-                    ("Unicode-Latin1", CsName::IsoLatin1),
-                    ("UCS-2", CsName::Utf16),
-                    ("UCS-4", CsName::Utf32),
-                    ("UTF-1", CsName::UsAscii),
-                    ("J-1", CsName::UsAscii),
-                    ("US-ASCII", CsName::UsAscii),
-                ] {
-                    if equal_encodings(&suffix, s) {
-                        return r;
-                    }
+        b'i' if encoding_starts_with(name, "ISO-10646") => {
+            // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
+            let ix = name
+                .find("10646")
+                .map_or(-1, |i| utf16(&name[..i]).len() as i64);
+            let suffix = substring_units(name, (ix + 5) as usize);
+            for (s, r) in [
+                ("UCS-Basic", CsName::UsAscii),
+                ("Unicode-Latin1", CsName::IsoLatin1),
+                ("UCS-2", CsName::Utf16),
+                ("UCS-4", CsName::Utf32),
+                ("UTF-1", CsName::UsAscii),
+                ("J-1", CsName::UsAscii),
+                ("US-ASCII", CsName::UsAscii),
+            ] {
+                if equal_encodings(&suffix, s) {
+                    return r;
                 }
-            } else if encoding_starts_with(&name, "IBM") {
-                return other(name);
             }
         }
         _ => {}
     }
-    other(name)
+    other(name.to_owned())
 }
 
 /// Code page 037 as `StreamBootstrapper#nextTranslated` sees `EBCDICCodec.getCp037Mapping()`,
@@ -1324,25 +1264,21 @@ impl StreamBootstrapper {
         Ok((kw, len))
     }
 
-    fn got_desc(kw: &[u16; 60], len: i32) -> String {
-        match usize::try_from(len) {
-            Err(_) => format!("'{}[..]'", String::from_utf16_lossy(kw)),
-            Ok(0) => "<empty>".to_owned(),
-            Ok(len) => format!("'{}'", String::from_utf16_lossy(&kw[..len])),
-        }
-    }
-
     /// Reads the pseudo-attribute `keyword`, which must be `first` or `second`: whether it is
     /// `second`.
     fn read_choice(&mut self, keyword: &str, first: &str, second: &str) -> Res<bool> {
         let (kw, len) = self.read_keyword_value(keyword)?;
-        if let Ok(len) = usize::try_from(len) {
-            let value = String::from_utf16_lossy(&kw[..len]);
-            if value == first || value == second {
-                return Ok(value == second);
+        let got = match usize::try_from(len) {
+            Err(_) => format!("'{}[..]'", String::from_utf16_lossy(&kw)),
+            Ok(0) => "<empty>".to_owned(),
+            Ok(len) => {
+                let value = String::from_utf16_lossy(&kw[..len]);
+                if value == first || value == second {
+                    return Ok(value == second);
+                }
+                format!("'{value}'")
             }
-        }
-        let got = Self::got_desc(&kw, len);
+        };
         Err(self.pseudo_attr_problem(keyword, Some(&got), Some((first, second))))
     }
 
@@ -1433,12 +1369,17 @@ mod tests {
         );
         // Compared per character, as by Java's `Character#toLowerCase(char)`: `İ` is `i`.
         assert_eq!(normalize("asc\u{130}i"), CsName::UsAscii);
-        // Only the raw first (and for `U` names second) unit selects the names to compare.
-        assert_eq!(normalize("U-TF8"), CsName::Other("U-TF8".into()));
-        assert_eq!(
-            normalize("\u{130}SO-8859-1"),
-            CsName::Other("\u{130}SO-8859-1".into())
-        );
+        // Only the raw first (and for `U` names second) unit selects the names to compare, after
+        // a raw `cs` prefix, which is stripped.
+        for (name, other) in [
+            ("U-TF8", "U-TF8"),
+            ("\u{130}SO-8859-1", "\u{130}SO-8859-1"),
+            ("csU", "U"),
+            ("c\u{17F}Unicode", "c\u{17F}Unicode"),
+            ("cs\u{1F600}", "\u{1F600}"),
+        ] {
+            assert_eq!(normalize(name), CsName::Other(other.into()));
+        }
         // Upper-cased per character, as by Java's `Character#toUpperCase(char)`: `ß` stays.
         assert_eq!(
             normalize("cp-a\u{DF}b"),
