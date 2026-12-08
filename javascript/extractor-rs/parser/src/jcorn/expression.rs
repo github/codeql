@@ -167,34 +167,23 @@ impl Parser {
         Ok(())
     }
 
-    /// Port of com.semmle.jcorn.Parser#afterTrailingComma.
-    pub(crate) fn after_trailing_comma(
-        &mut self,
-        tok_type: TokenType,
-        not_next: bool,
-    ) -> PResult<bool> {
-        if self.ty == tok_type {
-            if !not_next {
-                self.next()?;
-            }
-            return Ok(true);
-        }
-        Ok(false)
-    }
-
-    /// Expects the comma before every element of a list closed by `close` but the first; returns
-    /// whether the comma was a trailing one (only if `allow_trailing_comma`), which ends the list.
-    pub(crate) fn list_separator(
+    /// Whether another element of a list closed by `close` follows: eats `close`, or expects the
+    /// comma before every element but the first; a trailing comma (only if `allow_trailing_comma`)
+    /// also ends the list.
+    pub(crate) fn another_element(
         &mut self,
         first: &mut bool,
         close: TokenType,
         allow_trailing_comma: bool,
     ) -> PResult<bool> {
-        if std::mem::take(first) {
+        if self.eat(close)? {
             return Ok(false);
         }
+        if std::mem::take(first) {
+            return Ok(true);
+        }
         self.expect(TokenType::Comma)?;
-        Ok(allow_trailing_comma && self.after_trailing_comma(close, false)?)
+        Ok(!(allow_trailing_comma && self.eat(close)?))
     }
 
     /// Port of com.semmle.jcorn.Parser#expect.
@@ -913,11 +902,7 @@ impl Parser {
         self.yield_pos = 0;
         self.await_pos = 0;
         while self.ty != TokenType::ParenR {
-            if first {
-                first = false;
-            } else {
-                self.expect(TokenType::Comma)?;
-            }
+            self.another_element(&mut first, TokenType::ParenR, false)?;
             if !self.parse_parenthesised_expression(&mut paren_exprs)? {
                 break;
             }
@@ -934,7 +919,7 @@ impl Parser {
         &mut self,
         paren_exprs: &mut ParenthesisedExpressions,
     ) -> PResult<bool> {
-        if self.after_trailing_comma(TokenType::ParenR, true)? {
+        if self.ty == TokenType::ParenR {
             paren_exprs.last_is_comma = true;
             return Ok(false);
         } else if self.ty == TokenType::Ellipsis {
@@ -1133,10 +1118,7 @@ impl Parser {
         let mut proto_seen = false;
         let mut properties = Vec::new();
         self.next()?; // skip '{'
-        while !self.eat(TokenType::BraceR)? {
-            if self.list_separator(&mut first, TokenType::BraceR, true)? {
-                break;
-            }
+        while self.another_element(&mut first, TokenType::BraceR, true)? {
             let prop = self.parse_property(is_pattern, &mut proto_seen)?;
             properties.push(self.finish_node(prop));
         }
@@ -1524,10 +1506,7 @@ impl Parser {
     ) -> PResult<Vec<Option<NodeId>>> {
         let mut elts = Vec::new();
         let mut first = true;
-        while !self.eat(close)? {
-            if self.list_separator(&mut first, close, allow_trailing_comma)? {
-                break;
-            }
+        while self.another_element(&mut first, close, allow_trailing_comma)? {
             let elt = if allow_empty && self.ty == TokenType::Comma {
                 None
             } else if self.ty == TokenType::Ellipsis {

@@ -100,8 +100,9 @@ fn check_fixture(name: &str) {
         let (src, rest) = line
             .strip_prefix("{\"src\":")
             .and_then(read_str)
+            .and_then(|(src, rest)| Some((src, rest.strip_prefix(',')?)))
             .unwrap_or_else(|| panic!("bad line {}", n + 1));
-        let mut java: Value = serde_json::from_str(&format!("{{{}", &rest[1..])).unwrap();
+        let mut java: Value = serde_json::from_str(&format!("{{{rest}")).unwrap();
         without_raw(&mut java);
         let flags = java["flags"].as_str().unwrap();
         let result = regexp::parse_utf16(&src, flags).expect("fixtures are not nested deeply");

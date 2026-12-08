@@ -62,12 +62,8 @@ impl Parser {
                     self.get_token_from_code(ch)?;
                     return Ok(None);
                 }
-                let val = if out.is_empty() {
-                    TokVal::Src(chunk_start, self.pos)
-                } else {
-                    out.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                    TokVal::Units(std::mem::take(out).into())
-                };
+                let out = Some(std::mem::take(out)).filter(|o| !o.is_empty());
+                let val = self.chunk_val(out, chunk_start);
                 self.finish_token_val(TokenType::JsxText, val);
                 Ok(None)
             }
@@ -126,12 +122,7 @@ impl Parser {
                 self.pos += 1;
             }
         }
-        let val = if out.is_empty() {
-            TokVal::Src(chunk_start, self.pos)
-        } else {
-            out.extend_from_slice(self.input.slice(chunk_start, self.pos));
-            TokVal::Units(out.into())
-        };
+        let val = self.chunk_val(Some(out).filter(|o| !o.is_empty()), chunk_start);
         self.pos += 1;
         self.finish_token_val(TokenType::String, val);
         Ok(())
