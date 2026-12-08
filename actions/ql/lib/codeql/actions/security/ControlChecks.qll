@@ -326,27 +326,22 @@ class ActorIfCheck extends ActorCheck instanceof If {
   ActorIfCheck() {
     // eg: github.actor == 'admin'
     // eg: github.triggering_actor == 'admin'
-    exists(
-      normalizeExpr(this.getCondition())
-          .regexpFind(["\\bgithub\\.actor\\b", "\\bgithub\\.triggering_actor\\b",], _, _)
-    ) and
-    not normalizeExpr(this.getCondition()).contains("[bot]")
+    exists(string condition | condition = normalizeExpr(this.getCondition()) |
+      exists(
+        condition.regexpFind(["\\bgithub\\.actor\\b", "\\bgithub\\.triggering_actor\\b"], _, _)
+      ) and
+      not condition.toLowerCase().contains("[bot]")
+    )
   }
 }
 
 /**
- * Gets a regular expression matching a condition on an actor field that is
- * only populated for events whose payload contains the `context_prefix` context.
+ * Gets a regular expression matching a condition on an actor field from the
+ * event payload, paired with its `context_prefix`.
  */
 private string eventPayloadActorFieldRegex(string context_prefix) {
   context_prefix = "github.event.pull_request" and
   result = "\\bgithub\\.event\\.pull_request\\.user\\.login\\b"
-  or
-  context_prefix = "github.event.head_commit" and
-  result = "\\bgithub\\.event\\.head_commit\\.author\\.name\\b"
-  or
-  context_prefix = "github.event.commits" and
-  result = "\\bgithub\\.event\\.commits.*\\.author\\.name\\b"
   or
   context_prefix = "github.event.sender" and
   result = "\\bgithub\\.event\\.sender\\.login\\b"
@@ -358,9 +353,15 @@ class EventActorIfCheck extends ActorCheck instanceof If {
 
   EventActorIfCheck() {
     // eg: github.event.pull_request.user.login == 'admin'
-    exists(
-      normalizeExpr(this.getCondition())
-          .regexpFind(eventPayloadActorFieldRegex(context_prefix), _, _)
+    exists(string condition | condition = normalizeExpr(this.getCondition()) |
+      exists(condition.regexpFind(eventPayloadActorFieldRegex(context_prefix), _, _)) and
+      (
+        // `github.event.sender.login` identifies the user who triggered the event
+        // (like `github.actor`), so bot checks are vulnerable to confused-deputy attacks
+        not context_prefix = "github.event.sender"
+        or
+        not condition.toLowerCase().contains("[bot]")
+      )
     )
   }
 
