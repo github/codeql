@@ -259,12 +259,18 @@ fn indentation(line: &str) -> Option<(char, usize)> {
 ///
 /// Port of `com.semmle.js.extractor.TextualExtractor#sanitiseToString`.
 pub fn sanitise_to_string(s: &str) -> String {
-    let reversed = s.chars().rev().flat_map(|c| {
+    sanitise_chars(s.chars())
+}
+
+/// [`sanitise_to_string`] on the characters of a string.
+pub fn sanitise_chars(chars: impl DoubleEndedIterator<Item = char> + Clone) -> String {
+    let units = |c: char| {
         let mut buf = [0; 2];
         let n = c.encode_utf16(&mut buf).len();
-        buf.into_iter().take(n).rev()
-    });
-    abbreviate(s.encode_utf16(), reversed)
+        buf.into_iter().take(n)
+    };
+    let reversed = chars.clone().rev().flat_map(|c| units(c).rev());
+    abbreviate(chars.flat_map(units), reversed)
 }
 
 /// [`sanitise_to_string`] on UTF-16 code units, for text that may contain unpaired surrogates.
