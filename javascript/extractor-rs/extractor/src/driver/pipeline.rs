@@ -14,7 +14,7 @@ use codeql_js_trap::{ExtractorOutputConfig, LocationManager, PathTransformer, Tr
 use super::config::Config;
 use super::filetype::FileType;
 use super::output::Output;
-use super::runner::{self, FileJob, FileOutcome};
+use super::runner::{self, FileResult};
 use super::trapcache::TrapCache;
 use crate::data::{json, yaml};
 use crate::extract::FileError;
@@ -132,9 +132,8 @@ impl<'a> Pipeline<'a> {
     /// script of an HTML file, which is extracted from its virtual file: the TRAP file is named
     /// after the virtual file, but the file label, the locations and the source archive belong to
     /// the HTML file.
-    fn extract_file(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-        let file = job.file;
-        let encoding = self.config(job.externs).default_encoding;
+    fn extract_file(&self, file: &Path, file_type: Option<FileType>, externs: bool) -> FileResult {
+        let encoding = self.config(externs).default_encoding;
         let snippet = self.snippets.get(file);
         let (tw, lm, source) = if let Some(snippet) = &snippet {
             let mut tw = self.trap_writer(file)?;
@@ -155,13 +154,13 @@ impl<'a> Pipeline<'a> {
             (tw, lm, source)
         };
         // Java only fails on a file that is no longer recognised once its prelude is written.
-        let Some(file_type) = job.file_type else {
+        let Some(file_type) = file_type else {
             return Err(FileError::Exception(
                 "java.lang.NullPointerException".to_owned(),
             ));
         };
         let snippet = snippet.as_ref();
-        self.extract_contents(tw, lm, file, &source, file_type, snippet, job.externs)
+        self.extract_contents(tw, lm, file, &source, file_type, snippet, externs)
     }
 
     /// Extracts the contents of `file` after its prelude, from the TRAP cache if possible.
@@ -177,7 +176,7 @@ impl<'a> Pipeline<'a> {
         file_type: FileType,
         snippet: Option<&FileSnippet>,
         externs: bool,
-    ) -> Result<FileOutcome, FileError> {
+    ) -> FileResult {
         let file_label = lm.file_label();
         let mut metrics = ExtractionMetrics::default();
         metrics.start_phase(ExtractionPhase::FileExtractorExtractContents);
@@ -220,11 +219,10 @@ impl<'a> Pipeline<'a> {
         ];
         tw.add_tuple("extraction_data", &data);
 
-        let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
-        else {
-            let (info, _) = self.write_contents(
-                &mut tw,
-                &mut lm,
+        let mut write = |tw: &mut TrapWriter, lm: &mut LocationManager| {
+            let contents = self.write_contents(
+                tw,
+                lm,
                 &mut metrics,
                 file,
                 source,
@@ -233,15 +231,20 @@ impl<'a> Pipeline<'a> {
                 externs,
             )?;
             metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-            metrics.write_timings_to_trap(&mut tw, file_label);
+            metrics.write_timings_to_trap(tw, file_label);
+            Ok::<_, FileError>(contents)
+        };
+        let (Some(cache_file), Some(result_file), Some(cache)) = (cache_file, result_file, cache)
+        else {
+            let (info, _) = write(&mut tw, &mut lm)?;
             tw.finish().map_err(|e| io_exception(&e))?;
-            return Ok(FileOutcome::Extracted(info));
+            return Ok(Some(info));
         };
         tw.finish().map_err(|e| io_exception(&e))?;
         if can_reuse {
             codeql_js_trap::output::append_file(&cache_file, &result_file)
                 .map_err(|e| io_exception(&e))?;
-            return Ok(FileOutcome::Cached);
+            return Ok(None);
         }
         // Not in the cache yet: write the contents to a new cache entry, which is then appended
         // to the result file.
@@ -252,20 +255,9 @@ impl<'a> Pipeline<'a> {
         // Java makes a new location manager for the caching writer.
         let mut lm = LocationManager::new(file.to_owned(), file_label);
         // On failure, dropping `cw` abandons the entry.
-        let (info, cacheable) = self.write_contents(
-            &mut cw.writer,
-            &mut lm,
-            &mut metrics,
-            file,
-            source,
-            file_type,
-            snippet,
-            externs,
-        )?;
-        metrics.stop_phase(ExtractionPhase::FileExtractorExtractContents);
-        metrics.write_timings_to_trap(&mut cw.writer, file_label);
+        let (info, cacheable) = write(&mut cw.writer, &mut lm)?;
         cw.commit(cacheable).map_err(|e| io_exception(&e))?;
-        Ok(FileOutcome::Extracted(info))
+        Ok(Some(info))
     }
 
     /// Runs the extractor of `file_type` and writes the location-independent part of the TRAP of
@@ -297,12 +289,11 @@ impl<'a> Pipeline<'a> {
                 let mut hooks = HtmlExtractor::new(config, None);
                 let mut cx = JsContext {
                     config,
-                    package_types: &self.package_types,
                     hooks: Some(&mut hooks),
                     depth: 0,
                 };
                 if file_type == FileType::Js {
-                    js_file::extract_script(&mut tx, &mut cx)?
+                    js_file::extract_script(&mut tx, &mut cx, &self.package_types)?
                 } else {
                     js_file::extract_typescript(&mut tx, snippet, &mut cx)?
                 }
@@ -368,8 +359,8 @@ impl<'a> Pipeline<'a> {
 }
 
 impl runner::FileExtractor for Pipeline<'_> {
-    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-        self.extract_file(job)
+    fn extract(&self, file: &Path, file_type: Option<FileType>, externs: bool) -> FileResult {
+        self.extract_file(file, file_type, externs)
     }
 }
 
@@ -447,9 +438,8 @@ mod tests {
 
     #[test]
     fn archives_unpaired_surrogates_as_question_marks() {
-        let dir = std::env::temp_dir().join(format!("codeql-js-pipeline-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("a.js");
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.js");
         std::fs::write(&file, b"'\xED\xA0\x80'").unwrap();
         let cesu8 = Charset::for_name("CESU-8").unwrap();
         let (archived, source) = read_source(&file, cesu8).unwrap();
@@ -457,7 +447,6 @@ mod tests {
         assert_eq!(source, "'\u{FFFD}'");
         let (archived, source) = read_source(&file, Charset::UTF_8).unwrap();
         assert_eq!(archived, source);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

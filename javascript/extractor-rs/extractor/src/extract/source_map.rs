@@ -111,9 +111,8 @@ impl LineTable {
     ///
     /// Port of `LineTable#getEndPositionFromOffset`.
     pub fn end_position_from_offset(&self, offset: i32) -> Position {
-        let line = floor_index(&self.line_starts, offset);
-        let column = offset - self.line_starts[line];
-        Position::new(line as i32 + 1, column + 2, offset)
+        let Position { line, column, .. } = self.position_from_offset(offset);
+        Position::new(line, column + 1, offset)
     }
 
     /// The offset of the 0-based `line` and `column`; lines before the first map to 0 and lines
@@ -142,10 +141,6 @@ pub struct OffsetTranslation {
 }
 
 impl OffsetTranslation {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     /// Port of `OffsetTranslation#get`. Offsets before the first anchor use that anchor.
     ///
     /// # Panics
@@ -269,7 +264,7 @@ impl SourceMap {
 pub fn make_string_literal_offsets(raw: &[u16]) -> OffsetTranslation {
     let is_octal_digit = |c: u16| (u16::from(b'0')..=u16::from(b'7')).contains(&c);
     let len = raw.len();
-    let mut offsets = OffsetTranslation::new();
+    let mut offsets = OffsetTranslation::default();
     offsets.set(0, 1); // Skip the initial quote.
     // Invariant: the raw character at `pos` corresponds to the value character at `pos - delta`.
     let mut pos = 1;
@@ -356,7 +351,7 @@ mod tests {
 
     #[test]
     fn lookups_before_the_first_entry_use_it() {
-        let mut offsets = OffsetTranslation::new();
+        let mut offsets = OffsetTranslation::default();
         offsets.set(2, 5);
         assert_eq!(offsets.get(0), 3);
         assert_eq!(

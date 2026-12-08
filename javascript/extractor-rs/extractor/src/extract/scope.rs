@@ -284,8 +284,9 @@ impl ScopeManager {
         &mut self.scopes[id.0 as usize]
     }
 
-    /// Looks a name up in the scope chain (Java `Scope#lookupVariable` and friends).
-    fn lookup(&self, name: &str, space: u8) -> Option<Label> {
+    /// Looks a name up in the scope chain (Java `Scope#lookupVariable` and friends; the TYPE and
+    /// NAMESPACE spaces port `ScopeManager#getTypeKey` and `#getNamespaceKey`).
+    pub fn lookup(&self, name: &str, space: u8) -> Option<Label> {
         let mut scope = Some(self.cur);
         while let Some(id) = scope {
             let s = self.scope(id);
@@ -308,18 +309,6 @@ impl ScopeManager {
         let label = self.add_name(tw, DeclKind::VAR, name, self.implicit_variable_scope);
         self.implicit_globals.insert(name.to_owned());
         label
-    }
-
-    /// The label of the type `name` in the current scope, if it is declared (there are no implicit
-    /// global types). Port of `ScopeManager#getTypeKey`.
-    pub fn type_key(&self, name: &str) -> Option<Label> {
-        self.lookup(name, DeclKind::TYPE)
-    }
-
-    /// The label of the namespace `name` in the current scope, if it is declared.
-    /// Port of `ScopeManager#getNamespaceKey`.
-    pub fn namespace_key(&self, name: &str) -> Option<Label> {
-        self.lookup(name, DeclKind::NAMESPACE)
     }
 
     /// Adds `name` to the declaration space `space` (a single [`DeclKind`]) of `scope`.

@@ -65,14 +65,17 @@ fn filter(trap: &str) -> String {
     };
     let mut defs = std::collections::BTreeMap::new();
     let mut tuples = Vec::new();
-    for item in trap_items(trap) {
+    // The label definitions, tuples and comments (newlines inside strings are content).
+    let mut items = split_outside_quotes(trap, '\n');
+    items.pop();
+    for item in items.into_iter().filter(|item| !item.is_empty()) {
         if let Some(def) = item.strip_prefix('#') {
             let (id, value) = def.split_once('=').expect("label definition");
             defs.insert(id.parse::<u32>().expect("label"), value);
         } else if !item.starts_with("//") {
             let (rel, args) = item.split_once('(').expect("tuple");
             let args = args.strip_suffix(')').expect("tuple");
-            tuples.push((rel, split_args(args)));
+            tuples.push((rel, split_outside_quotes(args, ',')));
         }
     }
     let label = |a: &str| {
@@ -118,41 +121,21 @@ fn filter(trap: &str) -> String {
     out
 }
 
-/// The label definitions, tuples and comments of TRAP text (newlines inside strings are content).
-fn trap_items(trap: &str) -> Vec<&str> {
-    let mut items = Vec::new();
+/// The parts of `text` separated by `sep` outside double-quoted strings, including the (possibly
+/// empty) last one.
+fn split_outside_quotes(text: &str, sep: char) -> Vec<&str> {
+    let mut parts = Vec::new();
     let (mut start, mut in_string) = (0, false);
-    for (i, c) in trap.char_indices() {
-        match c {
-            '"' => in_string = !in_string,
-            '\n' if !in_string => {
-                if i > start {
-                    items.push(&trap[start..i]);
-                }
-                start = i + 1;
-            }
-            _ => {}
+    for (i, c) in text.char_indices() {
+        if c == '"' {
+            in_string = !in_string;
+        } else if c == sep && !in_string {
+            parts.push(&text[start..i]);
+            start = i + 1;
         }
     }
-    items
-}
-
-/// The comma-separated values of a tuple.
-fn split_args(args: &str) -> Vec<&str> {
-    let mut values = Vec::new();
-    let (mut start, mut in_string) = (0, false);
-    for (i, c) in args.char_indices() {
-        match c {
-            '"' => in_string = !in_string,
-            ',' if !in_string => {
-                values.push(&args[start..i]);
-                start = i + 1;
-            }
-            _ => {}
-        }
-    }
-    values.push(&args[start..]);
-    values
+    parts.push(&text[start..]);
+    parts
 }
 
 fn test_dir() -> PathBuf {

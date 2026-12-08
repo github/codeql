@@ -49,7 +49,6 @@ impl DiagnosticWriter {
     pub fn write_markdown(
         &mut self,
         level: DiagnosticLevel,
-        extractor_name: &str,
         source_id: &str,
         source_name: &str,
         markdown: &[u16],
@@ -58,7 +57,6 @@ impl DiagnosticWriter {
         let line = markdown_message(
             &iso_timestamp(&Local::now().fixed_offset()),
             level,
-            extractor_name,
             source_id,
             source_name,
             markdown,
@@ -73,7 +71,6 @@ impl DiagnosticWriter {
 fn markdown_message(
     timestamp: &str,
     level: DiagnosticLevel,
-    extractor_name: &str,
     source_id: &str,
     source_name: &str,
     markdown: &[u16],
@@ -91,7 +88,7 @@ fn markdown_message(
     let mut first = true;
     push_field(&mut json, &mut first, "id", source_id);
     push_field(&mut json, &mut first, "name", source_name);
-    push_field(&mut json, &mut first, "extractorName", extractor_name);
+    push_field(&mut json, &mut first, "extractorName", "javascript");
     json.push('}');
     if !markdown.is_empty() {
         json.push_str(",\"markdownMessage\":");
@@ -211,7 +208,6 @@ mod tests {
         let line = markdown_message(
             "2026-12-01T12:50:44.631390193Z",
             DiagnosticLevel::Warning,
-            "javascript",
             "js/parse-error",
             "Could not process some files due to syntax errors",
             &utf16("A parse error occurred: `Unexpected token`."),
@@ -229,7 +225,6 @@ mod tests {
         let line = markdown_message(
             "2000-02-29T00:00:00.5Z",
             DiagnosticLevel::Debug,
-            "javascript",
             "js/internal-error",
             "Internal error",
             &utf16("Internal error: \"x\"\\\n\u{1}é"),
@@ -250,7 +245,6 @@ mod tests {
         let line = markdown_message(
             "2000-02-29T00:00:00.5Z",
             DiagnosticLevel::Debug,
-            "javascript",
             "js/internal-error",
             "Internal error",
             &markdown,

@@ -18,7 +18,7 @@ use crate::driver::java;
 use crate::extract::FileError;
 use crate::extract::ast::Platform;
 use crate::extract::config::ExtractorConfig;
-use crate::extract::js_file::{FileSnippet, JsContext, PackageTypes, extract_js};
+use crate::extract::js_file::{FileSnippet, JsContext, extract_js};
 use crate::extract::lexical::ParseResultInfo;
 use crate::extract::metrics::ExtractionMetrics;
 use crate::extract::scope::{FileKind, ScopeManager};
@@ -337,11 +337,8 @@ impl SnippetExtractor for Snippets<'_, '_, '_> {
             self.metrics,
             self.extracted_file,
         );
-        // `JSExtractor` reads no `package.json` files (`ScriptExtractor` does).
-        let package_types = PackageTypes::default();
         let mut cx = JsContext {
             config: &config,
-            package_types: &package_types,
             hooks: Some(&mut *self.html),
             depth: self.depth,
         };
