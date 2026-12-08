@@ -1178,7 +1178,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_template_literal, super_template_literal, TemplateLiteral {
         self.all(ast, nd.children.iter().copied(), key, VarBind, 0, 1);
     }
-    visit_template_literal_type_expr, super_template_literal_type_expr, TemplateLiteralTypeExpr {
+    visit_template_literal_type_expr, super_template_literal_type_expr, TemplateLiteral {
         self.all(ast, nd.children.iter().copied(), key, TypeBind, 0, 1);
     }
     visit_type_parameter, super_type_parameter, TypeParameter {
