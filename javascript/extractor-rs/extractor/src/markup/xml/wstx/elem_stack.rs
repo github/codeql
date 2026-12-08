@@ -22,7 +22,6 @@ pub struct AttrCollector {
     /// The attribute values and (`ns_uris`) namespace URIs, Java's `TextBuilder` entries.
     values: Vec<Vec<u16>>,
     uris: Vec<Option<Name>>,
-    xml_id_index: Option<usize>,
     ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
     /// The `(local name, URI)` of each attribute, which Java finds in its hash area.
@@ -43,7 +42,6 @@ impl AttrCollector {
         self.ns_prefixes.clear();
         self.names.clear();
         self.values.clear();
-        self.xml_id_index = None;
     }
 
     pub fn count(&self) -> usize {
@@ -72,21 +70,13 @@ impl AttrCollector {
 
     /// Port of `NsAttributeCollector#getAttrBuilder`.
     pub fn attr_builder(&mut self, prefix: Option<Name>, local: Name) -> Builder {
-        let is_xml_id = prefix.as_deref() == Some("xml") && &*local == "id";
         self.names.push((prefix, local));
-        if is_xml_id {
-            self.xml_id_index = Some(self.names.len() - 1);
-        }
         self.values.push(Vec::new());
         Builder::Attr
     }
 
-    /// Port of `NsAttributeCollector#resolveNamespaces`: the index of `xml:id`.
-    fn resolve_namespaces(
-        &mut self,
-        sc: &Scanner,
-        ns: &[(Option<Name>, Option<Name>)],
-    ) -> Res<Option<usize>> {
+    /// Port of `NsAttributeCollector#resolveNamespaces`.
+    fn resolve_namespaces(&mut self, sc: &Scanner, ns: &[(Option<Name>, Option<Name>)]) -> Res<()> {
         let count = self.names.len();
         self.uris.clear();
         for i in 0..count {
@@ -125,7 +115,7 @@ impl AttrCollector {
                 return Err(sc.parse_error(format!("Duplicate attribute '{}'.", self.qname(first))));
             }
         }
-        Ok(self.xml_id_index)
+        Ok(())
     }
 
     /// `QName#toString` of attribute `i`.
@@ -295,7 +285,7 @@ impl ElemStack {
             }
         }
         if self.may_have_ns_defaults {
-            self.check_ns_defaults(sc)?;
+            self.check_ns_defaults()?;
         }
         let top = self.elements.len() - 1;
         let prefix = self.elements[top].prefix.clone();
@@ -308,9 +298,11 @@ impl ElemStack {
             },
         };
         self.elements[top].uri = ns;
-        let xmlid_ix = self.attrs.resolve_namespaces(sc, &self.namespaces)?;
+        self.attrs.resolve_namespaces(sc, &self.namespaces)?;
         let Some(vld) = &mut self.validator else {
-            if let Some(ix) = xmlid_ix
+            // Java remembers the index of `xml:id` (a duplicate fails above).
+            if let Some(ix) = (self.attrs.names.iter())
+                .rposition(|(p, l)| p.as_deref() == Some("xml") && &**l == "id")
                 && let Some(v) = normalize_spaces(&self.attrs.values[ix])
             {
                 self.attrs.values[ix] = v;
@@ -337,44 +329,29 @@ impl ElemStack {
         vld.validate_element_and_attributes(&mut ctx)
     }
 
-    /// Port of `DTDValidatorBase#checkNsDefaults`.
-    fn check_ns_defaults(&mut self, _sc: &Scanner) -> Res<()> {
+    /// Port of `DTDValidatorBase#checkNsDefaults` (with
+    /// `NsInputElementStack#isPrefixLocallyDeclared`).
+    fn check_ns_defaults(&mut self) -> Res<()> {
         let Some(vld) = &self.validator else {
             return Ok(());
         };
+        let offset = self.ns_counts.last().copied().unwrap_or(0);
         for (prefix, attr) in vld.ns_defaults() {
-            if !self.is_prefix_locally_declared(&prefix) {
-                let uri = attr.default_value()?;
-                self.add_ns_binding(&prefix, &uri);
+            if !self.namespaces[offset..].iter().any(|(p, _)| *p == prefix) {
+                self.add_ns_binding(prefix, attr.default_value()?);
             }
         }
         Ok(())
     }
 
-    /// Port of `NsInputElementStack#isPrefixLocallyDeclared`.
-    fn is_prefix_locally_declared(&self, prefix: &str) -> bool {
-        let offset = self.ns_counts.last().copied().unwrap_or(0);
-        self.namespaces[offset..].iter().any(|(p, _)| match p {
-            None => prefix.is_empty(),
-            Some(p) => !prefix.is_empty() && **p == *prefix,
-        })
-    }
-
     /// Port of `NsInputElementStack#addNsBinding`.
-    fn add_ns_binding(&mut self, prefix: &str, uri: &str) {
-        let uri: Option<Name> = if uri.is_empty() {
-            None
-        } else {
-            Some(Rc::from(uri))
-        };
-        let prefix: Option<Name> = if prefix.is_empty() {
-            if let Some(top) = self.elements.last_mut() {
-                top.default_ns.clone_from(&uri);
-            }
-            None
-        } else {
-            Some(Rc::from(prefix))
-        };
+    fn add_ns_binding(&mut self, prefix: Option<Name>, uri: &str) {
+        let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
+        if prefix.is_none()
+            && let Some(top) = self.elements.last_mut()
+        {
+            top.default_ns.clone_from(&uri);
+        }
         self.namespaces.push((prefix, uri));
     }
 
@@ -403,14 +380,16 @@ impl ElemStack {
         Ok(self.top()?.uri.clone())
     }
 
-    /// Port of `NsInputElementStack#getTopElementDesc`.
-    pub fn top_element_desc(&self) -> Res<String> {
-        let top = self.top()?;
-        let local = &*top.local;
-        Ok(match top.prefix.as_deref() {
-            None | Some("") => local.to_owned(),
-            Some(p) => format!("{p}:{local}"),
-        })
+    /// Port of `NsInputElementStack#getTopElementDesc`, with the `[ROOT]` that
+    /// `BasicStreamReader` reports for an empty stack.
+    pub fn top_element_desc(&self) -> String {
+        let Some(top) = self.elements.last() else {
+            return "[ROOT]".to_owned();
+        };
+        match &top.prefix {
+            Some(p) => format!("{p}:{}", top.local),
+            None => top.local.to_string(),
+        }
     }
 
     /// Port of `NsInputElementStack#getCurrentNsCount`.

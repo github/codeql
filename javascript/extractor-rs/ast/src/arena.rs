@@ -200,15 +200,6 @@ impl Ast {
         self.alloc(loc, kind)
     }
 
-    /// The number of nodes allocated so far.
-    pub fn len(&self) -> usize {
-        self.nodes.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.nodes.is_empty()
-    }
-
     /// All nodes in allocation order.
     pub fn node_ids(&self) -> impl Iterator<Item = NodeId> + use<> {
         (1..=self.nodes.len() as u32)
@@ -251,14 +242,6 @@ impl Ast {
 
     pub fn get_mut<T: NodeData>(&mut self, id: NodeId) -> Option<&mut T> {
         T::from_kind_mut(&mut self.node_mut(id).kind)
-    }
-}
-
-impl std::ops::Index<NodeId> for Ast {
-    type Output = Node;
-
-    fn index(&self, index: NodeId) -> &Node {
-        self.node(index)
     }
 }
 
