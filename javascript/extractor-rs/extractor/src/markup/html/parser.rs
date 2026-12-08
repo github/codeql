@@ -895,9 +895,9 @@ struct NameTags {
     items: Vec<usize>,
     /// The last position in `items` holding an end tag.
     last_end: Option<usize>,
-    /// For each position `p` in `items`, the first later position whose nesting depth (before
-    /// it) is lower than at `p`.
-    next_lower: Vec<Option<usize>>,
+    /// For each position `p` in `items` (and after the last), the first end tag at or after `p`
+    /// that is not matched by a start tag from `p` on.
+    unmatched_end: Vec<Option<usize>>,
 }
 
 /// Parses `text` into elements and their hierarchy.
@@ -1012,28 +1012,19 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
     for (name, nt) in &mut by_name {
         let html = is_one_of(REQUIRED, name) || is_one_of(OPTIONAL, name);
         nt.last_end = (nt.items.iter()).rposition(|&s| tags[seq[s]].kind == TagKind::End);
-        // The nesting depth before each position (and after the last).
-        let mut depths = vec![0i64];
-        for &s in &nt.items {
-            let tag = &tags[seq[s]];
-            let step = if tag.kind == TagKind::End {
-                -1
+        nt.unmatched_end = vec![None; nt.items.len() + 1];
+        for p in (0..nt.items.len()).rev() {
+            let tag = &tags[seq[nt.items[p]]];
+            let next = nt.unmatched_end[p + 1];
+            nt.unmatched_end[p] = if tag.kind == TagKind::End {
+                Some(p)
+            } else if html || !tag.empty_syntax {
+                // The first unmatched end tag after this start tag matches it.
+                next.and_then(|q| nt.unmatched_end[q + 1])
             } else {
-                i64::from(html || !tag.empty_syntax)
+                // A non-HTML element in `/>` syntax takes no end tag.
+                next
             };
-            depths.push(depths[depths.len() - 1] + step);
-        }
-        // "Next smaller element", with a stack of positions of increasing depth.
-        nt.next_lower = vec![None; nt.items.len()];
-        let mut stack: Vec<usize> = Vec::new();
-        for p in (0..depths.len()).rev() {
-            while stack.last().is_some_and(|&q| depths[q] >= depths[p]) {
-                stack.pop();
-            }
-            if p < nt.items.len() {
-                nt.next_lower[p] = stack.last().copied();
-            }
-            stack.push(p);
         }
     }
     by_name
@@ -1059,10 +1050,8 @@ impl NameTags {
                 (tag(p0).begin, tag(p0).begin)
             });
         }
-        // Nesting-aware match: the first later end tag that brings the depth below the depth
-        // before this element (depths change by at most one per tag).
-        let p = (*self.next_lower.get(p0)?)?;
-        Some(end_tag(p - 1))
+        // Nesting-aware match: the first later end tag not matched by a later start tag.
+        self.unmatched_end[p0].map(end_tag)
     }
 }
 
