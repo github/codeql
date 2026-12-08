@@ -1,10 +1,13 @@
 # Updating rust-analyzer
 
-Here's a rundown of the typical actions to perform a rust-analyzer
-dependency update. A one-time setup consists in installing
-[`cargo-edit`](https://crates.io/crates/cargo-edit) with `cargo install
-cargo-edit`. On Ubuntu that also requires `sudo apt install libssl-dev
-pkg-config`.
+Here's a rundown of the typical actions to perform a rust-analyzer dependency
+update.
+
+A one-time setup consists in installing [`cargo edit`][cargo-edit] with `cargo
+install cargo-edit --locked`. On Ubuntu that also requires `sudo apt install
+libssl-dev pkg-config`.
+
+[cargo-edit]: https://crates.io/crates/cargo-edit "cargo edit"
 
 > [!TIP]
 > All steps up to and including running `bazel run //rust:install` are (barring
