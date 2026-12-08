@@ -23,6 +23,15 @@ fn parses_shorthand_property() {
     assert!(d.contains("\"rawValue\":{\"$ref\":0}"), "{d}");
 }
 
+#[test]
+fn parses_leading_dot_decimals() {
+    let d = dump("x = [.2_5e2, .1e400];\n");
+    assert!(
+        d.contains(r#""Long":"25""#) && d.contains(r#""Double":"7ff0000000000000""#),
+        "{d}"
+    );
+}
+
 /// Parses `src` on a thread with the stack the parser needs; whether it has an AST.
 pub(super) fn parse_deep(
     source_type: SourceType,

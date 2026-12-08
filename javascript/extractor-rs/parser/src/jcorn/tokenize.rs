@@ -667,9 +667,11 @@ impl Parser {
             self.seen_underscore_numeric_separator = false;
         }
         let val = if is_float {
-            match super::numbers::parse_float(&s) {
-                Some(v) => v,
-                None => return self.raise(self.start, "Invalid number"),
+            // Port of com.semmle.jcorn.Parser#parseFloat: Java's `Double.valueOf` also rounds
+            // correctly, and also accepts a leading `.` (always followed by a digit here).
+            match s.parse() {
+                Ok(v) => v,
+                Err(_) => return self.raise(self.start, "Invalid number"),
             }
         } else if !octal || s.len() == 1 {
             super::numbers::parse_int(&s, 10)
