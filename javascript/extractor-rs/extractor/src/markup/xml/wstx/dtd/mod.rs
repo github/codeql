@@ -207,7 +207,7 @@ pub fn java_string_hash(s: &str) -> i32 {
 /// holds them at load factor 0.75), then by insertion order.
 fn java_hash_map_order<T>(entries: &mut [T], hash: impl Fn(&T) -> i32) {
     let mask = (entries.len() * 4).div_ceil(3).next_power_of_two().max(16) - 1;
-    entries.sort_by_key(|e| {
+    entries.sort_by_cached_key(|e| {
         let h = hash(e) as u32;
         (h ^ (h >> 16)) as usize & mask
     });
