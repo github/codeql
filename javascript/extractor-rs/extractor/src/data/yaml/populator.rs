@@ -5,7 +5,7 @@ use std::path::Path;
 use codeql_js_trap::{Label, TrapWriter, Value};
 
 use crate::extract::source_map::LineTable;
-use crate::extract::textual::sanitise_chars;
+use crate::extract::textual::sanitise_to_string;
 use crate::markup::xml_trap;
 
 use super::snakeyaml::{
@@ -387,7 +387,7 @@ impl Populator<'_> {
         let line = (self.line_breaks.get(i))
             .and_then(|&b| text.get(..b - start.index))
             .unwrap_or(text);
-        sanitise_chars(line.iter().copied())
+        sanitise_to_string(line.iter().copied())
     }
 
     /// Port of `YamlPopulator#extractLocation`.

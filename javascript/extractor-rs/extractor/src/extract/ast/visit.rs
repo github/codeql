@@ -340,14 +340,14 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
     }
 
     fn emit_expr_kind(&mut self, ast: &Ast, id: NodeId, kind: i32, c: Context) -> Label {
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         self.emit_expr(ast, id, kind, &tostring, c)
     }
 
     /// Emits a `properties` tuple. Shared by `visit(Property)`, `visit(MemberDefinition)`,
     /// `visit(EnumMember)`, `visit(JSXAttribute)` and `visit(JSXSpreadAttribute)`.
     fn emit_property(&mut self, ast: &Ast, id: NodeId, key: Label, kind: i32, c: Context) {
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         self.tuple(
             "properties",
             &[
@@ -375,26 +375,14 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
         self.tuple(relation, &[key.into(), var.into()]);
     }
 
-    // Port of ASTExtractor.V#addTypeBinding
-    fn add_type_binding(&mut self, relation: &str, key: Label, name: &str) -> bool {
-        match self.out.scopes.type_key(name) {
-            Some(t) => {
-                self.tuple(relation, &[key.into(), t.into()]);
-                true
-            }
-            None => false,
-        }
-    }
-
-    // Port of ASTExtractor.V#addNamespaceBinding
-    fn add_namespace_binding(&mut self, relation: &str, key: Label, name: &str) -> bool {
-        match self.out.scopes.namespace_key(name) {
-            Some(t) => {
-                self.tuple(relation, &[key.into(), t.into()]);
-                true
-            }
-            None => false,
-        }
+    // Port of ASTExtractor.V#addTypeBinding and #addNamespaceBinding; there are no implicit
+    // global types or namespaces.
+    fn add_binding(&mut self, space: u8, relation: &str, key: Label, name: &str) -> bool {
+        let Some(t) = self.out.scopes.lookup(name, space) else {
+            return false;
+        };
+        self.tuple(relation, &[key.into(), t.into()]);
+        true
     }
 
     fn enter_scope(&mut self, ast: &Ast, id: NodeId) {
@@ -461,156 +449,6 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
 
 // Helpers of the visit methods that take several children.
 impl V<'_, '_, '_, '_> {
-    // Port of ASTExtractor.V#visit(Program, Context)
-    fn program(&mut self, ast: &Ast, nd: &Program) -> Option<Label> {
-        let toplevel = self.toplevel;
-        self.cx.enter_container(toplevel);
-        let prev_is_strict = self.is_strict;
-        self.is_strict = self.is_strict || has_use_strict(ast, &nd.body);
-
-        // Platform-specific globals.
-        self.out.scopes.add(
-            self.out.tx.tw,
-            DeclKind::VAR,
-            self.platform.predefined_globals().iter().copied(),
-        );
-
-        // The local scope, if there is one.
-        if self.source_type.has_local_scope() {
-            let lm = &*self.out.tx.lm;
-            let (file, line, column) = (lm.file_label(), lm.start_line(), lm.start_column());
-            let module_scope_key = self
-                .out
-                .tx
-                .tw
-                .global_id_fmt(format_args!("module;{{{file}}},{line},{column}"));
-            let module_scope = self.out.scopes.enter_scope(
-                self.out.tx.tw,
-                ScopeKind::Module,
-                module_scope_key,
-                Some(toplevel),
-            );
-            if self.source_type.has_no_global_scope() {
-                self.out.scopes.set_implicit_variable_scope(module_scope);
-            }
-            let file_name = self
-                .out
-                .tx
-                .lm
-                .source_file()
-                .file_name()
-                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-            // Only the `.mjs` extension matters (Java `FileUtil.extension`, compared
-            // case-sensitively).
-            #[allow(clippy::case_sensitive_file_extension_comparisons)]
-            let extension = if file_name.ends_with(".mjs") {
-                ".mjs"
-            } else {
-                ""
-            };
-            let locals = predefined_locals(self.source_type, self.platform, extension);
-            self.out
-                .scopes
-                .add(self.out.tx.tw, DeclKind::VAR, locals.iter().copied());
-            self.tuple("is_module", &[toplevel.into()]);
-        }
-
-        match self.source_type {
-            SourceType::ClosureModule => self.tuple("is_closure_module", &[toplevel.into()]),
-            SourceType::Module => self.tuple("is_es2015_module", &[toplevel.into()]),
-            _ => {}
-        }
-
-        // All declared global (or module-scoped) names, non-lexical and lexical.
-        let roots = nd.body.iter().map(|&s| Some(s));
-        let hoisted = Self::collect(ast, roots.clone(), self.is_strict, false, DeclKind::NONE);
-        self.add_names(&hoisted);
-        let lexical = Self::collect(ast, roots, self.is_strict, true, DeclKind::NONE);
-        self.add_names(&lexical);
-        self.add_variable("this");
-
-        self.all(ast, nd.body.iter().copied(), toplevel, VarBind, 0, 1);
-
-        if self.source_type.has_local_scope() {
-            self.out.scopes.leave_scope();
-            self.out.scopes.reset_implicit_variable_scope();
-        }
-        self.cx.leave_container();
-        self.is_strict = prev_is_strict;
-        Some(toplevel)
-    }
-
-    // Port of ASTExtractor.V#visit(Literal, Context)
-    fn literal(&mut self, ast: &Ast, id: NodeId, nd: &Literal, c: Context) -> Option<Label> {
-        let key = visitor::super_literal(self, ast, id, nd, c)?;
-        let source = source_of(ast, id);
-        let value = nd.string_value(ast);
-        let value = value.as_ref().map(|v| v.to_string_lossy());
-        self.tuple(
-            "literals",
-            &[
-                value.as_deref().unwrap_or("null").into(),
-                source.into(),
-                key.into(),
-            ],
-        );
-        let start = ast.node_loc(id).start;
-        let start_pos = map_position(start);
-        let raw = nd.raw.map_or("", |r| ast.text(r));
-        if nd.is_regexp() {
-            let mut offsets = OffsetTranslation::new();
-            offsets.set(0, 1); // Skip the initial `/`.
-            let source_map = SourceMap::from_text(&utf16(raw))
-                .offset_by(0, offsets)
-                .with_start_pos(start_pos);
-            let slash = match source.rfind('/') {
-                Some(slash) if slash >= 1 => slash,
-                other => panic!(
-                    "java.lang.StringIndexOutOfBoundsException: Range [1, {}) out of bounds for length {}",
-                    other.map_or(-1, |i| i as i64),
-                    source.encode_utf16().count()
-                ),
-            };
-            self.extract_regexp(
-                &utf16(&source[1..slash]),
-                &source_map,
-                key,
-                false,
-                &source[slash..],
-            );
-        } else if nd.is_string_literal()
-            && !c.is_inside_type()
-            && (raw.len() < 1000 || raw.encode_utf16().count() < 1000)
-            && !c.binop_operand
-        {
-            let raw16 = utf16(raw);
-            let source_map = SourceMap::from_text(&raw16)
-                .offset_by(0, make_string_literal_offsets(&raw16))
-                .with_start_pos(start_pos);
-            let pattern = nd
-                .string_value(ast)
-                .map_or_else(Vec::new, |v| v.utf16_units());
-            self.extract_regexp(&pattern, &source_map, key, true, "");
-
-            // Template tags, if they are relevant here.
-            if self.out.scopes.is_in_template_file() {
-                let offset = start.offset;
-                find_template_tags(&raw16, 0, raw16.len(), |tag| {
-                    let loc = make_template_location(
-                        self.out.tx,
-                        offset + tag.begin as i32,
-                        offset + tag.end as i32,
-                    );
-                    self.tuple(
-                        "expr_contains_template_tag_location",
-                        &[key.into(), loc.into()],
-                    );
-                });
-            }
-        }
-        Some(key)
-    }
-
     // Port of ASTExtractor.V#extractRegxpFromBinop
     fn extract_regexp_from_binop(&mut self, ast: &Ast, id: NodeId, key: Label, c: Context) {
         if c.binop_operand {
@@ -956,7 +794,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     fn visit_statement(&mut self, ast: &'a Ast, id: NodeId, c: Context) -> Option<Label> {
         let lbl = self.label(id);
         let kind = stmt_kind(ast, id);
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         self.tuple(
             "stmts",
             &[
@@ -997,62 +835,49 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         let name = name.to_string_lossy();
         let name = &*name;
         self.tuple("literals", &[name.into(), name.into(), key.into()]);
-        match c.idcontext {
-            IdContext::VarBind | IdContext::VarInTypeBind => {
-                self.add_variable_binding("bind", key, name);
-            }
-            IdContext::VarDecl => self.add_variable_binding("decl", key, name),
-            IdContext::VarAndTypeDecl => {
-                self.add_variable_binding("decl", key, name);
-                self.add_type_binding("typedecl", key, name);
-            }
-            IdContext::TypeBind => {
-                self.add_type_binding("typebind", key, name);
-            }
-            IdContext::TypeDecl => {
-                self.add_type_binding("typedecl", key, name);
-            }
-            IdContext::NamespaceBind => {
-                self.add_namespace_binding("namespacebind", key, name);
-            }
-            IdContext::NamespaceDecl => {
-                self.add_namespace_binding("namespacedecl", key, name);
-            }
-            IdContext::VarAndNamespaceDecl => {
-                self.add_variable_binding("decl", key, name);
-                self.add_namespace_binding("namespacedecl", key, name);
-            }
-            IdContext::TypeOnlyImport => {
-                self.add_type_binding("typedecl", key, name);
-                self.add_namespace_binding("namespacedecl", key, name);
-            }
-            IdContext::TypeOnlyExport => {
-                self.add_type_binding("typebind", key, name);
-                self.add_namespace_binding("namespacebind", key, name);
-            }
+        let (var, ty, ns) = match c.idcontext {
+            IdContext::VarBind | IdContext::VarInTypeBind => (Some("bind"), None, None),
+            IdContext::VarDecl => (Some("decl"), None, None),
+            IdContext::VarAndTypeDecl => (Some("decl"), Some("typedecl"), None),
+            IdContext::TypeBind => (None, Some("typebind"), None),
+            IdContext::TypeDecl => (None, Some("typedecl"), None),
+            IdContext::NamespaceBind => (None, None, Some("namespacebind")),
+            IdContext::NamespaceDecl => (None, None, Some("namespacedecl")),
+            IdContext::VarAndNamespaceDecl => (Some("decl"), None, Some("namespacedecl")),
+            IdContext::TypeOnlyImport => (None, Some("typedecl"), Some("namespacedecl")),
+            IdContext::TypeOnlyExport => (None, Some("typebind"), Some("namespacebind")),
             IdContext::VarAndTypeAndNamespaceDecl => {
-                self.add_variable_binding("decl", key, name);
-                self.add_type_binding("typedecl", key, name);
-                self.add_namespace_binding("namespacedecl", key, name);
+                (Some("decl"), Some("typedecl"), Some("namespacedecl"))
             }
             IdContext::Export | IdContext::ExportBase => {
                 // This kind of export is only allowed at the top level.
                 let mut resolved = false;
                 if c.idcontext != IdContext::ExportBase {
-                    resolved |= self.add_type_binding("typebind", key, name);
+                    resolved |= self.add_binding(DeclKind::TYPE, "typebind", key, name);
                 }
-                resolved |= self.add_namespace_binding("namespacebind", key, name);
+                resolved |= self.add_binding(DeclKind::NAMESPACE, "namespacebind", key, name);
                 // Implicit globals are only referenced if nothing else is in scope (see
                 // `IdContext::Export`).
                 if self.out.scopes.is_strictly_in_scope(name) || !resolved {
                     self.add_variable_binding("bind", key, name);
                 }
+                (None, None, None)
             }
-            IdContext::Label | IdContext::TypeLabel => {}
+            IdContext::Label | IdContext::TypeLabel => (None, None, None),
+        };
+        if let Some(relation) = var {
+            self.add_variable_binding(relation, key, name);
+        }
+        if let Some(relation) = ty {
+            self.add_binding(DeclKind::TYPE, relation, key, name);
+        }
+        if let Some(relation) = ns {
+            self.add_binding(DeclKind::NAMESPACE, relation, key, name);
         }
         Some(key)
     }
 
+    // Port of ASTExtractor.V#visit(Literal, Context)
     fn visit_literal(
         &mut self,
         ast: &'a Ast,
@@ -1060,7 +885,73 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         nd: &'a Literal,
         c: Context,
     ) -> Option<Label> {
-        self.literal(ast, id, nd, c)
+        let key = visitor::super_literal(self, ast, id, nd, c)?;
+        let source = source_of(ast, id);
+        let value = nd.string_value(ast);
+        let value = value.as_ref().map(|v| v.to_string_lossy());
+        self.tuple(
+            "literals",
+            &[
+                value.as_deref().unwrap_or("null").into(),
+                source.into(),
+                key.into(),
+            ],
+        );
+        let start = ast.node_loc(id).start;
+        let start_pos = map_position(start);
+        let raw = nd.raw.map_or("", |r| ast.text(r));
+        if nd.is_regexp() {
+            let mut offsets = OffsetTranslation::default();
+            offsets.set(0, 1); // Skip the initial `/`.
+            let source_map = SourceMap::from_text(&utf16(raw))
+                .offset_by(0, offsets)
+                .with_start_pos(start_pos);
+            let slash = match source.rfind('/') {
+                Some(slash) if slash >= 1 => slash,
+                other => panic!(
+                    "java.lang.StringIndexOutOfBoundsException: Range [1, {}) out of bounds for length {}",
+                    other.map_or(-1, |i| i as i64),
+                    source.encode_utf16().count()
+                ),
+            };
+            self.extract_regexp(
+                &utf16(&source[1..slash]),
+                &source_map,
+                key,
+                false,
+                &source[slash..],
+            );
+        } else if nd.is_string_literal()
+            && !c.is_inside_type()
+            && (raw.len() < 1000 || raw.encode_utf16().count() < 1000)
+            && !c.binop_operand
+        {
+            let raw16 = utf16(raw);
+            let source_map = SourceMap::from_text(&raw16)
+                .offset_by(0, make_string_literal_offsets(&raw16))
+                .with_start_pos(start_pos);
+            let pattern = nd
+                .string_value(ast)
+                .map_or_else(Vec::new, |v| v.utf16_units());
+            self.extract_regexp(&pattern, &source_map, key, true, "");
+
+            // Template tags, if they are relevant here.
+            if self.out.scopes.is_in_template_file() {
+                let offset = start.offset;
+                find_template_tags(&raw16, 0, raw16.len(), |tag| {
+                    let loc = make_template_location(
+                        self.out.tx,
+                        offset + tag.begin as i32,
+                        offset + tag.end as i32,
+                    );
+                    self.tuple(
+                        "expr_contains_template_tag_location",
+                        &[key.into(), loc.into()],
+                    );
+                });
+            }
+        }
+        Some(key)
     }
 
     fn visit_member_expression(
@@ -1099,6 +990,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         Some(key)
     }
 
+    // Port of ASTExtractor.V#visit(Program, Context)
     fn visit_program(
         &mut self,
         ast: &'a Ast,
@@ -1106,7 +998,81 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         nd: &'a Program,
         _c: Context,
     ) -> Option<Label> {
-        self.program(ast, nd)
+        let toplevel = self.toplevel;
+        self.cx.enter_container(toplevel);
+        let prev_is_strict = self.is_strict;
+        self.is_strict = self.is_strict || has_use_strict(ast, &nd.body);
+
+        // Platform-specific globals.
+        self.out.scopes.add(
+            self.out.tx.tw,
+            DeclKind::VAR,
+            self.platform.predefined_globals().iter().copied(),
+        );
+
+        // The local scope, if there is one.
+        if self.source_type.has_local_scope() {
+            let lm = &*self.out.tx.lm;
+            let (file, line, column) = (lm.file_label(), lm.start_line(), lm.start_column());
+            let module_scope_key = self
+                .out
+                .tx
+                .tw
+                .global_id_fmt(format_args!("module;{{{file}}},{line},{column}"));
+            let module_scope = self.out.scopes.enter_scope(
+                self.out.tx.tw,
+                ScopeKind::Module,
+                module_scope_key,
+                Some(toplevel),
+            );
+            if self.source_type.has_no_global_scope() {
+                self.out.scopes.set_implicit_variable_scope(module_scope);
+            }
+            let file_name = self
+                .out
+                .tx
+                .lm
+                .source_file()
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            // Only the `.mjs` extension matters (Java `FileUtil.extension`, compared
+            // case-sensitively).
+            #[allow(clippy::case_sensitive_file_extension_comparisons)]
+            let extension = if file_name.ends_with(".mjs") {
+                ".mjs"
+            } else {
+                ""
+            };
+            let locals = predefined_locals(self.source_type, self.platform, extension);
+            self.out
+                .scopes
+                .add(self.out.tx.tw, DeclKind::VAR, locals.iter().copied());
+            self.tuple("is_module", &[toplevel.into()]);
+        }
+
+        match self.source_type {
+            SourceType::ClosureModule => self.tuple("is_closure_module", &[toplevel.into()]),
+            SourceType::Module => self.tuple("is_es2015_module", &[toplevel.into()]),
+            _ => {}
+        }
+
+        // All declared global (or module-scoped) names, non-lexical and lexical.
+        let roots = nd.body.iter().map(|&s| Some(s));
+        let hoisted = Self::collect(ast, roots.clone(), self.is_strict, false, DeclKind::NONE);
+        self.add_names(&hoisted);
+        let lexical = Self::collect(ast, roots, self.is_strict, true, DeclKind::NONE);
+        self.add_names(&lexical);
+        self.add_variable("this");
+
+        self.all(ast, nd.body.iter().copied(), toplevel, VarBind, 0, 1);
+
+        if self.source_type.has_local_scope() {
+            self.out.scopes.leave_scope();
+            self.out.scopes.reset_implicit_variable_scope();
+        }
+        self.cx.leave_container();
+        self.is_strict = prev_is_strict;
+        Some(toplevel)
     }
 
     visit_children! {
@@ -1727,12 +1693,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
                 .init
                 .expect("lexical declarations come from the initialiser");
             let Some(decl) = ast.get::<VariableDeclaration>(init) else {
-                let class = ast.node_type(init).java_class();
-                let decl = "com.semmle.js.ast.VariableDeclaration";
-                panic!(
-                    "java.lang.ClassCastException: class {class} cannot be cast to class {decl} \
-                     ({class} and {decl} are in unnamed module of loader 'app')"
-                );
+                class_cast(ast.node_type(init), "com.semmle.js.ast.VariableDeclaration");
             };
             let decl_key = self.visit_statement(ast, init, Context::new(key, 0, VarBind));
             let decl_key = decl_key.expect("statement label");
@@ -1903,16 +1864,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         Some(methkey)
     }
 
-    fn visit_meta_property(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        _nd: &'a MetaProperty,
-        c: Context,
-    ) -> Option<Label> {
-        self.visit_expression(ast, id, c)
-    }
-
     fn visit_jsx_identifier(
         &mut self,
         ast: &'a Ast,
@@ -1963,7 +1914,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             .local_id(self.keys.key(id).with_kind("JSXSpreadAttribute"));
         self.emit_property(ast, id, propkey, 3, c);
         // The spread expression's toString lacks the braces.
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         let Some(inner) = tostring.get(1..tostring.len().saturating_sub(1)) else {
             panic!(
                 "java.lang.StringIndexOutOfBoundsException: Range [1, {}) out of bounds for length {}",
