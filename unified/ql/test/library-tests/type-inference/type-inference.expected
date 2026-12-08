@@ -590,6 +590,8 @@ inferCertainType
 | metatypes.swift:15:14:15:14 | c |  | metatypes.swift:7:1:9:1 | MetaChild.Type |
 | metatypes.swift:24:9:24:9 | t |  | metatypes.swift:1:1:5:1 | Meta.Type |
 | metatypes.swift:25:13:25:13 | t |  | metatypes.swift:1:1:5:1 | Meta.Type |
+| metatypes.swift:32:13:32:13 | x |  | metatypes.swift:28:1:35:1 | WithDeinit |
+| metatypes.swift:32:17:32:20 | self |  | metatypes.swift:28:1:35:1 | WithDeinit |
 | nested_types.swift:2:9:2:17 | baseValue |  | nested_types.swift:1:12:1:16 | TBase |
 | nested_types.swift:4:10:4:18 | baseValue |  | nested_types.swift:1:12:1:16 | TBase |
 | nested_types.swift:5:9:5:12 | self |  | nested_types.swift:1:1:11:1 | Base |
@@ -3702,8 +3704,8 @@ inferType
 | metatypes.swift:25:13:25:20 | ... .name(...) |  | {EXTERNAL LOCATION} | String |
 | metatypes.swift:29:27:29:38 | Block |  | {EXTERNAL LOCATION} | Int |
 | metatypes.swift:29:36:29:36 | 0 |  | {EXTERNAL LOCATION} | Int |
-| metatypes.swift:32:13:32:13 | x |  | metatypes.swift:28:1:35:1 | WithDeinit.Type |
-| metatypes.swift:32:17:32:20 | self |  | metatypes.swift:28:1:35:1 | WithDeinit.Type |
+| metatypes.swift:32:13:32:13 | x |  | metatypes.swift:28:1:35:1 | WithDeinit |
+| metatypes.swift:32:17:32:20 | self |  | metatypes.swift:28:1:35:1 | WithDeinit |
 | metatypes.swift:33:13:33:13 | r |  | {EXTERNAL LOCATION} | Int |
 | metatypes.swift:33:17:33:25 | cleanup(...) |  | {EXTERNAL LOCATION} | Int |
 | modified-expressions.swift:2:7:2:11 | value |  | {EXTERNAL LOCATION} | Int |

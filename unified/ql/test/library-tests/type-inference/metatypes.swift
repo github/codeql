@@ -29,7 +29,7 @@ class WithDeinit {
     func cleanup() -> Int { return 0 }
 
     deinit {
-        let x = self  // $ MISSING: type=x:WithDeinit
+        let x = self  // $ type=x:WithDeinit
         let r = cleanup()  // $ type=r:Int target=WithDeinit.cleanup
     }
 }
