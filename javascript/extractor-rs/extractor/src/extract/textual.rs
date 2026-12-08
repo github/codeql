@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use codeql_js_ast::{Ast, SourceLocation};
+use codeql_js_ast::SourceLocation;
 use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 
@@ -253,16 +253,6 @@ fn indentation(line: &str) -> Option<(char, usize)> {
         return None;
     }
     Some((indent_char, depth))
-}
-
-/// The `toString` of a syntax element: its sanitised source text.
-///
-/// Port of `TextualExtractor#mkToString`; like Java, this fails if the location has no source.
-pub fn mk_to_string(ast: &Ast, loc: &SourceLocation) -> String {
-    let Some(source) = loc.source else {
-        panic!("java.lang.NullPointerException")
-    };
-    sanitise_to_string(ast.text(source))
 }
 
 /// Shortens `s` to at most 19 characters and escapes it to printable ASCII.
