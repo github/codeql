@@ -9,13 +9,10 @@ use std::sync::LazyLock;
 
 use codeql_js_java::chars::{is_digit, is_letter, to_upper_case};
 
+use crate::extract::textual::utf16;
 use crate::text::charset::Charset;
 
 use super::error::{Exc, Location, Res, StreamClass};
-
-pub const XML_V_UNKNOWN: i32 = 0x0000;
-pub const XML_V_10: i32 = 0x0100;
-pub const XML_V_11: i32 = 0x0110;
 
 /// The input buffer length set by `ReaderConfig#configureForSpeed`.
 pub const INPUT_BUFFER_LENGTH: usize = 8000;
@@ -229,8 +226,9 @@ impl BaseReader {
             .map_or(-1, |buf| input.read(&mut buf[offset..]))
     }
 
-    /// The start of `UTF8Reader#loadMore` and `UTF32Reader#loadMore`: moves the `available`
-    /// bytes to the start of the buffer or, with none, reads a new buffer; false at the end.
+    /// The start of `UTF8Reader#loadMore` and `UTF32Reader#loadMore` (and the refill of
+    /// `ISOLatinReader#read` and `AsciiReader#read`): moves the `available` bytes to the start of
+    /// the buffer or, with none, reads a new buffer; false at the end.
     fn load_start(&mut self, available: usize) -> bool {
         let ptr = std::mem::take(&mut self.ptr);
         let count = if available > 0 {
@@ -498,20 +496,14 @@ impl Latin1Reader {
         if self.base.buffer.is_none() {
             return Ok(-1);
         }
-        let mut avail = self.base.length as i64 - self.base.ptr as i64;
-        if avail <= 0 {
+        if self.base.ptr >= self.base.length {
             self.byte_count += self.base.length as i64;
-            let count = self.base.read_at(0);
-            if count < 0 {
-                self.base.release();
+            if !self.base.load_start(0) {
                 return Ok(-1);
             }
-            self.base.length = count as usize;
-            avail = i64::from(count);
-            self.base.ptr = 0;
         }
-        let len = len.min(avail as usize);
         let first = self.base.ptr;
+        let len = len.min(self.base.length - first);
         let last = first + len;
         let buf = self.base.buf();
         for (out, &b) in (start..).zip(&buf[first..last]) {
@@ -543,20 +535,14 @@ impl AsciiReader {
         if self.base.buffer.is_none() {
             return Ok(-1);
         }
-        let mut avail = self.base.length as i64 - self.base.ptr as i64;
-        if avail <= 0 {
-            let count = self.base.read_at(0);
-            if count < 0 {
-                self.base.release();
+        if self.base.ptr >= self.base.length {
+            if !self.base.load_start(0) {
                 return Ok(-1);
             }
-            self.base.length = count as usize;
-            avail = i64::from(count);
-            self.char_count += i64::from(count);
-            self.base.ptr = 0;
+            self.char_count += self.base.length as i64;
         }
-        let len = len.min(avail as usize);
         let first = self.base.ptr;
+        let len = len.min(self.base.length - first);
         let buf = self.base.buf();
         for (out, &b) in (start..).zip(&buf[first..first + len]) {
             // `(char) byte` sign-extends.
@@ -730,10 +716,6 @@ impl CsName {
     }
 }
 
-fn chars_of(s: &str) -> Vec<u16> {
-    s.encode_utf16().collect()
-}
-
 /// Port of `StringUtil#equalEncodings`.
 fn equal_encodings(str1: &str, str2: &str) -> bool {
     encoding_units(str1).eq(encoding_units(str2))
@@ -789,14 +771,14 @@ fn trim_encoding_upper(s: &str) -> String {
 
 /// `String#substring(n)` on UTF-16 units, for the ASCII prefixes `normalize` strips.
 fn substring_units(s: &str, n: usize) -> String {
-    let units = chars_of(s);
+    let units = utf16(s);
     String::from_utf16_lossy(units.get(n..).unwrap_or(&[]))
 }
 
 /// Port of `CharsetNames#normalize`.
 #[allow(clippy::too_many_lines)] // a port of one Java method
 pub fn normalize(cs_name: &str) -> CsName {
-    let units = chars_of(cs_name);
+    let units = utf16(cs_name);
     if units.len() < 3 {
         return CsName::Other(cs_name.to_owned());
     }
@@ -859,7 +841,7 @@ pub fn normalize(cs_name: &str) -> CsName {
                 // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
                 let ix = name
                     .find("10646")
-                    .map_or(-1, |i| chars_of(&name[..i]).len() as i64);
+                    .map_or(-1, |i| utf16(&name[..i]).len() as i64);
                 let suffix = substring_units(&name, (ix + 5) as usize);
                 for (s, r) in [
                     ("UCS-Basic", CsName::UsAscii),
@@ -889,7 +871,7 @@ pub fn normalize(cs_name: &str) -> CsName {
             }
         }
         b'u' | b'U' if c < 0x80 => {
-            let second = chars_of(&name).get(1).copied().unwrap_or(0);
+            let second = utf16(&name).get(1).copied().unwrap_or(0);
             match second as u8 {
                 b'c' | b'C' if second < 0x80 => {
                     if equal_encodings(&name, "UCS-2") {
@@ -962,11 +944,11 @@ pub struct StreamBootstrapper {
     input_processed: i64,
     pub input_row: i32,
     input_row_start: i64,
-    pub declared_version: i32,
+    /// Whether the declaration has `version="1.1"`.
+    pub xml11: bool,
     pub found_encoding: Option<String>,
     /// Whether the declaration has `standalone="yes"`.
     pub standalone: bool,
-    xml11_handling: bool,
     pub input_encoding: Option<String>,
 }
 
@@ -989,16 +971,11 @@ impl StreamBootstrapper {
             input_processed: 0,
             input_row: 1,
             input_row_start: 0,
-            declared_version: XML_V_UNKNOWN,
+            xml11: false,
             found_encoding: None,
             standalone: false,
-            xml11_handling: false,
             input_encoding: None,
         }
-    }
-
-    pub fn declared_xml11(&self) -> bool {
-        self.declared_version == XML_V_11
     }
 
     /// Port of `StreamBootstrapper#getInputTotal`.
@@ -1049,7 +1026,7 @@ impl StreamBootstrapper {
         let input = std::mem::replace(&mut self.input, ByteStream::empty());
         let buf = std::mem::take(&mut self.buf);
         let (ptr, len) = (self.input_ptr, self.input_len);
-        let xml11 = self.xml11_handling;
+        let xml11 = self.xml11;
         let reader = match &norm_enc {
             CsName::Utf8 => Reader::Utf8(Utf8Reader {
                 base: BaseReader::new(input, buf, ptr, len),
@@ -1124,87 +1101,40 @@ impl StreamBootstrapper {
         Ok(reader)
     }
 
+    /// Port of `StreamBootstrapper#resolveStreamEncoding` (on a fresh bootstrapper).
     fn resolve_stream_encoding(&mut self) -> Res<()> {
-        self.bytes_per_char = 0;
-        self.big_endian = true;
-        if self.ensure_loaded(4) {
+        // (BOM length, bytes per char (0 when unknown, -1 for EBCDIC), big-endian)
+        let (bom, bpc, big_endian) = if self.ensure_loaded(4) {
             let b = &self.buf;
             let quartet = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
-            'bom: {
-                match quartet {
-                    0x0000_FEFF => {
-                        self.big_endian = true;
-                        self.input_ptr = 4;
-                        self.bytes_per_char = 4;
-                        break 'bom;
-                    }
-                    0xFFFE_0000 => {
-                        self.input_ptr = 4;
-                        self.bytes_per_char = 4;
-                        self.big_endian = false;
-                        break 'bom;
-                    }
-                    0x0000_FFFE => return Err(weird_ucs4("2143")),
-                    0xFEFF_0000 => return Err(weird_ucs4("3412")),
-                    _ => {}
-                }
-                let msw = quartet >> 16;
-                if msw == 0xFEFF {
-                    self.input_ptr = 2;
-                    self.bytes_per_char = 2;
-                    self.big_endian = true;
-                    break 'bom;
-                }
-                if msw == 0xFFFE {
-                    self.input_ptr = 2;
-                    self.bytes_per_char = 2;
-                    self.big_endian = false;
-                    break 'bom;
-                }
-                if quartet >> 8 == 0xEF_BBBF {
-                    self.input_ptr = 3;
-                    self.bytes_per_char = 1;
-                    self.big_endian = true;
-                    break 'bom;
-                }
-                match quartet {
-                    0x0000_003C => {
-                        self.big_endian = true;
-                        self.bytes_per_char = 4;
-                    }
-                    0x3C00_0000 => {
-                        self.bytes_per_char = 4;
-                        self.big_endian = false;
-                    }
-                    0x0000_3C00 => return Err(weird_ucs4("2143")),
-                    0x003C_0000 => return Err(weird_ucs4("3412")),
-                    0x003C_003F => {
-                        self.bytes_per_char = 2;
-                        self.big_endian = true;
-                    }
-                    0x3C00_3F00 => {
-                        self.bytes_per_char = 2;
-                        self.big_endian = false;
-                    }
-                    0x3C3F_786D => {
-                        self.bytes_per_char = 1;
-                        self.big_endian = true;
-                    }
-                    0x4C6F_A794 => {
-                        self.bytes_per_char = -1;
-                        self.ebcdic = true;
-                    }
-                    _ => {}
-                }
+            match quartet {
+                0x0000_FEFF => (4, 4, true),
+                0xFFFE_0000 => (4, 4, false),
+                0x0000_FFFE => return Err(weird_ucs4("2143")),
+                0xFEFF_0000 => return Err(weird_ucs4("3412")),
+                _ if quartet >> 16 == 0xFEFF => (2, 2, true),
+                _ if quartet >> 16 == 0xFFFE => (2, 2, false),
+                _ if quartet >> 8 == 0xEF_BBBF => (3, 1, true),
+                0x0000_003C => (0, 4, true),
+                0x3C00_0000 => (0, 4, false),
+                0x0000_3C00 => return Err(weird_ucs4("2143")),
+                0x003C_0000 => return Err(weird_ucs4("3412")),
+                0x003C_003F => (0, 2, true),
+                0x3C00_3F00 => (0, 2, false),
+                0x3C3F_786D => (0, 1, true),
+                0x4C6F_A794 => (0, -1, true),
+                _ => (0, 0, true),
             }
-            self.input_processed = -(self.input_ptr as i64);
-            self.input_row_start = self.input_ptr as i64;
-        }
-        self.byte_size_found = self.bytes_per_char != 0;
-        if !self.byte_size_found {
-            self.bytes_per_char = 1;
-            self.big_endian = true;
-        }
+        } else {
+            (0, 0, true)
+        };
+        self.input_ptr = bom;
+        self.input_processed = -(bom as i64);
+        self.input_row_start = bom as i64;
+        self.ebcdic = bpc == -1;
+        self.byte_size_found = bpc != 0;
+        self.bytes_per_char = if bpc == 0 { 1 } else { bpc };
+        self.big_endian = big_endian;
         Ok(())
     }
 
@@ -1446,9 +1376,8 @@ impl StreamBootstrapper {
         if c != i32::from(b'v') {
             return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
-        self.declared_version = self.read_xml_version()?;
+        self.xml11 = self.read_xml_version()?;
         c = self.get_ws_or_char(i32::from(b'?'))?;
-        self.xml11_handling = self.declared_version == XML_V_11;
         if c == i32::from(b'e') {
             self.found_encoding = Some(self.read_xml_encoding()?);
             c = self.get_ws_or_char(i32::from(b'?'))?;
@@ -1486,15 +1415,15 @@ impl StreamBootstrapper {
         }
     }
 
-    fn read_xml_version(&mut self) -> Res<i32> {
+    /// Whether the version is 1.1 (else 1.0).
+    fn read_xml_version(&mut self) -> Res<bool> {
         let (kw, len) = self.read_keyword_value("version")?;
-        if len == 3 && kw[0] == u16::from(b'1') && kw[1] == u16::from(b'.') {
-            if kw[2] == u16::from(b'0') {
-                return Ok(XML_V_10);
-            }
-            if kw[2] == u16::from(b'1') {
-                return Ok(XML_V_11);
-            }
+        if len == 3
+            && kw[0] == u16::from(b'1')
+            && kw[1] == u16::from(b'.')
+            && (kw[2] == u16::from(b'0') || kw[2] == u16::from(b'1'))
+        {
+            return Ok(kw[2] == u16::from(b'1'));
         }
         let got = Self::got_desc(&kw, len);
         Err(self.pseudo_attr_problem("version", Some(&got), Some(("1.0", "1.1"))))
@@ -1630,7 +1559,7 @@ mod tests {
         let (text, bs) =
             read_all(b"<?xml version='1.1' encoding=\"ISO-8859-1\"?><a>\xe9</a>").unwrap();
         assert_eq!(String::from_utf16_lossy(&text), "<a>\u{e9}</a>");
-        assert!(bs.declared_xml11());
+        assert!(bs.xml11);
         assert_eq!(bs.input_encoding.as_deref(), Some("ISO-8859-1"));
 
         let utf16: Vec<u8> = [0xFE, 0xFF]

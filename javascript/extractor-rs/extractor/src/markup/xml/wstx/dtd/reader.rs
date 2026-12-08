@@ -92,8 +92,7 @@ impl DtdReader {
         input: SourceId,
         data: InputData,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
-        let mut sc = Scanner::new(io, input, data.buf);
-        sc.d = data;
+        let mut sc = Scanner::new(io, input, data);
         sc.replace_entities = true;
         let mut r = DtdReader {
             sc,
@@ -604,9 +603,7 @@ impl DtdReader {
                     if c == ch(b'\n') {
                         self.sc.mark_lf();
                     } else if c == ch(b'\r') {
-                        c = self
-                            .sc
-                            .get_next_char(&mut self.st, SUFFIX_IN_DEF_ATTR_VALUE)?;
+                        c = self.sc.next_char(&mut self.st, SUFFIX_IN_DEF_ATTR_VALUE)?;
                         if c != ch(b'\n') {
                             self.sc.d.ptr -= 1;
                             c = ch(b'\r');
@@ -628,7 +625,7 @@ impl DtdReader {
                         self.sc.resolve_char_only_entity(&mut self.st, true)?
                     };
                     if c == 0 {
-                        let c = self.sc.get_next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
+                        let c = self.sc.next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
                         let ed =
                             self.sc
@@ -722,8 +719,8 @@ impl DtdReader {
             if c < CHAR_SPACE {
                 self.sc.check_control_char(c)?;
             } else if c == ch(b']') {
-                if self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b']')
-                    && self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'>')
+                if self.sc.next_char(&mut self.st, IN_DTD)? == ch(b']')
+                    && self.sc.next_char(&mut self.st, IN_DTD)? == ch(b'>')
                 {
                     count -= 1;
                     if count < 1 {
@@ -733,8 +730,8 @@ impl DtdReader {
                     self.sc.d.ptr -= 1;
                 }
             } else if c == ch(b'<') {
-                if self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'!')
-                    && self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'[')
+                if self.sc.next_char(&mut self.st, IN_DTD)? == ch(b'!')
+                    && self.sc.next_char(&mut self.st, IN_DTD)? == ch(b'[')
                 {
                     count += 1;
                 } else {

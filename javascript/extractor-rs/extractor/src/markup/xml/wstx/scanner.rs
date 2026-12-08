@@ -77,7 +77,6 @@ pub struct Scanner {
     pub d: InputData,
     pub io: Inputs,
     pub replace_entities: bool,
-    pub curr_name: Option<Name>,
     pub input: SourceId,
     pub root_input: SourceId,
     pub curr_depth: i32,
@@ -95,12 +94,11 @@ fn is_pubid_char(c: u16) -> bool {
 }
 
 impl Scanner {
-    pub fn new(io: Inputs, input: SourceId, buf: BufId) -> Self {
+    pub fn new(io: Inputs, input: SourceId, d: InputData) -> Self {
         Scanner {
-            d: InputData::new(buf),
+            d,
             io,
             replace_entities: false,
-            curr_name: None,
             input,
             root_input: input,
             curr_depth: 0,
@@ -249,40 +247,22 @@ impl Scanner {
         Ok(i32::from(self.at(self.d.ptr)))
     }
 
-    /// Port of `StreamScanner#getNextChar`.
-    pub fn get_next_char(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
+    /// Port of `StreamScanner#getNextChar` (and of its inlined form).
+    #[inline]
+    pub fn next_char(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
         if self.d.ptr >= self.d.len {
             self.load_more_err(h, err)?;
         }
         Ok(self.take())
     }
 
-    /// `(mInputPtr < mInputLen) ? mInputBuffer[mInputPtr++] : getNextChar(err)`.
+    /// Port of `StreamScanner#getNextCharFromCurrent` (and of its inlined form).
     #[inline]
-    pub fn next_char(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
-        if self.d.ptr < self.d.len {
-            Ok(self.take())
-        } else {
-            self.get_next_char(h, err)
-        }
-    }
-
-    /// Port of `StreamScanner#getNextCharFromCurrent`.
-    pub fn get_next_char_from_current(&mut self, err: &str) -> Res<u16> {
+    pub fn next_char_from_current(&mut self, err: &str) -> Res<u16> {
         if self.d.ptr >= self.d.len {
             self.load_more_from_current_err(err)?;
         }
         Ok(self.take())
-    }
-
-    /// `(mInputPtr < mInputLen) ? mInputBuffer[mInputPtr++] : getNextCharFromCurrent(err)`.
-    #[inline]
-    pub fn next_char_from_current(&mut self, err: &str) -> Res<u16> {
-        if self.d.ptr < self.d.len {
-            Ok(self.take())
-        } else {
-            self.get_next_char_from_current(err)
-        }
     }
 
     /// Port of `StreamScanner#getNextAfterWS`.
@@ -309,7 +289,7 @@ impl Scanner {
 
     /// Port of `StreamScanner#getNextInCurrAfterWS(String)`.
     pub fn get_next_in_curr_after_ws(&mut self, err: &str) -> Res<u16> {
-        let c = self.get_next_char_from_current(err)?;
+        let c = self.next_char_from_current(err)?;
         self.get_next_in_curr_after_ws_from(err, c)
     }
 
@@ -317,7 +297,7 @@ impl Scanner {
     pub fn get_next_in_curr_after_ws_from(&mut self, err: &str, mut c: u16) -> Res<u16> {
         while c <= CHAR_SPACE {
             self.check_control_char(c)?;
-            c = self.get_next_char_from_current(err)?;
+            c = self.next_char_from_current(err)?;
         }
         Ok(c)
     }
@@ -568,18 +548,16 @@ impl Scanner {
     }
 
     /// The start of `resolveCharOnlyEntity` and `resolveNonCharEntity`: makes sure that (at
-    /// least 3 of) the 6 characters after the `&` are in the buffer; how many are (up to 6).
+    /// least 3 of) the 6 characters from the `&` on are in the buffer, and returns how many are
+    /// there for checks of up to 5 (counted after the `&` when 6 were there already).
     fn entity_lookahead(&mut self) -> Res<usize> {
         let mut avail = self.input_in_buffer();
         if avail < 6 {
             self.d.ptr -= 1;
-            if !self.ensure_input(6)? {
-                avail = self.input_in_buffer();
-                if avail < 3 {
-                    return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
-                }
-            } else {
-                avail = 6;
+            self.ensure_input(6)?;
+            avail = self.input_in_buffer();
+            if avail < 3 {
+                return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
             }
             self.d.ptr += 1;
         }
@@ -648,13 +626,12 @@ impl Scanner {
         }
         self.d.ptr += 1;
         let id = self.parse_entity_name(h, c)?;
-        self.curr_name = Some(Rc::clone(&id));
         h.find_entity(&id, EntArg::None)
     }
 
     /// Port of `StreamScanner#fullyResolveEntity`.
     pub fn fully_resolve_entity(&mut self, h: &mut impl Hooks, allow_ext: bool) -> Res<u16> {
-        let c = self.get_next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
+        let c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'#') {
             return self.resolve_char_ent(h);
         }
@@ -679,7 +656,6 @@ impl Scanner {
         allow_ext: bool,
         arg: EntArg,
     ) -> Res<Option<Rc<EntityDecl>>> {
-        self.curr_name = Some(Rc::clone(id));
         let Some(ed) = h.find_entity(id, arg)? else {
             if self.replace_entities {
                 // `expandUnresolvedEntity`: there is no undeclared-entity resolver.
@@ -938,7 +914,7 @@ impl Scanner {
     /// Port of `StreamScanner#resolveCharEnt`.
     fn resolve_char_ent(&mut self, h: &mut impl Hooks) -> Res<u16> {
         let mut value: i32 = 0;
-        let mut c = self.get_next_char(h, SUFFIX_IN_ENTITY_REF)?;
+        let mut c = self.next_char(h, SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'x') {
             loop {
                 c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
