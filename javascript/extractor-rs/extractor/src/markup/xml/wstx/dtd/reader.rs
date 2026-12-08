@@ -15,7 +15,7 @@ use super::super::error::{
     SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF,
 };
 use super::super::input::{InputData, Inputs, SourceId};
-use super::super::scanner::{EntityDecl, EntityKind, Hooks, Name, Scanner, ch};
+use super::super::scanner::{EntityKind, Hooks, Name, Scanner, ch};
 use super::{
     CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_NONE, CONTENT_ALLOW_WS, DefaultAttrValue, DtdElement,
     DtdSubset, NameKey, normalize_spaces,
@@ -31,8 +31,8 @@ pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
 #[derive(Default)]
 struct DtdState {
-    param_entities: HashMap<Name, Rc<EntityDecl>>,
-    general_entities: HashMap<Name, Rc<EntityDecl>>,
+    param_entities: HashMap<Name, EntityKind>,
+    general_entities: HashMap<Name, EntityKind>,
     /// Notation names and their locations.
     notations: HashMap<Name, Location>,
     elements: HashMap<NameKey, DtdElement>,
@@ -210,16 +210,26 @@ impl DtdReader {
         Ok(())
     }
 
-    /// Port of `FullDTDReader#loadMoreScoped`.
-    fn load_more_scoped(&mut self, curr_scope: SourceId, entity: &str, loc: &Location) -> Res<()> {
+    /// Port of `FullDTDReader#loadMoreScoped` (which `parseAttrDefaultValue` open-codes): `what`
+    /// is the value whose definition started at `loc`.
+    fn load_more_scoped(&mut self, curr_scope: SourceId, what: &str, loc: &Location) -> Res<()> {
         let check = self.sc.input == curr_scope;
         self.sc.load_more_err(&mut self.st, IN_DTD)?;
         if check && self.sc.input != curr_scope {
-            return Err(self.wfc(format!(
-                "Unterminated entity value for entity '{entity}' (definition started at {loc})"
-            )));
+            return Err(self.wfc(format!("Unterminated {what} (definition started at {loc})")));
         }
         Ok(())
+    }
+
+    /// The quoted public identifier that `c` starts.
+    fn parse_public_id(&mut self, c: u16) -> Res<()> {
+        if c != ch(b'"') && c != ch(b'\'') {
+            return Err(self.dtd_unexpected_char(
+                i32::from(c),
+                "; expected a quote to start the public identifier",
+            ));
+        }
+        self.sc.parse_id(&mut self.st, c, IN_DTD, true).map(drop)
     }
 
     /// Port of `FullDTDReader#dtdNextIfAvailable`: 0 at the end of the input.
@@ -266,27 +276,14 @@ impl DtdReader {
         }
     }
 
-    /// Port of `FullDTDReader#skipObligatoryDtdWs`.
+    /// Port of `FullDTDReader#skipObligatoryDtdWs`: the first white space or parameter entity,
+    /// or the end of the current input block (when `peek_next` is -1), separates; `skip_dtd_ws`
+    /// then reads the peeked unit or crosses the block end.
     fn skip_obligatory_dtd_ws(&mut self) -> Res<u16> {
-        // The end of the current input block also separates.
-        let at_end = self.sc.peek_next()? == -1;
-        let c = if at_end {
-            self.next_char()?
-        } else {
-            self.sc.take()
-        };
-        if c > CHAR_SPACE && c != ch(b'%') {
-            if at_end {
-                return Ok(c);
-            }
-            return Err(
-                self.dtd_unexpected_char(i32::from(c), "; expected a separating white space")
-            );
-        }
-        if c == ch(b'%') {
-            self.expand_pe()?;
-        } else {
-            self.sc.check_control_char(c)?;
+        let i = self.sc.peek_next()?;
+        if i > i32::from(CHAR_SPACE) && i != i32::from(b'%') {
+            self.sc.take();
+            return Err(self.dtd_unexpected_char(i, "; expected a separating white space"));
         }
         self.skip_dtd_ws(true)
     }
@@ -303,8 +300,8 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected ';' to end parameter entity name"));
         }
-        if let Some(ed) = self.st.param_entities.get(&id) {
-            self.sc.expand_entity(ed, true)?;
+        if let Some((id, kind)) = self.st.param_entities.get_key_value(&id) {
+            self.sc.expand_entity(id, kind, true)?;
         }
         Ok(())
     }
@@ -466,10 +463,11 @@ impl DtdReader {
     /// Port of `FullDTDReader#parseEntityValue`: the replacement text.
     fn parse_entity_value(&mut self, id: &Name, loc: &Location, quote: u16) -> Res<Vec<u16>> {
         let curr_scope = self.sc.input;
+        let what = format!("entity value for entity '{id}'");
         let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
-                self.load_more_scoped(curr_scope, id, loc)?;
+                self.load_more_scoped(curr_scope, &what, loc)?;
             }
             let mut c = self.sc.take();
             if c >= CHAR_FIRST_PURE_TEXT {
@@ -491,7 +489,7 @@ impl DtdReader {
                     loop {
                         out.push(c);
                         if self.sc.d.ptr >= self.sc.d.len {
-                            self.load_more_scoped(curr_scope, id, loc)?;
+                            self.load_more_scoped(curr_scope, &what, loc)?;
                         }
                         c = self.sc.take();
                         if c == ch(b';') {
@@ -557,17 +555,12 @@ impl DtdReader {
             return Err(self.dtd_unexpected_char(i32::from(quote), &msg));
         }
         let curr_scope = self.sc.input;
+        let what = format!("attribute default value for attribute '{attr_name}'");
         let mut def = DefaultAttrValue::default();
         let mut out = Vec::new();
         loop {
             if self.sc.d.ptr >= self.sc.d.len {
-                let check = self.sc.input == curr_scope;
-                self.sc.load_more_err(&mut self.st, IN_DTD)?;
-                if check && self.sc.input != curr_scope {
-                    return Err(self.wfc(format!(
-                        "Unterminated attribute default value for attribute '{attr_name}' (definition started at {loc})"
-                    )));
-                }
+                self.load_more_scoped(curr_scope, &what, loc)?;
             }
             let mut c = self.sc.take();
             if c < CHAR_FIRST_PURE_TEXT {
@@ -599,8 +592,8 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        if let Some(ed) = self.st.general_entities.get(&id) {
-                            self.sc.expand_entity(ed, false)?;
+                        if let Some((id, kind)) = self.st.general_entities.get_key_value(&id) {
+                            self.sc.expand_entity(id, kind, false)?;
                         } else {
                             // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
                             // reported); the default records the entity, as `mCurrAttrDefault`.
@@ -1033,17 +1026,13 @@ impl DtdReader {
             }
             self.handle_external_entity_decl(is_param, c)?
         };
-        let ent = Rc::new(EntityDecl {
-            name: Rc::clone(&id),
-            kind,
-        });
         let m = if is_param {
             &mut self.st.param_entities
         } else {
             &mut self.st.general_entities
         };
         // A redefinition is ignored (with a warning nobody listens to).
-        m.entry(id).or_insert(ent);
+        m.entry(id).or_insert(kind);
         Ok(())
     }
 
@@ -1055,13 +1044,7 @@ impl DtdReader {
         let is_public = self.check_public_system_keyword(c)?;
         c = self.skip_obligatory_dtd_ws()?;
         if is_public {
-            if c != ch(b'"') && c != ch(b'\'') {
-                return Err(self.dtd_unexpected_char(
-                    i32::from(c),
-                    "; expected a quote to start the public identifier",
-                ));
-            }
-            self.sc.parse_id(&mut self.st, c, IN_DTD, true)?;
+            self.parse_public_id(c)?;
             c = self.skip_dtd_ws(true)?;
         }
         if c == ch(b'"') || c == ch(b'\'') {
@@ -1226,13 +1209,7 @@ impl DtdReader {
         let mut c;
         if is_public {
             c = self.skip_obligatory_dtd_ws()?;
-            if c != ch(b'"') && c != ch(b'\'') {
-                return Err(self.dtd_unexpected_char(
-                    i32::from(c),
-                    "; expected a quote to start the public identifier",
-                ));
-            }
-            self.sc.parse_id(&mut self.st, c, IN_DTD, true)?;
+            self.parse_public_id(c)?;
             c = self.get_next_expanded()?;
             if c <= CHAR_SPACE {
                 c = self.skip_dtd_ws(true)?;

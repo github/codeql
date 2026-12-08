@@ -128,41 +128,6 @@ impl<'a> Pipeline<'a> {
             .map_err(|e| FileError::Exception(trap_file_error(&trap_file, &e)))
     }
 
-    /// Port of `FileExtractor#extract`, and of `FileExtractor#extractSnippet` for a TypeScript
-    /// script of an HTML file, which is extracted from its virtual file: the TRAP file is named
-    /// after the virtual file, but the file label, the locations and the source archive belong to
-    /// the HTML file.
-    fn extract_file(&self, file: &Path, file_type: Option<FileType>, externs: bool) -> FileResult {
-        let encoding = self.config(externs).default_encoding;
-        let snippet = self.snippets.get(file);
-        let (tw, lm, source) = if let Some(snippet) = &snippet {
-            let mut tw = self.trap_writer(file)?;
-            let original = &snippet.original_file;
-            let mut lm = LocationManager::new(original.clone(), tw.populate_file(original));
-            lm.set_start(snippet.line, snippet.column);
-            (tw, lm, read_source(file, encoding)?.1)
-        } else {
-            let (archived, source) = read_source(file, encoding)?;
-            self.output
-                .source_archive
-                .add(file, &archived)
-                .map_err(|e| exception(&e))?;
-            let mut tw = self.trap_writer(file)?;
-            let file_label = tw.populate_file(file);
-            let mut lm = LocationManager::new(file.to_owned(), file_label);
-            lm.emit_file_location(&mut tw, file_label, 0, 0, 0, 0);
-            (tw, lm, source)
-        };
-        // Java only fails on a file that is no longer recognised once its prelude is written.
-        let Some(file_type) = file_type else {
-            return Err(FileError::Exception(
-                "java.lang.NullPointerException".to_owned(),
-            ));
-        };
-        let snippet = snippet.as_ref();
-        self.extract_contents(tw, lm, file, &source, file_type, snippet, externs)
-    }
-
     /// Extracts the contents of `file` after its prelude, from the TRAP cache if possible.
     ///
     /// Port of `FileExtractor#extractContents`.
@@ -359,8 +324,39 @@ impl<'a> Pipeline<'a> {
 }
 
 impl runner::FileExtractor for Pipeline<'_> {
+    /// Port of `FileExtractor#extract`, and of `FileExtractor#extractSnippet` for a TypeScript
+    /// script of an HTML file, which is extracted from its virtual file: the TRAP file is named
+    /// after the virtual file, but the file label, the locations and the source archive belong to
+    /// the HTML file.
     fn extract(&self, file: &Path, file_type: Option<FileType>, externs: bool) -> FileResult {
-        self.extract_file(file, file_type, externs)
+        let encoding = self.config(externs).default_encoding;
+        let snippet = self.snippets.get(file);
+        let (tw, lm, source) = if let Some(snippet) = &snippet {
+            let mut tw = self.trap_writer(file)?;
+            let original = &snippet.original_file;
+            let mut lm = LocationManager::new(original.clone(), tw.populate_file(original));
+            lm.set_start(snippet.line, snippet.column);
+            (tw, lm, read_source(file, encoding)?.1)
+        } else {
+            let (archived, source) = read_source(file, encoding)?;
+            self.output
+                .source_archive
+                .add(file, &archived)
+                .map_err(|e| exception(&e))?;
+            let mut tw = self.trap_writer(file)?;
+            let file_label = tw.populate_file(file);
+            let mut lm = LocationManager::new(file.to_owned(), file_label);
+            lm.emit_file_location(&mut tw, file_label, 0, 0, 0, 0);
+            (tw, lm, source)
+        };
+        // Java only fails on a file that is no longer recognised once its prelude is written.
+        let Some(file_type) = file_type else {
+            return Err(FileError::Exception(
+                "java.lang.NullPointerException".to_owned(),
+            ));
+        };
+        let snippet = snippet.as_ref();
+        self.extract_contents(tw, lm, file, &source, file_type, snippet, externs)
     }
 }
 

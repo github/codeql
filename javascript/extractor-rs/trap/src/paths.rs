@@ -36,7 +36,15 @@ impl PathTransformer {
     pub fn from_env() -> Result<Self, String> {
         let layout = env::var_os("CODEQL_PATH_TRANSFORMER")
             .or_else(|| env::var_os("SEMMLE_PATH_TRANSFORMER"))
-            .map(|file| load_layout(Path::new(&file)))
+            .map(|file| {
+                // Java: `new ProjectLayout(File)`.
+                let file = Path::new(&file);
+                let bytes = fs::read(file)
+                    .map_err(|source| format!("Failed to read {}: {source}", file.display()))?;
+                let text = String::from_utf8_lossy(&bytes);
+                let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+                ProjectLayout::parse(text, Some(&java_file_path(&file.to_string_lossy())))
+            })
             .transpose()?;
         // Java: `Boolean.valueOf(...)`.
         let preserve_symlinks = env::var("SEMMLE_PRESERVE_SYMLINKS")
@@ -86,15 +94,6 @@ impl PathTransformer {
             layout.artificial_path(&input).unwrap_or(input)
         }
     }
-}
-
-/// Reads a project-layout file (Java: `new ProjectLayout(File)`).
-pub fn load_layout(file: &Path) -> Result<ProjectLayout, String> {
-    let bytes =
-        fs::read(file).map_err(|source| format!("Failed to read {}: {source}", file.display()))?;
-    let text = String::from_utf8_lossy(&bytes);
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    ProjectLayout::parse(text, Some(&java_file_path(&file.to_string_lossy())))
 }
 
 /// Port of `ProjectLayoutTransformer#isWindowsPath`.

@@ -709,17 +709,22 @@ public final class GenCharsets {
   private static final int REPEAT = 0x100000;
 
   /** {@code INCREMENT + n} continues with the n code points after the previous one. */
-  private static final int INCREMENT = 0x108000;
+  private static final int INCREMENT = 0x101000;
+
+  /** {@code COPY + n}, followed by {@code 0x10000 + offset}, repeats the n code points at that offset. */
+  private static final int COPY = 0x102000;
+
+  /** The longest run or copy, so that the marker ranges do not overlap. */
+  private static final int MAX_RUN = 0xfff;
 
   /** Repeated pool text of at least this many shortened code points becomes a copy. */
-  private static final int MIN_COPY = 16;
+  private static final int MIN_COPY = 4;
 
   /**
    * Shortens the pool (expanded by `machine.rs`): runs of equal or consecutive code points become a
-   * code point and a marker, and repeats of earlier text become {@code copies}: (pool offset, source
-   * offset, length) in code points, with the source before the pool offset.
+   * code point and a marker, and repeats of earlier text become copies of it.
    */
-  private static String compress(String pool, List<String> copies) {
+  private static String compress(String pool) {
     int[] cps = pool.codePoints().toArray();
     // Tokens: a code point and its run marker, if any, starting at pool offset starts[t].
     List<String> tokens = new ArrayList<>();
@@ -732,7 +737,7 @@ public final class GenCharsets {
       int delta = -1;
       int n = 0;
       for (int d = 0; d <= 1 && n == 0; d++) {
-        while (i + n + 1 < cps.length && cps[i + n + 1] == cps[i + n] + d && n < 0x7fff) {
+        while (i + n + 1 < cps.length && cps[i + n + 1] == cps[i + n] + d && n < MAX_RUN) {
           n++;
         }
         delta = d;
@@ -764,7 +769,8 @@ public final class GenCharsets {
       int s = t + 4 <= count ? last.getOrDefault(tokens.subList(t, t + 4), -1) : -1;
       for (int tries = 0; s >= 0 && tries < 64; s = prev[s], tries++) {
         int m = 0;
-        while (s + m < t && t + m < count && tokens.get(s + m).equals(tokens.get(t + m))) {
+        while (s + m < t && t + m < count && starts.get(t + m + 1) - starts.get(t) <= MAX_RUN
+            && tokens.get(s + m).equals(tokens.get(t + m))) {
           m++;
         }
         if (m > len) {
@@ -774,7 +780,7 @@ public final class GenCharsets {
       }
       int next = t + 1;
       if (cost[t + len] - cost[t] >= MIN_COPY) {
-        copies.add("(" + starts.get(t) + ", " + starts.get(from) + ", " + (starts.get(t + len) - starts.get(t)) + ")");
+        sb.appendCodePoint(COPY + starts.get(t + len) - starts.get(t)).appendCodePoint(0x10000 + starts.get(from));
         next = t + len;
       } else {
         sb.append(tokens.get(t));
@@ -785,7 +791,34 @@ public final class GenCharsets {
       }
       t = next;
     }
+    if (!Arrays.equals(expand(sb.toString()), cps)) {
+      throw new IllegalStateException("pool does not expand to itself");
+    }
     return sb.toString();
+  }
+
+  /** Expands a shortened pool like `machine.rs`, checking that copies only read earlier text. */
+  private static int[] expand(String pool) {
+    int[] in = pool.codePoints().toArray();
+    List<Integer> out = new ArrayList<>();
+    for (int i = 0; i < in.length; i++) {
+      int c = in[i];
+      if (c >= COPY) {
+        int from = in[++i] - 0x10000;
+        if (from < 0 || from + c - COPY > out.size()) {
+          throw new IllegalStateException("copy of text not before it");
+        }
+        out.addAll(List.copyOf(out.subList(from, from + c - COPY)));
+      } else if (c >= REPEAT) {
+        int step = c >= INCREMENT ? 1 : 0;
+        for (int n = c - (step == 1 ? INCREMENT : REPEAT); n > 0; n--) {
+          out.add(out.getLast() + step);
+        }
+      } else {
+        out.add(c);
+      }
+    }
+    return out.stream().mapToInt(Integer::intValue).toArray();
   }
 
   /** {@code (count, special)} runs, in which children of consecutive nodes form one run. */
@@ -989,14 +1022,8 @@ public final class GenCharsets {
     out.print(rows(childRuns(SPECIAL_LITERALS)));
     out.println("]);");
     out.println();
-    List<String> copies = new ArrayList<>();
-    out.println("/// Code points referenced by `T` (text) and `N` (row) offsets, without `COPIES`.");
-    out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString(), copies), 64) + ";");
-    out.println();
-    out.println("/// Copies of earlier `POOL` text: (pool offset, source offset, length) in code points.");
-    out.println("pub(super) static COPIES: [(u32, u32, u32); " + copies.size() + "] = [");
-    out.print(rows(copies));
-    out.println("];");
+    out.println("/// Code points referenced by `T` (text) and `N` (row) offsets.");
+    out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString()), 64) + ";");
     out.println();
     if (gbRanges != null) {
       out.print(gbRanges);

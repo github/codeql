@@ -2,8 +2,6 @@
 //!
 //! Port of the `tokenize.js` part of `com.semmle.jcorn.Parser`.
 
-use std::rc::Rc;
-
 use codeql_js_ast::{Comment, JavaString, SourceLocation, Token, TokenKind};
 
 use super::context::TokContext;
@@ -669,9 +667,11 @@ impl Parser {
             self.seen_underscore_numeric_separator = false;
         }
         let val = if is_float {
-            match super::numbers::parse_float(&s) {
-                Some(v) => v,
-                None => return self.raise(self.start, "Invalid number"),
+            // Port of com.semmle.jcorn.Parser#parseFloat: Java's `Double.valueOf` also rounds
+            // correctly, and also accepts a leading `.` (always followed by a digit here).
+            match s.parse() {
+                Ok(v) => v,
+                Err(_) => return self.raise(self.start, "Invalid number"),
             }
         } else if !octal || s.len() == 1 {
             super::numbers::parse_int(&s, 10)
@@ -743,16 +743,22 @@ impl Parser {
                 self.pos += 1;
             }
         }
-        let val = match out {
+        let val = self.chunk_val(out, chunk_start);
+        self.pos += 1;
+        self.finish_token_val(TokenType::String, val);
+        Ok(())
+    }
+
+    /// The value of a token whose text since the last decoded part starts at `chunk_start`: the
+    /// source range if nothing was decoded (`out` is `None`), else `out` followed by that text.
+    pub(crate) fn chunk_val(&self, out: Option<Vec<u16>>, chunk_start: usize) -> TokVal {
+        match out {
             None => TokVal::Src(chunk_start, self.pos),
             Some(mut o) => {
                 o.extend_from_slice(self.input.slice(chunk_start, self.pos));
                 TokVal::Units(o.into())
             }
-        };
-        self.pos += 1;
-        self.finish_token_val(TokenType::String, val);
-        Ok(())
+        }
     }
 
     // Port of com.semmle.jcorn.Parser#tryReadTemplateToken.
@@ -797,13 +803,7 @@ impl Parser {
                     }
                     return Ok(());
                 }
-                let val = match out {
-                    None => TokVal::Src(chunk_start, self.pos),
-                    Some(mut o) => {
-                        o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                        TokVal::Units(o.into())
-                    }
-                };
+                let val = self.chunk_val(out, chunk_start);
                 self.finish_token_val(TokenType::Template, val);
                 return Ok(());
             }
@@ -934,9 +934,7 @@ impl Parser {
     ///
     /// Port of com.semmle.jcorn.Parser#readWord1.
     pub(crate) fn read_word1(&mut self) -> PResult<TokVal> {
-        let mut contains_esc = false;
-        let word_start = self.pos;
-        let mut word: Vec<u16> = Vec::new();
+        let mut word: Option<Vec<u16>> = None;
         let mut first = true;
         let mut chunk_start = self.pos;
         while self.pos < self.input.len() {
@@ -944,8 +942,6 @@ impl Parser {
             if is_identifier_char(ch, true) {
                 self.pos += if ch <= 0xffff { 1 } else { 2 };
             } else if ch == 92 {
-                contains_esc = true;
-                word.extend_from_slice(self.input.slice(chunk_start, self.pos));
                 let esc_start = self.pos;
                 self.pos += 1;
                 if self.input.char_at(self.pos) != 117 {
@@ -964,18 +960,16 @@ impl Parser {
                 if !valid {
                     self.invalid_string_token(esc_start, "Invalid Unicode escape")?;
                 }
-                push_code_point(&mut word, esc);
+                let w = word.get_or_insert_with(Vec::new);
+                w.extend_from_slice(self.input.slice(chunk_start, esc_start));
+                push_code_point(w, esc);
                 chunk_start = self.pos;
             } else {
                 break;
             }
             first = false;
         }
-        if !contains_esc {
-            return Ok(TokVal::Src(word_start, self.pos));
-        }
-        word.extend_from_slice(self.input.slice(chunk_start, self.pos));
-        Ok(TokVal::Units(Rc::from(word)))
+        Ok(self.chunk_val(word, chunk_start))
     }
 
     /// Reads an identifier or keyword token.

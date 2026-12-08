@@ -888,10 +888,9 @@ impl<'a> Scanner<'a> {
 struct NameTags {
     /// Indices into `seq` of the start and end tags with this name, in document order.
     items: Vec<usize>,
-    /// The last position in `items` holding an end tag.
-    last_end: Option<usize>,
-    /// For each position `p` in `items` (and after the last), the first end tag at or after `p`
-    /// that is not matched by a start tag from `p` on.
+    /// For each position `p` in `items` (and after the last), the tag ending an element whose
+    /// content starts at `p`: the first end tag at or after `p` that is not matched by a start tag
+    /// from `p` on, or for names that cannot nest, `p` itself if an end tag follows.
     unmatched_end: Vec<Option<usize>>,
 }
 
@@ -948,9 +947,14 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Extent> {
         } else if !is_one_of(REQUIRED, name) && st.empty_syntax {
             single
         } else {
-            by_name[name]
-                .matching_end(name, tags, &seq, k0)
-                .unwrap_or(single)
+            // The explicit or implied end, from the first tag with this name at or after k0.
+            let nt = &by_name[name];
+            let p0 = nt.items.partition_point(|&x| x < k0);
+            match nt.unmatched_end[p0].map(|p| &tags[seq[nt.items[p]]]) {
+                Some(t) if t.kind == TagKind::End => (t.end, t.begin),
+                Some(t) => (t.begin, t.begin),
+                None => single,
+            }
         };
     }
     extent
@@ -1006,13 +1010,16 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
     }
     for (name, nt) in &mut by_name {
         let html = is_one_of(REQUIRED, name) || is_one_of(OPTIONAL, name);
-        nt.last_end = (nt.items.iter()).rposition(|&s| tags[seq[s]].kind == TagKind::End);
         nt.unmatched_end = vec![None; nt.items.len() + 1];
         for p in (0..nt.items.len()).rev() {
             let tag = &tags[seq[nt.items[p]]];
             let next = nt.unmatched_end[p + 1];
             nt.unmatched_end[p] = if tag.kind == TagKind::End {
                 Some(p)
+            } else if is_one_of(NESTING_FORBIDDEN, name) {
+                // The first later end tag, unless another start tag comes first: then the element
+                // ends there. Without a later end tag, it is a single tag.
+                next.map(|_| p)
             } else if html || !tag.empty_syntax {
                 // The first unmatched end tag after this start tag matches it.
                 next.and_then(|q| nt.unmatched_end[q + 1])
@@ -1023,31 +1030,6 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
         }
     }
     by_name
-}
-
-impl NameTags {
-    /// The explicit or implied end of an element with this name whose content starts at `seq[k0]`
-    /// (`None`: a single tag).
-    fn matching_end(&self, name: &str, tags: &[Tag], seq: &[usize], k0: usize) -> Option<Extent> {
-        // First position in `items` at or after k0.
-        let p0 = self.items.partition_point(|&x| x < k0);
-        let tag = |p: usize| &tags[seq[self.items[p]]];
-        let end_tag = |p: usize| (tag(p).end, tag(p).begin);
-        if is_one_of(NESTING_FORBIDDEN, name) {
-            // The first later end tag, unless another start tag comes first: then the element
-            // ends there. Without a later end tag, it is a single tag.
-            if self.last_end? < p0 {
-                return None;
-            }
-            return Some(if tag(p0).kind == TagKind::End {
-                end_tag(p0)
-            } else {
-                (tag(p0).begin, tag(p0).begin)
-            });
-        }
-        // Nesting-aware match: the first later end tag not matched by a later start tag.
-        self.unmatched_end[p0].map(end_tag)
-    }
 }
 
 fn element(tag: &mut Tag, (end, content_end): Extent) -> Element {
@@ -1074,51 +1056,40 @@ fn hierarchy(elements: &mut [Element], n: usize) -> Vec<usize> {
     struct Frame {
         owner: Option<usize>,
         end: usize,
-        cursor: usize,
         k: usize,
-        children: Vec<usize>,
     }
     let begins: Vec<usize> = elements.iter().map(|e| e.begin).collect();
     let mut assigned = vec![false; elements.len()];
     let frame = |owner, b: usize, end| Frame {
         owner,
         end,
-        cursor: b,
         k: begins.partition_point(|&x| x < b),
-        children: Vec::new(),
     };
     let mut roots = Vec::new();
     let mut stack: Vec<Frame> = vec![frame(None, 0, n)];
     while let Some(top) = stack.last_mut() {
-        if top.k < elements.len() && begins[top.k] < top.end {
-            let c = top.k;
-            top.k += 1;
-            if begins[c] < top.cursor {
-                let cursor = top.cursor;
-                top.k = top.k.max(begins.partition_point(|&x| x < cursor));
-                continue;
-            }
-            if assigned[c] {
-                continue;
-            }
-            let child = &elements[c];
-            if child.kind.is_server() {
-                top.cursor = child.end;
-                continue;
-            }
-            top.children.push(c);
-            assigned[c] = true;
-            top.cursor = child.end;
-            if child.kind == TagKind::Normal {
-                let (b, e) = (child.start_tag_end, child.end);
-                stack.push(frame(Some(c), b, e));
-            }
+        if top.k == elements.len() || begins[top.k] >= top.end {
+            stack.pop();
             continue;
         }
-        let Some(done) = stack.pop() else { break };
-        match done.owner {
-            Some(owner) => elements[owner].children = done.children,
-            None => roots = done.children,
+        let c = top.k;
+        top.k += 1;
+        if assigned[c] {
+            continue;
+        }
+        let (kind, start_tag_end, end) =
+            (elements[c].kind, elements[c].start_tag_end, elements[c].end);
+        top.k = top.k.max(begins.partition_point(|&x| x < end));
+        if kind.is_server() {
+            continue;
+        }
+        assigned[c] = true;
+        match top.owner {
+            Some(owner) => elements[owner].children.push(c),
+            None => roots.push(c),
+        }
+        if kind == TagKind::Normal {
+            stack.push(frame(Some(c), start_tag_end, end));
         }
     }
     roots
@@ -1189,6 +1160,14 @@ mod tests {
             "b[0,11)\n  i[3,23)\n    u[11,19)\n"
         );
         assert_eq!(tree("<div><div>x</div>"), "div[0,5)\ndiv[5,17)\n");
+        // `a` ends at the next `a` start tag, but is a single tag without a later end tag.
+        let a = "a[0,4)\na[4,8)\na[8,16)\na[16,19)\n";
+        assert_eq!(tree("<a>1<a>2<a>3</a><a>4"), a);
+        // A non-HTML element in `/>` syntax takes no end tag.
+        assert_eq!(
+            tree("<x><x/><x>y</x></x>"),
+            "x[0,19)\n  x[3,7)\n  x[7,15)\n"
+        );
     }
 
     #[test]

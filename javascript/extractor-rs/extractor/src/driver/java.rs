@@ -20,11 +20,6 @@ pub fn split(s: &str, sep: char) -> Vec<&str> {
     fields
 }
 
-/// `Boolean#parseBoolean`.
-pub fn parse_boolean(s: &str) -> bool {
-    s.eq_ignore_ascii_case("true")
-}
-
 /// Port of `com.semmle.util.data.UnitParser#parseOpt(s, UnitParser.MEGABYTES)`: a number with an
 /// optional unit (`b`, `kb`, `mb`, `gb`, `tb`, optionally without the `b`), in megabytes rounded
 /// to an `int`.

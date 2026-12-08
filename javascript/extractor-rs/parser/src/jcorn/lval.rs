@@ -204,10 +204,7 @@ impl Parser {
     ) -> PResult<Vec<Option<NodeId>>> {
         let mut result = Vec::new();
         let mut first = true;
-        while !self.eat(close)? {
-            if self.list_separator(&mut first, close, true)? {
-                break;
-            }
+        while self.another_element(&mut first, close, true)? {
             if allow_empty && self.ty == TokenType::Comma {
                 result.push(None);
             } else if self.ty == TokenType::Ellipsis {

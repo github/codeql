@@ -2,6 +2,8 @@
 //! the synthetic files in `tests/xml/input` (see `tests/xml/regenerate.sh`): the files
 //! `index-files` selects, the TRAP of each file, the source archive and the log.
 
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -12,20 +14,9 @@ use codeql_js_trap::output::read_trap;
 use codeql_js_trap::paths::{normalise_path, real_path};
 
 fn relative_files(root: &Path) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut dirs = vec![root.to_owned()];
-    while let Some(dir) = dirs.pop() {
-        for e in std::fs::read_dir(dir).unwrap() {
-            let p = e.unwrap().path();
-            if p.is_dir() {
-                dirs.push(p);
-            } else {
-                out.push(normalise_path(
-                    &p.strip_prefix(root).unwrap().to_string_lossy(),
-                ));
-            }
-        }
-    }
+    let mut out: Vec<_> = (common::files(root).iter())
+        .map(|p| normalise_path(&p.strip_prefix(root).unwrap().to_string_lossy()))
+        .collect();
     out.sort();
     out
 }

@@ -472,9 +472,9 @@ impl Parser {
         let mut cur_case_start = Position::default();
         let mut cur_test = None;
         let mut cur_consequent: Option<Vec<NodeId>> = None;
-        while self.ty != TokenType::BraceR {
-            if self.ty == TokenType::Case || self.ty == TokenType::Default {
-                let is_case = self.ty == TokenType::Case;
+        loop {
+            let is_case = self.ty == TokenType::Case;
+            if is_case || matches!(self.ty, TokenType::Default | TokenType::BraceR) {
                 if let Some(consequent) = cur_consequent.take() {
                     cases.push(self.finish(
                         cur_case_start,
@@ -483,6 +483,9 @@ impl Parser {
                             consequent,
                         }),
                     ));
+                }
+                if self.ty == TokenType::BraceR {
+                    break;
                 }
                 cur_case_start = self.start_loc;
                 cur_consequent = Some(Vec::new());
@@ -506,15 +509,6 @@ impl Parser {
                     c.push(stmt);
                 }
             }
-        }
-        if let Some(consequent) = cur_consequent.take() {
-            cases.push(self.finish(
-                cur_case_start,
-                NodeKind::SwitchCase(SwitchCase {
-                    test: cur_test,
-                    consequent,
-                }),
-            ));
         }
         self.next()?; // Closing brace
         self.labels.pop();
@@ -1347,10 +1341,7 @@ impl Parser {
         let mut first = true;
         // export { x, y as z } [from '...']
         self.expect(TokenType::BraceL)?;
-        while !self.eat(TokenType::BraceR)? {
-            if self.list_separator(&mut first, TokenType::BraceR, true)? {
-                break;
-            }
+        while self.another_element(&mut first, TokenType::BraceR, true)? {
             let loc = self.loc_at(self.start_loc);
             let local = self.parse_ident(self.ty == TokenType::Default)?;
             let exported = if !self.eat_contextual("as")? {
@@ -1516,10 +1507,7 @@ impl Parser {
             return Ok(Some(nodes));
         }
         self.expect(TokenType::BraceL)?;
-        while !self.eat(TokenType::BraceR)? {
-            if self.list_separator(&mut first, TokenType::BraceR, true)? {
-                break;
-            }
+        while self.another_element(&mut first, TokenType::BraceR, true)? {
             if let Some(spec) = self.parse_import_specifier()? {
                 nodes.push(spec);
             }

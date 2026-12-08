@@ -124,18 +124,12 @@ fn filter(trap: &str) -> String {
 /// The parts of `text` separated by `sep` outside double-quoted strings, including the (possibly
 /// empty) last one.
 fn split_outside_quotes(text: &str, sep: char) -> Vec<&str> {
-    let mut parts = Vec::new();
-    let (mut start, mut in_string) = (0, false);
-    for (i, c) in text.char_indices() {
-        if c == '"' {
-            in_string = !in_string;
-        } else if c == sep && !in_string {
-            parts.push(&text[start..i]);
-            start = i + 1;
-        }
-    }
-    parts.push(&text[start..]);
-    parts
+    let mut in_string = false;
+    text.split(|c| {
+        in_string ^= c == '"';
+        c == sep && !in_string
+    })
+    .collect()
 }
 
 fn test_dir() -> PathBuf {

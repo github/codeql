@@ -15,7 +15,6 @@ pub mod wstx;
 
 use std::collections::HashSet;
 use std::fs;
-use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -228,14 +227,12 @@ pub fn resolve_files(dir: &Path, extensions: &[String], size_limit: u64) -> Vec<
 /// `ResourceError("Error opening file " + file, FileNotFoundException)`'s message.
 fn open_error(file: &Path, e: &std::io::Error) -> String {
     let path = file.display();
-    let reason = match e.kind() {
-        std::io::ErrorKind::NotFound => "No such file or directory".to_owned(),
-        std::io::ErrorKind::PermissionDenied => "Permission denied".to_owned(),
-        std::io::ErrorKind::IsADirectory => "Is a directory".to_owned(),
-        _ => e.to_string(),
-    };
-    format!(
-        "Error opening file {path}\n(eventual cause: FileNotFoundException \"{path} ({reason})\")"
+    let cause = format!("{path} ({})", crate::driver::java::os_error_text(e));
+    crate::driver::java::nested_message_with(
+        &format!("Error opening file {path}"),
+        "FileNotFoundException",
+        Some(&cause),
+        Some('?'),
     )
 }
 
@@ -329,18 +326,16 @@ pub fn extract_files(
         // A panic (an internal error) ends the XML extraction like a `java.lang.Error`: the
         // separate `index-files` process of the Java extractor died, and its exit status was
         // ignored, so the rest of the database extraction carries on.
-        let extracted = panic::catch_unwind(AssertUnwindSafe(|| {
-            extract_file(f, out, &mut recycler, log)
-        }));
+        let extracted =
+            crate::driver::runner::catch_panic(|| extract_file(f, out, &mut recycler, log));
         let extracted = match extracted {
             Ok(extracted) => extracted,
-            Err(payload) => {
+            Err(message) => {
                 if let Some(trap_file) = trap_file_for(f, out) {
                     let _ = fs::remove_file(trap_file);
                 }
                 log(XmlLog::Fatal(format!(
-                    "Exception in thread \"main\" {}",
-                    crate::driver::runner::panic_message(payload.as_ref())
+                    "Exception in thread \"main\" {message}"
                 )));
                 stats.files_failed += 1;
                 return stats;

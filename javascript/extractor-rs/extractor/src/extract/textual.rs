@@ -65,7 +65,9 @@ impl<'a> TextualExtractor<'a> {
         let (source, lm) = (self.source, &*self.lm);
         self.source_map.get_or_insert_with(|| {
             let units: Vec<u16> = source.encode_utf16().collect();
-            adjust_source_map(lm, SourceMap::from_text(&units))
+            // Port of com.semmle.js.extractor.LocationManager#adjustSourceMap
+            let start = source_map::Position::new(lm.start_line(), lm.start_column(), 0);
+            SourceMap::from_text(&units).with_start_pos(start)
         })
     }
 
@@ -178,18 +180,6 @@ impl<'a> TextualExtractor<'a> {
         }
         &src[end..]
     }
-}
-
-/// A source map adjusted for the start position of the location manager; only its lines and
-/// columns are meaningful.
-///
-/// Port of `com.semmle.js.extractor.LocationManager#adjustSourceMap`.
-pub fn adjust_source_map(lm: &LocationManager, map: SourceMap) -> SourceMap {
-    map.with_start_pos(source_map::Position::new(
-        lm.start_line(),
-        lm.start_column(),
-        0,
-    ))
 }
 
 /// Port of `java.io.File#equals`: path strings are compared exactly, ignoring case on Windows.

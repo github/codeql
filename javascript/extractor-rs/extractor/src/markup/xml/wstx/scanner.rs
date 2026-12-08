@@ -16,13 +16,7 @@ use super::input::{BufId, InputData, Inputs, SourceId};
 /// An interned name (Java compares these by identity, which equals value equality here).
 pub type Name = Rc<str>;
 
-/// Port of `com.ctc.wstx.ent.EntityDecl` and its subclasses.
-#[derive(Debug)]
-pub struct EntityDecl {
-    pub name: Name,
-    pub kind: EntityKind,
-}
-
+/// Port of `com.ctc.wstx.ent.EntityDecl` and its subclasses, which the maps key by name.
 #[derive(Debug)]
 pub enum EntityKind {
     /// `IntEntity`: the replacement text lives in a buffer of the arena.
@@ -45,7 +39,6 @@ pub trait Hooks {
 }
 
 const CHAR_SPACE: u16 = 0x20;
-const CHAR_LOWEST_LEGAL_LOCALNAME_CHAR: u16 = b'-' as u16;
 const MAX_UNICODE_CHAR: i32 = 0x0010_FFFF;
 
 pub const fn ch(c: u8) -> u16 {
@@ -561,7 +554,7 @@ impl Scanner {
     pub fn fully_resolve_entity(
         &mut self,
         h: &mut impl Hooks,
-        entities: &HashMap<Name, Rc<EntityDecl>>,
+        entities: &HashMap<Name, EntityKind>,
     ) -> Res<u16> {
         let c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'#') {
@@ -576,27 +569,26 @@ impl Scanner {
             "quot" => return Ok(ch(b'"')),
             _ => {}
         }
-        if let Some(ed) = entities.get(&id) {
-            self.expand_entity(ed, false)?;
+        if let Some((id, kind)) = entities.get_key_value(&id) {
+            self.expand_entity(id, kind, false)?;
         }
         Ok(0)
     }
 
     /// Port of `StreamScanner#expandEntity(EntityDecl, boolean)` (`expandEntity(String, ...)`
     /// first looks the entity up; an undeclared one expands to nothing).
-    pub fn expand_entity(&mut self, ed: &EntityDecl, allow_ext: bool) -> Res<()> {
-        let id = &ed.name;
+    pub fn expand_entity(&mut self, id: &Name, kind: &EntityKind, allow_ext: bool) -> Res<()> {
         if self.io.is_or_is_expanded_from(self.input, id) {
             return Err(self.parse_error(format!(
                 "Illegal entity expansion: entity '{id}' expands itself recursively."
             )));
         }
-        if matches!(ed.kind, EntityKind::UnparsedExt) {
+        if matches!(kind, EntityKind::UnparsedExt) {
             return Err(self.parse_error(format!(
                 "Illegal reference to unparsed external entity '{id}'."
             )));
         }
-        if !allow_ext && !matches!(ed.kind, EntityKind::Int { .. }) {
+        if !allow_ext && !matches!(kind, EntityKind::Int { .. }) {
             return Err(self.parse_error(format!("Encountered a reference to external parsed entity '{id}' when expanding attribute value: not legal as per XML 1.0/1.1 #3.1.")));
         }
         let old_input = self.input;
@@ -605,7 +597,7 @@ impl Scanner {
             repl,
             len,
             content_location,
-        } = &ed.kind
+        } = kind
         {
             self.io.add_char_array_source(
                 old_input,
@@ -632,43 +624,28 @@ impl Scanner {
             }
             return Err(self.unexpected_char(i32::from(c), " (expected a name start character)"));
         }
-        let mut ptr = self.d.ptr;
-        let start = ptr - 1;
-        loop {
-            if ptr >= self.d.len {
-                self.d.ptr = ptr;
-                return self.parse_local_name2(start);
-            }
-            let c = self.at(ptr);
-            if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
-            ptr += 1;
-        }
-        self.d.ptr = ptr;
-        Ok(self.name_from(start, ptr))
+        Ok(self.parse_name_body()?.0)
     }
 
-    fn name_from(&self, start: usize, end: usize) -> Name {
-        Rc::from(String::from_utf16_lossy(
-            &self.io.bufs.get(self.d.buf)[start..end],
-        ))
-    }
-
-    fn parse_local_name2(&mut self, start: usize) -> Res<Name> {
-        let mut out: Vec<u16> = self.io.bufs.get(self.d.buf)[start..self.d.len].to_vec();
-        loop {
-            if self.d.ptr >= self.d.len && !self.load_more_from_current()? {
-                break;
-            }
-            let c = self.at(self.d.ptr);
-            if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
+    /// The rest of a name whose first unit was just read: the name characters up to the first
+    /// other unit (a colon included), which is left unread; and whether the current input had
+    /// to be refilled (`parseLocalName2`/`parseFullName2`).
+    fn parse_name_body(&mut self) -> Res<(Name, bool)> {
+        let start = self.d.ptr - 1;
+        while self.d.ptr < self.d.len && self.is_name_char(self.at(self.d.ptr)) {
             self.d.ptr += 1;
-            out.push(c);
         }
-        Ok(Rc::from(String::from_utf16_lossy(&out)))
+        if self.d.ptr < self.d.len {
+            let name = String::from_utf16_lossy(&self.io.bufs.get(self.d.buf)[start..self.d.ptr]);
+            return Ok((Rc::from(name), false));
+        }
+        let mut out: Vec<u16> = self.io.bufs.get(self.d.buf)[start..self.d.len].to_vec();
+        while (self.d.ptr < self.d.len || self.load_more_from_current()?)
+            && self.is_name_char(self.at(self.d.ptr))
+        {
+            out.push(self.take());
+        }
+        Ok((Rc::from(String::from_utf16_lossy(&out)), true))
     }
 
     /// Port of `StreamScanner#parseFullName()`.
@@ -694,48 +671,14 @@ impl Scanner {
             }
             return Err(self.unexpected_char(i32::from(c), " (expected a name start character)"));
         }
-        let mut ptr = self.d.ptr;
-        let start = ptr - 1;
-        loop {
-            if ptr >= self.d.len {
-                self.d.ptr = ptr;
-                return self.parse_full_name2(h, start);
-            }
-            let c = self.at(ptr);
-            if c == ch(b':') {
-                self.d.ptr = ptr;
-                let prefix = String::from_utf16_lossy(&self.io.bufs.get(self.d.buf)[start..ptr]);
-                let rest = self.parse_fname_for_error(h)?;
-                return Err(self.ns_colon_error(&format!("{prefix}{rest}")));
-            }
-            if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
-            ptr += 1;
+        let (name, refilled) = self.parse_name_body()?;
+        if self.d.ptr < self.d.len && self.at(self.d.ptr) == ch(b':') {
+            let rest = self.parse_fname_for_error(h)?;
+            // `parseFullName2` adds the colon that `parseFNameForError` reads again.
+            let colon = if refilled { ":" } else { "" };
+            return Err(self.ns_colon_error(&format!("{name}{colon}{rest}")));
         }
-        self.d.ptr = ptr;
-        Ok(self.name_from(start, ptr))
-    }
-
-    fn parse_full_name2(&mut self, h: &mut impl Hooks, start: usize) -> Res<Name> {
-        let mut out: Vec<u16> = self.io.bufs.get(self.d.buf)[start..self.d.len].to_vec();
-        loop {
-            if self.d.ptr >= self.d.len && !self.load_more_from_current()? {
-                break;
-            }
-            let c = self.at(self.d.ptr);
-            if c == ch(b':') {
-                let rest = self.parse_fname_for_error(h)?;
-                return Err(
-                    self.ns_colon_error(&format!("{}:{rest}", String::from_utf16_lossy(&out)))
-                );
-            } else if c < CHAR_LOWEST_LEGAL_LOCALNAME_CHAR || !self.is_name_char(c) {
-                break;
-            }
-            self.d.ptr += 1;
-            out.push(c);
-        }
-        Ok(Rc::from(String::from_utf16_lossy(&out)))
+        Ok(name)
     }
 
     fn ns_colon_error(&self, name: &str) -> Exc {
@@ -852,7 +795,9 @@ impl Scanner {
         };
         let value = value * radix as i32 + d as i32;
         if value > MAX_UNICODE_CHAR {
-            return Err(self.unicode_overflow());
+            return Err(self.parse_error(
+                "Illegal character entity: value higher than max allowed (0x10ffff)",
+            ));
         }
         Ok(value)
     }
@@ -882,10 +827,6 @@ impl Scanner {
             }
         }
         Ok(value as u16)
-    }
-
-    fn unicode_overflow(&self) -> Exc {
-        self.parse_error("Illegal character entity: value higher than max allowed (0x10ffff)")
     }
 
     fn illegal_char(&self, value: i32) -> Exc {

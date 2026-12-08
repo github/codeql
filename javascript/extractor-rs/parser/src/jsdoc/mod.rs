@@ -108,10 +108,6 @@ const fn unit(c: u8) -> u16 {
     c as u16
 }
 
-fn utf16_to_string(units: &[u16]) -> String {
-    String::from_utf16_lossy(units)
-}
-
 fn is_line_terminator(ch: u16) -> bool {
     ch == unit(b'\n') || ch == unit(b'\r') || ch == 0x2028 || ch == 0x2029
 }
@@ -375,34 +371,21 @@ impl JSDocTagParser<'_> {
         while self.index < self.source.len() && is_ascii_alphanumeric(self.source[self.index]) {
             self.advance();
         }
-        utf16_to_string(&self.source[start..self.index])
+        String::from_utf16_lossy(&self.source[start..self.index])
     }
 
     fn seek_content(&mut self) -> usize {
         let mut waiting = false;
-        let mut last = self.index;
-        while last < self.source.len() {
-            let ch = self.source[last];
-            if is_line_terminator(ch)
-                && !(ch == unit(b'\r')
-                    && last + 1 < self.source.len()
-                    && self.source[last + 1] == unit(b'\n'))
-            {
-                self.line_number += 1;
-                self.line_start = last as isize + 1;
-                last = skip_stars(self.source, last + 1, self.source.len()) - 1;
-                waiting = true;
-            } else if waiting {
-                if ch == unit(b'@') {
-                    break;
-                }
-                if !is_white_space(ch) {
-                    waiting = false;
-                }
+        while self.index < self.source.len() {
+            let ch = self.source[self.index];
+            if waiting && ch == unit(b'@') {
+                break;
             }
-            last += 1;
+            let line = self.line_number;
+            self.advance();
+            waiting = self.line_number != line || (waiting && is_white_space(ch));
         }
-        last
+        self.index
     }
 
     // Type expressions may have nested braces, such as `{ { ok: string } }`, so this scans the
@@ -555,7 +538,7 @@ impl JSDocTagParser<'_> {
             name.push(self.advance());
         }
 
-        Ok(Some(utf16_to_string(&name)))
+        Ok(Some(String::from_utf16_lossy(&name)))
     }
 
     fn skip_to_tag(&mut self) -> bool {
@@ -609,7 +592,7 @@ impl JSDocTagParser<'_> {
 
             description.push(self.advance());
         }
-        utf16_to_string(trim_units(&description))
+        String::from_utf16_lossy(trim_units(&description))
     }
 }
 
@@ -766,13 +749,13 @@ impl TagParser {
             {
                 description = &description[2..];
             }
-            self.tag.description = Some(utf16_to_string(&strip_line_stars(description)));
+            self.tag.description = Some(String::from_utf16_lossy(&strip_line_stars(description)));
         }
         Ok(())
     }
 
     fn parse_kind(&mut self, p: &JSDocTagParser<'_>) -> Result<()> {
-        let kind = utf16_to_string(self.remaining_text(p)?);
+        let kind = String::from_utf16_lossy(self.remaining_text(p)?);
         if !KINDS.contains(&kind.as_str()) {
             self.add_error(format!("Invalid kind name '{kind}'"));
         }
@@ -780,7 +763,7 @@ impl TagParser {
     }
 
     fn parse_access(&mut self, p: &JSDocTagParser<'_>) -> Result<()> {
-        let access = utf16_to_string(self.remaining_text(p)?);
+        let access = String::from_utf16_lossy(self.remaining_text(p)?);
         if !matches!(access.as_str(), "private" | "protected" | "public") {
             self.add_error(format!("Invalid access name '{access}'"));
         }
@@ -790,7 +773,8 @@ impl TagParser {
     fn parse_variation(&mut self, p: &JSDocTagParser<'_>) -> Result<()> {
         let text = self.remaining_text(p)?;
         if !is_java_double(text) {
-            self.add_error(format!("Invalid variation '{}'", utf16_to_string(text)));
+            let text = String::from_utf16_lossy(text);
+            self.add_error(format!("Invalid variation '{text}'"));
         }
         Ok(())
     }
@@ -804,7 +788,7 @@ impl TagParser {
         {
             self.add_error(format!(
                 "Unknown content '{}'",
-                utf16_to_string(should_be_empty)
+                String::from_utf16_lossy(should_be_empty)
             ));
         }
         Ok(())
@@ -879,7 +863,6 @@ impl TagParser {
         }
 
         // Seek global index to end of this tag.
-        after.index = self.last;
         *p = after;
         Ok(self.tag)
     }

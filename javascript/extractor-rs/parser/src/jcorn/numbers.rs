@@ -46,22 +46,6 @@ pub(crate) fn parse_int(s: &str, radix: u32) -> f64 {
     }
 }
 
-/// Java `Double.valueOf` on the text of a decimal number literal (digits, an optional fraction and
-/// an optional exponent); `None` where Java throws `NumberFormatException`.
-///
-/// Port of com.semmle.jcorn.Parser#parseFloat.
-pub(crate) fn parse_float(s: &str) -> Option<f64> {
-    // Both Java and Rust round correctly; Rust additionally needs a digit before an exponent.
-    let fixed;
-    let s = if let Some(rest) = s.strip_prefix('.') {
-        fixed = format!("0.{rest}");
-        fixed.as_str()
-    } else {
-        s
-    };
-    s.parse().ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,10 +64,6 @@ mod tests {
             parse_int("1000000000000081", 16),
             1_152_921_504_606_847_232.0
         );
-        assert_eq!(parse_float("1."), Some(1.0));
-        assert_eq!(parse_float(".5e1"), Some(5.0));
-        assert_eq!(parse_float("1e400"), Some(f64::INFINITY));
-        assert_eq!(parse_float("1.5E-3"), Some(0.0015));
         assert!(parse_int("", 10).is_nan());
         let (z, inf, p53) = ("0".repeat(242), f64::INFINITY, 2f64.powi(53));
         assert_eq!(parse_int("0000", 16), 0.0);

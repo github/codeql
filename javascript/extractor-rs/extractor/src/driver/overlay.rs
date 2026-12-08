@@ -31,10 +31,10 @@ pub fn read_changes(file: &str) -> Result<Option<Vec<String>>, String> {
         .map_err(|e| gson_error(format!("java.io.IOException: {}", java::os_error_text(&e))))?;
     let text = crate::text::charset::utf::java_decode_utf8(&bytes)
         .map_err(|m| gson_error(format!("java.nio.charset.MalformedInputException: {m}")))?;
-    let Some(overlay) = gson::overlay_changes(text).map_err(|e| e.to_string())? else {
+    let Some(changes) = gson::overlay_changes(text).map_err(|e| e.to_string())? else {
         return Ok(None);
     };
-    match overlay.changes {
+    match changes {
         None => Err("java.lang.NullPointerException: Cannot invoke \
                            \"java.util.List.stream()\" because \"overlay.changes\" is null"
             .to_owned()),

@@ -102,13 +102,12 @@ pub trait SnippetExtractor {
 }
 
 /// The result of an HTML extraction.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub struct HtmlOutcome {
     /// The labels of the root elements, in document order.
     pub root_elements: Vec<Label>,
     /// Lines of code and comments of the extracted JavaScript snippets.
-    pub lines_of_code: i32,
-    pub lines_of_comments: i32,
+    pub info: ParseResultInfo,
 }
 
 /// An HTML node that can get a label before it is extracted.
@@ -236,10 +235,9 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 return Ok(());
             };
             // The parser treats `<script .../>` as a start tag; skip these to avoid spurious
-            // syntax errors. The tag content lies between the name (`script` in any ASCII case)
-            // and the closing `>`.
-            let tag_content = &self.text[element.begin + 7..element.start_tag_end - 1];
-            if trim_units(tag_content).last() == Some(&u16::from(b'/')) {
+            // syntax errors.
+            let start_tag = &self.text[element.begin..element.start_tag_end - 1];
+            if trim_units(start_tag).last() == Some(&u16::from(b'/')) {
                 return Ok(());
             }
             let (begin, end) = (element.start_tag_end, element.content_end);
@@ -287,45 +285,26 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
             };
             self.extract_template_tags(attr.name.0, attr.end, Parent::Lazy(parent_node))?;
             let name = self.attribute_name(element, k);
-            if is_event_handler_name(name) {
-                let parent = self.node_label(parent_node);
-                self.extract_snippet(
-                    TopLevelKind::EventHandler,
-                    self.source_type,
-                    SnippetScope::Shared,
-                    value.clone(),
-                    value_start,
-                    false,
-                    parent,
-                )?;
+            let snippet = if is_event_handler_name(name) {
+                Some((TopLevelKind::EventHandler, self.source_type, 0))
             } else if is_angular_template_attribute_name(name) {
                 // For `*ngFor="let var of EXPR"`, only EXPR is parsed.
-                let offset = if name.iter().copied().eq("*ngFor".encode_utf16()) {
-                    angular_for_loop_expression(value).unwrap_or(0)
-                } else {
-                    0
-                };
-                let parent = self.node_label(parent_node);
-                self.extract_snippet(
-                    TopLevelKind::AngularStyleTemplate,
-                    SourceType::AngularStyleTemplate,
-                    SnippetScope::Shared,
-                    value[offset..].to_vec(),
-                    value_start + offset,
-                    false,
-                    parent,
-                )?;
+                let ng_for = name.iter().copied().eq("*ngFor".encode_utf16());
+                let offset = ng_for.then(|| angular_for_loop_expression(value));
+                let offset = offset.flatten().unwrap_or(0);
+                let kind = TopLevelKind::AngularStyleTemplate;
+                Some((kind, SourceType::AngularStyleTemplate, offset))
             } else if starts_with(value, 0, b"javascript:") {
+                Some((TopLevelKind::JavascriptUrl, self.source_type, 11))
+            } else {
+                None
+            };
+            if let Some((kind, source_type, offset)) = snippet {
                 let parent = self.node_label(parent_node);
-                self.extract_snippet(
-                    TopLevelKind::JavascriptUrl,
-                    self.source_type,
-                    SnippetScope::Shared,
-                    value[11..].to_vec(),
-                    value_start + 11,
-                    false,
-                    parent,
-                )?;
+                let source = value[offset..].to_vec();
+                let scope = SnippetScope::Shared;
+                let offset = value_start + offset;
+                self.extract_snippet(kind, source_type, scope, source, offset, false, parent)?;
             }
         }
         Ok(())
@@ -448,8 +427,8 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
         } else {
             let (toplevel, info) =
                 (self.snippets).extract(self.tw, script_location_manager, &snippet)?;
-            self.outcome.lines_of_code += info.lines_of_code;
-            self.outcome.lines_of_comments += info.lines_of_comments;
+            self.outcome.info.lines_of_code += info.lines_of_code;
+            self.outcome.info.lines_of_comments += info.lines_of_comments;
             toplevel
         };
         if let Some(toplevel) = toplevel {
@@ -888,7 +867,7 @@ xmllocations(#20016,#20017)
                 "<script type=\"text/template\">no</script>\n",
                 "<a onclick=\"g(&quot;x&quot;)\" href=\"javascript:h()\">{{ y }}</a>\n",
                 "<b [x]=\"z\" *ngFor=\"let i of items\" title=\"{{ t }}\">\n",
-                "<script lang=\"ts\">let n: number;</script><script src=\"a>.js\"/>x()</script>\n",
+                "<script lang=\"ts\">let n: number;</script><script title=\">\" src=a.js/ >x()</script>\n",
             ),
             HtmlOptions::default(),
             &mut recorder,

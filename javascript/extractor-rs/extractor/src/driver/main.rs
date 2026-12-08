@@ -7,7 +7,6 @@
 //! the driver's per-file pipeline.
 
 use std::collections::HashSet;
-use std::panic::{self, AssertUnwindSafe};
 use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
@@ -522,15 +521,9 @@ impl Main<'_> {
                 .out_partial(&format!("Extracting {}...", file.display()));
         }
         let start = Instant::now();
-        let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            self.pipeline.extract(file, self.file_type(file), false)
-        }))
-        .unwrap_or_else(|payload| {
-            Err(FileError::Exception(runner::panic_message(
-                payload.as_ref(),
-            )))
-        });
-        match result {
+        let result =
+            runner::catch_panic(|| self.pipeline.extract(file, self.file_type(file), false));
+        match result.map_err(FileError::Exception).flatten() {
             Ok(_) => {}
             Err(FileError::User(message)) => return Err(user(message)),
             Err(e) => return Err(Failure::Uncaught(e.to_string())),

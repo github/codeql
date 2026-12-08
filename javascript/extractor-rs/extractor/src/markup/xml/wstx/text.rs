@@ -8,8 +8,9 @@ use super::io::{Recycler, alloc};
 
 const DEF_INITIAL_BUFFER_SIZE: usize = 500;
 
-/// Port of `com.ctc.wstx.util.TextBuffer`. The segment sizes are Java's, since the reader
-/// returns partial text events when a segment fills up.
+/// Port of `com.ctc.wstx.util.TextBuffer` (`default()` is `createRecyclableBuffer`). The segment
+/// sizes are Java's, since the reader returns partial text events when a segment fills up.
+#[derive(Default)]
 pub struct TextBuffer {
     /// Shared mode (`mInputStart >= 0`): a range of an input buffer.
     shared: Option<(BufId, usize, usize)>,
@@ -21,17 +22,6 @@ pub struct TextBuffer {
 }
 
 impl TextBuffer {
-    /// `TextBuffer.createRecyclableBuffer(cfg)`.
-    pub fn recyclable() -> Self {
-        TextBuffer {
-            shared: None,
-            segments: Vec::new(),
-            segment_size: 0,
-            current: None,
-            current_size: 0,
-        }
-    }
-
     /// Port of `TextBuffer#recycle`.
     pub fn recycle(&mut self, force: bool, recycler: &mut Recycler) {
         if self.current.is_some() {
@@ -76,18 +66,6 @@ impl TextBuffer {
             self.current_size = 0;
             self.segment_size = 0;
         }
-    }
-
-    pub fn reset_with_copy(&mut self, chars: &[u16], recycler: &mut Recycler) {
-        self.shared = None;
-        if !self.segments.is_empty() {
-            self.reuse_last_segment();
-        } else if self.current.is_none() {
-            self.current = Some(alloc(&mut recycler.medium_c, DEF_INITIAL_BUFFER_SIZE));
-        }
-        self.current_size = 0;
-        self.segment_size = 0;
-        self.append_slice(chars);
     }
 
     pub fn reset_initialized(&mut self, recycler: &mut Recycler) {
