@@ -334,8 +334,6 @@ pub fn jchar(c: u16) -> char {
     char::from_u32(u32::from(c)).unwrap_or('?')
 }
 
-pub use codeql_js_java::string::jstring;
-
 /// Port of `Character#isISOControl`.
 pub fn is_iso_control(c: u32) -> bool {
     c <= 0x1F || (0x7F..=0x9F).contains(&c)

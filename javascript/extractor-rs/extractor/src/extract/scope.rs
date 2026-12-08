@@ -414,9 +414,8 @@ impl ScopeManager {
             nodes.iter().map(|&n| (Some(n), NONE))
         }
         let mut names = DeclaredNames::default();
-        let roots: Vec<_> = roots.into_iter().flatten().collect();
-        let mut stack: Vec<(NodeId, u8)> =
-            roots.into_iter().rev().map(|r| (r, decl_kind)).collect();
+        let mut stack = Vec::new();
+        push(&mut stack, roots.into_iter().map(|r| (r, decl_kind)));
         while let Some((id, kind)) = stack.pop() {
             let s = &mut stack;
             match ast.kind(id) {
