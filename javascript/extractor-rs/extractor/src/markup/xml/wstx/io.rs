@@ -242,7 +242,6 @@ pub struct Utf8Reader {
 }
 
 impl Utf8Reader {
-    #[allow(clippy::too_many_lines)] // a port of one Java method
     fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
         if self.base.buffer.is_none() {
             return Ok(-1);
@@ -251,6 +250,7 @@ impl Utf8Reader {
             return Ok(len as i32);
         }
         let len = len + start;
+        let cbuf = &mut cbuf[..len];
         let mut out_ptr = start;
         if self.surrogate != 0 {
             cbuf[out_ptr] = self.surrogate;
@@ -267,49 +267,13 @@ impl Utf8Reader {
         }
         let in_buf_len = self.base.length;
         let mut in_ptr = self.base.ptr;
-        'main: while out_ptr < len {
-            let buf = self.base.buf();
+        let buf = self.base.buf();
+        while out_ptr < len {
             let mut c = i32::from(buf[in_ptr] as i8);
             in_ptr += 1;
-            if c >= 0 {
-                if c == 0x7F && self.xml11 {
-                    let byte_pos = self.byte_count + in_ptr as i64 - 1;
-                    let char_pos = self.char_count + (out_ptr - start) as i64;
-                    return Err(invalid_xml11(c as u32, byte_pos, char_pos));
-                }
-                cbuf[out_ptr] = c as u16;
-                out_ptr += 1;
-                let out_max = len - out_ptr;
-                let in_max = in_buf_len - in_ptr;
-                let in_end = in_ptr + in_max.min(out_max);
-                loop {
-                    if in_ptr >= in_end {
-                        break 'main;
-                    }
-                    c = i32::from(buf[in_ptr]);
-                    in_ptr += 1;
-                    if c >= 0x7F {
-                        break;
-                    }
-                    cbuf[out_ptr] = c as u16;
-                    out_ptr += 1;
-                }
-                if c == 0x7F {
-                    if self.xml11 {
-                        let byte_pos = self.byte_count + in_ptr as i64 - 1;
-                        let char_pos = self.char_count + (out_ptr - start) as i64;
-                        return Err(invalid_xml11(c as u32, byte_pos, char_pos));
-                    }
-                    cbuf[out_ptr] = c as u16;
-                    out_ptr += 1;
-                    if in_ptr >= in_end {
-                        break 'main;
-                    }
-                    continue 'main;
-                }
-            }
-
-            let needed = if (c & 0xE0) == 0xC0 {
+            let needed = if c >= 0 {
+                0
+            } else if (c & 0xE0) == 0xC0 {
                 c &= 0x1F;
                 1
             } else if (c & 0xF0) == 0xE0 {
@@ -323,45 +287,33 @@ impl Utf8Reader {
             };
             if in_buf_len - in_ptr < needed {
                 in_ptr -= 1;
-                break 'main;
+                break;
             }
-            let mut d = i32::from(buf[in_ptr] as i8);
-            in_ptr += 1;
-            if (d & 0xC0) != 0x080 {
-                return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
-            }
-            c = (c << 6) | (d & 0x3F);
-            if needed > 1 {
-                d = i32::from(buf[in_ptr] as i8);
+            for _ in 0..needed {
+                let d = i32::from(buf[in_ptr] as i8);
                 in_ptr += 1;
                 if (d & 0xC0) != 0x080 {
                     return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
                 }
                 c = (c << 6) | (d & 0x3F);
-                if needed > 2 {
-                    d = i32::from(buf[in_ptr] as i8);
-                    in_ptr += 1;
-                    if (d & 0xC0) != 0x080 {
-                        return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
-                    }
-                    c = (c << 6) | (d & 0x3F);
-                    if c > 0x0010_FFFF {
-                        return Err(self.invalid(c, out_ptr - start, "(above 10ffff) "));
-                    }
-                    c -= 0x10000;
-                    cbuf[out_ptr] = (0xD800 + (c >> 10)) as u16;
-                    out_ptr += 1;
-                    c = 0xDC00 | (c & 0x03FF);
-                    if out_ptr >= len {
-                        self.surrogate = c as u16;
-                        break 'main;
-                    }
-                } else if c >= 0xD800 {
-                    if c < 0xE000 {
-                        return Err(self.invalid(c, out_ptr - start, "(a surrogate character) "));
-                    } else if c >= 0xFFFE {
-                        return Err(self.invalid(c, out_ptr - start, ""));
-                    }
+            }
+            if needed == 3 {
+                if c > 0x0010_FFFF {
+                    return Err(self.invalid(c, out_ptr - start, "(above 10ffff) "));
+                }
+                c -= 0x10000;
+                cbuf[out_ptr] = (0xD800 + (c >> 10)) as u16;
+                out_ptr += 1;
+                c = 0xDC00 | (c & 0x03FF);
+                if out_ptr >= len {
+                    self.surrogate = c as u16;
+                    break;
+                }
+            } else if needed == 2 {
+                if (0xD800..0xE000).contains(&c) {
+                    return Err(self.invalid(c, out_ptr - start, "(a surrogate character) "));
+                } else if c >= 0xFFFE {
+                    return Err(self.invalid(c, out_ptr - start, ""));
                 } else if self.xml11 && c == 0x2028 {
                     if out_ptr > start && cbuf[out_ptr - 1] == u16::from(b'\r') {
                         cbuf[out_ptr - 1] = u16::from(b'\n');
@@ -369,6 +321,7 @@ impl Utf8Reader {
                     c = i32::from(b'\n');
                 }
             } else if self.xml11 && c <= 0x9F {
+                // Single bytes and two-byte sequences: DEL and the C1 controls but NEL.
                 if c == 0x85 {
                     c = i32::from(b'\n');
                 } else if c >= 0x7F {
@@ -380,7 +333,7 @@ impl Utf8Reader {
             cbuf[out_ptr] = c as u16;
             out_ptr += 1;
             if in_ptr >= in_buf_len {
-                break 'main;
+                break;
             }
         }
         self.base.ptr = in_ptr;
