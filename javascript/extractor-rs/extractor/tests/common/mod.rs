@@ -73,25 +73,26 @@ pub fn extract(args: &[&str], env: &[(&str, &Path)], out: &Path) -> BTreeMap<Str
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let mut traps = BTreeMap::new();
-    let mut dirs = vec![out.join("trap")];
-    while let Some(dir) = dirs.pop() {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                dirs.push(path);
-            } else {
-                let name = normalise_path(
-                    &path
-                        .strip_prefix(out.join("trap"))
-                        .unwrap()
-                        .to_string_lossy(),
-                );
-                let name = name.strip_suffix(".zst").unwrap_or(&name).to_owned();
-                let trap = String::from_utf8(read_trap(&path).unwrap()).unwrap();
-                traps.insert(name, trap);
-            }
-        }
+    let (mut traps, trap_dir) = (BTreeMap::new(), out.join("trap"));
+    for path in files(&trap_dir) {
+        let name = normalise_path(&path.strip_prefix(&trap_dir).unwrap().to_string_lossy());
+        let name = name.strip_suffix(".zst").unwrap_or(&name).to_owned();
+        let trap = String::from_utf8(read_trap(&path).unwrap()).unwrap();
+        traps.insert(name, trap);
     }
     traps
+}
+
+/// The files under `dir`, recursively, following symbolic links to directories.
+pub fn files(dir: &Path) -> Vec<PathBuf> {
+    (std::fs::read_dir(dir).unwrap())
+        .flat_map(|entry| {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
 }
