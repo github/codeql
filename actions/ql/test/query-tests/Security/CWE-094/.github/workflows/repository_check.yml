@@ -6,16 +6,42 @@ on:
     types: [completed]
 
 jobs:
-  # Note: the `pull_request_target` test cases below avoid `github.repository`
-  # and `github.repository_owner` because `PullRequestTargetRepositoryIfCheck`
-  # still matches those properties standalone; testing `owner.login`,
-  # `owner.name`, and `workflow_run.head_repository` in isolation requires
-  # avoiding them on the right-hand side.
+  # Protected on `pull_request_target`: checks `head.repo.full_name` against
+  # `github.repository`.
+  prt-valid-full-name-vs-repo:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
 
   # Protected on `pull_request_target`: checks `head.repo.owner.login`.
   prt-valid-owner-login:
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.owner.login == 'trusted-org'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Protected on `pull_request_target`: checks `head.repo.owner.login` against
+  # `github.repository_owner`.
+  prt-valid-owner-login-vs-repo-owner:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.owner.login == github.repository_owner
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `pull_request_target`: `github.repository` always refers to
+  # the base repository, even when the pull request originates from a fork.
+  prt-standalone-repository:
+    runs-on: ubuntu-latest
+    if: github.repository == 'trusted-org/repo'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `pull_request_target`: `github.repository_owner` always
+  # refers to the base repository owner, even for fork pull requests.
+  prt-standalone-repository-owner:
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'trusted-org'
     steps:
       - run: echo '${{ github.event.pull_request.title }}'
 
@@ -27,11 +53,28 @@ jobs:
     steps:
       - run: echo '${{ github.event.pull_request.title }}'
 
+  # Unprotected on `pull_request_target`: `owner` has no `name` property, and
+  # `github.repository_owner` on the right-hand side does not make it valid.
+  prt-invalid-owner-name-vs-repo-owner:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.owner.name == github.repository_owner
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
   # Unprotected on `pull_request_target`: `github.event.workflow_run` is not
   # populated for `pull_request_target` events, making this comparison vacuous.
   prt-wrong-event-workflow-run-repo:
     runs-on: ubuntu-latest
     if: github.event.workflow_run.head_repository.full_name == github.event.workflow_run.repository.full_name
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `pull_request_target`: `github.event.workflow_run` is not
+  # populated for `pull_request_target` events, even when compared against
+  # `github.repository`.
+  prt-wrong-event-workflow-run-vs-repo:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.head_repository.full_name == github.repository
     steps:
       - run: echo '${{ github.event.pull_request.title }}'
 
