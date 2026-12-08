@@ -247,40 +247,22 @@ impl Scanner {
         Ok(i32::from(self.at(self.d.ptr)))
     }
 
-    /// Port of `StreamScanner#getNextChar`.
-    pub fn get_next_char(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
+    /// Port of `StreamScanner#getNextChar` (and of its inlined form).
+    #[inline]
+    pub fn next_char(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
         if self.d.ptr >= self.d.len {
             self.load_more_err(h, err)?;
         }
         Ok(self.take())
     }
 
-    /// `(mInputPtr < mInputLen) ? mInputBuffer[mInputPtr++] : getNextChar(err)`.
+    /// Port of `StreamScanner#getNextCharFromCurrent` (and of its inlined form).
     #[inline]
-    pub fn next_char(&mut self, h: &mut impl Hooks, err: &str) -> Res<u16> {
-        if self.d.ptr < self.d.len {
-            Ok(self.take())
-        } else {
-            self.get_next_char(h, err)
-        }
-    }
-
-    /// Port of `StreamScanner#getNextCharFromCurrent`.
-    pub fn get_next_char_from_current(&mut self, err: &str) -> Res<u16> {
+    pub fn next_char_from_current(&mut self, err: &str) -> Res<u16> {
         if self.d.ptr >= self.d.len {
             self.load_more_from_current_err(err)?;
         }
         Ok(self.take())
-    }
-
-    /// `(mInputPtr < mInputLen) ? mInputBuffer[mInputPtr++] : getNextCharFromCurrent(err)`.
-    #[inline]
-    pub fn next_char_from_current(&mut self, err: &str) -> Res<u16> {
-        if self.d.ptr < self.d.len {
-            Ok(self.take())
-        } else {
-            self.get_next_char_from_current(err)
-        }
     }
 
     /// Port of `StreamScanner#getNextAfterWS`.
@@ -311,7 +293,7 @@ impl Scanner {
 
     /// Port of `StreamScanner#getNextInCurrAfterWS(String)`.
     pub fn get_next_in_curr_after_ws(&mut self, err: &str) -> Res<u16> {
-        let c = self.get_next_char_from_current(err)?;
+        let c = self.next_char_from_current(err)?;
         self.get_next_in_curr_after_ws_from(err, c)
     }
 
@@ -323,7 +305,7 @@ impl Scanner {
             } else if c != CHAR_SPACE && c != ch(b'\t') {
                 return Err(self.invalid_space(i32::from(c)));
             }
-            c = self.get_next_char_from_current(err)?;
+            c = self.next_char_from_current(err)?;
         }
         Ok(c)
     }
@@ -621,7 +603,7 @@ impl Scanner {
 
     /// Port of `StreamScanner#fullyResolveEntity`.
     pub fn fully_resolve_entity(&mut self, h: &mut impl Hooks, allow_ext: bool) -> Res<u16> {
-        let c = self.get_next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
+        let c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'#') {
             return self.resolve_char_ent(h);
         }
@@ -905,7 +887,7 @@ impl Scanner {
     /// Port of `StreamScanner#resolveCharEnt`.
     fn resolve_char_ent(&mut self, h: &mut impl Hooks) -> Res<u16> {
         let mut value: i32 = 0;
-        let mut c = self.get_next_char(h, SUFFIX_IN_ENTITY_REF)?;
+        let mut c = self.next_char(h, SUFFIX_IN_ENTITY_REF)?;
         if c == ch(b'x') {
             loop {
                 c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
