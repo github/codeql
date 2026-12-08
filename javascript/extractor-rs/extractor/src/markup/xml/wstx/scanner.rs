@@ -75,7 +75,6 @@ pub struct Scanner {
     pub d: InputData,
     pub io: Inputs,
     pub replace_entities: bool,
-    pub curr_name: Option<Name>,
     pub input: SourceId,
     pub root_input: SourceId,
     pub curr_depth: i32,
@@ -98,7 +97,6 @@ impl Scanner {
             d: InputData::new(buf),
             io,
             replace_entities: false,
-            curr_name: None,
             input,
             root_input: input,
             curr_depth: 0,
@@ -597,7 +595,6 @@ impl Scanner {
         }
         self.d.ptr += 1;
         let id = self.parse_entity_name(h, c)?;
-        self.curr_name = Some(Rc::clone(&id));
         h.find_entity(&id, EntArg::None)
     }
 
@@ -628,7 +625,6 @@ impl Scanner {
         allow_ext: bool,
         arg: EntArg,
     ) -> Res<Option<Rc<EntityDecl>>> {
-        self.curr_name = Some(Rc::clone(id));
         let Some(ed) = h.find_entity(id, arg)? else {
             if self.replace_entities {
                 // `expandUnresolvedEntity`: there is no undeclared-entity resolver.

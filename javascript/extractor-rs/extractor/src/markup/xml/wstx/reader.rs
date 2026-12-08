@@ -1434,7 +1434,6 @@ impl StreamReader {
     /// Port of `BasicStreamReader#readPIPrimary`.
     fn read_pi_primary(&mut self) -> Res<i32> {
         let target = self.sc.parse_full_name(&mut self.st)?;
-        self.sc.curr_name = Some(Rc::clone(&target));
         if target.is_empty() {
             return Err(self.sc.parse_error(ERR_WF_PI_MISSING_TARGET));
         }
