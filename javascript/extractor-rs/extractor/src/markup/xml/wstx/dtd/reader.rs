@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use std::rc::Rc;
 
 use super::super::error::{
-    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_WF_PI_MISSING_TARGET,
+    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD,
     ERR_WF_PI_XML_MISSING_SPACE, Exc, Location, Res, SUFFIX_IN_DEF_ATTR_VALUE,
     SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
 };
@@ -282,11 +282,7 @@ impl DtdReader {
                 }
                 return Ok(c);
             }
-            if c == ch(b'\n') || c == ch(b'\r') {
-                self.sc.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.sc.invalid_space(i32::from(c)));
-            }
+            self.sc.check_control_char(c)?;
         }
     }
 
@@ -312,10 +308,8 @@ impl DtdReader {
                 self.expand_pe()?;
             } else if c > CHAR_SPACE {
                 break;
-            } else if c == ch(b'\n') || c == ch(b'\r') {
-                self.sc.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.sc.invalid_space(i32::from(c)));
+            } else {
+                self.sc.check_control_char(c)?;
             }
             c = self.next_char()?;
         }
@@ -661,14 +655,8 @@ impl DtdReader {
 
     /// Port of `FullDTDReader#readPI` (without a DTD event listener).
     fn read_pi(&mut self) -> Res<()> {
-        let target = self.sc.parse_full_name(&mut self.st)?;
-        if target.is_empty() {
-            return Err(self.wfc(ERR_WF_PI_MISSING_TARGET));
-        }
-        if target.eq_ignore_ascii_case("xml") {
-            return Err(self.wfc(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
-        }
-        let mut c = self.dtd_next_from_curr()?;
+        self.sc.parse_pi_target(&mut self.st)?;
+        let c = self.dtd_next_from_curr()?;
         if c > CHAR_SPACE {
             if c != ch(b'?') || self.dtd_next_from_curr()? != ch(b'>') {
                 return Err(self
@@ -677,28 +665,7 @@ impl DtdReader {
             }
             return Ok(());
         }
-        loop {
-            c = self.dtd_next_from_curr()?;
-            if c == ch(b'?') {
-                loop {
-                    c = self.dtd_next_from_curr()?;
-                    if c != ch(b'?') {
-                        break;
-                    }
-                }
-                if c == ch(b'>') {
-                    break;
-                }
-            }
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') || c == ch(b'\r') {
-                    self.sc.skip_crlf(c)?;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            }
-        }
-        Ok(())
+        self.sc.skip_pi_body(IN_DTD)
     }
 
     /// Port of `FullDTDReader#checkInclusion`.
@@ -753,11 +720,7 @@ impl DtdReader {
         loop {
             let c = self.next_char()?;
             if c < CHAR_SPACE {
-                if c == ch(b'\n') || c == ch(b'\r') {
-                    self.sc.skip_crlf(c)?;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
+                self.sc.check_control_char(c)?;
             } else if c == ch(b']') {
                 if self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b']')
                     && self.sc.get_next_char(&mut self.st, IN_DTD)? == ch(b'>')

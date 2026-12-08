@@ -16,11 +16,10 @@ use super::dtd::{CONTENT_ALLOW_ANY_TEXT, CONTENT_ALLOW_WS, DtdSubset, DtdValidat
 use super::elem_stack::{Builder, ElemStack};
 use super::error::{
     ERR_BRACKET_IN_TEXT, ERR_CDATA_IN_EPILOG, ERR_DTD_DUP, ERR_DTD_IN_EPILOG,
-    ERR_HYPHENS_IN_COMMENT, ERR_NS_EMPTY, ERR_WF_PI_MISSING_TARGET, ERR_WF_PI_XML_MISSING_SPACE,
-    Exc, Location, Res, SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA,
-    SUFFIX_IN_CLOSE_ELEMENT, SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD,
-    SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT, SUFFIX_IN_EPILOG, SUFFIX_IN_PROC_INSTR,
-    SUFFIX_IN_PROLOG, token_type_desc,
+    ERR_HYPHENS_IN_COMMENT, ERR_NS_EMPTY, ERR_WF_PI_XML_MISSING_SPACE, Exc, Location, Res,
+    SUFFIX_EOF_EXP_NAME, SUFFIX_IN_ATTR_VALUE, SUFFIX_IN_CDATA, SUFFIX_IN_CLOSE_ELEMENT,
+    SUFFIX_IN_COMMENT, SUFFIX_IN_DOC, SUFFIX_IN_DTD, SUFFIX_IN_DTD_INTERNAL, SUFFIX_IN_ELEMENT,
+    SUFFIX_IN_EPILOG, SUFFIX_IN_PROC_INSTR, SUFFIX_IN_PROLOG, token_type_desc,
 };
 use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
@@ -1116,38 +1115,17 @@ impl StreamReader {
                 self.finish_dtd()?;
                 0
             }
-            PROCESSING_INSTRUCTION => loop {
-                let mut c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
-                if c == ch(b'?') {
-                    loop {
-                        c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
-                        if c != ch(b'?') {
-                            break;
-                        }
-                    }
-                    if c == ch(b'>') {
-                        break 0;
-                    }
-                }
-                if c < CHAR_SPACE {
-                    if c == ch(b'\n') || c == ch(b'\r') {
-                        self.sc.skip_crlf(c)?;
-                    } else if c != ch(b'\t') {
-                        return Err(self.sc.invalid_space(i32::from(c)));
-                    }
-                }
-            },
+            PROCESSING_INSTRUCTION => {
+                self.sc.skip_pi_body(SUFFIX_IN_PROC_INSTR)?;
+                0
+            }
             SPACE => 'outer: loop {
                 while self.sc.d.ptr < self.sc.d.len {
                     let c = self.sc.take();
                     if c > CHAR_SPACE {
                         break 'outer i32::from(c);
                     }
-                    if c == ch(b'\n') || c == ch(b'\r') {
-                        self.sc.skip_crlf(c)?;
-                    } else if c != CHAR_SPACE && c != ch(b'\t') {
-                        return Err(self.sc.invalid_space(i32::from(c)));
-                    }
+                    self.sc.check_control_char(c)?;
                 }
                 if !self.sc.load_more(&mut self.st)? {
                     break -1;
@@ -1184,13 +1162,7 @@ impl StreamReader {
             let mut c;
             loop {
                 c = self.sc.next_char_from_current(err)?;
-                if c < CHAR_SPACE {
-                    if c == ch(b'\n') || c == ch(b'\r') {
-                        self.sc.skip_crlf(c)?;
-                    } else if c != ch(b'\t') {
-                        return Err(self.sc.invalid_space(i32::from(c)));
-                    }
-                }
+                self.sc.check_control_char(c)?;
                 if c == end {
                     break;
                 }
@@ -1213,13 +1185,7 @@ impl StreamReader {
                     break;
                 }
             }
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') || c == ch(b'\r') {
-                    self.sc.skip_crlf(c)?;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            }
+            self.sc.check_control_char(c)?;
         }
         Ok(())
     }
@@ -1428,14 +1394,7 @@ impl StreamReader {
 
     /// Port of `BasicStreamReader#readPIPrimary`.
     fn read_pi_primary(&mut self) -> Res<i32> {
-        let target = self.sc.parse_full_name(&mut self.st)?;
-        self.sc.curr_name = Some(Rc::clone(&target));
-        if target.is_empty() {
-            return Err(self.sc.parse_error(ERR_WF_PI_MISSING_TARGET));
-        }
-        if target.eq_ignore_ascii_case("xml") {
-            return Err(self.sc.parse_error(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
-        }
+        self.sc.curr_name = Some(self.sc.parse_pi_target(&mut self.st)?);
         let c = self.sc.next_char_from_current(SUFFIX_IN_PROC_INSTR)?;
         if c <= CHAR_SPACE {
             self.token_state = TOKEN_STARTED;
@@ -1764,11 +1723,7 @@ impl StreamReader {
             return Ok(false);
         }
         loop {
-            if c == ch(b'\n') || c == ch(b'\r') {
-                self.sc.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.sc.invalid_space(i32::from(c)));
-            }
+            self.sc.check_control_char(c)?;
             if self.sc.d.ptr >= self.sc.d.len && !self.sc.load_more_from_current()? {
                 return Ok(true);
             }
