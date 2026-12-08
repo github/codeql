@@ -1108,10 +1108,10 @@ impl StreamBootstrapper {
                     }
                     other => other.as_str().to_owned(),
                 };
-                let charset = Charset::for_name(&enc).map_err(|e| {
+                let charset = Charset::for_name(&enc).ok_or_else(|| {
                     Exc::stream(
                         StreamClass::Io,
-                        format!("Unsupported encoding: {}", e.0),
+                        format!("Unsupported encoding: {enc}"),
                         None,
                     )
                 })?;
