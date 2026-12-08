@@ -286,45 +286,26 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
             };
             self.extract_template_tags(attr.name.0, attr.end, Parent::Lazy(parent_node))?;
             let name = self.attribute_name(element, k);
-            if is_event_handler_name(name) {
-                let parent = self.node_label(parent_node);
-                self.extract_snippet(
-                    TopLevelKind::EventHandler,
-                    self.source_type,
-                    SnippetScope::Shared,
-                    value.clone(),
-                    value_start,
-                    false,
-                    parent,
-                )?;
+            let snippet = if is_event_handler_name(name) {
+                Some((TopLevelKind::EventHandler, self.source_type, 0))
             } else if is_angular_template_attribute_name(name) {
                 // For `*ngFor="let var of EXPR"`, only EXPR is parsed.
-                let offset = if name.iter().copied().eq("*ngFor".encode_utf16()) {
-                    angular_for_loop_expression(value).unwrap_or(0)
-                } else {
-                    0
-                };
-                let parent = self.node_label(parent_node);
-                self.extract_snippet(
-                    TopLevelKind::AngularStyleTemplate,
-                    SourceType::AngularStyleTemplate,
-                    SnippetScope::Shared,
-                    value[offset..].to_vec(),
-                    value_start + offset,
-                    false,
-                    parent,
-                )?;
+                let ng_for = name.iter().copied().eq("*ngFor".encode_utf16());
+                let offset = ng_for.then(|| angular_for_loop_expression(value));
+                let offset = offset.flatten().unwrap_or(0);
+                let kind = TopLevelKind::AngularStyleTemplate;
+                Some((kind, SourceType::AngularStyleTemplate, offset))
             } else if starts_with(value, 0, b"javascript:") {
+                Some((TopLevelKind::JavascriptUrl, self.source_type, 11))
+            } else {
+                None
+            };
+            if let Some((kind, source_type, offset)) = snippet {
                 let parent = self.node_label(parent_node);
-                self.extract_snippet(
-                    TopLevelKind::JavascriptUrl,
-                    self.source_type,
-                    SnippetScope::Shared,
-                    value[11..].to_vec(),
-                    value_start + 11,
-                    false,
-                    parent,
-                )?;
+                let source = value[offset..].to_vec();
+                let scope = SnippetScope::Shared;
+                let offset = value_start + offset;
+                self.extract_snippet(kind, source_type, scope, source, offset, false, parent)?;
             }
         }
         Ok(())
