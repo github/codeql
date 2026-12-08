@@ -20,6 +20,7 @@ class XMLNode {
         let rawValue: Int
         static let nodeLoadExternalEntitiesAlways = XMLNode.Options(rawValue: 1 << 0)
         static let nodeLoadExternalEntitiesNever = XMLNode.Options(rawValue: 1 << 1)
+        static let nodePreserveWhitespace = XMLNode.Options(rawValue: 1 << 2)
     }
 }
 
@@ -83,4 +84,19 @@ func testStringSafeImplicit() {
 func testStringSafeExplicit() {
     let remoteString = String(contentsOf: URL(string: "http://example.com/")!)
     let _ = XMLDocument(xmlString: remoteString, options: [.nodeLoadExternalEntitiesNever]) // NO XXE: document disables external entities
+}
+
+func testStringDirectOption() {
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
+    let _ = XMLDocument(xmlString: remoteString, options: .nodeLoadExternalEntitiesAlways) // $ MISSING: Alert
+}
+
+func testStringDirectOptionSafe() {
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!)
+    let _ = XMLDocument(xmlString: remoteString, options: .nodeLoadExternalEntitiesNever) // NO XXE: document disables external entities
+}
+
+func testStringWithMultipleOptions() {
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
+    let _ = XMLDocument(xmlString: remoteString, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesAlways]) // $ MISSING: Alert
 }

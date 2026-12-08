@@ -90,3 +90,11 @@ func testUrlSafeExplicit() {
     let parser = XMLParser(contentsOf: remoteUrl) // NO XXE: parser disables external entities
     parser?.shouldResolveExternalEntities = false
 }
+
+func testIndirectSet() {
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
+    let remoteUrl = URL(string: remoteString)!
+    let parser = XMLParser(contentsOf: remoteUrl) // $ MISSING: Alert
+    let settingValue = true
+    parser?.shouldResolveExternalEntities = settingValue
+}
