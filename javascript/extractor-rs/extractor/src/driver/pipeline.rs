@@ -297,12 +297,11 @@ impl<'a> Pipeline<'a> {
                 let mut hooks = HtmlExtractor::new(config, None);
                 let mut cx = JsContext {
                     config,
-                    package_types: &self.package_types,
                     hooks: Some(&mut hooks),
                     depth: 0,
                 };
                 if file_type == FileType::Js {
-                    js_file::extract_script(&mut tx, &mut cx)?
+                    js_file::extract_script(&mut tx, &mut cx, &self.package_types)?
                 } else {
                     js_file::extract_typescript(&mut tx, snippet, &mut cx)?
                 }
