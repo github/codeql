@@ -244,17 +244,6 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.ts.ast.TemplateLiteralTypeExpr`.
-    ///
-    /// Build it with [`crate::Ast::make_template_literal_type`].
-    pub struct TemplateLiteralTypeExpr {
-        "expressions" => expressions: Vec<NodeId>,
-        "quasis" => quasis: Vec<NodeId>,
-        "children" => children: Vec<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.ts.ast.TupleTypeExpr`.
     ///
     /// `element_names` has one entry per element, `None` for unnamed elements.

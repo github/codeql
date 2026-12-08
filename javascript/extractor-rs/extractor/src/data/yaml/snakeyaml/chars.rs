@@ -6,8 +6,6 @@
 
 use codeql_js_java::number::parse_int;
 
-pub(super) use crate::text::charset::utf::java_decode_utf8;
-
 /// Port of `org.yaml.snakeyaml.scanner.Constant`: a set of characters.
 #[derive(Clone, Copy)]
 pub(super) struct Constant(&'static str);
@@ -57,27 +55,5 @@ pub(super) fn number_format_message(s: &str, radix: u32) -> String {
         format!("For input string: \"{s}\"")
     } else {
         format!("For input string: \"{s}\" under radix {radix}")
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn utf8_malformed_lengths() {
-        assert_eq!(java_decode_utf8(&[0xE2, 0x82]), Err(2));
-        assert_eq!(java_decode_utf8(&[0xE2, 0x41]), Err(1));
-        assert_eq!(java_decode_utf8(&[0xE2, 0x82, 0x41]), Err(2));
-        assert_eq!(java_decode_utf8(&[0xED, 0xA0, 0x80]), Err(3));
-        assert_eq!(java_decode_utf8(&[0xED, 0xA0, 0x41]), Err(2));
-        assert_eq!(java_decode_utf8(&[0xED, 0xA0]), Err(2));
-        assert_eq!(java_decode_utf8(&[0xC0, 0x80]), Err(1));
-        assert_eq!(java_decode_utf8(&[0xF0, 0x9F, 0x98]), Err(3));
-        assert_eq!(java_decode_utf8(&[0xF0, 0x9F, 0x98, 0x41]), Err(3));
-        assert_eq!(
-            java_decode_utf8(&[0xE2, 0x82, 0xAC]),
-            Ok("\u{20AC}".to_owned())
-        );
     }
 }

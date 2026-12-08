@@ -312,16 +312,17 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    /// Extracts `pattern` speculatively (the patterns have no syntax errors) with `map`, by default
-    /// the source map of a regular expression literal, and returns the TRAP text.
+    /// Extracts `pattern` with `map` (speculatively, as for JSX text), by default the source map of
+    /// a regular expression literal (not speculatively), and returns the TRAP text.
     fn extract_trap(pattern: &str, map: Option<SourceMap>) -> Result<String, StackOverflow> {
         let mut tw = TrapWriter::in_memory(Arc::new(PathTransformer::new(None, false)));
         let file = tw.fresh_label();
         let mut lm = LocationManager::new(PathBuf::from("a.js"), file);
         let parent = tw.fresh_label();
         let src: Vec<u16> = pattern.encode_utf16().collect();
+        let speculative = map.is_some();
         let map = map.unwrap_or_else(|| SourceMap::from_text(&src));
-        extract(&mut tw, &mut lm, &src, &map, parent, true, "")?;
+        extract(&mut tw, &mut lm, &src, &map, parent, speculative, "")?;
         Ok(String::from_utf8(tw.finish().unwrap()).unwrap())
     }
 
