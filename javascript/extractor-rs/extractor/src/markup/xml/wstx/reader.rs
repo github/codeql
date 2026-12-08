@@ -1189,14 +1189,10 @@ impl StreamReader {
                 if self.sc.resolve_char_only_entity(&mut self.st, true)? == 0 {
                     return Ok(i);
                 }
+            } else if i < 0 {
+                return Ok(i);
             } else if i < i32::from(CHAR_SPACE) {
-                if i == 13 || i == 10 {
-                    self.sc.skip_crlf(i as u16)?;
-                } else if i < 0 {
-                    return Ok(i);
-                } else if i != 9 {
-                    return Err(self.sc.invalid_space(i));
-                }
+                self.sc.check_control_char(i as u16)?;
             }
             while self.sc.d.ptr < self.sc.d.len {
                 let c = self.sc.take();
