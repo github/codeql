@@ -635,7 +635,7 @@ impl V<'_, '_, '_, '_> {
         key: Label,
         head: &[NodeId],
         body: Option<NodeId>,
-    ) -> Option<Label> {
+    ) {
         let lexicals = Self::collect(
             ast,
             head.iter().map(|&h| Some(h)),
@@ -648,7 +648,6 @@ impl V<'_, '_, '_, '_> {
         self.all(ast, head.iter().copied(), key, VarBind, 0, 1);
         self.child_ctx(ast, body, key, -1, VarBind);
         self.out.scopes.leave_scope();
-        Some(key)
     }
 
     // Port of ASTExtractor.V#extractFunction
@@ -774,7 +773,7 @@ impl V<'_, '_, '_, '_> {
         key: Label,
         scope_node: NodeId,
         is_class_expression: bool,
-    ) -> Option<Label> {
+    ) {
         self.all(ast, ac.decorators.iter().copied(), key, VarBind, -2, -3);
         // The name of a class declaration is visited outside the class scope: it binds in the
         // enclosing block.
@@ -815,7 +814,6 @@ impl V<'_, '_, '_, '_> {
         // The default constructor was added by `add_default_constructors`.
         self.child(ast, ac.body, key, 2);
         self.out.scopes.leave_scope();
-        Some(key)
     }
 
     /// Visits the body of a namespace, external module or global augmentation in a new container.
@@ -1705,28 +1703,24 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             &[key.into(), template.into()],
         );
     }
+    visit_let_statement, super_let_statement, LetStatement {
+        self.extract_let(ast, id, key, &nd.head, nd.body);
     }
-
-    fn visit_let_statement(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a LetStatement,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_let_statement(self, ast, id, nd, c)?;
-        self.extract_let(ast, id, key, &nd.head, nd.body)
+    visit_let_expression, super_let_expression, LetExpression {
+        self.extract_let(ast, id, key, &nd.head, nd.body);
     }
-
-    fn visit_let_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a LetExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_let_expression(self, ast, id, nd, c)?;
-        self.extract_let(ast, id, key, &nd.head, nd.body)
+    visit_class_declaration, super_class_declaration, ClassDeclaration {
+        if nd.has_declare_keyword {
+            self.tuple("has_declare_keyword", &[key.into()]);
+        }
+        if nd.has_abstract_keyword {
+            self.tuple("is_abstract_class", &[key.into()]);
+        }
+        self.class(ast, &nd.class, key, id, false);
+    }
+    visit_class_expression, super_class_expression, ClassExpression {
+        self.class(ast, &nd.class, key, id, true);
+    }
     }
 
     fn visit_for_statement(
@@ -1826,34 +1820,6 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             self.extract_string_value_as_html(ast, nd.value, value_label);
         }
         Some(propkey)
-    }
-
-    fn visit_class_declaration(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ClassDeclaration,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_class_declaration(self, ast, id, nd, c)?;
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
-        if nd.has_abstract_keyword {
-            self.tuple("is_abstract_class", &[key.into()]);
-        }
-        self.class(ast, &nd.class, key, id, false)
-    }
-
-    fn visit_class_expression(
-        &mut self,
-        ast: &'a Ast,
-        id: NodeId,
-        nd: &'a ClassExpression,
-        c: Context,
-    ) -> Option<Label> {
-        let key = visitor::super_class_expression(self, ast, id, nd, c)?;
-        self.class(ast, &nd.class, key, id, true)
     }
 
     fn visit_class_body(
