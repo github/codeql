@@ -101,8 +101,7 @@ impl DtdReader {
         input: SourceId,
         data: InputData,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
-        let mut sc = Scanner::new(io, input, data.buf);
-        sc.d = data;
+        let mut sc = Scanner::new(io, input, data);
         sc.replace_entities = true;
         let mut r = DtdReader {
             sc,

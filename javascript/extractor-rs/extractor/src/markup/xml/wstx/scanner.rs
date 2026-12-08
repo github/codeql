@@ -92,9 +92,9 @@ fn is_pubid_char(c: u16) -> bool {
 }
 
 impl Scanner {
-    pub fn new(io: Inputs, input: SourceId, buf: BufId) -> Self {
+    pub fn new(io: Inputs, input: SourceId, d: InputData) -> Self {
         Scanner {
-            d: InputData::new(buf),
+            d,
             io,
             replace_entities: false,
             input,

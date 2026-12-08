@@ -26,7 +26,7 @@ use super::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, ENTITY_REFERENCE,
     PROCESSING_INSTRUCTION, SPACE, START_DOCUMENT, START_ELEMENT,
 };
-use super::input::{Inputs, SourceId};
+use super::input::{InputData, Inputs, SourceId};
 use super::io::{ByteStream, Recycler, StreamBootstrapper};
 use super::scanner::{EntArg, EntityDecl, Hooks, Name, Scanner, ch};
 use super::text::TextBuffer;
@@ -134,14 +134,13 @@ impl StreamReader {
             Ok(r) => r,
             Err(e) => return Err((e.wrap_io(), recycler)),
         };
-        let xml11 = bs.declared_xml11();
         let mut io = Inputs::new(recycler);
         let input = io.add_reader_source(None, None, reader, &bs);
         let Some(buf) = io.buffer_of(input) else {
             return Err((Exc::internal("no input buffer"), io.recycler));
         };
-        let mut sc = Scanner::new(io, input, buf);
-        sc.d.xml11 = xml11;
+        let mut sc = Scanner::new(io, input, InputData::new(buf));
+        sc.d.xml11 = bs.declared_xml11();
         sc.io.init_input_location(input, &mut sc.d, 0);
         Ok(StreamReader {
             sc,
