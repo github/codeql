@@ -14,7 +14,7 @@ The generator lives in [`csharp/scripts/stubs`](../../../csharp/scripts/stubs) (
   hand-written.
 * **Check generated references.** The generator uses the restored dependency versions from `project.assets.json` and
   adds framework references when a framework supersedes package assemblies. Other manual fixes may still be needed.
-* **Keep one version per library.** If several versions of a library are generated, keep one and retarget references.
+* **Keep the latest version per library.** If several versions are generated, keep the latest and retarget references.
 * **Do not rely on `dotnet build` for validation.** Framework stubs can conflict with the SDK's real framework types.
   The C# extractor loads the stub projects as source; validate them with the affected CodeQL tests instead.
 
@@ -27,9 +27,10 @@ The generator lives in [`csharp/scripts/stubs`](../../../csharp/scripts/stubs) (
 3. **Replace generated stubs.** Delete every subdirectory of `csharp/ql/test/resources/stubs`, copy in the subdirectories
    of `[DIR]/output/stubs`, then deduplicate versions.
 4. **Check project references.** Ensure that referenced stub projects exist and correct any broken references.
-5. **Update tests.** Rewrite stub paths in test `options` files
-   Locate affected files with `grep -rl "resources/stubs" csharp/ql/test --include=options`, then manually update each matching stub path to the regenerated version.
-   `codeql test run`, and accept changed expectations only after reviewing them (typically
+5. **Update tests.** Find affected `options` files with
+   `grep -rl "resources/stubs" csharp/ql/test --include=options`. In each file, change every stub path from an old
+   package version to the latest version retained in step 3. Then run the affected tests with `codeql test run`, and
+   accept changed expectations only after reviewing them (typically
    `csharp/ql/test/library-tests/dataflow/library/FlowSummaries*.expected`).
 6. **Update the README** in `csharp/scripts/stubs` if the procedure or required SDK changed.
 
