@@ -205,15 +205,11 @@ impl Parser {
         let mut result = Vec::new();
         let mut first = true;
         while !self.eat(close)? {
-            if first {
-                first = false;
-            } else {
-                self.expect(TokenType::Comma)?;
+            if self.list_separator(&mut first, close, true)? {
+                break;
             }
             if allow_empty && self.ty == TokenType::Comma {
                 result.push(None);
-            } else if self.after_trailing_comma(close, false)? {
-                break;
             } else if self.ty == TokenType::Ellipsis {
                 let rest = self.parse_rest()?;
                 result.push(Some(self.process_binding_list_item(rest)?));

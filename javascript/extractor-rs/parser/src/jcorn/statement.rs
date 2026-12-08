@@ -1348,13 +1348,8 @@ impl Parser {
         // export { x, y as z } [from '...']
         self.expect(TokenType::BraceL)?;
         while !self.eat(TokenType::BraceR)? {
-            if !first {
-                self.expect(TokenType::Comma)?;
-                if self.after_trailing_comma(TokenType::BraceR, false)? {
-                    break;
-                }
-            } else {
-                first = false;
+            if self.list_separator(&mut first, TokenType::BraceR, true)? {
+                break;
             }
             let loc = self.loc_at(self.start_loc);
             let local = self.parse_ident(self.ty == TokenType::Default)?;
@@ -1522,13 +1517,8 @@ impl Parser {
         }
         self.expect(TokenType::BraceL)?;
         while !self.eat(TokenType::BraceR)? {
-            if !first {
-                self.expect(TokenType::Comma)?;
-                if self.after_trailing_comma(TokenType::BraceR, false)? {
-                    break;
-                }
-            } else {
-                first = false;
+            if self.list_separator(&mut first, TokenType::BraceR, true)? {
+                break;
             }
             if let Some(spec) = self.parse_import_specifier()? {
                 nodes.push(spec);
