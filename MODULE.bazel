@@ -32,7 +32,7 @@ bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
 bazel_dep(name = "rules_rust", version = "0.75.0")
 bazel_dep(name = "rules_swift", version = "4.3.0-codeql.1")
 bazel_dep(name = "swift-syntax", version = "604.0.0")
-bazel_dep(name = "zstd", version = "1.5.7.bcr.3")
+bazel_dep(name = "zstd", version = "1.6.0")
 
 bazel_dep(name = "buildifier_prebuilt", version = "10.2.0", dev_dependency = True)
 
@@ -276,7 +276,7 @@ use_repo(
 swift = use_extension("@rules_swift//swift:extensions.bzl", "swift", dev_dependency = True)
 swift.toolchain(
     name = "swift_toolchain",
-    swift_version = "6.3.3",
+    swift_version = "6.4.2",
 )
 use_repo(
     swift,
@@ -324,6 +324,7 @@ use_repo(
     "kotlin-compiler-2.3.20",
     "kotlin-compiler-2.4.0",
     "kotlin-compiler-2.4.20",
+    "kotlin-compiler-2.5.0",
     "kotlin-compiler-embeddable-1.8.0",
     "kotlin-compiler-embeddable-1.9.0-Beta",
     "kotlin-compiler-embeddable-1.9.20-Beta",
@@ -337,6 +338,7 @@ use_repo(
     "kotlin-compiler-embeddable-2.3.20",
     "kotlin-compiler-embeddable-2.4.0",
     "kotlin-compiler-embeddable-2.4.20",
+    "kotlin-compiler-embeddable-2.5.0",
     "kotlin-stdlib-1.8.0",
     "kotlin-stdlib-1.9.0-Beta",
     "kotlin-stdlib-1.9.20-Beta",
@@ -350,6 +352,7 @@ use_repo(
     "kotlin-stdlib-2.3.20",
     "kotlin-stdlib-2.4.0",
     "kotlin-stdlib-2.4.20",
+    "kotlin-stdlib-2.5.0",
 )
 
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")

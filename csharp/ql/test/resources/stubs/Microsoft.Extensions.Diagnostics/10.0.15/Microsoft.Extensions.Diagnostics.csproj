@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputPath>bin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Microsoft.Extensions.Configuration/10.0.15/Microsoft.Extensions.Configuration.csproj" />
+    <ProjectReference Include="../../Microsoft.Extensions.Diagnostics.Abstractions/10.0.15/Microsoft.Extensions.Diagnostics.Abstractions.csproj" />
+    <ProjectReference Include="../../Microsoft.Extensions.Options.ConfigurationExtensions/10.0.15/Microsoft.Extensions.Options.ConfigurationExtensions.csproj" />
+    <ProjectReference Include="../../_frameworks/Microsoft.AspNetCore.App/Microsoft.AspNetCore.App.csproj" />
+    <ProjectReference Include="../../_frameworks/Microsoft.NETCore.App/Microsoft.NETCore.App.csproj" />
+  </ItemGroup>
+</Project>

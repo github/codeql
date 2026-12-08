@@ -6,7 +6,7 @@
 //! by glob, writing TRAP, and copying into the source archive — is identical
 //! and lives here, parameterised over the [`LanguageExtractor`] trait.
 
-use extractor_common::file_paths;
+use extractor_common::{file_paths, trap};
 use globset::{GlobBuilder, GlobSetBuilder};
 use rayon::prelude::*;
 use std::fs::File;
@@ -15,13 +15,14 @@ use std::path::{Path, PathBuf};
 
 use crate::diagnostics;
 use crate::node_types::NodeTypeMap;
-use crate::trap;
 
 /// A language that [`run_extractor`] can process: it knows its file globs, its
-/// TRAP schema, and how to extract a single file. Implemented by
+/// TRAP schema, and how to extract a single file.
+///
+/// Implemented by
 /// [`super::simple::LanguageSpec`] (direct tree-sitter extraction) and
 /// [`super::desugaring::LanguageSpec`] (parse into an AST and desugar it).
-pub(crate) trait LanguageExtractor: Sync {
+pub trait LanguageExtractor: Sync {
     /// The file-name globs that select files for this language.
     fn file_globs(&self) -> &[String];
     /// Build the TRAP node-type schema used to validate emitted tuples.
@@ -46,13 +47,13 @@ pub(crate) trait LanguageExtractor: Sync {
 /// dispatches to the matching language's [`LanguageExtractor::extract_file`],
 /// writing the resulting TRAP and a source-archive copy.
 #[allow(clippy::too_many_lines)]
-pub(crate) fn run_extractor<L: LanguageExtractor>(
+pub fn run_extractor<L: LanguageExtractor>(
     prefix: &str,
     languages: &[L],
     trap_dir: &Path,
     source_archive_dir: &Path,
     file_lists: &[PathBuf],
-    trap_compression: &Result<trap::Compression, String>,
+    trap_compression: Result<trap::Compression, String>,
 ) -> std::io::Result<()> {
     tracing::info!("Extraction started");
     let diagnostics = diagnostics::DiagnosticLoggers::new(prefix);
@@ -82,15 +83,15 @@ pub(crate) fn run_extractor<L: LanguageExtractor>(
         }
     );
     let trap_compression = match trap_compression {
-        Ok(x) => *x,
+        Ok(x) => x,
         Err(e) => {
             main_thread_logger.write(
                 main_thread_logger
                     .new_entry("configuration-error", "Configuration error")
-                    .message("{}; using gzip.", &[diagnostics::MessageArg::Code(e)])
+                    .message("{}; using zstd.", &[diagnostics::MessageArg::Code(&e)])
                     .severity(diagnostics::Severity::Warning),
             );
-            trap::Compression::Gzip
+            trap::Compression::Zstd
         }
     };
     drop(main_thread_logger);
@@ -204,7 +205,7 @@ pub(crate) fn run_extractor<L: LanguageExtractor>(
 
     let path = PathBuf::from("extras");
     let mut trap_writer = trap::Writer::new();
-    crate::extractor::populate_empty_location(&mut trap_writer);
+    extractor_common::extractor::populate_empty_location(&mut trap_writer);
 
     let res = write_trap(trap_dir, &path, &trap_writer, trap_compression);
     tracing::info!("Extraction complete");
@@ -264,6 +265,8 @@ mod tests {
     #[test]
     fn file_extraction_error_does_not_abort_other_files() {
         let root = std::env::temp_dir().join(format!("codeql-extractor-{}", rand::random::<u64>()));
+        std::fs::create_dir_all(&root).unwrap();
+        let root = root.canonicalize().unwrap();
         let source_dir = root.join("input");
         let source_archive_dir = root.join("source-archive");
         let trap_dir = root.join("trap");
@@ -297,17 +300,18 @@ mod tests {
             &trap_dir,
             &source_archive_dir,
             &[file_list],
-            &Ok(trap::Compression::Gzip),
+            Err("Unknown compression method 'invalid'".to_string()),
         )
         .unwrap();
 
-        let good_trap = file_paths::path_for(&trap_dir, &good_path, "trap.gz", None);
-        let bad_trap = file_paths::path_for(&trap_dir, &bad_path, "trap.gz", None);
-        let fallback_trap = file_paths::path_for(&trap_dir, &fallback_path, "trap.gz", None);
+        let good_trap = file_paths::path_for(&trap_dir, &good_path, "trap.zst", None);
+        let bad_trap = file_paths::path_for(&trap_dir, &bad_path, "trap.zst", None);
+        let fallback_trap = file_paths::path_for(&trap_dir, &fallback_path, "trap.zst", None);
         assert!(good_trap.is_file());
         assert!(!bad_trap.exists());
         let mut fallback_contents = String::new();
-        flate2::read::GzDecoder::new(std::fs::File::open(fallback_trap).unwrap())
+        zstd::stream::read::Decoder::new(std::fs::File::open(fallback_trap).unwrap())
+            .unwrap()
             .read_to_string(&mut fallback_contents)
             .unwrap();
         assert_eq!(fallback_contents, "// success\n");

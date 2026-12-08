@@ -59,7 +59,7 @@ impl Translator<'_> {
             node.{{method}}().and_then(|x| self.emit_{{snake_case_ty}}(&x))
             {{/optional}}
             {{#body}}
-            if self.should_skip_bodies() { None } else { node.{{method}}().and_then(|x| self.emit_{{snake_case_ty}}(&x)) }
+            if self.should_skip_bodies(){{#preserve_include_token_tree}} && !super::base::is_include_macro(node){{/preserve_include_token_tree}} { None } else { node.{{method}}().and_then(|x| self.emit_{{snake_case_ty}}(&x)) }
             {{/body}}
             ;
         {{/attributes}}

@@ -1,7 +1,7 @@
 use crate::languages;
 use clap::Args;
-use codeql_extractor::extractor::desugaring;
-use codeql_extractor::trap;
+use codeql_extractor::extractor::run_extractor;
+use extractor_common::trap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::{env, fs};
@@ -21,7 +21,7 @@ pub struct Options {
 }
 
 pub fn run(options: Options) -> std::io::Result<()> {
-    codeql_extractor::extractor::set_tracing_level("unified");
+    extractor_common::extractor::set_tracing_level("unified");
 
     // The generated dbscheme/QL library uses the unified_* relation namespace.
     // Keep per-language specs for parser/rules/file globs, but normalize the
@@ -58,16 +58,15 @@ pub fn run(options: Options) -> std::io::Result<()> {
     }
     drop(builtins_list_file);
 
-    let extractor = desugaring::Extractor {
-        prefix: "unified".to_string(),
-        languages,
-        trap_dir: options.output_dir,
-        trap_compression: trap::Compression::from_env(
+    run_extractor(
+        "unified",
+        &languages,
+        &options.output_dir,
+        &options.source_archive_dir,
+        &[options.file_list, builtins_list],
+        trap::Compression::from_env(
             "CODEQL_EXTRACTOR_UNIFIED_OPTION_TRAP_COMPRESSION",
+            trap::Compression::Zstd,
         ),
-        source_archive_dir: options.source_archive_dir,
-        file_lists: vec![options.file_list, builtins_list],
-    };
-
-    extractor.run()
+    )
 }

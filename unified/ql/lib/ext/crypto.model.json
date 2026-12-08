@@ -35,24 +35,26 @@
         ["", "OFB", true, "init(iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "PCBC", true, "init(iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "PKCS5.PBKDF1", true, "init(password:salt:variant?:iterations?:keyLength?:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
+        ["", "PKCS5.PBKDF1", true, "init(password:salt:variant?:iterations?:keyLength?:)", "", "", "Argument[iterations:]", "hash-iteration-count", "manual"],
         ["", "PKCS5.PBKDF2", true, "init(password:salt:iterations?:keyLength?:variant?:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
+        ["", "PKCS5.PBKDF2", true, "init(password:salt:iterations?:keyLength?:variant?:)", "", "", "Argument[iterations:]", "hash-iteration-count", "manual"],
         ["", "Rabbit", true, "init(key:iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "Scrypt", true, "init(password:salt:dkLen:N:r:p:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
         // RNCryptor
-        ["", "RNCryptor", true, "key(forPassword:salt:settings:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
-        ["", "RNCryptor", true, "keyForPassword(_:salt:settings:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
+        ["", "RNCryptor.Type", true, "key(forPassword:salt:settings:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
+        ["", "RNCryptor.Type", true, "keyForPassword(_:salt:settings:)", "", "", "Argument[salt:]", "credentials-salt", "manual"],
         ["", "RNEncryptor", true, "init(settings:encryptionKey:hmacKey:iv:handler:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "RNEncryptor", true, "init(settings:encryptionKey:HMACKey:IV:handler:)", "", "", "Argument[IV:]", "credentials-iv", "manual"],
         ["", "RNEncryptor", true, "init(settings:password:iv:encryptionSalt:hmacSalt:handler:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
         ["", "RNEncryptor", true, "init(settings:password:iv:encryptionSalt:hmacSalt:handler:)", "", "", "Argument[encryptionSalt:,hmacSalt:]", "credentials-salt", "manual"],
         ["", "RNEncryptor", true, "init(settings:password:IV:encryptionSalt:HMACSalt:handler:)", "", "", "Argument[IV:]", "credentials-iv", "manual"],
         ["", "RNEncryptor", true, "init(settings:password:IV:encryptionSalt:HMACSalt:handler:)", "", "", "Argument[encryptionSalt:,HMACSalt:]", "credentials-salt", "manual"],
-        ["", "RNEncryptor", true, "encryptData(_:with:encryptionKey:hmacKey:iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
-        ["", "RNEncryptor", true, "encryptData(_:withSettings:encryptionKey:HMACKey:IV:)", "", "", "Argument[IV:]", "credentials-iv", "manual"],
-        ["", "RNEncryptor", true, "encryptData(_:with:password:iv:encryptionSalt:hmacSalt:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
-        ["", "RNEncryptor", true, "encryptData(_:with:password:iv:encryptionSalt:hmacSalt:)", "", "", "Argument[encryptionSalt:,hmacSalt:]", "credentials-salt", "manual"],
-        ["", "RNEncryptor", true, "encryptData(_:withSettings:password:IV:encryptionSalt:HMACSalt:)", "", "", "Argument[IV:]", "credentials-iv", "manual"],
-        ["", "RNEncryptor", true, "encryptData(_:withSettings:password:IV:encryptionSalt:HMACSalt:)", "", "", "Argument[encryptionSalt:,HMACSalt:]", "credentials-salt", "manual"]
+        ["", "RNEncryptor.Type", true, "encryptData(_:with:encryptionKey:hmacKey:iv:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
+        ["", "RNEncryptor.Type", true, "encryptData(_:withSettings:encryptionKey:HMACKey:IV:)", "", "", "Argument[IV:]", "credentials-iv", "manual"],
+        ["", "RNEncryptor.Type", true, "encryptData(_:with:password:iv:encryptionSalt:hmacSalt:)", "", "", "Argument[iv:]", "credentials-iv", "manual"],
+        ["", "RNEncryptor.Type", true, "encryptData(_:with:password:iv:encryptionSalt:hmacSalt:)", "", "", "Argument[encryptionSalt:,hmacSalt:]", "credentials-salt", "manual"],
+        ["", "RNEncryptor.Type", true, "encryptData(_:withSettings:password:IV:encryptionSalt:HMACSalt:)", "", "", "Argument[IV:]", "credentials-iv", "manual"],
+        ["", "RNEncryptor.Type", true, "encryptData(_:withSettings:password:IV:encryptionSalt:HMACSalt:)", "", "", "Argument[encryptionSalt:,HMACSalt:]", "credentials-salt", "manual"]
       ]
     }
   ]

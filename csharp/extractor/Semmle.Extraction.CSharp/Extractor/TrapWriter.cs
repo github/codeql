@@ -18,7 +18,8 @@ namespace Semmle.Extraction.CSharp
         {
             None,
             Gzip,
-            Brotli
+            Brotli,
+            Zstd
         }
 
         /// <summary>
@@ -71,6 +72,9 @@ namespace Semmle.Extraction.CSharp
 
                 switch (trapCompression)
                 {
+                    case CompressionMode.Zstd:
+                        compressionStream = new ZstandardStream(fileStream, CompressionLevel.Fastest);
+                        break;
                     case CompressionMode.Brotli:
                         compressionStream = new BrotliStream(fileStream, CompressionLevel.Fastest);
                         break;
@@ -195,7 +199,7 @@ namespace Semmle.Extraction.CSharp
                     if (existingHash != hash)
                     {
                         var extension = TrapExtension(trapCompression);
-                        var root = TrapFile[..^extension.Length]; // Remove trailing ".trap", ".trap.gz", or ".trap.br"
+                        var root = TrapFile[..^extension.Length]; // Remove trailing ".trap", ".trap.gz", ".trap.br", or ".trap.zst"
                         var newTrapName = $"{root}-{hash}{extension}";
                         logger.LogInfo($"Identical trap file for {TrapFile} already exists, renaming to {newTrapName}");
                         if (TryMove(tmpFile, $"{newTrapName}"))
@@ -223,6 +227,7 @@ namespace Semmle.Extraction.CSharp
                 case CompressionMode.None: return ".trap";
                 case CompressionMode.Gzip: return ".trap.gz";
                 case CompressionMode.Brotli: return ".trap.br";
+                case CompressionMode.Zstd: return ".trap.zst";
                 default: throw new ArgumentOutOfRangeException(nameof(compression), compression, "Unsupported compression type");
             }
         }

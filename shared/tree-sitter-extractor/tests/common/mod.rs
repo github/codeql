@@ -4,8 +4,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use flate2::read::GzDecoder;
-
 pub struct SourceArchive {
     pub root_dir: PathBuf,
     pub file_list: PathBuf,
@@ -55,12 +53,12 @@ pub fn expect_trap_file(root_dir: &Path, filename: &str) {
         let r = root_dir.display().to_string();
         r.strip_prefix("/").unwrap().to_string()
     };
-    let trap_gz = root_dir
+    let trap_zst = root_dir
         .join("trap")
         .join(root_dir_relative)
         .join("src")
-        .join(format!("{filename}.trap.gz"));
-    let mut decoder = GzDecoder::new(File::open(trap_gz).unwrap());
+        .join(format!("{filename}.trap.zst"));
+    let mut decoder = zstd::stream::read::Decoder::new(File::open(trap_zst).unwrap()).unwrap();
     let mut first_line = [0; 31];
     decoder.read_exact(&mut first_line).unwrap();
     assert_eq!(first_line.as_slice(), b"// Auto-generated TRAP file for");

@@ -2,14 +2,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     Ast, ContextNodeId, FieldId, Id, IntoFieldIds, KindId, LocationSource, NodeContent, OutputAst,
-    OutputId, Range, TranslatorHandle,
+    OutputId, Range, TranslatorHandle, captures::single_id, translation_failure,
 };
 
 /// Context for building new AST nodes during a transformation.
 ///
 /// Used by the `tree!` and `trees!` macros. Holds a mutable reference to the
-/// output AST, translated captures, and a mutable user-defined context. Rule
-/// transforms additionally carry a shared immutable input AST.
+/// output AST and a mutable user-defined context. Rule transforms additionally
+/// carry a shared immutable input AST.
 ///
 /// The user context `C` is shared across rules via the framework's driver:
 /// outer rules can write to it before recursive translation, and inner rules
@@ -72,12 +72,8 @@ impl<'a, C> BuildCtx<'a, C> {
         user_ctx: &'a mut C,
     ) -> Self {
         Self {
-            ast,
-            output,
             source_range,
-            user_ctx,
-            translator: None,
-            created_nodes_without_source_range: BTreeSet::new(),
+            ..Self::new(ast, output, user_ctx)
         }
     }
 
@@ -91,12 +87,8 @@ impl<'a, C> BuildCtx<'a, C> {
         translator: TranslatorHandle<'a, C>,
     ) -> Self {
         Self {
-            ast,
-            output,
-            source_range,
-            user_ctx,
             translator: Some(translator),
-            created_nodes_without_source_range: BTreeSet::new(),
+            ..Self::with_source_range(ast, output, source_range, user_ctx)
         }
     }
 
@@ -314,6 +306,17 @@ impl<C: Clone> BuildCtx<'_, C> {
             out.extend(translated);
         }
         out
+    }
+
+    /// Recursively translate `id`, requiring exactly one resulting node.
+    pub fn translate_one(&mut self, id: Id) -> OutputId {
+        let translated = self.translate(id);
+        single_id(&translated).unwrap_or_else(|| {
+            translation_failure(format!(
+                "expected translation to produce one node, got {}",
+                translated.len()
+            ))
+        })
     }
 
     /// Run `f` with a temporary child [`BuildCtx`] whose `user_ctx` is

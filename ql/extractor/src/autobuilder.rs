@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-use codeql_extractor::autobuilder;
+use extractor_common::autobuilder;
 
 #[derive(Args)]
 // The autobuilder takes no command-line options, but this may change in the future.

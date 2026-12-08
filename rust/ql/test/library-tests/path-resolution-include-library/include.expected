@@ -1,0 +1,5 @@
+| main.rs:2:5:2:34 | mod direct_child | included/direct_child.rs:1:1:1:19 | SourceFile |
+| main.rs:2:5:2:34 | mod nested_child | included/nested/nested_child.rs:1:1:1:19 | SourceFile |
+| main.rs:2:5:2:34 | mod renamed_child | included/renamed.rs:1:1:1:20 | SourceFile |
+| main.rs:12:14:12:34 | mod wrapped_child | included/wrapped_child.rs:1:1:1:20 | SourceFile |
+| main.rs:16:5:16:45 | mod qualified_child | included/qualified_child.rs:1:1:1:22 | SourceFile |

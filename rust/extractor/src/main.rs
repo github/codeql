@@ -95,6 +95,15 @@ impl<'a> Extractor<'a> {
             );
         }
         translator.emit_source_file(&ast);
+        if let RustAnalyzer::WithSemantics { vfs, .. } = rust_analyzer {
+            for &file_id in &translator.included_files {
+                if let Some(file) = vfs.file_path(file_id).as_path() {
+                    let file = file.as_ref();
+                    self.archiver.archive(file);
+                    translator.trap.emit_file(file);
+                }
+            }
+        }
         translator.emit_truncated_diagnostics_message();
         translator.trap.commit().unwrap_or_else(|err| {
             error!(
@@ -265,7 +274,7 @@ fn main() -> anyhow::Result<()> {
     };
 
     tracing_subscriber::registry()
-        .with(codeql_extractor::extractor::default_subscriber_with_level(
+        .with(extractor_common::extractor::default_subscriber_with_level(
             "single_arch",
             &config.logging_verbosity,
         ))
