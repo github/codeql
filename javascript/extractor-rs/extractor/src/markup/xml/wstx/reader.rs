@@ -128,7 +128,7 @@ impl StreamReader {
                 elem: ElemStack::default(),
             },
             general_entities: HashMap::new(),
-            text: TextBuffer::recyclable(),
+            text: TextBuffer::default(),
             root_prefix: None,
             root_lname: None,
             dtd_public_id: None,
@@ -1265,8 +1265,10 @@ impl StreamReader {
             }
         }
         self.sc.d.ptr = ptr;
-        let chars = self.sc.io.bufs.get(self.sc.d.buf)[start..ptr].to_vec();
-        self.text.reset_with_copy(&chars, &mut self.sc.io.recycler);
+        // `resetWithCopy`
+        self.text.reset_initialized(&mut self.sc.io.recycler);
+        self.text
+            .append_slice(&self.sc.io.bufs.get(self.sc.d.buf)[start..ptr]);
         self.read_comment2()
     }
 
