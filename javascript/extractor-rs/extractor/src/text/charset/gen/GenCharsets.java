@@ -933,11 +933,10 @@ public final class GenCharsets {
     List<String> charsets = new ArrayList<>();
     List<String> names = new ArrayList<>();
     TreeMap<String, Integer> aliases = new TreeMap<>();
-    List<String> sbcs = new ArrayList<>();
-    List<String> sbcsNames = new ArrayList<>();
     List<String> machines = new ArrayList<>();
     Map<String, Integer> machineIndex = new HashMap<>();
     String gbRanges = null;
+    String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
     checkNameFolds();
     for (Charset cs : Charset.availableCharsets().values()) {
       String name = cs.name();
@@ -947,13 +946,7 @@ public final class GenCharsets {
       if (kind != null) {
         how = "hand-written";
       } else if (singleByteTable(cs) instanceof String table) {
-        int k = sbcs.indexOf(table);
-        if (k < 0) {
-          k = sbcs.size();
-          sbcs.add(table);
-          sbcsNames.add(name);
-        }
-        kind = "Kind::Sbcs(" + k + ")";
+        kind = "Kind::Sbcs(" + rustString(table.startsWith(ascii) ? table.substring(128) : table, 64) + ")";
         how = "single-byte";
       } else {
         Machine m = new Machine(cs);
@@ -1004,17 +997,6 @@ public final class GenCharsets {
     out.println("/// Lower-cased canonical names and aliases, sorted, with their index in `CHARSETS`.");
     out.println("pub(super) static NAMES: [(&str, u8); " + aliases.size() + "] = [");
     out.print(rows(aliases.entrySet().stream().map(e -> "(\"" + e.getKey() + "\", " + e.getValue() + ")").toList()));
-    out.println("];");
-    out.println();
-    out.println("/// Single-byte charsets: the character each byte decodes to. ASCII-compatible ones omit the");
-    out.println("/// bytes below 0x80, which decode to themselves.");
-    out.println("pub(super) static SBCS: [&str; " + sbcs.size() + "] = [");
-    String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
-    for (int i = 0; i < sbcs.size(); i++) {
-      String table = sbcs.get(i);
-      out.println("    // " + sbcsNames.get(i));
-      out.println("    " + rustString(table.startsWith(ascii) ? table.substring(128) : table, 64) + ",");
-    }
     out.println("];");
     out.println();
     out.println("/// Multi-byte and stateful charsets: the states of each decoder.");

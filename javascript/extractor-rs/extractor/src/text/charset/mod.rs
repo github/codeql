@@ -81,9 +81,8 @@ impl Charset {
             Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
             Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
             Kind::Sbcs(table) => {
-                // ASCII-compatible tables omit the bytes below 0x80.
                 let mut chars: [char; 256] = std::array::from_fn(|b| char::from(b as u8));
-                let table = tables::SBCS[table].chars().rev();
+                let table = table.chars().rev();
                 for (slot, c) in chars.iter_mut().rev().zip(table) {
                     *slot = c;
                 }
@@ -116,8 +115,9 @@ enum Kind {
     Cesu8,
     Utf16(Bom, Endian),
     Utf32(Bom, Endian),
-    /// Index into `tables::SBCS`.
-    Sbcs(usize),
+    /// A single-byte charset: the character each byte decodes to. ASCII-compatible ones omit the
+    /// bytes below 0x80, which decode to themselves.
+    Sbcs(&'static str),
     /// Index into `tables::MACHINES`.
     Machine(usize),
     JisAutoDetect,
