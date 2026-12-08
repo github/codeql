@@ -814,6 +814,18 @@ mod tests {
     }
 
     #[test]
+    fn runs_stop_before_an_unprintable_character_in_the_next_chunk() {
+        // The first chunk ends at index 1022, the unprintable character follows the `!`.
+        let error = |n| events(&format!("%{}!\u{1}", "Y".repeat(n))).1;
+        let problem = "expected alphabetic or numeric character, but found !(33)";
+        assert!(matches!(error(1021), Some(YamlError::Marked { problem: p, .. }) if p == problem));
+        assert!(matches!(
+            error(1022),
+            Some(YamlError::Reader { position: 1024, .. })
+        ));
+    }
+
+    #[test]
     fn error_after_events() {
         let (ids, error) = events("a: [b\n");
         assert_eq!(ids.last(), Some(&"Scalar".to_owned()));

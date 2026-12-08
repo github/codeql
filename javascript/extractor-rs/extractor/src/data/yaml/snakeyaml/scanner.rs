@@ -484,6 +484,16 @@ impl<'a> Scanner<'a> {
 
     // Scanners.
 
+    /// The offset of the first code point at or after `start` (from the current position) that
+    /// fails `f`, which must fail for the `'\0'` past the loaded data.
+    fn peek_while(&mut self, start: usize, f: impl Fn(char) -> bool) -> Result<usize> {
+        let mut length = start;
+        while f(self.reader.peek(length)?) {
+            length += 1;
+        }
+        Ok(length)
+    }
+
     fn scan_to_next_token(&mut self) -> Result<()> {
         if self.reader.mark().index == 0 && self.reader.peek(0)? == '\u{FEFF}' {
             self.reader.forward(1)?;
@@ -491,16 +501,10 @@ impl<'a> Scanner<'a> {
         loop {
             let start_mark = self.reader.mark();
             let mut comment_seen = false;
-            let mut ff = 0;
-            while self.reader.peek(ff)? == ' ' {
-                ff += 1;
-            }
-            while self.reader.peek(ff)? == '\t' && self.flow_level > 0 {
-                ff += 1;
-            }
-            if ff > 0 {
-                self.reader.forward(ff)?;
-            }
+            let ff = self.peek_while(0, |c| c == ' ')?;
+            let in_flow = self.flow_level > 0;
+            let ff = self.peek_while(ff, |c| c == '\t' && in_flow)?;
+            self.reader.forward(ff)?;
             // Java also classifies a comment as in-line or block, which the extractor ignores.
             if self.reader.peek(0)? == '#' {
                 comment_seen = true;
@@ -524,10 +528,7 @@ impl<'a> Scanner<'a> {
     fn scan_comment(&mut self) -> Result<Token> {
         let start_mark = self.reader.mark();
         self.reader.forward(1)?;
-        let mut length = 0;
-        while NULL_OR_LINEBR.has_no(self.reader.peek(length)?) {
-            length += 1;
-        }
+        let length = self.peek_while(0, |c| NULL_OR_LINEBR.has_no(c))?;
         let value = self.reader.prefix_forward(length)?;
         let end_mark = self.reader.mark();
         Ok(Token::new(
@@ -552,13 +553,8 @@ impl<'a> Scanner<'a> {
         } else {
             value = DirectiveValue::None;
             end_mark = self.reader.mark();
-            let mut ff = 0;
-            while NULL_OR_LINEBR.has_no(self.reader.peek(ff)?) {
-                ff += 1;
-            }
-            if ff > 0 {
-                self.reader.forward(ff)?;
-            }
+            let ff = self.peek_while(0, |c| NULL_OR_LINEBR.has_no(c))?;
+            self.reader.forward(ff)?;
         }
         let comment = self.scan_ignored_line()?;
         let token = Token::new(TokenKind::Directive(value), start_mark, end_mark);
@@ -566,12 +562,8 @@ impl<'a> Scanner<'a> {
     }
 
     fn scan_directive_name(&mut self) -> Result<String> {
-        let mut length = 0;
-        let mut c = self.reader.peek(length)?;
-        while ALPHA.has(c) {
-            length += 1;
-            c = self.reader.peek(length)?;
-        }
+        let length = self.peek_while(0, |c| ALPHA.has(c))?;
+        let c = self.reader.peek(length)?;
         if length == 0 {
             return Err(self.error_found("expected alphabetic or numeric character", c));
         }
@@ -619,10 +611,7 @@ impl<'a> Scanner<'a> {
         if !is_digit(c.into()) {
             return Err(self.error_found("expected a digit", c));
         }
-        let mut length = 0;
-        while is_digit(self.reader.peek(length)?.into()) {
-            length += 1;
-        }
+        let length = self.peek_while(0, |c| is_digit(c.into()))?;
         let number = self.reader.prefix_forward(length)?;
         if length > 3 {
             return Err(YamlError::marked(
@@ -672,12 +661,8 @@ impl<'a> Scanner<'a> {
     fn scan_anchor(&mut self, is_anchor: bool) -> Result<Token> {
         let start_mark = self.reader.mark();
         self.reader.forward(1)?;
-        let mut length = 0;
-        let mut c = self.reader.peek(length)?;
-        while NULL_BL_T_LINEBR.has_no_or(c, ":,[]{}/.*&") {
-            length += 1;
-            c = self.reader.peek(length)?;
-        }
+        let length = self.peek_while(0, |c| NULL_BL_T_LINEBR.has_no_or(c, ":,[]{}/.*&"))?;
+        let c = self.reader.peek(length)?;
         if length == 0 {
             return Err(self.error_unexpected_character(c));
         }
@@ -704,7 +689,7 @@ impl<'a> Scanner<'a> {
 
     fn scan_tag(&mut self) -> Result<Token> {
         let start_mark = self.reader.mark();
-        let mut c = self.reader.peek(1)?;
+        let c = self.reader.peek(1)?;
         let handle;
         let suffix;
         if c == '<' {
@@ -724,17 +709,8 @@ impl<'a> Scanner<'a> {
             suffix = "!".to_owned();
             self.reader.forward(1)?;
         } else {
-            let mut length = 1;
-            let mut use_handle = false;
-            while NULL_BL_LINEBR.has_no(c) {
-                if c == '!' {
-                    use_handle = true;
-                    break;
-                }
-                length += 1;
-                c = self.reader.peek(length)?;
-            }
-            if use_handle {
+            let length = self.peek_while(1, |c| NULL_BL_LINEBR.has_no_or(c, "!"))?;
+            if self.reader.peek(length)? == '!' {
                 handle = Some(self.scan_tag_handle()?);
             } else {
                 handle = Some("!".to_owned());
@@ -782,10 +758,7 @@ impl<'a> Scanner<'a> {
         while self.reader.mark().column as isize == indent && self.reader.peek(0)? != '\0' {
             chunks.push_str(&breaks);
             let leading_non_space = !" \t".contains(self.reader.peek(0)?);
-            let mut length = 0;
-            while NULL_OR_LINEBR.has_no(self.reader.peek(length)?) {
-                length += 1;
-            }
+            let length = self.peek_while(0, |c| NULL_OR_LINEBR.has_no(c))?;
             chunks.push_str(&self.reader.prefix_forward(length)?);
             line_break = self.scan_line_break()?;
             (breaks, end_mark) = self.scan_block_scalar_breaks(indent)?;
@@ -933,10 +906,7 @@ impl<'a> Scanner<'a> {
         chunks: &mut Vec<u16>,
     ) -> Result<()> {
         loop {
-            let mut length = 0;
-            while NULL_BL_T_LINEBR.has_no_or(self.reader.peek(length)?, "'\"\\") {
-                length += 1;
-            }
+            let length = self.peek_while(0, |c| NULL_BL_T_LINEBR.has_no_or(c, "'\"\\"))?;
             if length != 0 {
                 chunks.extend(self.reader.prefix_forward(length)?.encode_utf16());
             }
@@ -997,10 +967,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn scan_flow_scalar_spaces(&mut self, chunks: &mut Vec<u16>) -> Result<()> {
-        let mut length = 0;
-        while " \t".contains(self.reader.peek(length)?) {
-            length += 1;
-        }
+        let length = self.peek_while(0, |c| " \t".contains(c))?;
         let whitespaces = self.reader.prefix_forward(length)?;
         if self.reader.peek(0)? == '\0' {
             return Err(YamlError::marked(
@@ -1142,10 +1109,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn scan_plain_spaces(&mut self) -> Result<String> {
-        let mut length = 0;
-        while self.reader.peek(length)? == ' ' || self.reader.peek(length)? == '\t' {
-            length += 1;
-        }
+        let length = self.peek_while(0, |c| " \t".contains(c))?;
         let whitespaces = self.reader.prefix_forward(length)?;
         let Some(line_break) = self.scan_line_break()? else {
             return Ok(whitespaces);
@@ -1183,12 +1147,9 @@ impl<'a> Scanner<'a> {
             return Err(self.error_found("expected '!'", c));
         }
         let mut length = 1;
-        let mut c = self.reader.peek(length)?;
-        if c != ' ' {
-            while ALPHA.has(c) {
-                length += 1;
-                c = self.reader.peek(length)?;
-            }
+        if self.reader.peek(length)? != ' ' {
+            length = self.peek_while(length, |c| ALPHA.has(c))?;
+            let c = self.reader.peek(length)?;
             if c != '!' {
                 self.reader.forward(length)?;
                 return Err(self.error_found("expected '!'", c));
