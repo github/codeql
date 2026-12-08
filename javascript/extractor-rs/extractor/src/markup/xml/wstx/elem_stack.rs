@@ -4,6 +4,7 @@
 
 //! The namespace-aware element stack and attribute collector.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use super::dtd::{CONTENT_ALLOW_ANY_TEXT, DtdValidator, java_string_hash, normalize_spaces};
@@ -16,8 +17,7 @@ pub const XMLNS_ATTRIBUTE_NS_URI: &str = "http://www.w3.org/2000/xmlns/";
 
 const XMLID_IX_NONE: i32 = -1;
 
-/// Port of `com.ctc.wstx.sr.NsAttributeCollector`. Its hash area is kept because the
-/// duplicate-attribute error names the attribute in the colliding hash slot.
+/// Port of `com.ctc.wstx.sr.NsAttributeCollector`.
 pub struct AttrCollector {
     /// `(prefix, local name)` of each attribute.
     names: Vec<(Option<Name>, Name)>,
@@ -29,10 +29,8 @@ pub struct AttrCollector {
     ns_uris: TextBuilder,
     ns_prefixes: Vec<Option<Name>>,
     default_ns_declared: bool,
-    /// `mAttrMap`, `mAttrHashSize` and `mAttrSpillEnd`.
-    attr_map: Vec<i32>,
-    attr_hash_size: usize,
-    attr_spill_end: usize,
+    /// The `(local name, URI)` of each attribute, which Java finds in its hash area.
+    seen: HashSet<(Name, Option<Name>)>,
 }
 
 /// Which builder an attribute value goes to.
@@ -53,9 +51,7 @@ impl AttrCollector {
             ns_uris: TextBuilder::default(),
             ns_prefixes: Vec::new(),
             default_ns_declared: false,
-            attr_map: Vec::new(),
-            attr_hash_size: 0,
-            attr_spill_end: 0,
+            seen: HashSet::new(),
         }
     }
 
@@ -143,45 +139,24 @@ impl AttrCollector {
             };
             self.uris.push(uri);
         }
-        if count == 0 {
-            self.attr_hash_size = 0;
-            self.attr_spill_end = 0;
-            return Ok(self.xml_id_index);
-        }
-        let mut hash_count = 4;
-        let min = count + (count >> 2);
-        while hash_count < min {
-            hash_count += hash_count;
-        }
-        self.attr_hash_size = hash_count;
-        let min = hash_count + (hash_count >> 4);
-        if self.attr_map.len() < min {
-            self.attr_map = vec![0; min];
-        } else {
-            self.attr_map[..hash_count].fill(0);
-        }
-        let mask = hash_count - 1;
-        let mut spill_index = hash_count;
+        self.seen.clear();
         for i in 0..count {
-            let hash = self.attr_hash(i);
-            let index = (hash as usize) & mask;
-            if self.attr_map[index] == 0 {
-                self.attr_map[index] = i as i32 + 1;
-            } else {
-                let curr_index = (self.attr_map[index] - 1) as usize;
-                if !self.spill_attr(i, curr_index, spill_index, hash, hash_count) {
-                    // Java names the attribute in the hash slot, not necessarily the duplicate.
-                    return Err(sc.parse_error(format!(
-                        "Duplicate attribute '{}'.",
-                        self.qname(curr_index)
-                    )));
+            if !self
+                .seen
+                .insert((Rc::clone(&self.names[i].1), self.uris[i].clone()))
+            {
+                // Java names the first attribute in the duplicate's slot of its hash area (the
+                // smallest power of two from 4 that is at least 5/4 of the count), not
+                // necessarily the attribute it duplicates.
+                let mut slots = 4;
+                while slots < count + (count >> 2) {
+                    slots += slots;
                 }
-                spill_index += 1;
-                self.attr_map[spill_index] = i as i32;
-                spill_index += 1;
+                let slot = |j| self.attr_hash(j) as usize & (slots - 1);
+                let first = (0..i).find(|&j| slot(j) == slot(i)).unwrap_or(i);
+                return Err(sc.parse_error(format!("Duplicate attribute '{}'.", self.qname(first))));
             }
         }
-        self.attr_spill_end = spill_index;
         Ok(self.xml_id_index)
     }
 
@@ -192,43 +167,6 @@ impl AttrCollector {
             hash ^= java_string_hash(uri);
         }
         hash
-    }
-
-    /// Port of `NsAttributeCollector#spillAttr` for attribute `i`: `false` for a duplicate,
-    /// otherwise records the hash at `spill_index` (growing the area like Java).
-    fn spill_attr(
-        &mut self,
-        i: usize,
-        curr_index: usize,
-        spill_index: usize,
-        hash: i32,
-        hash_count: usize,
-    ) -> bool {
-        let (name, uri) = (Rc::clone(&self.names[i].1), self.uris[i].clone());
-        if self.same_attr(curr_index, &name, uri.as_deref()) {
-            return false;
-        }
-        if spill_index + 1 >= self.attr_map.len() {
-            let len = self.attr_map.len();
-            self.attr_map.resize(len + 8, 0);
-        }
-        let mut j = hash_count;
-        while j < spill_index {
-            if self.attr_map[j] == hash {
-                let other = self.attr_map[j + 1] as usize;
-                if self.same_attr(other, &name, uri.as_deref()) {
-                    return false;
-                }
-            }
-            j += 2;
-        }
-        self.attr_map[spill_index] = hash;
-        true
-    }
-
-    /// Whether attribute `j` has this local name and URI (`spillAttr`'s check).
-    fn same_attr(&self, j: usize, local: &str, uri: Option<&str>) -> bool {
-        &*self.names[j].1 == local && self.uris[j].as_deref() == uri
     }
 
     /// `QName#toString` of attribute `i`.
@@ -270,43 +208,13 @@ impl AttrCollector {
         prefix: Option<&Name>,
         value: String,
     ) {
+        let uri: Name = Rc::from(uri);
+        if !self.seen.insert((Rc::clone(local), Some(Rc::clone(&uri)))) {
+            return;
+        }
         let attr_index = self.names.len();
-        if attr_index < 1 {
-            // `initHashArea`.
-            self.attr_hash_size = 4;
-            self.attr_spill_end = 4;
-            if self.attr_map.len() < 4 {
-                self.attr_map = vec![0; 5];
-            }
-            self.attr_map[..4].fill(0);
-        }
-        // The candidate goes in first so that `spill_attr` can compare it.
         self.names.push((prefix.cloned(), Rc::clone(local)));
-        self.uris.push(Some(Rc::from(uri)));
-        let mut hash = java_string_hash(local);
-        if !uri.is_empty() {
-            hash ^= java_string_hash(uri);
-        }
-        let index = (hash as usize) & (self.attr_hash_size - 1);
-        if self.attr_map[index] == 0 {
-            self.attr_map[index] = attr_index as i32 + 1;
-        } else {
-            let curr_index = (self.attr_map[index] - 1) as usize;
-            let spill_index = self.attr_spill_end;
-            if !self.spill_attr(
-                attr_index,
-                curr_index,
-                spill_index,
-                hash,
-                self.attr_hash_size,
-            ) {
-                self.names.pop();
-                self.uris.pop();
-                return;
-            }
-            self.attr_map[spill_index + 1] = attr_index as i32;
-            self.attr_spill_end = spill_index + 2;
-        }
+        self.uris.push(Some(uri));
         self.set_normalized_value(attr_index, value);
     }
 }
@@ -603,5 +511,24 @@ impl ElemStack {
 impl Default for ElemStack {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{io::Recycler, reader::StreamReader};
+    use super::*;
+
+    #[test]
+    fn duplicate_attribute_names_the_first_attribute_in_its_hash_slot() {
+        // "a" and "e" share a slot of the 4-slot hash area.
+        let xml: Rc<[u8]> = Rc::from(&b"<r a='1' e='2' e='3'/>"[..]);
+        let mut reader = StreamReader::new(xml, Recycler::default()).ok().unwrap();
+        let err = loop {
+            if let Err(e) = reader.next() {
+                break e;
+            }
+        };
+        assert!(err.message().starts_with("Duplicate attribute 'a'."));
     }
 }
