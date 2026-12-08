@@ -918,8 +918,6 @@ pub struct StreamBootstrapper {
     /// Whether the declaration has `version="1.1"`.
     pub xml11: bool,
     pub found_encoding: Option<String>,
-    /// Whether the declaration has `standalone="yes"`.
-    pub standalone: bool,
     pub input_encoding: Option<String>,
 }
 
@@ -944,7 +942,6 @@ impl StreamBootstrapper {
             input_row_start: 0,
             xml11: false,
             found_encoding: None,
-            standalone: false,
             input_encoding: None,
         }
     }
@@ -1354,7 +1351,7 @@ impl StreamBootstrapper {
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c == i32::from(b's') {
-            self.standalone = self.read_xml_standalone()?;
+            self.read_xml_standalone()?;
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c != i32::from(b'?') {

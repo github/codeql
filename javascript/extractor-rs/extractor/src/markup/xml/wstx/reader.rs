@@ -52,7 +52,6 @@ const CHAR_FIRST_PURE_TEXT: u16 = b'>' as u16 + 1;
 struct DocState {
     elem: ElemStack,
     general_entities: HashMap<Name, Rc<EntityDecl>>,
-    doc_standalone: bool,
 }
 
 impl Hooks for DocState {
@@ -61,15 +60,6 @@ impl Hooks for DocState {
         // Java also rejects entities declared externally in a standalone document, but the
         // external subset is always empty.
         Ok(self.general_entities.get(id).cloned())
-    }
-
-    /// Port of `BasicStreamReader#handleUndeclaredEntity`.
-    fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        Err(sc.parse_error(if self.doc_standalone {
-            format!("Undeclared general entity \"{id}\" (document in stand-alone mode; perhaps declared externally?)")
-        } else {
-            format!("Undeclared general entity \"{id}\"")
-        }))
     }
 
     /// Port of `BasicStreamReader#handleIncompleteEntityProblem`.
@@ -142,7 +132,6 @@ impl StreamReader {
             st: DocState {
                 elem: ElemStack::default(),
                 general_entities: HashMap::new(),
-                doc_standalone: bs.standalone,
             },
             text: TextBuffer::recyclable(),
             root_prefix: None,

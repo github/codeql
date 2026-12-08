@@ -52,13 +52,6 @@ impl Hooks for DtdState {
         Ok(own.get(id).cloned())
     }
 
-    /// Port of `FullDTDReader#handleUndeclaredEntity`: the validity violation is only a
-    /// warning, and no warnings are reported. (An attribute default value records the entity
-    /// itself, as `mCurrAttrDefault`.)
-    fn handle_undeclared_entity(&mut self, _sc: &mut Scanner, _id: &str) -> Res<()> {
-        Ok(())
-    }
-
     /// Port of `FullDTDReader#handleIncompleteEntityProblem`.
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()> {
         if sc.io.scope_id(closing) == 0 {
@@ -92,10 +85,8 @@ impl DtdReader {
         input: SourceId,
         data: InputData,
     ) -> (Res<DtdSubset>, Inputs, InputData) {
-        let mut sc = Scanner::new(io, input, data);
-        sc.replace_entities = true;
         let mut r = DtdReader {
-            sc,
+            sc: Scanner::new(io, input, data),
             st: DtdState::default(),
         };
         let result = r.parse_dtd();
@@ -630,6 +621,8 @@ impl DtdReader {
                         let ed =
                             self.sc
                                 .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge)?;
+                        // `FullDTDReader#handleUndeclaredEntity` only warns (no warnings are
+                        // reported); the default value records the entity, as `mCurrAttrDefault`.
                         if ed.is_none() {
                             def.add_undeclared(id, self.sc.last_char_location().checked()?);
                         }

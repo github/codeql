@@ -59,7 +59,6 @@ pub enum EntArg {
 /// implement.
 pub trait Hooks {
     fn find_entity(&mut self, id: &str, arg: EntArg) -> Res<Option<Rc<EntityDecl>>>;
-    fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()>;
     fn handle_incomplete_entity_problem(&mut self, sc: &mut Scanner, closing: SourceId) -> Res<()>;
     fn handle_expanded_surrogate(&mut self, sc: &mut Scanner, first: u16, second: u16) -> u16;
 }
@@ -76,7 +75,6 @@ pub const fn ch(c: u8) -> u16 {
 pub struct Scanner {
     pub d: InputData,
     pub io: Inputs,
-    pub replace_entities: bool,
     pub input: SourceId,
     pub root_input: SourceId,
     pub curr_depth: i32,
@@ -98,7 +96,6 @@ impl Scanner {
         Scanner {
             d,
             io,
-            replace_entities: false,
             input,
             root_input: input,
             curr_depth: 0,
@@ -657,10 +654,6 @@ impl Scanner {
         arg: EntArg,
     ) -> Res<Option<Rc<EntityDecl>>> {
         let Some(ed) = h.find_entity(id, arg)? else {
-            if self.replace_entities {
-                // `expandUnresolvedEntity`: there is no undeclared-entity resolver.
-                h.handle_undeclared_entity(self, id)?;
-            }
             return Ok(None);
         };
         self.expand_entity(&ed, allow_ext)?;
