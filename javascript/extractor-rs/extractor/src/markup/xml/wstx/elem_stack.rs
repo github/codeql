@@ -22,8 +22,6 @@ pub struct AttrCollector {
     /// The attribute values and (`ns_uris`) namespace URIs, Java's `TextBuilder` entries.
     values: Vec<Vec<u16>>,
     uris: Vec<Option<Name>>,
-    /// `mAttrValues`: values set by normalisation or defaulting.
-    overrides: Vec<Option<String>>,
     xml_id_index: Option<usize>,
     ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
@@ -107,8 +105,6 @@ impl AttrCollector {
     ) -> Res<Option<usize>> {
         let count = self.names.len();
         self.uris.clear();
-        self.overrides.clear();
-        self.overrides.resize(count, None);
         for i in 0..count {
             let (prefix, local) = &self.names[i];
             let uri = match prefix.as_deref() {
@@ -166,22 +162,7 @@ impl AttrCollector {
 
     /// Port of `AttributeCollector#getValue(int)`.
     pub fn value(&self, i: usize) -> String {
-        match self.overrides.get(i) {
-            Some(Some(v)) => v.clone(),
-            _ => String::from_utf16_lossy(&self.values[i]),
-        }
-    }
-
-    /// The parsed value of attribute `i` (empty if it has none).
-    fn value_chars(&self, i: usize) -> &[u16] {
-        self.values.get(i).map_or(&[], Vec::as_slice)
-    }
-
-    fn set_normalized_value(&mut self, i: usize, value: String) {
-        if self.overrides.len() <= i {
-            self.overrides.resize(i + 1, None);
-        }
-        self.overrides[i] = Some(value);
+        String::from_utf16_lossy(&self.values[i])
     }
 
     /// Port of `NsAttributeCollector#addDefaultAttribute` (a duplicate is not added).
@@ -190,16 +171,15 @@ impl AttrCollector {
         local: &Name,
         uri: &str,
         prefix: Option<&Name>,
-        value: String,
+        value: &str,
     ) {
         let uri: Name = Rc::from(uri);
         if !self.seen.insert((Rc::clone(local), Some(Rc::clone(&uri)))) {
             return;
         }
-        let attr_index = self.names.len();
         self.names.push((prefix.cloned(), Rc::clone(local)));
         self.uris.push(Some(uri));
-        self.set_normalized_value(attr_index, value);
+        self.values.push(value.encode_utf16().collect());
     }
 }
 
@@ -353,10 +333,9 @@ impl ElemStack {
         let xmlid_ix = self.attrs.resolve_namespaces(sc, &self.namespaces)?;
         let Some(vld) = &mut self.validator else {
             if let Some(ix) = xmlid_ix
-                && let Some(v) = normalize_spaces(self.attrs.value_chars(ix))
+                && let Some(v) = normalize_spaces(&self.attrs.values[ix])
             {
-                self.attrs
-                    .set_normalized_value(ix, String::from_utf16_lossy(&v));
+                self.attrs.values[ix] = v;
             }
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         };
@@ -365,11 +344,10 @@ impl ElemStack {
             let norm = vld.validate_attribute(
                 &self.attrs.names[nr].1,
                 self.attrs.names[nr].0.as_ref(),
-                self.attrs.value_chars(nr),
+                &self.attrs.values[nr],
             );
             if let Some(v) = norm {
-                self.attrs
-                    .set_normalized_value(nr, String::from_utf16_lossy(&v));
+                self.attrs.values[nr] = v;
             }
         }
         let location = || sc.start_location();

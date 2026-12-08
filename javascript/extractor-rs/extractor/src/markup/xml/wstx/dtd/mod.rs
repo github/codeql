@@ -350,7 +350,7 @@ impl DtdValidator {
             }
         }
         ctx.attrs
-            .add_default_attribute(&attr.name.local, &uri, prefix, def);
+            .add_default_attribute(&attr.name.local, &uri, prefix, &def);
         Ok(())
     }
 
