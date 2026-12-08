@@ -3,7 +3,7 @@
 use codeql_js_ast::{
     AFunctionExpression, Ast, BlockStatement, ClassBody, DeclarationFlags, ExpressionStatement,
     Identifier, InvokeExpression, MemberDefinition, MethodDefinition, MethodKind, NodeId, NodeKind,
-    Position, RestElement, SourceLocation, SpreadElement, Super,
+    RestElement, SourceLocation, SpreadElement, Super,
 };
 
 /// Adds a synthetic default constructor to every class without one.
@@ -44,7 +44,17 @@ pub fn add_default_constructors(ast: &mut Ast) {
 
 fn make_default_constructor(ast: &mut Ast, class_body: NodeId, has_super_class: bool) -> NodeId {
     let pos = ast.node_loc(class_body).start;
-    let fake_loc = |ast: &mut Ast, src: &str| fake_loc(ast, src, pos);
+    // Port of com.semmle.js.extractor.ASTExtractor.V#fakeLoc
+    let fake_loc = |ast: &mut Ast, src: &str| SourceLocation::new(ast.alloc_text(src), pos, pos);
+    let alloc = |ast: &mut Ast, src: &str, kind| {
+        let loc = fake_loc(ast, src);
+        ast.alloc_at(loc, kind)
+    };
+    let ident = |ast: &mut Ast, src: &str| {
+        let loc = fake_loc(ast, src);
+        let name = ast.alloc_text(src).into();
+        ast.alloc_at(loc, NodeKind::Identifier(Identifier { name }))
+    };
     let (body_src, fn_src, ctor_src) = if has_super_class {
         (
             "{ super(...args); }",
@@ -56,42 +66,29 @@ fn make_default_constructor(ast: &mut Ast, class_body: NodeId, has_super_class: 
     };
 
     // The fake identifier `constructor`.
-    let id_loc = fake_loc(ast, "constructor");
-    let name = ast.alloc_text("constructor").into();
-    let id = ast.alloc_at(id_loc, NodeKind::Identifier(Identifier { name }));
+    let id = ident(ast, "constructor");
 
-    // The fake body `{}` or `{ super(...args); }`.
+    // The fake body `{}` or `{ super(...args); }`, located before its children.
     let body_loc = fake_loc(ast, body_src);
     let mut stmts = Vec::new();
     if has_super_class {
-        let args_ref = make_args(ast, pos);
-        let spread_loc = fake_loc(ast, "...args");
-        let spread = ast.alloc_at(
-            spread_loc,
-            NodeKind::SpreadElement(SpreadElement {
-                argument: Some(args_ref),
-            }),
+        let argument = Some(ident(ast, "args"));
+        let spread = alloc(
+            ast,
+            "...args",
+            NodeKind::SpreadElement(SpreadElement { argument }),
         );
-        let super_loc = fake_loc(ast, "super");
-        let super_expr = ast.alloc_at(super_loc, NodeKind::Super(Super));
-        let call_loc = fake_loc(ast, "super(...args)");
-        let call = ast.alloc_at(
-            call_loc,
-            NodeKind::CallExpression(Box::new(InvokeExpression {
-                callee: Some(super_expr),
-                type_arguments: Vec::new(),
-                arguments: vec![spread],
-                optional: false,
-                on_optional_chain: false,
-            })),
-        );
-        let stmt_loc = fake_loc(ast, "super(...args);");
-        stmts.push(ast.alloc_at(
-            stmt_loc,
-            NodeKind::ExpressionStatement(ExpressionStatement {
-                expression: Some(call),
-            }),
-        ));
+        let callee = Some(alloc(ast, "super", NodeKind::Super(Super)));
+        let call = NodeKind::CallExpression(Box::new(InvokeExpression {
+            callee,
+            type_arguments: Vec::new(),
+            arguments: vec![spread],
+            optional: false,
+            on_optional_chain: false,
+        }));
+        let expression = Some(alloc(ast, "super(...args)", call));
+        let stmt = NodeKind::ExpressionStatement(ExpressionStatement { expression });
+        stmts.push(alloc(ast, "super(...args);", stmt));
     }
     let body = ast.alloc_at(
         body_loc,
@@ -101,49 +98,33 @@ fn make_default_constructor(ast: &mut Ast, class_body: NodeId, has_super_class: 
     // The fake function `() {}` or `(...args) { super(...args); }`.
     let mut params = Vec::new();
     if has_super_class {
-        let args_decl = make_args(ast, pos);
-        let rest_loc = fake_loc(ast, "...args");
-        params.push(ast.alloc_at(
-            rest_loc,
-            NodeKind::RestElement(RestElement {
-                argument: Some(args_decl),
-            }),
+        let argument = Some(ident(ast, "args"));
+        params.push(alloc(
+            ast,
+            "...args",
+            NodeKind::RestElement(RestElement { argument }),
         ));
     }
     let mut function = ast.make_function(params);
     function.body = Some(body);
-    let fn_loc = fake_loc(ast, fn_src);
-    let value = ast.alloc_at(
-        fn_loc,
+    let value = alloc(
+        ast,
+        fn_src,
         NodeKind::FunctionExpression(Box::new(AFunctionExpression { function })),
     );
 
     // The fake constructor definition.
-    let ctor_loc = fake_loc(ast, ctor_src);
-    ast.alloc_at(
-        ctor_loc,
-        NodeKind::MethodDefinition(Box::new(MethodDefinition {
-            base: MemberDefinition {
-                flags: DeclarationFlags::NONE,
-                key: Some(id),
-                value: Some(value),
-                decorators: Vec::new(),
-            },
-            kind: MethodKind::Constructor,
-            parameter_fields: Vec::new(),
-        })),
-    )
-}
-
-fn make_args(ast: &mut Ast, pos: Position) -> NodeId {
-    let loc = fake_loc(ast, "args", pos);
-    let name = ast.alloc_text("args").into();
-    ast.alloc_at(loc, NodeKind::Identifier(Identifier { name }))
-}
-
-// Port of com.semmle.js.extractor.ASTExtractor.V#fakeLoc
-fn fake_loc(ast: &mut Ast, src: &str, pos: Position) -> SourceLocation {
-    SourceLocation::new(ast.alloc_text(src), pos, pos)
+    let ctor = MethodDefinition {
+        base: MemberDefinition {
+            flags: DeclarationFlags::NONE,
+            key: Some(id),
+            value: Some(value),
+            decorators: Vec::new(),
+        },
+        kind: MethodKind::Constructor,
+        parameter_fields: Vec::new(),
+    };
+    alloc(ast, ctor_src, NodeKind::MethodDefinition(Box::new(ctor)))
 }
 
 #[cfg(test)]

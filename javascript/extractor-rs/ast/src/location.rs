@@ -2,14 +2,13 @@
 
 use std::cmp::Ordering;
 use std::fmt;
-use std::hash::{Hash, Hasher};
 
 use crate::Text;
 
 /// A source position identifying a single character.
 ///
 /// Columns and offsets count UTF-16 code units, like the Java `String` indices they are ported from.
-/// As in Java, some producers fill in dummy offsets, so equality, hashing and ordering only consider
+/// As in Java, some producers fill in dummy offsets, so equality and ordering only consider
 /// the line and column.
 ///
 /// Port of `com.semmle.js.ast.Position`.
@@ -33,7 +32,7 @@ impl Position {
     }
 }
 
-// Port of com.semmle.js.ast.Position#equals/hashCode/compareTo: the offset is ignored.
+// Port of com.semmle.js.ast.Position#equals/compareTo: the offset is ignored.
 impl PartialEq for Position {
     fn eq(&self, other: &Self) -> bool {
         (self.line, self.column) == (other.line, other.column)
@@ -41,12 +40,6 @@ impl PartialEq for Position {
 }
 
 impl Eq for Position {}
-
-impl Hash for Position {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        (self.line, self.column).hash(state);
-    }
-}
 
 impl PartialOrd for Position {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
@@ -82,7 +75,7 @@ pub fn line_terminators(src: &str) -> impl Iterator<Item = (usize, usize)> + '_ 
 ///
 /// Port of `com.semmle.js.ast.SourceLocation` for the models without an [`crate::Ast`], which slice
 /// the source text from their input by offset or never read it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Span {
     pub start: Position,
     pub end: Position,
@@ -129,7 +122,7 @@ impl SourceLocation {
     }
 }
 
-// Port of com.semmle.js.ast.SourceLocation#equals/hashCode: only the positions are compared.
+// Port of com.semmle.js.ast.SourceLocation#equals: only the positions are compared.
 impl PartialEq for SourceLocation {
     fn eq(&self, other: &Self) -> bool {
         (self.start, self.end) == (other.start, other.end)
@@ -137,9 +130,3 @@ impl PartialEq for SourceLocation {
 }
 
 impl Eq for SourceLocation {}
-
-impl Hash for SourceLocation {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        (self.start, self.end).hash(state);
-    }
-}
