@@ -900,15 +900,14 @@ impl StreamReader {
                     &format!("{SUFFIX_IN_ELEMENT} Expected a quote"),
                 ));
             }
-            let mut start_len = None;
+            let ns_prefixed = prefix.as_deref() == Some("xmlns");
             let attrs = &mut self.st.elem.attrs;
-            let builder = if prefix.as_deref() == Some("xmlns") {
+            let builder = if ns_prefixed {
                 let Some(b) = attrs.ns_builder(&local) else {
                     return Err(self.sc.parse_error(format!(
                         "Duplicate declaration for namespace prefix '{local}'."
                     )));
                 };
-                start_len = Some(attrs.builder(b).char_size());
                 b
             } else if &*local == "xmlns" && prefix.is_none() {
                 let Some(b) = attrs.default_ns_builder() else {
@@ -920,12 +919,8 @@ impl StreamReader {
             } else {
                 attrs.attr_builder(prefix, local)
             };
-            self.st.elem.attrs.builder(builder).start_new_entry();
             self.parse_non_normalized_attr_value(c, builder)?;
-            if !self.sc.d.xml11
-                && let Some(start) = start_len
-                && self.st.elem.attrs.builder(builder).char_size() == start
-            {
+            if !self.sc.d.xml11 && ns_prefixed && self.st.elem.attrs.builder(builder).is_empty() {
                 return Err(self.sc.parse_error(ERR_NS_EMPTY));
             }
             c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;

@@ -10,7 +10,6 @@ use std::rc::Rc;
 use super::dtd::{CONTENT_ALLOW_ANY_TEXT, DtdValidator, java_string_hash, normalize_spaces};
 use super::error::{ERR_NS_REDECL_XMLNS, ERR_NS_REDECL_XMLNS_URI, Exc, Location, Res};
 use super::scanner::{Name, Scanner};
-use super::text::TextBuilder;
 
 pub const XML_NS_URI: &str = "http://www.w3.org/XML/1998/namespace";
 pub const XMLNS_ATTRIBUTE_NS_URI: &str = "http://www.w3.org/2000/xmlns/";
@@ -20,12 +19,13 @@ pub const XMLNS_ATTRIBUTE_NS_URI: &str = "http://www.w3.org/2000/xmlns/";
 pub struct AttrCollector {
     /// `(prefix, local name)` of each attribute.
     names: Vec<(Option<Name>, Name)>,
-    values: TextBuilder,
+    /// The attribute values and (`ns_uris`) namespace URIs, Java's `TextBuilder` entries.
+    values: Vec<Vec<u16>>,
     uris: Vec<Option<Name>>,
     /// `mAttrValues`: values set by normalisation or defaulting.
     overrides: Vec<Option<String>>,
     xml_id_index: Option<usize>,
-    ns_uris: TextBuilder,
+    ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
     default_ns_declared: bool,
     /// The `(local name, URI)` of each attribute, which Java finds in its hash area.
@@ -42,11 +42,11 @@ pub enum Builder {
 impl AttrCollector {
     /// Port of `NsAttributeCollector#reset`.
     fn reset(&mut self) {
-        self.ns_uris.reset();
+        self.ns_uris.clear();
         self.default_ns_declared = false;
         self.ns_prefixes.clear();
         self.names.clear();
-        self.values.reset();
+        self.values.clear();
         self.xml_id_index = None;
     }
 
@@ -54,11 +54,13 @@ impl AttrCollector {
         self.names.len()
     }
 
-    pub fn builder(&mut self, b: Builder) -> &mut TextBuilder {
-        match b {
+    /// The value being collected.
+    pub fn builder(&mut self, b: Builder) -> &mut Vec<u16> {
+        let entries = match b {
             Builder::Attr => &mut self.values,
             Builder::Ns => &mut self.ns_uris,
-        }
+        };
+        entries.last_mut().expect("a value was started")
     }
 
     /// Port of `NsAttributeCollector#getDefaultNsBuilder`: `None` for a duplicate.
@@ -68,6 +70,7 @@ impl AttrCollector {
         }
         self.default_ns_declared = true;
         self.ns_prefixes.push(None);
+        self.ns_uris.push(Vec::new());
         Some(Builder::Ns)
     }
 
@@ -81,6 +84,7 @@ impl AttrCollector {
             return None;
         }
         self.ns_prefixes.push(Some(Rc::clone(prefix)));
+        self.ns_uris.push(Vec::new());
         Some(Builder::Ns)
     }
 
@@ -91,6 +95,7 @@ impl AttrCollector {
         if is_xml_id {
             self.xml_id_index = Some(self.names.len() - 1);
         }
+        self.values.push(Vec::new());
         Builder::Attr
     }
 
@@ -170,8 +175,13 @@ impl AttrCollector {
     pub fn value(&self, i: usize) -> String {
         match self.overrides.get(i) {
             Some(Some(v)) => v.clone(),
-            _ => String::from_utf16_lossy(self.values.entry(i)),
+            _ => String::from_utf16_lossy(&self.values[i]),
         }
+    }
+
+    /// The parsed value of attribute `i` (empty if it has none).
+    fn value_chars(&self, i: usize) -> &[u16] {
+        self.values.get(i).map_or(&[], Vec::as_slice)
     }
 
     fn set_normalized_value(&mut self, i: usize, value: String) {
@@ -297,9 +307,8 @@ impl ElemStack {
         if self.elements.is_empty() {
             return Err(Exc::illegal_state("Calling validate() on empty stack."));
         }
-        let ns_count = self.attrs.ns_uris.size();
-        for i in 0..ns_count {
-            let uri = String::from_utf16_lossy(self.attrs.ns_uris.entry(i));
+        for i in 0..self.attrs.ns_uris.len() {
+            let uri = String::from_utf16_lossy(&self.attrs.ns_uris[i]);
             let prefix = self.attrs.ns_prefixes[i].clone();
             match prefix.as_deref() {
                 Some("xmlns") => return Err(sc.parse_error(ERR_NS_REDECL_XMLNS)),
@@ -350,24 +359,20 @@ impl ElemStack {
         self.elements[top].uri = ns;
         let xmlid_ix = self.attrs.resolve_namespaces(sc, &self.namespaces)?;
         let Some(vld) = &mut self.validator else {
-            if let Some(ix) = xmlid_ix {
-                let start = self.attrs.values.offset(ix);
-                let end = self.attrs.values.offset(ix + 1);
-                if let Some(v) = normalize_spaces(&self.attrs.values.chars()[start..end]) {
-                    self.attrs
-                        .set_normalized_value(ix, String::from_utf16_lossy(&v));
-                }
+            if let Some(ix) = xmlid_ix
+                && let Some(v) = normalize_spaces(self.attrs.value_chars(ix))
+            {
+                self.attrs
+                    .set_normalized_value(ix, String::from_utf16_lossy(&v));
             }
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         };
         vld.validate_element_start(&self.elements[top].local, prefix.as_ref());
         for nr in 0..self.attrs.count() {
-            let start = self.attrs.values.offset(nr);
-            let end = self.attrs.values.offset(nr + 1);
             let norm = vld.validate_attribute(
                 &self.attrs.names[nr].1,
                 self.attrs.names[nr].0.as_ref(),
-                &self.attrs.values.chars()[start..end],
+                self.attrs.value_chars(nr),
             );
             if let Some(v) = norm {
                 self.attrs

@@ -1,8 +1,7 @@
 // Derived from Woodstox 3.2.4 (wstx-asl), Copyright (c) 2004- Tatu Saloranta, licensed under the
-// Apache License, Version 2.0 (see the crate's NOTICE file): com.ctc.wstx.util.TextBuffer and
-// com.ctc.wstx.util.TextBuilder.
+// Apache License, Version 2.0 (see the crate's NOTICE file): com.ctc.wstx.util.TextBuffer.
 
-//! Buffers for token text and attribute values.
+//! The buffer for token text.
 
 use super::input::{BufId, Bufs};
 use super::io::Recycler;
@@ -211,55 +210,5 @@ impl TextBuffer {
         let addition = (old_len >> 1).max(min_new_segment_size);
         self.current = Some(vec![0; old_len + addition]);
         self.current_size = 0;
-    }
-}
-
-/// Port of `com.ctc.wstx.util.TextBuilder`: attribute values or namespace URIs, one entry each.
-#[derive(Default)]
-pub struct TextBuilder {
-    buf: Vec<u16>,
-    offsets: Vec<usize>,
-}
-
-impl TextBuilder {
-    pub fn reset(&mut self) {
-        self.buf.clear();
-        self.offsets.clear();
-    }
-
-    pub fn size(&self) -> usize {
-        self.offsets.len()
-    }
-
-    /// Port of `TextBuilder#getEntry`.
-    pub fn entry(&self, index: usize) -> &[u16] {
-        let start = self.offsets[index];
-        let end = self
-            .offsets
-            .get(index + 1)
-            .copied()
-            .unwrap_or(self.buf.len());
-        &self.buf[start..end]
-    }
-
-    /// Port of `TextBuilder#getOffset`.
-    pub fn offset(&self, index: usize) -> usize {
-        self.offsets.get(index).copied().unwrap_or(self.buf.len())
-    }
-
-    pub fn chars(&self) -> &[u16] {
-        &self.buf
-    }
-
-    pub fn char_size(&self) -> usize {
-        self.buf.len()
-    }
-
-    pub fn start_new_entry(&mut self) {
-        self.offsets.push(self.buf.len());
-    }
-
-    pub fn push(&mut self, c: u16) {
-        self.buf.push(c);
     }
 }
