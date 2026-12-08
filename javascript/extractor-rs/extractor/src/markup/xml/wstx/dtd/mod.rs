@@ -60,14 +60,14 @@ impl std::fmt::Display for NameKey {
 #[derive(Clone, Debug, Default)]
 pub struct DefaultAttrValue {
     pub value: Option<String>,
-    /// The first undeclared entity the value referred to: name, location, whether a PE.
-    undeclared: Option<(Name, Location, bool)>,
+    /// The first undeclared general entity the value referred to, and its location.
+    undeclared: Option<(Name, Location)>,
 }
 
 impl DefaultAttrValue {
-    pub fn add_undeclared(&mut self, name: Name, loc: Location, is_pe: bool) {
+    pub fn add_undeclared(&mut self, name: Name, loc: Location) {
         if self.undeclared.is_none() {
-            self.undeclared = Some((name, loc, is_pe));
+            self.undeclared = Some((name, loc));
         }
     }
 }
@@ -86,11 +86,10 @@ impl DtdAttr {
     /// Port of `DTDAttribute#getDefaultValue`: an undeclared entity in the default value is a
     /// fatal validation problem.
     pub fn default_value(&self) -> Res<String> {
-        if let Some((name, loc, is_pe)) = &self.def.undeclared {
-            let kind = if *is_pe { "parsed" } else { "general" };
+        if let Some((name, loc)) = &self.def.undeclared {
             return Err(Exc::stream(
                 StreamClass::Validation,
-                format!("Undeclared {kind} entity \"{name}\""),
+                format!("Undeclared general entity \"{name}\""),
                 Some(loc.clone()),
             ));
         }

@@ -36,9 +36,6 @@ struct DtdState {
     /// Notation names and their locations.
     notations: HashMap<Name, Location>,
     elements: HashMap<NameKey, DtdElement>,
-    /// The undeclared entities of the attribute default value being read (`mCurrAttrDefault`).
-    curr_attr_default: Option<DefaultAttrValue>,
-    expanding_pe: bool,
     surrogate_second: u16,
     include_count: i32,
     check_forbidden_pes: bool,
@@ -55,16 +52,10 @@ impl Hooks for DtdState {
         Ok(own.get(id).cloned())
     }
 
-    /// Port of `FullDTDReader#handleUndeclaredEntity` (the validity violation is only a
-    /// warning, and no warnings are reported).
-    fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        if let Some(def) = &mut self.curr_attr_default {
-            def.add_undeclared(
-                Rc::from(id),
-                sc.last_char_location().checked()?,
-                self.expanding_pe,
-            );
-        }
+    /// Port of `FullDTDReader#handleUndeclaredEntity`: the validity violation is only a
+    /// warning, and no warnings are reported. (An attribute default value records the entity
+    /// itself, as `mCurrAttrDefault`.)
+    fn handle_undeclared_entity(&mut self, _sc: &mut Scanner, _id: &str) -> Res<()> {
         Ok(())
     }
 
@@ -343,7 +334,6 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected ';' to end parameter entity name"));
         }
-        self.st.expanding_pe = true;
         self.sc
             .expand_entity_by_name(&mut self.st, &id, true, EntArg::Pe)?;
         Ok(())
@@ -646,15 +636,12 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.get_next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        self.st.curr_attr_default = Some(std::mem::take(&mut def));
-                        self.st.expanding_pe = false;
-                        let result =
+                        let ed =
                             self.sc
-                                .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge);
-                        if let Some(d) = self.st.curr_attr_default.take() {
-                            def = d;
+                                .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge)?;
+                        if ed.is_none() {
+                            def.add_undeclared(id, self.sc.last_char_location().checked()?);
                         }
-                        result?;
                         continue;
                     }
                     if self.st.surrogate_second != 0 {
