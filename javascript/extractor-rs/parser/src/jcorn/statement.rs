@@ -472,9 +472,9 @@ impl Parser {
         let mut cur_case_start = Position::default();
         let mut cur_test = None;
         let mut cur_consequent: Option<Vec<NodeId>> = None;
-        while self.ty != TokenType::BraceR {
-            if self.ty == TokenType::Case || self.ty == TokenType::Default {
-                let is_case = self.ty == TokenType::Case;
+        loop {
+            let is_case = self.ty == TokenType::Case;
+            if is_case || matches!(self.ty, TokenType::Default | TokenType::BraceR) {
                 if let Some(consequent) = cur_consequent.take() {
                     cases.push(self.finish(
                         cur_case_start,
@@ -483,6 +483,9 @@ impl Parser {
                             consequent,
                         }),
                     ));
+                }
+                if self.ty == TokenType::BraceR {
+                    break;
                 }
                 cur_case_start = self.start_loc;
                 cur_consequent = Some(Vec::new());
@@ -506,15 +509,6 @@ impl Parser {
                     c.push(stmt);
                 }
             }
-        }
-        if let Some(consequent) = cur_consequent.take() {
-            cases.push(self.finish(
-                cur_case_start,
-                NodeKind::SwitchCase(SwitchCase {
-                    test: cur_test,
-                    consequent,
-                }),
-            ));
         }
         self.next()?; // Closing brace
         self.labels.pop();
