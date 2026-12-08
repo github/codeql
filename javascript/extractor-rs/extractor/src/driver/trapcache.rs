@@ -283,18 +283,10 @@ mod tests {
     use super::*;
     use crate::driver::output::CapturedOutput;
 
-    fn temp_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("codeql-js-trapcache-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
     #[test]
     fn keys_depend_on_all_inputs() {
-        let dir = temp_dir("keys");
-        let cache = TrapCache::new(&dir.to_string_lossy(), None, true).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let cache = TrapCache::new(&dir.path().to_string_lossy(), None, true).unwrap();
         let out = CapturedOutput::default();
         let a = cache.lookup("x", "c", "javascript", &out).unwrap();
         assert_eq!(a, cache.lookup("x", "c", "javascript", &out).unwrap());
@@ -307,27 +299,26 @@ mod tests {
             cache.lookup("b", "a", "t", &out)
         );
         assert!(java::file_name(&a).ends_with(".trap.zst"));
-        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn read_only_caches_only_return_existing_files() {
-        let dist = temp_dir("externs");
+        let dist = tempfile::tempdir().unwrap();
         let out = CapturedOutput::default();
-        assert!(TrapCache::for_externs(&dist, &out).unwrap().is_none());
+        assert!(TrapCache::for_externs(dist.path(), &out).unwrap().is_none());
         assert_eq!(out.lines(), ["err: No externs trap cache found"]);
-        fs::create_dir_all(dist.join(".cache/trap-cache/javascript")).unwrap();
+        fs::create_dir_all(dist.path().join(".cache/trap-cache/javascript")).unwrap();
         let out = CapturedOutput::default();
-        let cache = TrapCache::for_externs(&dist, &out).unwrap().unwrap();
+        let cache = TrapCache::for_externs(dist.path(), &out).unwrap().unwrap();
         assert!(cache.lookup("x", "c", "javascript", &out).is_none());
         assert!(cache.lookup("y", "c", "javascript", &out).is_none());
         assert_eq!(out.lines(), ["err: Trap cache lookup for externs failed."]);
-        fs::remove_dir_all(&dist).unwrap();
     }
 
     #[test]
     fn trims_to_the_size_bounds() {
-        let dir = temp_dir("trim");
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
         for i in 0..10 {
             fs::write(dir.join(format!("{i}.trap.zst")), vec![0; 1 << 20]).unwrap();
         }
@@ -341,16 +332,15 @@ mod tests {
                 .filter(|e| java::file_name(&e.as_ref().unwrap().path()).ends_with(EXTENSION))
                 .count()
         };
-        assert_eq!(count(&dir), 10);
+        assert_eq!(count(dir), 10);
         // Beyond the high water mark: trimmed to the low water mark.
         fs::write(dir.join("size.bounds"), "3:9").unwrap();
         TrapCache::new(&dir.to_string_lossy(), None, true).unwrap();
-        assert_eq!(count(&dir), 3);
+        assert_eq!(count(dir), 3);
         // An explicit bound: the low water mark is 40% of it.
         TrapCache::new(&dir.to_string_lossy(), Some(2 << 20), true).unwrap();
-        assert_eq!(count(&dir), 0);
+        assert_eq!(count(dir), 0);
         assert!(dir.join("other.trap.gz").exists());
-        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -363,8 +353,8 @@ mod tests {
             )
         };
         assert!(TrapCache::from_options(&env(&[])).unwrap().is_none());
-        let dir = temp_dir("options");
-        let d = dir.to_string_lossy();
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path().to_string_lossy();
         let cache = TrapCache::from_options(&env(&[
             ("CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_TRAP_CACHE_DIR", &d),
             (
@@ -386,12 +376,12 @@ mod tests {
             .unwrap_err(),
             ConfigError::User("Invalid TRAP cache size bound: lots".to_owned())
         );
-        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn caching_writers_commit_or_discard() {
-        let dir = temp_dir("writer");
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
         let cache = TrapCache::new(&dir.to_string_lossy(), None, true).unwrap();
         let out = CapturedOutput::default();
         let paths = Arc::new(PathTransformer::default());
@@ -405,12 +395,11 @@ mod tests {
         w.writer.fresh_label();
         w.commit(false).unwrap();
         assert!(!entry.exists() && result.exists());
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
         let mut w = cache.writer(&entry, &result, paths).unwrap();
         w.writer.fresh_label();
         w.commit(true).unwrap();
         assert!(entry.exists() && result.exists());
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
-        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(fs::read_dir(dir).unwrap().count(), 2);
     }
 }

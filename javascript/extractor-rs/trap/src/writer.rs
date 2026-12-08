@@ -377,12 +377,6 @@ impl TrapWriter {
         label
     }
 
-    fn add_folder_tuple(&mut self, database_path: &str) -> Label {
-        let label = self.global_id_fmt(format_args!("{};folder", escape_key(database_path)));
-        self.add_tuple("folders", &[label.into(), database_path.into()]);
-        label
-    }
-
     /// Port of `TrapWriter#populateParents`; `normalised_file` is a `java.io.File` path string.
     fn populate_parents(&mut self, normalised_file: &str, label: Label) {
         let Some(parent) = java_file_parent(normalised_file) else {
@@ -391,7 +385,10 @@ impl TrapWriter {
         let parent_label = if let Some(&parent_label) = self.file_and_folder_labels.get(parent) {
             parent_label
         } else {
-            let parent_label = self.add_folder_tuple(&normalise_path(parent));
+            let database_path = normalise_path(parent);
+            let parent_label =
+                self.global_id_fmt(format_args!("{};folder", escape_key(&database_path)));
+            self.add_tuple("folders", &[parent_label.into(), (&*database_path).into()]);
             self.populate_parents(parent, parent_label);
             let key = Arc::from(parent);
             self.file_and_folder_labels.insert(key, parent_label);
