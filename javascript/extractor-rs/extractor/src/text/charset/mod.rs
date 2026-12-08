@@ -88,7 +88,7 @@ impl Charset {
                     out.push_char(chars[usize::from(b)]);
                 }
             }
-            Kind::Machine(m) => machine::decode(tables::MACHINES[m], bytes, &mut out),
+            Kind::Machine(roots) => machine::decode(roots, bytes, &mut out),
             Kind::JisAutoDetect => machine::decode_jis_auto_detect(bytes, &mut out),
         }
         out
@@ -105,8 +105,8 @@ enum Kind {
     /// A single-byte charset: the character each byte decodes to. ASCII-compatible ones omit the
     /// bytes below 0x80, which decode to themselves.
     Sbcs(&'static str),
-    /// Index into `tables::MACHINES`.
-    Machine(usize),
+    /// A multi-byte or stateful charset: the root node in `tables::NODES` of each decoder state.
+    Machine(&'static [u32]),
     JisAutoDetect,
 }
 
@@ -130,9 +130,6 @@ enum Endian {
 /// Text in `tables::POOL`: code point offset and length.
 #[derive(Clone, Copy)]
 struct T(u32, u32);
-
-/// A decoder state: root node in `tables::NODES` and the output at the end of input.
-struct State(u32, T);
 
 /// A trie node over the next input byte.
 ///

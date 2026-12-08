@@ -6,7 +6,7 @@
 
 use std::sync::OnceLock;
 
-use super::{Kind, N, NO_ROW, S, Sink, State, T, tables};
+use super::{Kind, N, NO_ROW, S, Sink, T, tables};
 
 /// Row cells at or above this code point are escapes to specials.
 pub(super) const ESCAPE_BASE: u32 = 0xF0000;
@@ -91,9 +91,9 @@ fn next_state(pool: &[char], node: &N, b: u8) -> u16 {
     }
 }
 
-/// Decodes `bytes` with the decoder whose states are `states` (state 0 is the initial state).
-pub(super) fn decode(states: &[State], bytes: &[u8], out: &mut impl Sink) {
-    run(states, bytes, out, true);
+/// Decodes `bytes` with the decoder whose state `s` has the trie root `roots[s]` (0 is initial).
+pub(super) fn decode(roots: &[u32], bytes: &[u8], out: &mut impl Sink) {
+    run(roots, bytes, out, true);
 }
 
 /// How far a decoder got without the end of input; see `run`.
@@ -105,7 +105,7 @@ struct Trial {
 /// Decodes `bytes`. Without `eof`, decoding stops (like `CharsetDecoder#decode` with
 /// `CodingErrorAction.REPORT` and `endOfInput` false) at malformed or unmappable input, or before
 /// an incomplete sequence at the end.
-fn run(states: &[State], bytes: &[u8], out: &mut impl Sink, eof: bool) -> Trial {
+fn run(roots: &[u32], bytes: &[u8], out: &mut impl Sink, eof: bool) -> Trial {
     let pool = pool();
     let replacement =
         |text: &T| text.1 == 1 && pool[text.0 as usize] == char::REPLACEMENT_CHARACTER;
@@ -116,14 +116,7 @@ fn run(states: &[State], bytes: &[u8], out: &mut impl Sink, eof: bool) -> Trial 
     let mut state = 0;
     let mut i = 0;
     'outer: loop {
-        let State(root, flush) = &states[state];
-        if i == bytes.len() {
-            if eof {
-                push_text(pool, *flush, out);
-            }
-            return stop(i, false);
-        }
-        let mut node = &tables::NODES[*root as usize];
+        let mut node = &tables::NODES[roots[state] as usize];
         let mut j = i;
         loop {
             let Some(&b) = bytes.get(j) else {
@@ -191,9 +184,9 @@ impl Sink for KanaCount {
     }
 }
 
-fn machine_of(id: u8) -> &'static [State] {
+fn machine_of(id: u8) -> &'static [u32] {
     match tables::CHARSETS[usize::from(id)].1 {
-        Kind::Machine(m) => tables::MACHINES[m],
+        Kind::Machine(roots) => roots,
         _ => &[],
     }
 }
