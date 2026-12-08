@@ -58,52 +58,77 @@ impl Drop for RegExpTerm {
     }
 }
 
-/// The kind of a [`RegExpTerm`] with its kind-specific data; each variant ports the
-/// `com.semmle.js.ast.regexp` class of the same name.
-pub enum TermKind {
-    Disjunction(Vec<RegExpTerm>),
-    Sequence(Vec<RegExpTerm>),
-    Caret,
-    Dollar,
-    WordBoundary,
-    NonWordBoundary,
-    ZeroWidthPositiveLookahead(Box<RegExpTerm>),
-    ZeroWidthNegativeLookahead(Box<RegExpTerm>),
-    ZeroWidthPositiveLookbehind(Box<RegExpTerm>),
-    ZeroWidthNegativeLookbehind(Box<RegExpTerm>),
-    Star(Quantifier),
-    Plus(Quantifier),
-    Opt(Quantifier),
-    Range(Range),
-    Dot,
-    Group(Group),
-    /// One or more constant characters.
-    Constant(String),
-    // The escape sequences representing a single character (subclasses of
-    // `com.semmle.js.ast.regexp.EscapeSequence`), with the represented string
-    // (`Literal#getValue`).
-    HexEscapeSequence(String),
-    UnicodeEscapeSequence(String),
-    DecimalEscape(String),
-    OctalEscape(String),
-    ControlEscape(String),
-    ControlLetter(String),
-    IdentityEscape(String),
-    /// A shorthand character class escape such as `\w`, with its class identifier: one of `d`,
-    /// `D`, `s`, `S`, `w`, `W`.
-    CharacterClassEscape(String),
-    BackReference(i64),
-    NamedBackReference(String),
-    CharacterClass(CharacterClass),
-    CharacterClassRange(CharacterClassRange),
-    UnicodePropertyEscape(UnicodePropertyEscape),
-    /// `\q{...}` (`v` flag only); its contents are a [`TermKind::Constant`] or a
-    /// [`TermKind::Disjunction`] of constants.
-    CharacterClassQuotedString(Box<RegExpTerm>),
-    /// The operands of `&&` in a `v`-flag character class.
-    CharacterClassIntersection(Vec<RegExpTerm>),
-    /// The operands of `--` in a `v`-flag character class.
-    CharacterClassSubtraction(Vec<RegExpTerm>),
+/// Declares [`TermKind`] and its `type_name`, the name of the variant.
+macro_rules! term_kind {
+    ($(#[$doc:meta])* pub enum TermKind {
+        $($(#[$a:meta])* $variant:ident $(($payload:ty))?,)*
+    }) => {
+        $(#[$doc])*
+        pub enum TermKind {
+            $($(#[$a])* $variant $(($payload))?,)*
+        }
+
+        impl TermKind {
+            /// The Java class name of this kind.
+            ///
+            /// Port of `com.semmle.js.ast.regexp.RegExpTerm#getType`.
+            pub fn type_name(&self) -> &'static str {
+                match self {
+                    $(TermKind::$variant { .. } => stringify!($variant),)*
+                }
+            }
+        }
+    };
+}
+
+term_kind! {
+    /// The kind of a [`RegExpTerm`] with its kind-specific data; each variant ports the
+    /// `com.semmle.js.ast.regexp` class of the same name.
+    pub enum TermKind {
+        Disjunction(Vec<RegExpTerm>),
+        Sequence(Vec<RegExpTerm>),
+        Caret,
+        Dollar,
+        WordBoundary,
+        NonWordBoundary,
+        ZeroWidthPositiveLookahead(Box<RegExpTerm>),
+        ZeroWidthNegativeLookahead(Box<RegExpTerm>),
+        ZeroWidthPositiveLookbehind(Box<RegExpTerm>),
+        ZeroWidthNegativeLookbehind(Box<RegExpTerm>),
+        Star(Quantifier),
+        Plus(Quantifier),
+        Opt(Quantifier),
+        Range(Range),
+        Dot,
+        Group(Group),
+        /// One or more constant characters.
+        Constant(String),
+        // The escape sequences representing a single character (subclasses of
+        // `com.semmle.js.ast.regexp.EscapeSequence`), with the represented string
+        // (`Literal#getValue`).
+        HexEscapeSequence(String),
+        UnicodeEscapeSequence(String),
+        DecimalEscape(String),
+        OctalEscape(String),
+        ControlEscape(String),
+        ControlLetter(String),
+        IdentityEscape(String),
+        /// A shorthand character class escape such as `\w`, with its class identifier: one of `d`,
+        /// `D`, `s`, `S`, `w`, `W`.
+        CharacterClassEscape(String),
+        BackReference(i64),
+        NamedBackReference(String),
+        CharacterClass(CharacterClass),
+        CharacterClassRange(CharacterClassRange),
+        UnicodePropertyEscape(UnicodePropertyEscape),
+        /// `\q{...}` (`v` flag only); its contents are a [`TermKind::Constant`] or a
+        /// [`TermKind::Disjunction`] of constants.
+        CharacterClassQuotedString(Box<RegExpTerm>),
+        /// The operands of `&&` in a `v`-flag character class.
+        CharacterClassIntersection(Vec<RegExpTerm>),
+        /// The operands of `--` in a `v`-flag character class.
+        CharacterClassSubtraction(Vec<RegExpTerm>),
+    }
 }
 
 impl TermKind {
@@ -132,47 +157,6 @@ impl TermKind {
                 out.push(*right);
             }
             _ => {}
-        }
-    }
-
-    /// The Java class name of this kind.
-    ///
-    /// Port of `com.semmle.js.ast.regexp.RegExpTerm#getType`.
-    pub fn type_name(&self) -> &'static str {
-        match self {
-            TermKind::Disjunction(_) => "Disjunction",
-            TermKind::Sequence(_) => "Sequence",
-            TermKind::Caret => "Caret",
-            TermKind::Dollar => "Dollar",
-            TermKind::WordBoundary => "WordBoundary",
-            TermKind::NonWordBoundary => "NonWordBoundary",
-            TermKind::ZeroWidthPositiveLookahead(_) => "ZeroWidthPositiveLookahead",
-            TermKind::ZeroWidthNegativeLookahead(_) => "ZeroWidthNegativeLookahead",
-            TermKind::ZeroWidthPositiveLookbehind(_) => "ZeroWidthPositiveLookbehind",
-            TermKind::ZeroWidthNegativeLookbehind(_) => "ZeroWidthNegativeLookbehind",
-            TermKind::Star(_) => "Star",
-            TermKind::Plus(_) => "Plus",
-            TermKind::Opt(_) => "Opt",
-            TermKind::Range(_) => "Range",
-            TermKind::Dot => "Dot",
-            TermKind::Group(_) => "Group",
-            TermKind::Constant(_) => "Constant",
-            TermKind::HexEscapeSequence(_) => "HexEscapeSequence",
-            TermKind::UnicodeEscapeSequence(_) => "UnicodeEscapeSequence",
-            TermKind::DecimalEscape(_) => "DecimalEscape",
-            TermKind::OctalEscape(_) => "OctalEscape",
-            TermKind::ControlEscape(_) => "ControlEscape",
-            TermKind::ControlLetter(_) => "ControlLetter",
-            TermKind::IdentityEscape(_) => "IdentityEscape",
-            TermKind::CharacterClassEscape(_) => "CharacterClassEscape",
-            TermKind::BackReference(_) => "BackReference",
-            TermKind::NamedBackReference(_) => "NamedBackReference",
-            TermKind::CharacterClass(_) => "CharacterClass",
-            TermKind::CharacterClassRange(_) => "CharacterClassRange",
-            TermKind::UnicodePropertyEscape(_) => "UnicodePropertyEscape",
-            TermKind::CharacterClassQuotedString(_) => "CharacterClassQuotedString",
-            TermKind::CharacterClassIntersection(_) => "CharacterClassIntersection",
-            TermKind::CharacterClassSubtraction(_) => "CharacterClassSubtraction",
         }
     }
 }
