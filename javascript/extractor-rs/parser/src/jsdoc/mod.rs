@@ -343,6 +343,7 @@ enum TypeError {
 
 // Port of com.semmle.js.parser.JSDocParser.JSDocTagParser. Java's `recoverable` and `sloppy` flags
 // are always true, so errors never abort a tag and `[name]` syntax is allowed for parameters.
+#[derive(Clone)]
 struct JSDocTagParser<'a> {
     source: &'a [u16],
     index: usize,
@@ -839,13 +840,8 @@ impl TagParser {
         }
 
         // Seek to content last index.
-        let old_line_number = p.line_number;
-        let old_line_start = p.line_start;
-        self.last = p.seek_content();
-        let new_line_number = p.line_number;
-        let new_line_start = p.line_start;
-        p.line_number = old_line_number;
-        p.line_start = old_line_start;
+        let mut after = p.clone();
+        self.last = after.seek_content();
 
         match self.tag.title.as_str() {
             "access" => self.parse_access(p)?,
@@ -883,9 +879,8 @@ impl TagParser {
         }
 
         // Seek global index to end of this tag.
-        p.index = self.last;
-        p.line_number = new_line_number;
-        p.line_start = new_line_start;
+        after.index = self.last;
+        *p = after;
         Ok(self.tag)
     }
 }
