@@ -546,7 +546,7 @@ impl V<'_, '_, '_, '_> {
         let start_pos = map_position(start);
         let raw = nd.raw.map_or("", |r| ast.text(r));
         if nd.is_regexp() {
-            let mut offsets = OffsetTranslation::new();
+            let mut offsets = OffsetTranslation::default();
             offsets.set(0, 1); // Skip the initial `/`.
             let source_map = SourceMap::from_text(&utf16(raw))
                 .offset_by(0, offsets)
