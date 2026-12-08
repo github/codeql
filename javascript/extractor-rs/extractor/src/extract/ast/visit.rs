@@ -340,14 +340,14 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
     }
 
     fn emit_expr_kind(&mut self, ast: &Ast, id: NodeId, kind: i32, c: Context) -> Label {
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         self.emit_expr(ast, id, kind, &tostring, c)
     }
 
     /// Emits a `properties` tuple. Shared by `visit(Property)`, `visit(MemberDefinition)`,
     /// `visit(EnumMember)`, `visit(JSXAttribute)` and `visit(JSXSpreadAttribute)`.
     fn emit_property(&mut self, ast: &Ast, id: NodeId, key: Label, kind: i32, c: Context) {
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         self.tuple(
             "properties",
             &[
@@ -944,7 +944,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     fn visit_statement(&mut self, ast: &'a Ast, id: NodeId, c: Context) -> Option<Label> {
         let lbl = self.label(id);
         let kind = stmt_kind(ast, id);
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         self.tuple(
             "stmts",
             &[
@@ -1922,7 +1922,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             .local_id(self.keys.key(id).with_kind("JSXSpreadAttribute"));
         self.emit_property(ast, id, propkey, 3, c);
         // The spread expression's toString lacks the braces.
-        let tostring = sanitise_to_string(source_of(ast, id));
+        let tostring = sanitise_to_string(source_of(ast, id).chars());
         let Some(inner) = tostring.get(1..tostring.len().saturating_sub(1)) else {
             panic!(
                 "java.lang.StringIndexOutOfBoundsException: Range [1, {}) out of bounds for length {}",
