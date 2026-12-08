@@ -18,18 +18,14 @@ use codeql_js_ast::{
 ///
 /// Port of `com.semmle.js.extractor.ASTExtractor.V#addDefaultConstructor`.
 pub fn add_default_constructors(ast: &mut Ast) {
-    let classes: Vec<(NodeId, bool)> = ast
-        .node_ids()
-        .filter_map(|id| {
-            let class = match ast.kind(id) {
-                NodeKind::ClassDeclaration(c) => &c.class,
-                NodeKind::ClassExpression(c) => &c.class,
-                _ => return None,
-            };
-            Some((class.body?, class.super_class.is_some()))
-        })
-        .collect();
-    for (body, has_super_class) in classes {
+    // The synthetic nodes are not visited: `node_ids` captures the number of nodes up front.
+    for id in ast.node_ids() {
+        let class = match ast.kind(id) {
+            NodeKind::ClassDeclaration(c) => &c.class,
+            NodeKind::ClassExpression(c) => &c.class,
+            _ => continue,
+        };
+        let Some(body) = class.body else { continue };
         // Skip bodies with a constructor. A parser may leave a class node behind that shares its
         // body with the class in the tree (jcorn's `export default class`); like Java, which only
         // adds constructors to the classes it visits, add one constructor per body.
@@ -39,7 +35,7 @@ pub fn add_default_constructors(ast: &mut Ast) {
         {
             continue;
         }
-        let ctor = make_default_constructor(ast, body, has_super_class);
+        let ctor = make_default_constructor(ast, body, class.super_class.is_some());
         if let Some(b) = ast.get_mut::<ClassBody>(body) {
             b.body.push(ctor);
         }

@@ -826,7 +826,7 @@ impl Converter {
             expressions.push(required(self.child_as_type(s.type_())?));
             quasis.push(required(self.child(s.literal())?));
         }
-        let literal = self.ast.make_template_literal_type(expressions, quasis);
+        let literal = self.ast.make_template_literal(expressions, quasis);
         Ok(self.alloc(loc, NodeKind::TemplateLiteralTypeExpr(Box::new(literal))))
     }
 
@@ -2057,7 +2057,7 @@ impl Converter {
             // A literal type of a template literal without substitutions is a template literal type.
             let quasis = t.quasis.clone();
             let literal_loc = self.ast.node(literal).loc;
-            let t = self.ast.make_template_literal_type(Vec::new(), quasis);
+            let t = self.ast.make_template_literal(Vec::new(), quasis);
             return Ok(Some(self.alloc(
                 literal_loc,
                 NodeKind::TemplateLiteralTypeExpr(Box::new(t)),

@@ -325,7 +325,7 @@ node_kinds! {
     PredicateTypeExpr(PredicateTypeExpr) [ITypeExpression],
     RestTypeExpr(RestTypeExpr) [ITypeExpression],
     SatisfiesExpr(SatisfiesExpr) [Expression],
-    TemplateLiteralTypeExpr(Box<TemplateLiteralTypeExpr>) [ITypeExpression],
+    TemplateLiteralTypeExpr(Box<TemplateLiteral>) [ITypeExpression],
     TupleTypeExpr(Box<TupleTypeExpr>) [ITypeExpression],
     TypeAliasDeclaration(TypeAliasDeclaration) [Statement],
     TypeAssertion(TypeAssertion) [Expression],

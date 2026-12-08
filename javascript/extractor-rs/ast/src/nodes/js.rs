@@ -658,8 +658,8 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.js.ast.TemplateLiteral`; build it with
-    /// [`crate::Ast::make_template_literal`].
+    /// Port of `com.semmle.js.ast.TemplateLiteral`, also the data of `TemplateLiteralTypeExpr`;
+    /// build it with [`crate::Ast::make_template_literal`].
     pub struct TemplateLiteral {
         "expressions" => expressions: Vec<NodeId>,
         "quasis" => quasis: Vec<NodeId>,

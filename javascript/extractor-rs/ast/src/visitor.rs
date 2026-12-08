@@ -235,7 +235,7 @@ concrete {
     PredicateTypeExpr => visit_predicate_type_expr, super_predicate_type_expr |v, ast, id, c, nd: PredicateTypeExpr| v.visit_type_expression(ast, id, c);
     RestTypeExpr => visit_rest_type_expr, super_rest_type_expr |v, ast, id, c, nd: RestTypeExpr| v.visit_type_expression(ast, id, c);
     SatisfiesExpr => visit_satisfies_expr, super_satisfies_expr |v, ast, id, c, nd: SatisfiesExpr| v.visit_expression(ast, id, c);
-    TemplateLiteralTypeExpr => visit_template_literal_type_expr, super_template_literal_type_expr |v, ast, id, c, nd: TemplateLiteralTypeExpr| v.visit_type_expression(ast, id, c);
+    TemplateLiteralTypeExpr => visit_template_literal_type_expr, super_template_literal_type_expr |v, ast, id, c, nd: TemplateLiteral| v.visit_type_expression(ast, id, c);
     TupleTypeExpr => visit_tuple_type_expr, super_tuple_type_expr |v, ast, id, c, nd: TupleTypeExpr| v.visit_type_expression(ast, id, c);
     TypeAliasDeclaration => visit_type_alias_declaration, super_type_alias_declaration |v, ast, id, c, nd: TypeAliasDeclaration| v.visit_statement(ast, id, c);
     TypeAssertion => visit_type_assertion, super_type_assertion |v, ast, id, c, nd: TypeAssertion| v.visit_expression(ast, id, c);
