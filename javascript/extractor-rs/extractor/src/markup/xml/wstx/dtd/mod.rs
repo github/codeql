@@ -183,8 +183,8 @@ impl DtdElement {
 
     /// Orders the namespace defaults like the iteration of Java's `HashMap`.
     pub fn finish(&mut self) {
-        if let Some(defaults) = self.ns_defaults.take() {
-            self.ns_defaults = Some(java_hash_map_order(defaults, |(k, _)| java_string_hash(k)));
+        if let Some(defaults) = &mut self.ns_defaults {
+            java_hash_map_order(defaults, |(k, _)| java_string_hash(k));
         }
     }
 
@@ -204,23 +204,15 @@ pub fn java_string_hash(s: &str) -> i32 {
         .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(i32::from(c)))
 }
 
-/// The iteration order of a `java.util.HashMap` (default capacity and load factor) after
-/// inserting `entries` in order: by bucket of the final table, then by insertion order.
-fn java_hash_map_order<T>(entries: Vec<T>, hash: impl Fn(&T) -> i32) -> Vec<T> {
-    let mut capacity: usize = 16;
-    while entries.len() > capacity * 3 / 4 {
-        capacity *= 2;
-    }
-    let mut keyed: Vec<(usize, T)> = entries
-        .into_iter()
-        .map(|e| {
-            let h = hash(&e);
-            let spread = (h ^ ((h as u32) >> 16) as i32) as u32 as usize;
-            (spread & (capacity - 1), e)
-        })
-        .collect();
-    keyed.sort_by_key(|(bucket, _)| *bucket);
-    keyed.into_iter().map(|(_, e)| e).collect()
+/// Sorts `entries`, inserted in this order into a `java.util.HashMap` (default capacity and load
+/// factor), into its iteration order: by bucket of the final table (the smallest from 16 that
+/// holds them at load factor 0.75), then by insertion order.
+fn java_hash_map_order<T>(entries: &mut [T], hash: impl Fn(&T) -> i32) {
+    let mask = (entries.len() * 4).div_ceil(3).next_power_of_two().max(16) - 1;
+    entries.sort_by_key(|e| {
+        let h = hash(e) as u32;
+        (h ^ (h >> 16)) as usize & mask
+    });
 }
 
 /// Port of `com.ctc.wstx.dtd.DTDSubsetImpl` (as a non-validating reader uses it).
@@ -417,8 +409,13 @@ mod tests {
 
     #[test]
     fn hash_map_order() {
-        // Java: new HashMap<>() with keys "b", "a", "" iterates "", "a", "b".
-        let order = java_hash_map_order(vec!["b", "a", ""], |k| java_string_hash(k));
-        assert_eq!(order, vec!["", "a", "b"]);
+        // Java's `keySet()` order after inserting these keys into a `new HashMap<>()` ("BB" and
+        // "Aa" share a bucket; 13 keys double the table to 32 buckets).
+        let keys: Vec<_> = "q BB Aa p b c d e f g h i j".split(' ').collect();
+        for (n, java) in [(12, "BBAapqbcdefghi"), (13, "BBAabcdefghijpq")] {
+            let mut order = keys[..n].to_vec();
+            java_hash_map_order(&mut order, |k| java_string_hash(k));
+            assert_eq!(order.concat(), java);
+        }
     }
 }
