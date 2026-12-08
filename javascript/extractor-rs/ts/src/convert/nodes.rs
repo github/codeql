@@ -29,7 +29,7 @@ use codeql_js_ast::{
     TemplateElement, ThisExpression, ThrowStatement, TupleTypeExpr, TypeAliasDeclaration,
     TypeAssertion, TypeParameter, TypeofTypeExpr, UnaryExpression, UnaryTypeExpr, UnaryTypeKind,
     UnionTypeExpr, UpdateExpression, VariableDeclaration, VariableDeclarator, WhileStatement,
-    WithStatement, YieldExpression,
+    WithStatement, YieldExpression, class_cast,
 };
 use codeql_js_java::fmt::double_to_string;
 use codeql_js_java::string::trim;
@@ -2621,14 +2621,4 @@ fn optional_parameter_indices(function: P<Node>) -> Vec<i32> {
         .filter(|(_, p)| p.question_token().is_some())
         .map(|(i, _)| to_i32(i))
         .collect()
-}
-
-/// Java's failing cast of a node of type `ty` to `class`, which fails the file (see
-/// `CONTRACTS.md`).
-fn class_cast(ty: NodeType, class: &str) -> ! {
-    let from = ty.java_class();
-    panic!(
-        "java.lang.ClassCastException: class {from} cannot be cast to class {class} ({from} and \
-         {class} are in unnamed module of loader 'app')"
-    )
 }

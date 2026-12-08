@@ -347,6 +347,16 @@ impl NodeType {
     }
 }
 
+/// Java's failing cast of a node of type `ty` to `class`. It fails the extraction of the file in
+/// Java, so this panics with the `toString()` of Java's `ClassCastException` (see `CONTRACTS.md`).
+pub fn class_cast(ty: NodeType, class: &str) -> ! {
+    let from = ty.java_class();
+    panic!(
+        "java.lang.ClassCastException: class {from} cannot be cast to class {class} ({from} and \
+         {class} are in unnamed module of loader 'app')"
+    )
+}
+
 node_data! {
     ArrayExpression: ArrayExpression;
     AFunctionExpression: ArrowFunctionExpression | FunctionExpression;
