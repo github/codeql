@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use codeql_js_trap::layout::ProjectLayout;
 use codeql_js_trap::output::read_trap;
 use codeql_js_trap::paths::{normalise_path, real_path};
 
@@ -48,12 +47,8 @@ pub fn golden_tests_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../extractor/tests")
 }
 
-/// The project layout of the goldens, which maps `<tests>/<group>/input/<path>` to `/<path>`.
-pub fn golden_layout() -> ProjectLayout {
-    ProjectLayout::parse(&golden_layout_text(), None).expect("layout")
-}
-
-/// The text of [`golden_layout`], for a `CODEQL_PATH_TRANSFORMER` file.
+/// The project layout of the goldens, which maps `<tests>/<group>/input/<path>` to `/<path>`, as
+/// the text of a `CODEQL_PATH_TRANSFORMER` file.
 pub fn golden_layout_text() -> String {
     let dir = real_path(&golden_tests_dir()).expect("golden tests directory");
     format!("{}/*/input//\n", normalise_path(&dir.to_string_lossy()))

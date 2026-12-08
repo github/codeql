@@ -44,23 +44,17 @@ const _: () = assert!(
     WORKER_STACK_SIZE >= codeql_js_parser::jcorn::STACK_SIZE + crate::extract::ast::AST_STACK_SIZE
 );
 
-/// A failure to start a thread with a [`WORKER_STACK_SIZE`] stack, typically because a limit on
-/// virtual memory (`ulimit -v`) or strict overcommit accounting does not allow reserving it.
-#[derive(Debug)]
-pub struct StackError(std::io::Error);
-
-impl std::fmt::Display for StackError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Could not start an extraction thread with a stack of {} MiB: {}. The JavaScript \
-             extractor reserves this much virtual memory for each extraction thread and only \
-             commits what it uses; raise the virtual memory limit (ulimit -v) or allow the \
-             system to overcommit memory.",
-            WORKER_STACK_SIZE >> 20,
-            self.0
-        )
-    }
+/// The message for a failure to start a thread with a [`WORKER_STACK_SIZE`] stack, typically
+/// because a limit on virtual memory (`ulimit -v`) or strict overcommit accounting does not allow
+/// reserving it.
+fn stack_error(cause: impl std::fmt::Display) -> String {
+    format!(
+        "Could not start an extraction thread with a stack of {} MiB: {cause}. The JavaScript \
+         extractor reserves this much virtual memory for each extraction thread and only \
+         commits what it uses; raise the virtual memory limit (ulimit -v) or allow the \
+         system to overcommit memory.",
+        WORKER_STACK_SIZE >> 20
+    )
 }
 
 /// A file scheduled for extraction.
@@ -71,28 +65,16 @@ pub struct PlannedFile {
     pub file_type: Option<FileType>,
 }
 
-/// A file to extract, as passed to the [`FileExtractor`].
-#[derive(Debug, Clone, Copy)]
-pub struct FileJob<'a> {
-    pub file: &'a Path,
-    /// The type to extract the file as (Java: `FileExtractor#getFileType`; `None` if the file is
-    /// no longer recognised).
-    pub file_type: Option<FileType>,
-    /// Whether the file is one of the bundled externs (Java: `ExtractorConfig#isExterns`).
-    pub externs: bool,
-}
-
-/// The result of extracting a file (Java: the `ParseResultInfo` of `FileExtractor#extract`,
-/// which is `null` if the output was taken from the TRAP cache).
-#[derive(Debug, Clone)]
-pub enum FileOutcome {
-    Extracted(ParseResultInfo),
-    Cached,
-}
+/// The result of extracting a file: Java's `ParseResultInfo` of `FileExtractor#extract`, which is
+/// `None` (`null`) if the output was taken from the TRAP cache.
+pub type FileResult = Result<Option<ParseResultInfo>, FileError>;
 
 /// Extracts single files; implemented by the extraction pipeline.
 pub trait FileExtractor: Sync {
-    fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError>;
+    /// Extracts `file` as `file_type` (Java: `FileExtractor#getFileType`; `None` if the file is no
+    /// longer recognised); `externs` is whether it is one of the bundled externs (Java:
+    /// `ExtractorConfig#isExterns`).
+    fn extract(&self, file: &Path, file_type: Option<FileType>, externs: bool) -> FileResult;
 }
 
 /// Port of `AutoBuild.JSDiagnosticKind`.
@@ -161,7 +143,7 @@ impl Diagnostics {
             }
             Some(writer) => {
                 let (id, name, level) = kind.parts();
-                writer.write_markdown(level, "javascript", id, name, message, location)
+                writer.write_markdown(level, id, name, message, location)
             }
         }
     }
@@ -209,7 +191,7 @@ impl<'a> Runner<'a> {
         diagnostics: &'a Diagnostics,
         src: &'a Path,
         github_actions: bool,
-    ) -> Result<Self, StackError> {
+    ) -> Result<Self, String> {
         let pool = if threads > 1 {
             out.out(&format!("Parallel extraction with {threads} threads."));
             let pool = rayon::ThreadPoolBuilder::new()
@@ -217,7 +199,7 @@ impl<'a> Runner<'a> {
                 .stack_size(WORKER_STACK_SIZE)
                 .thread_name(|i| format!("extractor-{i}"))
                 .build()
-                .map_err(|e| StackError(std::io::Error::other(e.to_string())))?;
+                .map_err(stack_error)?;
             Some(pool)
         } else {
             out.out("Single-threaded extraction.");
@@ -284,14 +266,11 @@ impl<'a> Runner<'a> {
         }
         self.out.out(&format!("Extracting {}", path.display()));
         let start = Instant::now();
-        let job = FileJob {
-            file: path,
-            file_type: file.file_type,
-            externs,
-        };
-        let result = panic::catch_unwind(AssertUnwindSafe(|| extractor.extract(&job)))
-            .unwrap_or_else(|payload| Err(FileError::Exception(panic_message(payload.as_ref()))))
-            .and_then(|outcome| self.record(path, externs, &outcome));
+        let result = panic::catch_unwind(AssertUnwindSafe(|| {
+            extractor.extract(path, file.file_type, externs)
+        }))
+        .unwrap_or_else(|payload| Err(FileError::Exception(panic_message(payload.as_ref()))))
+        .and_then(|info| self.record(path, externs, info.as_ref()));
         if let Err(error) = result {
             std::process::exit(self.fail(path, &error));
         }
@@ -303,11 +282,12 @@ impl<'a> Runner<'a> {
     }
 
     /// Notes what was seen and reports the syntax errors of an extracted file.
-    fn record(&self, path: &Path, externs: bool, outcome: &FileOutcome) -> Result<(), FileError> {
-        let info = match outcome {
-            FileOutcome::Extracted(info) => Some(info),
-            FileOutcome::Cached => None,
-        };
+    fn record(
+        &self,
+        path: &Path,
+        externs: bool,
+        info: Option<&ParseResultInfo>,
+    ) -> Result<(), FileError> {
         if !externs {
             if info.is_none_or(|info| info.lines_of_code != 0) {
                 self.seen_code.store(true, Ordering::Relaxed);
@@ -402,13 +382,13 @@ pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// Runs `f` on a new thread with a [`WORKER_STACK_SIZE`] stack (Java runs the main thread with
 /// `-Xss16m` as well) and returns its result; a panic in `f` is resumed on this thread.
-pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, StackError> {
+pub fn on_large_stack<T: Send>(f: impl FnOnce() -> T + Send) -> Result<T, String> {
     thread::scope(|scope| {
         let handle = thread::Builder::new()
             .name("main".to_owned())
             .stack_size(WORKER_STACK_SIZE)
             .spawn_scoped(scope, f)
-            .map_err(StackError)?;
+            .map_err(stack_error)?;
         Ok(handle.join().unwrap_or_else(|p| panic::resume_unwind(p)))
     })
 }
@@ -433,8 +413,8 @@ mod tests {
     struct Fake;
 
     impl FileExtractor for Fake {
-        fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-            let name = job.file.file_name().unwrap().to_string_lossy();
+        fn extract(&self, file: &Path, _: Option<FileType>, _: bool) -> FileResult {
+            let name = file.file_name().unwrap().to_string_lossy();
             let parse_errors = if name.contains("bad") {
                 vec![ParseError::new(
                     " Unexpected `token` ",
@@ -443,7 +423,7 @@ mod tests {
             } else {
                 vec![]
             };
-            Ok(FileOutcome::Extracted(ParseResultInfo::new(
+            Ok(Some(ParseResultInfo::new(
                 i32::from(!name.contains("empty")),
                 0,
                 parse_errors,
@@ -451,19 +431,11 @@ mod tests {
         }
     }
 
-    fn temp_dir(name: &str) -> PathBuf {
-        let dir: std::path::PathBuf =
-            std::env::temp_dir().join(format!("codeql-js-runner-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
     #[test]
     fn extracts_and_reports_parse_errors() {
-        let dir = temp_dir("parse");
-        let src = dir.join("src");
-        let diag = dir.join("diag");
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("src");
+        let diag = dir.path().join("diag");
         std::fs::create_dir_all(&src).unwrap();
         std::fs::create_dir_all(&diag).unwrap();
         for f in ["a.js", "empty.js", "bad.js"] {
@@ -497,7 +469,6 @@ mod tests {
             ),
             "{jsonl}"
         );
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -524,10 +495,11 @@ mod tests {
 
     #[test]
     fn failures_are_reported_like_java() {
-        let dir = temp_dir("fail");
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
         let out = CapturedOutput::default();
         let diagnostics = Diagnostics::new(Some(dir.to_string_lossy().into_owned()));
-        let runner = Runner::new(1, &out, &diagnostics, &dir, false).unwrap();
+        let runner = Runner::new(1, &out, &diagnostics, dir, false).unwrap();
         let status = runner.fail(
             Path::new("/x/a.js"),
             &FileError::Exception("boom".to_owned()),
@@ -551,14 +523,13 @@ mod tests {
             out.lines().last().unwrap(),
             "err: Out of memory while extracting a file."
         );
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     struct Panicking;
 
     impl FileExtractor for Panicking {
-        fn extract(&self, job: &FileJob<'_>) -> Result<FileOutcome, FileError> {
-            panic!("boom in {}", job.file.display());
+        fn extract(&self, file: &Path, _: Option<FileType>, _: bool) -> FileResult {
+            panic!("boom in {}", file.display());
         }
     }
 
@@ -585,7 +556,8 @@ mod tests {
             std::process::exit(99);
         }
         for threads in [1, 4] {
-            let dir = temp_dir(&format!("panic{threads}"));
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = tmp.path();
             std::fs::write(dir.join("a.js"), "").unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -616,7 +588,6 @@ mod tests {
                 )),
                 "{jsonl}"
             );
-            std::fs::remove_dir_all(&dir).unwrap();
         }
     }
 
@@ -632,14 +603,14 @@ mod tests {
         struct DeepJsdoc;
 
         impl FileExtractor for DeepJsdoc {
-            fn extract(&self, _: &FileJob<'_>) -> Result<FileOutcome, FileError> {
+            fn extract(&self, _: &Path, _: Option<FileType>, _: bool) -> FileResult {
                 let text = format!(
                     "* @type {{{}x{}}}",
                     "(".repeat(JAVA_MAX_PARENS),
                     ")".repeat(JAVA_MAX_PARENS)
                 );
                 jsdoc::parse(&text, codeql_js_ast::Position::new(1, 0, 0))
-                    .map(|_| FileOutcome::Extracted(ParseResultInfo::default()))
+                    .map(|_| Some(ParseResultInfo::default()))
                     .map_err(|e| FileError::Exception(e.to_string()))
             }
         }
