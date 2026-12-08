@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use std::rc::Rc;
 
 use super::super::error::{
-    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD, ERR_WF_PI_MISSING_TARGET,
+    ERR_DTD_ATTR_TYPE, ERR_DTD_DEFAULT_TYPE, ERR_DTD_MAINLEVEL_KEYWORD,
     ERR_WF_PI_XML_MISSING_SPACE, Exc, Location, Res, SUFFIX_IN_DEF_ATTR_VALUE,
     SUFFIX_IN_DTD_INTERNAL as IN_DTD, SUFFIX_IN_ENTITY_REF, jstring,
 };
@@ -31,14 +31,11 @@ pub const MAX_CONTENT_SPEC_DEPTH: usize = 5300;
 /// The state of `FullDTDReader` besides its `StreamScanner` part; implements the scanner hooks.
 #[derive(Default)]
 struct DtdState {
-    param_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
+    param_entities: HashMap<Name, Rc<EntityDecl>>,
+    general_entities: HashMap<Name, Rc<EntityDecl>>,
     /// Notation names and their locations.
-    notations: Option<HashMap<Name, Location>>,
-    elements: Option<HashMap<NameKey, DtdElement>>,
-    /// The undeclared entities of the attribute default value being read (`mCurrAttrDefault`).
-    curr_attr_default: Option<DefaultAttrValue>,
-    expanding_pe: bool,
+    notations: HashMap<Name, Location>,
+    elements: HashMap<NameKey, DtdElement>,
     surrogate_second: u16,
     include_count: i32,
     check_forbidden_pes: bool,
@@ -52,19 +49,13 @@ impl Hooks for DtdState {
             EntArg::Ge => &self.general_entities,
             EntArg::None => return Err(Exc::runtime("java.lang.Error", "Internal error")),
         };
-        Ok(own.as_ref().and_then(|m| m.get(id)).cloned())
+        Ok(own.get(id).cloned())
     }
 
-    /// Port of `FullDTDReader#handleUndeclaredEntity` (the validity violation is only a
-    /// warning, and no warnings are reported).
-    fn handle_undeclared_entity(&mut self, sc: &mut Scanner, id: &str) -> Res<()> {
-        if let Some(def) = &mut self.curr_attr_default {
-            def.add_undeclared(
-                Rc::from(id),
-                sc.last_char_location().checked()?,
-                self.expanding_pe,
-            );
-        }
+    /// Port of `FullDTDReader#handleUndeclaredEntity`: the validity violation is only a
+    /// warning, and no warnings are reported. (An attribute default value records the entity
+    /// itself, as `mCurrAttrDefault`.)
+    fn handle_undeclared_entity(&mut self, _sc: &mut Scanner, _id: &str) -> Res<()> {
         Ok(())
     }
 
@@ -176,19 +167,16 @@ impl DtdReader {
             ));
         }
         // Java's check for unclosed INCLUDE blocks here only applies to the external subset.
-        let elements = self.st.elements.take().map(|m| {
-            m.into_iter()
-                .map(|(k, mut e)| {
-                    e.finish();
-                    (k, Rc::new(e))
-                })
-                .collect::<HashMap<_, _>>()
-        });
-        let has_ns_defaults = elements
-            .as_ref()
-            .is_some_and(|m| m.values().any(|e| e.ns_defaults.is_some()));
+        let elements: HashMap<_, _> = std::mem::take(&mut self.st.elements)
+            .into_iter()
+            .map(|(k, mut e)| {
+                e.finish();
+                (k, Rc::new(e))
+            })
+            .collect();
+        let has_ns_defaults = elements.values().any(|e| e.ns_defaults.is_some());
         Ok(DtdSubset {
-            general_entities: self.st.general_entities.take(),
+            general_entities: std::mem::take(&mut self.st.general_entities),
             elements,
             has_ns_defaults,
         })
@@ -293,11 +281,7 @@ impl DtdReader {
                 }
                 return Ok(c);
             }
-            if c == ch(b'\n') || c == ch(b'\r') {
-                self.sc.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.sc.invalid_space(i32::from(c)));
-            }
+            self.sc.check_control_char(c)?;
         }
     }
 
@@ -323,10 +307,8 @@ impl DtdReader {
                 self.expand_pe()?;
             } else if c > CHAR_SPACE {
                 break;
-            } else if c == ch(b'\n') || c == ch(b'\r') {
-                self.sc.skip_crlf(c)?;
-            } else if c != CHAR_SPACE && c != ch(b'\t') {
-                return Err(self.sc.invalid_space(i32::from(c)));
+            } else {
+                self.sc.check_control_char(c)?;
             }
             c = self.next_char()?;
         }
@@ -345,7 +327,6 @@ impl DtdReader {
             return Err(self
                 .dtd_unexpected_char(i32::from(c), "; expected ';' to end parameter entity name"));
         }
-        self.st.expanding_pe = true;
         self.sc
             .expand_entity_by_name(&mut self.st, &id, true, EntArg::Pe)?;
         Ok(())
@@ -646,15 +627,12 @@ impl DtdReader {
                     if c == 0 {
                         let c = self.sc.next_char(&mut self.st, SUFFIX_IN_ENTITY_REF)?;
                         let id = self.sc.parse_entity_name(&mut self.st, c)?;
-                        self.st.curr_attr_default = Some(std::mem::take(&mut def));
-                        self.st.expanding_pe = false;
-                        let result =
+                        let ed =
                             self.sc
-                                .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge);
-                        if let Some(d) = self.st.curr_attr_default.take() {
-                            def = d;
+                                .expand_entity_by_name(&mut self.st, &id, false, EntArg::Ge)?;
+                        if ed.is_none() {
+                            def.add_undeclared(id, self.sc.last_char_location().checked()?);
                         }
-                        result?;
                         continue;
                     }
                     if self.st.surrogate_second != 0 {
@@ -674,14 +652,8 @@ impl DtdReader {
 
     /// Port of `FullDTDReader#readPI` (without a DTD event listener).
     fn read_pi(&mut self) -> Res<()> {
-        let target = self.sc.parse_full_name(&mut self.st)?;
-        if target.is_empty() {
-            return Err(self.wfc(ERR_WF_PI_MISSING_TARGET));
-        }
-        if target.eq_ignore_ascii_case("xml") {
-            return Err(self.wfc(format!("Illegal processing instruction target (\"{target}\"); xml (case insensitive) is reserved by the specs.")));
-        }
-        let mut c = self.dtd_next_from_curr()?;
+        self.sc.parse_pi_target(&mut self.st)?;
+        let c = self.dtd_next_from_curr()?;
         if c > CHAR_SPACE {
             if c != ch(b'?') || self.dtd_next_from_curr()? != ch(b'>') {
                 return Err(self
@@ -690,28 +662,7 @@ impl DtdReader {
             }
             return Ok(());
         }
-        loop {
-            c = self.dtd_next_from_curr()?;
-            if c == ch(b'?') {
-                loop {
-                    c = self.dtd_next_from_curr()?;
-                    if c != ch(b'?') {
-                        break;
-                    }
-                }
-                if c == ch(b'>') {
-                    break;
-                }
-            }
-            if c < CHAR_SPACE {
-                if c == ch(b'\n') || c == ch(b'\r') {
-                    self.sc.skip_crlf(c)?;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
-            }
-        }
-        Ok(())
+        self.sc.skip_pi_body(IN_DTD)
     }
 
     /// Port of `FullDTDReader#checkInclusion`.
@@ -766,11 +717,7 @@ impl DtdReader {
         loop {
             let c = self.next_char()?;
             if c < CHAR_SPACE {
-                if c == ch(b'\n') || c == ch(b'\r') {
-                    self.sc.skip_crlf(c)?;
-                } else if c != ch(b'\t') {
-                    return Err(self.sc.invalid_space(i32::from(c)));
-                }
+                self.sc.check_control_char(c)?;
             } else if c == ch(b']') {
                 if self.sc.next_char(&mut self.st, IN_DTD)? == ch(b']')
                     && self.sc.next_char(&mut self.st, IN_DTD)? == ch(b'>')
@@ -848,7 +795,6 @@ impl DtdReader {
         let loc = self.sc.start_location().checked()?;
         self.st
             .elements
-            .get_or_insert_with(HashMap::new)
             .entry(elem_name.clone())
             .or_insert_with(DtdElement::placeholder);
         loop {
@@ -917,7 +863,7 @@ impl DtdReader {
                 &format!("; expected '>' to finish the element declaration for <{elem_name}>"),
             ));
         }
-        let m = self.st.elements.get_or_insert_with(HashMap::new);
+        let m = &mut self.st.elements;
         match m.remove(&elem_name) {
             Some(old) if old.is_defined() => {
                 m.insert(elem_name, old);
@@ -1118,9 +1064,9 @@ impl DtdReader {
             kind,
         });
         let m = if is_param {
-            self.st.param_entities.get_or_insert_with(HashMap::new)
+            &mut self.st.param_entities
         } else {
-            self.st.general_entities.get_or_insert_with(HashMap::new)
+            &mut self.st.general_entities
         };
         // A redefinition is ignored (with a warning nobody listens to).
         m.entry(id).or_insert(ent);
@@ -1160,7 +1106,7 @@ impl DtdReader {
             ));
         }
         let evt_loc = self.sc.start_location().checked()?;
-        let m = self.st.notations.get_or_insert_with(HashMap::new);
+        let m = &mut self.st.notations;
         if let Some(old) = m.get(&id) {
             return Err(Exc::parsing(
                 format!("Trying to redefine notation \"{id}\" (originally defined at {old})"),
@@ -1258,7 +1204,6 @@ impl DtdReader {
         let element = self
             .st
             .elements
-            .get_or_insert_with(HashMap::new)
             .get_mut(elem)
             .ok_or_else(|| Exc::internal("missing element"))?;
         if !attr_name.is_ns_declaration() {

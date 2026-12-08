@@ -60,14 +60,14 @@ impl std::fmt::Display for NameKey {
 #[derive(Clone, Debug, Default)]
 pub struct DefaultAttrValue {
     pub value: Option<String>,
-    /// The first undeclared entity the value referred to: name, location, whether a PE.
-    undeclared: Option<(Name, Location, bool)>,
+    /// The first undeclared general entity the value referred to, and its location.
+    undeclared: Option<(Name, Location)>,
 }
 
 impl DefaultAttrValue {
-    pub fn add_undeclared(&mut self, name: Name, loc: Location, is_pe: bool) {
+    pub fn add_undeclared(&mut self, name: Name, loc: Location) {
         if self.undeclared.is_none() {
-            self.undeclared = Some((name, loc, is_pe));
+            self.undeclared = Some((name, loc));
         }
     }
 }
@@ -86,11 +86,10 @@ impl DtdAttr {
     /// Port of `DTDAttribute#getDefaultValue`: an undeclared entity in the default value is a
     /// fatal validation problem.
     pub fn default_value(&self) -> Res<String> {
-        if let Some((name, loc, is_pe)) = &self.def.undeclared {
-            let kind = if *is_pe { "parsed" } else { "general" };
+        if let Some((name, loc)) = &self.def.undeclared {
             return Err(Exc::stream(
                 StreamClass::Validation,
-                format!("Undeclared {kind} entity \"{name}\""),
+                format!("Undeclared general entity \"{name}\""),
                 Some(loc.clone()),
             ));
         }
@@ -102,7 +101,7 @@ impl DtdAttr {
 #[derive(Debug)]
 pub struct DtdElement {
     pub allowed_content: i32,
-    pub attrs: Option<HashMap<NameKey, Rc<DtdAttr>>>,
+    pub attrs: HashMap<NameKey, Rc<DtdAttr>>,
     /// The attributes with a default value, in declaration order.
     pub special_attrs: Vec<Rc<DtdAttr>>,
     /// `mNsDefaults`, in Java `HashMap` iteration order once the DTD is complete.
@@ -117,7 +116,7 @@ impl DtdElement {
     pub fn defined(allowed_content: i32) -> Self {
         DtdElement {
             allowed_content,
-            attrs: None,
+            attrs: HashMap::new(),
             special_attrs: Vec::new(),
             ns_defaults: None,
         }
@@ -139,8 +138,7 @@ impl DtdElement {
     /// Port of `DTDElement#addAttribute`; the first declaration of an attribute wins.
     pub fn add_attribute(&mut self, name: NameKey, is_cdata: bool, def: DefaultAttrValue) {
         let special = def.value.is_some();
-        let attrs = self.attrs.get_or_insert_with(HashMap::new);
-        if attrs.contains_key(&name) {
+        if self.attrs.contains_key(&name) {
             return;
         }
         let special_index = if special {
@@ -154,7 +152,7 @@ impl DtdElement {
             special_index,
             def,
         });
-        attrs.insert(name, Rc::clone(&attr));
+        self.attrs.insert(name, Rc::clone(&attr));
         if special {
             self.special_attrs.push(Rc::clone(&attr));
         }
@@ -183,8 +181,8 @@ impl DtdElement {
 
     /// Orders the namespace defaults like the iteration of Java's `HashMap`.
     pub fn finish(&mut self) {
-        if let Some(defaults) = self.ns_defaults.take() {
-            self.ns_defaults = Some(java_hash_map_order(defaults, |(k, _)| java_string_hash(k)));
+        if let Some(defaults) = &mut self.ns_defaults {
+            java_hash_map_order(defaults, |(k, _)| java_string_hash(k));
         }
     }
 
@@ -204,30 +202,22 @@ pub fn java_string_hash(s: &str) -> i32 {
         .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(i32::from(c)))
 }
 
-/// The iteration order of a `java.util.HashMap` (default capacity and load factor) after
-/// inserting `entries` in order: by bucket of the final table, then by insertion order.
-fn java_hash_map_order<T>(entries: Vec<T>, hash: impl Fn(&T) -> i32) -> Vec<T> {
-    let mut capacity: usize = 16;
-    while entries.len() > capacity * 3 / 4 {
-        capacity *= 2;
-    }
-    let mut keyed: Vec<(usize, T)> = entries
-        .into_iter()
-        .map(|e| {
-            let h = hash(&e);
-            let spread = (h ^ ((h as u32) >> 16) as i32) as u32 as usize;
-            (spread & (capacity - 1), e)
-        })
-        .collect();
-    keyed.sort_by_key(|(bucket, _)| *bucket);
-    keyed.into_iter().map(|(_, e)| e).collect()
+/// Sorts `entries`, inserted in this order into a `java.util.HashMap` (default capacity and load
+/// factor), into its iteration order: by bucket of the final table (the smallest from 16 that
+/// holds them at load factor 0.75), then by insertion order.
+fn java_hash_map_order<T>(entries: &mut [T], hash: impl Fn(&T) -> i32) {
+    let mask = (entries.len() * 4).div_ceil(3).next_power_of_two().max(16) - 1;
+    entries.sort_by_key(|e| {
+        let h = hash(e) as u32;
+        (h ^ (h >> 16)) as usize & mask
+    });
 }
 
 /// Port of `com.ctc.wstx.dtd.DTDSubsetImpl` (as a non-validating reader uses it).
 #[derive(Debug, Default)]
 pub struct DtdSubset {
-    pub general_entities: Option<HashMap<Name, Rc<EntityDecl>>>,
-    pub elements: Option<HashMap<NameKey, Rc<DtdElement>>>,
+    pub general_entities: HashMap<Name, Rc<EntityDecl>>,
+    pub elements: HashMap<NameKey, Rc<DtdElement>>,
     pub has_ns_defaults: bool,
 }
 
@@ -243,26 +233,23 @@ pub fn normalize_spaces(buf: &[u16]) -> Option<Vec<u16>> {
 
 /// Port of `com.ctc.wstx.dtd.DTDTypingNonValidator` (with `DTDValidatorBase`).
 pub struct DtdValidator {
-    elem_specs: Rc<HashMap<NameKey, Rc<DtdElement>>>,
+    elem_specs: HashMap<NameKey, Rc<DtdElement>>,
     has_ns_defaults: bool,
     curr_elem: Option<Rc<DtdElement>>,
     /// `mElems` with its Java array length.
     elems: Vec<Option<Rc<DtdElement>>>,
     elem_count: i32,
-    curr_attr_defs: Option<Rc<DtdElement>>,
     curr_default_attrs: Vec<bool>,
 }
 
 impl DtdValidator {
-    pub fn new(subset: &DtdSubset) -> Self {
-        let elem_specs = subset.elements.clone().unwrap_or_default();
+    pub fn new(elem_specs: HashMap<NameKey, Rc<DtdElement>>, has_ns_defaults: bool) -> Self {
         DtdValidator {
-            elem_specs: Rc::new(elem_specs),
-            has_ns_defaults: subset.has_ns_defaults,
+            elem_specs,
+            has_ns_defaults,
             curr_elem: None,
             elems: vec![None; 16],
             elem_count: 0,
-            curr_attr_defs: None,
             curr_default_attrs: Vec::new(),
         }
     }
@@ -302,17 +289,8 @@ impl DtdValidator {
             self.elems.resize(len + (len >> 1), None);
         }
         self.elems[ix].clone_from(&elem);
-        self.curr_elem.clone_from(&elem);
-        match elem.filter(|e| e.attrs.is_some()) {
-            None => {
-                self.curr_attr_defs = None;
-                self.curr_default_attrs.clear();
-            }
-            Some(e) => {
-                self.curr_default_attrs = vec![false; e.special_attrs.len()];
-                self.curr_attr_defs = Some(e);
-            }
-        }
+        self.curr_default_attrs = vec![false; elem.as_ref().map_or(0, |e| e.special_attrs.len())];
+        self.curr_elem = elem;
     }
 
     /// Port of `DTDTypingNonValidator#validateAttribute(..., char[], int, int)`: the
@@ -323,11 +301,8 @@ impl DtdValidator {
         prefix: Option<&Name>,
         value: &[u16],
     ) -> Option<Vec<u16>> {
-        let attr = self.curr_attr_defs.as_ref().and_then(|e| {
-            let key = NameKey::new(prefix.cloned(), Rc::clone(local));
-            e.attrs.as_ref().and_then(|m| m.get(&key).cloned())
-        });
-        let attr = attr?;
+        let key = NameKey::new(prefix.cloned(), Rc::clone(local));
+        let attr = self.curr_elem.as_ref()?.attrs.get(&key)?;
         if attr.special_index >= 0 {
             self.curr_default_attrs[attr.special_index as usize] = true;
         }
@@ -417,8 +392,13 @@ mod tests {
 
     #[test]
     fn hash_map_order() {
-        // Java: new HashMap<>() with keys "b", "a", "" iterates "", "a", "b".
-        let order = java_hash_map_order(vec!["b", "a", ""], |k| java_string_hash(k));
-        assert_eq!(order, vec!["", "a", "b"]);
+        // Java's `keySet()` order after inserting these keys into a `new HashMap<>()` ("BB" and
+        // "Aa" share a bucket; 13 keys double the table to 32 buckets).
+        let keys: Vec<_> = "q BB Aa p b c d e f g h i j".split(' ').collect();
+        for (n, java) in [(12, "BBAapqbcdefghi"), (13, "BBAabcdefghijpq")] {
+            let mut order = keys[..n].to_vec();
+            java_hash_map_order(&mut order, |k| java_string_hash(k));
+            assert_eq!(order.concat(), java);
+        }
     }
 }
