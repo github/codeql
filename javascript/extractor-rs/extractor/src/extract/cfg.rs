@@ -1229,6 +1229,11 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
             self.visit_before_children(id, &[nd.source], c);
         visit_export_default_declaration(nd: ExportDefaultDeclaration) =>
             self.visit_before_children(id, &[nd.declaration], c);
+        visit_export_named_declaration(nd: ExportNamedDeclaration) => if nd.declaration.is_some() {
+            self.visit_before_children(id, &[nd.declaration], c);
+        } else {
+            self.visit_array_like(id, &seq![nd.source, &nd.specifiers], c.all());
+        };
         visit_export_specifier(nd: ExportSpecifier) =>
             self.visit_before_children(id, &[nd.local, nd.exported], c);
         visit_export_default_specifier(nd: ExportSpecifier) =>
@@ -1236,6 +1241,11 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
         visit_export_namespace_specifier(nd: ExportSpecifier) =>
             self.visit_before_children(id, &[nd.exported], c);
         visit_import_whole_declaration(nd: ImportWholeDeclaration): [nd.lhs, nd.rhs];
+        visit_import_declaration(nd: ImportDeclaration) => if self.hoisted_imports.contains(&id) {
+            self.write_successors(id.into(), &c.all());
+        } else {
+            self.visit_array_like(id, &seq![&nd.specifiers], c.all());
+        };
         visit_import_specifier(_: ImportSpecifier): [];
         visit_array_expression(nd: ArrayExpression) =>
             self.visit_array_like(id, &nd.elements, c.all());
@@ -1585,45 +1595,6 @@ impl<'a, 'i> Visitor<'a, &'i SuccessorInfo, ()> for WriteSuccessors<'a, '_, '_> 
                 let succs = self.guarded_successors(c, id);
                 self.visit_sequence(&seq![&nd.children], succs);
             }
-        }
-    }
-
-    fn visit_export_named_declaration(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ExportNamedDeclaration,
-        c: &'i SuccessorInfo,
-    ) {
-        if nd.declaration.is_some() {
-            self.visit_before_children(id, &[nd.declaration], c);
-        } else if let Some(source) = nd.source {
-            let first = self.first(source);
-            self.write_successor(id.into(), first);
-            self.visit_sequence(&seq![source, &nd.specifiers], c.all());
-        } else if let Some(&specifier) = nd.specifiers.first() {
-            let first = self.first(specifier);
-            self.write_successor(id.into(), first);
-            self.visit_sequence(&seq![&nd.specifiers], c.all());
-        } else {
-            self.write_successors(id.into(), &c.all());
-        }
-    }
-
-    fn visit_import_declaration(
-        &mut self,
-        _: &'a Ast,
-        id: NodeId,
-        nd: &'a ImportDeclaration,
-        c: &'i SuccessorInfo,
-    ) {
-        match nd.specifiers.first() {
-            Some(&specifier) if !self.hoisted_imports.contains(&id) => {
-                let first = self.first(specifier);
-                self.write_successor(id.into(), first);
-                self.visit_sequence(&seq![&nd.specifiers], c.all());
-            }
-            _ => self.write_successors(id.into(), &c.all()),
         }
     }
 
