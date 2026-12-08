@@ -852,21 +852,11 @@ impl StreamReader {
                 self.sc.d.ptr -= 1;
                 (None, s)
             };
-            c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
-            if c <= CHAR_SPACE {
-                c = self
-                    .sc
-                    .get_next_in_curr_after_ws_from(SUFFIX_IN_ELEMENT, c)?;
-            }
+            c = self.sc.get_next_in_curr_after_ws(SUFFIX_IN_ELEMENT)?;
             if c != ch(b'=') {
                 return Err(self.sc.unexpected_char(i32::from(c), " expected '='"));
             }
-            c = self.sc.next_char_from_current(SUFFIX_IN_ELEMENT)?;
-            if c <= CHAR_SPACE {
-                c = self
-                    .sc
-                    .get_next_in_curr_after_ws_from(SUFFIX_IN_ELEMENT, c)?;
-            }
+            c = self.sc.get_next_in_curr_after_ws(SUFFIX_IN_ELEMENT)?;
             if c != ch(b'"') && c != ch(b'\'') {
                 return Err(self.sc.unexpected_char(
                     i32::from(c),
