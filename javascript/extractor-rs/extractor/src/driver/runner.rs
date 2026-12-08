@@ -266,11 +266,10 @@ impl<'a> Runner<'a> {
         }
         self.out.out(&format!("Extracting {}", path.display()));
         let start = Instant::now();
-        let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            extractor.extract(path, file.file_type, externs)
-        }))
-        .unwrap_or_else(|payload| Err(FileError::Exception(panic_message(payload.as_ref()))))
-        .and_then(|info| self.record(path, externs, info.as_ref()));
+        let result = catch_panic(|| extractor.extract(path, file.file_type, externs))
+            .map_err(FileError::Exception)
+            .flatten()
+            .and_then(|info| self.record(path, externs, info.as_ref()));
         if let Err(error) = result {
             std::process::exit(self.fail(path, &error));
         }
@@ -371,13 +370,13 @@ impl<'a> Runner<'a> {
     }
 }
 
-/// The message of a panic.
-pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
-    payload
-        .downcast_ref::<&str>()
-        .map(|s| (*s).to_owned())
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "panic".to_owned())
+/// Runs `f`, turning a panic into its message.
+pub(crate) fn catch_panic<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+    panic::catch_unwind(AssertUnwindSafe(f)).map_err(|payload| {
+        (payload.downcast_ref::<&str>().map(|s| (*s).to_owned()))
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "panic".to_owned())
+    })
 }
 
 /// Runs `f` on a new thread with a [`WORKER_STACK_SIZE`] stack (Java runs the main thread with
@@ -641,8 +640,10 @@ mod tests {
 
     #[test]
     fn panics_become_exceptions() {
-        let payload = panic::catch_unwind(|| panic!("boom {}", 1)).unwrap_err();
-        assert_eq!(panic_message(payload.as_ref()), "boom 1");
+        assert_eq!(
+            catch_panic(|| panic!("boom {}", 1)),
+            Err::<(), _>("boom 1".into())
+        );
     }
 
     #[test]
