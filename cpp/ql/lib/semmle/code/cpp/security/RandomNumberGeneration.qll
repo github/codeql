@@ -8,6 +8,13 @@ private import semmle.code.cpp.ir.dataflow.DataFlow
  * An empty namespace matches the global or std namespace. An empty type selects free functions.
  * An empty `output` selects the return value, otherwise it identifies the output buffer argument.
  * `secure` holds for cryptographically secure generators.
+ *
+ * Only model functions that produce random output. Seeding functions such as `srand`,
+ * `srandom`, `srand48`, and `seed48` initialize generator state and belong outside this model.
+ *
+ * Rows that match the same call should agree on `secure`. If they disagree,
+ * `isCryptographicallySecure()` holds for the call as long as any matching row sets
+ * `secure` to `true`.
  */
 extensible predicate randomNumberGeneratorModel(
   string namespace, string type, string name, string output, boolean secure
