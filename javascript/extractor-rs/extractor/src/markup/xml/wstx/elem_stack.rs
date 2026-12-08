@@ -285,7 +285,7 @@ impl ElemStack {
             }
         }
         if self.may_have_ns_defaults {
-            self.check_ns_defaults(sc)?;
+            self.check_ns_defaults()?;
         }
         let top = self.elements.len() - 1;
         let prefix = self.elements[top].prefix.clone();
@@ -329,44 +329,29 @@ impl ElemStack {
         vld.validate_element_and_attributes(&mut ctx)
     }
 
-    /// Port of `DTDValidatorBase#checkNsDefaults`.
-    fn check_ns_defaults(&mut self, _sc: &Scanner) -> Res<()> {
+    /// Port of `DTDValidatorBase#checkNsDefaults` (with
+    /// `NsInputElementStack#isPrefixLocallyDeclared`).
+    fn check_ns_defaults(&mut self) -> Res<()> {
         let Some(vld) = &self.validator else {
             return Ok(());
         };
+        let offset = self.ns_counts.last().copied().unwrap_or(0);
         for (prefix, attr) in vld.ns_defaults() {
-            if !self.is_prefix_locally_declared(&prefix) {
-                let uri = attr.default_value()?;
-                self.add_ns_binding(&prefix, &uri);
+            if !self.namespaces[offset..].iter().any(|(p, _)| *p == prefix) {
+                self.add_ns_binding(prefix, attr.default_value()?);
             }
         }
         Ok(())
     }
 
-    /// Port of `NsInputElementStack#isPrefixLocallyDeclared`.
-    fn is_prefix_locally_declared(&self, prefix: &str) -> bool {
-        let offset = self.ns_counts.last().copied().unwrap_or(0);
-        self.namespaces[offset..].iter().any(|(p, _)| match p {
-            None => prefix.is_empty(),
-            Some(p) => !prefix.is_empty() && **p == *prefix,
-        })
-    }
-
     /// Port of `NsInputElementStack#addNsBinding`.
-    fn add_ns_binding(&mut self, prefix: &str, uri: &str) {
-        let uri: Option<Name> = if uri.is_empty() {
-            None
-        } else {
-            Some(Rc::from(uri))
-        };
-        let prefix: Option<Name> = if prefix.is_empty() {
-            if let Some(top) = self.elements.last_mut() {
-                top.default_ns.clone_from(&uri);
-            }
-            None
-        } else {
-            Some(Rc::from(prefix))
-        };
+    fn add_ns_binding(&mut self, prefix: Option<Name>, uri: &str) {
+        let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
+        if prefix.is_none()
+            && let Some(top) = self.elements.last_mut()
+        {
+            top.default_ns.clone_from(&uri);
+        }
         self.namespaces.push((prefix, uri));
     }
 
