@@ -167,21 +167,6 @@ impl Parser {
         Ok(())
     }
 
-    /// Port of com.semmle.jcorn.Parser#afterTrailingComma.
-    pub(crate) fn after_trailing_comma(
-        &mut self,
-        tok_type: TokenType,
-        not_next: bool,
-    ) -> PResult<bool> {
-        if self.ty == tok_type {
-            if !not_next {
-                self.next()?;
-            }
-            return Ok(true);
-        }
-        Ok(false)
-    }
-
     /// Expects the comma before every element of a list closed by `close` but the first; returns
     /// whether the comma was a trailing one (only if `allow_trailing_comma`), which ends the list.
     pub(crate) fn list_separator(
@@ -194,7 +179,7 @@ impl Parser {
             return Ok(false);
         }
         self.expect(TokenType::Comma)?;
-        Ok(allow_trailing_comma && self.after_trailing_comma(close, false)?)
+        Ok(allow_trailing_comma && self.eat(close)?)
     }
 
     /// Port of com.semmle.jcorn.Parser#expect.
@@ -913,11 +898,7 @@ impl Parser {
         self.yield_pos = 0;
         self.await_pos = 0;
         while self.ty != TokenType::ParenR {
-            if first {
-                first = false;
-            } else {
-                self.expect(TokenType::Comma)?;
-            }
+            self.list_separator(&mut first, TokenType::ParenR, false)?;
             if !self.parse_parenthesised_expression(&mut paren_exprs)? {
                 break;
             }
@@ -934,7 +915,7 @@ impl Parser {
         &mut self,
         paren_exprs: &mut ParenthesisedExpressions,
     ) -> PResult<bool> {
-        if self.after_trailing_comma(TokenType::ParenR, true)? {
+        if self.ty == TokenType::ParenR {
             paren_exprs.last_is_comma = true;
             return Ok(false);
         } else if self.ty == TokenType::Ellipsis {
