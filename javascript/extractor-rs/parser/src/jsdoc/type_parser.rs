@@ -841,85 +841,55 @@ impl<'a> TypeExpressionParser<'a> {
 
     fn parse_type_expression_inner(&mut self) -> Result<JSDocTypeExpression> {
         let start = self.start_pos();
-
-        if self.token == Token::Question {
-            self.consume(Token::Question)?;
-            if matches!(
-                self.token,
-                Token::Comma
-                    | Token::Equal
-                    | Token::RBrace
-                    | Token::RParen
-                    | Token::Pipe
-                    | Token::Eof
-                    | Token::RBrack
-            ) {
+        let mut op = self.token;
+        let prefix = matches!(op, Token::Question | Token::Bang);
+        if prefix {
+            self.consume(op)?;
+            if op == Token::Question
+                && matches!(
+                    self.token,
+                    Token::Comma
+                        | Token::Equal
+                        | Token::RBrace
+                        | Token::RParen
+                        | Token::Pipe
+                        | Token::Eof
+                        | Token::RBrack
+                )
+            {
                 return Ok(self.finish_node(start, TypeExprKind::NullableLiteral));
             }
-            let expression = Box::new(self.parse_basic_type_expression()?);
-            return Ok(self.finish_node(
-                start,
-                TypeExprKind::NullableType {
-                    expression,
-                    prefix: true,
-                },
-            ));
-        }
-
-        if self.token == Token::Bang {
-            self.consume(Token::Bang)?;
-            let expression = Box::new(self.parse_basic_type_expression()?);
-            return Ok(self.finish_node(
-                start,
-                TypeExprKind::NonNullableType {
-                    expression,
-                    prefix: true,
-                },
-            ));
         }
 
         let expr = self.parse_basic_type_expression()?;
-        if self.token == Token::Bang {
-            self.consume(Token::Bang)?;
-            return Ok(self.finish_node(
-                start,
-                TypeExprKind::NonNullableType {
-                    expression: Box::new(expr),
-                    prefix: false,
-                },
-            ));
+        if !prefix {
+            op = self.token;
+            if !matches!(op, Token::Question | Token::Bang | Token::LBrack) {
+                return Ok(expr);
+            }
+            self.consume(op)?;
         }
-
-        if self.token == Token::Question {
-            self.consume(Token::Question)?;
-            return Ok(self.finish_node(
-                start,
-                TypeExprKind::NullableType {
-                    expression: Box::new(expr),
-                    prefix: false,
-                },
-            ));
-        }
-
-        if self.token == Token::LBrack {
-            self.consume(Token::LBrack)?;
-            self.consume(Token::RBrack)?;
-            let name_expr = self.finish_node(
-                start,
-                TypeExprKind::Identifier {
-                    name: "Array".to_owned(),
-                },
-            );
-            return Ok(self.finish_node(
-                start,
+        let kind = match op {
+            Token::Question => TypeExprKind::NullableType {
+                expression: Box::new(expr),
+                prefix,
+            },
+            Token::Bang => TypeExprKind::NonNullableType {
+                expression: Box::new(expr),
+                prefix,
+            },
+            _ => {
+                self.consume(Token::RBrack)?;
+                let name = "Array".to_owned();
+                let expression =
+                    Box::new(self.finish_node(start, TypeExprKind::Identifier { name }));
                 TypeExprKind::TypeApplication {
-                    expression: Box::new(name_expr),
+                    expression,
                     applications: vec![expr],
-                },
-            ));
-        }
-
-        Ok(expr)
+                }
+            }
+        };
+        Ok(self.finish_node(start, kind))
     }
 
     // TopLevelTypeExpression :=
@@ -940,13 +910,9 @@ impl<'a> TypeExpressionParser<'a> {
         }
 
         let mut elements = vec![expr];
-        self.consume(Token::Pipe)?;
-        loop {
-            elements.push(self.parse_type_expression()?);
-            if self.token != Token::Pipe {
-                break;
-            }
+        while self.token == Token::Pipe {
             self.consume(Token::Pipe)?;
+            elements.push(self.parse_type_expression()?);
         }
 
         Ok(self.finish_node(start, TypeExprKind::UnionType { elements }))
