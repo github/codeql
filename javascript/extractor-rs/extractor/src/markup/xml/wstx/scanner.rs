@@ -802,7 +802,9 @@ impl Scanner {
         };
         let value = value * radix as i32 + d as i32;
         if value > MAX_UNICODE_CHAR {
-            return Err(self.unicode_overflow());
+            return Err(self.parse_error(
+                "Illegal character entity: value higher than max allowed (0x10ffff)",
+            ));
         }
         Ok(value)
     }
@@ -832,10 +834,6 @@ impl Scanner {
             }
         }
         Ok(value as u16)
-    }
-
-    fn unicode_overflow(&self) -> Exc {
-        self.parse_error("Illegal character entity: value higher than max allowed (0x10ffff)")
     }
 
     fn illegal_char(&self, value: i32) -> Exc {
