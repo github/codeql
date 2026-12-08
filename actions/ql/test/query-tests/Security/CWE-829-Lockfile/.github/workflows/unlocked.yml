@@ -6,3 +6,8 @@ jobs:
       - uses: $/.github/actions/uncovered
       - uses: $/.github//actions/alias-slash
       - uses: $/.github/actions/not-an-action/../alias-parent
+      - uses: $/.github/actions/a/b/c/d/../../../../alias-dollar-parents
+      - uses: $/.github/actions/alias-dollar-parent-terminal/a/..
+      - uses: $/.github/././actions/alias-dollar-dot-unlocked/.
+      - uses: $/.github/actions/alias-dollar-versioned@v1
+      - uses: $/.GiThUb/AcTiOnS/ALIAS-DOLLAR-CASE

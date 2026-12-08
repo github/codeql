@@ -4,13 +4,43 @@
 
 private import actions
 private import codeql.actions.ast.internal.Yaml
+private import codeql.util.FilePath
+
+bindingset[caller]
+private string localCompositeCallerPath(UsesStep caller) {
+  exists(string reference |
+    reference = caller.getCallee()
+    or
+    reference = caller.getCalleeNode().getValue()
+  |
+    (reference.startsWith("$/") or reference.startsWith("./")) and
+    // Both prefixes are anchors, so an additional leading slash is not an absolute path.
+    result =
+      reference
+          .suffix(2)
+          .regexpReplaceAll("/{2,}", "/")
+          .regexpReplaceAll("^/+", "")
+          .regexpReplaceAll("/+$", "")
+  )
+}
 
 bindingset[path]
-private string normalizeLocalCompositePath(string path) {
-  result =
-    path.regexpReplaceAll("(^|/)\\./", "$1")
-        .regexpReplaceAll("/{2,}", "/")
-        .regexpReplaceAll("/+$", "")
+private predicate hasDotSegment(string path) { path.splitAt("/") = [".", ".."] }
+
+// Restrict FilePath's recursive normalization to observed paths that need it.
+private class DotSegmentLocalCompositePath extends NormalizableFilepath {
+  DotSegmentLocalCompositePath() {
+    exists(UsesStep caller | this = localCompositeCallerPath(caller)) and hasDotSegment(this)
+  }
+}
+
+bindingset[caller]
+private string normalizedLocalCompositeCallerPath(UsesStep caller) {
+  exists(string path | path = localCompositeCallerPath(caller) |
+    if hasDotSegment(path)
+    then result = path.(DotSegmentLocalCompositePath).getNormalizedPath()
+    else result = path
+  )
 }
 
 private string compositeActionPath(CompositeAction action) {
@@ -19,32 +49,52 @@ private string compositeActionPath(CompositeAction action) {
 }
 
 private predicate callsLocalComposite(UsesStep caller, CompositeAction action) {
-  exists(string path |
-    caller.getCallee() = "$/" + path and
-    not exists(caller.getVersion()) and
-    normalizeLocalCompositePath(path) = compositeActionPath(action)
+  caller.getCallee().startsWith("$/") and
+  not exists(caller.getVersion()) and
+  normalizedLocalCompositeCallerPath(caller) = compositeActionPath(action)
+}
+
+private predicate localCompositePathMayTarget(UsesStep caller, CompositeAction action) {
+  exists(string path | path = normalizedLocalCompositeCallerPath(caller) |
+    // A caller may run on a case-insensitive filesystem; this is only a may-match.
+    (
+      path.toLowerCase() = compositeActionPath(action).toLowerCase()
+      or
+      path.toLowerCase().endsWith("/" + compositeActionPath(action).toLowerCase())
+    )
   )
 }
 
-private predicate hasUncoveredDotCaller(CompositeAction action) {
-  exists(UsesStep caller, string path |
-    caller.getCallee().indexOf("./") = 0 and
-    path = caller.getCallee().suffix(2) and
+bindingset[caller]
+private predicate hasUnresolvedLocalCompositePath(UsesStep caller) {
+  exists(string path, string normalized |
+    path = localCompositeCallerPath(caller) and
+    normalized = normalizedLocalCompositeCallerPath(caller) and
     (
-      normalizeLocalCompositePath(path) = compositeActionPath(action) or
-      normalizeLocalCompositePath(path).endsWith("/" + compositeActionPath(action))
+      path.indexOf("\\") >= 0 or
+      path.indexOf("${{") >= 0 or
+      normalized = ".." or
+      normalized.startsWith("../")
     )
-    or
-    caller.getCallee().indexOf("$/") = 0 and
-    (caller.getCallee().indexOf("..") >= 0 or caller.getCallee().indexOf("//") >= 0) and
-    path = caller.getCallee().suffix(2) and
+  )
+}
+
+private predicate hasUncoveredLocalCaller(CompositeAction action) {
+  // Escaped roots, platform-dependent separators, and expressions can target any action.
+  exists(UsesStep caller | hasUnresolvedLocalCompositePath(caller))
+  or
+  exists(UsesStep caller |
+    localCompositePathMayTarget(caller, action) and
     (
-      normalizeLocalCompositePath(path) = compositeActionPath(action) or
-      normalizeLocalCompositePath(path).endsWith("/" + compositeActionPath(action)) or
-      normalizeLocalCompositePath(path.regexpReplaceAll("/[^/]+/\\.\\./", "/")) =
-        compositeActionPath(action) or
-      normalizeLocalCompositePath(path.regexpReplaceAll("/[^/]+/\\.\\./", "/"))
-          .endsWith("/" + compositeActionPath(action))
+      caller.getCallee().startsWith("./")
+      or
+      caller.getCallee().startsWith("$/") and
+      (
+        caller.getCalleeNode().getValue().indexOf("..") >= 0 or
+        caller.getCalleeNode().getValue().indexOf("//") >= 0 or
+        exists(caller.getVersion()) or
+        not normalizedLocalCompositeCallerPath(caller) = compositeActionPath(action)
+      )
     )
   )
 }
@@ -95,7 +145,8 @@ class ActionsLock extends YamlDocument, YamlMapping {
    * Repository pins also cover sub-actions such as `actions/cache/save`. For a use in a
    * local composite action, every known calling workflow must pin the dependency. Only
    * repository-rooted `$/` callers are covered; workspace-relative callers and external
-   * consumers of the repository root action are not represented by the lockfile.
+   * consumers of the repository root action are not represented by the lockfile. Ambiguous
+   * local paths may also prevent pinning.
    */
   predicate pins(UsesStep uses, string ref) {
     this.pinsInWorkflow(uses, ref,
@@ -119,7 +170,7 @@ class ActionsLock extends YamlDocument, YamlMapping {
       ) and
       not exists(CompositeAction ancestor |
         compositeCaller*(action, ancestor) and
-        (isRepositoryRootAction(ancestor) or hasUncoveredDotCaller(ancestor))
+        (isRepositoryRootAction(ancestor) or hasUncoveredLocalCaller(ancestor))
       ) and
       not exists(CompositeAction ancestor, UsesStep caller |
         compositeCaller*(action, ancestor) and

@@ -1,0 +1,5 @@
+name: Composite action called through a terminal dot segment
+runs:
+  using: composite
+  steps:
+    - uses: covered/action@v1 # $ Alert

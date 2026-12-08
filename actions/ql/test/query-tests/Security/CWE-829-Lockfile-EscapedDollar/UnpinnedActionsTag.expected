@@ -1,0 +1,1 @@
+| .github/actions/target/action.yml:5:13:5:26 | test/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'test/action' with ref 'v1', not a pinned commit hash | .github/actions/target/action.yml:5:7:5:37 | Uses Step | Uses Step |
