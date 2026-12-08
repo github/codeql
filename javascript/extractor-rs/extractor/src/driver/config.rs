@@ -289,8 +289,8 @@ pub(crate) fn charset(name: &str) -> Result<Charset, String> {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | ':' | '_' | '.'));
     let cause = if legal {
         match Charset::for_name(name) {
-            Ok(charset) => return Ok(charset),
-            Err(_) => "java.nio.charset.UnsupportedCharsetException",
+            Some(charset) => return Ok(charset),
+            None => "java.nio.charset.UnsupportedCharsetException",
         }
     } else {
         "java.nio.charset.IllegalCharsetNameException"
@@ -457,12 +457,10 @@ fn repository_folders(
     })?;
     // Java decodes strictly, so malformed UTF-8 is an error (Java fails at the line containing
     // it, after processing the lines before it; we fail before processing any).
-    let text = crate::text::charset::utf::java_decode_utf8(&bytes).map_err(|len| {
-        let message = format!("Input length = {len}");
-        resource_error("java.nio.charset.MalformedInputException", &message)
-    })?;
+    let text = crate::text::charset::utf::java_decode_utf8(&bytes)
+        .map_err(|message| resource_error("java.nio.charset.MalformedInputException", &message))?;
     // The first record holds the column titles.
-    for fields in csv_records(&text).skip(1) {
+    for fields in csv_records(text).skip(1) {
         let [class, folder] = &*fields else {
             continue;
         };
