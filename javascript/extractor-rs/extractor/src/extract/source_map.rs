@@ -111,9 +111,8 @@ impl LineTable {
     ///
     /// Port of `LineTable#getEndPositionFromOffset`.
     pub fn end_position_from_offset(&self, offset: i32) -> Position {
-        let line = floor_index(&self.line_starts, offset);
-        let column = offset - self.line_starts[line];
-        Position::new(line as i32 + 1, column + 2, offset)
+        let Position { line, column, .. } = self.position_from_offset(offset);
+        Position::new(line, column + 1, offset)
     }
 
     /// The offset of the 0-based `line` and `column`; lines before the first map to 0 and lines
