@@ -1180,7 +1180,8 @@ impl StreamBootstrapper {
     fn get_next(&mut self) -> Res<i32> {
         if self.bytes_per_char != 1 {
             if self.bytes_per_char == -1 {
-                return self.next_translated();
+                // Port of `StreamBootstrapper#nextTranslated`.
+                return Ok(cp037(self.next_byte()?));
             }
             return self.next_multi_byte();
         }
@@ -1289,11 +1290,6 @@ impl StreamBootstrapper {
             return Err(self.report_null());
         }
         Ok(c)
-    }
-
-    fn next_translated(&mut self) -> Res<i32> {
-        let b = self.next_byte()?;
-        Ok(cp037(b))
     }
 
     /// Port of `InputBootstrapper#readXmlDecl` for the main document (`isMainDoc`, with no

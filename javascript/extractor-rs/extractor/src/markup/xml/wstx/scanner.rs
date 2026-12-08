@@ -37,16 +37,6 @@ pub enum EntityKind {
     UnparsedExt,
 }
 
-impl EntityDecl {
-    pub fn is_external(&self) -> bool {
-        !matches!(self.kind, EntityKind::Int { .. })
-    }
-
-    pub fn is_parsed(&self) -> bool {
-        !matches!(self.kind, EntityKind::UnparsedExt)
-    }
-}
-
 /// The abstract methods of `StreamScanner` that `BasicStreamReader` and `FullDTDReader`
 /// implement.
 pub trait Hooks {
@@ -247,8 +237,9 @@ impl Scanner {
     /// Port of `StreamScanner#getNextCharFromCurrent` (and of its inlined form).
     #[inline]
     pub fn next_char_from_current(&mut self, err: &str) -> Res<u16> {
-        if self.d.ptr >= self.d.len {
-            self.load_more_from_current_err(err)?;
+        // Port of `StreamScanner#loadMoreFromCurrent(String)`.
+        if self.d.ptr >= self.d.len && !self.load_more_from_current()? {
+            return Err(self.unexpected_eob(err));
         }
         Ok(self.take())
     }
@@ -406,22 +397,6 @@ impl Scanner {
         Ok(count > 0)
     }
 
-    /// Port of `StreamScanner#loadMoreFromCurrent(String)`.
-    pub fn load_more_from_current_err(&mut self, err: &str) -> Res<()> {
-        if !self.load_more_from_current()? {
-            return Err(self.unexpected_eob(err));
-        }
-        Ok(())
-    }
-
-    /// Port of `StreamScanner#ensureInput`.
-    pub fn ensure_input(&mut self, min_amount: usize) -> Res<bool> {
-        if self.input_in_buffer() >= min_amount {
-            return Ok(true);
-        }
-        self.io.read_more(self.input, &mut self.d, min_amount)
-    }
-
     /// Port of `StreamScanner#closeAllInput(false)`.
     pub fn close_all_input(&mut self) {
         let mut input = self.input;
@@ -503,7 +478,10 @@ impl Scanner {
         let mut avail = self.input_in_buffer();
         if avail < 6 {
             self.d.ptr -= 1;
-            self.ensure_input(6)?;
+            // Port of `StreamScanner#ensureInput(6)`: with the `&`, 6 may be there already.
+            if self.input_in_buffer() < 6 {
+                self.io.read_more(self.input, &mut self.d, 6)?;
+            }
             avail = self.input_in_buffer();
             if avail < 3 {
                 return Err(self.unexpected_eof(SUFFIX_IN_ENTITY_REF));
@@ -613,13 +591,12 @@ impl Scanner {
                 "Illegal entity expansion: entity '{id}' expands itself recursively."
             )));
         }
-        if !ed.is_parsed() {
+        if matches!(ed.kind, EntityKind::UnparsedExt) {
             return Err(self.parse_error(format!(
                 "Illegal reference to unparsed external entity '{id}'."
             )));
         }
-        let is_ext = ed.is_external();
-        if is_ext && !allow_ext {
+        if !allow_ext && !matches!(ed.kind, EntityKind::Int { .. }) {
             return Err(self.parse_error(format!("Encountered a reference to external parsed entity '{id}' when expanding attribute value: not legal as per XML 1.0/1.1 #3.1.")));
         }
         let old_input = self.input;
