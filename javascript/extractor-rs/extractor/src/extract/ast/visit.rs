@@ -816,35 +816,28 @@ impl V<'_, '_, '_, '_> {
         self.out.scopes.leave_scope();
     }
 
-    /// Visits the body of a namespace, external module or global augmentation in a new container.
-    fn declaration_body(&mut self, ast: &Ast, key: Label, body: &[Option<NodeId>]) {
-        self.cx.enter_container(key);
-        self.all(ast, body.iter().copied(), key, VarBind, 0, 1);
-        self.cx.leave_container();
-    }
-
-    /// The hoisted and lexical declarations of a namespace-like body.
-    fn body_declarations(
-        &self,
+    /// Visits the body of a namespace, external module or global augmentation in a new scope (that
+    /// of `scope_node`, or the global augmentation scope) and container.
+    fn declaration_body(
+        &mut self,
         ast: &Ast,
+        key: Label,
+        scope_node: Option<NodeId>,
         body: &[Option<NodeId>],
-    ) -> [crate::extract::scope::DeclaredNames; 2] {
-        [
-            Self::collect(
-                ast,
-                body.iter().copied(),
-                self.is_strict,
-                false,
-                DeclKind::NONE,
-            ),
-            Self::collect(
-                ast,
-                body.iter().copied(),
-                self.is_strict,
-                true,
-                DeclKind::NONE,
-            ),
-        ]
+    ) {
+        let body = body.iter().copied();
+        let hoisted = Self::collect(ast, body.clone(), self.is_strict, false, DeclKind::NONE);
+        let lexical = Self::collect(ast, body.clone(), self.is_strict, true, DeclKind::NONE);
+        match scope_node {
+            Some(id) => self.enter_scope(ast, id),
+            None => self.out.scopes.enter_global_augmentation_scope(),
+        }
+        self.add_names(&hoisted);
+        self.add_names(&lexical);
+        self.cx.enter_container(key);
+        self.all(ast, body, key, VarBind, 0, 1);
+        self.cx.leave_container();
+        self.out.scopes.leave_scope();
     }
 
     // Port of ASTExtractor.V#extractStringValueAsHtml
@@ -1521,12 +1514,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         if nd.has_declare_keyword {
             self.tuple("has_declare_keyword", &[key.into()]);
         }
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.enter_scope(ast, id);
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
+        self.declaration_body(ast, key, Some(id), &nd.body);
         if nd.is_instantiated {
             self.tuple("is_instantiated", &[key.into()]);
         }
@@ -1656,24 +1644,14 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         ExternalModuleDeclaration {
         self.tuple("has_declare_keyword", &[key.into()]);
         self.child_ctx(ast, nd.name, key, -1, LabelCtx);
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.enter_scope(ast, id);
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
+        self.declaration_body(ast, key, Some(id), &nd.body);
     }
     // Declarations in `declare global { ... }` may refer to types not declared globally, so the
     // block gets a scope with the global scope's label that is otherwise a normal scope.
     visit_global_augmentation_declaration, super_global_augmentation_declaration,
         GlobalAugmentationDeclaration {
         self.tuple("has_declare_keyword", &[key.into()]);
-        let [hoisted, lexical] = self.body_declarations(ast, &nd.body);
-        self.out.scopes.enter_global_augmentation_scope();
-        self.add_names(&hoisted);
-        self.add_names(&lexical);
-        self.declaration_body(ast, key, &nd.body);
-        self.out.scopes.leave_scope();
+        self.declaration_body(ast, key, None, &nd.body);
     }
     visit_conditional_type_expr, super_conditional_type_expr, ConditionalTypeExpr {
         self.child_ctx(ast, nd.check_type, key, 0, TypeBind);
