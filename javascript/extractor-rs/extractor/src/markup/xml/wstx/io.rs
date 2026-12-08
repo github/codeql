@@ -793,13 +793,42 @@ pub fn normalize(cs_name: &str) -> CsName {
             got_cs_prefix = true;
         }
     }
+    // Java's `switch` on the (raw) first unit, and for `U` names on the second one, picks the
+    // names compared with `equalEncodings`; `Unicode` names need the `cs` prefix.
+    let lead = utf16(&name);
+    for (alias, norm) in [
+        ("ASCII", CsName::UsAscii),
+        ("ISO-8859-1", CsName::IsoLatin1),
+        ("ISO-Latin1", CsName::IsoLatin1),
+        ("JIS_Encoding", CsName::ShiftJis),
+        ("Shift_JIS", CsName::ShiftJis),
+        ("UCS-2", CsName::Utf16),
+        ("UCS-4", CsName::Utf32),
+        ("Unicode", CsName::Utf16),
+        ("UnicodeAscii", CsName::IsoLatin1),
+        ("US-ASCII", CsName::UsAscii),
+        ("UTF-8", CsName::Utf8),
+        ("UTF-16BE", CsName::Utf16Be),
+        ("UTF-16LE", CsName::Utf16Le),
+        ("UTF-16", CsName::Utf16),
+        ("UTF-32BE", CsName::Utf32Be),
+        ("UTF-32LE", CsName::Utf32Le),
+        ("UTF-32", CsName::Utf32),
+        ("UTF", CsName::Utf16),
+    ] {
+        let gate = if alias.starts_with('U') { 2 } else { 1 };
+        if lead.get(..gate).is_some_and(|lead| {
+            lead.iter()
+                .zip(alias.bytes())
+                .all(|(&u, a)| u < 0x80 && (u as u8).eq_ignore_ascii_case(&a))
+        }) && (got_cs_prefix || !alias.starts_with("Unicode"))
+            && equal_encodings(&name, alias)
+        {
+            return norm;
+        }
+    }
     let other = |name: String| CsName::Other(name);
     match c as u8 {
-        b'a' | b'A' if c < 0x80 => {
-            if equal_encodings(&name, "ASCII") {
-                return CsName::UsAscii;
-            }
-        }
         b'c' | b'C' if c < 0x80 => {
             if encoding_starts_with(&name, "cp") {
                 return other(format!(
@@ -834,9 +863,6 @@ pub fn normalize(cs_name: &str) -> CsName {
             }
         }
         b'i' | b'I' if c < 0x80 => {
-            if equal_encodings(&name, "ISO-8859-1") || equal_encodings(&name, "ISO-Latin1") {
-                return CsName::IsoLatin1;
-            }
             if encoding_starts_with(&name, "ISO-10646") {
                 // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
                 let ix = name
@@ -858,61 +884,6 @@ pub fn normalize(cs_name: &str) -> CsName {
                 }
             } else if encoding_starts_with(&name, "IBM") {
                 return other(name);
-            }
-        }
-        b'j' | b'J' if c < 0x80 => {
-            if equal_encodings(&name, "JIS_Encoding") {
-                return CsName::ShiftJis;
-            }
-        }
-        b's' | b'S' if c < 0x80 => {
-            if equal_encodings(&name, "Shift_JIS") {
-                return CsName::ShiftJis;
-            }
-        }
-        b'u' | b'U' if c < 0x80 => {
-            let second = utf16(&name).get(1).copied().unwrap_or(0);
-            match second as u8 {
-                b'c' | b'C' if second < 0x80 => {
-                    if equal_encodings(&name, "UCS-2") {
-                        return CsName::Utf16;
-                    }
-                    if equal_encodings(&name, "UCS-4") {
-                        return CsName::Utf32;
-                    }
-                }
-                b'n' | b'N' if second < 0x80 => {
-                    if got_cs_prefix {
-                        if equal_encodings(&name, "Unicode") {
-                            return CsName::Utf16;
-                        }
-                        if equal_encodings(&name, "UnicodeAscii") {
-                            return CsName::IsoLatin1;
-                        }
-                    }
-                }
-                b's' | b'S' if second < 0x80 => {
-                    if equal_encodings(&name, "US-ASCII") {
-                        return CsName::UsAscii;
-                    }
-                }
-                b't' | b'T' if second < 0x80 => {
-                    for (s, r) in [
-                        ("UTF-8", CsName::Utf8),
-                        ("UTF-16BE", CsName::Utf16Be),
-                        ("UTF-16LE", CsName::Utf16Le),
-                        ("UTF-16", CsName::Utf16),
-                        ("UTF-32BE", CsName::Utf32Be),
-                        ("UTF-32LE", CsName::Utf32Le),
-                        ("UTF-32", CsName::Utf32),
-                        ("UTF", CsName::Utf16),
-                    ] {
-                        if equal_encodings(&name, s) {
-                            return r;
-                        }
-                    }
-                }
-                _ => {}
             }
         }
         _ => {}
@@ -1532,6 +1503,12 @@ mod tests {
         );
         // Compared per character, as by Java's `Character#toLowerCase(char)`: `İ` is `i`.
         assert_eq!(normalize("asc\u{130}i"), CsName::UsAscii);
+        // Only the raw first (and for `U` names second) unit selects the names to compare.
+        assert_eq!(normalize("U-TF8"), CsName::Other("U-TF8".into()));
+        assert_eq!(
+            normalize("\u{130}SO-8859-1"),
+            CsName::Other("\u{130}SO-8859-1".into())
+        );
         // Upper-cased per character, as by Java's `Character#toUpperCase(char)`: `ß` stays.
         assert_eq!(
             normalize("cp-a\u{DF}b"),
