@@ -470,9 +470,7 @@ public final class GenCharsets {
     Prober p = new Prober(cs);
     byte[] none = new byte[0];
     List<String> runs = new ArrayList<>();
-    int runStart = 0;
-    int runCp = -1;
-    int runLen = 0;
+    int nextCp = -1;
     for (int b1 = 0x81; b1 <= 0xfe; b1++) {
       for (int b2 = 0x30; b2 <= 0x39; b2++) {
         expect(p.finish(none, bytes(b1, b2)), "\uFFFD", b1, b2);
@@ -508,24 +506,16 @@ public final class GenCharsets {
               throw new IllegalStateException("GB18030 multi-char or U+0000 output");
             }
             if (cp == 0xFFFD) {
-              continue;
+              cp = 0;
             }
-            if (index == runStart + runLen && cp == runCp + runLen) {
-              runLen++;
-            } else {
-              if (index != runStart + runLen) {
-                runs.add("(" + (runStart + runLen) + ", 0)");
-              }
+            if (cp != nextCp) {
               runs.add("(" + index + ", " + cp + ")");
-              runStart = index;
-              runCp = cp;
-              runLen = 1;
             }
+            nextCp = cp == 0 ? 0 : cp + 1;
           }
         }
       }
     }
-    runs.add("(" + (runStart + runLen) + ", 0)");
     // The decoder is stateless after a four-byte sequence.
     Machine m = new Machine(cs);
     String fp0 = m.fingerprint(none);
