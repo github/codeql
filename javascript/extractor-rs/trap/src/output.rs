@@ -31,15 +31,6 @@ impl fmt::Display for OutputError {
     }
 }
 
-impl std::error::Error for OutputError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            OutputError::User(_) => None,
-            OutputError::Io { source, .. } => Some(source),
-        }
-    }
-}
-
 /// The TRAP writer factory and source archive configured by the environment.
 #[derive(Debug, Clone)]
 pub struct ExtractorOutputConfig {

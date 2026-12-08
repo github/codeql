@@ -56,18 +56,6 @@ impl NestingTooDeep {
     }
 }
 
-impl std::fmt::Display for NestingTooDeep {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Maximum call stack size exceeded: nesting depth {} exceeds {}",
-            self.depth, self.limit
-        )
-    }
-}
-
-impl std::error::Error for NestingTooDeep {}
-
 /// Parses `text` as the file `file_name` (whose extension selects TS, TSX, JS or JSX like
 /// `ts.createSourceFile`) and passes the tree to `f`. The tree is freed when `f` returns.
 ///

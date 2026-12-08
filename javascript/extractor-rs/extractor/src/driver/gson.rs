@@ -33,8 +33,6 @@ impl fmt::Display for JsonError {
     }
 }
 
-impl std::error::Error for JsonError {}
-
 impl JsonError {
     /// Whether Java's `Gson#fromJson` throws a `JsonSyntaxException` (rather than an unchecked
     /// `NumberFormatException`).

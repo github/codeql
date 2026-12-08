@@ -63,8 +63,6 @@ impl std::fmt::Display for StackError {
     }
 }
 
-impl std::error::Error for StackError {}
-
 /// A file scheduled for extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlannedFile {

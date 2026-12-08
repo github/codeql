@@ -55,8 +55,6 @@ impl fmt::Display for ParseError {
     }
 }
 
-impl std::error::Error for ParseError {}
-
 /// The result of parsing a JavaScript or TypeScript text.
 ///
 /// Port of `com.semmle.js.parser.JSParser.Result`.

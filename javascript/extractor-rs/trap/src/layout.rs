@@ -4,7 +4,6 @@
 //! the extractor's file filters need: parsing, `artificialPath` and `includeFile`).
 
 use std::collections::HashMap;
-use std::fmt;
 use std::sync::LazyLock;
 
 use codeql_js_java::string::trim;
@@ -22,23 +21,11 @@ pub struct ProjectLayout {
     sections: Vec<Section>,
 }
 
-/// An error in a project-layout file (Java: `UserError`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LayoutError(pub String);
-
-impl fmt::Display for LayoutError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for LayoutError {}
-
 impl ProjectLayout {
     /// Parses the text of a project-layout file; `source` names the file in error messages.
     ///
     /// Port of `ProjectLayout(File)`.
-    pub fn parse(text: &str, source: Option<&str>) -> Result<Self, LayoutError> {
+    pub fn parse(text: &str, source: Option<&str>) -> Result<Self, String> {
         Self::from_lines(lines(text), source)
     }
 
@@ -48,7 +35,7 @@ impl ProjectLayout {
     pub fn from_lines<'a>(
         lines: impl IntoIterator<Item = &'a str>,
         source: Option<&str>,
-    ) -> Result<Self, LayoutError> {
+    ) -> Result<Self, String> {
         let mut layout = ProjectLayout {
             project: None,
             sections: vec![Section::new(String::new())],
@@ -204,7 +191,7 @@ struct Rewrite {
 }
 
 impl Rewrite {
-    fn exclude(exclude: &str, source: Option<&str>, line: usize) -> Result<Self, LayoutError> {
+    fn exclude(exclude: &str, source: Option<&str>, line: usize) -> Result<Self, String> {
         let mut exclude = with_leading_slash(exclude);
         if exclude.contains("//") {
             return Err(error("Illegal '//' in exclude path", source, line));
@@ -228,7 +215,7 @@ impl Rewrite {
         virtual_path: &str,
         source: Option<&str>,
         line: usize,
-    ) -> Result<Self, LayoutError> {
+    ) -> Result<Self, String> {
         let include = with_leading_slash(include);
         if include.find("//") != include.rfind("//") {
             return Err(error("More than one '//' in include path", source, line));
@@ -295,7 +282,7 @@ struct Pattern(Regex);
 
 impl Pattern {
     // Port of com.semmle.util.projectstructure.ProjectLayout.Rewrite#compilePrefix
-    fn compile(pattern: &str, source: Option<&str>, line: usize) -> Result<Self, LayoutError> {
+    fn compile(pattern: &str, source: Option<&str>, line: usize) -> Result<Self, String> {
         // Characters other than these keep their regex meaning, so `|` is an alternation as in
         // Java (which can leave the capture group unmatched, see `Rewrite::rewrite`).
         let mut pattern = escape_string_literal_for_regexp(pattern, "*");
@@ -361,13 +348,13 @@ fn tail(line: &str) -> &str {
     trim(&line[1..])
 }
 
-/// Port of `ProjectLayout#error`.
-fn error(message: &str, source: Option<&str>, line: usize) -> LayoutError {
-    LayoutError(match source {
+/// Port of `ProjectLayout#error`: the message of the `UserError` that Java throws.
+fn error(message: &str, source: Option<&str>, line: usize) -> String {
+    match source {
         None => message.to_owned(),
         Some(source) if line > 0 => format!("{message} (line {line} of {source})"),
         Some(source) => format!("{message} ({source})"),
-    })
+    }
 }
 
 #[cfg(test)]
@@ -507,7 +494,7 @@ mod tests {
     #[test]
     fn errors() {
         assert_eq!(
-            ProjectLayout::parse("@a\n@b\n", Some("pl")).unwrap_err().0,
+            ProjectLayout::parse("@a\n@b\n", Some("pl")).unwrap_err(),
             "Only one project name is allowed (line 2 of pl)"
         );
         assert!(ProjectLayout::parse("/a//b//c\n", None).is_err());
