@@ -236,10 +236,9 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 return Ok(());
             };
             // The parser treats `<script .../>` as a start tag; skip these to avoid spurious
-            // syntax errors. The tag content lies between the name (`script` in any ASCII case)
-            // and the closing `>`.
-            let tag_content = &self.text[element.begin + 7..element.start_tag_end - 1];
-            if trim_units(tag_content).last() == Some(&u16::from(b'/')) {
+            // syntax errors.
+            let start_tag = &self.text[element.begin..element.start_tag_end - 1];
+            if trim_units(start_tag).last() == Some(&u16::from(b'/')) {
                 return Ok(());
             }
             let (begin, end) = (element.start_tag_end, element.content_end);
@@ -888,7 +887,7 @@ xmllocations(#20016,#20017)
                 "<script type=\"text/template\">no</script>\n",
                 "<a onclick=\"g(&quot;x&quot;)\" href=\"javascript:h()\">{{ y }}</a>\n",
                 "<b [x]=\"z\" *ngFor=\"let i of items\" title=\"{{ t }}\">\n",
-                "<script lang=\"ts\">let n: number;</script><script src=\"a>.js\"/>x()</script>\n",
+                "<script lang=\"ts\">let n: number;</script><script title=\">\" src=a.js/ >x()</script>\n",
             ),
             HtmlOptions::default(),
             &mut recorder,
