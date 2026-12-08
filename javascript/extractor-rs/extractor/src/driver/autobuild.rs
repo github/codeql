@@ -51,14 +51,9 @@ pub struct AutoBuild<'a> {
 }
 
 impl<'a> AutoBuild<'a> {
-    /// Reads the configuration for planning only. Port of the `AutoBuild` constructor.
-    pub fn new(env: &Env, out: &'a dyn Output) -> Result<Self, ConfigError> {
-        Self::new_for(env, out, Setup::Discover)
-    }
-
     /// Reads the configuration and, for [`Setup::Extract`], sets up the output. Port of the
     /// `AutoBuild` constructor.
-    pub fn new_for(env: &Env, out: &'a dyn Output, setup: Setup) -> Result<Self, ConfigError> {
+    pub fn new(env: &Env, out: &'a dyn Output, setup: Setup) -> Result<Self, ConfigError> {
         Ok(AutoBuild {
             config: Config::from_env_for(env, out, setup)?,
             out,
@@ -93,45 +88,29 @@ impl<'a> AutoBuild<'a> {
             .collect();
         files.retain(|f| !fold_case(f).ancestors().any(|dir| out_dirs.contains(dir)));
 
-        let planned: Vec<PlannedFile> = files
-            .into_iter()
-            .map(|path| PlannedFile {
-                file_type: self.file_type(&path, utf8),
-                path,
-            })
-            .collect();
         // Port of `AutoBuild#hasTypeScriptFiles`: by extension only, as files with a bad header
         // are already left out.
-        let has_typescript = planned
+        let has_typescript = files
             .iter()
-            .any(|f| FileType::for_file_extension(&f.path) == Some(FileType::TypeScript));
-        let of_type = |t| -> Vec<PlannedFile> {
-            planned
-                .iter()
-                .filter(|f| f.file_type == Some(t))
-                .cloned()
-                .collect()
-        };
-        let mut plan = Plan {
-            html: of_type(FileType::Html),
-            typescript: of_type(FileType::TypeScript),
-            rest: Vec::new(),
-        };
-        let mut extracted: HashSet<&Path> = plan
-            .html
-            .iter()
-            .chain(&plan.typescript)
-            .map(|f| f.path.as_path())
-            .collect();
-        for file in &planned {
-            if extracted.contains(file.path.as_path())
-                || has_typescript && is_derived_from_typescript(&file.path, &extracted)
-            {
-                continue;
+            .any(|f| FileType::for_file_extension(f) == Some(FileType::TypeScript));
+        let mut plan = Plan::default();
+        for path in files {
+            let file_type = self.file_type(&path, utf8);
+            match file_type {
+                Some(FileType::Html) => &mut plan.html,
+                Some(FileType::TypeScript) => &mut plan.typescript,
+                _ => &mut plan.rest,
             }
-            extracted.insert(&file.path);
-            plan.rest.push(file.clone());
+            .push(PlannedFile { path, file_type });
         }
+        let mut extracted: HashSet<PathBuf> = (plan.html.iter())
+            .chain(&plan.typescript)
+            .map(|f| f.path.clone())
+            .collect();
+        plan.rest.retain(|file| {
+            !(has_typescript && is_derived_from_typescript(&file.path, &extracted))
+                && extracted.insert(file.path.clone())
+        });
         Ok(plan)
     }
 
@@ -159,7 +138,7 @@ impl<'a> AutoBuild<'a> {
     /// Port of `AutoBuild#run`. A failure to extract a file exits the process (see [`Runner`]).
     pub fn run(&self) -> i32 {
         runner::on_large_stack(|| self.run_on_this_thread()).unwrap_or_else(|e| {
-            self.out.err(&e.to_string());
+            self.out.err(&e);
             1
         })
     }
@@ -176,7 +155,7 @@ impl<'a> AutoBuild<'a> {
         ) {
             Ok(runner) => runner,
             Err(e) => {
-                self.out.err(&e.to_string());
+                self.out.err(&e);
                 return 1;
             }
         };
@@ -382,7 +361,7 @@ impl<'a> AutoBuild<'a> {
 /// Extracts the source root into the database named by the environment and returns the exit
 /// status. Port of `AutoBuild#main`.
 pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
-    match AutoBuild::new_for(env, out, Setup::Extract) {
+    match AutoBuild::new(env, out, Setup::Extract) {
         Ok(autobuild) => autobuild.run(),
         Err(e) => {
             e.report(out);
@@ -401,7 +380,7 @@ pub fn autobuild(env: &Env, out: &dyn Output) -> i32 {
 ///
 /// Returns the exit status.
 pub fn discover_only(env: &Env, out: &dyn Output) -> i32 {
-    let autobuild = match AutoBuild::new(env, out) {
+    let autobuild = match AutoBuild::new(env, out, Setup::Discover) {
         Ok(autobuild) => autobuild,
         Err(e) => {
             e.report(out);
@@ -537,7 +516,7 @@ fn fold_case(path: &Path) -> Cow<'_, Path> {
 
 /// Whether `path` is a JavaScript file whose TypeScript counterpart (same directory and stem)
 /// has been extracted. Port of `AutoBuild#isFileDerivedFromTypeScriptFile`.
-fn is_derived_from_typescript(path: &Path, extracted: &HashSet<&Path>) -> bool {
+fn is_derived_from_typescript(path: &Path, extracted: &HashSet<PathBuf>) -> bool {
     let name = java::file_name(path);
     if ![".js", ".cjs", ".mjs", ".jsx", ".cjsx", ".mjsx"]
         .iter()
@@ -598,9 +577,7 @@ mod tests {
 
     #[test]
     fn derived_javascript_files() {
-        let ts = PathBuf::from("/s/a.ts");
-        let tsx = PathBuf::from("/s/b.tsx");
-        let extracted: HashSet<&Path> = [ts.as_path(), tsx.as_path()].into();
+        let extracted: HashSet<PathBuf> = ["/s/a.ts", "/s/b.tsx"].map(PathBuf::from).into();
         assert!(is_derived_from_typescript(Path::new("/s/a.js"), &extracted));
         assert!(is_derived_from_typescript(
             Path::new("/s/b.mjsx"),
