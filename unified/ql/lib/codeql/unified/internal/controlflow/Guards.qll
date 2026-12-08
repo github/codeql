@@ -208,8 +208,12 @@ private module LogicInput_v1 implements GuardsImpl::LogicInputSig {
   }
 }
 
-class GuardValue = GuardsImpl::GuardValue;
+module Guards_v1 = GuardsImpl::Logic<LogicInput_v1>;
 
-private module Guards_v1 = GuardsImpl::Logic<LogicInput_v1>;
+import Public
 
-class Guard = Guards_v1::Guard;
+module Public {
+  class GuardValue = GuardsImpl::GuardValue;
+
+  class Guard = Guards_v1::Guard;
+}
