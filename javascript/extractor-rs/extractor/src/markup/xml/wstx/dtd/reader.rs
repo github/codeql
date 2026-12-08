@@ -520,24 +520,19 @@ impl DtdReader {
                         if c == ch(b';') {
                             break;
                         }
-                        if first {
-                            first = false;
-                            if self.sc.is_name_start_char(c) {
-                                continue;
-                            }
-                        } else if self.sc.is_name_char(c) {
-                            continue;
-                        }
-                        if first {
+                        // An invalid first character also gets the semi-colon error.
+                        let name_char = if first {
+                            self.sc.is_name_start_char(c)
+                        } else {
+                            self.sc.is_name_char(c)
+                        };
+                        if !name_char {
                             return Err(self.dtd_unexpected_char(
                                 i32::from(c),
-                                "; expected entity name after '&'",
+                                "; expected semi-colon after entity name",
                             ));
                         }
-                        return Err(self.dtd_unexpected_char(
-                            i32::from(c),
-                            "; expected semi-colon after entity name",
-                        ));
+                        first = false;
                     }
                 }
             } else if c == ch(b'%') {

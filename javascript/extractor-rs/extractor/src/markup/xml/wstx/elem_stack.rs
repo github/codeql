@@ -197,25 +197,19 @@ pub struct ElemStack {
 /// The element stack as the validator's `ValidationContext`; `location` is
 /// `getValidationLocation()`, the reader's location.
 pub struct Ctx<'a> {
-    elements: &'a [Entry],
     namespaces: &'a [(Option<Name>, Option<Name>)],
     pub attrs: &'a mut AttrCollector,
     pub location: &'a dyn Fn() -> Location,
 }
 
 impl Ctx<'_> {
-    /// Port of `NsInputElementStack#getNamespaceURI(String)`.
+    /// Port of `NsInputElementStack#getNamespaceURI(String)` for a non-empty prefix.
     pub fn namespace_uri(&self, prefix: &str) -> Option<Name> {
-        if prefix.is_empty() {
-            return self.elements.last().and_then(|e| e.default_ns.clone());
+        match prefix {
+            "xml" => Some(Rc::from(XML_NS_URI)),
+            "xmlns" => Some(Rc::from(XMLNS_ATTRIBUTE_NS_URI)),
+            _ => find_last_from_map(self.namespaces, prefix),
         }
-        if prefix == "xml" {
-            return Some(Rc::from(XML_NS_URI));
-        }
-        if prefix == "xmlns" {
-            return Some(Rc::from(XMLNS_ATTRIBUTE_NS_URI));
-        }
-        find_last_from_map(self.namespaces, prefix)
     }
 }
 
@@ -336,7 +330,6 @@ impl ElemStack {
         }
         let location = || sc.start_location();
         let mut ctx = Ctx {
-            elements: &self.elements,
             namespaces: &self.namespaces,
             attrs: &mut self.attrs,
             location: &location,
