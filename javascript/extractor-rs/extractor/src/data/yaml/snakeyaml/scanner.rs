@@ -161,11 +161,11 @@ impl<'a> Scanner<'a> {
     fn fetch_more_tokens(&mut self) -> Result<()> {
         self.scan_to_next_token()?;
         self.stale_possible_simple_keys()?;
-        self.unwind_indent(self.reader.column() as isize);
+        self.unwind_indent(self.reader.mark().column as isize);
         let c = self.reader.peek(0)?;
         match c {
             '\0' => return self.fetch_stream_end(),
-            '%' if self.reader.column() == 0 => return self.fetch_directive(),
+            '%' if self.reader.mark().column == 0 => return self.fetch_directive(),
             '-' => {
                 if self.check_document_indicator("---")? {
                     return self.fetch_document_indicator(true);
@@ -215,7 +215,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn stale_possible_simple_keys(&mut self) -> Result<()> {
-        let (line, index) = (self.reader.line(), self.reader.index());
+        let (line, index) = (self.reader.mark().line, self.reader.mark().index);
         let mut i = 0;
         while i < self.possible_simple_keys.len() {
             let key = self.possible_simple_keys[i].1;
@@ -235,7 +235,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn save_possible_simple_key(&mut self) -> Result<()> {
-        let required = self.flow_level == 0 && self.indent == self.reader.column() as isize;
+        let required = self.flow_level == 0 && self.indent == self.reader.mark().column as isize;
         if !self.allow_simple_key && required {
             return Err(YamlError::yaml_exception(
                 "A simple key is required only if it is the first token in the current line",
@@ -246,9 +246,9 @@ impl<'a> Scanner<'a> {
             let key = SimpleKey {
                 token_number: self.tokens_taken + self.tokens.len(),
                 required,
-                index: self.reader.index(),
-                line: self.reader.line(),
-                column: self.reader.column(),
+                index: self.reader.mark().index,
+                line: self.reader.mark().line,
+                column: self.reader.mark().column,
                 mark: self.reader.mark(),
             };
             self.possible_simple_keys.push((self.flow_level, key));
@@ -403,7 +403,7 @@ impl<'a> Scanner<'a> {
                     self.reader.mark(),
                 ));
             }
-            if self.add_indent(self.reader.column()) {
+            if self.add_indent(self.reader.mark().column) {
                 let mark = self.reader.mark();
                 self.tokens
                     .push_back(Token::new(TokenKind::BlockSequenceStart, mark, mark));
@@ -422,7 +422,7 @@ impl<'a> Scanner<'a> {
                     self.reader.mark(),
                 ));
             }
-            if self.add_indent(self.reader.column()) {
+            if self.add_indent(self.reader.mark().column) {
                 let mark = self.reader.mark();
                 self.tokens
                     .push_back(Token::new(TokenKind::BlockMappingStart, mark, mark));
@@ -452,7 +452,7 @@ impl<'a> Scanner<'a> {
                     self.reader.mark(),
                 ));
             }
-            if self.flow_level == 0 && self.add_indent(self.reader.column()) {
+            if self.flow_level == 0 && self.add_indent(self.reader.mark().column) {
                 let mark = self.reader.mark();
                 self.tokens
                     .push_back(Token::new(TokenKind::BlockMappingStart, mark, mark));
@@ -484,7 +484,7 @@ impl<'a> Scanner<'a> {
     // Checkers.
 
     fn check_document_indicator(&mut self, indicator: &str) -> Result<bool> {
-        Ok(self.reader.column() == 0
+        Ok(self.reader.mark().column == 0
             && prefix_is(self.reader.prefix(3)?, indicator)
             && NULL_BL_T_LINEBR.has(self.reader.peek(3)?))
     }
@@ -504,12 +504,12 @@ impl<'a> Scanner<'a> {
     // Scanners.
 
     fn scan_to_next_token(&mut self) -> Result<()> {
-        if self.reader.index() == 0 && self.reader.peek(0)? == '\u{FEFF}' {
+        if self.reader.mark().index == 0 && self.reader.peek(0)? == '\u{FEFF}' {
             self.reader.forward(1)?;
         }
         loop {
             let start_mark = self.reader.mark();
-            let column_before_comment = self.reader.column();
+            let column_before_comment = self.reader.mark().column;
             let mut comment_seen = false;
             let mut ff = 0;
             while self.reader.peek(ff)? == ' ' {
@@ -799,7 +799,7 @@ impl<'a> Scanner<'a> {
         }
 
         let mut line_break = None;
-        while self.reader.column() as isize == indent && self.reader.peek(0)? != '\0' {
+        while self.reader.mark().column as isize == indent && self.reader.peek(0)? != '\0' {
             chunks.push_str(&breaks);
             let leading_non_space = !" \t".contains(self.reader.peek(0)?);
             let mut length = 0;
@@ -809,7 +809,7 @@ impl<'a> Scanner<'a> {
             chunks.push_str(&self.reader.prefix_forward(length)?);
             line_break = self.scan_line_break()?;
             (breaks, end_mark) = self.scan_block_scalar_breaks(indent)?;
-            if self.reader.column() as isize == indent && self.reader.peek(0)? != '\0' {
+            if self.reader.mark().column as isize == indent && self.reader.peek(0)? != '\0' {
                 if folded
                     && line_break == Some('\n')
                     && leading_non_space
@@ -897,7 +897,7 @@ impl<'a> Scanner<'a> {
                 end_mark = self.reader.mark();
             } else {
                 self.reader.forward(1)?;
-                let column = self.reader.column() as isize;
+                let column = self.reader.mark().column as isize;
                 if column > max_indent {
                     max_indent = column;
                 }
@@ -920,7 +920,7 @@ impl<'a> Scanner<'a> {
 
     /// Skips spaces up to column `indent`.
     fn skip_indentation(&mut self, indent: isize) -> Result<()> {
-        let mut column = self.reader.column() as isize;
+        let mut column = self.reader.mark().column as isize;
         while column < indent && self.reader.peek(0)? == ' ' {
             self.reader.forward(1)?;
             column += 1;
@@ -1103,7 +1103,7 @@ impl<'a> Scanner<'a> {
             spaces = self.scan_plain_spaces()?;
             if spaces.is_empty()
                 || self.reader.peek(0)? == '#'
-                || (self.flow_level == 0 && (self.reader.column() as isize) < indent)
+                || (self.flow_level == 0 && (self.reader.mark().column as isize) < indent)
             {
                 break;
             }
@@ -1120,7 +1120,7 @@ impl<'a> Scanner<'a> {
 
     fn at_end_of_plain(&mut self) -> Result<bool> {
         let mut ws_length = 0;
-        let mut ws_column = self.reader.column() as isize;
+        let mut ws_column = self.reader.mark().column as isize;
         loop {
             let c = self.reader.peek(ws_length)?;
             if c == '\0' || !NULL_BL_T_LINEBR.has(c) {
