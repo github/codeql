@@ -443,60 +443,21 @@ impl Scanner {
     /// Port of `StreamScanner#resolveSimpleEntity`.
     pub fn resolve_simple_entity(&mut self, h: &mut impl Hooks, check_std: bool) -> Res<u16> {
         let mut ptr = self.d.ptr;
-        let mut c = self.at_checked(ptr)?;
+        let c = self.at_checked(ptr)?;
         ptr += 1;
         if c == ch(b'#') {
-            c = self.at_checked(ptr)?;
-            ptr += 1;
+            // The callers make sure that the character after the `#` is in the buffer.
+            let hex = self.at_checked(ptr)? == ch(b'x');
+            ptr += usize::from(hex);
             let mut value: i32 = 0;
-            let input_len = self.d.len;
-            if c == ch(b'x') {
-                while ptr < input_len {
-                    c = self.at(ptr);
-                    ptr += 1;
-                    if c == ch(b';') {
-                        break;
-                    }
-                    value <<= 4;
-                    match c {
-                        0x30..=0x39 => value += i32::from(c - 0x30),
-                        0x61..=0x66 => value += 10 + i32::from(c - 0x61),
-                        0x41..=0x46 => value += 10 + i32::from(c - 0x41),
-                        _ => {
-                            self.d.ptr = ptr;
-                            return Err(self.unexpected_char(
-                                i32::from(c),
-                                "; expected a hex digit (0-9a-fA-F).",
-                            ));
-                        }
-                    }
-                    if value > MAX_UNICODE_CHAR {
-                        return Err(self.unicode_overflow());
-                    }
+            while ptr < self.d.len {
+                let c = self.at(ptr);
+                ptr += 1;
+                if c == ch(b';') {
+                    self.d.ptr = ptr;
+                    return self.check_and_expand_char(h, value);
                 }
-            } else {
-                while c != ch(b';') {
-                    if (0x30..=0x39).contains(&c) {
-                        value = value * 10 + i32::from(c - 0x30);
-                        if value > MAX_UNICODE_CHAR {
-                            return Err(self.unicode_overflow());
-                        }
-                    } else {
-                        self.d.ptr = ptr;
-                        return Err(
-                            self.unexpected_char(i32::from(c), "; expected a decimal number.")
-                        );
-                    }
-                    if ptr >= input_len {
-                        break;
-                    }
-                    c = self.at(ptr);
-                    ptr += 1;
-                }
-            }
-            if c == ch(b';') {
-                self.d.ptr = ptr;
-                return self.check_and_expand_char(h, value);
+                value = self.add_char_ref_digit(value, c, hex, Some(ptr))?;
             }
         } else if check_std {
             // The rest of `amp;`, `apos;`, `gt;`, `lt;` or `quot;`, and whether Java checks the
@@ -890,42 +851,46 @@ impl Scanner {
 
     /// Port of `StreamScanner#resolveCharEnt`.
     fn resolve_char_ent(&mut self, h: &mut impl Hooks) -> Res<u16> {
-        let mut value: i32 = 0;
         let mut c = self.next_char(h, SUFFIX_IN_ENTITY_REF)?;
-        if c == ch(b'x') {
-            loop {
-                c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
-                if c == ch(b';') {
-                    break;
-                }
-                value <<= 4;
-                match c {
-                    0x30..=0x39 => value += i32::from(c - 0x30),
-                    0x61..=0x66 => value += 10 + i32::from(c - 0x61),
-                    0x41..=0x46 => value += 10 + i32::from(c - 0x41),
-                    _ => {
-                        return Err(self
-                            .unexpected_char(i32::from(c), "; expected a hex digit (0-9a-fA-F)."));
-                    }
-                }
-                if value > MAX_UNICODE_CHAR {
-                    return Err(self.unicode_overflow());
-                }
-            }
-        } else {
-            while c != ch(b';') {
-                if (0x30..=0x39).contains(&c) {
-                    value = value * 10 + i32::from(c - 0x30);
-                    if value > MAX_UNICODE_CHAR {
-                        return Err(self.unicode_overflow());
-                    }
-                } else {
-                    return Err(self.unexpected_char(i32::from(c), "; expected a decimal number."));
-                }
-                c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
-            }
+        let hex = c == ch(b'x');
+        if hex {
+            c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
+        }
+        let mut value: i32 = 0;
+        while c != ch(b';') {
+            value = self.add_char_ref_digit(value, c, hex, None)?;
+            c = self.next_char_from_current(SUFFIX_IN_ENTITY_REF)?;
         }
         self.check_and_expand_char(h, value)
+    }
+
+    /// One more digit of a character reference, checked against the maximum after each digit.
+    /// `resolveSimpleEntity` moves the cursor to `ptr` before a bad-digit error, not before an
+    /// overflow.
+    fn add_char_ref_digit(
+        &mut self,
+        value: i32,
+        c: u16,
+        hex: bool,
+        ptr: Option<usize>,
+    ) -> Res<i32> {
+        let radix = if hex { 16 } else { 10 };
+        let Some(d) = char::from_u32(c.into()).and_then(|c| c.to_digit(radix)) else {
+            if let Some(ptr) = ptr {
+                self.d.ptr = ptr;
+            }
+            let msg = if hex {
+                "; expected a hex digit (0-9a-fA-F)."
+            } else {
+                "; expected a decimal number."
+            };
+            return Err(self.unexpected_char(i32::from(c), msg));
+        };
+        let value = value * radix as i32 + d as i32;
+        if value > MAX_UNICODE_CHAR {
+            return Err(self.unicode_overflow());
+        }
+        Ok(value)
     }
 
     /// Port of `StreamScanner#checkAndExpandChar`.
@@ -935,9 +900,6 @@ impl Scanner {
                 return Err(self.illegal_char(value));
             }
             if value > 0xFFFF {
-                if value > MAX_UNICODE_CHAR {
-                    return Err(self.unicode_overflow());
-                }
                 value -= 0x10000;
                 let first = ((value >> 10) + 0xD800) as u16;
                 let second = ((value & 0x3FF) + 0xDC00) as u16;
