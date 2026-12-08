@@ -848,7 +848,7 @@ private NamespaceNode getMemberLookupNamespace(ClassLikeDeclaration scope, boole
   // An extension of a type that is only known from a model
   exists(MaD::TypeSelector type |
     not exists(getExtendedDeclaration(scope)) and
-    trackTypeSelector(type) = getNodeFromRef(scope.getExtensionTarget())
+    trackTypeSelectorThroughAliases(type) = getNodeFromRef(scope.getExtensionTarget())
   |
     instanceAccess = true and
     result.isTypeSelector(type)

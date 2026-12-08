@@ -33,7 +33,7 @@ typealias ProcessAlias = Process
 
 extension ProcessAlias {
     func testImplicitSelfSinkViaAlias(string: String) {
-        launchPath = string  // $ MISSING: isSink=command-injection
+        launchPath = string  // $ isSink=command-injection
     }
 }
 
