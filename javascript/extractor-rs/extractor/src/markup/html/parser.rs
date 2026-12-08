@@ -288,9 +288,6 @@ pub struct Element {
     pub content_end: usize,
     /// The element name (lowercase for normal elements), or the special tag's name such as `!--`.
     pub name: String,
-    /// Range of the tag content: between the name and the closing `>` for start tags, inside the
-    /// delimiters for special tags.
-    pub tag_content: (usize, usize),
     /// Attributes; `None` for special tags other than XML declarations.
     pub attributes: Option<Vec<Attribute>>,
     /// Child elements ([`Document::elements`] indices) in document order; none outside the tree.
@@ -313,7 +310,6 @@ struct Tag {
     begin: usize,
     end: usize,
     name: String,
-    content: (usize, usize),
     attributes: Option<Vec<Attribute>>,
     /// Ends in `/>` (normal start tags only).
     empty_syntax: bool,
@@ -440,7 +436,6 @@ impl<'a> Scanner<'a> {
                     begin: i,
                     end: j + 4,
                     name: "%--".to_owned(),
-                    content: (i + 4, j),
                     attributes: None,
                     empty_syntax: false,
                 });
@@ -453,7 +448,6 @@ impl<'a> Scanner<'a> {
                     begin: i,
                     end: j + 2,
                     name: "%".to_owned(),
-                    content: (i + 2, j),
                     attributes: None,
                     empty_syntax: false,
                 });
@@ -541,13 +535,12 @@ impl<'a> Scanner<'a> {
 
     fn tag_at(&self, begin: usize) -> Option<Tag> {
         let t = self.t;
-        let special = |kind, end, name: &str, content| {
+        let special = |kind, end, name: &str| {
             Some(Tag {
                 kind,
                 begin,
                 end,
                 name: name.to_owned(),
-                content,
                 attributes: None,
                 empty_syntax: false,
             })
@@ -560,15 +553,15 @@ impl<'a> Scanner<'a> {
         };
         if starts_with(t, begin, b"<!--") {
             let close = self.comment_end.find(begin + 4)?;
-            return special(TagKind::Comment, close + 3, "!--", (begin + 4, close));
+            return special(TagKind::Comment, close + 3, "!--");
         }
         if starts_with_ci(t, begin, b"<![cdata[") {
             let close = self.cdata_end.find(begin + 9)?;
-            return special(TagKind::CData, close + 3, "![cdata[", (begin + 9, close));
+            return special(TagKind::CData, close + 3, "![cdata[");
         }
         if keyword(b"<!doctype") {
             let close = self.declaration_end(begin + 9, true)?;
-            return special(TagKind::Doctype, close + 1, "!doctype", (begin + 9, close));
+            return special(TagKind::Doctype, close + 1, "!doctype");
         }
         for (kw, name) in [
             (&b"<!element"[..], "!element"),
@@ -577,9 +570,8 @@ impl<'a> Scanner<'a> {
             (b"<!notation", "!notation"),
         ] {
             if keyword(kw) {
-                let content = begin + kw.len();
-                let close = self.declaration_end(content, false)?;
-                return special(TagKind::Declaration, close + 1, name, (content, close));
+                let close = self.declaration_end(begin + kw.len(), false)?;
+                return special(TagKind::Declaration, close + 1, name);
             }
         }
         if starts_with(t, begin, b"<?") {
@@ -593,17 +585,11 @@ impl<'a> Scanner<'a> {
                     begin,
                     end: close + 2,
                     name: "?xml".to_owned(),
-                    content: (name_end, close),
                     attributes: Some(if ok { attributes } else { Vec::new() }),
                     empty_syntax: false,
                 });
             }
-            return special(
-                TagKind::Declaration,
-                close + 2,
-                &format!("?{name}"),
-                (name_end, close),
-            );
+            return special(TagKind::Declaration, close + 2, &format!("?{name}"));
         }
         if starts_with(t, begin, b"</") {
             return self.end_tag_at(begin);
@@ -682,7 +668,6 @@ impl<'a> Scanner<'a> {
             begin,
             end: close + 1,
             name,
-            content: (name_end, close),
             attributes: None,
             empty_syntax: false,
         })
@@ -714,7 +699,6 @@ impl<'a> Scanner<'a> {
             begin,
             end,
             name,
-            content: (name_end, end - 1),
             attributes: Some(attributes),
             empty_syntax,
         })
@@ -1090,7 +1074,6 @@ fn element(tag: &mut Tag, (end, content_end): Extent) -> Element {
         start_tag_end: tag.end,
         content_end,
         name: std::mem::take(&mut tag.name),
-        tag_content: tag.content,
         attributes: tag.attributes.take(),
         children: Vec::new(),
     }
