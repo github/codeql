@@ -1304,14 +1304,14 @@ impl StreamBootstrapper {
         if c != i32::from(b'v') {
             return Err(self.unexpected_char(c, ERR_XMLDECL_KW_VERSION));
         }
-        self.xml11 = self.read_xml_version()?;
+        self.xml11 = self.read_choice("version", "1.0", "1.1")?;
         c = self.get_ws_or_char(i32::from(b'?'))?;
         if c == i32::from(b'e') {
             self.found_encoding = Some(self.read_xml_encoding()?);
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c == i32::from(b's') {
-            self.read_xml_standalone()?;
+            self.read_choice("standalone", "yes", "no")?;
             c = self.get_ws_or_char(i32::from(b'?'))?;
         }
         if c != i32::from(b'?') {
@@ -1343,18 +1343,18 @@ impl StreamBootstrapper {
         }
     }
 
-    /// Whether the version is 1.1 (else 1.0).
-    fn read_xml_version(&mut self) -> Res<bool> {
-        let (kw, len) = self.read_keyword_value("version")?;
-        if len == 3
-            && kw[0] == u16::from(b'1')
-            && kw[1] == u16::from(b'.')
-            && (kw[2] == u16::from(b'0') || kw[2] == u16::from(b'1'))
-        {
-            return Ok(kw[2] == u16::from(b'1'));
+    /// Reads the pseudo-attribute `keyword`, which must be `first` or `second`: whether it is
+    /// `second`.
+    fn read_choice(&mut self, keyword: &str, first: &str, second: &str) -> Res<bool> {
+        let (kw, len) = self.read_keyword_value(keyword)?;
+        if let Ok(len) = usize::try_from(len) {
+            let value = String::from_utf16_lossy(&kw[..len]);
+            if value == first || value == second {
+                return Ok(value == second);
+            }
         }
         let got = Self::got_desc(&kw, len);
-        Err(self.pseudo_attr_problem("version", Some(&got), Some(("1.0", "1.1"))))
+        Err(self.pseudo_attr_problem(keyword, Some(&got), Some((first, second))))
     }
 
     fn read_xml_encoding(&mut self) -> Res<String> {
@@ -1366,22 +1366,6 @@ impl StreamBootstrapper {
             return Ok(String::from_utf16_lossy(&kw));
         }
         Ok(String::from_utf16_lossy(&kw[..len as usize]))
-    }
-
-    fn read_xml_standalone(&mut self) -> Res<bool> {
-        let (kw, len) = self.read_keyword_value("standalone")?;
-        if len == 2 && kw[0] == u16::from(b'n') && kw[1] == u16::from(b'o') {
-            return Ok(false);
-        }
-        if len == 3
-            && kw[0] == u16::from(b'y')
-            && kw[1] == u16::from(b'e')
-            && kw[2] == u16::from(b's')
-        {
-            return Ok(true);
-        }
-        let got = Self::got_desc(&kw, len);
-        Err(self.pseudo_attr_problem("standalone", Some(&got), Some(("yes", "no"))))
     }
 
     fn handle_eq(&mut self, attr: &str) -> Res<i32> {
