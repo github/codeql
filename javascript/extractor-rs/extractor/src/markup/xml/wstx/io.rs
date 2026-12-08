@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 
 use codeql_js_java::chars::{is_digit, is_letter, to_lower_case, to_upper_case};
 
+use crate::extract::textual::utf16;
 use crate::text::charset::Charset;
 
 use super::error::{Exc, Location, Res, StreamClass};
@@ -229,8 +230,9 @@ impl BaseReader {
             .map_or(-1, |buf| input.read(&mut buf[offset..]))
     }
 
-    /// The start of `UTF8Reader#loadMore` and `UTF32Reader#loadMore`: moves the `available`
-    /// bytes to the start of the buffer or, with none, reads a new buffer; false at the end.
+    /// The start of `UTF8Reader#loadMore` and `UTF32Reader#loadMore` (and the refill of
+    /// `ISOLatinReader#read` and `AsciiReader#read`): moves the `available` bytes to the start of
+    /// the buffer or, with none, reads a new buffer; false at the end.
     fn load_start(&mut self, available: usize) -> bool {
         let ptr = std::mem::take(&mut self.ptr);
         let count = if available > 0 {
@@ -498,20 +500,14 @@ impl Latin1Reader {
         if self.base.buffer.is_none() {
             return Ok(-1);
         }
-        let mut avail = self.base.length as i64 - self.base.ptr as i64;
-        if avail <= 0 {
+        if self.base.ptr >= self.base.length {
             self.byte_count += self.base.length as i64;
-            let count = self.base.read_at(0);
-            if count < 0 {
-                self.base.release();
+            if !self.base.load_start(0) {
                 return Ok(-1);
             }
-            self.base.length = count as usize;
-            avail = i64::from(count);
-            self.base.ptr = 0;
         }
-        let len = len.min(avail as usize);
         let first = self.base.ptr;
+        let len = len.min(self.base.length - first);
         let last = first + len;
         let buf = self.base.buf();
         for (out, &b) in (start..).zip(&buf[first..last]) {
@@ -543,20 +539,14 @@ impl AsciiReader {
         if self.base.buffer.is_none() {
             return Ok(-1);
         }
-        let mut avail = self.base.length as i64 - self.base.ptr as i64;
-        if avail <= 0 {
-            let count = self.base.read_at(0);
-            if count < 0 {
-                self.base.release();
+        if self.base.ptr >= self.base.length {
+            if !self.base.load_start(0) {
                 return Ok(-1);
             }
-            self.base.length = count as usize;
-            avail = i64::from(count);
-            self.char_count += i64::from(count);
-            self.base.ptr = 0;
+            self.char_count += self.base.length as i64;
         }
-        let len = len.min(avail as usize);
         let first = self.base.ptr;
+        let len = len.min(self.base.length - first);
         let buf = self.base.buf();
         for (out, &b) in (start..).zip(&buf[first..first + len]) {
             // `(char) byte` sign-extends.
@@ -730,10 +720,6 @@ impl CsName {
     }
 }
 
-fn chars_of(s: &str) -> Vec<u16> {
-    s.encode_utf16().collect()
-}
-
 /// Port of `StringUtil#equalEncodings`.
 fn equal_encodings(str1: &str, str2: &str) -> bool {
     compare_encodings(str1, str2, false)
@@ -787,14 +773,14 @@ fn trim_encoding_upper(s: &str) -> String {
 
 /// `String#substring(n)` on UTF-16 units, for the ASCII prefixes `normalize` strips.
 fn substring_units(s: &str, n: usize) -> String {
-    let units = chars_of(s);
+    let units = utf16(s);
     String::from_utf16_lossy(units.get(n..).unwrap_or(&[]))
 }
 
 /// Port of `CharsetNames#normalize`.
 #[allow(clippy::too_many_lines)] // a port of one Java method
 pub fn normalize(cs_name: &str) -> CsName {
-    let units = chars_of(cs_name);
+    let units = utf16(cs_name);
     if units.len() < 3 {
         return CsName::Other(cs_name.to_owned());
     }
@@ -857,7 +843,7 @@ pub fn normalize(cs_name: &str) -> CsName {
                 // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
                 let ix = name
                     .find("10646")
-                    .map_or(-1, |i| chars_of(&name[..i]).len() as i64);
+                    .map_or(-1, |i| utf16(&name[..i]).len() as i64);
                 let suffix = substring_units(&name, (ix + 5) as usize);
                 for (s, r) in [
                     ("UCS-Basic", CsName::UsAscii),
@@ -887,7 +873,7 @@ pub fn normalize(cs_name: &str) -> CsName {
             }
         }
         b'u' | b'U' if c < 0x80 => {
-            let second = chars_of(&name).get(1).copied().unwrap_or(0);
+            let second = utf16(&name).get(1).copied().unwrap_or(0);
             match second as u8 {
                 b'c' | b'C' if second < 0x80 => {
                     if equal_encodings(&name, "UCS-2") {
