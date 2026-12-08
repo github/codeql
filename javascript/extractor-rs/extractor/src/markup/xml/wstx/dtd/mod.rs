@@ -241,7 +241,6 @@ pub struct DtdValidator {
     /// `mElems` with its Java array length.
     elems: Vec<Option<Rc<DtdElement>>>,
     elem_count: i32,
-    curr_attr_defs: Option<Rc<DtdElement>>,
     curr_default_attrs: Vec<bool>,
 }
 
@@ -254,7 +253,6 @@ impl DtdValidator {
             curr_elem: None,
             elems: vec![None; 16],
             elem_count: 0,
-            curr_attr_defs: None,
             curr_default_attrs: Vec::new(),
         }
     }
@@ -294,17 +292,8 @@ impl DtdValidator {
             self.elems.resize(len + (len >> 1), None);
         }
         self.elems[ix].clone_from(&elem);
-        self.curr_elem.clone_from(&elem);
-        match elem.filter(|e| e.attrs.is_some()) {
-            None => {
-                self.curr_attr_defs = None;
-                self.curr_default_attrs.clear();
-            }
-            Some(e) => {
-                self.curr_default_attrs = vec![false; e.special_attrs.len()];
-                self.curr_attr_defs = Some(e);
-            }
-        }
+        self.curr_default_attrs = vec![false; elem.as_ref().map_or(0, |e| e.special_attrs.len())];
+        self.curr_elem = elem;
     }
 
     /// Port of `DTDTypingNonValidator#validateAttribute(..., char[], int, int)`: the
@@ -315,11 +304,8 @@ impl DtdValidator {
         prefix: Option<&Name>,
         value: &[u16],
     ) -> Option<Vec<u16>> {
-        let attr = self.curr_attr_defs.as_ref().and_then(|e| {
-            let key = NameKey::new(prefix.cloned(), Rc::clone(local));
-            e.attrs.as_ref().and_then(|m| m.get(&key).cloned())
-        });
-        let attr = attr?;
+        let key = NameKey::new(prefix.cloned(), Rc::clone(local));
+        let attr = self.curr_elem.as_ref()?.attrs.as_ref()?.get(&key)?;
         if attr.special_index >= 0 {
             self.curr_default_attrs[attr.special_index as usize] = true;
         }
