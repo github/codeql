@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
@@ -17,7 +17,7 @@ pub struct Location {
 #[derive(Clone)]
 pub struct Writer {
     /// The accumulated TRAP output, already formatted
-    trap_output: Vec<u8>,
+    trap_output: String,
     /// A counter for generating fresh labels
     counter: u32,
     /// cache of global keys
@@ -36,7 +36,7 @@ impl Writer {
     pub fn new() -> Writer {
         Writer {
             counter: 0,
-            trap_output: Vec::new(),
+            trap_output: String::new(),
             global_keys: std::collections::HashMap::new(),
             location_labels: std::collections::HashMap::new(),
         }
@@ -46,7 +46,7 @@ impl Writer {
         let label = Label(self.counter);
         self.counter += 1;
         write_label(&mut self.trap_output, label);
-        self.trap_output.extend_from_slice(b"=*\n");
+        self.trap_output.push_str("=*\n");
         label
     }
 
@@ -66,9 +66,9 @@ impl Writer {
         self.counter += 1;
         self.global_keys.insert(key.to_owned(), label);
         write_label(&mut self.trap_output, label);
-        self.trap_output.extend_from_slice(b"=@");
+        self.trap_output.push_str("=@");
         write_quoted(&mut self.trap_output, key);
-        self.trap_output.push(b'\n');
+        self.trap_output.push('\n');
         (label, true)
     }
 
@@ -85,11 +85,11 @@ impl Writer {
 
     pub fn add_tuple(&mut self, table_name: &str, args: Vec<Arg>) {
         let out = &mut self.trap_output;
-        out.extend_from_slice(table_name.as_bytes());
-        out.push(b'(');
+        out.push_str(table_name);
+        out.push('(');
         for (index, arg) in args.into_iter().enumerate() {
             if index > 0 {
-                out.push(b',');
+                out.push(',');
             }
             match arg {
                 Arg::Label(label) => write_label(out, label),
@@ -97,13 +97,13 @@ impl Writer {
                 Arg::String(x) => write_quoted(out, limit_string(&x, MAX_STRLEN)),
             }
         }
-        out.extend_from_slice(b")\n");
+        out.push_str(")\n");
     }
 
     pub fn comment(&mut self, text: &str) {
-        self.trap_output.extend_from_slice(b"// ");
-        self.trap_output.extend_from_slice(text.as_bytes());
-        self.trap_output.push(b'\n');
+        self.trap_output.push_str("// ");
+        self.trap_output.push_str(text);
+        self.trap_output.push('\n');
     }
 
     pub fn write_to_file(&self, path: &Path, compression: Compression) -> std::io::Result<()> {
@@ -129,27 +129,27 @@ impl Writer {
     }
 
     fn write_trap_entries<W: Write>(&self, file: &mut W) -> std::io::Result<()> {
-        file.write_all(&self.trap_output)
+        file.write_all(self.trap_output.as_bytes())
     }
 }
 
-fn write_label(out: &mut Vec<u8>, label: Label) {
-    // writing to a `Vec<u8>` cannot fail
+fn write_label(out: &mut String, label: Label) {
+    // writing to a `String` cannot fail
     write!(out, "{label}").unwrap();
 }
 
 /// Writes `"s"`, doubling any `"` in `s`.
-fn write_quoted(out: &mut Vec<u8>, s: &str) {
-    out.push(b'"');
+fn write_quoted(out: &mut String, s: &str) {
+    out.push('"');
     let mut parts = s.split('"');
     if let Some(first) = parts.next() {
-        out.extend_from_slice(first.as_bytes());
+        out.push_str(first);
     }
     for part in parts {
-        out.extend_from_slice(b"\"\"");
-        out.extend_from_slice(part.as_bytes());
+        out.push_str("\"\"");
+        out.push_str(part);
     }
-    out.push(b'"');
+    out.push('"');
 }
 
 #[derive(Copy, Clone, Hash, Eq, PartialEq, Ord, PartialOrd)]
@@ -357,8 +357,5 @@ fn trap_output_truncates_long_strings() {
     let mut w = Writer::new();
     w.add_tuple("t", vec![Arg::String("é".repeat(MAX_STRLEN))]);
     let expected = format!("t(\"{}\")\n", "é".repeat(MAX_STRLEN / 2));
-    assert!(
-        w.trap_output == expected.as_bytes(),
-        "unexpected TRAP output"
-    );
+    assert!(w.trap_output == expected, "unexpected TRAP output");
 }
