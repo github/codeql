@@ -6,6 +6,12 @@ on:
     types: [completed]
 
 jobs:
+  # Note: the `pull_request_target` test cases below avoid `github.repository`
+  # and `github.repository_owner` because `PullRequestTargetRepositoryIfCheck`
+  # still matches those properties standalone; testing `owner.login`,
+  # `owner.name`, and `workflow_run.head_repository` in isolation requires
+  # avoiding them on the right-hand side.
+
   # Protected on `pull_request_target`: checks `head.repo.owner.login`.
   prt-valid-owner-login:
     runs-on: ubuntu-latest
