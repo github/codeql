@@ -8,7 +8,7 @@ use crate::nodes::{
     ImportSpecifier, Literal, NodeClass, NodeKind, ObjectPattern, Property, PropertyKind,
     TemplateLiteral, TryStatement,
 };
-use crate::{Ast, LocId, NodeId};
+use crate::{Ast, LocId, NodeId, class_cast};
 
 impl Ast {
     /// Port of com.semmle.js.ast.Literal#Literal: normalises integral doubles to longs and records
@@ -81,18 +81,12 @@ impl Ast {
         }
     }
 
-    /// Java's cast `(IPattern) node`. A failing cast fails the extraction of the file in Java, so this
-    /// panics with the `toString()` of Java's `ClassCastException` (see `CONTRACTS.md`); the parser
-    /// produces such parameters for example for `async ((a) = 1) => 0`.
+    /// Java's cast `(IPattern) node`, which fails for example for the parameter of
+    /// `async ((a) = 1) => 0`.
     fn cast_to_pattern(&self, id: NodeId) -> NodeId {
         let ty = self.node_type(id);
         if !ty.is(NodeClass::IPattern) {
-            let class = ty.java_class();
-            let pattern = "com.semmle.js.ast.IPattern";
-            panic!(
-                "java.lang.ClassCastException: class {class} cannot be cast to class {pattern} \
-                 ({class} and {pattern} are in unnamed module of loader 'app')"
-            );
+            class_cast(ty, "com.semmle.js.ast.IPattern");
         }
         id
     }
