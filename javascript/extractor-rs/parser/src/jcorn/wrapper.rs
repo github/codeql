@@ -3,14 +3,12 @@
 //! Port of `com.semmle.js.parser.JcornWrapper`, plus the parts of
 //! `com.semmle.js.extractor.ExtractorConfig` it reads (`SourceType`, the dialect flags).
 
-use std::fmt;
 use std::sync::Arc;
 
 use codeql_js_ast::{ParseError, ParseResult};
-use codeql_js_java::exception::STACK_OVERFLOW;
 
 use super::options::Options;
-use super::{Error, Parser, SyntaxError};
+use super::{Error, Parser, StackOverflow, SyntaxError};
 
 /// Port of `com.semmle.js.extractor.ExtractorConfig.SourceType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -96,24 +94,6 @@ impl Config {
     }
 }
 
-/// An unchecked Java error thrown by the parser, which fails the extraction of the file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Crash {
-    /// Nesting deeper than the parser's guard ([`super::MAX_STACK`]): Java's `StackOverflowError`.
-    StackOverflow,
-}
-
-impl fmt::Display for Crash {
-    /// Formats the crash as Java's `Throwable#toString`.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Crash::StackOverflow => f.write_str(STACK_OVERFLOW),
-        }
-    }
-}
-
-impl std::error::Error for Crash {}
-
 /// Parses `source` as a program.
 ///
 /// The first attempt parses plain JavaScript (with the `esnext` extensions if configured, and JSX
@@ -127,7 +107,7 @@ pub fn parse(
     source_type: SourceType,
     extension: &str,
     source: Arc<str>,
-) -> Result<ParseResult, Crash> {
+) -> Result<ParseResult, StackOverflow> {
     let mut options = Options {
         esnext: config.experimental,
         extensions: false,
@@ -145,7 +125,7 @@ pub fn parse(
     let mut parser = Parser::new(options.clone(), Arc::clone(&source), angular);
     match parser.parse() {
         Ok(root) => return Ok(finish(parser, Some(root), Vec::new())),
-        Err(Error::StackOverflow) => return Err(Crash::StackOverflow),
+        Err(Error::StackOverflow) => return Err(StackOverflow),
         Err(Error::Syntax(_) | Error::InvalidTemplateEscape) => {}
     }
 
@@ -159,7 +139,7 @@ pub fn parse(
     match parser.parse() {
         Ok(root) => Ok(finish(parser, Some(root), Vec::new())),
         Err(Error::Syntax(e)) => Ok(finish(parser, None, vec![*e])),
-        Err(Error::StackOverflow) => Err(Crash::StackOverflow),
+        Err(Error::StackOverflow) => Err(StackOverflow),
         Err(Error::InvalidTemplateEscape) => {
             unreachable!("invalid template escapes are caught by the tokenizer")
         }

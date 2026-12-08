@@ -50,7 +50,8 @@ use codeql_js_ast::{
     Ast, Comment, JavaString, JsStr, LocId, NodeId, NodeKind, Position, SourceLocation, Text, Token,
 };
 
-pub use wrapper::{Config, Crash, SourceType, parse};
+pub use crate::regexp::StackOverflow;
+pub use wrapper::{Config, SourceType, parse};
 
 use context::TokContext;
 use input::Input;

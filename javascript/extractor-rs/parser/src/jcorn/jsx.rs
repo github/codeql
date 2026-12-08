@@ -619,7 +619,7 @@ fn xhtml_entity(name: &[u16]) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::super::tests::parse_deep;
-    use super::super::{Crash, SourceType};
+    use super::super::{SourceType, StackOverflow};
 
     fn nest(open: &str, inner: &str, close: &str, n: usize) -> String {
         format!("x = {}{inner}{};", open.repeat(n), close.repeat(n))
@@ -648,7 +648,7 @@ mod tests {
         let src = nest("<a>", "", "</a>", 2_000_000);
         assert_eq!(
             parse_deep(SourceType::Script, ".jsx", src),
-            Err(Crash::StackOverflow)
+            Err(StackOverflow)
         );
     }
 }

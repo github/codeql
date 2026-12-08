@@ -1256,7 +1256,7 @@ impl Parser {
 #[cfg(test)]
 mod tests {
     use super::super::tests::parse_deep;
-    use super::super::{Crash, SourceType};
+    use super::super::{SourceType, StackOverflow};
 
     /// Flow types nested as deep as Java parses them with `-Xss16m` and a warm JIT.
     #[test]
@@ -1302,7 +1302,7 @@ mod tests {
         ] {
             assert_eq!(
                 parse_deep(SourceType::Script, ".js", src),
-                Err(Crash::StackOverflow)
+                Err(StackOverflow)
             );
         }
     }

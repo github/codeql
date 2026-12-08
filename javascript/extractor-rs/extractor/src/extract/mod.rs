@@ -4,7 +4,7 @@
 use std::fmt;
 
 use codeql_js_java::exception::{OUT_OF_MEMORY, STACK_OVERFLOW};
-use codeql_js_parser::{jcorn, json};
+use codeql_js_parser::json;
 use codeql_js_ts::parse::NestingTooDeep;
 
 use crate::data::yaml;
@@ -44,12 +44,6 @@ impl fmt::Display for FileError {
             FileError::Exception(text) | FileError::User(text) => f.write_str(text),
             FileError::OutOfMemory => f.write_str(OUT_OF_MEMORY),
         }
-    }
-}
-
-impl From<jcorn::Crash> for FileError {
-    fn from(crash: jcorn::Crash) -> Self {
-        FileError::Exception(crash.to_string())
     }
 }
 

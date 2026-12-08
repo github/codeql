@@ -24,7 +24,7 @@ pub const MAX_DEPTH: usize = 180_000;
 pub const MAX_CLASS_DEPTH: usize = 350_000;
 
 /// Java's `StackOverflowError` for patterns nested deeper than [`MAX_DEPTH`] or
-/// [`MAX_CLASS_DEPTH`]; the extractor reports it as an internal error for the file.
+/// [`MAX_CLASS_DEPTH`] (and for jcorn's nesting guard, [`crate::jcorn::MAX_STACK`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StackOverflow;
 
