@@ -94,36 +94,34 @@ impl From<ParseError> for Fail {
 
 type Res<T> = Result<T, Fail>;
 
-/// How Java's converter classified the tokens of the wrapper's token list.
-#[derive(Clone, Copy)]
-enum TokenClass {
-    Token(TokenKind),
-    /// `NULL`, `TRUE`, `FALSE` or `KEYWORD`, depending on the text.
-    Keyword,
-    Comment,
-}
-
-/// The class of a token kind; `None` for kinds that Java skipped.
+/// The kind of a token reported with `kind` and source text `text`: `Some(None)` for comments,
+/// `None` for the kinds that Java skipped.
 // Port of the classification in
 // com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, which went by the TS 5.9
 // kind name: `EndOfFileToken`, the punctuation and `JSDocCommentTextToken` end with `Token`.
-fn token_class(kind: Kind) -> Option<TokenClass> {
-    Some(match kind {
-        Kind::EndOfFile => TokenClass::Token(TokenKind::Eof),
-        Kind::SingleLineCommentTrivia | Kind::MultiLineCommentTrivia => TokenClass::Comment,
+#[allow(clippy::option_option)]
+fn token_kind(kind: Kind, text: &str) -> Option<Option<TokenKind>> {
+    Some(Some(match kind {
+        Kind::EndOfFile => TokenKind::Eof,
+        Kind::SingleLineCommentTrivia | Kind::MultiLineCommentTrivia => return Some(None),
         Kind::TemplateHead
         | Kind::TemplateMiddle
         | Kind::TemplateTail
         | Kind::NoSubstitutionTemplateLiteral
-        | Kind::StringLiteral => TokenClass::Token(TokenKind::String),
-        Kind::Identifier => TokenClass::Token(TokenKind::Name),
-        Kind::NumericLiteral => TokenClass::Token(TokenKind::Num),
-        Kind::RegularExpressionLiteral => TokenClass::Token(TokenKind::Regexp),
-        Kind::JSDocCommentTextToken => TokenClass::Token(TokenKind::Punctuator),
-        _ if is_punctuation_kind(kind) => TokenClass::Token(TokenKind::Punctuator),
-        _ if is_keyword_kind(kind) => TokenClass::Keyword,
+        | Kind::StringLiteral => TokenKind::String,
+        Kind::Identifier => TokenKind::Name,
+        Kind::NumericLiteral => TokenKind::Num,
+        Kind::RegularExpressionLiteral => TokenKind::Regexp,
+        Kind::JSDocCommentTextToken => TokenKind::Punctuator,
+        _ if is_punctuation_kind(kind) => TokenKind::Punctuator,
+        _ if is_keyword_kind(kind) => match text {
+            "null" => TokenKind::Null,
+            "true" => TokenKind::True,
+            "false" => TokenKind::False,
+            _ => TokenKind::Keyword,
+        },
         _ => return None,
-    })
+    }))
 }
 
 /// Decodes a tsrs string value, which keeps unpaired surrogates (from escapes like `"\uD800"`) as
@@ -444,33 +442,24 @@ impl Converter {
         let mut tokens = Vec::new();
         let mut comments = Vec::new();
         scan_tokens(self.text, rescans, |kind, start, token_text| {
-            let Some(class) = token_class(kind) else {
+            let Some(token_kind) = token_kind(kind, token_text) else {
                 return;
             };
             let start_pos = self.position(self.utf16.get(start));
             let end_pos = Self::advance_pos(start_pos, token_text);
             let text = Text::in_source(start as usize, start as usize + token_text.len());
             let loc = SourceLocation::new(text, start_pos, end_pos);
-            let kind = match class {
-                TokenClass::Token(kind) => kind,
-                TokenClass::Keyword => match token_text {
-                    "null" => TokenKind::Null,
-                    "true" => TokenKind::True,
-                    "false" => TokenKind::False,
-                    _ => TokenKind::Keyword,
-                },
-                TokenClass::Comment => {
-                    let len = token_text.len();
-                    let cooked = if token_text.starts_with("//") {
-                        self.sub_text(text, 2, len)
-                    } else {
-                        self.sub_text(text, 2, len.saturating_sub(2))
-                    };
-                    comments.push(Comment::new(&self.ast, loc, cooked));
-                    return;
-                }
-            };
-            tokens.push(Token { loc, kind });
+            if let Some(kind) = token_kind {
+                tokens.push(Token { loc, kind });
+            } else {
+                let len = token_text.len();
+                let cooked = if token_text.starts_with("//") {
+                    self.sub_text(text, 2, len)
+                } else {
+                    self.sub_text(text, 2, len.saturating_sub(2))
+                };
+                comments.push(Comment::new(&self.ast, loc, cooked));
+            }
         });
         (tokens, comments)
     }

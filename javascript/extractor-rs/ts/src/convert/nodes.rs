@@ -2142,27 +2142,16 @@ impl Converter {
             l.start =
                 codeql_js_ast::Position::new(l.start.line, l.start.column + 1, l.start.column + 1);
         }
+        // A backtick is stripped even after a stripped `${`, as in Java.
         let s = self.ast.text(source);
-        if s.ends_with("${") {
-            let len = s.len();
-            source = self.sub_text(source, 0, len - 2);
+        let trimmed = s.strip_suffix("${").unwrap_or(s);
+        let len = trimmed.strip_suffix('`').unwrap_or(trimmed).len();
+        let removed = (s.len() - len) as i32;
+        if removed > 0 {
+            source = self.sub_text(source, 0, len);
             let end = l.end.unwrap_or_default();
-            l.end = Some(codeql_js_ast::Position::new(
-                end.line,
-                end.column - 2,
-                end.column - 2,
-            ));
-        }
-        let s = self.ast.text(source);
-        if s.ends_with('`') {
-            let len = s.len();
-            source = self.sub_text(source, 0, len - 1);
-            let end = l.end.unwrap_or_default();
-            l.end = Some(codeql_js_ast::Position::new(
-                end.line,
-                end.column - 1,
-                end.column - 1,
-            ));
+            let column = end.column - removed;
+            l.end = Some(codeql_js_ast::Position::new(end.line, column, column));
         }
         l.source = Some(source);
         *self.ast.loc_mut(loc) = l;
