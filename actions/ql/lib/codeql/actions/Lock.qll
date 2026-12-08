@@ -27,25 +27,33 @@ private string localCompositeCallerPath(UsesStep caller) {
 bindingset[path]
 private predicate hasDotSegment(string path) { path.splitAt("/") = [".", ".."] }
 
-// Restrict FilePath's recursive normalization to observed paths that need it.
+bindingset[path]
+private predicate hasParentSegment(string path) { path.splitAt("/") = ["..", ".."] }
+
 private class DotSegmentLocalCompositePath extends NormalizableFilepath {
   DotSegmentLocalCompositePath() {
-    exists(UsesStep caller | this = localCompositeCallerPath(caller)) and hasDotSegment(this)
+    exists(UsesStep caller | this = localCompositeCallerPath(caller) | hasDotSegment(this))
   }
 }
 
 bindingset[caller]
 private string normalizedLocalCompositeCallerPath(UsesStep caller) {
   exists(string path | path = localCompositeCallerPath(caller) |
-    if hasDotSegment(path)
-    then result = path.(DotSegmentLocalCompositePath).getNormalizedPath()
-    else result = path
+    if path = ""
+    then result = "."
+    else
+      if hasDotSegment(path)
+      then result = path.(DotSegmentLocalCompositePath).getNormalizedPath()
+      else result = path
   )
 }
 
 private string compositeActionPath(CompositeAction action) {
-  result =
-    action.getLocation().getFile().getRelativePath().regexpReplaceAll("/action\\.(yml|yaml)$", "")
+  if action.getLocation().getFile().getRelativePath() = ["action.yml", "action.yaml"]
+  then result = "."
+  else
+    result =
+      action.getLocation().getFile().getRelativePath().regexpReplaceAll("/action\\.(yml|yaml)$", "")
 }
 
 private predicate callsLocalComposite(UsesStep caller, CompositeAction action) {
@@ -60,8 +68,16 @@ private predicate localCompositePathMayTarget(UsesStep caller, CompositeAction a
     (
       path.toLowerCase() = compositeActionPath(action).toLowerCase()
       or
+      caller.getCallee().startsWith("./") and
       path.toLowerCase().endsWith("/" + compositeActionPath(action).toLowerCase())
     )
+  )
+}
+
+private predicate hasUnmatchedWorkspaceRelativeCaller() {
+  exists(UsesStep caller |
+    caller.getCallee().startsWith("./") and
+    not exists(CompositeAction action | localCompositePathMayTarget(caller, action))
   )
 }
 
@@ -81,8 +97,6 @@ private predicate hasUnresolvedLocalCompositePath(UsesStep caller) {
 
 private predicate hasUncoveredLocalCaller(CompositeAction action) {
   // Escaped roots, platform-dependent separators, and expressions can target any action.
-  exists(UsesStep caller | hasUnresolvedLocalCompositePath(caller))
-  or
   exists(UsesStep caller |
     localCompositePathMayTarget(caller, action) and
     (
@@ -90,7 +104,7 @@ private predicate hasUncoveredLocalCaller(CompositeAction action) {
       or
       caller.getCallee().startsWith("$/") and
       (
-        caller.getCalleeNode().getValue().indexOf("..") >= 0 or
+        hasParentSegment(caller.getCalleeNode().getValue()) or
         caller.getCalleeNode().getValue().indexOf("//") >= 0 or
         exists(caller.getVersion()) or
         not normalizedLocalCompositeCallerPath(caller) = compositeActionPath(action)
@@ -101,6 +115,19 @@ private predicate hasUncoveredLocalCaller(CompositeAction action) {
 
 private predicate isRepositoryRootAction(CompositeAction action) {
   action.getLocation().getFile().getRelativePath() = ["action.yml", "action.yaml"]
+}
+
+private predicate isPublishedCompositeAction(CompositeAction action) {
+  isRepositoryRootAction(action)
+  or
+  exists(string path |
+    path = action.getLocation().getFile().getRelativePath() and
+    (
+      path.endsWith("/action.yml") or
+      path.endsWith("/action.yaml")
+    ) and
+    not path.startsWith(".github/actions/")
+  )
 }
 
 private predicate compositeCaller(CompositeAction action, CompositeAction caller) {
@@ -145,7 +172,7 @@ class ActionsLock extends YamlDocument, YamlMapping {
    * Repository pins also cover sub-actions such as `actions/cache/save`. For a use in a
    * local composite action, every known calling workflow must pin the dependency. Only
    * repository-rooted `$/` callers are covered; workspace-relative callers and external
-   * consumers of the repository root action are not represented by the lockfile. Ambiguous
+   * consumers of published composite actions are not represented by the lockfile. Ambiguous
    * local paths may also prevent pinning.
    */
   predicate pins(UsesStep uses, string ref) {
@@ -170,7 +197,7 @@ class ActionsLock extends YamlDocument, YamlMapping {
       ) and
       not exists(CompositeAction ancestor |
         compositeCaller*(action, ancestor) and
-        (isRepositoryRootAction(ancestor) or hasUncoveredLocalCaller(ancestor))
+        (isPublishedCompositeAction(ancestor) or hasUncoveredLocalCaller(ancestor))
       ) and
       not exists(CompositeAction ancestor, UsesStep caller |
         compositeCaller*(action, ancestor) and
@@ -185,6 +212,10 @@ class ActionsLock extends YamlDocument, YamlMapping {
           not exists(caller.getEnclosingCompositeAction())
         )
       )
+    ) and
+    not hasUnmatchedWorkspaceRelativeCaller() and
+    forall(UsesStep caller | exists(caller.getCalleeNode()) |
+      not hasUnresolvedLocalCompositePath(caller)
     )
   }
 }
