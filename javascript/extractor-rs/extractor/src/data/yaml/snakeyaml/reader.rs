@@ -21,7 +21,6 @@ pub(super) struct StreamReader<'a> {
     code_points: &'a [char],
     /// Number of code points loaded so far (Java's `dataLength`, as an absolute offset).
     loaded: usize,
-    eof: bool,
     /// Code point offset of the current position (Java's `index`, equal to `pointer` as an
     /// absolute offset).
     index: usize,
@@ -34,7 +33,6 @@ impl<'a> StreamReader<'a> {
         StreamReader {
             code_points,
             loaded: 0,
-            eof: false,
             index: 0,
             line: 0,
             column: 0,
@@ -83,11 +81,8 @@ impl<'a> StreamReader<'a> {
         if length == 0 {
             return Ok(&[]);
         }
-        let end = if self.ensure_enough_data(length)? {
-            self.index + length
-        } else {
-            (self.index + length).min(self.loaded)
-        };
+        self.ensure_enough_data(length)?;
+        let end = (self.index + length).min(self.loaded);
         // Java fails differently if `prefix_forward` ever moved past the loaded data; that does
         // not happen for the lengths the scanner peeks before.
         Ok(self.code_points.get(self.index..end).unwrap_or_default())
@@ -107,7 +102,7 @@ impl<'a> StreamReader<'a> {
     }
 
     fn ensure_enough_data(&mut self, size: usize) -> Result<bool> {
-        if !self.eof && self.index + size >= self.loaded {
+        if self.index + size >= self.loaded && self.loaded < self.code_points.len() {
             self.update()?;
         }
         Ok(self.index + size < self.loaded)
@@ -116,10 +111,6 @@ impl<'a> StreamReader<'a> {
     /// Port of `StreamReader#update`: loads the next chunk, failing on its first unprintable
     /// code point.
     fn update(&mut self) -> Result<()> {
-        if self.loaded == self.code_points.len() {
-            self.eof = true;
-            return Ok(());
-        }
         let mut units = 0;
         let mut end = self.loaded;
         while end < self.code_points.len() && units < CHUNK_UNITS {
