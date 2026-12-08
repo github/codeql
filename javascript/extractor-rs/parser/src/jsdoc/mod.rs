@@ -380,29 +380,16 @@ impl JSDocTagParser<'_> {
 
     fn seek_content(&mut self) -> usize {
         let mut waiting = false;
-        let mut last = self.index;
-        while last < self.source.len() {
-            let ch = self.source[last];
-            if is_line_terminator(ch)
-                && !(ch == unit(b'\r')
-                    && last + 1 < self.source.len()
-                    && self.source[last + 1] == unit(b'\n'))
-            {
-                self.line_number += 1;
-                self.line_start = last as isize + 1;
-                last = skip_stars(self.source, last + 1, self.source.len()) - 1;
-                waiting = true;
-            } else if waiting {
-                if ch == unit(b'@') {
-                    break;
-                }
-                if !is_white_space(ch) {
-                    waiting = false;
-                }
+        while self.index < self.source.len() {
+            let ch = self.source[self.index];
+            if waiting && ch == unit(b'@') {
+                break;
             }
-            last += 1;
+            let line = self.line_number;
+            self.advance();
+            waiting = self.line_number != line || (waiting && is_white_space(ch));
         }
-        last
+        self.index
     }
 
     // Type expressions may have nested braces, such as `{ { ok: string } }`, so this scans the
@@ -879,7 +866,6 @@ impl TagParser {
         }
 
         // Seek global index to end of this tag.
-        after.index = self.last;
         *p = after;
         Ok(self.tag)
     }
