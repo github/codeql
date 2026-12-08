@@ -17,7 +17,7 @@
   </example>
 
   <references>
-    <li>Password-Based Cryptography Specification Version 2.0. 2000.<a href="https://www.rfc-editor.org/rfc/rfc2898">RFC2898</a>.</li>
+    <li>Password-Based Cryptography Specification Version 2.1. 2017.<a href="https://www.rfc-editor.org/info/rfc8018/">RFC8018</a>.</li>
     <li>OWASP <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">Password Storage Cheat Sheet.</a></li>
   </references>
 </qhelp>
