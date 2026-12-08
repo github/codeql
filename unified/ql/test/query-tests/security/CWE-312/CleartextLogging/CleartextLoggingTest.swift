@@ -223,7 +223,7 @@ func test1(password: String, passwordHash : String, passphrase: String, pass_phr
 
     os_log("%@", log: .default, type: .default, "") // safe
     os_log("%@", log: .default, type: .default, password) // $ Alert[unified/swift/cleartext-logging]
-    os_log("%@ %@ %@", log: .default, type: .default, "", "", password) // $ MISSING: Alert[unified/swift/cleartext-logging]
+    os_log("%@ %@ %@", log: .default, type: .default, "", "", password) // $ Alert[unified/swift/cleartext-logging]
 }
 
 class MyClass {
