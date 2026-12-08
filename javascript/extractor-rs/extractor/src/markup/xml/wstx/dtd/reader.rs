@@ -266,27 +266,14 @@ impl DtdReader {
         }
     }
 
-    /// Port of `FullDTDReader#skipObligatoryDtdWs`.
+    /// Port of `FullDTDReader#skipObligatoryDtdWs`: the first white space or parameter entity,
+    /// or the end of the current input block (when `peek_next` is -1), separates; `skip_dtd_ws`
+    /// then reads the peeked unit or crosses the block end.
     fn skip_obligatory_dtd_ws(&mut self) -> Res<u16> {
-        // The end of the current input block also separates.
-        let at_end = self.sc.peek_next()? == -1;
-        let c = if at_end {
-            self.next_char()?
-        } else {
-            self.sc.take()
-        };
-        if c > CHAR_SPACE && c != ch(b'%') {
-            if at_end {
-                return Ok(c);
-            }
-            return Err(
-                self.dtd_unexpected_char(i32::from(c), "; expected a separating white space")
-            );
-        }
-        if c == ch(b'%') {
-            self.expand_pe()?;
-        } else {
-            self.sc.check_control_char(c)?;
+        let i = self.sc.peek_next()?;
+        if i > i32::from(CHAR_SPACE) && i != i32::from(b'%') {
+            self.sc.take();
+            return Err(self.dtd_unexpected_char(i, "; expected a separating white space"));
         }
         self.skip_dtd_ws(true)
     }
