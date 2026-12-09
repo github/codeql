@@ -16,7 +16,7 @@ use super::{
     AstOutput, IdContext, MAX_DEPTH, NULL_OBJECT_KEY, NodeLabels, Platform, make_template_location,
     node_span, predefined_locals,
 };
-use crate::extract::scope::{DeclKind, ScopeKind, ScopeManager};
+use crate::extract::scope::{DeclKind, ScopeKind, declared_infer_types, declared_names};
 use crate::extract::source_map::{
     OffsetTranslation, Position as MapPosition, SourceMap, make_string_literal_offsets,
 };
@@ -228,6 +228,12 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
         self.out.tx.tw.add_tuple(table, values);
     }
 
+    fn tuple_if(&mut self, cond: bool, table: &str, key: Label) {
+        if cond {
+            self.tuple(table, &[key.into()]);
+        }
+    }
+
     fn emit_location(&mut self, ast: &Ast, id: NodeId, label: Label) {
         let (start, end) = node_span(ast, id);
         self.out
@@ -298,10 +304,9 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
         children: &[T],
         parent: Label,
         idcontext: IdContext,
-        index: i32,
+        mut index: i32,
         step: i32,
     ) {
-        let mut index = index;
         for &child in children {
             self.child_ctx(ast, child.into(), parent, index, idcontext);
             index += step;
@@ -388,16 +393,6 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
             .enter_node_scope(self.out.tx.tw, ast.node_type(id), self.keys.key(id));
     }
 
-    fn collect<T: Copy + Into<Option<NodeId>>>(
-        ast: &Ast,
-        roots: &[T],
-        is_strict: bool,
-        blockscope: bool,
-        decl_kind: u8,
-    ) -> crate::extract::scope::DeclaredNames {
-        ScopeManager::collect_declared_names(ast, roots, is_strict, blockscope, decl_kind)
-    }
-
     fn add_names(&mut self, names: &crate::extract::scope::DeclaredNames) {
         self.out.scopes.add_names(self.out.tx.tw, names);
     }
@@ -471,7 +466,7 @@ impl V<'_, '_, '_, '_> {
         head: &[NodeId],
         body: Option<NodeId>,
     ) {
-        let lexicals = Self::collect(ast, head, self.is_strict, true, DeclKind::VAR);
+        let lexicals = declared_names(ast, head, self.is_strict, true, DeclKind::VAR);
         self.enter_scope(ast, id);
         self.add_names(&lexicals);
         self.all(ast, head, key, VarBind, 0, 1);
@@ -498,7 +493,7 @@ impl V<'_, '_, '_, '_> {
             self.child_ctx(ast, f.id, key, -1, IdContext::VarDecl);
         }
 
-        let locals = Self::collect(ast, &[f.body], body_is_strict, false, DeclKind::NONE);
+        let locals = declared_names(ast, &[f.body], body_is_strict, false, DeclKind::NONE);
         self.enter_scope(ast, id);
         self.add_names(&locals);
         if !is_arrow {
@@ -517,7 +512,7 @@ impl V<'_, '_, '_, '_> {
 
         let mut i = 0;
         for &param in &f.all_params {
-            let names = Self::collect(ast, &[param], self.is_strict, false, DeclKind::VAR);
+            let names = declared_names(ast, &[param], self.is_strict, false, DeclKind::VAR);
             self.add_names(&names);
             let param_key = self.child_ctx(ast, Some(param), key, i, IdContext::VarDecl);
             if f.optional_parameter_indices.contains(&i)
@@ -559,15 +554,9 @@ impl V<'_, '_, '_, '_> {
         self.all(ast, &f.parameter_decorators, key, VarBind, -8, -4);
 
         // Port of ASTExtractor.V#extractFunctionAttributes
-        if f.generator {
-            self.tuple("is_generator", &[key.into()]);
-        }
-        if f.rest.is_some() {
-            self.tuple("has_rest_parameter", &[key.into()]);
-        }
-        if f.is_async {
-            self.tuple("is_async", &[key.into()]);
-        }
+        self.tuple_if(f.generator, "is_generator", key);
+        self.tuple_if(f.rest.is_some(), "has_rest_parameter", key);
+        self.tuple_if(f.is_async, "is_async", key);
         // Java also emits the symbol and declared signature here; there are none without a type
         // checker.
 
@@ -626,8 +615,8 @@ impl V<'_, '_, '_, '_> {
         scope_node: Option<NodeId>,
         body: &[Option<NodeId>],
     ) {
-        let hoisted = Self::collect(ast, body, self.is_strict, false, DeclKind::NONE);
-        let lexical = Self::collect(ast, body, self.is_strict, true, DeclKind::NONE);
+        let hoisted = declared_names(ast, body, self.is_strict, false, DeclKind::NONE);
+        let lexical = declared_names(ast, body, self.is_strict, true, DeclKind::NONE);
         match scope_node {
             Some(id) => self.enter_scope(ast, id),
             None => self.out.scopes.enter_global_augmentation_scope(),
@@ -946,9 +935,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             let property = if nd.computed { VarBind } else { LabelCtx };
             self.child_ctx(ast, nd.property, key, 1, property);
         }
-        if nd.optional {
-            self.tuple("isOptionalChaining", &[key.into()]);
-        }
+        self.tuple_if(nd.optional, "isOptionalChaining", key);
         Some(key)
     }
 
@@ -1019,9 +1006,9 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
 
         // All declared global (or module-scoped) names, non-lexical and lexical.
-        let hoisted = Self::collect(ast, &nd.body, self.is_strict, false, DeclKind::NONE);
+        let hoisted = declared_names(ast, &nd.body, self.is_strict, false, DeclKind::NONE);
         self.add_names(&hoisted);
-        let lexical = Self::collect(ast, &nd.body, self.is_strict, true, DeclKind::NONE);
+        let lexical = declared_names(ast, &nd.body, self.is_strict, true, DeclKind::NONE);
         self.add_names(&lexical);
         self.add_variable("this");
 
@@ -1243,9 +1230,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.all(ast, &nd.arguments, key, VarBind, 0, 1);
         // Java also emits the resolved signature and overload index here; there are none without a
         // type checker.
-        if nd.optional {
-            self.tuple("isOptionalChaining", &[key.into()]);
-        }
+        self.tuple_if(nd.optional, "isOptionalChaining", key);
     }
     visit_binary_expression, super_binary_expression, ABinaryExpression {
         let private_brand_check = ast.text(nd.operator) == "in"
@@ -1263,7 +1248,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
     }
     visit_comprehension_block, super_comprehension_block, ComprehensionBlock {
-        let lexicals = Self::collect(ast, &[nd.left], self.is_strict, true, DeclKind::VAR);
+        let lexicals = declared_names(ast, &[nd.left], self.is_strict, true, DeclKind::VAR);
         self.enter_scope(ast, id);
         self.add_names(&lexicals);
         self.child_ctx(ast, nd.left, key, 0, IdContext::VarDecl);
@@ -1279,15 +1264,11 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
     visit_yield_expression, super_yield_expression, YieldExpression {
         self.child(ast, nd.argument, key, 0);
-        if nd.delegating {
-            self.tuple("is_delegating", &[key.into()]);
-        }
+        self.tuple_if(nd.delegating, "is_delegating", key);
     }
     // Caveat: `visit_for_statement` extracts declarations with let-bound loop variables inline.
     visit_variable_declaration, super_variable_declaration, VariableDeclaration {
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.has_declare_keyword, "has_declare_keyword", key);
         self.all(ast, &nd.declarations, key, VarBind, 0, 1);
     }
     visit_variable_declarator, super_variable_declarator, VariableDeclarator {
@@ -1297,7 +1278,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.flag_tuples(key, nd.flags);
     }
     visit_block_statement, super_block_statement, BlockStatement {
-        let lexicals = Self::collect(ast, &nd.body, self.is_strict, true, DeclKind::NONE);
+        let lexicals = declared_names(ast, &nd.body, self.is_strict, true, DeclKind::NONE);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
             self.add_names(&lexicals);
@@ -1308,16 +1289,14 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
     }
     visit_function_declaration, super_function_declaration, FunctionDeclaration {
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.has_declare_keyword, "has_declare_keyword", key);
         self.extract_function(ast, id, &nd.function, key);
     }
     visit_a_function_expression, super_a_function_expression, AFunctionExpression {
         self.extract_function(ast, id, &nd.function, key);
     }
     visit_switch_statement, super_switch_statement, SwitchStatement {
-        let lexicals = Self::collect(ast, &nd.cases, self.is_strict, true, DeclKind::NONE);
+        let lexicals = declared_names(ast, &nd.cases, self.is_strict, true, DeclKind::NONE);
         self.child(ast, nd.discriminant, key, -1);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1331,7 +1310,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
     }
     visit_enhanced_for_statement, super_enhanced_for_statement, EnhancedForStatement {
-        let lexicals = Self::collect(ast, &[nd.left], self.is_strict, true, DeclKind::NONE);
+        let lexicals = declared_names(ast, &[nd.left], self.is_strict, true, DeclKind::NONE);
         self.child(ast, nd.right, key, 1);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1382,7 +1361,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_catch_clause, super_catch_clause, CatchClause {
         self.enter_scope(ast, id);
         if nd.param.is_some() {
-            let names = Self::collect(ast, &[nd.param], self.is_strict, false, DeclKind::VAR);
+            let names = declared_names(ast, &[nd.param], self.is_strict, false, DeclKind::VAR);
             self.add_names(&names);
             self.child_ctx(ast, nd.param, key, 0, IdContext::VarDecl);
         }
@@ -1419,13 +1398,9 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             IdContext::NamespaceDecl
         };
         self.child_ctx(ast, nd.name, key, -1, context);
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.has_declare_keyword, "has_declare_keyword", key);
         self.declaration_body(ast, key, Some(id), &nd.body);
-        if nd.is_instantiated {
-            self.tuple("is_instantiated", &[key.into()]);
-        }
+        self.tuple_if(nd.is_instantiated, "is_instantiated", key);
     }
     visit_export_named_declaration, super_export_named_declaration, ExportNamedDeclaration {
         self.child(ast, nd.declaration, key, -1);
@@ -1439,9 +1414,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             IdContext::Export
         };
         self.all(ast, &nd.specifiers, key, context, 0, 1);
-        if nd.has_type_keyword {
-            self.tuple("has_type_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.has_type_keyword, "has_type_keyword", key);
     }
     visit_import_declaration, super_import_declaration, ImportDeclaration {
         self.child(ast, nd.source, key, -1);
@@ -1453,12 +1426,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             IdContext::VarAndTypeAndNamespaceDecl
         };
         self.all(ast, &nd.specifiers, key, context, 0, 1);
-        if has_type_keyword {
-            self.tuple("has_type_keyword", &[key.into()]);
-        }
-        if nd.phase_modifier == ImportPhaseModifier::Defer {
-            self.tuple("has_defer_keyword", &[key.into()]);
-        }
+        self.tuple_if(has_type_keyword, "has_type_keyword", key);
+        self.tuple_if(nd.phase_modifier == ImportPhaseModifier::Defer, "has_defer_keyword", key);
     }
     visit_import_specifier, super_import_specifier, ImportSpecifier {
         self.child_ctx(ast, nd.imported, key, 0, LabelCtx);
@@ -1468,9 +1437,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             c.idcontext
         };
         self.child_ctx(ast, nd.local, key, 1, context);
-        if nd.is_type_only {
-            self.tuple("has_type_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.is_type_only, "has_type_keyword", key);
     }
     visit_jsx_element, super_jsx_element, JSXElement {
         let open = nd
@@ -1508,9 +1475,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_predicate_type_expr, super_predicate_type_expr, PredicateTypeExpr {
         self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
         self.child_ctx(ast, nd.type_, key, 1, TypeBind);
-        if nd.has_asserts_keyword {
-            self.tuple("has_asserts_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.has_asserts_keyword, "has_asserts_keyword", key);
     }
     visit_mapped_type_expr, super_mapped_type_expr, MappedTypeExpr {
         self.enter_scope(ast, id);
@@ -1550,7 +1515,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_conditional_type_expr, super_conditional_type_expr, ConditionalTypeExpr {
         self.child_ctx(ast, nd.check_type, key, 0, TypeBind);
         let bound_types = match nd.extends_type {
-            Some(extends) => ScopeManager::collect_declared_infer_types(ast, extends),
+            Some(extends) => declared_infer_types(ast, extends),
             None => panic!("java.lang.NullPointerException: conditional type without extends type"),
         };
         if !bound_types.is_empty() {
@@ -1582,12 +1547,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.extract_let(ast, id, key, &nd.head, nd.body);
     }
     visit_class_declaration, super_class_declaration, ClassDeclaration {
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
-        if nd.has_abstract_keyword {
-            self.tuple("is_abstract_class", &[key.into()]);
-        }
+        self.tuple_if(nd.has_declare_keyword, "has_declare_keyword", key);
+        self.tuple_if(nd.has_abstract_keyword, "is_abstract_class", key);
         self.class(ast, &nd.class, key, id, false);
     }
     visit_class_expression, super_class_expression, ClassExpression {
@@ -1603,7 +1564,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_for_statement(self, ast, id, nd, c)?;
-        let lexicals = Self::collect(ast, &[nd.init], self.is_strict, true, DeclKind::NONE);
+        let lexicals = declared_names(ast, &[nd.init], self.is_strict, true, DeclKind::NONE);
         let mut scope = None;
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1675,12 +1636,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child_ctx(ast, nd.key, propkey, 0, key_context);
         let value_label = self.child_ctx(ast, nd.value, propkey, 1, c.idcontext);
         self.child(ast, nd.default_value, propkey, 2);
-        if nd.computed {
-            self.tuple("is_computed", &[propkey.into()]);
-        }
-        if nd.method {
-            self.tuple("is_method", &[propkey.into()]);
-        }
+        self.tuple_if(nd.computed, "is_computed", propkey);
+        self.tuple_if(nd.method, "is_method", propkey);
         // The value of a property named `template` is extracted as HTML, for Angular components
         // with an inline template.
         if !nd.computed && name_of(ast, nd.key).is_some_and(|n| n == "template") {
@@ -1772,9 +1729,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
                 }
             }
         }
-        if nd.has_declare_keyword() {
-            self.tuple("has_declare_keyword", &[methkey.into()]);
-        }
+        self.tuple_if(nd.has_declare_keyword(), "has_declare_keyword", methkey);
         Some(methkey)
     }
 
@@ -1911,12 +1866,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
         self.all(ast, &nd.members, key, IdContext::VarAndTypeDecl, 1, 1);
         self.out.scopes.leave_scope();
-        if nd.is_const {
-            self.tuple("is_const_enum", &[key.into()]);
-        }
-        if nd.has_declare_keyword {
-            self.tuple("has_declare_keyword", &[key.into()]);
-        }
+        self.tuple_if(nd.is_const, "is_const_enum", key);
+        self.tuple_if(nd.has_declare_keyword, "has_declare_keyword", key);
         Some(key)
     }
 

@@ -366,198 +366,197 @@ impl ScopeManager {
         }
         false
     }
+}
 
-    /// Collects the variables, types and namespaces declared in the given subtrees (`None`
-    /// entries are skipped).
-    ///
-    /// `is_strict` tells whether the code is strict-mode code, which decides how function
-    /// declarations are scoped. With `blockscope`, only block-scoped declarations are collected,
-    /// and the traversal stops at block scopes; otherwise only hoisted declarations are collected,
-    /// and the traversal stops at nested functions. A non-zero `decl_kind` makes the roots
-    /// themselves declarations of that kind.
-    ///
-    /// Port of `ScopeManager#collectDeclaredNames`. The traversal uses an explicit stack, so deep
-    /// nesting cannot overflow the native stack.
-    // One match arm per method of Java's visitor.
-    #[allow(clippy::too_many_lines)]
-    pub fn collect_declared_names<T: Copy + Into<Option<NodeId>>>(
-        ast: &Ast,
-        roots: &[T],
-        is_strict: bool,
-        blockscope: bool,
-        decl_kind: u8,
-    ) -> DeclaredNames {
-        // Children are pushed in reverse, so they are visited in order.
-        fn push(
-            stack: &mut Vec<(NodeId, u8)>,
-            children: impl IntoIterator<Item = (Option<NodeId>, u8)>,
-        ) {
-            let mark = stack.len();
-            stack.extend(children.into_iter().filter_map(|(c, k)| c.map(|c| (c, k))));
-            stack[mark..].reverse();
-        }
-        fn list(nodes: &[NodeId]) -> impl Iterator<Item = (Option<NodeId>, u8)> + '_ {
-            nodes.iter().map(|&n| (Some(n), NONE))
-        }
-        let mut names = DeclaredNames::default();
-        let mut stack = Vec::new();
-        push(&mut stack, roots.iter().map(|&r| (r.into(), decl_kind)));
-        while let Some((id, kind)) = stack.pop() {
-            let s = &mut stack;
-            match ast.kind(id) {
-                NodeKind::Identifier(Identifier { name }) => {
-                    let name = ast.js_str(*name);
-                    let name = name.to_string_lossy();
-                    for (i, set) in names.0.iter_mut().enumerate() {
-                        if kind & (1 << i) != 0 {
-                            set.insert(&name);
-                        }
+/// Collects the variables, types and namespaces declared in the given subtrees (`None`
+/// entries are skipped).
+///
+/// `is_strict` tells whether the code is strict-mode code, which decides how function
+/// declarations are scoped. With `blockscope`, only block-scoped declarations are collected,
+/// and the traversal stops at block scopes; otherwise only hoisted declarations are collected,
+/// and the traversal stops at nested functions. A non-zero `decl_kind` makes the roots
+/// themselves declarations of that kind.
+///
+/// Port of `ScopeManager#collectDeclaredNames`. The traversal uses an explicit stack, so deep
+/// nesting cannot overflow the native stack.
+// One match arm per method of Java's visitor.
+#[allow(clippy::too_many_lines)]
+pub fn declared_names<T: Copy + Into<Option<NodeId>>>(
+    ast: &Ast,
+    roots: &[T],
+    is_strict: bool,
+    blockscope: bool,
+    decl_kind: u8,
+) -> DeclaredNames {
+    // Children are pushed in reverse, so they are visited in order.
+    fn push(
+        stack: &mut Vec<(NodeId, u8)>,
+        children: impl IntoIterator<Item = (Option<NodeId>, u8)>,
+    ) {
+        let mark = stack.len();
+        stack.extend(children.into_iter().filter_map(|(c, k)| c.map(|c| (c, k))));
+        stack[mark..].reverse();
+    }
+    fn list(nodes: &[NodeId]) -> impl Iterator<Item = (Option<NodeId>, u8)> + '_ {
+        nodes.iter().map(|&n| (Some(n), NONE))
+    }
+    let mut names = DeclaredNames::default();
+    let mut stack = Vec::new();
+    push(&mut stack, roots.iter().map(|&r| (r.into(), decl_kind)));
+    while let Some((id, kind)) = stack.pop() {
+        let s = &mut stack;
+        match ast.kind(id) {
+            NodeKind::Identifier(Identifier { name }) => {
+                let name = ast.js_str(*name);
+                let name = name.to_string_lossy();
+                for (i, set) in names.0.iter_mut().enumerate() {
+                    if kind & (1 << i) != 0 {
+                        set.insert(&name);
                     }
                 }
-                // Strict-mode functions are block-scoped, non-strict-mode ones are not.
-                NodeKind::FunctionDeclaration(f) if blockscope == is_strict => {
-                    push(s, [(f.function.id, DeclKind::VAR)]);
-                }
-                NodeKind::ClassDeclaration(c) if blockscope => {
-                    push(s, [(c.class.id, DeclKind::VAR_AND_TYPE)]);
-                }
-                NodeKind::VariableDeclarator(d) => push(s, [(d.id, DeclKind::VAR)]),
-                NodeKind::InterfaceDeclaration(i) if blockscope => {
-                    push(s, [(i.name, DeclKind::TYPE)]);
-                }
-                NodeKind::BlockStatement(b) if !blockscope => push(s, list(&b.body)),
-                NodeKind::SwitchStatement(w) if !blockscope => push(s, list(&w.cases)),
-                NodeKind::ForStatement(f) if !blockscope => {
-                    push(s, [(f.init, NONE), (f.body, NONE)]);
-                }
-                NodeKind::ForInStatement(_) | NodeKind::ForOfStatement(_) if !blockscope => {
-                    let f = ast
-                        .get::<codeql_js_ast::EnhancedForStatement>(id)
-                        .expect("for-in/of statement");
-                    push(s, [(f.left, NONE), (f.body, NONE)]);
-                }
-                // In block scoping mode, only process `let` and friends; otherwise only `var`.
-                NodeKind::VariableDeclaration(d) if blockscope == d.is_block_scoped(ast) => {
-                    push(s, list(&d.declarations));
-                }
-                NodeKind::LetExpression(l) if blockscope => push(s, list(&l.head)),
-                NodeKind::LetStatement(l) if blockscope => push(s, list(&l.head)),
-                // Properties only declare something if they are part of an object pattern.
-                NodeKind::Property(p) if kind & DeclKind::VAR != 0 => {
-                    push(s, [(p.value, DeclKind::VAR)]);
-                }
-                NodeKind::ClassBody(b) if !blockscope => push(s, list(&b.body)),
-                NodeKind::NamespaceDeclaration(n) if !blockscope => {
-                    let k = if n.is_instantiated {
-                        DeclKind::VAR_AND_NAMESPACE
-                    } else {
-                        DeclKind::NAMESPACE
-                    };
-                    push(s, [(n.name, k)]);
-                }
-                NodeKind::ArrayPattern(p) => {
-                    let elements = p.elements.iter().map(|&e| (e, kind));
-                    push(s, elements.chain([(p.rest_pattern, kind)]));
-                }
-                NodeKind::ObjectPattern(p) => {
-                    let properties = p.properties.iter().map(|&e| (Some(e), kind));
-                    push(s, properties.chain([(p.rest_pattern, kind)]));
-                }
-                NodeKind::IfStatement(i) => push(s, [(i.consequent, NONE), (i.alternate, NONE)]),
-                NodeKind::LabeledStatement(l) => push(s, [(l.body, NONE)]),
-                NodeKind::WithStatement(w) => push(s, [(w.body, NONE)]),
-                NodeKind::WhileStatement(w) => push(s, [(w.body, NONE)]),
-                NodeKind::DoWhileStatement(d) => push(s, [(d.body, NONE)]),
-                NodeKind::Program(p) => push(s, list(&p.body)),
-                NodeKind::TryStatement(t) => {
-                    let children = [(t.block, NONE), (t.handler, NONE)]
-                        .into_iter()
-                        .chain(list(&t.guarded_handlers))
-                        .chain([(t.finalizer, NONE)]);
-                    push(s, children);
-                }
-                NodeKind::CatchClause(c) => push(s, [(c.body, NONE)]),
-                NodeKind::SwitchCase(c) => push(s, list(&c.consequent)),
-                NodeKind::ExportDefaultDeclaration(e) => push(s, [(e.declaration, NONE)]),
-                NodeKind::ExportNamedDeclaration(e) => push(s, [(e.declaration, NONE)]),
-                NodeKind::ImportDeclaration(i) => push(s, list(&i.specifiers)),
-                NodeKind::ImportSpecifier(i)
-                | NodeKind::ImportDefaultSpecifier(i)
-                | NodeKind::ImportNamespaceSpecifier(i) => push(s, [(i.local, DeclKind::ALL)]),
-                NodeKind::ImportWholeDeclaration(i) => push(s, [(i.lhs, DeclKind::ALL)]),
-                // Enums always occupy all three declaration spaces. Referencing the enum name is an
-                // error in some contexts (such as a const enum used as a namespace), but the scope
-                // analysis need not model that.
-                NodeKind::EnumDeclaration(e) if blockscope => push(s, [(e.id, DeclKind::ALL)]),
-                NodeKind::TypeAliasDeclaration(t) if blockscope => {
-                    push(s, [(t.name, DeclKind::TYPE)]);
-                }
-                _ => {}
             }
+            // Strict-mode functions are block-scoped, non-strict-mode ones are not.
+            NodeKind::FunctionDeclaration(f) if blockscope == is_strict => {
+                push(s, [(f.function.id, DeclKind::VAR)]);
+            }
+            NodeKind::ClassDeclaration(c) if blockscope => {
+                push(s, [(c.class.id, DeclKind::VAR_AND_TYPE)]);
+            }
+            NodeKind::VariableDeclarator(d) => push(s, [(d.id, DeclKind::VAR)]),
+            NodeKind::InterfaceDeclaration(i) if blockscope => {
+                push(s, [(i.name, DeclKind::TYPE)]);
+            }
+            NodeKind::BlockStatement(b) if !blockscope => push(s, list(&b.body)),
+            NodeKind::SwitchStatement(w) if !blockscope => push(s, list(&w.cases)),
+            NodeKind::ForStatement(f) if !blockscope => {
+                push(s, [(f.init, NONE), (f.body, NONE)]);
+            }
+            NodeKind::ForInStatement(_) | NodeKind::ForOfStatement(_) if !blockscope => {
+                let f = ast
+                    .get::<codeql_js_ast::EnhancedForStatement>(id)
+                    .expect("for-in/of statement");
+                push(s, [(f.left, NONE), (f.body, NONE)]);
+            }
+            // In block scoping mode, only process `let` and friends; otherwise only `var`.
+            NodeKind::VariableDeclaration(d) if blockscope == d.is_block_scoped(ast) => {
+                push(s, list(&d.declarations));
+            }
+            NodeKind::LetExpression(l) if blockscope => push(s, list(&l.head)),
+            NodeKind::LetStatement(l) if blockscope => push(s, list(&l.head)),
+            // Properties only declare something if they are part of an object pattern.
+            NodeKind::Property(p) if kind & DeclKind::VAR != 0 => {
+                push(s, [(p.value, DeclKind::VAR)]);
+            }
+            NodeKind::ClassBody(b) if !blockscope => push(s, list(&b.body)),
+            NodeKind::NamespaceDeclaration(n) if !blockscope => {
+                let k = if n.is_instantiated {
+                    DeclKind::VAR_AND_NAMESPACE
+                } else {
+                    DeclKind::NAMESPACE
+                };
+                push(s, [(n.name, k)]);
+            }
+            NodeKind::ArrayPattern(p) => {
+                let elements = p.elements.iter().map(|&e| (e, kind));
+                push(s, elements.chain([(p.rest_pattern, kind)]));
+            }
+            NodeKind::ObjectPattern(p) => {
+                let properties = p.properties.iter().map(|&e| (Some(e), kind));
+                push(s, properties.chain([(p.rest_pattern, kind)]));
+            }
+            NodeKind::IfStatement(i) => push(s, [(i.consequent, NONE), (i.alternate, NONE)]),
+            NodeKind::LabeledStatement(l) => push(s, [(l.body, NONE)]),
+            NodeKind::WithStatement(w) => push(s, [(w.body, NONE)]),
+            NodeKind::WhileStatement(w) => push(s, [(w.body, NONE)]),
+            NodeKind::DoWhileStatement(d) => push(s, [(d.body, NONE)]),
+            NodeKind::Program(p) => push(s, list(&p.body)),
+            NodeKind::TryStatement(t) => {
+                let children = [(t.block, NONE), (t.handler, NONE)]
+                    .into_iter()
+                    .chain(list(&t.guarded_handlers))
+                    .chain([(t.finalizer, NONE)]);
+                push(s, children);
+            }
+            NodeKind::CatchClause(c) => push(s, [(c.body, NONE)]),
+            NodeKind::SwitchCase(c) => push(s, list(&c.consequent)),
+            NodeKind::ExportDefaultDeclaration(e) => push(s, [(e.declaration, NONE)]),
+            NodeKind::ExportNamedDeclaration(e) => push(s, [(e.declaration, NONE)]),
+            NodeKind::ImportDeclaration(i) => push(s, list(&i.specifiers)),
+            NodeKind::ImportSpecifier(i)
+            | NodeKind::ImportDefaultSpecifier(i)
+            | NodeKind::ImportNamespaceSpecifier(i) => push(s, [(i.local, DeclKind::ALL)]),
+            NodeKind::ImportWholeDeclaration(i) => push(s, [(i.lhs, DeclKind::ALL)]),
+            // Enums always occupy all three declaration spaces. Referencing the enum name is an
+            // error in some contexts (such as a const enum used as a namespace), but the scope
+            // analysis need not model that.
+            NodeKind::EnumDeclaration(e) if blockscope => push(s, [(e.id, DeclKind::ALL)]),
+            NodeKind::TypeAliasDeclaration(t) if blockscope => {
+                push(s, [(t.name, DeclKind::TYPE)]);
+            }
+            _ => {}
         }
-        names
     }
+    names
+}
 
-    /// Collects the names declared by `infer R` types in a type, without descending into the
-    /// condition of nested conditional types (they bind there).
-    ///
-    /// Port of `ScopeManager#collectDeclaredInferTypes`, with an explicit stack.
-    pub fn collect_declared_infer_types(ast: &Ast, expr: NodeId) -> NameSet {
-        fn push(stack: &mut Vec<NodeId>, children: impl IntoIterator<Item = Option<NodeId>>) {
-            let mark = stack.len();
-            stack.extend(children.into_iter().flatten());
-            stack[mark..].reverse();
-        }
-        let mut result = NameSet::default();
-        let mut stack = vec![expr];
-        while let Some(id) = stack.pop() {
-            let s = &mut stack;
-            match ast.kind(id) {
-                NodeKind::InferTypeExpr(t) => {
-                    let name = t
-                        .type_parameter
-                        .and_then(|tp| ast.get::<codeql_js_ast::TypeParameter>(tp))
-                        .and_then(|tp| tp.id)
-                        .and_then(|i| ast.get::<Identifier>(i));
-                    if let Some(name) = name {
-                        result.insert(&ast.js_str(name.name).to_string_lossy());
-                    }
-                }
-                NodeKind::ConditionalTypeExpr(t) => push(s, [t.true_type, t.false_type]),
-                NodeKind::ArrayTypeExpr(t) => push(s, [t.element_type]),
-                NodeKind::FunctionTypeExpr(t) => push(s, [t.function]),
-                NodeKind::FunctionExpression(f) => {
-                    let f = &f.function;
-                    // `infer` types cannot occur in type parameter bounds.
-                    let types = [f.return_type]
-                        .into_iter()
-                        .chain(f.parameter_types.iter().copied());
-                    push(s, types);
-                }
-                NodeKind::GenericTypeExpr(t) => push(s, t.type_arguments.iter().copied().map(Some)),
-                NodeKind::IndexedAccessTypeExpr(t) => push(s, [t.object_type, t.index_type]),
-                // Java visits the members, but no member kind contributes.
-                NodeKind::InterfaceTypeExpr(_) => {}
-                NodeKind::IntersectionTypeExpr(t) => {
-                    push(s, t.element_types.iter().copied().map(Some));
-                }
-                NodeKind::PredicateTypeExpr(t) => {
-                    let Some(ty) = t.type_ else {
-                        // `asserts x` has no type; Java dereferences it anyway.
-                        panic!(
-                            "java.lang.NullPointerException: Cannot invoke \
-                             \"com.semmle.ts.ast.ITypeExpression.accept(com.semmle.js.ast.Visitor, Object)\" \
-                             because the return value of \"com.semmle.ts.ast.PredicateTypeExpr.getTypeExpr()\" is null"
-                        );
-                    };
-                    s.push(ty);
-                }
-                NodeKind::ParenthesizedTypeExpr(t) => push(s, [t.element_type]),
-                NodeKind::TupleTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
-                NodeKind::UnionTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
-                _ => {}
-            }
-        }
-        result
+/// Collects the names declared by `infer R` types in a type, without descending into the
+/// condition of nested conditional types (they bind there).
+///
+/// Port of `ScopeManager#collectDeclaredInferTypes`, with an explicit stack.
+pub fn declared_infer_types(ast: &Ast, expr: NodeId) -> NameSet {
+    fn push(stack: &mut Vec<NodeId>, children: impl IntoIterator<Item = Option<NodeId>>) {
+        let mark = stack.len();
+        stack.extend(children.into_iter().flatten());
+        stack[mark..].reverse();
     }
+    let mut result = NameSet::default();
+    let mut stack = vec![expr];
+    while let Some(id) = stack.pop() {
+        let s = &mut stack;
+        match ast.kind(id) {
+            NodeKind::InferTypeExpr(t) => {
+                let name = t
+                    .type_parameter
+                    .and_then(|tp| ast.get::<codeql_js_ast::TypeParameter>(tp))
+                    .and_then(|tp| tp.id)
+                    .and_then(|i| ast.get::<Identifier>(i));
+                if let Some(name) = name {
+                    result.insert(&ast.js_str(name.name).to_string_lossy());
+                }
+            }
+            NodeKind::ConditionalTypeExpr(t) => push(s, [t.true_type, t.false_type]),
+            NodeKind::ArrayTypeExpr(t) => push(s, [t.element_type]),
+            NodeKind::FunctionTypeExpr(t) => push(s, [t.function]),
+            NodeKind::FunctionExpression(f) => {
+                let f = &f.function;
+                // `infer` types cannot occur in type parameter bounds.
+                let types = [f.return_type]
+                    .into_iter()
+                    .chain(f.parameter_types.iter().copied());
+                push(s, types);
+            }
+            NodeKind::GenericTypeExpr(t) => push(s, t.type_arguments.iter().copied().map(Some)),
+            NodeKind::IndexedAccessTypeExpr(t) => push(s, [t.object_type, t.index_type]),
+            // Java visits the members, but no member kind contributes.
+            NodeKind::InterfaceTypeExpr(_) => {}
+            NodeKind::IntersectionTypeExpr(t) | NodeKind::UnionTypeExpr(t) => {
+                push(s, t.element_types.iter().copied().map(Some));
+            }
+            NodeKind::PredicateTypeExpr(t) => {
+                let Some(ty) = t.type_ else {
+                    // `asserts x` has no type; Java dereferences it anyway.
+                    panic!(
+                        "java.lang.NullPointerException: Cannot invoke \
+                         \"com.semmle.ts.ast.ITypeExpression.accept(com.semmle.js.ast.Visitor, Object)\" \
+                         because the return value of \"com.semmle.ts.ast.PredicateTypeExpr.getTypeExpr()\" is null"
+                    );
+                };
+                s.push(ty);
+            }
+            NodeKind::ParenthesizedTypeExpr(t) => push(s, [t.element_type]),
+            NodeKind::TupleTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
+            _ => {}
+        }
+    }
+    result
 }
