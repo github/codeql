@@ -412,12 +412,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 return Ok(());
             }
             self.snippets.record_typescript(&snippet)?;
-            Some(make_toplevel_label(
-                self.tw,
-                script_location_manager.file_label(),
-                script_location_manager.start_line(),
-                script_location_manager.start_column(),
-            ))
+            Some(make_toplevel_label(self.tw, &script_location_manager))
         } else {
             let (toplevel, info) =
                 (self.snippets).extract(self.tw, script_location_manager, &snippet)?;

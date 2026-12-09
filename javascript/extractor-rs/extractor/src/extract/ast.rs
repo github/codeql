@@ -227,21 +227,15 @@ pub struct AstExtractor {
 /// the top-level is extracted.
 ///
 /// Port of `ASTExtractor#makeTopLevelLabel`.
-pub fn make_toplevel_label(
-    tw: &mut TrapWriter,
-    file: Label,
-    start_line: i32,
-    start_column: i32,
-) -> Label {
-    tw.global_id_fmt(format_args!(
-        "script;{{{file}}},{start_line},{start_column}"
-    ))
+pub fn make_toplevel_label(tw: &mut TrapWriter, lm: &LocationManager) -> Label {
+    let (file, line, column) = (lm.file_label(), lm.start_line(), lm.start_column());
+    tw.global_id_fmt(format_args!("script;{{{file}}},{line},{column}"))
 }
 
 impl AstExtractor {
     /// Creates the extractor and the top-level's label, like the Java constructor.
     pub fn new(tw: &mut TrapWriter, lm: &LocationManager, keys: NodeLabels) -> Self {
-        let toplevel = make_toplevel_label(tw, lm.file_label(), lm.start_line(), lm.start_column());
+        let toplevel = make_toplevel_label(tw, lm);
         AstExtractor { toplevel, keys }
     }
 
