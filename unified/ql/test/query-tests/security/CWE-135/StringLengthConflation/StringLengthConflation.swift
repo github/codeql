@@ -57,11 +57,11 @@ func test(s: String) {
     print("String.Index '\(ix1.encodedOffset)' / '\(ix2.encodedOffset)' '\(ix3.encodedOffset)' '\(ix4.encodedOffset)' '\(ix5.encodedOffset)'")
 
     let utf8: String.UTF8View = s.utf8
-    let _ = String.Index(encodedOffset: utf8.count) // $ MISSING: Alert (String.utf8 length used in String.Index)
+    let _ = String.Index(encodedOffset: utf8.count) // $ Alert (String.utf8 length used in String.Index)
     let utf16: String.UTF16View = s.utf16
-    let _ = String.Index(encodedOffset: utf16.count) // $ MISSING: Alert (String.utf16 length used in String.Index)
+    let _ = String.Index(encodedOffset: utf16.count) // $ Alert (String.utf16 length used in String.Index)
     let unicodeScalars: String.UnicodeScalarView = s.unicodeScalars
-    let _ = String.Index(encodedOffset: unicodeScalars.count) // $ MISSING: Alert (string.unicodeScalars length used in String.Index)
+    let _ = String.Index(encodedOffset: unicodeScalars.count) // $ Alert (string.unicodeScalars length used in String.Index)
 
     let ix6 = s.index(s.startIndex, offsetBy: s.count / 2) // GOOD
     let ix7 = s.index(s.startIndex, offsetBy: ns.length / 2) // $ MISSING: Alert (NSString length used in String.Index)
@@ -188,8 +188,8 @@ func test(s: String) {
     let _ = s_utf16.index(s_utf16.startIndex, offsetBy: s.count) // $ MISSING: Alert
 
     let s_utf16b: String.UTF16View = s.utf16
-    let _ = s.index(s.startIndex, offsetBy: s_utf16b.count) // $ MISSING: Alert
-    let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s_utf16b.count) // GOOD
+    let _ = s.index(s.startIndex, offsetBy: s_utf16b.count) // $ Alert
+    let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s_utf16b.count) // $ SPURIOUS: Alert
     let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s.count) // $ MISSING: Alert
 
     // --- methods provided by Sequence, Collection etc ---

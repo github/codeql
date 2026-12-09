@@ -88,9 +88,6 @@ class StringType extends TStringType {
  */
 private predicate isLengthSource(DataFlow::Node node, StringType stringType) {
   Models::isSource(node, stringType.getModelKind())
-  // TODO: Port `ExtraStringLengthConflationSource` from original Swift's
-  // `StringLengthConflationExtensions.qll` for `String.UTF8View.count`,
-  // `String.UTF16View.count`, and `String.UnicodeScalarView.count`.
 }
 
 /**

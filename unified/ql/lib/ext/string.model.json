@@ -3,6 +3,18 @@
     {
       "addsTo": {
         "pack": "codeql/unified-all",
+        "extensible": "legacySourceModel"
+      },
+      "data": [
+        // namespace, type, subtypes, name, signature, ext, output, kind, provenance
+        ["", "String.UTF8View", true, "count", "", "", "", "string-utf8-length", "manual"],
+        ["", "String.UTF16View", true, "count", "", "", "", "string-utf16-length", "manual"],
+        ["", "String.UnicodeScalarView", true, "count", "", "", "", "string-unicodescalars-length", "manual"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
         "extensible": "legacySinkModel"
       },
       "data": [
