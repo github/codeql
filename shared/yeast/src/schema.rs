@@ -6,7 +6,7 @@
 //! public API and supplies the one tree-sitter-aware adapter the runtime
 //! needs: [`from_language`].
 
-pub use yeast_schema::schema::{FieldCardinality, NodeType, Schema};
+pub use yeast_schema::schema::{Cardinality, NodeType, Schema};
 
 /// Build a [`Schema`] from a tree-sitter language, importing all its
 /// known field and kind names so the resulting schema's IDs line up with

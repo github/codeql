@@ -3,10 +3,11 @@ use quote::{ToTokens, quote, quote_spanned};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use syn::spanned::Spanned;
+use yeast_schema::cardinality::Cardinality;
 
 use crate::ast::{
-    Alternative, Cardinality, Content, Field, Node, Pattern, QueryMatch, QueryMatchArm,
-    Replacement, Rule, Template,
+    Alternative, Content, Field, Node, Pattern, QueryMatch, QueryMatchArm, Replacement, Rule,
+    Template,
 };
 
 #[derive(Clone, Copy)]
@@ -297,12 +298,7 @@ impl Pattern {
                 if *cardinality == Cardinality::SINGLE {
                     vec![captured]
                 } else {
-                    let repetition = match (cardinality.multiple, cardinality.required) {
-                        (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
-                        (true, true) => quote! { yeast::query::Repetition::OneOrMore },
-                        (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
-                        (false, true) => unreachable!("single cardinality handled above"),
-                    };
+                    let repetition = lower_repetition(*cardinality);
                     vec![quote! {
                         yeast::query::QueryListElem::Repeated {
                             children: vec![#captured],
@@ -316,12 +312,7 @@ impl Pattern {
                 cardinality,
             } => {
                 let children = pattern.lower_list();
-                let repetition = match (cardinality.multiple, cardinality.required) {
-                    (true, false) => quote! { yeast::query::Repetition::ZeroOrMore },
-                    (true, true) => quote! { yeast::query::Repetition::OneOrMore },
-                    (false, false) => quote! { yeast::query::Repetition::ZeroOrOne },
-                    (false, true) => unreachable!("single patterns are not wrapped as repeated"),
-                };
+                let repetition = lower_repetition(*cardinality);
                 vec![quote! {
                     yeast::query::QueryListElem::Repeated {
                         children: vec![#(#children),*],
@@ -355,7 +346,7 @@ impl Pattern {
                 pattern,
                 cardinality: captured,
             } => {
-                let cardinality = combine_cardinality(cardinality, *captured);
+                let cardinality = cardinality.combine(*captured);
                 pattern.collect_captures(cardinality, captures);
                 captures.push(CaptureBinding {
                     name: name.clone(),
@@ -371,16 +362,18 @@ impl Pattern {
                 pattern,
                 cardinality: repeated,
             } => {
-                pattern.collect_captures(combine_cardinality(cardinality, *repeated), captures);
+                pattern.collect_captures(cardinality.combine(*repeated), captures);
             }
         }
     }
 }
 
-fn combine_cardinality(parent: Cardinality, child: Cardinality) -> Cardinality {
-    Cardinality {
-        multiple: parent.multiple || child.multiple,
-        required: parent.required && child.required,
+fn lower_repetition(cardinality: Cardinality) -> TokenStream {
+    match cardinality {
+        Cardinality::ZERO_OR_MORE => quote! { yeast::query::Repetition::ZeroOrMore },
+        Cardinality::ONE_OR_MORE => quote! { yeast::query::Repetition::OneOrMore },
+        Cardinality::OPTIONAL => quote! { yeast::query::Repetition::ZeroOrOne },
+        Cardinality::SINGLE => unreachable!("single patterns are not wrapped as repeated"),
     }
 }
 

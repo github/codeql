@@ -1,20 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use crate::cardinality::Cardinality;
 use crate::{CHILD_FIELD, FieldId, KindId};
 
 #[derive(Clone, Debug)]
 pub struct NodeType {
     pub kind: String,
     pub named: bool,
-}
-
-/// Multiplicity/optionality of a field declaration.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FieldCardinality {
-    /// Whether the field may hold more than one child.
-    pub multiple: bool,
-    /// Whether at least one child must be present.
-    pub required: bool,
 }
 
 /// A schema defining node kinds and field names for the output AST.
@@ -42,7 +34,7 @@ pub struct Schema {
     kind_names: BTreeMap<KindId, &'static str>,
     next_kind_id: KindId,
     field_types: BTreeMap<(String, FieldId), Vec<NodeType>>,
-    field_cardinalities: BTreeMap<(String, FieldId), FieldCardinality>,
+    field_cardinalities: BTreeMap<(String, FieldId), Cardinality>,
     supertypes: BTreeMap<String, Vec<NodeType>>,
     /// Per-node-kind declared field order (named fields only), as written in
     /// the source node-types YAML. Field ids are not a stable ordering key
@@ -284,18 +276,14 @@ impl Schema {
         &mut self,
         parent_kind: &str,
         field_id: FieldId,
-        cardinality: FieldCardinality,
+        cardinality: Cardinality,
     ) {
         self.field_cardinalities
             .insert((parent_kind.to_string(), field_id), cardinality);
     }
 
     /// Returns the declared cardinality for a field, if known.
-    pub fn field_cardinality(
-        &self,
-        parent_kind: &str,
-        field_id: FieldId,
-    ) -> Option<FieldCardinality> {
+    pub fn field_cardinality(&self, parent_kind: &str, field_id: FieldId) -> Option<Cardinality> {
         self.field_cardinalities
             .get(&(parent_kind.to_string(), field_id))
             .copied()
