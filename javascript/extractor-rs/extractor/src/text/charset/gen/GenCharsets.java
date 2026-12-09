@@ -728,16 +728,14 @@ public final class GenCharsets {
       if (cps[i] >= REPEAT) {
         throw new IllegalStateException("pool code point in the marker range");
       }
-      int delta = -1;
+      // Only a run of the first two code points' kind can follow: equal, or else consecutive.
+      int delta = i + 1 < cps.length && cps[i + 1] == cps[i] + 1 ? 1 : 0;
       int n = 0;
-      for (int d = 0; d <= 1 && n == 0; d++) {
-        while (i + n + 1 < cps.length && cps[i + n + 1] == cps[i + n] + d && n < MAX_RUN) {
-          n++;
-        }
-        delta = d;
-        if (n < 2) {
-          n = 0;
-        }
+      while (i + n + 1 < cps.length && cps[i + n + 1] == cps[i + n] + delta && n < MAX_RUN) {
+        n++;
+      }
+      if (n < 2) {
+        n = 0;
       }
       // Greedily copy the longest earlier text among the last 16 that start with the same three
       // code points, if it is longer than the run.
@@ -765,8 +763,7 @@ public final class GenCharsets {
         }
       }
       for (; indexed < next && indexed + 3 <= cps.length; indexed++) {
-        prev[indexed] = head.getOrDefault(new String(cps, indexed, 3), -1);
-        head.put(new String(cps, indexed, 3), indexed);
+        prev[indexed] = Objects.requireNonNullElse(head.put(new String(cps, indexed, 3), indexed), -1);
       }
       i = next;
     }
