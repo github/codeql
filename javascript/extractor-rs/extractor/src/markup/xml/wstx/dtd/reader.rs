@@ -155,11 +155,9 @@ impl DtdReader {
                 (k, Rc::new(e))
             })
             .collect();
-        let has_ns_defaults = elements.values().any(|e| !e.ns_defaults.is_empty());
         Ok(DtdSubset {
             general_entities: std::mem::take(&mut self.st.general_entities),
             elements,
-            has_ns_defaults,
         })
     }
 
