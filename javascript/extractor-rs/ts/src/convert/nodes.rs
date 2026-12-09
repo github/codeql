@@ -749,27 +749,17 @@ impl Converter {
         let op = p.operator();
         let operator = self.operator(node, op)?;
         let argument = self.child(p.operand())?;
-        Ok(
-            if matches!(op, Kind::PlusPlusToken | Kind::MinusMinusToken) {
-                self.alloc(
-                    loc,
-                    NodeKind::UpdateExpression(UpdateExpression {
-                        operator,
-                        argument,
-                        prefix: true,
-                    }),
-                )
-            } else {
-                self.alloc(
-                    loc,
-                    NodeKind::UnaryExpression(UnaryExpression {
-                        operator,
-                        argument,
-                        prefix: true,
-                    }),
-                )
-            },
-        )
+        let kind = if matches!(op, Kind::PlusPlusToken | Kind::MinusMinusToken) {
+            NodeKind::UpdateExpression
+        } else {
+            NodeKind::UnaryExpression
+        };
+        let data = UnaryExpression {
+            operator,
+            argument,
+            prefix: true,
+        };
+        Ok(self.alloc(loc, kind(data)))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertPropertyAccessExpression

@@ -36,6 +36,17 @@ macro_rules! java_enum {
 
 pub(crate) use java_enum;
 
+pub type AwaitExpression = ReturnStatement;
+pub type ExportAllDeclaration = DynamicImport;
+pub type IfStatement = ConditionalExpression;
+pub type LetStatement = LetExpression;
+pub type RestElement = ReturnStatement;
+pub type SpreadElement = ReturnStatement;
+pub type ThrowStatement = ReturnStatement;
+pub type UpdateExpression = UnaryExpression;
+pub type WhileStatement = DoWhileStatement;
+pub type XMLFilterExpression = XMLDotDotExpression;
+
 node_struct! {
     /// The function data shared by function declarations and expressions; not a node.
     ///
@@ -131,13 +142,6 @@ node_struct! {
         "operator" => operator: Text,
         "left" => left: NodeId,
         "right" => right: NodeId,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.AwaitExpression`.
-    pub struct AwaitExpression {
-        "argument" => argument: Option<NodeId>,
     }
 }
 
@@ -269,14 +273,6 @@ node_struct! {
 unit_node_struct! {
     /// Port of `com.semmle.js.ast.EmptyStatement`.
     pub struct EmptyStatement;
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.ExportAllDeclaration`.
-    pub struct ExportAllDeclaration {
-        "source" => source: Option<NodeId>,
-        "attributes" => attributes: Option<NodeId>,
-    }
 }
 
 node_struct! {
@@ -436,15 +432,6 @@ node_struct! {
     }
 }
 
-node_struct! {
-    /// Port of `com.semmle.js.ast.IfStatement`.
-    pub struct IfStatement {
-        "test" => test: Option<NodeId>,
-        "consequent" => consequent: Option<NodeId>,
-        "alternate" => alternate: Option<NodeId>,
-    }
-}
-
 java_enum! {
     /// Port of `com.semmle.js.ast.ImportPhaseModifier`.
     pub enum ImportPhaseModifier {
@@ -487,14 +474,6 @@ node_struct! {
 node_struct! {
     /// Port of `com.semmle.js.ast.LetExpression`.
     pub struct LetExpression {
-        "head" => head: Vec<NodeId>,
-        "body" => body: Option<NodeId>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.LetStatement`.
-    pub struct LetStatement {
         "head" => head: Vec<NodeId>,
         "body" => body: Option<NodeId>,
     }
@@ -593,13 +572,6 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.js.ast.RestElement`.
-    pub struct RestElement {
-        "argument" => argument: Option<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.js.ast.ReturnStatement`.
     pub struct ReturnStatement {
         "argument" => argument: Option<NodeId>,
@@ -610,13 +582,6 @@ node_struct! {
     /// Port of `com.semmle.js.ast.SequenceExpression`.
     pub struct SequenceExpression {
         "expressions" => expressions: Vec<NodeId>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.SpreadElement`.
-    pub struct SpreadElement {
-        "argument" => argument: Option<NodeId>,
     }
 }
 
@@ -679,13 +644,6 @@ unit_node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.js.ast.ThrowStatement`.
-    pub struct ThrowStatement {
-        "argument" => argument: Option<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.js.ast.TryStatement`; build it with [`crate::Ast::make_try_statement`].
     pub struct TryStatement {
         "block" => block: Option<NodeId>,
@@ -700,15 +658,6 @@ node_struct! {
 node_struct! {
     /// Port of `com.semmle.js.ast.UnaryExpression`.
     pub struct UnaryExpression {
-        "operator" => operator: Text,
-        "argument" => argument: Option<NodeId>,
-        "prefix" => prefix: bool,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.UpdateExpression`.
-    pub struct UpdateExpression {
         "operator" => operator: Text,
         "argument" => argument: Option<NodeId>,
         "prefix" => prefix: bool,
@@ -737,14 +686,6 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.js.ast.WhileStatement`.
-    pub struct WhileStatement {
-        "body" => body: Option<NodeId>,
-        "test" => test: Option<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.js.ast.WithStatement`.
     pub struct WithStatement {
         "object" => object: Option<NodeId>,
@@ -768,14 +709,6 @@ node_struct! {
 node_struct! {
     /// Port of `com.semmle.js.ast.XMLDotDotExpression`.
     pub struct XMLDotDotExpression {
-        "left" => left: Option<NodeId>,
-        "right" => right: Option<NodeId>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.XMLFilterExpression`.
-    pub struct XMLFilterExpression {
         "left" => left: Option<NodeId>,
         "right" => right: Option<NodeId>,
     }
