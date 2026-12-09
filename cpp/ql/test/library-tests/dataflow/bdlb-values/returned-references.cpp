@@ -26,6 +26,11 @@ void makeReference() {
   n.makeValue(0) = source();
   sink(n.value()); // $ ir
 }
+void makeDefaultReference() {
+  NullableValue<int> n;
+  n.makeValue() = source();
+  sink(n.value()); // $ ir
+}
 void nullableEmplaceReference() {
   NullableValue<int> n;
   n.makeValueInplace(0) = source();
@@ -367,4 +372,21 @@ void numberedVariant19(BloombergLP::bslma::Allocator *allocator) {
   assigned = src;
   pointerSink(assigned.the<PointerDerived*>()); // $ value
   pointerSink((assigned = static_cast<V&&>(moved)).the<PointerDerived*>()); // $ value
+}
+
+struct DefaultPayload {
+  int field;
+  DefaultPayload() : field(source()) {}
+};
+
+namespace BloombergLP { namespace bdlb {
+template<> DefaultPayload& NullableValue<DefaultPayload>::makeValue() {
+  d_value = DefaultPayload();
+  return d_value;
+}
+} }
+
+void classDefaultConstruction() {
+  BloombergLP::bdlb::NullableValue<DefaultPayload> n;
+  sink(n.makeValue().field); // $ ir
 }

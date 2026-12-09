@@ -75,11 +75,26 @@ void pointerValueOrWrite() {
   **n.valueOr(&fallback) = source();
   sink(*n.value()); // $ ir
 }
+void addressOrWriteToFallback() {
+  int pointee = 0;
+  int *fallback = &pointee;
+  NullableValue<int*> n;
+  **n.addressOr(&fallback) = source();
+  sink(*fallback); // $ ir
+}
+void pointerValueOrWriteToFallback() {
+  int pointee = 0;
+  int *fallback = &pointee;
+  NullableValue<int*> n;
+  **n.valueOr(&fallback) = source();
+  sink(*fallback); // $ ir
+}
 // Returning by value must not create a writable alias to the contained scalar.
 void valueOrCopyWrite() {
   NullableValue<int> n;
   n.makeValue(0);
   int copy = n.valueOr(0);
   copy = source();
+  sink(copy); // $ ir
   sink(n.value());
 }
