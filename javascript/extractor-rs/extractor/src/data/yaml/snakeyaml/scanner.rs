@@ -12,7 +12,6 @@ use codeql_js_java::chars::is_digit;
 
 use super::chars::{
     ALPHA, LINEBR, NULL_BL_LINEBR, NULL_BL_T_LINEBR, NULL_OR_LINEBR, URI_CHARS, java_parse_int,
-    number_format_message,
 };
 use super::error::{Mark, YamlError};
 use super::reader::StreamReader;
@@ -619,12 +618,7 @@ impl<'a> Scanner<'a> {
                 self.reader.mark(),
             ));
         }
-        java_parse_int(&number, 10).ok_or_else(|| {
-            YamlError::other(
-                "java.lang.NumberFormatException",
-                number_format_message(&number, 10),
-            )
-        })
+        java_parse_int(&number, 10)
     }
 
     fn scan_tag_directive_value(&mut self) -> Result<DirectiveValue> {
@@ -819,18 +813,13 @@ impl<'a> Scanner<'a> {
 
     /// The value of the digit `c` as a block scalar indentation indicator.
     fn indentation_indicator(&self, c: char) -> Result<isize> {
-        let digit = c.to_string();
-        match java_parse_int(&digit, 10) {
-            Some(0) => Err(YamlError::marked(
+        // `Integer.parseInt` rejects digits outside the BMP.
+        match java_parse_int(&c.to_string(), 10)? {
+            0 => Err(YamlError::marked(
                 "expected indentation indicator in the range 1-9, but found 0",
                 self.reader.mark(),
             )),
-            Some(increment) => Ok(increment as isize),
-            // `Integer.parseInt` rejects digits outside the BMP.
-            None => Err(YamlError::other(
-                "java.lang.NumberFormatException",
-                number_format_message(&digit, 10),
-            )),
+            increment => Ok(increment as isize),
         }
     }
 
@@ -934,12 +923,7 @@ impl<'a> Scanner<'a> {
                             self.reader.mark(),
                         ));
                     }
-                    let decimal = java_parse_int(&hex, 16).ok_or_else(|| {
-                        YamlError::other(
-                            "java.lang.NumberFormatException",
-                            number_format_message(&hex, 16),
-                        )
-                    })?;
+                    let decimal = java_parse_int(&hex, 16)?;
                     if !(0..=0x10_FFFF).contains(&decimal) {
                         return Err(YamlError::marked(
                             format!("found unknown escape character {hex}"),
@@ -1193,7 +1177,7 @@ impl<'a> Scanner<'a> {
         while self.reader.peek(0)? == '%' {
             self.reader.forward(1)?;
             let hex = self.reader.prefix_string(2)?;
-            let Some(code) = java_parse_int(&hex, 16) else {
+            let Ok(code) = java_parse_int(&hex, 16) else {
                 let c1 = self.reader.peek(0)?;
                 let c2 = self.reader.peek(1)?;
                 return Err(YamlError::marked(
