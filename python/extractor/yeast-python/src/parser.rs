@@ -208,6 +208,14 @@ fn tuple_range(
     Some(range)
 }
 
+fn dotted_name(ctx: &BuildCtx<'_, PythonContext>, identifiers: &[Id]) -> String {
+    identifiers
+        .iter()
+        .map(|identifier| ctx.source_text(*identifier))
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
 fn operator_node(ctx: &mut BuildCtx<'_, PythonContext>, operator: &str) -> OutputId {
     match operator {
         "+" => tree!((Add location: none)),
@@ -1644,11 +1652,14 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 }
             ,
             // `import package.module`
-            (dotted_name (identifier) @binding_source) @module_source
+            (dotted_name (identifier)* @identifiers) @module_source
                 where matches!(&ctx.import_context, ImportContext::Absolute)
                 =>
                 alias {
-                let module_name = ctx.source_text(module_source);
+                let module_name = dotted_name(&ctx, &identifiers);
+                let binding_source = *identifiers
+                    .first()
+                    .expect("imported module has no identifier");
                 let binding_name = ctx.source_text(binding_source);
                 tree!((alias
                     value: (ImportExpr
@@ -1676,7 +1687,7 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 } = ctx.import_context.clone() else {
                     unreachable!()
                 };
-                let imported_name = ctx.source_text(source);
+                let imported_name = dotted_name(&ctx, &identifiers);
                 let binding_name = ctx.source_text(
                     *identifiers.last().expect("imported name has no identifier")
                 );
@@ -1698,12 +1709,12 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             ,
             // `import package.module as alias`
             (aliased_import
-                name: (dotted_name) @module_source
+                name: (dotted_name (identifier)* @module_identifiers) @module_source
                 alias: (identifier) @binding_source)
                 where matches!(&ctx.import_context, ImportContext::Absolute)
                 =>
                 alias {
-                let module_name = ctx.source_text(module_source);
+                let module_name = dotted_name(&ctx, &module_identifiers);
                 let binding_name = ctx.source_text(binding_source);
                 tree!((alias
                     value: (ImportExpr
@@ -1720,7 +1731,7 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             ,
             // `from package import name as alias`
             (aliased_import
-                name: (dotted_name) @imported_source
+                name: (dotted_name (identifier)* @imported_identifiers) @imported_source
                 alias: (identifier) @binding_source) @source
                 where matches!(&ctx.import_context, ImportContext::From { .. })
                 =>
@@ -1732,7 +1743,7 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 } = ctx.import_context.clone() else {
                     unreachable!()
                 };
-                let imported_name = ctx.source_text(imported_source);
+                let imported_name = dotted_name(&ctx, &imported_identifiers);
                 let binding_name = ctx.source_text(binding_source);
                 tree!((alias
                     value: (ImportMember
@@ -1766,30 +1777,34 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             // `from package import *`
             (import_from_statement
                 is_lazy: _? @is_lazy
-                module_name: (dotted_name) @module_source
+                module_name: (dotted_name
+                    (identifier)* @module_identifiers) @module_source
                 (wildcard_import))
                 =>
-                (ImportFrom
+                stmt {
+                let module_name = dotted_name(&ctx, &module_identifiers);
+                tree!((ImportFrom
                     module: (ImportExpr
                         level: (integer_literal "0")
-                        name: (string_literal #{module_source})
+                        name: (string_literal #{module_name})
                         top: (boolean_literal "false")
                         location: {module_source})
-                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}])
+                    is_lazy: [(boolean_literal "true") if {is_lazy.is_some()}]))
+                }
             ,
             // `from .package import *`
             (import_from_statement
                 is_lazy: _? @is_lazy
                 module_name: (relative_import
-                    name: (dotted_name)? @module_name) @module_source
+                    (import_prefix "."* @prefix_dots)
+                    name: (dotted_name
+                        (identifier)* @module_identifiers)?) @module_source
                 (wildcard_import))
                 =>
                 stmt {
-                let module_level = ctx.source_text(module_source)
-                    .chars()
-                    .take_while(|character| *character == '.')
-                    .count();
-                let module_name = module_name.map(|module| ctx.source_text(module));
+                let module_level = prefix_dots.len();
+                let module_name = (!module_identifiers.is_empty())
+                    .then(|| dotted_name(&ctx, &module_identifiers));
                 tree!((ImportFrom
                     module: (ImportExpr
                         level: (integer_literal #{module_level})
@@ -1803,13 +1818,14 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             // `from package import name`
             (import_from_statement
                 is_lazy: _? @is_lazy
-                module_name: (dotted_name) @module_source
+                module_name: (dotted_name
+                    (identifier)* @module_identifiers) @module_source
                 name: _* @imports)
                 =>
                 stmt {
                 ctx.import_context = ImportContext::From {
                     module_level: 0,
-                    module_name: Some(ctx.source_text(module_source)),
+                    module_name: Some(dotted_name(&ctx, &module_identifiers)),
                     module_source: Some(module_source),
                 };
                 tree!((Import
@@ -1822,17 +1838,17 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             (import_from_statement
                 is_lazy: _? @is_lazy
                 module_name: (relative_import
-                    name: (dotted_name)? @module_name) @module_source
+                    (import_prefix "."* @prefix_dots)
+                    name: (dotted_name
+                        (identifier)* @module_identifiers)?) @module_source
                 name: _* @imports)
                 =>
                 stmt {
-                let module_level = ctx.source_text(module_source)
-                    .chars()
-                    .take_while(|character| *character == '.')
-                    .count();
+                let module_level = prefix_dots.len();
                 ctx.import_context = ImportContext::From {
                     module_level,
-                    module_name: module_name.map(|module| ctx.source_text(module)),
+                    module_name: (!module_identifiers.is_empty())
+                        .then(|| dotted_name(&ctx, &module_identifiers)),
                     module_source: Some(module_source),
                 };
                 tree!((Import
@@ -2604,5 +2620,21 @@ mod tests {
         let ast = translate_source("result = a is not b and c not in d\n");
         assert_eq!(count_kind(&ast, "IsNot"), 1);
         assert_eq!(count_kind(&ast, "NotIn"), 1);
+    }
+
+    #[test]
+    fn parses_imports_from_syntax_tokens() {
+        let ast = translate_source(
+            "import pkg . sub\n\
+             import pkg . sub as alias\n\
+             from pkg . sub import name as alias\n\
+             from pkg . sub import *\n\
+             from . .pkg import value\n\
+             from . .pkg import *\n",
+        );
+        let dump = yeast::dump::dump_ast(&ast, ast.get_root(), "");
+        assert!(dump.contains("string_literal \"pkg.sub\""));
+        assert!(dump.contains("integer_literal \"2\""));
+        assert!(!dump.contains("pkg . sub"));
     }
 }
