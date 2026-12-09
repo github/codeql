@@ -83,7 +83,7 @@ impl Writer {
         (label, true)
     }
 
-    pub fn add_tuple(&mut self, table_name: &str, args: Vec<Arg>) {
+    pub fn add_tuple(&mut self, table_name: &str, args: impl IntoIterator<Item = Arg>) {
         let out = &mut self.trap_output;
         out.push_str(table_name);
         out.push('(');
@@ -355,7 +355,7 @@ fn trap_output_test() {
 #[test]
 fn trap_output_truncates_long_strings() {
     let mut w = Writer::new();
-    w.add_tuple("t", vec![Arg::String("é".repeat(MAX_STRLEN))]);
+    w.add_tuple("t", [Arg::String("é".repeat(MAX_STRLEN))]);
     let expected = format!("t(\"{}\")\n", "é".repeat(MAX_STRLEN / 2));
     assert!(w.trap_output == expected, "unexpected TRAP output");
 }

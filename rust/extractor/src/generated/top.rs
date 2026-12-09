@@ -36,9 +36,9 @@ impl trap::TrapEntry for ExtractorStep {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("extractor_steps", vec![id.into(), self.action.into(), self.duration_ms.into()]);
+        out.add_tuple("extractor_steps", [id.into(), self.action.into(), self.duration_ms.into()]);
         if let Some(v) = self.file {
-            out.add_tuple("extractor_step_files", vec![id.into(), v.into()]);
+            out.add_tuple("extractor_step_files", [id.into(), v.into()]);
         }
     }
 }
@@ -87,7 +87,7 @@ impl trap::TrapEntry for NamedCrate {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("named_crates", vec![id.into(), self.name.into(), self.crate_.into()]);
+        out.add_tuple("named_crates", [id.into(), self.name.into(), self.crate_.into()]);
     }
 }
 
@@ -164,18 +164,18 @@ impl trap::TrapEntry for Crate {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("crates", vec![id.into()]);
+        out.add_tuple("crates", [id.into()]);
         if let Some(v) = self.name {
-            out.add_tuple("crate_names", vec![id.into(), v.into()]);
+            out.add_tuple("crate_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.version {
-            out.add_tuple("crate_versions", vec![id.into(), v.into()]);
+            out.add_tuple("crate_versions", [id.into(), v.into()]);
         }
         for (i, v) in self.cfg_options.into_iter().enumerate() {
-            out.add_tuple("crate_cfg_options", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("crate_cfg_options", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.named_dependencies.into_iter().enumerate() {
-            out.add_tuple("crate_named_dependencies", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("crate_named_dependencies", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -213,7 +213,7 @@ impl trap::TrapEntry for Missing {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("missings", vec![id.into()]);
+        out.add_tuple("missings", [id.into()]);
     }
 }
 
@@ -250,7 +250,7 @@ impl trap::TrapEntry for Unimplemented {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("unimplementeds", vec![id.into()]);
+        out.add_tuple("unimplementeds", [id.into()]);
     }
 }
 
@@ -288,9 +288,9 @@ impl trap::TrapEntry for Abi {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("abis", vec![id.into()]);
+        out.add_tuple("abis", [id.into()]);
         if let Some(v) = self.abi_string {
-            out.add_tuple("abi_abi_strings", vec![id.into(), v.into()]);
+            out.add_tuple("abi_abi_strings", [id.into(), v.into()]);
         }
     }
 }
@@ -410,9 +410,9 @@ impl trap::TrapEntry for ArgList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("arg_lists", vec![id.into()]);
+        out.add_tuple("arg_lists", [id.into()]);
         for (i, v) in self.args.into_iter().enumerate() {
-            out.add_tuple("arg_list_args", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("arg_list_args", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -459,7 +459,7 @@ impl trap::TrapEntry for AsmDirSpec {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_dir_specs", vec![id.into()]);
+        out.add_tuple("asm_dir_specs", [id.into()]);
     }
 }
 
@@ -543,12 +543,12 @@ impl trap::TrapEntry for AsmOperandExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_operand_exprs", vec![id.into()]);
+        out.add_tuple("asm_operand_exprs", [id.into()]);
         if let Some(v) = self.in_expr {
-            out.add_tuple("asm_operand_expr_in_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_operand_expr_in_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.out_expr {
-            out.add_tuple("asm_operand_expr_out_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_operand_expr_out_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -596,9 +596,9 @@ impl trap::TrapEntry for AsmOption {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_options", vec![id.into()]);
+        out.add_tuple("asm_options", [id.into()]);
         if self.is_raw {
-            out.add_tuple("asm_option_is_raw", vec![id.into()]);
+            out.add_tuple("asm_option_is_raw", [id.into()]);
         }
     }
 }
@@ -682,9 +682,9 @@ impl trap::TrapEntry for AsmRegSpec {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_reg_specs", vec![id.into()]);
+        out.add_tuple("asm_reg_specs", [id.into()]);
         if let Some(v) = self.identifier {
-            out.add_tuple("asm_reg_spec_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("asm_reg_spec_identifiers", [id.into(), v.into()]);
         }
     }
 }
@@ -733,12 +733,12 @@ impl trap::TrapEntry for AssocItemList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("assoc_item_lists", vec![id.into()]);
+        out.add_tuple("assoc_item_lists", [id.into()]);
         for (i, v) in self.assoc_items.into_iter().enumerate() {
-            out.add_tuple("assoc_item_list_assoc_items", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("assoc_item_list_assoc_items", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("assoc_item_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("assoc_item_list_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -895,12 +895,12 @@ impl trap::TrapEntry for ExternItemList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("extern_item_lists", vec![id.into()]);
+        out.add_tuple("extern_item_lists", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("extern_item_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("extern_item_list_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.extern_items.into_iter().enumerate() {
-            out.add_tuple("extern_item_list_extern_items", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("extern_item_list_extern_items", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -984,9 +984,9 @@ impl trap::TrapEntry for ForBinder {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("for_binders", vec![id.into()]);
+        out.add_tuple("for_binders", [id.into()]);
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("for_binder_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("for_binder_generic_param_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -1035,12 +1035,12 @@ impl trap::TrapEntry for FormatArgsArg {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("format_args_args", vec![id.into()]);
+        out.add_tuple("format_args_args", [id.into()]);
         if let Some(v) = self.expr {
-            out.add_tuple("format_args_arg_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("format_args_arg_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("format_args_arg_names", vec![id.into(), v.into()]);
+            out.add_tuple("format_args_arg_names", [id.into(), v.into()]);
         }
     }
 }
@@ -1124,9 +1124,9 @@ impl trap::TrapEntry for GenericArgList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("generic_arg_lists", vec![id.into()]);
+        out.add_tuple("generic_arg_lists", [id.into()]);
         for (i, v) in self.generic_args.into_iter().enumerate() {
-            out.add_tuple("generic_arg_list_generic_args", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("generic_arg_list_generic_args", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -1210,9 +1210,9 @@ impl trap::TrapEntry for GenericParamList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("generic_param_lists", vec![id.into()]);
+        out.add_tuple("generic_param_lists", [id.into()]);
         for (i, v) in self.generic_params.into_iter().enumerate() {
-            out.add_tuple("generic_param_list_generic_params", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("generic_param_list_generic_params", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -1260,9 +1260,9 @@ impl trap::TrapEntry for ImplRestriction {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("impl_restrictions", vec![id.into()]);
+        out.add_tuple("impl_restrictions", [id.into()]);
         if let Some(v) = self.visibility_inner {
-            out.add_tuple("impl_restriction_visibility_inners", vec![id.into(), v.into()]);
+            out.add_tuple("impl_restriction_visibility_inners", [id.into(), v.into()]);
         }
     }
 }
@@ -1311,12 +1311,12 @@ impl trap::TrapEntry for ItemList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("item_lists", vec![id.into()]);
+        out.add_tuple("item_lists", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("item_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("item_list_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.items.into_iter().enumerate() {
-            out.add_tuple("item_list_items", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("item_list_items", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -1364,9 +1364,9 @@ impl trap::TrapEntry for Label {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("labels", vec![id.into()]);
+        out.add_tuple("labels", [id.into()]);
         if let Some(v) = self.lifetime {
-            out.add_tuple("label_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("label_lifetimes", [id.into(), v.into()]);
         }
     }
 }
@@ -1414,9 +1414,9 @@ impl trap::TrapEntry for LetElse {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("let_elses", vec![id.into()]);
+        out.add_tuple("let_elses", [id.into()]);
         if let Some(v) = self.block_expr {
-            out.add_tuple("let_else_block_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("let_else_block_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -1464,9 +1464,9 @@ impl trap::TrapEntry for MacroItems {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_items", vec![id.into()]);
+        out.add_tuple("macro_items", [id.into()]);
         for (i, v) in self.items.into_iter().enumerate() {
-            out.add_tuple("macro_items_items", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("macro_items_items", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -1517,18 +1517,18 @@ impl trap::TrapEntry for MatchArm {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("match_arms", vec![id.into()]);
+        out.add_tuple("match_arms", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("match_arm_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("match_arm_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("match_arm_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("match_arm_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.guard {
-            out.add_tuple("match_arm_guards", vec![id.into(), v.into()]);
+            out.add_tuple("match_arm_guards", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("match_arm_pats", vec![id.into(), v.into()]);
+            out.add_tuple("match_arm_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -1577,12 +1577,12 @@ impl trap::TrapEntry for MatchArmList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("match_arm_lists", vec![id.into()]);
+        out.add_tuple("match_arm_lists", [id.into()]);
         for (i, v) in self.arms.into_iter().enumerate() {
-            out.add_tuple("match_arm_list_arms", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("match_arm_list_arms", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("match_arm_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("match_arm_list_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -1630,9 +1630,9 @@ impl trap::TrapEntry for MatchGuard {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("match_guards", vec![id.into()]);
+        out.add_tuple("match_guards", [id.into()]);
         if let Some(v) = self.condition {
-            out.add_tuple("match_guard_conditions", vec![id.into(), v.into()]);
+            out.add_tuple("match_guard_conditions", [id.into(), v.into()]);
         }
     }
 }
@@ -1717,12 +1717,12 @@ impl trap::TrapEntry for MutRestriction {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("mut_restrictions", vec![id.into()]);
+        out.add_tuple("mut_restrictions", [id.into()]);
         if self.is_mut {
-            out.add_tuple("mut_restriction_is_mut", vec![id.into()]);
+            out.add_tuple("mut_restriction_is_mut", [id.into()]);
         }
         if let Some(v) = self.visibility_inner {
-            out.add_tuple("mut_restriction_visibility_inners", vec![id.into(), v.into()]);
+            out.add_tuple("mut_restriction_visibility_inners", [id.into(), v.into()]);
         }
     }
 }
@@ -1770,9 +1770,9 @@ impl trap::TrapEntry for Name {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("names", vec![id.into()]);
+        out.add_tuple("names", [id.into()]);
         if let Some(v) = self.text {
-            out.add_tuple("name_texts", vec![id.into(), v.into()]);
+            out.add_tuple("name_texts", [id.into(), v.into()]);
         }
     }
 }
@@ -1857,12 +1857,12 @@ impl trap::TrapEntry for ParamList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("param_lists", vec![id.into()]);
+        out.add_tuple("param_lists", [id.into()]);
         for (i, v) in self.params.into_iter().enumerate() {
-            out.add_tuple("param_list_params", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("param_list_params", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.self_param {
-            out.add_tuple("param_list_self_params", vec![id.into(), v.into()]);
+            out.add_tuple("param_list_self_params", [id.into(), v.into()]);
         }
     }
 }
@@ -1910,9 +1910,9 @@ impl trap::TrapEntry for ParenthesizedArgList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("parenthesized_arg_lists", vec![id.into()]);
+        out.add_tuple("parenthesized_arg_lists", [id.into()]);
         for (i, v) in self.type_args.into_iter().enumerate() {
-            out.add_tuple("parenthesized_arg_list_type_args", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("parenthesized_arg_list_type_args", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -1997,12 +1997,12 @@ impl trap::TrapEntry for Path {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("paths", vec![id.into()]);
+        out.add_tuple("paths", [id.into()]);
         if let Some(v) = self.qualifier {
-            out.add_tuple("path_qualifiers", vec![id.into(), v.into()]);
+            out.add_tuple("path_qualifiers", [id.into(), v.into()]);
         }
         if let Some(v) = self.segment {
-            out.add_tuple("path_segments_", vec![id.into(), v.into()]);
+            out.add_tuple("path_segments_", [id.into(), v.into()]);
         }
     }
 }
@@ -2090,32 +2090,32 @@ impl trap::TrapEntry for PathSegment {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("path_segments", vec![id.into()]);
+        out.add_tuple("path_segments", [id.into()]);
         if let Some(v) = self.generic_arg_list {
-            out.add_tuple("path_segment_generic_arg_lists", vec![id.into(), v.into()]);
+            out.add_tuple("path_segment_generic_arg_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("path_segment_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("path_segment_identifiers", [id.into(), v.into()]);
         }
         if let Some(v) = self.parenthesized_arg_list {
-            out.add_tuple("path_segment_parenthesized_arg_lists", vec![id.into(), v.into()]);
+            out.add_tuple("path_segment_parenthesized_arg_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.ret_type {
-            out.add_tuple("path_segment_ret_types", vec![id.into(), v.into()]);
+            out.add_tuple("path_segment_ret_types", [id.into(), v.into()]);
         }
         if let Some(v) = self.return_type_syntax {
-            out.add_tuple("path_segment_return_type_syntaxes", vec![id.into(), v.into()]);
+            out.add_tuple("path_segment_return_type_syntaxes", [id.into(), v.into()]);
         }
     }
 }
 
 impl PathSegment {
     pub fn emit_type_repr(id: trap::Label<Self>, value: trap::Label<TypeRepr>, out: &mut trap::Writer) {
-        out.add_tuple("path_segment_type_reprs", vec![id.into(), value.into()]);
+        out.add_tuple("path_segment_type_reprs", [id.into(), value.into()]);
     }
 
     pub fn emit_trait_type_repr(id: trap::Label<Self>, value: trap::Label<PathTypeRepr>, out: &mut trap::Writer) {
-        out.add_tuple("path_segment_trait_type_reprs", vec![id.into(), value.into()]);
+        out.add_tuple("path_segment_trait_type_reprs", [id.into(), value.into()]);
     }
 
 }
@@ -2163,9 +2163,9 @@ impl trap::TrapEntry for Rename {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("renames", vec![id.into()]);
+        out.add_tuple("renames", [id.into()]);
         if let Some(v) = self.name {
-            out.add_tuple("rename_names", vec![id.into(), v.into()]);
+            out.add_tuple("rename_names", [id.into(), v.into()]);
         }
     }
 }
@@ -2213,9 +2213,9 @@ impl trap::TrapEntry for RetTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("ret_type_reprs", vec![id.into()]);
+        out.add_tuple("ret_type_reprs", [id.into()]);
         if let Some(v) = self.type_repr {
-            out.add_tuple("ret_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("ret_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -2262,7 +2262,7 @@ impl trap::TrapEntry for ReturnTypeSyntax {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("return_type_syntaxes", vec![id.into()]);
+        out.add_tuple("return_type_syntaxes", [id.into()]);
     }
 }
 
@@ -2310,12 +2310,12 @@ impl trap::TrapEntry for SourceFile {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("source_files", vec![id.into()]);
+        out.add_tuple("source_files", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("source_file_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("source_file_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.items.into_iter().enumerate() {
-            out.add_tuple("source_file_items", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("source_file_items", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -2401,15 +2401,15 @@ impl trap::TrapEntry for StmtList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("stmt_lists", vec![id.into()]);
+        out.add_tuple("stmt_lists", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("stmt_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("stmt_list_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.statements.into_iter().enumerate() {
-            out.add_tuple("stmt_list_statements", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("stmt_list_statements", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.tail_expr {
-            out.add_tuple("stmt_list_tail_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("stmt_list_tail_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -2459,15 +2459,15 @@ impl trap::TrapEntry for StructExprField {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_expr_fields", vec![id.into()]);
+        out.add_tuple("struct_expr_fields", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("struct_expr_field_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_expr_field_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("struct_expr_field_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("struct_expr_field_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("struct_expr_field_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("struct_expr_field_identifiers", [id.into(), v.into()]);
         }
     }
 }
@@ -2517,15 +2517,15 @@ impl trap::TrapEntry for StructExprFieldList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_expr_field_lists", vec![id.into()]);
+        out.add_tuple("struct_expr_field_lists", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("struct_expr_field_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_expr_field_list_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("struct_expr_field_list_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_expr_field_list_fields", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.spread {
-            out.add_tuple("struct_expr_field_list_spreads", vec![id.into(), v.into()]);
+            out.add_tuple("struct_expr_field_list_spreads", [id.into(), v.into()]);
         }
     }
 }
@@ -2579,27 +2579,27 @@ impl trap::TrapEntry for StructField {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_fields", vec![id.into()]);
+        out.add_tuple("struct_fields", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("struct_field_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_field_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.default_val {
-            out.add_tuple("struct_field_default_vals", vec![id.into(), v.into()]);
+            out.add_tuple("struct_field_default_vals", [id.into(), v.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("struct_field_is_unsafe", vec![id.into()]);
+            out.add_tuple("struct_field_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.mut_restriction {
-            out.add_tuple("struct_field_mut_restrictions", vec![id.into(), v.into()]);
+            out.add_tuple("struct_field_mut_restrictions", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("struct_field_names", vec![id.into(), v.into()]);
+            out.add_tuple("struct_field_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("struct_field_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("struct_field_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("struct_field_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("struct_field_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -2649,15 +2649,15 @@ impl trap::TrapEntry for StructPatField {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_pat_fields", vec![id.into()]);
+        out.add_tuple("struct_pat_fields", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("struct_pat_field_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_pat_field_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("struct_pat_field_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("struct_pat_field_identifiers", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("struct_pat_field_pats", vec![id.into(), v.into()]);
+            out.add_tuple("struct_pat_field_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -2706,12 +2706,12 @@ impl trap::TrapEntry for StructPatFieldList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_pat_field_lists", vec![id.into()]);
+        out.add_tuple("struct_pat_field_lists", [id.into()]);
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("struct_pat_field_list_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_pat_field_list_fields", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.rest_pat {
-            out.add_tuple("struct_pat_field_list_rest_pats", vec![id.into(), v.into()]);
+            out.add_tuple("struct_pat_field_list_rest_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -2795,9 +2795,9 @@ impl trap::TrapEntry for TokenTree {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("token_trees", vec![id.into()]);
+        out.add_tuple("token_trees", [id.into()]);
         if let Some(v) = self.text {
-            out.add_tuple("token_tree_texts", vec![id.into(), v.into()]);
+            out.add_tuple("token_tree_texts", [id.into(), v.into()]);
         }
     }
 }
@@ -2846,12 +2846,12 @@ impl trap::TrapEntry for TryBlockModifier {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("try_block_modifiers", vec![id.into()]);
+        out.add_tuple("try_block_modifiers", [id.into()]);
         if self.is_try {
-            out.add_tuple("try_block_modifier_is_try", vec![id.into()]);
+            out.add_tuple("try_block_modifier_is_try", [id.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("try_block_modifier_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("try_block_modifier_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -2902,18 +2902,18 @@ impl trap::TrapEntry for TupleField {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("tuple_fields", vec![id.into()]);
+        out.add_tuple("tuple_fields", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("tuple_field_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_field_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.mut_restriction {
-            out.add_tuple("tuple_field_mut_restrictions", vec![id.into(), v.into()]);
+            out.add_tuple("tuple_field_mut_restrictions", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("tuple_field_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("tuple_field_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("tuple_field_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("tuple_field_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -2966,24 +2966,24 @@ impl trap::TrapEntry for TypeBound {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("type_bounds", vec![id.into()]);
+        out.add_tuple("type_bounds", [id.into()]);
         if let Some(v) = self.for_binder {
-            out.add_tuple("type_bound_for_binders", vec![id.into(), v.into()]);
+            out.add_tuple("type_bound_for_binders", [id.into(), v.into()]);
         }
         if self.is_async {
-            out.add_tuple("type_bound_is_async", vec![id.into()]);
+            out.add_tuple("type_bound_is_async", [id.into()]);
         }
         if self.is_const {
-            out.add_tuple("type_bound_is_const", vec![id.into()]);
+            out.add_tuple("type_bound_is_const", [id.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("type_bound_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("type_bound_lifetimes", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("type_bound_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("type_bound_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.use_bound_generic_args {
-            out.add_tuple("type_bound_use_bound_generic_args", vec![id.into(), v.into()]);
+            out.add_tuple("type_bound_use_bound_generic_args", [id.into(), v.into()]);
         }
     }
 }
@@ -3031,9 +3031,9 @@ impl trap::TrapEntry for TypeBoundList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("type_bound_lists", vec![id.into()]);
+        out.add_tuple("type_bound_lists", [id.into()]);
         for (i, v) in self.bounds.into_iter().enumerate() {
-            out.add_tuple("type_bound_list_bounds", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("type_bound_list_bounds", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -3153,9 +3153,9 @@ impl trap::TrapEntry for UseBoundGenericArgs {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("use_bound_generic_args", vec![id.into()]);
+        out.add_tuple("use_bound_generic_args", [id.into()]);
         for (i, v) in self.use_bound_generic_args.into_iter().enumerate() {
-            out.add_tuple("use_bound_generic_args_use_bound_generic_args", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("use_bound_generic_args_use_bound_generic_args", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -3206,18 +3206,18 @@ impl trap::TrapEntry for UseTree {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("use_trees", vec![id.into()]);
+        out.add_tuple("use_trees", [id.into()]);
         if self.is_glob {
-            out.add_tuple("use_tree_is_glob", vec![id.into()]);
+            out.add_tuple("use_tree_is_glob", [id.into()]);
         }
         if let Some(v) = self.path {
-            out.add_tuple("use_tree_paths", vec![id.into(), v.into()]);
+            out.add_tuple("use_tree_paths", [id.into(), v.into()]);
         }
         if let Some(v) = self.rename {
-            out.add_tuple("use_tree_renames", vec![id.into(), v.into()]);
+            out.add_tuple("use_tree_renames", [id.into(), v.into()]);
         }
         if let Some(v) = self.use_tree_list {
-            out.add_tuple("use_tree_use_tree_lists", vec![id.into(), v.into()]);
+            out.add_tuple("use_tree_use_tree_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -3265,9 +3265,9 @@ impl trap::TrapEntry for UseTreeList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("use_tree_lists", vec![id.into()]);
+        out.add_tuple("use_tree_lists", [id.into()]);
         for (i, v) in self.use_trees.into_iter().enumerate() {
-            out.add_tuple("use_tree_list_use_trees", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("use_tree_list_use_trees", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -3315,9 +3315,9 @@ impl trap::TrapEntry for VariantList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("variant_lists", vec![id.into()]);
+        out.add_tuple("variant_lists", [id.into()]);
         for (i, v) in self.variants.into_iter().enumerate() {
-            out.add_tuple("variant_list_variants", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("variant_list_variants", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -3365,9 +3365,9 @@ impl trap::TrapEntry for Visibility {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("visibilities", vec![id.into()]);
+        out.add_tuple("visibilities", [id.into()]);
         if let Some(v) = self.visibility_inner {
-            out.add_tuple("visibility_visibility_inners", vec![id.into(), v.into()]);
+            out.add_tuple("visibility_visibility_inners", [id.into(), v.into()]);
         }
     }
 }
@@ -3415,9 +3415,9 @@ impl trap::TrapEntry for VisibilityInner {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("visibility_inners", vec![id.into()]);
+        out.add_tuple("visibility_inners", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("visibility_inner_paths", vec![id.into(), v.into()]);
+            out.add_tuple("visibility_inner_paths", [id.into(), v.into()]);
         }
     }
 }
@@ -3465,9 +3465,9 @@ impl trap::TrapEntry for WhereClause {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("where_clauses", vec![id.into()]);
+        out.add_tuple("where_clauses", [id.into()]);
         for (i, v) in self.predicates.into_iter().enumerate() {
-            out.add_tuple("where_clause_predicates", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("where_clause_predicates", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -3518,18 +3518,18 @@ impl trap::TrapEntry for WherePred {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("where_preds", vec![id.into()]);
+        out.add_tuple("where_preds", [id.into()]);
         if let Some(v) = self.for_binder {
-            out.add_tuple("where_pred_for_binders", vec![id.into(), v.into()]);
+            out.add_tuple("where_pred_for_binders", [id.into(), v.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("where_pred_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("where_pred_lifetimes", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("where_pred_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("where_pred_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("where_pred_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("where_pred_type_bound_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -3579,15 +3579,15 @@ impl trap::TrapEntry for ArrayExprInternal {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("array_expr_internals", vec![id.into()]);
+        out.add_tuple("array_expr_internals", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("array_expr_internal_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("array_expr_internal_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.exprs.into_iter().enumerate() {
-            out.add_tuple("array_expr_internal_exprs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("array_expr_internal_exprs", [id.into(), i.into(), v.into()]);
         }
         if self.is_semicolon {
-            out.add_tuple("array_expr_internal_is_semicolon", vec![id.into()]);
+            out.add_tuple("array_expr_internal_is_semicolon", [id.into()]);
         }
     }
 }
@@ -3645,12 +3645,12 @@ impl trap::TrapEntry for ArrayTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("array_type_reprs", vec![id.into()]);
+        out.add_tuple("array_type_reprs", [id.into()]);
         if let Some(v) = self.const_arg {
-            out.add_tuple("array_type_repr_const_args", vec![id.into(), v.into()]);
+            out.add_tuple("array_type_repr_const_args", [id.into(), v.into()]);
         }
         if let Some(v) = self.element_type_repr {
-            out.add_tuple("array_type_repr_element_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("array_type_repr_element_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -3707,9 +3707,9 @@ impl trap::TrapEntry for AsmClobberAbi {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_clobber_abis", vec![id.into()]);
+        out.add_tuple("asm_clobber_abis", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("asm_clobber_abi_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_clobber_abi_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -3767,12 +3767,12 @@ impl trap::TrapEntry for AsmConst {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_consts", vec![id.into()]);
+        out.add_tuple("asm_consts", [id.into()]);
         if let Some(v) = self.expr {
-            out.add_tuple("asm_const_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_const_exprs", [id.into(), v.into()]);
         }
         if self.is_const {
-            out.add_tuple("asm_const_is_const", vec![id.into()]);
+            out.add_tuple("asm_const_is_const", [id.into()]);
         }
     }
 }
@@ -3829,9 +3829,9 @@ impl trap::TrapEntry for AsmLabel {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_labels", vec![id.into()]);
+        out.add_tuple("asm_labels", [id.into()]);
         if let Some(v) = self.block_expr {
-            out.add_tuple("asm_label_block_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_label_block_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -3890,15 +3890,15 @@ impl trap::TrapEntry for AsmOperandNamed {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_operand_nameds", vec![id.into()]);
+        out.add_tuple("asm_operand_nameds", [id.into()]);
         if let Some(v) = self.asm_operand {
-            out.add_tuple("asm_operand_named_asm_operands", vec![id.into(), v.into()]);
+            out.add_tuple("asm_operand_named_asm_operands", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("asm_operand_named_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_operand_named_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("asm_operand_named_names", vec![id.into(), v.into()]);
+            out.add_tuple("asm_operand_named_names", [id.into(), v.into()]);
         }
     }
 }
@@ -3956,12 +3956,12 @@ impl trap::TrapEntry for AsmOptionsList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_options_lists", vec![id.into()]);
+        out.add_tuple("asm_options_lists", [id.into()]);
         for (i, v) in self.asm_options.into_iter().enumerate() {
-            out.add_tuple("asm_options_list_asm_options", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_options_list_asm_options", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("asm_options_list_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_options_list_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -4020,15 +4020,15 @@ impl trap::TrapEntry for AsmRegOperand {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_reg_operands", vec![id.into()]);
+        out.add_tuple("asm_reg_operands", [id.into()]);
         if let Some(v) = self.asm_dir_spec {
-            out.add_tuple("asm_reg_operand_asm_dir_specs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_reg_operand_asm_dir_specs", [id.into(), v.into()]);
         }
         if let Some(v) = self.asm_operand_expr {
-            out.add_tuple("asm_reg_operand_asm_operand_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_reg_operand_asm_operand_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.asm_reg_spec {
-            out.add_tuple("asm_reg_operand_asm_reg_specs", vec![id.into(), v.into()]);
+            out.add_tuple("asm_reg_operand_asm_reg_specs", [id.into(), v.into()]);
         }
     }
 }
@@ -4085,9 +4085,9 @@ impl trap::TrapEntry for AsmSym {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_syms", vec![id.into()]);
+        out.add_tuple("asm_syms", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("asm_sym_paths", vec![id.into(), v.into()]);
+            out.add_tuple("asm_sym_paths", [id.into(), v.into()]);
         }
     }
 }
@@ -4151,30 +4151,30 @@ impl trap::TrapEntry for AssocTypeArg {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("assoc_type_args", vec![id.into()]);
+        out.add_tuple("assoc_type_args", [id.into()]);
         if let Some(v) = self.const_arg {
-            out.add_tuple("assoc_type_arg_const_args", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_const_args", [id.into(), v.into()]);
         }
         if let Some(v) = self.generic_arg_list {
-            out.add_tuple("assoc_type_arg_generic_arg_lists", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_generic_arg_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("assoc_type_arg_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_identifiers", [id.into(), v.into()]);
         }
         if let Some(v) = self.param_list {
-            out.add_tuple("assoc_type_arg_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_param_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.ret_type {
-            out.add_tuple("assoc_type_arg_ret_types", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_ret_types", [id.into(), v.into()]);
         }
         if let Some(v) = self.return_type_syntax {
-            out.add_tuple("assoc_type_arg_return_type_syntaxes", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_return_type_syntaxes", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("assoc_type_arg_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("assoc_type_arg_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("assoc_type_arg_type_bound_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -4231,9 +4231,9 @@ impl trap::TrapEntry for Attr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("attrs", vec![id.into()]);
+        out.add_tuple("attrs", [id.into()]);
         if let Some(v) = self.meta {
-            out.add_tuple("attr_meta", vec![id.into(), v.into()]);
+            out.add_tuple("attr_meta", [id.into(), v.into()]);
         }
     }
 }
@@ -4291,12 +4291,12 @@ impl trap::TrapEntry for AwaitExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("await_exprs", vec![id.into()]);
+        out.add_tuple("await_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("await_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("await_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("await_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("await_expr_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -4354,12 +4354,12 @@ impl trap::TrapEntry for BecomeExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("become_exprs", vec![id.into()]);
+        out.add_tuple("become_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("become_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("become_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("become_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("become_expr_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -4419,18 +4419,18 @@ impl trap::TrapEntry for BinaryExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("binary_exprs", vec![id.into()]);
+        out.add_tuple("binary_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("binary_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("binary_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.lhs {
-            out.add_tuple("binary_expr_lhs", vec![id.into(), v.into()]);
+            out.add_tuple("binary_expr_lhs", [id.into(), v.into()]);
         }
         if let Some(v) = self.operator_name {
-            out.add_tuple("binary_expr_operator_names", vec![id.into(), v.into()]);
+            out.add_tuple("binary_expr_operator_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.rhs {
-            out.add_tuple("binary_expr_rhs", vec![id.into(), v.into()]);
+            out.add_tuple("binary_expr_rhs", [id.into(), v.into()]);
         }
     }
 }
@@ -4487,9 +4487,9 @@ impl trap::TrapEntry for BoxPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("box_pats", vec![id.into()]);
+        out.add_tuple("box_pats", [id.into()]);
         if let Some(v) = self.pat {
-            out.add_tuple("box_pat_pats", vec![id.into(), v.into()]);
+            out.add_tuple("box_pat_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -4548,15 +4548,15 @@ impl trap::TrapEntry for BreakExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("break_exprs", vec![id.into()]);
+        out.add_tuple("break_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("break_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("break_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("break_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("break_expr_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("break_expr_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("break_expr_lifetimes", [id.into(), v.into()]);
         }
     }
 }
@@ -4615,15 +4615,15 @@ impl trap::TrapEntry for CallExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("call_exprs", vec![id.into()]);
+        out.add_tuple("call_exprs", [id.into()]);
         if let Some(v) = self.arg_list {
-            out.add_tuple("call_expr_arg_lists", vec![id.into(), v.into()]);
+            out.add_tuple("call_expr_arg_lists", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("call_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("call_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.function {
-            out.add_tuple("call_expr_functions", vec![id.into(), v.into()]);
+            out.add_tuple("call_expr_functions", [id.into(), v.into()]);
         }
     }
 }
@@ -4682,15 +4682,15 @@ impl trap::TrapEntry for CastExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cast_exprs", vec![id.into()]);
+        out.add_tuple("cast_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("cast_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("cast_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("cast_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("cast_expr_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("cast_expr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("cast_expr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -4746,7 +4746,7 @@ impl trap::TrapEntry for CfgAtom {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cfg_atoms", vec![id.into()]);
+        out.add_tuple("cfg_atoms", [id.into()]);
     }
 }
 
@@ -4803,12 +4803,12 @@ impl trap::TrapEntry for CfgAttrMeta {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cfg_attr_meta", vec![id.into()]);
+        out.add_tuple("cfg_attr_meta", [id.into()]);
         if let Some(v) = self.cfg_predicate {
-            out.add_tuple("cfg_attr_meta_cfg_predicates", vec![id.into(), v.into()]);
+            out.add_tuple("cfg_attr_meta_cfg_predicates", [id.into(), v.into()]);
         }
         for (i, v) in self.metas.into_iter().enumerate() {
-            out.add_tuple("cfg_attr_meta_metas", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("cfg_attr_meta_metas", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -4865,9 +4865,9 @@ impl trap::TrapEntry for CfgComposite {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cfg_composites", vec![id.into()]);
+        out.add_tuple("cfg_composites", [id.into()]);
         for (i, v) in self.cfg_predicates.into_iter().enumerate() {
-            out.add_tuple("cfg_composite_cfg_predicates", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("cfg_composite_cfg_predicates", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -4924,9 +4924,9 @@ impl trap::TrapEntry for CfgMeta {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cfg_meta", vec![id.into()]);
+        out.add_tuple("cfg_meta", [id.into()]);
         if let Some(v) = self.cfg_predicate {
-            out.add_tuple("cfg_meta_cfg_predicates", vec![id.into(), v.into()]);
+            out.add_tuple("cfg_meta_cfg_predicates", [id.into(), v.into()]);
         }
     }
 }
@@ -4983,9 +4983,9 @@ impl trap::TrapEntry for CfgPredExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cfg_pred_exprs", vec![id.into()]);
+        out.add_tuple("cfg_pred_exprs", [id.into()]);
         if let Some(v) = self.cfg_predicate {
-            out.add_tuple("cfg_pred_expr_cfg_predicates", vec![id.into(), v.into()]);
+            out.add_tuple("cfg_pred_expr_cfg_predicates", [id.into(), v.into()]);
         }
     }
 }
@@ -5042,9 +5042,9 @@ impl trap::TrapEntry for CfgPredPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("cfg_pred_pats", vec![id.into()]);
+        out.add_tuple("cfg_pred_pats", [id.into()]);
         if let Some(v) = self.cfg_predicate {
-            out.add_tuple("cfg_pred_pat_cfg_predicates", vec![id.into(), v.into()]);
+            out.add_tuple("cfg_pred_pat_cfg_predicates", [id.into(), v.into()]);
         }
     }
 }
@@ -5110,36 +5110,36 @@ impl trap::TrapEntry for ClosureExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("closure_exprs", vec![id.into()]);
+        out.add_tuple("closure_exprs", [id.into()]);
         if let Some(v) = self.param_list {
-            out.add_tuple("callable_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("callable_param_lists", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("callable_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("callable_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.closure_body {
-            out.add_tuple("closure_expr_closure_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("closure_expr_closure_bodies", [id.into(), v.into()]);
         }
         if let Some(v) = self.for_binder {
-            out.add_tuple("closure_expr_for_binders", vec![id.into(), v.into()]);
+            out.add_tuple("closure_expr_for_binders", [id.into(), v.into()]);
         }
         if self.is_async {
-            out.add_tuple("closure_expr_is_async", vec![id.into()]);
+            out.add_tuple("closure_expr_is_async", [id.into()]);
         }
         if self.is_const {
-            out.add_tuple("closure_expr_is_const", vec![id.into()]);
+            out.add_tuple("closure_expr_is_const", [id.into()]);
         }
         if self.is_gen {
-            out.add_tuple("closure_expr_is_gen", vec![id.into()]);
+            out.add_tuple("closure_expr_is_gen", [id.into()]);
         }
         if self.is_move {
-            out.add_tuple("closure_expr_is_move", vec![id.into()]);
+            out.add_tuple("closure_expr_is_move", [id.into()]);
         }
         if self.is_static {
-            out.add_tuple("closure_expr_is_static", vec![id.into()]);
+            out.add_tuple("closure_expr_is_static", [id.into()]);
         }
         if let Some(v) = self.ret_type {
-            out.add_tuple("closure_expr_ret_types", vec![id.into(), v.into()]);
+            out.add_tuple("closure_expr_ret_types", [id.into(), v.into()]);
         }
     }
 }
@@ -5206,7 +5206,7 @@ impl trap::TrapEntry for Comment {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("comments", vec![id.into(), self.parent.into(), self.text.into()]);
+        out.add_tuple("comments", [id.into(), self.parent.into(), self.text.into()]);
     }
 }
 
@@ -5262,9 +5262,9 @@ impl trap::TrapEntry for ConstArg {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("const_args", vec![id.into()]);
+        out.add_tuple("const_args", [id.into()]);
         if let Some(v) = self.expr {
-            out.add_tuple("const_arg_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("const_arg_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -5322,12 +5322,12 @@ impl trap::TrapEntry for ConstBlockPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("const_block_pats", vec![id.into()]);
+        out.add_tuple("const_block_pats", [id.into()]);
         if let Some(v) = self.block_expr {
-            out.add_tuple("const_block_pat_block_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("const_block_pat_block_exprs", [id.into(), v.into()]);
         }
         if self.is_const {
-            out.add_tuple("const_block_pat_is_const", vec![id.into()]);
+            out.add_tuple("const_block_pat_is_const", [id.into()]);
         }
     }
 }
@@ -5388,21 +5388,21 @@ impl trap::TrapEntry for ConstParam {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("const_params", vec![id.into()]);
+        out.add_tuple("const_params", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("const_param_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("const_param_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.default_val {
-            out.add_tuple("const_param_default_vals", vec![id.into(), v.into()]);
+            out.add_tuple("const_param_default_vals", [id.into(), v.into()]);
         }
         if self.is_const {
-            out.add_tuple("const_param_is_const", vec![id.into()]);
+            out.add_tuple("const_param_is_const", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("const_param_names", vec![id.into(), v.into()]);
+            out.add_tuple("const_param_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("const_param_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("const_param_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -5460,12 +5460,12 @@ impl trap::TrapEntry for ContinueExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("continue_exprs", vec![id.into()]);
+        out.add_tuple("continue_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("continue_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("continue_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("continue_expr_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("continue_expr_lifetimes", [id.into(), v.into()]);
         }
     }
 }
@@ -5522,9 +5522,9 @@ impl trap::TrapEntry for DerefPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("deref_pats", vec![id.into()]);
+        out.add_tuple("deref_pats", [id.into()]);
         if let Some(v) = self.pat {
-            out.add_tuple("deref_pat_pats", vec![id.into(), v.into()]);
+            out.add_tuple("deref_pat_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -5580,7 +5580,7 @@ impl trap::TrapEntry for DocComment {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("doc_comments", vec![id.into()]);
+        out.add_tuple("doc_comments", [id.into()]);
     }
 }
 
@@ -5636,9 +5636,9 @@ impl trap::TrapEntry for DynTraitTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("dyn_trait_type_reprs", vec![id.into()]);
+        out.add_tuple("dyn_trait_type_reprs", [id.into()]);
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("dyn_trait_type_repr_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("dyn_trait_type_repr_type_bound_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -5695,9 +5695,9 @@ impl trap::TrapEntry for ExprStmt {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("expr_stmts", vec![id.into()]);
+        out.add_tuple("expr_stmts", [id.into()]);
         if let Some(v) = self.expr {
-            out.add_tuple("expr_stmt_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("expr_stmt_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -5756,15 +5756,15 @@ impl trap::TrapEntry for FieldExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("field_exprs", vec![id.into()]);
+        out.add_tuple("field_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("field_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("field_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.container {
-            out.add_tuple("field_expr_containers", vec![id.into(), v.into()]);
+            out.add_tuple("field_expr_containers", [id.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("field_expr_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("field_expr_identifiers", [id.into(), v.into()]);
         }
     }
 }
@@ -5826,24 +5826,24 @@ impl trap::TrapEntry for FnPtrTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("fn_ptr_type_reprs", vec![id.into()]);
+        out.add_tuple("fn_ptr_type_reprs", [id.into()]);
         if let Some(v) = self.abi {
-            out.add_tuple("fn_ptr_type_repr_abis", vec![id.into(), v.into()]);
+            out.add_tuple("fn_ptr_type_repr_abis", [id.into(), v.into()]);
         }
         if self.is_async {
-            out.add_tuple("fn_ptr_type_repr_is_async", vec![id.into()]);
+            out.add_tuple("fn_ptr_type_repr_is_async", [id.into()]);
         }
         if self.is_const {
-            out.add_tuple("fn_ptr_type_repr_is_const", vec![id.into()]);
+            out.add_tuple("fn_ptr_type_repr_is_const", [id.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("fn_ptr_type_repr_is_unsafe", vec![id.into()]);
+            out.add_tuple("fn_ptr_type_repr_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.param_list {
-            out.add_tuple("fn_ptr_type_repr_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("fn_ptr_type_repr_param_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.ret_type {
-            out.add_tuple("fn_ptr_type_repr_ret_types", vec![id.into(), v.into()]);
+            out.add_tuple("fn_ptr_type_repr_ret_types", [id.into(), v.into()]);
         }
     }
 }
@@ -5901,12 +5901,12 @@ impl trap::TrapEntry for ForTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("for_type_reprs", vec![id.into()]);
+        out.add_tuple("for_type_reprs", [id.into()]);
         if let Some(v) = self.for_binder {
-            out.add_tuple("for_type_repr_for_binders", vec![id.into(), v.into()]);
+            out.add_tuple("for_type_repr_for_binders", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("for_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("for_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -5965,15 +5965,15 @@ impl trap::TrapEntry for FormatArgsExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("format_args_exprs", vec![id.into()]);
+        out.add_tuple("format_args_exprs", [id.into()]);
         for (i, v) in self.args.into_iter().enumerate() {
-            out.add_tuple("format_args_expr_args", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("format_args_expr_args", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("format_args_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("format_args_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.template {
-            out.add_tuple("format_args_expr_templates", vec![id.into(), v.into()]);
+            out.add_tuple("format_args_expr_templates", [id.into(), v.into()]);
         }
     }
 }
@@ -6034,21 +6034,21 @@ impl trap::TrapEntry for IdentPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("ident_pats", vec![id.into()]);
+        out.add_tuple("ident_pats", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("ident_pat_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("ident_pat_attrs", [id.into(), i.into(), v.into()]);
         }
         if self.is_mut {
-            out.add_tuple("ident_pat_is_mut", vec![id.into()]);
+            out.add_tuple("ident_pat_is_mut", [id.into()]);
         }
         if self.is_ref {
-            out.add_tuple("ident_pat_is_ref", vec![id.into()]);
+            out.add_tuple("ident_pat_is_ref", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("ident_pat_names", vec![id.into(), v.into()]);
+            out.add_tuple("ident_pat_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("ident_pat_pats", vec![id.into(), v.into()]);
+            out.add_tuple("ident_pat_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -6108,18 +6108,18 @@ impl trap::TrapEntry for IfExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("if_exprs", vec![id.into()]);
+        out.add_tuple("if_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("if_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("if_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.condition {
-            out.add_tuple("if_expr_conditions", vec![id.into(), v.into()]);
+            out.add_tuple("if_expr_conditions", [id.into(), v.into()]);
         }
         if let Some(v) = self.else_ {
-            out.add_tuple("if_expr_elses", vec![id.into(), v.into()]);
+            out.add_tuple("if_expr_elses", [id.into(), v.into()]);
         }
         if let Some(v) = self.then {
-            out.add_tuple("if_expr_thens", vec![id.into(), v.into()]);
+            out.add_tuple("if_expr_thens", [id.into(), v.into()]);
         }
     }
 }
@@ -6176,9 +6176,9 @@ impl trap::TrapEntry for ImplTraitTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("impl_trait_type_reprs", vec![id.into()]);
+        out.add_tuple("impl_trait_type_reprs", [id.into()]);
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("impl_trait_type_repr_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("impl_trait_type_repr_type_bound_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -6234,7 +6234,7 @@ impl trap::TrapEntry for IncludeBytesExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("include_bytes_exprs", vec![id.into()]);
+        out.add_tuple("include_bytes_exprs", [id.into()]);
     }
 }
 
@@ -6292,15 +6292,15 @@ impl trap::TrapEntry for IndexExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("index_exprs", vec![id.into()]);
+        out.add_tuple("index_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("index_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("index_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.base {
-            out.add_tuple("index_expr_bases", vec![id.into(), v.into()]);
+            out.add_tuple("index_expr_bases", [id.into(), v.into()]);
         }
         if let Some(v) = self.index {
-            out.add_tuple("index_expr_indices", vec![id.into(), v.into()]);
+            out.add_tuple("index_expr_indices", [id.into(), v.into()]);
         }
     }
 }
@@ -6356,7 +6356,7 @@ impl trap::TrapEntry for InferTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("infer_type_reprs", vec![id.into()]);
+        out.add_tuple("infer_type_reprs", [id.into()]);
     }
 }
 
@@ -6407,7 +6407,7 @@ pub struct Item {
 
 impl Item {
     pub fn emit_attribute_macro_expansion(id: trap::Label<Self>, value: trap::Label<MacroItems>, out: &mut trap::Writer) {
-        out.add_tuple("item_attribute_macro_expansions", vec![id.into(), value.into()]);
+        out.add_tuple("item_attribute_macro_expansions", [id.into(), value.into()]);
     }
 
 }
@@ -6474,12 +6474,12 @@ impl trap::TrapEntry for KeyValueMeta {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("key_value_meta", vec![id.into()]);
+        out.add_tuple("key_value_meta", [id.into()]);
         if let Some(v) = self.expr {
-            out.add_tuple("key_value_meta_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("key_value_meta_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.path {
-            out.add_tuple("key_value_meta_paths", vec![id.into(), v.into()]);
+            out.add_tuple("key_value_meta_paths", [id.into(), v.into()]);
         }
     }
 }
@@ -6583,15 +6583,15 @@ impl trap::TrapEntry for LetExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("let_exprs", vec![id.into()]);
+        out.add_tuple("let_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("let_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("let_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.scrutinee {
-            out.add_tuple("let_expr_scrutinees", vec![id.into(), v.into()]);
+            out.add_tuple("let_expr_scrutinees", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("let_expr_pats", vec![id.into(), v.into()]);
+            out.add_tuple("let_expr_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -6652,21 +6652,21 @@ impl trap::TrapEntry for LetStmt {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("let_stmts", vec![id.into()]);
+        out.add_tuple("let_stmts", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("let_stmt_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("let_stmt_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.initializer {
-            out.add_tuple("let_stmt_initializers", vec![id.into(), v.into()]);
+            out.add_tuple("let_stmt_initializers", [id.into(), v.into()]);
         }
         if let Some(v) = self.let_else {
-            out.add_tuple("let_stmt_let_elses", vec![id.into(), v.into()]);
+            out.add_tuple("let_stmt_let_elses", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("let_stmt_pats", vec![id.into(), v.into()]);
+            out.add_tuple("let_stmt_pats", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("let_stmt_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("let_stmt_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -6723,9 +6723,9 @@ impl trap::TrapEntry for Lifetime {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("lifetimes", vec![id.into()]);
+        out.add_tuple("lifetimes", [id.into()]);
         if let Some(v) = self.text {
-            out.add_tuple("lifetime_texts", vec![id.into(), v.into()]);
+            out.add_tuple("lifetime_texts", [id.into(), v.into()]);
         }
     }
 }
@@ -6782,9 +6782,9 @@ impl trap::TrapEntry for LifetimeArg {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("lifetime_args", vec![id.into()]);
+        out.add_tuple("lifetime_args", [id.into()]);
         if let Some(v) = self.lifetime {
-            out.add_tuple("lifetime_arg_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("lifetime_arg_lifetimes", [id.into(), v.into()]);
         }
     }
 }
@@ -6843,15 +6843,15 @@ impl trap::TrapEntry for LifetimeParam {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("lifetime_params", vec![id.into()]);
+        out.add_tuple("lifetime_params", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("lifetime_param_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("lifetime_param_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("lifetime_param_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("lifetime_param_lifetimes", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("lifetime_param_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("lifetime_param_type_bound_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -6909,12 +6909,12 @@ impl trap::TrapEntry for LiteralExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("literal_exprs", vec![id.into()]);
+        out.add_tuple("literal_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("literal_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("literal_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.text_value {
-            out.add_tuple("literal_expr_text_values", vec![id.into(), v.into()]);
+            out.add_tuple("literal_expr_text_values", [id.into(), v.into()]);
         }
     }
 }
@@ -6971,9 +6971,9 @@ impl trap::TrapEntry for LiteralPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("literal_pats", vec![id.into()]);
+        out.add_tuple("literal_pats", [id.into()]);
         if let Some(v) = self.literal {
-            out.add_tuple("literal_pat_literals", vec![id.into(), v.into()]);
+            out.add_tuple("literal_pat_literals", [id.into(), v.into()]);
         }
     }
 }
@@ -7031,12 +7031,12 @@ impl trap::TrapEntry for MacroExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_exprs", vec![id.into()]);
+        out.add_tuple("macro_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("macro_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("macro_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.macro_call {
-            out.add_tuple("macro_expr_macro_calls", vec![id.into(), v.into()]);
+            out.add_tuple("macro_expr_macro_calls", [id.into(), v.into()]);
         }
     }
 }
@@ -7093,9 +7093,9 @@ impl trap::TrapEntry for MacroPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_pats", vec![id.into()]);
+        out.add_tuple("macro_pats", [id.into()]);
         if let Some(v) = self.macro_call {
-            out.add_tuple("macro_pat_macro_calls", vec![id.into(), v.into()]);
+            out.add_tuple("macro_pat_macro_calls", [id.into(), v.into()]);
         }
     }
 }
@@ -7152,9 +7152,9 @@ impl trap::TrapEntry for MacroTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_type_reprs", vec![id.into()]);
+        out.add_tuple("macro_type_reprs", [id.into()]);
         if let Some(v) = self.macro_call {
-            out.add_tuple("macro_type_repr_macro_calls", vec![id.into(), v.into()]);
+            out.add_tuple("macro_type_repr_macro_calls", [id.into(), v.into()]);
         }
     }
 }
@@ -7213,15 +7213,15 @@ impl trap::TrapEntry for MatchExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("match_exprs", vec![id.into()]);
+        out.add_tuple("match_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("match_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("match_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.scrutinee {
-            out.add_tuple("match_expr_scrutinees", vec![id.into(), v.into()]);
+            out.add_tuple("match_expr_scrutinees", [id.into(), v.into()]);
         }
         if let Some(v) = self.match_arm_list {
-            out.add_tuple("match_expr_match_arm_lists", vec![id.into(), v.into()]);
+            out.add_tuple("match_expr_match_arm_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -7282,21 +7282,21 @@ impl trap::TrapEntry for MethodCallExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("method_call_exprs", vec![id.into()]);
+        out.add_tuple("method_call_exprs", [id.into()]);
         if let Some(v) = self.arg_list {
-            out.add_tuple("method_call_expr_arg_lists", vec![id.into(), v.into()]);
+            out.add_tuple("method_call_expr_arg_lists", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("method_call_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("method_call_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_arg_list {
-            out.add_tuple("method_call_expr_generic_arg_lists", vec![id.into(), v.into()]);
+            out.add_tuple("method_call_expr_generic_arg_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("method_call_expr_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("method_call_expr_identifiers", [id.into(), v.into()]);
         }
         if let Some(v) = self.receiver {
-            out.add_tuple("method_call_expr_receivers", vec![id.into(), v.into()]);
+            out.add_tuple("method_call_expr_receivers", [id.into(), v.into()]);
         }
     }
 }
@@ -7353,9 +7353,9 @@ impl trap::TrapEntry for NameRef {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("name_refs", vec![id.into()]);
+        out.add_tuple("name_refs", [id.into()]);
         if let Some(v) = self.text {
-            out.add_tuple("name_ref_texts", vec![id.into(), v.into()]);
+            out.add_tuple("name_ref_texts", [id.into(), v.into()]);
         }
     }
 }
@@ -7411,7 +7411,7 @@ impl trap::TrapEntry for NeverTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("never_type_reprs", vec![id.into()]);
+        out.add_tuple("never_type_reprs", [id.into()]);
     }
 }
 
@@ -7466,7 +7466,7 @@ impl trap::TrapEntry for NotNull {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("not_nulls", vec![id.into()]);
+        out.add_tuple("not_nulls", [id.into()]);
     }
 }
 
@@ -7524,15 +7524,15 @@ impl trap::TrapEntry for OffsetOfExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("offset_of_exprs", vec![id.into()]);
+        out.add_tuple("offset_of_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("offset_of_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("offset_of_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("offset_of_expr_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("offset_of_expr_fields", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("offset_of_expr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("offset_of_expr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -7589,9 +7589,9 @@ impl trap::TrapEntry for OrPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("or_pats", vec![id.into()]);
+        out.add_tuple("or_pats", [id.into()]);
         for (i, v) in self.pats.into_iter().enumerate() {
-            out.add_tuple("or_pat_pats", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("or_pat_pats", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -7650,15 +7650,15 @@ impl trap::TrapEntry for Param {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("params", vec![id.into()]);
+        out.add_tuple("params", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("param_base_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("param_base_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("param_base_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("param_base_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("param_pats", vec![id.into(), v.into()]);
+            out.add_tuple("param_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -7715,9 +7715,9 @@ impl trap::TrapEntry for ParenTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("paren_type_reprs", vec![id.into()]);
+        out.add_tuple("paren_type_reprs", [id.into()]);
         if let Some(v) = self.type_repr {
-            out.add_tuple("paren_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("paren_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -7819,9 +7819,9 @@ impl trap::TrapEntry for PathMeta {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("path_meta", vec![id.into()]);
+        out.add_tuple("path_meta", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_meta_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_meta_paths", [id.into(), v.into()]);
         }
     }
 }
@@ -7878,9 +7878,9 @@ impl trap::TrapEntry for PathPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("path_pats", vec![id.into()]);
+        out.add_tuple("path_pats", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_ast_node_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_ast_node_paths", [id.into(), v.into()]);
         }
     }
 }
@@ -7946,9 +7946,9 @@ impl trap::TrapEntry for PathTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("path_type_reprs", vec![id.into()]);
+        out.add_tuple("path_type_reprs", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_type_repr_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_type_repr_paths", [id.into(), v.into()]);
         }
     }
 }
@@ -8006,12 +8006,12 @@ impl trap::TrapEntry for PatternTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("pattern_type_reprs", vec![id.into()]);
+        out.add_tuple("pattern_type_reprs", [id.into()]);
         if let Some(v) = self.pat {
-            out.add_tuple("pattern_type_repr_pats", vec![id.into(), v.into()]);
+            out.add_tuple("pattern_type_repr_pats", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("pattern_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("pattern_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -8070,15 +8070,15 @@ impl trap::TrapEntry for PrefixExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("prefix_exprs", vec![id.into()]);
+        out.add_tuple("prefix_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("prefix_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("prefix_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("prefix_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("prefix_expr_exprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.operator_name {
-            out.add_tuple("prefix_expr_operator_names", vec![id.into(), v.into()]);
+            out.add_tuple("prefix_expr_operator_names", [id.into(), v.into()]);
         }
     }
 }
@@ -8137,15 +8137,15 @@ impl trap::TrapEntry for PtrTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("ptr_type_reprs", vec![id.into()]);
+        out.add_tuple("ptr_type_reprs", [id.into()]);
         if self.is_const {
-            out.add_tuple("ptr_type_repr_is_const", vec![id.into()]);
+            out.add_tuple("ptr_type_repr_is_const", [id.into()]);
         }
         if self.is_mut {
-            out.add_tuple("ptr_type_repr_is_mut", vec![id.into()]);
+            out.add_tuple("ptr_type_repr_is_mut", [id.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("ptr_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("ptr_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -8205,18 +8205,18 @@ impl trap::TrapEntry for RangeExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("range_exprs", vec![id.into()]);
+        out.add_tuple("range_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("range_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("range_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.end {
-            out.add_tuple("range_expr_ends", vec![id.into(), v.into()]);
+            out.add_tuple("range_expr_ends", [id.into(), v.into()]);
         }
         if let Some(v) = self.operator_name {
-            out.add_tuple("range_expr_operator_names", vec![id.into(), v.into()]);
+            out.add_tuple("range_expr_operator_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.start {
-            out.add_tuple("range_expr_starts", vec![id.into(), v.into()]);
+            out.add_tuple("range_expr_starts", [id.into(), v.into()]);
         }
     }
 }
@@ -8275,15 +8275,15 @@ impl trap::TrapEntry for RangePat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("range_pats", vec![id.into()]);
+        out.add_tuple("range_pats", [id.into()]);
         if let Some(v) = self.end {
-            out.add_tuple("range_pat_ends", vec![id.into(), v.into()]);
+            out.add_tuple("range_pat_ends", [id.into(), v.into()]);
         }
         if let Some(v) = self.operator_name {
-            out.add_tuple("range_pat_operator_names", vec![id.into(), v.into()]);
+            out.add_tuple("range_pat_operator_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.start {
-            out.add_tuple("range_pat_starts", vec![id.into(), v.into()]);
+            out.add_tuple("range_pat_starts", [id.into(), v.into()]);
         }
     }
 }
@@ -8344,21 +8344,21 @@ impl trap::TrapEntry for RefExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("ref_exprs", vec![id.into()]);
+        out.add_tuple("ref_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("ref_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("ref_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("ref_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("ref_expr_exprs", [id.into(), v.into()]);
         }
         if self.is_const {
-            out.add_tuple("ref_expr_is_const", vec![id.into()]);
+            out.add_tuple("ref_expr_is_const", [id.into()]);
         }
         if self.is_mut {
-            out.add_tuple("ref_expr_is_mut", vec![id.into()]);
+            out.add_tuple("ref_expr_is_mut", [id.into()]);
         }
         if self.is_raw {
-            out.add_tuple("ref_expr_is_raw", vec![id.into()]);
+            out.add_tuple("ref_expr_is_raw", [id.into()]);
         }
     }
 }
@@ -8416,12 +8416,12 @@ impl trap::TrapEntry for RefPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("ref_pats", vec![id.into()]);
+        out.add_tuple("ref_pats", [id.into()]);
         if self.is_mut {
-            out.add_tuple("ref_pat_is_mut", vec![id.into()]);
+            out.add_tuple("ref_pat_is_mut", [id.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("ref_pat_pats", vec![id.into(), v.into()]);
+            out.add_tuple("ref_pat_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -8480,15 +8480,15 @@ impl trap::TrapEntry for RefTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("ref_type_reprs", vec![id.into()]);
+        out.add_tuple("ref_type_reprs", [id.into()]);
         if self.is_mut {
-            out.add_tuple("ref_type_repr_is_mut", vec![id.into()]);
+            out.add_tuple("ref_type_repr_is_mut", [id.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("ref_type_repr_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("ref_type_repr_lifetimes", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("ref_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("ref_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -8545,9 +8545,9 @@ impl trap::TrapEntry for RestPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("rest_pats", vec![id.into()]);
+        out.add_tuple("rest_pats", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("rest_pat_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("rest_pat_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -8605,12 +8605,12 @@ impl trap::TrapEntry for ReturnExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("return_exprs", vec![id.into()]);
+        out.add_tuple("return_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("return_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("return_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("return_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("return_expr_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -8672,24 +8672,24 @@ impl trap::TrapEntry for SelfParam {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("self_params", vec![id.into()]);
+        out.add_tuple("self_params", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("param_base_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("param_base_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("param_base_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("param_base_type_reprs", [id.into(), v.into()]);
         }
         if self.is_ref {
-            out.add_tuple("self_param_is_ref", vec![id.into()]);
+            out.add_tuple("self_param_is_ref", [id.into()]);
         }
         if self.is_mut {
-            out.add_tuple("self_param_is_mut", vec![id.into()]);
+            out.add_tuple("self_param_is_mut", [id.into()]);
         }
         if let Some(v) = self.lifetime {
-            out.add_tuple("self_param_lifetimes", vec![id.into(), v.into()]);
+            out.add_tuple("self_param_lifetimes", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("self_param_names", vec![id.into(), v.into()]);
+            out.add_tuple("self_param_names", [id.into(), v.into()]);
         }
     }
 }
@@ -8746,9 +8746,9 @@ impl trap::TrapEntry for SlicePat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("slice_pats", vec![id.into()]);
+        out.add_tuple("slice_pats", [id.into()]);
         for (i, v) in self.pats.into_iter().enumerate() {
-            out.add_tuple("slice_pat_pats", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("slice_pat_pats", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -8805,9 +8805,9 @@ impl trap::TrapEntry for SliceTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("slice_type_reprs", vec![id.into()]);
+        out.add_tuple("slice_type_reprs", [id.into()]);
         if let Some(v) = self.type_repr {
-            out.add_tuple("slice_type_repr_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("slice_type_repr_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -8866,15 +8866,15 @@ impl trap::TrapEntry for StructExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_exprs", vec![id.into()]);
+        out.add_tuple("struct_exprs", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_ast_node_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_ast_node_paths", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("struct_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.struct_expr_field_list {
-            out.add_tuple("struct_expr_struct_expr_field_lists", vec![id.into(), v.into()]);
+            out.add_tuple("struct_expr_struct_expr_field_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -8940,9 +8940,9 @@ impl trap::TrapEntry for StructFieldList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_field_lists", vec![id.into()]);
+        out.add_tuple("struct_field_lists", [id.into()]);
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("struct_field_list_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("struct_field_list_fields", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9000,12 +9000,12 @@ impl trap::TrapEntry for StructPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("struct_pats", vec![id.into()]);
+        out.add_tuple("struct_pats", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_ast_node_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_ast_node_paths", [id.into(), v.into()]);
         }
         if let Some(v) = self.struct_pat_field_list {
-            out.add_tuple("struct_pat_struct_pat_field_lists", vec![id.into(), v.into()]);
+            out.add_tuple("struct_pat_struct_pat_field_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -9072,12 +9072,12 @@ impl trap::TrapEntry for TokenTreeMeta {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("token_tree_meta", vec![id.into()]);
+        out.add_tuple("token_tree_meta", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("token_tree_meta_paths", vec![id.into(), v.into()]);
+            out.add_tuple("token_tree_meta_paths", [id.into(), v.into()]);
         }
         if let Some(v) = self.token_tree {
-            out.add_tuple("token_tree_meta_token_trees", vec![id.into(), v.into()]);
+            out.add_tuple("token_tree_meta_token_trees", [id.into(), v.into()]);
         }
     }
 }
@@ -9135,12 +9135,12 @@ impl trap::TrapEntry for TryExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("try_exprs", vec![id.into()]);
+        out.add_tuple("try_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("try_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("try_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("try_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("try_expr_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -9198,12 +9198,12 @@ impl trap::TrapEntry for TupleExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("tuple_exprs", vec![id.into()]);
+        out.add_tuple("tuple_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("tuple_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("tuple_expr_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_expr_fields", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9260,9 +9260,9 @@ impl trap::TrapEntry for TupleFieldList {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("tuple_field_lists", vec![id.into()]);
+        out.add_tuple("tuple_field_lists", [id.into()]);
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("tuple_field_list_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_field_list_fields", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9319,9 +9319,9 @@ impl trap::TrapEntry for TuplePat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("tuple_pats", vec![id.into()]);
+        out.add_tuple("tuple_pats", [id.into()]);
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("tuple_pat_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_pat_fields", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9379,12 +9379,12 @@ impl trap::TrapEntry for TupleStructPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("tuple_struct_pats", vec![id.into()]);
+        out.add_tuple("tuple_struct_pats", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_ast_node_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_ast_node_paths", [id.into(), v.into()]);
         }
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("tuple_struct_pat_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_struct_pat_fields", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9450,9 +9450,9 @@ impl trap::TrapEntry for TupleTypeRepr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("tuple_type_reprs", vec![id.into()]);
+        out.add_tuple("tuple_type_reprs", [id.into()]);
         for (i, v) in self.fields.into_iter().enumerate() {
-            out.add_tuple("tuple_type_repr_fields", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("tuple_type_repr_fields", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9509,9 +9509,9 @@ impl trap::TrapEntry for TypeArg {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("type_args", vec![id.into()]);
+        out.add_tuple("type_args", [id.into()]);
         if let Some(v) = self.type_repr {
-            out.add_tuple("type_arg_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("type_arg_type_reprs", [id.into(), v.into()]);
         }
     }
 }
@@ -9571,18 +9571,18 @@ impl trap::TrapEntry for TypeParam {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("type_params", vec![id.into()]);
+        out.add_tuple("type_params", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("type_param_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("type_param_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.default_type {
-            out.add_tuple("type_param_default_types", vec![id.into(), v.into()]);
+            out.add_tuple("type_param_default_types", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("type_param_names", vec![id.into(), v.into()]);
+            out.add_tuple("type_param_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("type_param_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("type_param_type_bound_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -9639,9 +9639,9 @@ impl trap::TrapEntry for UnderscoreExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("underscore_exprs", vec![id.into()]);
+        out.add_tuple("underscore_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("underscore_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("underscore_expr_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -9699,12 +9699,12 @@ impl trap::TrapEntry for UnsafeMeta {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("unsafe_meta", vec![id.into()]);
+        out.add_tuple("unsafe_meta", [id.into()]);
         if self.is_unsafe {
-            out.add_tuple("unsafe_meta_is_unsafe", vec![id.into()]);
+            out.add_tuple("unsafe_meta_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.meta {
-            out.add_tuple("unsafe_meta_meta", vec![id.into(), v.into()]);
+            out.add_tuple("unsafe_meta_meta", [id.into(), v.into()]);
         }
     }
 }
@@ -9765,21 +9765,21 @@ impl trap::TrapEntry for Variant {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("variants", vec![id.into()]);
+        out.add_tuple("variants", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("variant_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("variant_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.const_arg {
-            out.add_tuple("variant_const_args", vec![id.into(), v.into()]);
+            out.add_tuple("variant_const_args", [id.into(), v.into()]);
         }
         if let Some(v) = self.field_list {
-            out.add_tuple("variant_field_lists", vec![id.into(), v.into()]);
+            out.add_tuple("variant_field_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("variant_names", vec![id.into(), v.into()]);
+            out.add_tuple("variant_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("variant_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("variant_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -9835,7 +9835,7 @@ impl trap::TrapEntry for WildcardPat {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("wildcard_pats", vec![id.into()]);
+        out.add_tuple("wildcard_pats", [id.into()]);
     }
 }
 
@@ -9892,12 +9892,12 @@ impl trap::TrapEntry for YeetExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("yeet_exprs", vec![id.into()]);
+        out.add_tuple("yeet_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("yeet_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("yeet_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("yeet_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("yeet_expr_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -9955,12 +9955,12 @@ impl trap::TrapEntry for YieldExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("yield_exprs", vec![id.into()]);
+        out.add_tuple("yield_exprs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("yield_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("yield_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.expr {
-            out.add_tuple("yield_expr_exprs", vec![id.into(), v.into()]);
+            out.add_tuple("yield_expr_exprs", [id.into(), v.into()]);
         }
     }
 }
@@ -10019,15 +10019,15 @@ impl trap::TrapEntry for AsmExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("asm_exprs", vec![id.into()]);
+        out.add_tuple("asm_exprs", [id.into()]);
         for (i, v) in self.asm_pieces.into_iter().enumerate() {
-            out.add_tuple("asm_expr_asm_pieces", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_expr_asm_pieces", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("asm_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         for (i, v) in self.template.into_iter().enumerate() {
-            out.add_tuple("asm_expr_templates", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("asm_expr_templates", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -10182,33 +10182,33 @@ impl trap::TrapEntry for BlockExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("block_exprs", vec![id.into()]);
+        out.add_tuple("block_exprs", [id.into()]);
         if let Some(v) = self.label {
-            out.add_tuple("labelable_expr_labels", vec![id.into(), v.into()]);
+            out.add_tuple("labelable_expr_labels", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("block_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("block_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if self.is_async {
-            out.add_tuple("block_expr_is_async", vec![id.into()]);
+            out.add_tuple("block_expr_is_async", [id.into()]);
         }
         if self.is_const {
-            out.add_tuple("block_expr_is_const", vec![id.into()]);
+            out.add_tuple("block_expr_is_const", [id.into()]);
         }
         if self.is_gen {
-            out.add_tuple("block_expr_is_gen", vec![id.into()]);
+            out.add_tuple("block_expr_is_gen", [id.into()]);
         }
         if self.is_move {
-            out.add_tuple("block_expr_is_move", vec![id.into()]);
+            out.add_tuple("block_expr_is_move", [id.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("block_expr_is_unsafe", vec![id.into()]);
+            out.add_tuple("block_expr_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.stmt_list {
-            out.add_tuple("block_expr_stmt_lists", vec![id.into(), v.into()]);
+            out.add_tuple("block_expr_stmt_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.try_block_modifier {
-            out.add_tuple("block_expr_try_block_modifiers", vec![id.into(), v.into()]);
+            out.add_tuple("block_expr_try_block_modifiers", [id.into(), v.into()]);
         }
     }
 }
@@ -10277,18 +10277,18 @@ impl trap::TrapEntry for ExternBlock {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("extern_blocks", vec![id.into()]);
+        out.add_tuple("extern_blocks", [id.into()]);
         if let Some(v) = self.abi {
-            out.add_tuple("extern_block_abis", vec![id.into(), v.into()]);
+            out.add_tuple("extern_block_abis", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("extern_block_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("extern_block_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.extern_item_list {
-            out.add_tuple("extern_block_extern_item_lists", vec![id.into(), v.into()]);
+            out.add_tuple("extern_block_extern_item_lists", [id.into(), v.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("extern_block_is_unsafe", vec![id.into()]);
+            out.add_tuple("extern_block_is_unsafe", [id.into()]);
         }
     }
 }
@@ -10366,18 +10366,18 @@ impl trap::TrapEntry for ExternCrate {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("extern_crates", vec![id.into()]);
+        out.add_tuple("extern_crates", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("extern_crate_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("extern_crate_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.identifier {
-            out.add_tuple("extern_crate_identifiers", vec![id.into(), v.into()]);
+            out.add_tuple("extern_crate_identifiers", [id.into(), v.into()]);
         }
         if let Some(v) = self.rename {
-            out.add_tuple("extern_crate_renames", vec![id.into(), v.into()]);
+            out.add_tuple("extern_crate_renames", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("extern_crate_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("extern_crate_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -10524,36 +10524,36 @@ impl trap::TrapEntry for Impl {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("impls", vec![id.into()]);
+        out.add_tuple("impls", [id.into()]);
         if let Some(v) = self.assoc_item_list {
-            out.add_tuple("impl_assoc_item_lists", vec![id.into(), v.into()]);
+            out.add_tuple("impl_assoc_item_lists", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("impl_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("impl_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("impl_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("impl_generic_param_lists", [id.into(), v.into()]);
         }
         if self.is_const {
-            out.add_tuple("impl_is_const", vec![id.into()]);
+            out.add_tuple("impl_is_const", [id.into()]);
         }
         if self.is_default {
-            out.add_tuple("impl_is_default", vec![id.into()]);
+            out.add_tuple("impl_is_default", [id.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("impl_is_unsafe", vec![id.into()]);
+            out.add_tuple("impl_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.self_ty {
-            out.add_tuple("impl_self_ties", vec![id.into(), v.into()]);
+            out.add_tuple("impl_self_ties", [id.into(), v.into()]);
         }
         if let Some(v) = self.trait_ty {
-            out.add_tuple("impl_trait_ties", vec![id.into(), v.into()]);
+            out.add_tuple("impl_trait_ties", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("impl_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("impl_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("impl_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("impl_where_clauses", [id.into(), v.into()]);
         }
     }
 }
@@ -10686,21 +10686,21 @@ impl trap::TrapEntry for MacroDef {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_defs", vec![id.into()]);
+        out.add_tuple("macro_defs", [id.into()]);
         if let Some(v) = self.args {
-            out.add_tuple("macro_def_args", vec![id.into(), v.into()]);
+            out.add_tuple("macro_def_args", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("macro_def_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("macro_def_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.body {
-            out.add_tuple("macro_def_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("macro_def_bodies", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("macro_def_names", vec![id.into(), v.into()]);
+            out.add_tuple("macro_def_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("macro_def_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("macro_def_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -10778,18 +10778,18 @@ impl trap::TrapEntry for MacroRules {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_rules", vec![id.into()]);
+        out.add_tuple("macro_rules", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("macro_rules_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("macro_rules_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("macro_rules_names", vec![id.into(), v.into()]);
+            out.add_tuple("macro_rules_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.token_tree {
-            out.add_tuple("macro_rules_token_trees", vec![id.into(), v.into()]);
+            out.add_tuple("macro_rules_token_trees", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("macro_rules_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("macro_rules_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -10867,18 +10867,18 @@ impl trap::TrapEntry for Module {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("modules", vec![id.into()]);
+        out.add_tuple("modules", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("module_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("module_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.item_list {
-            out.add_tuple("module_item_lists", vec![id.into(), v.into()]);
+            out.add_tuple("module_item_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("module_names", vec![id.into(), v.into()]);
+            out.add_tuple("module_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("module_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("module_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -10954,12 +10954,12 @@ impl trap::TrapEntry for PathExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("path_exprs", vec![id.into()]);
+        out.add_tuple("path_exprs", [id.into()]);
         if let Some(v) = self.path {
-            out.add_tuple("path_ast_node_paths", vec![id.into(), v.into()]);
+            out.add_tuple("path_ast_node_paths", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("path_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("path_expr_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -11043,36 +11043,36 @@ impl trap::TrapEntry for Trait {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("traits", vec![id.into()]);
+        out.add_tuple("traits", [id.into()]);
         if let Some(v) = self.assoc_item_list {
-            out.add_tuple("trait_assoc_item_lists", vec![id.into(), v.into()]);
+            out.add_tuple("trait_assoc_item_lists", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("trait_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("trait_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("trait_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("trait_generic_param_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.impl_restriction {
-            out.add_tuple("trait_impl_restrictions", vec![id.into(), v.into()]);
+            out.add_tuple("trait_impl_restrictions", [id.into(), v.into()]);
         }
         if self.is_auto {
-            out.add_tuple("trait_is_auto", vec![id.into()]);
+            out.add_tuple("trait_is_auto", [id.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("trait_is_unsafe", vec![id.into()]);
+            out.add_tuple("trait_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("trait_names", vec![id.into(), v.into()]);
+            out.add_tuple("trait_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("trait_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("trait_type_bound_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("trait_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("trait_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("trait_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("trait_where_clauses", [id.into(), v.into()]);
         }
     }
 }
@@ -11142,7 +11142,7 @@ pub struct TypeItem {
 
 impl TypeItem {
     pub fn emit_derive_macro_expansion(id: trap::Label<Self>, i: usize, value: trap::Label<MacroItems>, out: &mut trap::Writer) {
-        out.add_tuple("type_item_derive_macro_expansions", vec![id.into(), i.into(), value.into()]);
+        out.add_tuple("type_item_derive_macro_expansions", [id.into(), i.into(), value.into()]);
     }
 
     pub fn emit_derive_macro_expansions(id: trap::Label<Self>, values: impl IntoIterator<Item=trap::Label<MacroItems>>, out: &mut trap::Writer) {
@@ -11225,15 +11225,15 @@ impl trap::TrapEntry for Use {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("uses", vec![id.into()]);
+        out.add_tuple("uses", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("use_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("use_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.use_tree {
-            out.add_tuple("use_use_trees", vec![id.into(), v.into()]);
+            out.add_tuple("use_use_trees", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("use_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("use_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -11316,40 +11316,40 @@ impl trap::TrapEntry for Const {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("consts", vec![id.into()]);
+        out.add_tuple("consts", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("const_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("const_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.body {
-            out.add_tuple("const_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("const_bodies", [id.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("const_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("const_generic_param_lists", [id.into(), v.into()]);
         }
         if self.is_const {
-            out.add_tuple("const_is_const", vec![id.into()]);
+            out.add_tuple("const_is_const", [id.into()]);
         }
         if self.is_default {
-            out.add_tuple("const_is_default", vec![id.into()]);
+            out.add_tuple("const_is_default", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("const_names", vec![id.into(), v.into()]);
+            out.add_tuple("const_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("const_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("const_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("const_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("const_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("const_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("const_where_clauses", [id.into(), v.into()]);
         }
     }
 }
 
 impl Const {
     pub fn emit_has_implementation(id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("const_has_implementation", vec![id.into()]);
+        out.add_tuple("const_has_implementation", [id.into()]);
     }
 
 }
@@ -11438,24 +11438,24 @@ impl trap::TrapEntry for Enum {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("enums", vec![id.into()]);
+        out.add_tuple("enums", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("type_item_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("type_item_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("type_item_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_generic_param_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("type_item_names", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("type_item_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("type_item_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_where_clauses", [id.into(), v.into()]);
         }
         if let Some(v) = self.variant_list {
-            out.add_tuple("enum_variant_lists", vec![id.into(), v.into()]);
+            out.add_tuple("enum_variant_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -11543,21 +11543,21 @@ impl trap::TrapEntry for ForExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("for_exprs", vec![id.into()]);
+        out.add_tuple("for_exprs", [id.into()]);
         if let Some(v) = self.label {
-            out.add_tuple("labelable_expr_labels", vec![id.into(), v.into()]);
+            out.add_tuple("labelable_expr_labels", [id.into(), v.into()]);
         }
         if let Some(v) = self.loop_body {
-            out.add_tuple("looping_expr_loop_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("looping_expr_loop_bodies", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("for_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("for_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.iterable {
-            out.add_tuple("for_expr_iterables", vec![id.into(), v.into()]);
+            out.add_tuple("for_expr_iterables", [id.into(), v.into()]);
         }
         if let Some(v) = self.pat {
-            out.add_tuple("for_expr_pats", vec![id.into(), v.into()]);
+            out.add_tuple("for_expr_pats", [id.into(), v.into()]);
         }
     }
 }
@@ -11645,55 +11645,55 @@ impl trap::TrapEntry for Function {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("functions", vec![id.into()]);
+        out.add_tuple("functions", [id.into()]);
         if let Some(v) = self.param_list {
-            out.add_tuple("callable_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("callable_param_lists", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("callable_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("callable_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.abi {
-            out.add_tuple("function_abis", vec![id.into(), v.into()]);
+            out.add_tuple("function_abis", [id.into(), v.into()]);
         }
         if let Some(v) = self.function_body {
-            out.add_tuple("function_function_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("function_function_bodies", [id.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("function_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("function_generic_param_lists", [id.into(), v.into()]);
         }
         if self.is_async {
-            out.add_tuple("function_is_async", vec![id.into()]);
+            out.add_tuple("function_is_async", [id.into()]);
         }
         if self.is_const {
-            out.add_tuple("function_is_const", vec![id.into()]);
+            out.add_tuple("function_is_const", [id.into()]);
         }
         if self.is_default {
-            out.add_tuple("function_is_default", vec![id.into()]);
+            out.add_tuple("function_is_default", [id.into()]);
         }
         if self.is_gen {
-            out.add_tuple("function_is_gen", vec![id.into()]);
+            out.add_tuple("function_is_gen", [id.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("function_is_unsafe", vec![id.into()]);
+            out.add_tuple("function_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("function_names", vec![id.into(), v.into()]);
+            out.add_tuple("function_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.ret_type {
-            out.add_tuple("function_ret_types", vec![id.into(), v.into()]);
+            out.add_tuple("function_ret_types", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("function_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("function_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("function_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("function_where_clauses", [id.into(), v.into()]);
         }
     }
 }
 
 impl Function {
     pub fn emit_has_implementation(id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("function_has_implementation", vec![id.into()]);
+        out.add_tuple("function_has_implementation", [id.into()]);
     }
 
 }
@@ -11797,15 +11797,15 @@ impl trap::TrapEntry for LoopExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("loop_exprs", vec![id.into()]);
+        out.add_tuple("loop_exprs", [id.into()]);
         if let Some(v) = self.label {
-            out.add_tuple("labelable_expr_labels", vec![id.into(), v.into()]);
+            out.add_tuple("labelable_expr_labels", [id.into(), v.into()]);
         }
         if let Some(v) = self.loop_body {
-            out.add_tuple("looping_expr_loop_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("looping_expr_loop_bodies", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("loop_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("loop_expr_attrs", [id.into(), i.into(), v.into()]);
         }
     }
 }
@@ -11882,22 +11882,22 @@ impl trap::TrapEntry for MacroCall {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("macro_calls", vec![id.into()]);
+        out.add_tuple("macro_calls", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("macro_call_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("macro_call_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.path {
-            out.add_tuple("macro_call_paths", vec![id.into(), v.into()]);
+            out.add_tuple("macro_call_paths", [id.into(), v.into()]);
         }
         if let Some(v) = self.token_tree {
-            out.add_tuple("macro_call_token_trees", vec![id.into(), v.into()]);
+            out.add_tuple("macro_call_token_trees", [id.into(), v.into()]);
         }
     }
 }
 
 impl MacroCall {
     pub fn emit_macro_call_expansion(id: trap::Label<Self>, value: trap::Label<AstNode>, out: &mut trap::Writer) {
-        out.add_tuple("macro_call_macro_call_expansions", vec![id.into(), value.into()]);
+        out.add_tuple("macro_call_macro_call_expansions", [id.into(), value.into()]);
     }
 
 }
@@ -11997,30 +11997,30 @@ impl trap::TrapEntry for Static {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("statics", vec![id.into()]);
+        out.add_tuple("statics", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("static_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("static_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.body {
-            out.add_tuple("static_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("static_bodies", [id.into(), v.into()]);
         }
         if self.is_mut {
-            out.add_tuple("static_is_mut", vec![id.into()]);
+            out.add_tuple("static_is_mut", [id.into()]);
         }
         if self.is_static {
-            out.add_tuple("static_is_static", vec![id.into()]);
+            out.add_tuple("static_is_static", [id.into()]);
         }
         if self.is_unsafe {
-            out.add_tuple("static_is_unsafe", vec![id.into()]);
+            out.add_tuple("static_is_unsafe", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("static_names", vec![id.into(), v.into()]);
+            out.add_tuple("static_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("static_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("static_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("static_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("static_visibilities", [id.into(), v.into()]);
         }
     }
 }
@@ -12109,24 +12109,24 @@ impl trap::TrapEntry for Struct {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("structs", vec![id.into()]);
+        out.add_tuple("structs", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("type_item_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("type_item_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("type_item_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_generic_param_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("type_item_names", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("type_item_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("type_item_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_where_clauses", [id.into(), v.into()]);
         }
         if let Some(v) = self.field_list {
-            out.add_tuple("struct_field_lists_", vec![id.into(), v.into()]);
+            out.add_tuple("struct_field_lists_", [id.into(), v.into()]);
         }
     }
 }
@@ -12217,30 +12217,30 @@ impl trap::TrapEntry for TypeAlias {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("type_aliases", vec![id.into()]);
+        out.add_tuple("type_aliases", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("type_alias_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("type_alias_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("type_alias_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("type_alias_generic_param_lists", [id.into(), v.into()]);
         }
         if self.is_default {
-            out.add_tuple("type_alias_is_default", vec![id.into()]);
+            out.add_tuple("type_alias_is_default", [id.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("type_alias_names", vec![id.into(), v.into()]);
+            out.add_tuple("type_alias_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_repr {
-            out.add_tuple("type_alias_type_reprs", vec![id.into(), v.into()]);
+            out.add_tuple("type_alias_type_reprs", [id.into(), v.into()]);
         }
         if let Some(v) = self.type_bound_list {
-            out.add_tuple("type_alias_type_bound_lists", vec![id.into(), v.into()]);
+            out.add_tuple("type_alias_type_bound_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("type_alias_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("type_alias_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("type_alias_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("type_alias_where_clauses", [id.into(), v.into()]);
         }
     }
 }
@@ -12338,24 +12338,24 @@ impl trap::TrapEntry for Union {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("unions", vec![id.into()]);
+        out.add_tuple("unions", [id.into()]);
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("type_item_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("type_item_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.generic_param_list {
-            out.add_tuple("type_item_generic_param_lists", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_generic_param_lists", [id.into(), v.into()]);
         }
         if let Some(v) = self.name {
-            out.add_tuple("type_item_names", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_names", [id.into(), v.into()]);
         }
         if let Some(v) = self.visibility {
-            out.add_tuple("type_item_visibilities", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_visibilities", [id.into(), v.into()]);
         }
         if let Some(v) = self.where_clause {
-            out.add_tuple("type_item_where_clauses", vec![id.into(), v.into()]);
+            out.add_tuple("type_item_where_clauses", [id.into(), v.into()]);
         }
         if let Some(v) = self.struct_field_list {
-            out.add_tuple("union_struct_field_lists", vec![id.into(), v.into()]);
+            out.add_tuple("union_struct_field_lists", [id.into(), v.into()]);
         }
     }
 }
@@ -12442,18 +12442,18 @@ impl trap::TrapEntry for WhileExpr {
     }
 
     fn emit(self, id: trap::Label<Self>, out: &mut trap::Writer) {
-        out.add_tuple("while_exprs", vec![id.into()]);
+        out.add_tuple("while_exprs", [id.into()]);
         if let Some(v) = self.label {
-            out.add_tuple("labelable_expr_labels", vec![id.into(), v.into()]);
+            out.add_tuple("labelable_expr_labels", [id.into(), v.into()]);
         }
         if let Some(v) = self.loop_body {
-            out.add_tuple("looping_expr_loop_bodies", vec![id.into(), v.into()]);
+            out.add_tuple("looping_expr_loop_bodies", [id.into(), v.into()]);
         }
         for (i, v) in self.attrs.into_iter().enumerate() {
-            out.add_tuple("while_expr_attrs", vec![id.into(), i.into(), v.into()]);
+            out.add_tuple("while_expr_attrs", [id.into(), i.into(), v.into()]);
         }
         if let Some(v) = self.condition {
-            out.add_tuple("while_expr_conditions", vec![id.into(), v.into()]);
+            out.add_tuple("while_expr_conditions", [id.into(), v.into()]);
         }
     }
 }

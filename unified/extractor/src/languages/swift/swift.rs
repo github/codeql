@@ -2100,10 +2100,8 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
                         )
                     })?;
                     for label in node_labels {
-                        trap_writer.add_tuple(
-                            STRING_VALUE_TABLE,
-                            vec![(*label).into(), value.clone().into()],
-                        );
+                        trap_writer
+                            .add_tuple(STRING_VALUE_TABLE, [(*label).into(), value.clone().into()]);
                     }
                 }
                 Ok(())
