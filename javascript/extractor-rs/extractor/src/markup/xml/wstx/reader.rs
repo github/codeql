@@ -1187,9 +1187,7 @@ impl StreamReader {
                 if self.sc.at(ptr + 1) != ch(b'>') {
                     return Err(self.sc.parse_error(ERR_HYPHENS_IN_COMMENT));
                 }
-                self.text
-                    .reset_with_shared(self.sc.d.buf, start, ptr - start - 1);
-                self.sc.d.ptr = ptr + 2;
+                self.share_text(ptr + 2, start, ptr - start - 1);
                 return Ok(());
             }
         }
@@ -1199,6 +1197,12 @@ impl StreamReader {
         self.text
             .append_slice(&self.sc.io.bufs.get(self.sc.d.buf)[start..ptr]);
         self.read_comment2()
+    }
+
+    /// Moves the input pointer to `ptr` and makes the `len` input units at `start` the text.
+    fn share_text(&mut self, ptr: usize, start: usize, len: usize) {
+        self.sc.d.ptr = ptr;
+        self.text.reset_with_shared(self.sc.d.buf, start, len);
     }
 
     /// Appends `c` at `*out_ptr` of the text buffer's current segment, starting a new segment
@@ -1332,9 +1336,7 @@ impl StreamReader {
                         c = self.sc.at(ptr);
                         ptr += 1;
                         if c == ch(b'>') {
-                            self.sc.d.ptr = ptr;
-                            let len = ptr - (start + 3);
-                            self.text.reset_with_shared(self.sc.d.buf, start, len);
+                            self.share_text(ptr, start, ptr - (start + 3));
                             self.token_state = TOKEN_FULL_SINGLE;
                             return Ok(true);
                         }
@@ -1351,9 +1353,7 @@ impl StreamReader {
             c = self.sc.at(ptr);
             ptr += 1;
         }
-        self.sc.d.ptr = ptr;
-        self.text
-            .reset_with_shared(self.sc.d.buf, start, ptr - start);
+        self.share_text(ptr, start, ptr - start);
         self.token_state = if self.text.size() < SHORTEST_TEXT_SEGMENT {
             TOKEN_STARTED
         } else {
@@ -1446,9 +1446,7 @@ impl StreamReader {
             if c < CHAR_FIRST_PURE_TEXT {
                 if c == ch(b'<') {
                     ptr -= 1;
-                    self.sc.d.ptr = ptr;
-                    self.text
-                        .reset_with_shared(self.sc.d.buf, start, ptr - start);
+                    self.share_text(ptr, start, ptr - start);
                     return Ok(true);
                 }
                 if c < CHAR_SPACE {
@@ -1457,9 +1455,7 @@ impl StreamReader {
                             break;
                         }
                     } else if c != ch(b'\t') {
-                        self.sc.d.ptr = ptr;
-                        self.text
-                            .reset_with_shared(self.sc.d.buf, start, ptr - start - 1);
+                        self.share_text(ptr, start, ptr - start - 1);
                         let defer = ptr - start > 1;
                         let e = self.sc.invalid_space(i32::from(c));
                         if !defer {
@@ -1476,9 +1472,7 @@ impl StreamReader {
                     && self.sc.at(ptr - 3) == ch(b']')
                     && self.sc.at(ptr - 2) == ch(b']')
                 {
-                    self.sc.d.ptr = ptr;
-                    self.text
-                        .reset_with_shared(self.sc.d.buf, start, ptr - start - 1);
+                    self.share_text(ptr, start, ptr - start - 1);
                     self.pending_exception = Some(self.sc.parse_error(ERR_BRACKET_IN_TEXT));
                     return Ok(true);
                 }
@@ -1489,9 +1483,7 @@ impl StreamReader {
             c = self.sc.at(ptr);
             ptr += 1;
         }
-        self.sc.d.ptr = ptr;
-        self.text
-            .reset_with_shared(self.sc.d.buf, start, ptr - start);
+        self.share_text(ptr, start, ptr - start);
         Ok(false)
     }
 
@@ -1557,9 +1549,7 @@ impl StreamReader {
         loop {
             if c > CHAR_SPACE {
                 ptr -= 1;
-                self.sc.d.ptr = ptr;
-                self.text
-                    .reset_with_shared(self.sc.d.buf, start, ptr - start);
+                self.share_text(ptr, start, ptr - start);
                 return Ok(true);
             }
             if c == ch(b'\n') || c == ch(b'\r') {
@@ -1575,9 +1565,7 @@ impl StreamReader {
             c = self.sc.at(ptr);
             ptr += 1;
         }
-        self.sc.d.ptr = ptr;
-        self.text
-            .reset_with_shared(self.sc.d.buf, start, ptr - start);
+        self.share_text(ptr, start, ptr - start);
         Ok(false)
     }
 
