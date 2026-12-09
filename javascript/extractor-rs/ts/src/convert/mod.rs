@@ -118,19 +118,22 @@ fn java_string(s: &str) -> JavaString<'_> {
     JavaString::from_utf16(&units)
 }
 
-/// The byte length of the first `n` UTF-16 code units of `s` (all of `s` if it is shorter).
-fn utf16_prefix(s: &str, n: usize) -> usize {
-    if s.is_ascii() {
-        return n.min(s.len());
-    }
+/// The byte length of the first `n` UTF-16 units of `s`, rounded up to a char; `None` unless longer.
+fn utf16_prefix(s: &str, n: usize) -> Option<usize> {
     let mut units = 0;
     for (i, c) in s.char_indices() {
         if units >= n {
-            return i;
+            return Some(i);
         }
         units += c.len_utf16();
     }
-    s.len()
+    (units > n).then_some(s.len())
+}
+
+#[test]
+fn utf16_prefix_rounds_up_inside_surrogate_pairs() {
+    let cases = [("a😀b", 2, Some(5)), ("a😀", 2, Some(5)), ("a😀", 3, None)];
+    assert!(cases.iter().all(|&(s, n, b)| utf16_prefix(s, n) == b));
 }
 
 fn to_i32(n: usize) -> i32 {
@@ -361,11 +364,9 @@ impl Converter {
         offset += to_i32(whitespace.encode_utf16().count());
         let offset = usize::try_from(offset).unwrap_or(usize::MAX);
         let source = self.ast.text(l.source.unwrap_or_default());
-        if offset >= source.encode_utf16().count() {
-            return;
+        if let Some(skipped) = utf16_prefix(source, offset) {
+            self.advance(loc, skipped);
         }
-        let skipped = utf16_prefix(source, offset);
-        self.advance(loc, skipped);
     }
 
     /// Wraps `decl` in an export declaration if its source starts with `export` (and `default`),

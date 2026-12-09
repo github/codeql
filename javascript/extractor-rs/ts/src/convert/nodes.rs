@@ -1837,10 +1837,8 @@ impl Converter {
         // The closing parenthesis of `import(path)`, after whitespace.
         let path_end = self.ast.node_loc(path).end.unwrap_or_default();
         let source = self.ast.text(l.source.unwrap_or_default());
-        let after_path = &source[super::utf16_prefix(
-            source,
-            usize::try_from(path_end.offset - l.start.offset).unwrap_or(0),
-        )..];
+        let offset = usize::try_from(path_end.offset - l.start.offset).unwrap_or(0);
+        let after_path = &source[super::utf16_prefix(source, offset).unwrap_or(source.len())..];
         if let Some(m) = WHITESPACE_END_PAREN.find(after_path) {
             import_end = Self::advance_pos(path_end, m.as_str());
         }
