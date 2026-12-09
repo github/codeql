@@ -412,16 +412,10 @@ module Input3 implements InputSig3 {
       result = p.getType()
       or
       exists(Callable c, ParameterPosition pos |
-        pos.isReceiver() and
         this = c.getParameter(pos) and
         result = c.getDeclaringType()
-      )
-      or
-      exists(Callable c, ParameterPosition pos |
-        c.asCallable() = getFunctionInvoke(_) and
-        pos.isCallee() and
-        this = c.getParameter(pos) and
-        result = c.getDeclaringType()
+      |
+        pos.isReceiver() or pos.isCallee()
       )
     }
 
@@ -499,8 +493,8 @@ module Input3 implements InputSig3 {
         result.getParameterEx() = param and
         param.getCallable() = c and
         pos = param.getPosition() and
-        // todo: comment
-        if this.asCallable() = getFunctionInvoke(_) then pos.isCallee() else any()
+        // for calls to closures, we pass in all type information through the callee argument
+        if pos.isCallee() then this.asCallable() = getFunctionInvoke(_) else any()
       )
     }
 
@@ -668,6 +662,7 @@ module Input3 implements InputSig3 {
       arg = invocation.getArgument(pos) and
       path = path0
       or
+      // A call to a function expression
       pos.isCallee() and
       exists(TypePath prefix |
         inferCalleeArgument(invocation, prefix, arg) and
