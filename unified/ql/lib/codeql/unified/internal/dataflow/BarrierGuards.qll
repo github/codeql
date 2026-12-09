@@ -1,3 +1,7 @@
+/**
+ * Provides Barrier Guard modules for computing barrier nodes from guard checks.
+ */
+
 private import unified
 private import codeql.util.Unit
 private import codeql.unified.internal.controlflow.Guards
