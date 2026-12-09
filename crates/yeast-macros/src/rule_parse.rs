@@ -1,8 +1,9 @@
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use std::collections::BTreeSet;
 use syn::Result;
+use yeast_schema::cardinality::Cardinality;
 
-use crate::ast::{Cardinality, Pattern, Replacement, ReturnAnnotation, Rule};
+use crate::ast::{Pattern, Replacement, ReturnAnnotation, Rule};
 use crate::tokens::{
     Tokens, expect_group, expect_ident, expect_literal, expect_punct, peek_is_field, peek_is_group,
     string_literal_value,
@@ -252,11 +253,7 @@ fn maybe_capture(
 }
 
 fn maybe_repeat(tokens: &mut Tokens, pattern: Pattern) -> Result<Pattern> {
-    let cardinality = if peek_is_repetition(tokens) {
-        expect_cardinality(tokens)?
-    } else {
-        Cardinality::SINGLE
-    };
+    let cardinality = consume_cardinality(tokens).unwrap_or(Cardinality::SINGLE);
     maybe_capture(tokens, pattern, cardinality)
 }
 
@@ -297,32 +294,15 @@ fn try_consume_return_annotation(tokens: &mut Tokens) -> Result<Option<ReturnAnn
     let Some(TokenTree::Ident(_)) = lookahead.next() else {
         return Ok(None);
     };
-    let after_suffix = match lookahead.peek() {
-        Some(TokenTree::Punct(punctuation))
-            if punctuation.as_char() == '?' || punctuation.as_char() == '*' =>
-        {
-            lookahead.next();
-            lookahead.peek()
-        }
-        other => other,
-    };
-    if !matches!(after_suffix, Some(TokenTree::Group(group)) if group.delimiter() == Delimiter::Brace)
+    let cardinality = consume_cardinality(&mut lookahead).unwrap_or(Cardinality::SINGLE);
+    if cardinality == Cardinality::ONE_OR_MORE
+        || !matches!(lookahead.peek(), Some(TokenTree::Group(group)) if group.delimiter() == Delimiter::Brace)
     {
         return Ok(None);
     }
 
     let kind = expect_ident(tokens, "expected output-kind name in annotation")?;
-    let cardinality = match tokens.peek() {
-        Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == '?' => {
-            tokens.next();
-            Cardinality::OPTIONAL
-        }
-        Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == '*' => {
-            tokens.next();
-            Cardinality::ZERO_OR_MORE
-        }
-        _ => Cardinality::SINGLE,
-    };
+    consume_cardinality(tokens);
     Ok(Some(ReturnAnnotation { kind, cardinality }))
 }
 
@@ -373,38 +353,17 @@ fn consume_capture(tokens: &mut Tokens) -> Result<Ident> {
     expect_ident(tokens, "expected capture name after `@`")
 }
 
-fn expect_cardinality(tokens: &mut Tokens) -> Result<Cardinality> {
-    match tokens.next() {
-        Some(TokenTree::Punct(punctuation)) => match punctuation.as_char() {
-            '*' => Ok(Cardinality::ZERO_OR_MORE),
-            '+' => Ok(Cardinality::ONE_OR_MORE),
-            '?' => Ok(Cardinality::OPTIONAL),
-            _ => Err(syn::Error::new(
-                punctuation.span(),
-                "expected `*`, `+`, or `?`",
-            )),
-        },
-        Some(token) => Err(syn::Error::new_spanned(
-            token,
-            "expected repetition quantifier",
-        )),
-        None => Err(syn::Error::new(
-            Span::call_site(),
-            "expected repetition quantifier",
-        )),
-    }
+fn consume_cardinality(tokens: &mut Tokens) -> Option<Cardinality> {
+    let TokenTree::Punct(punctuation) = tokens.peek()? else {
+        return None;
+    };
+    let cardinality = Cardinality::from_suffix(punctuation.as_char())?;
+    tokens.next();
+    Some(cardinality)
 }
 
 fn peek_is_at(tokens: &mut Tokens) -> bool {
     matches!(tokens.peek(), Some(TokenTree::Punct(punctuation)) if punctuation.as_char() == '@')
-}
-
-fn peek_is_repetition(tokens: &mut Tokens) -> bool {
-    matches!(
-        tokens.peek(),
-        Some(TokenTree::Punct(punctuation))
-            if matches!(punctuation.as_char(), '*' | '+' | '?')
-    )
 }
 
 fn expect_string_literal(tokens: &mut Tokens) -> Result<String> {
