@@ -418,29 +418,8 @@ fn is_always_commonjs_module(extension: &str, package_type: Option<&str>) -> boo
 ///
 /// Port of `ScriptExtractor#isMinified`.
 pub fn is_minified(source: &str) -> bool {
-    let bytes = source.as_bytes();
-    let mut line_breaks = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\n' => line_breaks += 1,
-            b'\r' => {
-                line_breaks += 1;
-                if bytes.get(i + 1) == Some(&b'\n') {
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    let length = utf16_len(source);
-    let average = if line_breaks == 0 {
-        length
-    } else {
-        length / line_breaks
-    };
-    average > 200
+    let line_breaks = source.matches(['\n', '\r']).count() - source.matches("\r\n").count();
+    utf16_len(source) / (line_breaks as i32).max(1) > 200
 }
 
 /// The source type of `source`.
