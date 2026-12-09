@@ -13,7 +13,11 @@ private string localCompositeCallerPath(UsesStep caller) {
     or
     reference = caller.getCalleeNode().getValue()
   |
-    (reference.startsWith("$/") or reference.startsWith("./")) and
+    (
+      reference.startsWith("$/") or
+      reference.startsWith("./") or
+      reference.startsWith(".\\")
+    ) and
     // Both prefixes are anchors, so an additional leading slash is not an absolute path.
     result =
       reference
@@ -32,7 +36,11 @@ private predicate hasParentSegment(string path) { path.splitAt("/") = ["..", "..
 
 private class DotSegmentLocalCompositePath extends NormalizableFilepath {
   DotSegmentLocalCompositePath() {
-    exists(UsesStep caller | this = localCompositeCallerPath(caller) | hasDotSegment(this))
+    exists(UsesStep caller |
+      isRepositoryActionStep(caller) and this = localCompositeCallerPath(caller)
+    |
+      hasDotSegment(this)
+    )
   }
 }
 
@@ -49,17 +57,66 @@ private string normalizedLocalCompositeCallerPath(UsesStep caller) {
 }
 
 private string compositeActionPath(CompositeAction action) {
-  if action.getLocation().getFile().getRelativePath() = ["action.yml", "action.yaml"]
-  then result = "."
-  else
-    result =
-      action.getLocation().getFile().getRelativePath().regexpReplaceAll("/action\\.(yml|yaml)$", "")
+  result = actionDirectory(action.getLocation().getFile().getRelativePath())
 }
 
 private predicate callsLocalComposite(UsesStep caller, CompositeAction action) {
+  isRepositoryActionStep(caller) and
   caller.getCallee().startsWith("$/") and
   not exists(caller.getVersion()) and
   normalizedLocalCompositeCallerPath(caller) = compositeActionPath(action)
+}
+
+private predicate isRepositoryActionStep(UsesStep caller) {
+  exists(caller.getEnclosingCompositeAction())
+  or
+  exists(string path |
+    path = caller.getEnclosingWorkflow().getLocation().getFile().getRelativePath()
+  |
+    // Repository-rooted references in imported workflows refer to their source repository.
+    not caller.getCallee().startsWith("$/")
+    or
+    not path.startsWith(".github/reusable_workflows/") and
+    not path.startsWith(".github/workflows/external/")
+  )
+}
+
+bindingset[path]
+private string actionDirectory(string path) {
+  if path = ["action.yml", "action.yaml"]
+  then result = "."
+  else result = path.regexpReplaceAll("/action\\.(yml|yaml)$", "")
+}
+
+private predicate isLocalActionMetadata(YamlDocument metadata) {
+  (
+    metadata.getFile().getRelativePath().endsWith("/action.yml") or
+    metadata.getFile().getRelativePath().endsWith("/action.yaml") or
+    metadata.getFile().getRelativePath() = ["action.yml", "action.yaml"]
+  ) and
+  exists(YamlScalar using |
+    metadata.(YamlMapping).lookup("runs").(YamlMapping).lookup("using") = using
+  )
+}
+
+bindingset[path]
+private predicate localActionMetadata(string path) {
+  exists(YamlDocument metadata |
+    isLocalActionMetadata(metadata) and
+    path.toLowerCase() = actionDirectory(metadata.getFile().getRelativePath()).toLowerCase()
+  )
+}
+
+private predicate localActionMetadataMayMatch(UsesStep caller) {
+  exists(string path | path = normalizedLocalCompositeCallerPath(caller) |
+    localActionMetadata(path)
+    or
+    exists(YamlDocument metadata, string actionPath |
+      isLocalActionMetadata(metadata) and
+      actionPath = actionDirectory(metadata.getFile().getRelativePath()) and
+      path.toLowerCase().endsWith("/" + actionPath.toLowerCase())
+    )
+  )
 }
 
 private predicate localCompositePathMayTarget(UsesStep caller, CompositeAction action) {
@@ -74,20 +131,46 @@ private predicate localCompositePathMayTarget(UsesStep caller, CompositeAction a
   )
 }
 
+private predicate hasWorkspaceRedirectBefore(UsesStep caller) {
+  exists(Step previous, StepsContainer container, int i, int j |
+    previous.getContainer() = container and
+    caller.getContainer() = container and
+    container.getStep(i) = previous and
+    container.getStep(j) = caller and
+    i < j and
+    (
+      // Shell steps may replace or redirect paths in the workspace.
+      previous instanceof Run
+      or
+      exists(UsesStep checkout |
+        checkout = previous and
+        checkout.getCallee().toLowerCase() = "actions/checkout" and
+        exists(checkout.getArgument(["path", "repository"]))
+      )
+    )
+  )
+}
+
 private predicate hasUnmatchedWorkspaceRelativeCaller() {
   exists(UsesStep caller |
+    isRepositoryActionStep(caller) and
     caller.getCallee().startsWith("./") and
-    not exists(CompositeAction action | localCompositePathMayTarget(caller, action))
+    (
+      hasWorkspaceRedirectBefore(caller) or
+      not localActionMetadataMayMatch(caller)
+    )
   )
 }
 
 bindingset[caller]
 private predicate hasUnresolvedLocalCompositePath(UsesStep caller) {
+  isRepositoryActionStep(caller) and
   exists(string path, string normalized |
     path = localCompositeCallerPath(caller) and
-    normalized = normalizedLocalCompositeCallerPath(caller) and
+    normalized = normalizedLocalCompositeCallerPath(caller)
+  |
     (
-      path.indexOf("\\") >= 0 or
+      caller.getCalleeNode().getValue().indexOf("\\") >= 0 or
       path.indexOf("${{") >= 0 or
       normalized = ".." or
       normalized.startsWith("../")
@@ -96,8 +179,8 @@ private predicate hasUnresolvedLocalCompositePath(UsesStep caller) {
 }
 
 private predicate hasUncoveredLocalCaller(CompositeAction action) {
-  // Escaped roots, platform-dependent separators, and expressions can target any action.
   exists(UsesStep caller |
+    isRepositoryActionStep(caller) and
     localCompositePathMayTarget(caller, action) and
     (
       caller.getCallee().startsWith("./")
@@ -131,7 +214,10 @@ private predicate isPublishedCompositeAction(CompositeAction action) {
 }
 
 private predicate compositeCaller(CompositeAction action, CompositeAction caller) {
-  callsLocalComposite(any(UsesStep step | step.getEnclosingCompositeAction() = caller), action)
+  exists(UsesStep step |
+    step.getEnclosingCompositeAction() = caller and
+    callsLocalComposite(step, action)
+  )
 }
 
 /** A `.github/workflows/actions.lock` file. */
@@ -214,7 +300,7 @@ class ActionsLock extends YamlDocument, YamlMapping {
       )
     ) and
     not hasUnmatchedWorkspaceRelativeCaller() and
-    forall(UsesStep caller | exists(caller.getCalleeNode()) |
+    forall(UsesStep caller | isRepositoryActionStep(caller) |
       not hasUnresolvedLocalCompositePath(caller)
     )
   }

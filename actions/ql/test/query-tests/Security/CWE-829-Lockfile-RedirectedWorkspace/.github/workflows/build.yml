@@ -1,0 +1,10 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: checked-out
+      - uses: $/.github/actions/direct
+      - uses: ./.github/actions/javascript
