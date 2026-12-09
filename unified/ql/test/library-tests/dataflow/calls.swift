@@ -124,3 +124,24 @@ func t8() {
         }
     }
 }
+
+func trailingClosureFlow() {
+    func invoke(completion: (String) -> Void) {
+        completion(source("trailing.1"))
+    }
+    invoke {
+        sink($0)  // $ MISSING: hasValueFlow=trailing.1
+    }
+}
+
+func multipleTrailingClosureFlow() {
+    func invoke(first: (String) -> Void, second: (String) -> Void) {
+        first(source("trailing.2"))
+        second(source("trailing.3"))
+    }
+    invoke {
+        sink($0)  // $ MISSING: hasValueFlow=trailing.2
+    } second: {
+        sink($0)  // $ hasValueFlow=trailing.3
+    }
+}
