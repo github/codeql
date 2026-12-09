@@ -1277,10 +1277,12 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                     ctx: {ctx.expression_context}))
                 }
             ,
-            (tuple_pattern element: _* @element_sources) @source =>
+            (tuple_pattern
+                element: _* @element_sources
+                trailing_comma: _? @trailing_comma) @source =>
                 expr {
                 if let [element] = element_sources.as_slice()
-                    && !ctx.source_text(source).contains(',')
+                    && trailing_comma.is_none()
                 {
                     translate_parenthesised(&mut ctx, *element)
                 } else {
@@ -2569,5 +2571,25 @@ mod tests {
     fn converts_byte_columns_to_unicode_columns() {
         assert_eq!(unicode_column(&["éx"], 0, 2), 1);
         assert_eq!(unicode_column(&["éx"], 0, 3), 2);
+    }
+
+    fn count_kind(ast: &OutputAst, kind: &str) -> usize {
+        ast.nodes()
+            .iter()
+            .filter(|node| node.kind_name() == kind)
+            .count()
+    }
+
+    #[test]
+    fn recognizes_tuple_pattern_trailing_commas() {
+        assert_eq!(
+            count_kind(&translate_source("([a, b]) = values\n"), "Tuple"),
+            0
+        );
+        assert_eq!(
+            count_kind(&translate_source("(table[1, 2]) = value\n"), "Tuple"),
+            1
+        );
+        assert_eq!(count_kind(&translate_source("(a,) = values\n"), "Tuple"), 1);
     }
 }
