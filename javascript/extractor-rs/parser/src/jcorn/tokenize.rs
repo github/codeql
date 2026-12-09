@@ -714,9 +714,7 @@ impl Parser {
             if ch == 92 {
                 let o = out.get_or_insert_with(Vec::new);
                 o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                let mut buf = std::mem::take(o);
-                self.read_escaped_char(false, &mut buf)?;
-                out = Some(buf);
+                self.read_escaped_char(o)?;
                 chunk_start = self.pos;
             } else if ch == 0x2028 || ch == 0x2029 {
                 // ECMAScript 2019 allows Unicode newlines in string literals
@@ -792,28 +790,20 @@ impl Parser {
                 self.finish_token_val(TokenType::Template, val);
                 return Ok(());
             }
-            if ch == 92 {
-                let mut o = out.take().unwrap_or_default();
+            if ch == 92 || is_new_line(i32::from(ch)) {
+                let o = out.get_or_insert_with(Vec::new);
                 o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                self.read_escaped_char(true, &mut o)?;
-                out = Some(o);
-                chunk_start = self.pos;
-            } else if is_new_line(i32::from(ch)) {
-                let mut o = out.take().unwrap_or_default();
-                o.extend_from_slice(self.input.slice(chunk_start, self.pos));
-                self.pos += 1;
-                match ch {
-                    13 | 10 => {
-                        if ch == 13 && self.input.char_at(self.pos) == 10 {
-                            self.pos += 1;
-                        }
-                        o.push(10);
+                if ch == 92 {
+                    self.read_escaped_char(o)?;
+                } else {
+                    self.pos += 1;
+                    if ch == 13 && self.input.char_at(self.pos) == 10 {
+                        self.pos += 1;
                     }
-                    _ => o.push(ch),
+                    o.push(if ch == 13 { 10 } else { ch });
+                    self.cur_line += 1;
+                    self.line_start = self.pos;
                 }
-                out = Some(o);
-                self.cur_line += 1;
-                self.line_start = self.pos;
                 chunk_start = self.pos;
             } else {
                 self.pos += 1;
@@ -842,11 +832,7 @@ impl Parser {
     /// Reads an escaped character, appending its value to `out`.
     ///
     /// Port of com.semmle.jcorn.Parser#readEscapedChar.
-    pub(crate) fn read_escaped_char(
-        &mut self,
-        in_template: bool,
-        out: &mut Vec<u16>,
-    ) -> PResult<()> {
+    pub(crate) fn read_escaped_char(&mut self, out: &mut Vec<u16>) -> PResult<()> {
         self.pos += 1;
         let ch = self.input.char_at(self.pos);
         self.pos += 1;
@@ -873,26 +859,21 @@ impl Parser {
                 self.cur_line += 1;
             }
             48..=55 => {
-                let octal_units = self.input.slice(self.pos - 1, self.pos + 2);
-                let mut len = octal_units
+                // Up to three digits, but at most 255: two digits after a leading 4-7.
+                let max = if ch <= 51 { 3 } else { 2 };
+                let octal_units = self.input.slice(self.pos - 1, self.pos - 1 + max);
+                let len = octal_units
                     .iter()
                     .take_while(|&&c| (48..=55).contains(&c))
                     .count();
-                let digits = |n: usize| -> i32 {
-                    octal_units[..n]
-                        .iter()
-                        .fold(0, |acc, &c| acc * 8 + i32::from(c - 48))
-                };
-                let mut octal = digits(len);
-                if octal > 255 {
-                    len -= 1;
-                    octal = digits(len);
-                }
-                if !(len == 1 && octal_units[0] == 48) && in_template {
+                let octal = octal_units[..len]
+                    .iter()
+                    .fold(0, |acc, &c| acc * 8 + c - 48);
+                if !(len == 1 && ch == 48) && self.in_template_element {
                     self.invalid_string_token(self.pos - 2, "Octal literal in strict mode")?;
                 }
                 self.pos += len - 1;
-                out.push(octal as u16);
+                out.push(octal);
             }
             _ => out.push(ch as u16),
         }

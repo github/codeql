@@ -35,6 +35,18 @@ fn parses_leading_dot_decimals() {
     assert!(want.iter().all(|v| d.contains(v)), "{d}");
 }
 
+#[test]
+fn decodes_octal_escapes() {
+    // Up to three digits after a leading 0-3, two after a leading 4-7; a template allows only `\0`.
+    let d = dump("x = ['\\08\\0123\\1234\\2777\\3777\\4777\\5\\67\\777', `\\08${y}\\1`];\n");
+    let want = [
+        r#""value":{"String":"\u00008\u000a3S4\u00bf7\u00ff7'77\u00057?7"}"#,
+        r#""cooked":{"String":"\u00008"}"#,
+        r#""cooked":null"#,
+    ];
+    assert!(want.iter().all(|v| d.contains(v)), "{d}");
+}
+
 /// Parses `src` on a thread with the stack the parser needs; whether it has an AST.
 pub(super) fn parse_deep(
     source_type: SourceType,
