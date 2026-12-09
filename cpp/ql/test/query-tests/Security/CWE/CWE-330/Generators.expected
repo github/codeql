@@ -23,9 +23,9 @@
 | test.cpp:335:3:335:16 | call to arc4random_buf | arc4random_buf | test.cpp:335:18:335:19 | arc4random_buf output argument | true |
 | test.cpp:344:3:344:11 | call to getrandom | getrandom | test.cpp:344:13:344:14 | getrandom output argument | true |
 | test.cpp:353:3:353:12 | call to getentropy | getentropy | test.cpp:353:14:353:15 | getentropy output argument | true |
-| test.cpp:362:3:362:14 | call to RtlGenRandom | RtlGenRandom | test.cpp:362:16:362:17 | RtlGenRandom output argument | true |
+| test.cpp:362:3:362:13 | call to ProcessPrng | ProcessPrng | test.cpp:362:15:362:17 | ProcessPrng output argument | true |
 | test.cpp:371:3:371:16 | call to CryptGenRandom | CryptGenRandom | test.cpp:371:24:371:25 | CryptGenRandom output argument | true |
-| test.cpp:380:3:380:17 | call to BCryptGenRandom | BCryptGenRandom | test.cpp:380:22:380:23 | BCryptGenRandom output argument | true |
+| test.cpp:380:7:380:21 | call to BCryptGenRandom | BCryptGenRandom | test.cpp:380:32:380:34 | BCryptGenRandom output argument | true |
 | test.cpp:389:38:389:38 | call to operator() | std::random_device | test.cpp:389:21:389:39 | call to operator() | true |
 | test.cpp:399:3:399:11 | call to getrandom | getrandom | test.cpp:399:13:399:15 | getrandom output argument | false |
 | test.cpp:401:3:401:11 | call to getrandom | getrandom | test.cpp:401:13:401:15 | getrandom output argument | false |
@@ -39,4 +39,5 @@
 | test.cpp:439:27:439:30 | call to rand | rand | test.cpp:439:12:439:32 | call to rand | false |
 | test.cpp:445:3:445:11 | call to getrandom | getrandom | test.cpp:445:13:445:15 | getrandom output argument | false |
 | test.cpp:447:3:447:11 | call to getrandom | getrandom | test.cpp:447:13:447:15 | getrandom output argument | true |
-| test.cpp:458:7:458:18 | call to SystemFunction036 | SystemFunction036 | test.cpp:458:20:458:22 | SystemFunction036 output argument | true |
+| test.cpp:458:7:458:18 | call to RtlGenRandom | RtlGenRandom | test.cpp:458:20:458:22 | RtlGenRandom output argument | true |
+| test.cpp:467:7:467:18 | call to SystemFunction036 | SystemFunction036 | test.cpp:467:20:467:22 | SystemFunction036 output argument | true |

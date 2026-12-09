@@ -32,8 +32,8 @@ typedef void *HCRYPTPROV;
 typedef long NTSTATUS;
 typedef void *BCRYPT_ALG_HANDLE;
 typedef unsigned long ULONG;
-typedef unsigned char BOOLEAN;
-BOOLEAN RtlGenRandom(void *RandomBuffer, ULONG RandomBufferLength);
+constexpr ULONG BCRYPT_USE_SYSTEM_PREFERRED_RNG = 0x00000002;
+BOOL ProcessPrng(BYTE *pbData, size_t cbData);
 BOOL CryptGenRandom(HCRYPTPROV hProv, DWORD dwLen, BYTE *pbBuffer);
 NTSTATUS BCryptGenRandom(BCRYPT_ALG_HANDLE hAlgorithm, unsigned char *pbBuffer, ULONG cbBuffer,
                          ULONG dwFlags);
@@ -355,12 +355,12 @@ void test_getentropy() {
   finish(ctx);
 }
 
-void test_rtlgenrandom() {
+void test_processprng() {
   EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
   unsigned char iv[16] = {0};
-  unsigned char k = 0;
-  RtlGenRandom(&k, 1); // GOOD
-  EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, &k, iv);
+  unsigned char key[16];
+  ProcessPrng(key, sizeof(key)); // GOOD
+  EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, key, iv);
   finish(ctx);
 }
 
@@ -376,9 +376,9 @@ void test_cryptgenrandom() {
 void test_bcryptgenrandom() {
   EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
   unsigned char iv[16] = {0};
-  unsigned char k = 0;
-  BCryptGenRandom(0, &k, 1, 0); // GOOD
-  EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, &k, iv);
+  unsigned char key[16];
+  if (BCryptGenRandom(nullptr, key, sizeof(key), BCRYPT_USE_SYSTEM_PREFERRED_RNG) >= 0)
+    EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), 0, key, iv); // GOOD
   finish(ctx);
 }
 
@@ -448,6 +448,15 @@ void test_getrandom_dynamic_flags(unsigned flags) {
   EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
   getrandom(key, sizeof(key), GRND_NONBLOCK | flags); // Unknown: flags may set GRND_INSECURE.
   getrandom(key, sizeof(key), GRND_INSECURE & flags); // Unknown: flags may clear GRND_INSECURE.
+}
+
+typedef unsigned char BOOLEAN;
+BOOLEAN RtlGenRandom(void *buffer, ULONG length);
+
+void test_rtlgenrandom_direct() {
+  unsigned char key[16];
+  if (RtlGenRandom(key, sizeof(key)))
+    EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
 }
 
 #define RtlGenRandom SystemFunction036

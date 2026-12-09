@@ -23,6 +23,7 @@ extensions:
       - ["", "", "RtlGenRandom", "0", true]
       # The Windows SDK defines RtlGenRandom as a macro that expands to SystemFunction036.
       - ["", "", "SystemFunction036", "0", true]
+      - ["", "", "ProcessPrng", "0", true]
       - ["", "", "BCryptGenRandom", "1", true]
       - ["", "", "CryptGenRandom", "2", true]
       # OpenSSL byte generators.
