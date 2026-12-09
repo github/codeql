@@ -62,11 +62,9 @@ module SsaDataflowInput implements DataFlowIntegrationInputSig {
   private import codeql.util.Boolean
 
   predicate ssaDefHasSource(WriteDefinition def) {
-    exists(SsaConfig::SourceVariable v, js::Cfg::BasicBlock bb, int i | def.definesAt(v, bb, i) |
-      any(js::SsaExplicitDefinition d).definesAt(bb, i, v.asLocalVariable())
-      or
-      i = -1 and any(js::SsaImplicitInit d).definesAt(bb, _, v.asLocalVariable())
-    )
+    // Only local variables route initial def-use flow through `Ssa2`; `this` is tracked here
+    // solely for post-update use-use flow and its initial def-use flow is handled elsewhere.
+    exists(def.getSourceVariable().asLocalVariable())
   }
 
   predicate includeWriteDefsInFlowStep() { none() }
