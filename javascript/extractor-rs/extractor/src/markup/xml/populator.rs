@@ -235,7 +235,6 @@ impl<'a> Populator<'a> {
         loop {
             let next_event;
             let mut end_location;
-            let mut stop = false;
             match event {
                 DTD => {
                     let root = parser.dtd_root_name().unwrap_or_default();
@@ -272,9 +271,6 @@ impl<'a> Populator<'a> {
                 END_DOCUMENT => {
                     let encoding = parser.encoding().unwrap_or("").to_owned();
                     let element = self.stack.pop();
-                    next_event = event;
-                    end_location = start_location.clone();
-                    stop = true;
                     if let Some(element) = element {
                         self.populate_characters(&element);
                     }
@@ -283,6 +279,7 @@ impl<'a> Populator<'a> {
                         .add_tuple("xmlEncoding", &[file.into(), (&encoding).into()]);
                     let comments = pop_or_zero(&mut comment_lines);
                     self.insert_numlines(file, last_line, last_line, comments);
+                    break;
                 }
                 START_ELEMENT => {
                     comment_lines.push(0);
@@ -303,6 +300,7 @@ impl<'a> Populator<'a> {
                     let parent = self.stack.last_mut().ok_or_else(empty_stack)?;
                     parent.start_new_characters();
                     let (parent_id, parent_index) = (parent.element_id, parent.element_index);
+                    parent.element_index += 1;
                     xml_trap::insert_element(
                         self.tw,
                         &name,
@@ -318,9 +316,6 @@ impl<'a> Populator<'a> {
                         let ns_id = self.namespace_id(&ns_uri);
                         self.tw
                             .add_tuple("xmlHasNs", &[element_id.into(), ns_id.into(), file.into()]);
-                    }
-                    if let Some(parent) = self.stack.last_mut() {
-                        parent.element_index += 1;
                     }
                     for i in 0..parser.attribute_count() {
                         let (local, value, ns) = parser.attribute(i);
@@ -408,9 +403,6 @@ impl<'a> Populator<'a> {
             last_line = last_line.max(end_location.line_number());
             start_location = end_location;
             event = next_event;
-            if stop {
-                break;
-            }
         }
         parser.close();
         Ok(())
@@ -506,23 +498,18 @@ impl<'a> Populator<'a> {
             self.deferred_end_elems -= 1;
             return Ok(END_ELEMENT);
         }
-        let mut next_event = END_DOCUMENT;
         let mut recovering = false;
         let mut retry = RetryShift::default();
-        loop {
+        let next_event = loop {
             let last_location = parser.location().map_err(PopulateError::Runtime)?;
             if recovering && self.last_parsed_event == END_ELEMENT {
                 parser.elem_stack_push_dummy();
             }
             match parser.next() {
-                Ok(e) => {
-                    next_event = e;
-                    break;
-                }
+                Ok(e) => break e,
                 Err(Exc::Stream(e)) => {
                     if e.class == super::wstx::error::StreamClass::Eof {
-                        next_event = END_DOCUMENT;
-                        break;
+                        break END_DOCUMENT;
                     }
                     let msg = e.message();
                     if !recovering {
@@ -542,7 +529,7 @@ impl<'a> Populator<'a> {
                         new_location.character_offset(),
                     );
                     if new == last {
-                        break;
+                        break END_DOCUMENT;
                     }
                     if self.last_parsed_event != END_ELEMENT {
                         retry.observe(parser, &msg, last, new);
@@ -550,7 +537,7 @@ impl<'a> Populator<'a> {
                 }
                 Err(e) => return Err(PopulateError::Runtime(e)),
             }
-        }
+        };
         self.last_parsed_event = next_event;
         Ok(next_event)
     }
