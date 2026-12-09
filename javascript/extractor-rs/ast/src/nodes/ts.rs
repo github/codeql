@@ -5,6 +5,13 @@ use super::node_struct;
 use crate::dump::Value;
 use crate::{NodeId, Text};
 
+pub type ExternalModuleReference = crate::ParenthesizedExpression;
+pub type NonNullAssertion = crate::ParenthesizedExpression;
+pub type OptionalTypeExpr = ArrayTypeExpr;
+pub type ParenthesizedTypeExpr = ArrayTypeExpr;
+pub type TypeofTypeExpr = crate::ParenthesizedExpression;
+pub type UnionTypeExpr = IntersectionTypeExpr;
+
 java_enum! {
     /// Port of `com.semmle.ts.ast.UnaryTypeExpr.Kind`.
     pub enum UnaryTypeKind {
@@ -84,13 +91,6 @@ node_struct! {
         "name" => name: Option<NodeId>,
         /// The body statements; `None` stands for a missing body (`declare module "m";`).
         "body" => body: Vec<Option<NodeId>>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.ts.ast.ExternalModuleReference`.
-    pub struct ExternalModuleReference {
-        "expression" => expression: Option<NodeId>,
     }
 }
 
@@ -199,27 +199,6 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.ts.ast.NonNullAssertion`.
-    pub struct NonNullAssertion {
-        "expression" => expression: Option<NodeId>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.ts.ast.OptionalTypeExpr`.
-    pub struct OptionalTypeExpr {
-        "elementType" => element_type: Option<NodeId>,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.ts.ast.ParenthesizedTypeExpr`.
-    pub struct ParenthesizedTypeExpr {
-        "elementType" => element_type: Option<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.ts.ast.PredicateTypeExpr`.
     pub struct PredicateTypeExpr {
         "expression" => expression: Option<NodeId>,
@@ -281,23 +260,9 @@ node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.ts.ast.TypeofTypeExpr`.
-    pub struct TypeofTypeExpr {
-        "expression" => expression: Option<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.ts.ast.UnaryTypeExpr`.
     pub struct UnaryTypeExpr {
         "elementType" => element_type: Option<NodeId>,
         "kind" => kind: UnaryTypeKind,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.ts.ast.UnionTypeExpr`.
-    pub struct UnionTypeExpr {
-        "elementTypes" => element_types: Vec<NodeId>,
     }
 }

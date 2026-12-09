@@ -13,7 +13,7 @@ use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::{Label, LocationManager, TrapWriter};
 use regex::Regex;
 
-use super::parser::{AttributeValue, Document, Element, TagKind, parse, starts_with};
+use super::parser::{Attribute, AttributeValue, Document, Element, TagKind, parse, starts_with};
 use super::template::{find_template_tags, is_expression_tag, make_location};
 use crate::extract::ast::{TopLevelKind, make_toplevel_label};
 use crate::extract::config::ExtractorConfig;
@@ -219,10 +219,8 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
         }
     }
 
-    fn attribute_name(&self, element: &Element, index: usize) -> &[u16] {
-        let attributes = element.attributes.as_deref().unwrap_or_default();
-        let (b, e) = attributes[index].name;
-        &self.text[b..e]
+    fn attribute_name(&self, attr: &Attribute) -> &[u16] {
+        &self.text[attr.name.0..attr.name.1]
     }
 
     /// Extracts the snippets of one element (all elements, in document order, including those
@@ -267,7 +265,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
         let Some(attributes) = &element.attributes else {
             return Ok(());
         };
-        let attributes_extracted = self.should_extract_attributes(element);
+        let attributes_extracted = self.should_extract_attributes(attributes);
         for (k, attr) in attributes.iter().enumerate() {
             let Some(AttributeValue {
                 decoded: value,
@@ -284,28 +282,26 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
                 Node::Element(index)
             };
             self.extract_template_tags(attr.name.0, attr.end, Parent::Lazy(parent_node))?;
-            let name = self.attribute_name(element, k);
-            let snippet = if is_event_handler_name(name) {
-                Some((TopLevelKind::EventHandler, self.source_type, 0))
+            let name = self.attribute_name(attr);
+            let (kind, source_type, offset) = if is_event_handler_name(name) {
+                (TopLevelKind::EventHandler, self.source_type, 0)
             } else if is_angular_template_attribute_name(name) {
                 // For `*ngFor="let var of EXPR"`, only EXPR is parsed.
                 let ng_for = name.iter().copied().eq("*ngFor".encode_utf16());
                 let offset = ng_for.then(|| angular_for_loop_expression(value));
                 let offset = offset.flatten().unwrap_or(0);
                 let kind = TopLevelKind::AngularStyleTemplate;
-                Some((kind, SourceType::AngularStyleTemplate, offset))
+                (kind, SourceType::AngularStyleTemplate, offset)
             } else if starts_with(value, 0, b"javascript:") {
-                Some((TopLevelKind::JavascriptUrl, self.source_type, 11))
+                (TopLevelKind::JavascriptUrl, self.source_type, 11)
             } else {
-                None
+                continue;
             };
-            if let Some((kind, source_type, offset)) = snippet {
-                let parent = self.node_label(parent_node);
-                let source = value[offset..].to_vec();
-                let scope = SnippetScope::Shared;
-                let offset = value_start + offset;
-                self.extract_snippet(kind, source_type, scope, source, offset, false, parent)?;
-            }
+            let parent = self.node_label(parent_node);
+            let source = value[offset..].to_vec();
+            let scope = SnippetScope::Shared;
+            let offset = value_start + offset;
+            self.extract_snippet(kind, source_type, scope, source, offset, false, parent)?;
         }
         Ok(())
     }
@@ -313,10 +309,8 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
     /// Whether the element's attributes are extracted: only if all names look like HTML or
     /// template-language attribute names. Port of
     /// `HTMLExtractor.JavaScriptHTMLElementHandler#shouldExtractAttributes`.
-    fn should_extract_attributes(&self, element: &Element) -> bool {
-        element.attributes.as_ref().is_some_and(|attributes| {
-            (0..attributes.len()).all(|k| is_valid_attribute_name(self.attribute_name(element, k)))
-        })
+    fn should_extract_attributes(&self, attributes: &[Attribute]) -> bool {
+        (attributes.iter()).all(|a| is_valid_attribute_name(self.attribute_name(a)))
     }
 
     /// The decoded, lowercased value of the first attribute with the given (ASCII
@@ -325,7 +319,7 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
     fn attribute_value_lc(&self, element: &Element, name: &str) -> Option<String> {
         let attributes = element.attributes.as_deref()?;
         let attr = attributes.iter().find(|a| {
-            let n = &self.text[a.name.0..a.name.1];
+            let n = self.attribute_name(a);
             n.len() == name.len()
                 && n.iter()
                     .zip(name.bytes())
@@ -613,11 +607,11 @@ impl<X: SnippetExtractor> DocumentExtractor<'_, X> {
         let Some(attributes) = &element.attributes else {
             return;
         };
-        if !self.should_extract_attributes(element) {
+        if !self.should_extract_attributes(attributes) {
             return;
         }
         for (k, attr) in attributes.iter().enumerate() {
-            let name = String::from_utf16_lossy(self.attribute_name(element, k));
+            let name = String::from_utf16_lossy(self.attribute_name(attr));
             let value = attr
                 .value
                 .as_ref()

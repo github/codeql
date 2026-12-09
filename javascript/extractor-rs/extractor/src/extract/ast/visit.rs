@@ -292,20 +292,17 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
     }
 
     /// Port of `ASTExtractor.V#visitAll(List, Label, IdContext, int, int)`.
-    fn all<I>(
+    fn all<T: Copy + Into<Option<NodeId>>>(
         &mut self,
         ast: &Ast,
-        children: I,
+        children: &[T],
         parent: Label,
         idcontext: IdContext,
         index: i32,
         step: i32,
-    ) where
-        I: IntoIterator,
-        I::Item: Into<Option<NodeId>>,
-    {
+    ) {
         let mut index = index;
-        for child in children {
+        for &child in children {
             self.child_ctx(ast, child.into(), parent, index, idcontext);
             index += step;
         }
@@ -391,9 +388,9 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
             .enter_node_scope(self.out.tx.tw, ast.node_type(id), self.keys.key(id));
     }
 
-    fn collect(
+    fn collect<T: Copy + Into<Option<NodeId>>>(
         ast: &Ast,
-        roots: impl IntoIterator<Item = Option<NodeId>>,
+        roots: &[T],
         is_strict: bool,
         blockscope: bool,
         decl_kind: u8,
@@ -474,16 +471,10 @@ impl V<'_, '_, '_, '_> {
         head: &[NodeId],
         body: Option<NodeId>,
     ) {
-        let lexicals = Self::collect(
-            ast,
-            head.iter().map(|&h| Some(h)),
-            self.is_strict,
-            true,
-            DeclKind::VAR,
-        );
+        let lexicals = Self::collect(ast, head, self.is_strict, true, DeclKind::VAR);
         self.enter_scope(ast, id);
         self.add_names(&lexicals);
-        self.all(ast, head.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, head, key, VarBind, 0, 1);
         self.child_ctx(ast, body, key, -1, VarBind);
         self.out.scopes.leave_scope();
     }
@@ -507,7 +498,7 @@ impl V<'_, '_, '_, '_> {
             self.child_ctx(ast, f.id, key, -1, IdContext::VarDecl);
         }
 
-        let locals = Self::collect(ast, [f.body], body_is_strict, false, DeclKind::NONE);
+        let locals = Self::collect(ast, &[f.body], body_is_strict, false, DeclKind::NONE);
         self.enter_scope(ast, id);
         self.add_names(&locals);
         if !is_arrow {
@@ -526,7 +517,7 @@ impl V<'_, '_, '_, '_> {
 
         let mut i = 0;
         for &param in &f.all_params {
-            let names = Self::collect(ast, [Some(param)], self.is_strict, false, DeclKind::VAR);
+            let names = Self::collect(ast, &[param], self.is_strict, false, DeclKind::VAR);
             self.add_names(&names);
             let param_key = self.child_ctx(ast, Some(param), key, i, IdContext::VarDecl);
             if f.optional_parameter_indices.contains(&i)
@@ -564,22 +555,8 @@ impl V<'_, '_, '_, '_> {
             );
         }
         // Type parameters are at -7, -11, ..., parameter decorators at -8, -12, ...
-        self.all(
-            ast,
-            f.type_parameters.iter().copied(),
-            key,
-            IdContext::TypeDecl,
-            -7,
-            -4,
-        );
-        self.all(
-            ast,
-            f.parameter_decorators.iter().copied(),
-            key,
-            VarBind,
-            -8,
-            -4,
-        );
+        self.all(ast, &f.type_parameters, key, IdContext::TypeDecl, -7, -4);
+        self.all(ast, &f.parameter_decorators, key, VarBind, -8, -4);
 
         // Port of ASTExtractor.V#extractFunctionAttributes
         if f.generator {
@@ -612,7 +589,7 @@ impl V<'_, '_, '_, '_> {
         scope_node: NodeId,
         is_class_expression: bool,
     ) {
-        self.all(ast, ac.decorators.iter().copied(), key, VarBind, -2, -3);
+        self.all(ast, &ac.decorators, key, VarBind, -2, -3);
         // The name of a class declaration is visited outside the class scope: it binds in the
         // enclosing block.
         if !is_class_expression {
@@ -632,22 +609,8 @@ impl V<'_, '_, '_, '_> {
         if is_class_expression {
             self.child_ctx(ast, ac.id, key, 0, IdContext::VarAndTypeDecl);
         }
-        self.all(
-            ast,
-            ac.type_parameters.iter().copied(),
-            key,
-            IdContext::TypeDecl,
-            -3,
-            -3,
-        );
-        self.all(
-            ast,
-            ac.super_interfaces.iter().copied(),
-            key,
-            TypeBind,
-            -1,
-            -3,
-        );
+        self.all(ast, &ac.type_parameters, key, IdContext::TypeDecl, -3, -3);
+        self.all(ast, &ac.super_interfaces, key, TypeBind, -1, -3);
         self.child(ast, ac.super_class, key, 1);
         // The default constructor was added by `add_default_constructors`.
         self.child(ast, ac.body, key, 2);
@@ -663,9 +626,8 @@ impl V<'_, '_, '_, '_> {
         scope_node: Option<NodeId>,
         body: &[Option<NodeId>],
     ) {
-        let body = body.iter().copied();
-        let hoisted = Self::collect(ast, body.clone(), self.is_strict, false, DeclKind::NONE);
-        let lexical = Self::collect(ast, body.clone(), self.is_strict, true, DeclKind::NONE);
+        let hoisted = Self::collect(ast, body, self.is_strict, false, DeclKind::NONE);
+        let lexical = Self::collect(ast, body, self.is_strict, true, DeclKind::NONE);
         match scope_node {
             Some(id) => self.enter_scope(ast, id),
             None => self.out.scopes.enter_global_augmentation_scope(),
@@ -1057,14 +1019,13 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
 
         // All declared global (or module-scoped) names, non-lexical and lexical.
-        let roots = nd.body.iter().map(|&s| Some(s));
-        let hoisted = Self::collect(ast, roots.clone(), self.is_strict, false, DeclKind::NONE);
+        let hoisted = Self::collect(ast, &nd.body, self.is_strict, false, DeclKind::NONE);
         self.add_names(&hoisted);
-        let lexical = Self::collect(ast, roots, self.is_strict, true, DeclKind::NONE);
+        let lexical = Self::collect(ast, &nd.body, self.is_strict, true, DeclKind::NONE);
         self.add_names(&lexical);
         self.add_variable("this");
 
-        self.all(ast, nd.body.iter().copied(), toplevel, VarBind, 0, 1);
+        self.all(ast, &nd.body, toplevel, VarBind, 0, 1);
 
         if self.source_type.has_local_scope() {
             self.out.scopes.leave_scope();
@@ -1096,14 +1057,14 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
     visit_switch_case, super_switch_case, SwitchCase {
         self.child(ast, nd.test, key, -1);
-        self.all(ast, nd.consequent.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.consequent, key, VarBind, 0, 1);
     }
     visit_object_pattern, super_object_pattern, ObjectPattern {
-        self.all(ast, nd.properties.iter().copied(), key, c.idcontext, 0, 1);
+        self.all(ast, &nd.properties, key, c.idcontext, 0, 1);
         self.child_ctx(ast, nd.rest_pattern, key, -1, c.idcontext);
     }
     visit_object_expression, super_object_expression, ObjectExpression {
-        self.all(ast, nd.properties.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.properties, key, VarBind, 0, 1);
     }
     visit_if_statement, super_if_statement, IfStatement {
         self.child(ast, nd.test, key, 0);
@@ -1121,7 +1082,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
     visit_try_statement, super_try_statement, TryStatement {
         self.child(ast, nd.block, key, 0);
-        self.all(ast, nd.all_handlers.iter().copied(), key, VarBind, 1, 1);
+        self.all(ast, &nd.all_handlers, key, VarBind, 1, 1);
         self.child(ast, nd.finalizer, key, -1);
     }
     visit_return_statement, super_return_statement, ReturnStatement {
@@ -1131,7 +1092,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child(ast, nd.argument, key, 0);
     }
     visit_sequence_expression, super_sequence_expression, SequenceExpression {
-        self.all(ast, nd.expressions.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.expressions, key, VarBind, 0, 1);
     }
     visit_parenthesized_expression, super_parenthesized_expression, ParenthesizedExpression {
         self.child(ast, nd.expression, key, 0);
@@ -1139,13 +1100,13 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_tagged_template_expression, super_tagged_template_expression, TaggedTemplateExpression {
         self.child(ast, nd.tag, key, 0);
         self.child(ast, nd.quasi, key, 1);
-        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 2, 1);
+        self.all(ast, &nd.type_arguments, key, TypeBind, 2, 1);
     }
     visit_template_literal, super_template_literal, TemplateLiteral {
-        self.all(ast, nd.children.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.children, key, VarBind, 0, 1);
     }
     visit_template_literal_type_expr, super_template_literal_type_expr, TemplateLiteral {
-        self.all(ast, nd.children.iter().copied(), key, TypeBind, 0, 1);
+        self.all(ast, &nd.children, key, TypeBind, 0, 1);
     }
     visit_type_parameter, super_type_parameter, TypeParameter {
         self.child_ctx(ast, nd.id, key, 0, IdContext::TypeDecl);
@@ -1199,14 +1160,14 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
     }
     visit_union_type_expr, super_union_type_expr, UnionTypeExpr {
-        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
+        self.all(ast, &nd.element_types, key, TypeBind, 0, 1);
     }
     visit_indexed_access_type_expr, super_indexed_access_type_expr, IndexedAccessTypeExpr {
         self.child_ctx(ast, nd.object_type, key, 0, TypeBind);
         self.child_ctx(ast, nd.index_type, key, 1, TypeBind);
     }
     visit_intersection_type_expr, super_intersection_type_expr, IntersectionTypeExpr {
-        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
+        self.all(ast, &nd.element_types, key, TypeBind, 0, 1);
     }
     visit_parenthesized_type_expr, super_parenthesized_type_expr, ParenthesizedTypeExpr {
         self.child_ctx(ast, nd.element_type, key, 0, TypeBind);
@@ -1216,18 +1177,18 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
     visit_generic_type_expr, super_generic_type_expr, GenericTypeExpr {
         self.child_ctx(ast, nd.type_name, key, -1, TypeBind);
-        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 0, 1);
+        self.all(ast, &nd.type_arguments, key, TypeBind, 0, 1);
     }
     visit_typeof_type_expr, super_typeof_type_expr, TypeofTypeExpr {
         self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
     }
     visit_interface_type_expr, super_interface_type_expr, InterfaceTypeExpr {
-        self.all(ast, nd.body.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.body, key, VarBind, 0, 1);
     }
     visit_expression_with_type_arguments, super_expression_with_type_arguments,
         ExpressionWithTypeArguments {
         self.child(ast, nd.expression, key, -1);
-        self.all(ast, nd.type_arguments.iter().copied(), key, TypeBind, 0, 1);
+        self.all(ast, &nd.type_arguments, key, TypeBind, 0, 1);
     }
     visit_function_type_expr, super_function_type_expr, FunctionTypeExpr {
         self.child(ast, nd.function, key, 0);
@@ -1245,7 +1206,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.child_ctx(ast, nd.id, key, 0, LabelCtx);
     }
     visit_decorator_list, super_decorator_list, DecoratorList {
-        self.all(ast, nd.decorators.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.decorators, key, VarBind, 0, 1);
     }
     visit_non_null_assertion, super_non_null_assertion, NonNullAssertion {
         self.child(ast, nd.expression, key, 0);
@@ -1278,15 +1239,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
     visit_invoke_expression, super_invoke_expression, InvokeExpression {
         self.child(ast, nd.callee, key, -1);
-        self.all(
-            ast,
-            nd.type_arguments.iter().copied(),
-            key,
-            TypeBind,
-            -2,
-            -1,
-        );
-        self.all(ast, nd.arguments.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.type_arguments, key, TypeBind, -2, -1);
+        self.all(ast, &nd.arguments, key, VarBind, 0, 1);
         // Java also emits the resolved signature and overload index here; there are none without a
         // type checker.
         if nd.optional {
@@ -1309,14 +1263,14 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
     }
     visit_comprehension_block, super_comprehension_block, ComprehensionBlock {
-        let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::VAR);
+        let lexicals = Self::collect(ast, &[nd.left], self.is_strict, true, DeclKind::VAR);
         self.enter_scope(ast, id);
         self.add_names(&lexicals);
         self.child_ctx(ast, nd.left, key, 0, IdContext::VarDecl);
         self.child(ast, nd.right, key, 1);
     }
     visit_comprehension_expression, super_comprehension_expression, ComprehensionExpression {
-        self.all(ast, nd.blocks.iter().copied(), key, VarBind, 1, 1);
+        self.all(ast, &nd.blocks, key, VarBind, 1, 1);
         self.child(ast, nd.filter, key, -1);
         self.child(ast, nd.body, key, 0);
         for _ in 0..nd.blocks.len() {
@@ -1334,7 +1288,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         if nd.has_declare_keyword {
             self.tuple("has_declare_keyword", &[key.into()]);
         }
-        self.all(ast, nd.declarations.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.declarations, key, VarBind, 0, 1);
     }
     visit_variable_declarator, super_variable_declarator, VariableDeclarator {
         self.child_ctx(ast, nd.id, key, 0, IdContext::VarDecl);
@@ -1343,18 +1297,12 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.flag_tuples(key, nd.flags);
     }
     visit_block_statement, super_block_statement, BlockStatement {
-        let lexicals = Self::collect(
-            ast,
-            nd.body.iter().map(|&s| Some(s)),
-            self.is_strict,
-            true,
-            DeclKind::NONE,
-        );
+        let lexicals = Self::collect(ast, &nd.body, self.is_strict, true, DeclKind::NONE);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
             self.add_names(&lexicals);
         }
-        self.all(ast, nd.body.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.body, key, VarBind, 0, 1);
         if !lexicals.is_empty() {
             self.out.scopes.leave_scope();
         }
@@ -1369,27 +1317,21 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         self.extract_function(ast, id, &nd.function, key);
     }
     visit_switch_statement, super_switch_statement, SwitchStatement {
-        let lexicals = Self::collect(
-            ast,
-            nd.cases.iter().map(|&s| Some(s)),
-            self.is_strict,
-            true,
-            DeclKind::NONE,
-        );
+        let lexicals = Self::collect(ast, &nd.cases, self.is_strict, true, DeclKind::NONE);
         self.child(ast, nd.discriminant, key, -1);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
             self.add_names(&lexicals);
         }
         self.cx.enter_switch_statement(id);
-        self.all(ast, nd.cases.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.cases, key, VarBind, 0, 1);
         self.cx.leave_jump_target();
         if !lexicals.is_empty() {
             self.out.scopes.leave_scope();
         }
     }
     visit_enhanced_for_statement, super_enhanced_for_statement, EnhancedForStatement {
-        let lexicals = Self::collect(ast, [nd.left], self.is_strict, true, DeclKind::NONE);
+        let lexicals = Self::collect(ast, &[nd.left], self.is_strict, true, DeclKind::NONE);
         self.child(ast, nd.right, key, 1);
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1410,13 +1352,13 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         }
     }
     visit_array_expression, super_array_expression, ArrayExpression {
-        self.all(ast, nd.elements.iter().copied(), key, VarBind, 0, 1);
+        self.all(ast, &nd.elements, key, VarBind, 0, 1);
         self.tuple("array_size", &[key.into(), nd.elements.len().into()]);
     }
     visit_array_pattern, super_array_pattern, ArrayPattern {
-        self.all(ast, nd.elements.iter().copied(), key, c.idcontext, 0, 1);
+        self.all(ast, &nd.elements, key, c.idcontext, 0, 1);
         self.child_ctx(ast, nd.rest_pattern, key, -1, c.idcontext);
-        self.all(ast, nd.defaults.iter().copied(), key, VarBind, -2, -1);
+        self.all(ast, &nd.defaults, key, VarBind, -2, -1);
         self.tuple("array_size", &[key.into(), nd.elements.len().into()]);
     }
     visit_labeled_statement, super_labeled_statement, LabeledStatement {
@@ -1440,7 +1382,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     visit_catch_clause, super_catch_clause, CatchClause {
         self.enter_scope(ast, id);
         if nd.param.is_some() {
-            let names = Self::collect(ast, [nd.param], self.is_strict, false, DeclKind::VAR);
+            let names = Self::collect(ast, &[nd.param], self.is_strict, false, DeclKind::VAR);
             self.add_names(&names);
             self.child_ctx(ast, nd.param, key, 0, IdContext::VarDecl);
         }
@@ -1496,7 +1438,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         } else {
             IdContext::Export
         };
-        self.all(ast, nd.specifiers.iter().copied(), key, context, 0, 1);
+        self.all(ast, &nd.specifiers, key, context, 0, 1);
         if nd.has_type_keyword {
             self.tuple("has_type_keyword", &[key.into()]);
         }
@@ -1510,7 +1452,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         } else {
             IdContext::VarAndTypeAndNamespaceDecl
         };
-        self.all(ast, nd.specifiers.iter().copied(), key, context, 0, 1);
+        self.all(ast, &nd.specifiers, key, context, 0, 1);
         if has_type_keyword {
             self.tuple("has_type_keyword", &[key.into()]);
         }
@@ -1545,9 +1487,9 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         };
         self.child_ctx(ast, name, key, -1, name_context);
         if let Some(open) = open {
-            self.all(ast, open.attributes.iter().copied(), key, VarBind, 0, 1);
+            self.all(ast, &open.attributes, key, VarBind, 0, 1);
         }
-        self.all(ast, nd.children.iter().copied(), key, VarBind, -2, -1);
+        self.all(ast, &nd.children, key, VarBind, -2, -1);
     }
     visit_this_expression, super_this_expression, ThisExpression {
         if matches!(c.idcontext, IdContext::VarBind | IdContext::VarInTypeBind) {
@@ -1560,15 +1502,8 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     }
     visit_tuple_type_expr, super_tuple_type_expr, TupleTypeExpr {
         // Element names are at -1, -2, ...
-        self.all(
-            ast,
-            nd.element_names.iter().copied(),
-            key,
-            IdContext::TypeLabel,
-            -1,
-            -1,
-        );
-        self.all(ast, nd.element_types.iter().copied(), key, TypeBind, 0, 1);
+        self.all(ast, &nd.element_names, key, IdContext::TypeLabel, -1, -1);
+        self.all(ast, &nd.element_types, key, TypeBind, 0, 1);
     }
     visit_predicate_type_expr, super_predicate_type_expr, PredicateTypeExpr {
         self.child_ctx(ast, nd.expression, key, 0, IdContext::VarInTypeBind);
@@ -1593,14 +1528,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             self.enter_scope(ast, id);
             self.add_type_parameter_names(ast, &nd.type_parameters);
         }
-        self.all(
-            ast,
-            nd.type_parameters.iter().copied(),
-            key,
-            IdContext::TypeDecl,
-            2,
-            1,
-        );
+        self.all(ast, &nd.type_parameters, key, IdContext::TypeDecl, 2, 1);
         self.child_ctx(ast, nd.definition, key, 1, TypeBind);
         if has_type_parameters {
             self.out.scopes.leave_scope();
@@ -1675,7 +1603,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
         c: Context,
     ) -> Option<Label> {
         let key = visitor::super_for_statement(self, ast, id, nd, c)?;
-        let lexicals = Self::collect(ast, [nd.init], self.is_strict, true, DeclKind::NONE);
+        let lexicals = Self::collect(ast, &[nd.init], self.is_strict, true, DeclKind::NONE);
         let mut scope = None;
         if !lexicals.is_empty() {
             self.enter_scope(ast, id);
@@ -1742,7 +1670,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             PropertyKind::Set => 2,
         };
         self.emit_property(ast, id, propkey, kind, c);
-        self.all(ast, nd.decorators.iter().copied(), propkey, VarBind, -1, -1);
+        self.all(ast, &nd.decorators, propkey, VarBind, -1, -1);
         let key_context = if nd.computed { VarBind } else { LabelCtx };
         self.child_ctx(ast, nd.key, propkey, 0, key_context);
         let value_label = self.child_ctx(ast, nd.value, propkey, 1, c.idcontext);
@@ -1770,26 +1698,12 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     ) -> Option<Label> {
         let ctor = nd.constructor(ast);
         self.ctors.push(ctor);
-        self.all(
-            ast,
-            nd.body.iter().copied(),
-            c.parent,
-            c.idcontext,
-            c.child_index,
-            1,
-        );
+        self.all(ast, &nd.body, c.parent, c.idcontext, c.child_index, 1);
         let parameter_fields = ctor
             .and_then(|ctor| ast.get::<MethodDefinition>(ctor))
             .map_or(&[][..], |m| &*m.parameter_fields);
         let index = c.child_index + nd.body.len() as i32;
-        self.all(
-            ast,
-            parameter_fields.iter().copied(),
-            c.parent,
-            c.idcontext,
-            index,
-            1,
-        );
+        self.all(ast, parameter_fields, c.parent, c.idcontext, index, 1);
         self.ctors.pop();
         Some(c.parent)
     }
@@ -1810,7 +1724,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             _ => (10, None),
         };
         self.emit_property(ast, id, methkey, kind, c);
-        self.all(ast, nd.decorators.iter().copied(), methkey, VarBind, -1, -1);
+        self.all(ast, &nd.decorators, methkey, VarBind, -1, -1);
 
         // The name and initialiser of an instance field are evaluated as part of the constructor.
         let mut constructor_key = None;
@@ -1967,24 +1881,10 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
             self.enter_scope(ast, id);
             self.add_type_parameter_names(ast, &nd.type_parameters);
         }
-        self.all(
-            ast,
-            nd.type_parameters.iter().copied(),
-            key,
-            TypeBind,
-            -2,
-            -2,
-        );
-        self.all(
-            ast,
-            nd.super_interfaces.iter().copied(),
-            key,
-            TypeBind,
-            -1,
-            -2,
-        );
+        self.all(ast, &nd.type_parameters, key, TypeBind, -2, -2);
+        self.all(ast, &nd.super_interfaces, key, TypeBind, -1, -2);
         self.child_ctx(ast, nd.name, key, 0, IdContext::TypeDecl);
-        self.all(ast, nd.body.iter().copied(), key, LabelCtx, 2, 1);
+        self.all(ast, &nd.body, key, LabelCtx, 2, 1);
         if has_type_parameters {
             self.out.scopes.leave_scope();
         }
@@ -2000,7 +1900,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
     ) -> Option<Label> {
         let key = visitor::super_enum_declaration(self, ast, id, nd, c)?;
         self.child_ctx(ast, nd.id, key, 0, IdContext::VarAndTypeAndNamespaceDecl);
-        self.all(ast, nd.decorators.iter().copied(), key, VarBind, -1, -1);
+        self.all(ast, &nd.decorators, key, VarBind, -1, -1);
         self.enter_scope(ast, id);
         for &member in &nd.members {
             let member_id = ast.get::<EnumMember>(member).and_then(|m| m.id);
@@ -2009,14 +1909,7 @@ impl<'a> Visitor<'a, Context, Option<Label>> for V<'_, '_, '_, '_> {
                 self.add_type_name(&name);
             }
         }
-        self.all(
-            ast,
-            nd.members.iter().copied(),
-            key,
-            IdContext::VarAndTypeDecl,
-            1,
-            1,
-        );
+        self.all(ast, &nd.members, key, IdContext::VarAndTypeDecl, 1, 1);
         self.out.scopes.leave_scope();
         if nd.is_const {
             self.tuple("is_const_enum", &[key.into()]);

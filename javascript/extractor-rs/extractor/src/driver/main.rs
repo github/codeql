@@ -14,7 +14,7 @@ use codeql_js_java::string::trim;
 use codeql_js_parser::jcorn::SourceType;
 use codeql_js_trap::paths::{absolute, lexically_normalise};
 
-use super::args::{ArgsError, ArgsParser};
+use super::args::{ArgsError, ArgsParser, Flag};
 use super::autobuild::path_ordering;
 use super::config::{self, ConfigError, Env, add_unique};
 use super::filetype::FileType;
@@ -112,8 +112,7 @@ pub fn main(args: Vec<String>, env: &Env, out: &dyn Output) -> i32 {
 /// Port of `Main#run`, preceded by the set-up of the output in `Main#main`.
 fn run(args: Vec<String>, env: &Env, out: &dyn Output) -> Result<(), Failure> {
     let output = config::output_config()?;
-    let mut ap = ArgsParser::new(args)?;
-    add_args(&mut ap);
+    let mut ap = ArgsParser::new(args, FLAGS)?;
     let parsed = ap.parse();
     // SLF4J logs the deprecation warnings while the arguments are parsed.
     for warning in ap.warnings() {
@@ -182,104 +181,104 @@ fn run(args: Vec<String>, env: &Env, out: &dyn Output) -> Result<(), Failure> {
 }
 
 /// Port of `Main#addArgs`.
-fn add_args(ap: &mut ArgsParser) {
-    ap.add_deprecated_flag(
+const FLAGS: &[Flag] = &[
+    Flag::deprecated(
         P_ECMA_VERSION,
         Some("--ecma-version"),
         true,
         "Files are now always extracted as ECMAScript 2017.",
-    );
-    ap.add_repeatable_flag(
+    ),
+    Flag::repeatable(
         P_EXCLUDE,
         "Do not extract files matching the given filename pattern.",
-    );
-    ap.add_tolerated_flag(P_EXCLUDE_PATH, true, true);
-    ap.add_flag(
+    ),
+    Flag::repeatable(P_EXCLUDE_PATH, ""),
+    Flag::new(
         P_EXPERIMENTAL,
         false,
         "Enable experimental support for pending ECMAScript proposals (public class fields, \
          function.sent, decorators, export extensions, function bind, parameter-less catch, dynamic \
          import, numeric separators, bigints, top-level await), as well as other language \
          extensions (E4X, JScript, Mozilla and v8-specific extensions) and full HTML extraction.",
-    );
-    ap.add_flag(
+    ),
+    Flag::new(
         P_EXTERNS,
         false,
         "Extract the given JavaScript files as Closure-style externs.",
-    );
-    ap.add_flag(
+    ),
+    Flag::new(
         P_EXTRACT_PROGRAM_TEXT,
         false,
         "Extract a representation of the textual content of the program (in addition to its \
          syntactic structure).",
-    );
-    ap.add_flag(
+    ),
+    Flag::new(
         P_FILE_TYPE,
         true,
         "Assume all files to be of the given type, regardless of extension; the type must be one \
          of HTML, JS, JSON, TYPESCRIPT, YAML.",
-    );
-    ap.add_flag(P_HELP, false, "Display this help.");
-    ap.add_flag(
+    ),
+    Flag::new(P_HELP, false, "Display this help."),
+    Flag::new(
         P_HTML,
         true,
         "Control extraction of HTML files: 'scripts' extracts JavaScript code embedded inside \
          HTML, but not the HTML itself; 'elements' additionally extracts HTML elements and their \
          attributes, as well as HTML comments, but not textual content (default); 'all' extracts \
          elements, embedded scripts, comments and text.",
-    );
-    ap.add_repeatable_flag(
+    ),
+    Flag::repeatable(
         P_INCLUDE,
         "Extract files matching the given filename pattern (in addition to HTML and JavaScript \
          files).",
-    );
-    ap.add_deprecated_flag(P_JSCRIPT, None, false, "Use '--experimental' instead.");
-    ap.add_deprecated_flag(
+    ),
+    Flag::deprecated(P_JSCRIPT, None, false, "Use '--experimental' instead."),
+    Flag::deprecated(
         P_MOZ_EXTENSIONS,
         Some("--moz-extensions"),
         false,
         "Use '--experimental' instead.",
-    );
-    ap.add_deprecated_flag(P_NODEJS, None, false, "Use '--platform node' instead.");
-    ap.add_flag(
+    ),
+    Flag::deprecated(P_NODEJS, None, false, "Use '--platform node' instead."),
+    Flag::new(
         P_PLATFORM,
         true,
         "Extract the given JavaScript files as code for the given platform: 'node' extracts them \
          as Node.js modules; 'web' as plain JavaScript files; 'auto' uses heuristics to \
          automatically detect Node.js modules and extracts everything else as plain JavaScript \
          files. The default is 'auto'.",
-    );
-    ap.add_flag(P_QUIET, false, "Produce less output.");
-    ap.add_flag(
+    ),
+    Flag::new(P_QUIET, false, "Produce less output."),
+    Flag::new(
         P_SOURCE_TYPE,
         true,
         "The source type to use; must be one of 'script', 'module' or 'auto'. The default is \
          'auto'.",
-    );
-    ap.add_tolerated_flag(P_TOLERATE_PARSE_ERRORS, false, false);
-    ap.add_flag(
+    ),
+    Flag::new(P_TOLERATE_PARSE_ERRORS, false, ""),
+    Flag::new(
         P_ABORT_ON_PARSE_ERRORS,
         false,
         "Abort extraction if a parse error is encountered.",
-    );
-    ap.add_flag(
+    ),
+    Flag::new(
         P_DEFAULT_ENCODING,
         true,
         "The encoding to use; default is UTF-8.",
-    );
-    ap.add_flag(P_TYPESCRIPT, false, "Enable basic TypesScript support.");
-    ap.add_flag(
+    ),
+    Flag::new(P_TYPESCRIPT, false, "Enable basic TypesScript support."),
+    Flag::new(
         P_TYPESCRIPT_FULL,
         false,
         "Enable full TypeScript support with static type information.",
-    );
-    ap.add_flag(
+    ),
+    Flag::new(
         P_TYPESCRIPT_RAM,
         true,
         "Ignored; formerly the memory limit of the Node.js process running the TypeScript parser.",
-    );
-    ap.add_tolerated_flag(P_DEBUG_EXCLUSIONS, false, false);
-}
+    ),
+    Flag::new(P_DEBUG_EXCLUSIONS, false, ""),
+];
 
 /// The extractor configuration, the type forced on all files (`--file-type`), and the virtual
 /// source root for the TypeScript scripts of HTML files. Port of `Main#parseJSOptions`.
