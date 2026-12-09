@@ -81,8 +81,9 @@ private newtype TAstNode =
       o.getNode().(YamlScalar) = n and event = n
     )
   } or
-  TStepNode(YamlMapping n) {
-    exists(YamlMapping m | m.lookup("steps").(YamlSequence).getElementNode(_) = n)
+  TStepNode(YamlNode n) {
+    exists(YamlMapping m | m.lookup("steps").(YamlSequence).getElementNode(_) = n) and
+    n.eval() instanceof YamlMapping
   } or
   TIfNode(YamlValue n) { exists(YamlMapping m | m.lookup("if") = n) } or
   TEnvironmentNode(YamlValue n) { exists(YamlMapping m | m.lookup("environment") = n) } or
@@ -1134,48 +1135,66 @@ class RunsImpl extends StepsContainerImpl, TRunsNode {
 
   /** Gets any steps that are defined within this job. */
   override StepImpl getAStep() {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(_)
+    result.getStepNode() = n.lookup("steps").(YamlSequence).getElementNode(_)
   }
 
   /** Gets the step at the given index within this job. */
   override StepImpl getStep(int i) {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(i)
+    result.getStepNode() = n.lookup("steps").(YamlSequence).getElementNode(i)
   }
 }
 
 class LocalJobImpl extends JobImpl, StepsContainerImpl {
   LocalJobImpl() { n.maps(any(YamlString s | s.getValue() = "steps"), _) }
 
+  override AstNodeImpl getAChildNode() {
+    // An aliased step may reuse a step defined in another job, so steps are
+    // attributed to the job whose `steps` sequence contains them.
+    result = super.getAChildNode() and not result instanceof StepImpl
+    or
+    result = this.getAStep()
+  }
+
   /** Gets any steps that are defined within this job. */
   override StepImpl getAStep() {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(_)
+    result.getStepNode() = n.lookup("steps").(YamlSequence).getElementNode(_)
   }
 
   /** Gets the step at the given index within this job. */
   override StepImpl getStep(int i) {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(i)
+    result.getStepNode() = n.lookup("steps").(YamlSequence).getElementNode(i)
   }
 }
 
+/**
+ * A step, that is, an entry in a `steps` sequence.
+ *
+ * An entry that is a YAML alias (`- *anchor`) is a step of its own, located at
+ * the alias, whose contents are those of the anchored mapping.
+ */
 class StepImpl extends AstNodeImpl, TStepNode {
+  YamlNode stepNode;
   YamlMapping n;
 
-  StepImpl() { this = TStepNode(n) }
+  StepImpl() {
+    this = TStepNode(stepNode) and
+    n = stepNode.eval()
+  }
 
   override string toString() { result = n.toString() }
 
   override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
 
-  override AstNodeImpl getParentNode() {
-    result.getAChildNode() = this and
-    (result instanceof LocalJobImpl or result instanceof RunsImpl)
-  }
+  override AstNodeImpl getParentNode() { result.(StepsContainerImpl).getAStep() = this }
 
   override string getAPrimaryQlClass() { result = "StepImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = stepNode.getLocation() }
 
   override YamlMapping getNode() { result = n }
+
+  /** Gets the entry in the `steps` sequence for this step, which may be a YAML alias. */
+  YamlNode getStepNode() { result = stepNode }
 
   override JobImpl getEnclosingJob() {
     // if a step is within a composite action, we should follow the caller job
