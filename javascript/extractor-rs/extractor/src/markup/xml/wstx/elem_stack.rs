@@ -282,7 +282,12 @@ impl ElemStack {
             let offset = self.ns_counts.last().copied().unwrap_or(0);
             for (prefix, attr) in &elem.ns_defaults {
                 if !self.namespaces[offset..].iter().any(|(p, _)| p == prefix) {
-                    self.add_ns_binding(prefix.clone(), attr.default_value()?);
+                    let uri = attr.default_value()?;
+                    let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
+                    if prefix.is_none() {
+                        self.elements[top].default_ns.clone_from(&uri);
+                    }
+                    self.namespaces.push((prefix.clone(), uri));
                 }
             }
         }
@@ -313,17 +318,6 @@ impl ElemStack {
             location: &location,
         };
         vld.validate_element(elem, &mut ctx)
-    }
-
-    /// Port of `NsInputElementStack#addNsBinding`.
-    fn add_ns_binding(&mut self, prefix: Option<Name>, uri: &str) {
-        let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
-        if prefix.is_none()
-            && let Some(top) = self.elements.last_mut()
-        {
-            top.default_ns.clone_from(&uri);
-        }
-        self.namespaces.push((prefix, uri));
     }
 
     pub fn is_empty(&self) -> bool {
