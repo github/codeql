@@ -449,3 +449,12 @@ void test_getrandom_dynamic_flags(unsigned flags) {
   getrandom(key, sizeof(key), GRND_NONBLOCK | flags); // Unknown: flags may set GRND_INSECURE.
   getrandom(key, sizeof(key), GRND_INSECURE & flags); // Unknown: flags may clear GRND_INSECURE.
 }
+
+#define RtlGenRandom SystemFunction036
+BOOLEAN RtlGenRandom(void *buffer, ULONG length);
+
+void test_rtlgenrandom_sdk() {
+  unsigned char key[16];
+  if (RtlGenRandom(key, sizeof(key)))
+    EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, 0, key, sizeof(key));
+}
