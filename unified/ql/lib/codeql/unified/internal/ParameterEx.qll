@@ -6,6 +6,67 @@ private import unified
 private import AstPlugin
 private import NameBinding
 
+// Rank repeated external names by their parameter index.
+private int getExternalNameRank(Callable c, Parameter p, string name) {
+  p =
+    rank[result](Parameter p0, int i |
+      p0 = c.getParameter(i) and
+      name = p0.getExternalName()
+    |
+      p0 order by i
+    )
+}
+
+private predicate parameterPosition(Callable c, Parameter p, int i, string name, int rnk) {
+  p = c.getParameter(i) and
+  (
+    rnk = getExternalNameRank(c, p, name)
+    or
+    not exists(p.getExternalName()) and
+    name = "" and
+    rnk = 1
+  )
+}
+
+private newtype TParameterPosition =
+  TReceiverParameter() or
+  TCalleeParameter() or
+  MkParameterPosition(int i, string name, int rnk) {
+    parameterPosition(_, _, i, name, rnk)
+    or
+    i = [0 .. any(FunctionExpr fe).getNumberOfImplicitParameters() - 1] and
+    name = "" and
+    rnk = 1
+    or
+    exists(ConstructorDeclaration cd |
+      cd.hasModifier("generated") and
+      defaultConstructorParameter(cd, i, name, _) and
+      rnk = 1
+    )
+  }
+
+class ParameterPosition extends TParameterPosition {
+  predicate isReceiver() { this = TReceiverParameter() }
+
+  predicate isCallee() { this = TCalleeParameter() }
+
+  int asPosition() { this = MkParameterPosition(result, _, _) }
+
+  string asNamed(int rnk) { this = MkParameterPosition(_, result, rnk) }
+
+  string toString() {
+    this.isReceiver() and
+    result = "receiver"
+    or
+    this.isCallee() and
+    result = "callee"
+    or
+    exists(int rnk |
+      result = "pos: " + this.asPosition() + ", name: " + this.asNamed(rnk) + ", rnk: " + rnk
+    )
+  }
+}
+
 private newtype TParameterEx =
   TAstParameter(Parameter p) or
   TImplicitReceiverParameter(Callable c) {
@@ -87,6 +148,8 @@ abstract private class ParameterExImpl extends TParameterEx {
     this.isImplicitCalleeParameter(result)
   }
 
+  abstract ParameterPosition getPosition();
+
   /** Gets the external name of this parameter, if any. */
   abstract string getExternalName();
 
@@ -113,6 +176,13 @@ private class AstParameterEx extends ParameterExImpl, TAstParameter {
 
   AstParameterEx() { this = TAstParameter(p) }
 
+  override ParameterPosition getPosition() {
+    exists(int i, string name, int rnk |
+      parameterPosition(_, p, i, name, rnk) and
+      result = MkParameterPosition(i, name, rnk)
+    )
+  }
+
   override string getExternalName() { result = p.getExternalName() }
 
   override predicate hasDefault() { exists(p.getDefault()) }
@@ -135,6 +205,8 @@ private class ImplicitReceiverParameterEx extends ParameterExImpl, TImplicitRece
   Callable c;
 
   ImplicitReceiverParameterEx() { this = TImplicitReceiverParameter(c) }
+
+  override ParameterPosition getPosition() { result.isReceiver() }
 
   override string getExternalName() { none() }
 
@@ -160,6 +232,8 @@ private class ImplicitCalleeParameter extends ParameterExImpl, TImplicitCalleePa
   Callable c;
 
   ImplicitCalleeParameter() { this = TImplicitCalleeParameter(c) }
+
+  override ParameterPosition getPosition() { result.isCallee() }
 
   override string getExternalName() { none() }
 
@@ -188,6 +262,8 @@ private class ImplicitFunctionExprParameterEx extends ParameterExImpl,
 
   ImplicitFunctionExprParameterEx() { this = TImplicitFunctionExprParameter(fe, i) }
 
+  override ParameterPosition getPosition() { result = MkParameterPosition(i, "", 1) }
+
   override string getExternalName() { none() }
 
   override predicate hasDefault() { none() }
@@ -210,6 +286,8 @@ private class DefaultConstructorParameterEx extends ParameterExImpl, TDefaultCon
   boolean hasDefault;
 
   DefaultConstructorParameterEx() { this = TDefaultConstructorParameter(cd, i, name, hasDefault) }
+
+  override ParameterPosition getPosition() { result = MkParameterPosition(i, name, 1) }
 
   override AstNode getType() { defaultConstructorParameterType(cd, i, result) }
 

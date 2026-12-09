@@ -2,7 +2,7 @@ private import unified
 private import AllDataFlow
 private import AllDataFlow as D
 private import codeql.dataflow.DataFlow
-private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.ParameterEx as ParameterEx
 private import codeql.util.Void
 private import codeql.util.Unit
 
@@ -76,7 +76,7 @@ module DataFlowInput implements InputSig<Location> {
   DataFlowCallable nodeGetEnclosingCallable(Node node) { result = node.getEnclosingCallableEx() }
 
   private predicate isParameterNodeImpl(Node n, DataFlowCallable c, ParameterPosition pos) {
-    exists(ParameterEx p, Callable callable |
+    exists(ParameterEx::ParameterEx p, Callable callable |
       p = n.(BuilderNode).asParameterEx() and
       callable = c.asSourceCallable()
     |

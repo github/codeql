@@ -18,7 +18,8 @@
 
 private import codeql.util.Unit
 private import codeql.typeinference.internal.TypeInference
-private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.ParameterEx as ParameterEx
+private import ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
 private import codeql.unified.internal.mad.LegacyMaD as MaD
@@ -411,9 +412,16 @@ module Input3 implements InputSig3 {
     override TypeMention getType() {
       result = p.getType()
       or
-      exists(Callable c |
-        p.isImplicitReceiverParameter(_) and
-        this = c.getParameter(_) and
+      exists(Callable c, ParameterPosition pos |
+        pos.isReceiver() and
+        this = c.getParameter(pos) and
+        result = c.getDeclaringType()
+      )
+      or
+      exists(Callable c, ParameterPosition pos |
+        c.asCallable() = getFunctionInvoke(_) and
+        pos.isCallee() and
+        this = c.getParameter(pos) and
         result = c.getDeclaringType()
       )
     }
@@ -487,24 +495,13 @@ module Input3 implements InputSig3 {
       )
     }
 
-    Parameter getParameter(int i) {
-      exists(ParameterEx param | param = result.getParameterEx() |
-        if c = getFunctionInvoke(_)
-        then
-          param.isImplicitReceiverParameter(c) and
-          i = -1
-          or
-          param.asParameter() = c.getParameter(-i - 2)
-        else (
-          param.isImplicitReceiverParameter(c) and
-          i = 0
-          or
-          param.asParameter() = c.getParameter(i - 1)
-          or
-          param.isImplicitFunctionExprParameter(c, i - 1)
-          or
-          param.isDefaultConstructorParameter(c, i, _)
-        )
+    Parameter getParameter(ParameterPosition pos) {
+      exists(ParameterEx param |
+        result.getParameterEx() = param and
+        param.getCallable() = c and
+        pos = param.getPosition() and
+        // todo: comment
+        if this.asCallable() = getFunctionInvoke(_) then pos.isCallee() else any()
       )
     }
 
@@ -516,6 +513,59 @@ module Input3 implements InputSig3 {
   }
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
+
+  class ParameterPosition = ParameterEx::ParameterPosition;
+
+  // Rank repeated argument labels by their syntactic index.
+  private int getNameRank(CallExpr ce, Argument arg, string name) {
+    arg =
+      rank[result](Argument arg0, int i |
+        arg0 = ce.getArgument(i) and
+        name = arg0.getName()
+      |
+        arg0 order by i
+      )
+  }
+
+  private newtype TArgumentPosition =
+    TReceiverArgument() or
+    TCalleeArgument() or
+    TPositionalArgumentPosition(int i) { exists(any(CallExpr ce).getArgument(i)) } or
+    TNamedArgumentPosition(string name, int rnk) { rnk = getNameRank(_, _, name) }
+
+  class ArgumentPosition extends TArgumentPosition {
+    predicate isReceiver() { this = TReceiverArgument() }
+
+    predicate isCallee() { this = TCalleeArgument() }
+
+    int asPosition() { this = TPositionalArgumentPosition(result) }
+
+    string asNamed(int rnk) { this = TNamedArgumentPosition(result, rnk) }
+
+    string toString() {
+      this.isReceiver() and
+      result = "receiver"
+      or
+      this.isCallee() and
+      result = "callee"
+      or
+      result = "pos: " + this.asPosition()
+      or
+      exists(int rnk | result = "name: " + this.asNamed(rnk) + ", rnk: " + rnk)
+    }
+  }
+
+  predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
+    ppos.isReceiver() and
+    apos.isReceiver()
+    or
+    ppos.isCallee() and
+    apos.isCallee()
+    or
+    ppos.asPosition() = apos.asPosition()
+    or
+    exists(int rnk | ppos.asNamed(rnk) = apos.asNamed(rnk))
+  }
 
   class InvocationResolutionContext = Unit;
 
@@ -567,11 +617,11 @@ module Input3 implements InputSig3 {
 
     Type getTypeArgument(int i, TypePath path) { none() }
 
-    Argument getArgument(int i) {
-      i = -1 and
+    Argument getArgument(ArgumentPosition pos) {
+      pos.isCallee() and
       result = CallExpr.super.getCallee()
       or
-      i = 0 and
+      pos.isReceiver() and
       (
         result = Construction::getSyntheticConstructionReceiver(this)
         or
@@ -579,7 +629,10 @@ module Input3 implements InputSig3 {
         result = CallExpr.super.getCallee().(MemberAccessExpr).getBase()
       )
       or
-      result = CallExpr.super.getArgument(i - 1)
+      exists(string name | pos.asNamed(getNameRank(this, result, name)) = name)
+      or
+      not exists(result.getName()) and
+      result = super.getArgument(pos.asPosition())
     }
 
     /** Gets the special `invoke` target when the callee evaluates to a function expression. */
@@ -639,34 +692,32 @@ module Input3 implements InputSig3 {
   }
 
   /**
-   * Holds if argument `arg` of `ce` should be mapped to position `i` with type
-   * path prefix `prefix`, whenever the target is the `invoke` function.
-   *
-   * We use a unique negative index for `i` which will only be matched when the
-   * target is in fact the `invoke` function.
+   * Holds if the type of argument `arg` of `ce` should be prefixed with `prefix` when
+   * seen as part of the callee argument.
    */
   pragma[nomagic]
-  private predicate inferInvokeArgument(CallExpr ce, int i, TypePath prefix, Unified::Argument arg) {
-    exists(int j |
-      functionInvokeSignature(inferType(ce.getCallee()), ce.getNumberOfArguments(), j, -i - 2,
-        prefix) and
-      arg = ce.getArgument(j)
+  private predicate inferCalleeArgument(CallExpr ce, TypePath prefix, Unified::Argument arg) {
+    exists(int i |
+      prefix =
+        getFunctionExprParameterTypePath(inferType(ce.getCallee()), ce.getNumberOfArguments(), i) and
+      arg = ce.getArgument(i)
     )
   }
 
   Type inferInvocationArgumentType(
-    Invocation invocation, InvocationResolutionContext ctx, int i, TypePath path
+    Invocation invocation, InvocationResolutionContext ctx, ArgumentPosition pos, TypePath path
   ) {
     exists(ctx) and
     (
-      i = 0 and
+      pos.isReceiver() and
       result = getImplicitReceiverType(invocation.getCallee(), path)
       or
-      result = inferType(invocation.getArgument(i), path)
+      result = inferType(invocation.getArgument(pos), path)
       or
       // A call to a function expression
+      pos.isCallee() and
       exists(TypePath prefix, TypePath suffix, Unified::Argument arg |
-        inferInvokeArgument(invocation, i, prefix, arg) and
+        inferCalleeArgument(invocation, prefix, arg) and
         result = inferType(arg, suffix) and
         path = prefix.append(suffix)
       )
@@ -674,14 +725,15 @@ module Input3 implements InputSig3 {
   }
 
   Type inferInvocationArgumentTypeContextual(Argument arg, TypePath path) {
-    exists(Invocation invocation, int pos, TypePath path0 |
+    exists(Invocation invocation, ArgumentPosition pos, TypePath path0 |
       result = M3::inferInvocationArgumentTypeContextualDefault(invocation, _, pos, path0)
     |
       arg = invocation.getArgument(pos) and
       path = path0
       or
+      pos.isCallee() and
       exists(TypePath prefix |
-        inferInvokeArgument(invocation, pos, prefix, arg) and
+        inferCalleeArgument(invocation, prefix, arg) and
         path0 = prefix.appendInverse(path)
       )
     )
@@ -795,7 +847,7 @@ module Input3 implements InputSig3 {
       exists(ConstructorDeclaration cd |
         constructor = i.getTarget() and
         cd = constructor.asCallable() and
-        receiver = i.getArgument(0)
+        receiver = i.getArgument(any(ArgumentPosition pos | pos.isReceiver()))
       |
         // For enum case constructors, we want the type of the enum, which means the
         // parent type of the enum case class. For example, for `Optional.some(42)`,
