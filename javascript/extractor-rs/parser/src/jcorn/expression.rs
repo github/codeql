@@ -506,20 +506,17 @@ impl Parser {
             let update = self.ty == TokenType::IncDec;
             self.next()?;
             let argument = self.parse_maybe_unary(true)?;
-            let node = if update {
-                NodeKind::UpdateExpression(UpdateExpression {
-                    operator,
-                    argument: Some(argument),
-                    prefix: true,
-                })
+            let kind = if update {
+                NodeKind::UpdateExpression
             } else {
-                NodeKind::UnaryExpression(UnaryExpression {
-                    operator,
-                    argument: Some(argument),
-                    prefix: true,
-                })
+                NodeKind::UnaryExpression
             };
-            let node = self.new_node(start_loc, node);
+            let data = UnaryExpression {
+                operator,
+                argument: Some(argument),
+                prefix: true,
+            };
+            let node = self.new_node(start_loc, kind(data));
             if update {
                 self.check_lval(Some(argument), false, None)?;
             } else {
