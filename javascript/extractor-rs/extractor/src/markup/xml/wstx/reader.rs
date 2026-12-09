@@ -1026,18 +1026,7 @@ impl StreamReader {
                 self.sc.skip_pi_body(SUFFIX_IN_PROC_INSTR)?;
                 0
             }
-            SPACE => 'outer: loop {
-                while self.sc.d.ptr < self.sc.d.len {
-                    let c = self.sc.take();
-                    if c > CHAR_SPACE {
-                        break 'outer i32::from(c);
-                    }
-                    self.sc.check_control_char(c)?;
-                }
-                if !self.sc.load_more(&mut self.elem)? {
-                    break -1;
-                }
-            },
+            SPACE => self.sc.get_next_after_ws(&mut self.elem)?,
             t @ (ENTITY_REFERENCE | START_DOCUMENT | END_DOCUMENT) => {
                 return Err(Exc::illegal_state(format!(
                     "skipToken() called when current token is {}",
