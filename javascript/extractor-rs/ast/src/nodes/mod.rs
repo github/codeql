@@ -6,7 +6,9 @@
 //! and `NewExpression` both carry an [`InvokeExpression`]), and classes that add fields to an abstract
 //! superclass embed its struct as `base` (for example [`ForInStatement`] embeds an
 //! [`EnhancedForStatement`]). [`crate::Ast::get`] returns such shared or embedded structs for every
-//! class of the family, like a Java cast to the superclass.
+//! class of the family, like a Java cast to the superclass. Classes whose fields (Java names, types
+//! and order) match those of an unrelated class are type aliases of its struct (for example
+//! `ThrowStatement` of [`ReturnStatement`]); structs read with `get` are not aliased.
 //!
 //! Java fields holding a single node are `Option<NodeId>` (Java allows `null` almost everywhere),
 //! node lists are `Vec<NodeId>`, or `Vec<Option<NodeId>>` where producers store `null` elements. A

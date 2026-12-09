@@ -5,6 +5,9 @@
 use super::{node_struct, unit_node_struct};
 use crate::NodeId;
 
+pub type JSXExpressionContainer = crate::ParenthesizedExpression;
+pub type JSXSpreadAttribute = crate::ReturnStatement;
+
 node_struct! {
     /// Port of `com.semmle.js.ast.jsx.JSXAttribute`.
     pub struct JSXAttribute {
@@ -35,13 +38,6 @@ unit_node_struct! {
 }
 
 node_struct! {
-    /// Port of `com.semmle.js.ast.jsx.JSXExpressionContainer`.
-    pub struct JSXExpressionContainer {
-        "expression" => expression: Option<NodeId>,
-    }
-}
-
-node_struct! {
     /// Port of `com.semmle.js.ast.jsx.JSXMemberExpression`.
     pub struct JSXMemberExpression {
         "object" => object: Option<NodeId>,
@@ -63,12 +59,5 @@ node_struct! {
         "name" => name: Option<NodeId>,
         "attributes" => attributes: Vec<NodeId>,
         "selfClosing" => self_closing: bool,
-    }
-}
-
-node_struct! {
-    /// Port of `com.semmle.js.ast.jsx.JSXSpreadAttribute`.
-    pub struct JSXSpreadAttribute {
-        "argument" => argument: Option<NodeId>,
     }
 }
