@@ -949,23 +949,18 @@ impl StreamReader {
         if c == ch(b':') && !full.contains(':') {
             c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         }
-        let units: Vec<u16> = full.encode_utf16().collect();
-        for (i, &u) in units.iter().enumerate() {
-            if i > 0 {
-                c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
-            }
+        for (i, u) in full.encode_utf16().enumerate() {
             if c != u {
-                return Err(self.wrong_end(&full, &units[..i])?);
+                return Err(self.wrong_end(&full, i)?);
             }
+            c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         }
-        c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         if c <= CHAR_SPACE {
             c = self
                 .sc
                 .get_next_in_curr_after_ws_from(SUFFIX_IN_CLOSE_ELEMENT, c)?;
-        } else if c == ch(b'>') {
         } else if c == ch(b':') || self.sc.is_name_char(c) {
-            return Err(self.wrong_end(&full, &units)?);
+            return Err(self.wrong_end(&full, full.encode_utf16().count())?);
         }
         if c != ch(b'>') {
             return Err(self.sc.unexpected_char(
@@ -976,12 +971,13 @@ impl StreamReader {
         Ok(())
     }
 
-    /// Port of `BasicStreamReader#reportWrongEndPrefix`/`#reportWrongEndElem`: `matched` is the
-    /// start of the expected name that matched (a lone surrogate is shown lossily).
-    fn wrong_end(&mut self, full: &str, matched: &[u16]) -> Res<Exc> {
+    /// Port of `BasicStreamReader#reportWrongEndPrefix`/`#reportWrongEndElem`: the first `matched`
+    /// UTF-16 units of the expected name matched (a lone surrogate is shown lossily).
+    fn wrong_end(&mut self, full: &str, matched: usize) -> Res<Exc> {
         self.sc.d.ptr -= 1;
         let rest = self.sc.parse_fname_for_error(&mut self.elem)?;
-        let act = format!("{}{rest}", String::from_utf16_lossy(matched));
+        let matched: Vec<u16> = full.encode_utf16().take(matched).collect();
+        let act = format!("{}{rest}", String::from_utf16_lossy(&matched));
         Ok(self.sc.parse_error(format!(
             "Unexpected close tag </{act}>; expected </{full}>."
         )))
