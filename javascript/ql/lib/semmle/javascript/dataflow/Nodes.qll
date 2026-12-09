@@ -850,6 +850,10 @@ module MemberKind {
   }
 }
 
+// Project the virtual tracking relation to its sources without assuming the default steps.
+pragma[noinline]
+private predicate hasTrackingSuccessor(DataFlow::SourceNode pred) { exists(pred.track(_, _)) }
+
 /**
  * A data flow node corresponding to a class definition or a function definition
  * acting as a class.
@@ -1244,7 +1248,12 @@ class ClassNode extends DataFlow::ValueNode, DataFlow::SourceNode {
 
   pragma[noinline]
   private DataFlow::SourceNode getAnInstanceReferenceAux(DataFlow::TypeTracker t) {
-    exists(DataFlow::TypeTracker t2 | result = this.getAnInstanceReference(t2).track(t2, t))
+    exists(DataFlow::TypeTracker t2 | result = this.getAnInstanceTrackSource(t2).track(t2, t))
+  }
+
+  pragma[noinline]
+  private DataFlow::SourceNode getAnInstanceTrackSource(DataFlow::TypeTracker t) {
+    result = this.getAnInstanceReference(t) and hasTrackingSuccessor(result)
   }
 
   /**
