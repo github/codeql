@@ -9,6 +9,7 @@
 //! negative columns (and line 0 for some synthesised nodes), which end up in the TRAP unchanged.
 
 use crate::Span;
+use crate::regexp::kind_with_type_name;
 
 /// Port of `com.semmle.js.ast.jsdoc.JSDocComment`: a parsed `/** ... */` comment.
 #[derive(Default)]
@@ -40,22 +41,7 @@ pub struct JSDocTypeExpression {
     pub kind: TypeExprKind,
 }
 
-/// Declares [`TypeExprKind`] and [`JSDocTypeExpression::type_name`], the name of the variant.
-macro_rules! type_expr_kind {
-    ($(#[$doc:meta])* pub enum TypeExprKind { $($(#[$a:meta])* $v:ident $({$($f:tt)*})?,)* }) => {
-        $(#[$doc])*
-        pub enum TypeExprKind { $($(#[$a])* $v $({$($f)*})?,)* }
-
-        impl JSDocTypeExpression {
-            /// The Java class name of this node (`JSDocTypeExpression#getType`), e.g. `"UnionType"`.
-            pub fn type_name(&self) -> &'static str {
-                match self.kind { $(TypeExprKind::$v { .. } => stringify!($v),)* }
-            }
-        }
-    };
-}
-
-type_expr_kind! {
+kind_with_type_name! {
     /// The kinds of type expressions: one variant per subclass of `JSDocTypeExpression` except
     /// `FieldType`, which only occurs in [`TypeExprKind::RecordType`].
     pub enum TypeExprKind {

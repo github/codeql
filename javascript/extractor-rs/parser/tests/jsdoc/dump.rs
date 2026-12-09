@@ -92,7 +92,7 @@ fn ty(t: &JSDocTypeExpression) -> Value {
             json!({"name": name, "expression": ty(expression)})
         }
     };
-    v["kind"] = t.type_name().into();
+    v["kind"] = t.kind.type_name().into();
     v["loc"] = loc(t.loc);
     v["pp"] = t.pp().into();
     v
