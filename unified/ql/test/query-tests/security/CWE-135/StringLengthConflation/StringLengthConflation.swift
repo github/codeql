@@ -80,7 +80,7 @@ func test(s: String) {
     var ix12 = s.utf8.startIndex
     s.formIndex(&ix12, offsetBy: s.count / 2) // $ MISSING: Alert (String length used in String.utf8.Index)
     var ix13 = s.utf8.startIndex
-    s.formIndex(&ix13, offsetBy: ns.length) // $ MISSING: Alert (NSString length used in String.utf8.Index)
+    s.formIndex(&ix13, offsetBy: ns.length) // $ Alert (NSString length used in String.utf8.Index)
     print("formIndex '\(ix11.encodedOffset)' / '\(ix12.encodedOffset)' '\(ix13.encodedOffset)'")
 
     // --- constructing an NSRange from integers ---
@@ -138,9 +138,9 @@ func test(s: String) {
     print("removeLast '\(str11)' / '\(str12)'")
 
     var str13 = s
-    str13.removeLast(s.count) // GOOD
+    str13.removeLast(s.count) // $ SPURIOUS: Alert
     var str14 = s
-    str14.removeLast(ns.length) // $ MISSING: Alert (NSString length used in String)
+    str14.removeLast(ns.length) // $ Alert (NSString length used in String)
     print("removeLast '\(str13)' / '\(str14)'")
 
     let nstr1 = ns.character(at: ns.length - 1) // GOOD
@@ -212,8 +212,8 @@ func test(s: String) {
     let _ = String(s.utf16.dropLast(s.utf16.count - 10)) // GOOD
 
     let _ = String(s.prefix(s.unicodeScalars.count)) // $ MISSING: Alert
-    let _ = String(scalars.prefix(ns.length)) // $ MISSING: Alert
-    let _ = String(s.utf8.dropFirst(s.count)) // $ MISSING: Alert
+    let _ = String(scalars.prefix(ns.length)) // $ Alert
+    let _ = String(s.utf8.dropFirst(s.count)) // $ Alert
 }
 
 // `begin :thumbsup: end`, with thumbs up emoji and skin tone modifier

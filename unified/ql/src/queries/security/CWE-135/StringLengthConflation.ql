@@ -95,11 +95,6 @@ private predicate isLengthSource(DataFlow::Node node, StringType stringType) {
  */
 private predicate isLengthSink(DataFlow::Node node, StringType stringType) {
   Models::isSink(node, stringType.getModelKind())
-  // TODO: Port `ExtraStringLengthConflationSink` from original Swift's
-  // `StringLengthConflationExtensions.qll` for `dropFirst(_:)`, `dropLast(_:)`,
-  // `prefix(_:)`, `suffix(_:)`, `removeFirst(_:)`, `removeLast(_:)`,
-  // `formIndex(_:offsetBy:)`, and `formIndex(_:offsetBy:limitBy:)` on
-  // `String` and its encoding views.
 }
 
 /**
