@@ -1042,23 +1042,9 @@ impl Parser {
             };
             cooked = None;
         } else {
-            let units = self.input.slice(self.start, self.end);
-            raw = if units.contains(&13) {
-                let mut normalized = Vec::with_capacity(units.len());
-                let mut i = 0;
-                while i < units.len() {
-                    if units[i] == 13 {
-                        normalized.push(10);
-                        if units.get(i + 1) == Some(&10) {
-                            i += 1;
-                        }
-                    } else {
-                        normalized.push(units[i]);
-                    }
-                    i += 1;
-                }
-                let s = String::from_utf16_lossy(&normalized);
-                self.ast.alloc_text(&s)
+            raw = if self.input.slice(self.start, self.end).contains(&13) {
+                let s = self.input.str(self.start, self.end).replace("\r\n", "\n");
+                self.ast.alloc_text(&s.replace('\r', "\n"))
             } else {
                 self.input.text(self.start, self.end)
             };
