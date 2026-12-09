@@ -213,77 +213,60 @@ pub fn normalize_spaces(buf: &[u16]) -> Option<Vec<u16>> {
 
 /// Port of `com.ctc.wstx.dtd.DTDTypingNonValidator` (with `DTDValidatorBase`).
 pub struct DtdValidator {
-    elem_specs: HashMap<NameKey, Rc<DtdElement>>,
-    curr_elem: Option<Rc<DtdElement>>,
-    /// `mElems` with its Java array length.
-    elems: Vec<Option<Rc<DtdElement>>>,
+    pub elem_specs: HashMap<NameKey, Rc<DtdElement>>,
+    /// `mElems` with its Java array length, as each element's `getAllowedContentIfSpace`.
+    elems: Vec<i32>,
     elem_count: i32,
-    curr_default_attrs: Vec<bool>,
 }
 
 impl DtdValidator {
     pub fn new(elem_specs: HashMap<NameKey, Rc<DtdElement>>) -> Self {
         DtdValidator {
             elem_specs,
-            curr_elem: None,
-            elems: vec![None; 16],
+            elems: vec![CONTENT_ALLOW_ANY_TEXT; 16],
             elem_count: 0,
-            curr_default_attrs: Vec::new(),
         }
     }
 
-    pub fn lookup(&self, prefix: Option<&Name>, local: &Name) -> Option<Rc<DtdElement>> {
-        let key = NameKey::new(prefix.cloned(), Rc::clone(local));
-        self.elem_specs.get(&key).cloned()
-    }
-
-    /// Port of `DTDTypingNonValidator#validateElementStart`, given the element's `lookup`.
-    pub fn validate_element_start(&mut self, elem: Option<Rc<DtdElement>>) {
+    /// Port of `DTDTypingNonValidator#validateElementStart`, `#validateAttribute` (for each
+    /// attribute) and `#validateElementAndAttributes`, given the element's declaration.
+    pub fn validate_element(
+        &mut self,
+        elem: Option<Rc<DtdElement>>,
+        ctx: &mut super::elem_stack::Ctx<'_>,
+    ) -> Res<i32> {
         let ix = self.elem_count as usize;
         self.elem_count += 1;
         if ix >= self.elems.len() {
             let len = self.elems.len();
-            self.elems.resize(len + (len >> 1), None);
+            self.elems.resize(len + (len >> 1), CONTENT_ALLOW_ANY_TEXT);
         }
-        self.elems[ix].clone_from(&elem);
-        self.curr_default_attrs = vec![false; elem.as_ref().map_or(0, |e| e.special_attrs.len())];
-        self.curr_elem = elem;
-    }
-
-    /// Port of `DTDTypingNonValidator#validateAttribute(..., char[], int, int)`: the
-    /// normalised value, if it changes.
-    pub fn validate_attribute(
-        &mut self,
-        local: &Name,
-        prefix: Option<&Name>,
-        value: &[u16],
-    ) -> Option<Vec<u16>> {
-        let key = NameKey::new(prefix.cloned(), Rc::clone(local));
-        let attr = self.curr_elem.as_ref()?.attrs.get(&key)?;
-        if attr.special_index >= 0 {
-            self.curr_default_attrs[attr.special_index as usize] = true;
-        }
-        // `mNormAttrs` is always true here: `setAttrValueNormalization` is a no-op.
-        if !attr.is_cdata {
-            return normalize_spaces(value);
-        }
-        None
-    }
-
-    /// Port of `DTDTypingNonValidator#validateElementAndAttributes`.
-    pub fn validate_element_and_attributes(
-        &mut self,
-        ctx: &mut super::elem_stack::Ctx<'_>,
-    ) -> Res<i32> {
-        let elem = self.curr_elem.clone();
-        if let Some(elem) = &elem {
-            for (ix, attr) in elem.special_attrs.iter().enumerate() {
-                if !self.curr_default_attrs.get(ix).copied().unwrap_or(false) {
-                    Self::add_default_value(attr, ctx)?;
-                }
+        let Some(elem) = elem else {
+            self.elems[ix] = CONTENT_ALLOW_ANY_TEXT;
+            return Ok(CONTENT_ALLOW_ANY_TEXT);
+        };
+        self.elems[ix] = elem.allowed_content_if_space();
+        // `mCurrDefaultAttrs`: the attributes with a default value that are present.
+        let mut seen = vec![false; elem.special_attrs.len()];
+        for ((prefix, local), value) in ctx.attrs.names.iter().zip(&mut ctx.attrs.values) {
+            let key = NameKey::new(prefix.clone(), Rc::clone(local));
+            let Some(attr) = elem.attrs.get(&key) else {
+                continue;
+            };
+            if attr.special_index >= 0 {
+                seen[attr.special_index as usize] = true;
+            }
+            // `mNormAttrs` is always true here: `setAttrValueNormalization` is a no-op.
+            if !attr.is_cdata
+                && let Some(v) = normalize_spaces(value)
+            {
+                *value = v;
             }
         }
-        Ok(elem.map_or(CONTENT_ALLOW_ANY_TEXT, |e| e.allowed_content_if_space()))
+        for (attr, _) in elem.special_attrs.iter().zip(seen).filter(|(_, s)| !s) {
+            Self::add_default_value(attr, ctx)?;
+        }
+        Ok(self.elems[ix])
     }
 
     /// Port of `DTDValidatorBase#doAddDefaultValue`.
@@ -318,13 +301,10 @@ impl DtdValidator {
         if ix < 0 || ix as usize >= self.elems.len() {
             return Err(Exc::index_out_of_bounds(i64::from(ix), self.elems.len()));
         }
-        self.elems[ix as usize] = None;
         if ix < 1 {
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         }
-        Ok(self.elems[ix as usize - 1]
-            .as_ref()
-            .map_or(CONTENT_ALLOW_ANY_TEXT, |e| e.allowed_content_if_space()))
+        Ok(self.elems[ix as usize - 1])
     }
 }
 
