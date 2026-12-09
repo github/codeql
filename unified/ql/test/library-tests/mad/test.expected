@@ -52,6 +52,10 @@ isSink
 | test.swift:349:30:349:35 | string | model-only-init-sink |
 | test.swift:350:35:350:40 | string | model-only-init-sink |
 | test.swift:351:40:351:45 | string | model-only-init-sink |
+| test.swift:357:22:357:27 | string | instance-sink |
+| test.swift:362:20:362:25 | string | static-sink |
+| test.swift:370:22:370:27 | string | instance-sink |
+| test.swift:375:20:375:25 | string | static-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |

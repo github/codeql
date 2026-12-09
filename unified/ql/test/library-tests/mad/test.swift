@@ -350,3 +350,29 @@ func testTypeAliases(string: String, process: ProcessSubclassViaAlias) {
     _ = ModelOnlyInitAlias(value: string)  // $ isSink=model-only-init-sink
     _ = ModelOnlyInitAlias.init(value: string)  // $ isSink=model-only-init-sink
 }
+
+class StaticTestSub: StaticTest {
+    func testInstanceContext(string: String) {
+        _ = instanceProp  // $ MISSING: isSource=instance-prop-source
+        instanceSink(string)  // $ isSink=instance-sink
+    }
+
+    static func testStaticContext(string: String) {
+        _ = staticProp  // $ MISSING: isSource=static-prop-source
+        staticSink(string)  // $ isSink=static-sink
+        _ = instanceProp  // not a source: instance property accessed in a static context
+    }
+}
+
+extension StaticTest {
+    func testInstanceContextInExtension(string: String) {
+        _ = instanceProp  // $ MISSING: isSource=instance-prop-source
+        instanceSink(string)  // $ isSink=instance-sink
+    }
+
+    static func testStaticContextInExtension(string: String) {
+        _ = staticProp  // $ MISSING: isSource=static-prop-source
+        staticSink(string)  // $ isSink=static-sink
+        _ = instanceProp  // not a source: instance property accessed in a static context
+    }
+}
