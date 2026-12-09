@@ -1883,16 +1883,7 @@ impl Converter {
         self.leave();
         let (base, name) = r?;
         let loc = self.loc(node);
-        Ok(self.alloc(
-            loc,
-            NodeKind::MemberExpression(MemberExpression {
-                object: Some(base),
-                property: name,
-                computed: false,
-                optional: false,
-                on_optional_chain: false,
-            }),
-        ))
+        Ok(self.member(loc, Some(base), name, false, false))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertInterfaceDeclaration
