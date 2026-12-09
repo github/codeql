@@ -1,0 +1,21 @@
+on:
+  workflow_dispatch:
+    inputs:
+      head_sha:
+        description: Commit SHA to test
+        required: true
+        type: string
+
+jobs:
+  cache:
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - &install
+        run: npm install
+      - env:
+          HEAD_SHA: ${{ github.event.inputs.head_sha }}
+        run: |
+          git fetch origin "$HEAD_SHA"
+          git checkout "$HEAD_SHA"
+      - *install
