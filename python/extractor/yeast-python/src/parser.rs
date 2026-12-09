@@ -1429,22 +1429,23 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 let mut operator_nodes = Vec::new();
                 let mut operators = operators.into_iter().peekable();
                 while let Some(operator_id) = operators.next() {
-                    let mut operator = ctx.source_text(operator_id);
+                    let operator = ctx
+                        .ast()
+                        .get_node(operator_id)
+                        .expect("comparison operator does not exist")
+                        .kind_name();
                     if let Some(next_id) = operators.peek().copied() {
-                        let next = ctx.source_text(next_id);
-                        if matches!(operator.as_str(), "is not" | "not in")
-                            && next == operator
+                        let next = ctx
+                            .ast()
+                            .get_node(next_id)
+                            .expect("comparison operator does not exist")
+                            .kind_name();
+                        if matches!(operator, "is not" | "not in") && next == operator
                         {
-                            operators.next();
-                        } else if (operator == "is" && next == "not")
-                            || (operator == "not" && next == "in")
-                        {
-                            operator.push(' ');
-                            operator.push_str(&next);
                             operators.next();
                         }
                     }
-                    operator_nodes.push(operator_node(&mut ctx, &operator));
+                    operator_nodes.push(operator_node(&mut ctx, operator));
                 }
                 tree!((Compare
                     left: {left}
@@ -2591,5 +2592,17 @@ mod tests {
             1
         );
         assert_eq!(count_kind(&translate_source("(a,) = values\n"), "Tuple"), 1);
+    }
+
+    #[test]
+    fn preserves_separate_comparison_operators() {
+        let ast = translate_source("result = a is b not in c\n");
+        assert_eq!(count_kind(&ast, "Is"), 1);
+        assert_eq!(count_kind(&ast, "NotIn"), 1);
+        assert_eq!(count_kind(&ast, "IsNot"), 0);
+
+        let ast = translate_source("result = a is not b and c not in d\n");
+        assert_eq!(count_kind(&ast, "IsNot"), 1);
+        assert_eq!(count_kind(&ast, "NotIn"), 1);
     }
 }
