@@ -6,6 +6,8 @@
 
 use codeql_js_java::number::parse_int;
 
+use super::error::YamlError;
+
 /// Port of `org.yaml.snakeyaml.scanner.Constant`: a set of characters.
 #[derive(Clone, Copy)]
 pub(super) struct Constant(&'static str);
@@ -44,16 +46,14 @@ pub(super) fn is_printable(c: char) -> bool {
     matches!(c, '\u{20}'..='\u{7E}' | '\t' | '\n' | '\r' | '\u{85}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
 }
 
-/// `Integer.parseInt(s, radix)`; `None` where Java throws `NumberFormatException`.
-pub(super) fn java_parse_int(s: &str, radix: u32) -> Option<i32> {
-    parse_int(&s.encode_utf16().collect::<Vec<_>>(), radix)
-}
-
-/// `NumberFormatException.forInputString(s, radix)`'s message.
-pub(super) fn number_format_message(s: &str, radix: u32) -> String {
-    if radix == 10 {
-        format!("For input string: \"{s}\"")
-    } else {
-        format!("For input string: \"{s}\" under radix {radix}")
-    }
+/// `Integer.parseInt(s, radix)`, failing with Java's `NumberFormatException`.
+pub(super) fn java_parse_int(s: &str, radix: u32) -> Result<i32, YamlError> {
+    parse_int(&s.encode_utf16().collect::<Vec<_>>(), radix).ok_or_else(|| {
+        let message = if radix == 10 {
+            format!("For input string: \"{s}\"")
+        } else {
+            format!("For input string: \"{s}\" under radix {radix}")
+        };
+        YamlError::other("java.lang.NumberFormatException", message)
+    })
 }

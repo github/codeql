@@ -8,7 +8,7 @@ use codeql_js_java::string::is_regex_space;
 use codeql_js_trap::writer::escape_key;
 use codeql_js_trap::{Label, TrapWriter};
 
-use super::wstx::error::Exc;
+use super::wstx::error::{Exc, Res};
 use super::wstx::events::{
     CDATA, CHARACTERS, COMMENT, DTD, END_DOCUMENT, END_ELEMENT, SPACE, START_DOCUMENT,
     START_ELEMENT,
@@ -171,8 +171,8 @@ fn insert_xml_file(tw: &mut TrapWriter, file: &Path) -> Label {
 }
 
 /// `java.util.Stack#peek`/`#pop` on an empty stack.
-fn empty_stack() -> PopulateError {
-    PopulateError::Runtime(Exc::runtime("java.util.EmptyStackException", ""))
+fn empty_stack() -> Exc {
+    Exc::runtime("java.util.EmptyStackException", "")
 }
 
 fn lines_between(start: &Location, end: &Location) -> i32 {
@@ -216,26 +216,25 @@ impl<'a> Populator<'a> {
             Ok(p) => p,
             Err((e, recycler)) => return (Err(self.resource_error(e)), recycler),
         };
-        let result = self.run(&mut parser);
+        let result = self.run(&mut parser).map_err(PopulateError::Runtime);
         (result, parser.into_recycler())
     }
 
     /// `parse`, then the location after the event.
-    fn step(&mut self, parser: &mut StreamReader) -> Result<(i32, Location), PopulateError> {
+    fn step(&mut self, parser: &mut StreamReader) -> Res<(i32, Location)> {
         let event = self.parse(parser)?;
-        Ok((event, parser.location().map_err(PopulateError::Runtime)?))
+        Ok((event, parser.location()?))
     }
 
     #[allow(clippy::too_many_lines)] // a port of one Java method
-    fn run(&mut self, parser: &mut StreamReader) -> Result<(), PopulateError> {
+    fn run(&mut self, parser: &mut StreamReader) -> Res<()> {
         let mut event = parser.event_type();
-        let mut start_location = parser.location().map_err(PopulateError::Runtime)?;
+        let mut start_location = parser.location()?;
         let mut last_line = 0;
         let mut comment_lines: Vec<i32> = Vec::new();
         loop {
             let next_event;
             let mut end_location;
-            let mut stop = false;
             match event {
                 DTD => {
                     let root = parser.dtd_root_name().unwrap_or_default();
@@ -272,9 +271,6 @@ impl<'a> Populator<'a> {
                 END_DOCUMENT => {
                     let encoding = parser.encoding().unwrap_or("").to_owned();
                     let element = self.stack.pop();
-                    next_event = event;
-                    end_location = start_location.clone();
-                    stop = true;
                     if let Some(element) = element {
                         self.populate_characters(&element);
                     }
@@ -283,6 +279,7 @@ impl<'a> Populator<'a> {
                         .add_tuple("xmlEncoding", &[file.into(), (&encoding).into()]);
                     let comments = pop_or_zero(&mut comment_lines);
                     self.insert_numlines(file, last_line, last_line, comments);
+                    break;
                 }
                 START_ELEMENT => {
                     comment_lines.push(0);
@@ -298,11 +295,12 @@ impl<'a> Populator<'a> {
                         );
                         attributes.push(ns_id);
                     }
-                    let name = parser.local_name().map_err(PopulateError::Runtime)?;
+                    let name = parser.local_name()?;
                     let element_id = self.tw.fresh_label();
                     let parent = self.stack.last_mut().ok_or_else(empty_stack)?;
                     parent.start_new_characters();
                     let (parent_id, parent_index) = (parent.element_id, parent.element_index);
+                    parent.element_index += 1;
                     xml_trap::insert_element(
                         self.tw,
                         &name,
@@ -311,16 +309,11 @@ impl<'a> Populator<'a> {
                         file,
                         element_id,
                     );
-                    let ns_uri = parser
-                        .name_namespace_uri()
-                        .map_err(PopulateError::Runtime)?;
+                    let ns_uri = parser.name_namespace_uri()?;
                     if !ns_uri.is_empty() {
                         let ns_id = self.namespace_id(&ns_uri);
                         self.tw
                             .add_tuple("xmlHasNs", &[element_id.into(), ns_id.into(), file.into()]);
-                    }
-                    if let Some(parent) = self.stack.last_mut() {
-                        parent.element_index += 1;
                     }
                     for i in 0..parser.attribute_count() {
                         let (local, value, ns) = parser.attribute(i);
@@ -377,8 +370,8 @@ impl<'a> Populator<'a> {
                     if (element.characters.last()).is_some_and(|c| c.is_cdata != is_cdata) {
                         element.start_new_characters();
                     }
-                    let characters = parser.text().map_err(PopulateError::Runtime)?;
-                    start_location = parser.location().map_err(PopulateError::Runtime)?;
+                    let characters = parser.text()?;
+                    start_location = parser.location()?;
                     (next_event, end_location) = self.step(parser)?;
                     if let Some(cur) = self.stack.last_mut().and_then(|e| e.characters.last_mut()) {
                         cur.buf.extend_from_slice(&characters);
@@ -391,11 +384,10 @@ impl<'a> Populator<'a> {
                     let element = self.stack.last_mut().ok_or_else(empty_stack)?;
                     element.start_new_characters();
                     let element_id = element.element_id;
-                    let text =
-                        String::from_utf16_lossy(&parser.text().map_err(PopulateError::Runtime)?);
+                    let text = String::from_utf16_lossy(&parser.text()?);
                     let comment_id =
                         xml_trap::insert_comment(self.tw, &text, element_id, self.file_id);
-                    start_location = parser.location().map_err(PopulateError::Runtime)?;
+                    start_location = parser.location()?;
                     (next_event, end_location) = self.step(parser)?;
                     let lines = lines_between(&start_location, &end_location);
                     let prev = pop_or_zero(&mut comment_lines);
@@ -408,9 +400,6 @@ impl<'a> Populator<'a> {
             last_line = last_line.max(end_location.line_number());
             start_location = end_location;
             event = next_event;
-            if stop {
-                break;
-            }
         }
         parser.close();
         Ok(())
@@ -466,11 +455,7 @@ impl<'a> Populator<'a> {
     }
 
     /// Port of `StAXXmlPopulator#handleUnexpectedCloseTag`.
-    fn handle_unexpected_close_tag(
-        &mut self,
-        parser: &mut StreamReader,
-        msg: &str,
-    ) -> Result<bool, PopulateError> {
+    fn handle_unexpected_close_tag(&mut self, parser: &mut StreamReader, msg: &str) -> Res<bool> {
         let Some(tag) = unexpected_close_tag(msg) else {
             return Ok(false);
         };
@@ -482,12 +467,12 @@ impl<'a> Populator<'a> {
                     pops -= 1;
                 }
                 while pops > 0 && !parser.elem_stack_is_empty() {
-                    let name = parser.local_name().map_err(PopulateError::Runtime)?;
+                    let name = parser.local_name()?;
                     match parser.elem_stack_pop() {
                         Ok(_) => {}
                         // Java ignores the `XMLStreamException`s of this recovery.
                         Err(e) if e.is_stream() => break,
-                        Err(e) => return Err(PopulateError::Runtime(e)),
+                        Err(e) => return Err(e),
                     }
                     if *name == *tag {
                         break;
@@ -501,28 +486,23 @@ impl<'a> Populator<'a> {
     }
 
     /// Port of `StAXXmlPopulator#parse`.
-    fn parse(&mut self, parser: &mut StreamReader) -> Result<i32, PopulateError> {
+    fn parse(&mut self, parser: &mut StreamReader) -> Res<i32> {
         if self.deferred_end_elems > 0 {
             self.deferred_end_elems -= 1;
             return Ok(END_ELEMENT);
         }
-        let mut next_event = END_DOCUMENT;
         let mut recovering = false;
         let mut retry = RetryShift::default();
-        loop {
-            let last_location = parser.location().map_err(PopulateError::Runtime)?;
+        let next_event = loop {
+            let last_location = parser.location()?;
             if recovering && self.last_parsed_event == END_ELEMENT {
                 parser.elem_stack_push_dummy();
             }
             match parser.next() {
-                Ok(e) => {
-                    next_event = e;
-                    break;
-                }
+                Ok(e) => break e,
                 Err(Exc::Stream(e)) => {
                     if e.class == super::wstx::error::StreamClass::Eof {
-                        next_event = END_DOCUMENT;
-                        break;
+                        break END_DOCUMENT;
                     }
                     let msg = e.message();
                     if !recovering {
@@ -536,21 +516,21 @@ impl<'a> Populator<'a> {
                         return Ok(END_ELEMENT);
                     }
                     recovering = true;
-                    let new_location = parser.location().map_err(PopulateError::Runtime)?;
+                    let new_location = parser.location()?;
                     let (last, new) = (
                         last_location.character_offset(),
                         new_location.character_offset(),
                     );
                     if new == last {
-                        break;
+                        break END_DOCUMENT;
                     }
                     if self.last_parsed_event != END_ELEMENT {
                         retry.observe(parser, &msg, last, new);
                     }
                 }
-                Err(e) => return Err(PopulateError::Runtime(e)),
+                Err(e) => return Err(e),
             }
-        }
+        };
         self.last_parsed_event = next_event;
         Ok(next_event)
     }
