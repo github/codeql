@@ -41,23 +41,19 @@ enum State {
     DocumentEnd,
     DocumentContent,
     BlockNode,
-    BlockSequenceFirstEntry,
     /// Holds whether the sequence is indentless.
     BlockSequenceEntryKey(bool),
     /// Holds whether the sequence is indentless and the end mark of the `BlockEntryToken`.
     BlockSequenceEntryValue(bool, Mark),
-    BlockMappingFirstKey,
     BlockMappingKey,
     BlockMappingValue,
     BlockMappingValueComment(VecDeque<Token>),
     BlockMappingValueCommentList(VecDeque<Token>),
-    FlowSequenceFirstEntry,
     FlowSequenceEntry(bool),
     FlowEndComment,
     FlowSequenceEntryMappingKey,
     FlowSequenceEntryMappingValue,
     FlowSequenceEntryMappingEnd,
-    FlowMappingFirstKey,
     FlowMappingKey(bool),
     FlowMappingValue,
     FlowMappingEmptyValue,
@@ -176,17 +172,9 @@ impl<'a> Parser<'a> {
             State::DocumentEnd => self.parse_document_end(),
             State::DocumentContent => self.parse_document_content(),
             State::BlockNode => self.parse_node(true, false),
-            State::BlockSequenceFirstEntry => {
-                self.marks += self.scanner.get_token().map(|_| 1)?;
-                self.parse_sequence_entry_key(false)
-            }
             State::BlockSequenceEntryKey(indentless) => self.parse_sequence_entry_key(indentless),
             State::BlockSequenceEntryValue(indentless, entry_end) => {
                 self.parse_sequence_entry_value(indentless, entry_end)
-            }
-            State::BlockMappingFirstKey => {
-                self.marks += self.scanner.get_token().map(|_| 1)?;
-                self.parse_block_mapping_key()
             }
             State::BlockMappingKey => self.parse_block_mapping_key(),
             State::BlockMappingValue => self.parse_block_mapping_value(),
@@ -199,10 +187,6 @@ impl<'a> Parser<'a> {
                     return Ok(comment_event(token));
                 }
                 self.parse_block_mapping_key()
-            }
-            State::FlowSequenceFirstEntry => {
-                self.marks += self.scanner.get_token().map(|_| 1)?;
-                self.parse_flow_sequence_entry(true)
             }
             State::FlowSequenceEntry(first) => self.parse_flow_sequence_entry(first),
             State::FlowEndComment => {
@@ -227,10 +211,6 @@ impl<'a> Parser<'a> {
                     token.start_mark,
                     token.end_mark,
                 ))
-            }
-            State::FlowMappingFirstKey => {
-                self.marks += self.scanner.get_token().map(|_| 1)?;
-                self.parse_flow_mapping_key(true)
             }
             State::FlowMappingKey(first) => self.parse_flow_mapping_key(first),
             State::FlowMappingValue => {
@@ -420,7 +400,8 @@ impl<'a> Parser<'a> {
             let start = self.peek_token_start()?;
             (start, start)
         };
-        // A collection start: whether it is a mapping, its end mark and the next state.
+        // A collection start: whether it is a mapping, its end mark and the next state. The opener is
+        // consumed (and its mark pushed) here rather than in Java's first entry or key production.
         let collection = if indentless_sequence && check!(self, BlockEntry) {
             let end_mark = self.scanner.peek_token()?.end_mark;
             Some((false, end_mark, State::BlockSequenceEntryKey(true)))
@@ -443,19 +424,21 @@ impl<'a> Parser<'a> {
                 token.end_mark,
             ));
         } else if check!(self, FlowSequenceStart) {
-            let end_mark = self.scanner.peek_token()?.end_mark;
-            Some((false, end_mark, State::FlowSequenceFirstEntry))
+            self.marks += 1;
+            let end_mark = self.scanner.get_token()?.end_mark;
+            Some((false, end_mark, State::FlowSequenceEntry(true)))
         } else if check!(self, FlowMappingStart) {
-            let end_mark = self.scanner.peek_token()?.end_mark;
-            Some((true, end_mark, State::FlowMappingFirstKey))
+            self.marks += 1;
+            let end_mark = self.scanner.get_token()?.end_mark;
+            Some((true, end_mark, State::FlowMappingKey(true)))
         } else if block && check!(self, BlockSequenceStart) {
-            Some((
-                false,
-                self.peek_token_start()?,
-                State::BlockSequenceFirstEntry,
-            ))
+            self.marks += 1;
+            let end_mark = self.scanner.get_token()?.start_mark;
+            Some((false, end_mark, State::BlockSequenceEntryKey(false)))
         } else if block && check!(self, BlockMappingStart) {
-            Some((true, self.peek_token_start()?, State::BlockMappingFirstKey))
+            self.marks += 1;
+            let end_mark = self.scanner.get_token()?.start_mark;
+            Some((true, end_mark, State::BlockMappingKey))
         } else {
             None
         };
