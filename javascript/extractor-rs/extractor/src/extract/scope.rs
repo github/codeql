@@ -380,9 +380,9 @@ impl ScopeManager {
     /// nesting cannot overflow the native stack.
     // One match arm per method of Java's visitor.
     #[allow(clippy::too_many_lines)]
-    pub fn collect_declared_names(
+    pub fn collect_declared_names<T: Copy + Into<Option<NodeId>>>(
         ast: &Ast,
-        roots: impl IntoIterator<Item = Option<NodeId>>,
+        roots: &[T],
         is_strict: bool,
         blockscope: bool,
         decl_kind: u8,
@@ -401,7 +401,7 @@ impl ScopeManager {
         }
         let mut names = DeclaredNames::default();
         let mut stack = Vec::new();
-        push(&mut stack, roots.into_iter().map(|r| (r, decl_kind)));
+        push(&mut stack, roots.iter().map(|&r| (r.into(), decl_kind)));
         while let Some((id, kind)) = stack.pop() {
             let s = &mut stack;
             match ast.kind(id) {
