@@ -236,62 +236,40 @@ pub fn nesting_estimate(text: &[u8]) -> usize {
                 let postfix = operand && matches!(op, b"!" | b"++" | b"--");
                 // Closed type arguments end an operand (and may end a statement).
                 let mut closed = false;
-                if !postfix {
-                    match operator_recursion(op, operand) {
-                        Recursion::Chain => n.add(),
-                        Recursion::Operand => n.add_operand(),
-                        Recursion::OpenAngle => n.open_angle(),
-                        Recursion::CloseAngles => {
-                            let n_closed = n.close_angles(op.len());
-                            closed = n_closed > 0;
-                            // What looks like closed type arguments but is followed by text is a
-                            // JSX element after JSX text, which lasts to the end of the chain.
-                            if closed && looks_like_jsx_text(&text[i..]) {
-                                n.angles_to_chain(n_closed);
-                            }
+                match op {
+                    _ if postfix => {}
+                    // Prefix operators recurse to the end of the operand.
+                    b"!" | b"~" | b"+" | b"-" | b"++" | b"--" if !operand => n.add_operand(),
+                    // `<` after an operand: type arguments, whose `>` closes them (or a comparison,
+                    // which is not closed, so that comparisons in a chain each count as a level).
+                    b"<" if operand => n.open_angle(),
+                    // Recursion that lasts to the end of the chain: conditionals, exponentiation,
+                    // and `<` before an operand (JSX elements, type assertions and type parameters
+                    // of arrow functions).
+                    b"<" | b"?" | b":" | b"**" => n.add(),
+                    // `>`, `>>` or `>>>` may close type arguments.
+                    b">" | b">>" | b">>>" => {
+                        let n_closed = n.close_angles(op.len());
+                        closed = n_closed > 0;
+                        // What looks like closed type arguments but is followed by text is a
+                        // JSX element after JSX text, which lasts to the end of the chain.
+                        if closed && looks_like_jsx_text(&text[i..]) {
+                            n.angles_to_chain(n_closed);
                         }
-                        Recursion::EndsOperand => n.binary(),
-                        Recursion::None => {}
                     }
+                    // Binary operators end the operand before them and are handled in a loop.
+                    b"+" | b"-" | b"*" | b"/" | b"%" | b"|" | b"&" | b"^" | b"||" | b"&&"
+                    | b"??" | b"==" | b"===" | b"!=" | b"!==" | b"<=" | b">=" | b"<<" => n.binary(),
+                    // All other operators ending in `=`, and arrows, are assignments, which also
+                    // last to the end of the chain.
+                    [.., b'='] | b"=>" => n.add(),
+                    _ => {}
                 }
                 operand = postfix || closed;
             }
         }
     }
     n.max
-}
-
-/// How the parser handles an operator.
-enum Recursion {
-    /// By recursion that lasts to the end of the chain: assignments, arrows, conditionals,
-    /// exponentiation, and `<` before an operand (JSX elements, type assertions and type
-    /// parameters of arrow functions).
-    Chain,
-    /// By recursion that lasts to the end of the operand: prefix operators.
-    Operand,
-    /// `<` after an operand: type arguments, whose `>` closes them (or a comparison, which is not
-    /// closed, so that comparisons in a chain each count as a level).
-    OpenAngle,
-    /// `>`, `>>` or `>>>`, which may close type arguments.
-    CloseAngles,
-    /// A binary operator, which ends the operand before it and is handled in a loop.
-    EndsOperand,
-    None,
-}
-
-/// How the parser handles the operator `op`; `operand` tells whether an operand precedes it.
-fn operator_recursion(op: &[u8], operand: bool) -> Recursion {
-    match op {
-        b"!" | b"~" | b"+" | b"-" | b"++" | b"--" if !operand => Recursion::Operand,
-        b"<" if operand => Recursion::OpenAngle,
-        b"<" | b"?" | b":" | b"**" => Recursion::Chain,
-        b">" | b">>" | b">>>" => Recursion::CloseAngles,
-        b"+" | b"-" | b"*" | b"/" | b"%" | b"|" | b"&" | b"^" | b"||" | b"&&" | b"??" | b"=="
-        | b"===" | b"!=" | b"!==" | b"<=" | b">=" | b"<<" => Recursion::EndsOperand,
-        // All other operators ending in `=`, and arrows, are assignments.
-        [.., b'='] | b"=>" => Recursion::Chain,
-        _ => Recursion::None,
-    }
 }
 
 /// The length of the operator at the start of `text`, like the scanner's longest match; 1 for any

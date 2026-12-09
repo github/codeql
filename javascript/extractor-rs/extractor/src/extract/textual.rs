@@ -198,12 +198,7 @@ pub fn utf16(s: &str) -> Vec<u16> {
 
 /// The length of `s` in UTF-16 code units, as an `int` like Java's `String#length`.
 pub fn utf16_len(s: &str) -> i32 {
-    // Every non-continuation byte starts a character; 4-byte characters need two units.
-    let units: usize = s
-        .bytes()
-        .map(|b| usize::from(b & 0xC0 != 0x80) + usize::from(b >= 0xF0))
-        .sum();
-    units as i32
+    s.encode_utf16().count() as i32
 }
 
 /// The number of lines of `src`, where `\n`, `\r\n`, `\r`, U+2028 and U+2029 end lines and a

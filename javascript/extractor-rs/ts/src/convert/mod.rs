@@ -94,36 +94,6 @@ impl From<ParseError> for Fail {
 
 type Res<T> = Result<T, Fail>;
 
-/// The kind of a token reported with `kind` and source text `text`: `Some(None)` for comments,
-/// `None` for the kinds that Java skipped.
-// Port of the classification in
-// com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, which went by the TS 5.9
-// kind name: `EndOfFileToken`, the punctuation and `JSDocCommentTextToken` end with `Token`.
-#[allow(clippy::option_option)]
-fn token_kind(kind: Kind, text: &str) -> Option<Option<TokenKind>> {
-    Some(Some(match kind {
-        Kind::EndOfFile => TokenKind::Eof,
-        Kind::SingleLineCommentTrivia | Kind::MultiLineCommentTrivia => return Some(None),
-        Kind::TemplateHead
-        | Kind::TemplateMiddle
-        | Kind::TemplateTail
-        | Kind::NoSubstitutionTemplateLiteral
-        | Kind::StringLiteral => TokenKind::String,
-        Kind::Identifier => TokenKind::Name,
-        Kind::NumericLiteral => TokenKind::Num,
-        Kind::RegularExpressionLiteral => TokenKind::Regexp,
-        Kind::JSDocCommentTextToken => TokenKind::Punctuator,
-        _ if is_punctuation_kind(kind) => TokenKind::Punctuator,
-        _ if is_keyword_kind(kind) => match text {
-            "null" => TokenKind::Null,
-            "true" => TokenKind::True,
-            "false" => TokenKind::False,
-            _ => TokenKind::Keyword,
-        },
-        _ => return None,
-    }))
-}
-
 /// Decodes a tsrs string value, which keeps unpaired surrogates (from escapes like `"\uD800"`) as
 /// their 3-byte WTF-8 sequences `ED A0..BF 80..BF`, into a Java string.
 fn java_string(s: &str) -> JavaString<'_> {
@@ -146,15 +116,6 @@ fn java_string(s: &str) -> JavaString<'_> {
         }
     }
     JavaString::from_utf16(&units)
-}
-
-/// The number of UTF-16 code units of `s`.
-fn utf16_len(s: &str) -> usize {
-    if s.is_ascii() {
-        s.len()
-    } else {
-        s.encode_utf16().count()
-    }
 }
 
 /// The byte length of the first `n` UTF-16 code units of `s` (all of `s` if it is shorter).
@@ -351,11 +312,11 @@ impl Converter {
     /// `pos` advanced over `skipped`.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#advance(Position, String)
     fn advance_pos(pos: Position, skipped: &str) -> Position {
-        let len = to_i32(utf16_len(skipped));
+        let len = to_i32(skipped.encode_utf16().count());
         let (lines, last_end) =
             line_terminators(skipped).fold((0, None), |(n, _), (_, end)| (n + 1, Some(end)));
         let column = match last_end {
-            Some(end) => to_i32(utf16_len(&skipped[end..])),
+            Some(end) => to_i32(skipped[end..].encode_utf16().count()),
             None => pos.column + len,
         };
         Position::new(pos.line + lines, column, pos.offset + len)
@@ -396,10 +357,11 @@ impl Converter {
         if offset <= 0 {
             return;
         }
-        offset += to_i32(utf16_len(self.match_whitespace(last_end.offset)));
+        let whitespace = self.match_whitespace(last_end.offset);
+        offset += to_i32(whitespace.encode_utf16().count());
         let offset = usize::try_from(offset).unwrap_or(usize::MAX);
         let source = self.ast.text(l.source.unwrap_or_default());
-        if offset >= utf16_len(source) {
+        if offset >= source.encode_utf16().count() {
             return;
         }
         let skipped = utf16_prefix(source, offset);
@@ -442,8 +404,31 @@ impl Converter {
         let mut tokens = Vec::new();
         let mut comments = Vec::new();
         scan_tokens(self.text, rescans, |kind, start, token_text| {
-            let Some(token_kind) = token_kind(kind, token_text) else {
-                return;
+            // `None` for comments; Java skipped the kinds that return.
+            // Port of the classification in
+            // com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments, which went
+            // by the TS 5.9 kind name: `EndOfFileToken`, the punctuation and
+            // `JSDocCommentTextToken` end with `Token`.
+            let token_kind = match kind {
+                Kind::EndOfFile => Some(TokenKind::Eof),
+                Kind::SingleLineCommentTrivia | Kind::MultiLineCommentTrivia => None,
+                Kind::TemplateHead
+                | Kind::TemplateMiddle
+                | Kind::TemplateTail
+                | Kind::NoSubstitutionTemplateLiteral
+                | Kind::StringLiteral => Some(TokenKind::String),
+                Kind::Identifier => Some(TokenKind::Name),
+                Kind::NumericLiteral => Some(TokenKind::Num),
+                Kind::RegularExpressionLiteral => Some(TokenKind::Regexp),
+                Kind::JSDocCommentTextToken => Some(TokenKind::Punctuator),
+                _ if is_punctuation_kind(kind) => Some(TokenKind::Punctuator),
+                _ if is_keyword_kind(kind) => Some(match token_text {
+                    "null" => TokenKind::Null,
+                    "true" => TokenKind::True,
+                    "false" => TokenKind::False,
+                    _ => TokenKind::Keyword,
+                }),
+                _ => return,
             };
             let start_pos = self.position(self.utf16.get(start));
             let end_pos = Self::advance_pos(start_pos, token_text);
@@ -452,12 +437,8 @@ impl Converter {
             if let Some(kind) = token_kind {
                 tokens.push(Token { loc, kind });
             } else {
-                let len = token_text.len();
-                let cooked = if token_text.starts_with("//") {
-                    self.sub_text(text, 2, len)
-                } else {
-                    self.sub_text(text, 2, len.saturating_sub(2))
-                };
+                let trim = if token_text.starts_with("//") { 0 } else { 2 };
+                let cooked = self.sub_text(text, 2, token_text.len().saturating_sub(trim));
                 comments.push(Comment::new(&self.ast, loc, cooked));
             }
         });
