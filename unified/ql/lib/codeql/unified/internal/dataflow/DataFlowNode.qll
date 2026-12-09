@@ -316,10 +316,10 @@ class BuilderNode extends TDataFlowNodeStage1 {
     or
     exists(DataFlowCall call, ArgumentPosition pos |
       this.isImplicitArgument(call, pos, false) and
-      result = "[" + pos + " arg] " + call.toString()
+      result = "[" + pos.asModelOperand() + " arg] " + call.toString()
       or
       this.isImplicitArgument(call, pos, true) and
-      result = "[" + pos + " post] " + call.toString()
+      result = "[" + pos.asModelOperand() + " post] " + call.toString()
     )
   }
 

@@ -143,7 +143,9 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
 
   class Parameter = U::Parameter;
 
-  import codeql.unified.internal.dataflow.ParameterPositions
+  import codeql.unified.internal.ParameterPositions
+
+  predicate parameterMatch = dataFlowParameterMatch/2;
 
   class NonOverridableMethod extends Callable {
     NonOverridableMethod() {
@@ -178,11 +180,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     NonOverridableMethod getMethod() { result = T::resolveCallTarget(this) }
 
     Expr getArgument(ArgumentPosition apos) {
-      exists(Argument arg |
-        super.getAnArgument() = arg and
-        arg.getValue() = result and
-        apos = getArgumentPosition(arg)
-      )
+      exists(Argument arg | apos = getArgumentPosition(this, arg) and result = arg.getValue())
     }
   }
 }

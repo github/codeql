@@ -18,8 +18,7 @@
 
 private import codeql.util.Unit
 private import codeql.typeinference.internal.TypeInference
-private import codeql.unified.internal.ParameterEx as ParameterEx
-private import ParameterEx
+private import codeql.unified.internal.ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
 private import codeql.unified.internal.mad.LegacyMaD as MaD
@@ -514,58 +513,9 @@ module Input3 implements InputSig3 {
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
 
-  class ParameterPosition = ParameterEx::ParameterPosition;
+  import codeql.unified.internal.ParameterPositions
 
-  // Rank repeated argument labels by their syntactic index.
-  private int getNameRank(CallExpr ce, Argument arg, string name) {
-    arg =
-      rank[result](Argument arg0, int i |
-        arg0 = ce.getArgument(i) and
-        name = arg0.getName()
-      |
-        arg0 order by i
-      )
-  }
-
-  private newtype TArgumentPosition =
-    TReceiverArgument() or
-    TCalleeArgument() or
-    TPositionalArgumentPosition(int i) { exists(any(CallExpr ce).getArgument(i)) } or
-    TNamedArgumentPosition(string name, int rnk) { rnk = getNameRank(_, _, name) }
-
-  class ArgumentPosition extends TArgumentPosition {
-    predicate isReceiver() { this = TReceiverArgument() }
-
-    predicate isCallee() { this = TCalleeArgument() }
-
-    int asPosition() { this = TPositionalArgumentPosition(result) }
-
-    string asNamed(int rnk) { this = TNamedArgumentPosition(result, rnk) }
-
-    string toString() {
-      this.isReceiver() and
-      result = "receiver"
-      or
-      this.isCallee() and
-      result = "callee"
-      or
-      result = "pos: " + this.asPosition()
-      or
-      exists(int rnk | result = "name: " + this.asNamed(rnk) + ", rnk: " + rnk)
-    }
-  }
-
-  predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
-    ppos.isReceiver() and
-    apos.isReceiver()
-    or
-    ppos.isCallee() and
-    apos.isCallee()
-    or
-    ppos.asPosition() = apos.asPosition()
-    or
-    exists(int rnk | ppos.asNamed(rnk) = apos.asNamed(rnk))
-  }
+  predicate parameterMatch = typeInferenceParameterMatch/2;
 
   class InvocationResolutionContext = Unit;
 
@@ -578,38 +528,28 @@ module Input3 implements InputSig3 {
 
   abstract class Argument extends AstNode {
     abstract Expr getValue();
-
-    abstract string getName();
   }
 
   private class SyntacticArgument extends Argument instanceof Unified::Argument {
     override Expr getValue() { result = Unified::Argument.super.getValue() }
-
-    override string getName() { result = Unified::Argument.super.getName() }
   }
 
   private class CalleeArgument extends Argument {
     CalleeArgument() { this = any(CallExpr ce).getCallee() }
 
     override Expr getValue() { result = this }
-
-    override string getName() { none() }
   }
 
   private class ReceiverArgument extends Argument {
     ReceiverArgument() { this = any(CalleeArgument ce).(MemberAccessExpr).getBase() }
 
     override Expr getValue() { result = this }
-
-    override string getName() { none() }
   }
 
   private class SyntheticConstructorArgument extends Argument {
     SyntheticConstructorArgument() { this = Construction::getSyntheticConstructionReceiver(_) }
 
     override Expr getValue() { result = this }
-
-    override string getName() { none() }
   }
 
   class Invocation extends Expr, CallExpr {
@@ -629,10 +569,7 @@ module Input3 implements InputSig3 {
         result = CallExpr.super.getCallee().(MemberAccessExpr).getBase()
       )
       or
-      exists(string name | pos.asNamed(getNameRank(this, result, name)) = name)
-      or
-      not exists(result.getName()) and
-      result = super.getArgument(pos.asPosition())
+      pos = getArgumentPosition(this, result)
     }
 
     /** Gets the special `invoke` target when the callee evaluates to a function expression. */
