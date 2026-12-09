@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * Generates {@code ../tables.rs}: the charset names, aliases and decoding tables used by the Rust
@@ -318,13 +320,8 @@ public final class GenCharsets {
   }
 
   private static void checkNoLoneSurrogates(String s) {
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
-        i++;
-      } else if (Character.isSurrogate(c)) {
-        throw new IllegalStateException("lone surrogate in decoder output");
-      }
+    if (s.codePoints().anyMatch(cp -> cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE)) {
+      throw new IllegalStateException("lone surrogate in decoder output");
     }
   }
 
@@ -598,8 +595,8 @@ public final class GenCharsets {
       String expected = new String(in, m.cs);
       String actual = simulate(m, in);
       if (!expected.equals(actual)) {
-        throw new IllegalStateException(
-            "self-check failed for " + m.cs.name() + " on " + hex(in) + ": " + hex(expected) + " != " + hex(actual));
+        throw new IllegalStateException("self-check failed for " + m.cs.name() + " on "
+            + HexFormat.of().formatHex(in) + ": " + hex(expected) + " != " + hex(actual));
       }
     }
   }
@@ -890,20 +887,8 @@ public final class GenCharsets {
     }
   }
 
-  private static String hex(byte[] b) {
-    StringBuilder sb = new StringBuilder();
-    for (byte x : b) {
-      sb.append(String.format("%02x", x & 0xff));
-    }
-    return sb.toString();
-  }
-
   private static String hex(String s) {
-    StringBuilder sb = new StringBuilder();
-    for (char c : s.toCharArray()) {
-      sb.append(String.format("%04x ", (int) c));
-    }
-    return sb.toString().trim();
+    return s.chars().mapToObj("%04x"::formatted).collect(Collectors.joining(" "));
   }
 
   private static byte[] bytes(int... bs) {
