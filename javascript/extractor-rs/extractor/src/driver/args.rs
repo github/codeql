@@ -18,7 +18,7 @@ pub struct ArgsError {
     pub info: bool,
 }
 
-struct Flag {
+pub struct Flag {
     name: &'static str,
     /// The `--camel-case` form of a `--camelCase` name, which is accepted as well (Java:
     /// `ArgsParser.Flag#makeExternalName`).
@@ -31,64 +31,58 @@ struct Flag {
     deprecated: Option<&'static str>,
 }
 
-/// A command-line parser whose arguments after the flags are the `files`. Port of `ArgsParser`.
-#[derive(Default)]
-pub struct ArgsParser {
-    args: Vec<String>,
-    flags: Vec<Flag>,
-    values: HashMap<&'static str, Vec<String>>,
-    files: Vec<String>,
-    warnings: Vec<String>,
-}
-
-impl ArgsParser {
-    /// Port of `new ArgsParser(args)`, which expands `@@file` arguments.
-    pub fn new(args: Vec<String>) -> Result<Self, ArgsError> {
-        Ok(ArgsParser {
-            args: expand(args)?,
-            ..ArgsParser::default()
-        })
-    }
-
-    pub fn add_flag(&mut self, name: &'static str, takes_value: bool, description: &'static str) {
-        self.flags.push(Flag {
+impl Flag {
+    pub const fn new(name: &'static str, takes_value: bool, description: &'static str) -> Flag {
+        Flag {
             name,
             alias: None,
             description,
             takes_value,
             repeatable: false,
             deprecated: None,
-        });
+        }
     }
 
-    pub fn add_repeatable_flag(&mut self, name: &'static str, description: &'static str) {
-        self.add_flag(name, true, description);
-        self.last().repeatable = true;
-    }
-
-    /// A flag that is accepted but not documented.
-    pub fn add_tolerated_flag(&mut self, name: &'static str, takes_value: bool, repeatable: bool) {
-        self.add_flag(name, takes_value, "");
-        self.last().repeatable = repeatable;
+    pub const fn repeatable(name: &'static str, description: &'static str) -> Flag {
+        Flag {
+            repeatable: true,
+            ..Flag::new(name, true, description)
+        }
     }
 
     /// A tolerated flag that logs a warning when it is used.
-    pub fn add_deprecated_flag(
-        &mut self,
+    pub const fn deprecated(
         name: &'static str,
         alias: Option<&'static str>,
         takes_value: bool,
         details: &'static str,
-    ) {
-        self.add_tolerated_flag(name, takes_value, false);
-        let flag = self.last();
-        flag.alias = alias;
-        flag.deprecated = Some(details);
+    ) -> Flag {
+        Flag {
+            alias,
+            deprecated: Some(details),
+            ..Flag::new(name, takes_value, "")
+        }
     }
+}
 
-    fn last(&mut self) -> &mut Flag {
-        let last = self.flags.len() - 1;
-        &mut self.flags[last]
+/// A command-line parser whose arguments after the flags are the `files`. Port of `ArgsParser`.
+#[derive(Default)]
+pub struct ArgsParser {
+    args: Vec<String>,
+    flags: &'static [Flag],
+    values: HashMap<&'static str, Vec<String>>,
+    files: Vec<String>,
+    warnings: Vec<String>,
+}
+
+impl ArgsParser {
+    /// Port of `new ArgsParser(args)`, which expands `@@file` arguments, with the given flags.
+    pub fn new(args: Vec<String>, flags: &'static [Flag]) -> Result<Self, ArgsError> {
+        Ok(ArgsParser {
+            args: expand(args)?,
+            flags,
+            ..ArgsParser::default()
+        })
     }
 
     /// The deprecation warnings of the parsed flags (Java logs them).
@@ -215,7 +209,7 @@ impl ArgsParser {
             if !usable {
                 return Err(self.error(&format!(
                     "The argument of files (here, {}) must be a valid file or directory.",
-                    java_path_string(&path)
+                    codeql_js_trap::paths::java_file_path(file)
                 )));
             }
             files.push(path);
@@ -225,11 +219,6 @@ impl ArgsParser {
         }
         Ok(files)
     }
-}
-
-/// Java's `Path#toString` of a path made with `Paths.get(s)`: redundant separators removed.
-fn java_path_string(path: &Path) -> String {
-    codeql_js_trap::paths::java_file_path(&path.to_string_lossy())
 }
 
 /// Port of `ArgsParser#expand`: replaces `@@file` arguments by the trimmed non-empty lines of the
@@ -286,19 +275,21 @@ fn expand(args: Vec<String>) -> Result<Vec<String>, ArgsError> {
 mod tests {
     use super::*;
 
-    fn parser(args: &[&str]) -> ArgsParser {
-        let mut ap = ArgsParser::new(args.iter().map(|a| (*a).to_owned()).collect()).unwrap();
-        ap.add_flag("--quiet", false, "Produce less output.");
-        ap.add_flag("--html", true, "Control extraction of HTML files.");
-        ap.add_repeatable_flag("--include", "Extract files.");
-        ap.add_deprecated_flag(
+    const FLAGS: &[Flag] = &[
+        Flag::new("--quiet", false, "Produce less output."),
+        Flag::new("--html", true, "Control extraction of HTML files."),
+        Flag::repeatable("--include", "Extract files."),
+        Flag::deprecated(
             "--ecmaVersion",
             Some("--ecma-version"),
             true,
             "Always 2017.",
-        );
-        ap.add_tolerated_flag("--tolerate-parse-errors", false, false);
-        ap
+        ),
+        Flag::new("--tolerate-parse-errors", false, ""),
+    ];
+
+    fn parser(args: &[&str]) -> ArgsParser {
+        ArgsParser::new(args.iter().map(|a| (*a).to_owned()).collect(), FLAGS).unwrap()
     }
 
     #[test]
