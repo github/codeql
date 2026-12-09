@@ -9,7 +9,6 @@ use std::sync::LazyLock;
 
 use codeql_js_java::chars::{is_digit, is_letter, to_upper_case};
 
-use crate::extract::textual::utf16;
 use crate::text::charset::Charset;
 
 use super::error::{Exc, Location, Res, StreamClass};
@@ -269,37 +268,25 @@ impl Utf8Reader {
         let mut in_ptr = self.base.ptr;
         let buf = self.base.buf();
         while out_ptr < len {
-            let mut c = i32::from(buf[in_ptr] as i8);
+            let b = buf[in_ptr];
             in_ptr += 1;
-            let needed = if c >= 0 {
-                0
-            } else if (c & 0xE0) == 0xC0 {
-                c &= 0x1F;
-                1
-            } else if (c & 0xF0) == 0xE0 {
-                c &= 0x0F;
-                2
-            } else if (c & 0xF8) == 0xF0 {
-                c &= 0x0F;
-                3
-            } else {
-                return Err(self.invalid_byte("start", c & 0xFF, out_ptr - start + 1));
-            };
+            let needed = self.trail(b, out_ptr - start + 1)?;
             if in_buf_len - in_ptr < needed {
                 in_ptr -= 1;
                 break;
             }
+            let mut c = i32::from(b & (0x7F >> needed));
             for _ in 0..needed {
-                let d = i32::from(buf[in_ptr] as i8);
+                let d = buf[in_ptr];
                 in_ptr += 1;
-                if (d & 0xC0) != 0x080 {
-                    return Err(self.invalid_byte("middle", d & 0xFF, out_ptr - start));
+                if (d & 0xC0) != 0x80 {
+                    return Err(self.invalid("middle byte", d.into(), out_ptr - start, " ("));
                 }
-                c = (c << 6) | (d & 0x3F);
+                c = (c << 6) | i32::from(d & 0x3F);
             }
             if needed == 3 {
                 if c > 0x0010_FFFF {
-                    return Err(self.invalid(c, out_ptr - start, "(above 10ffff) "));
+                    return Err(self.invalid("character", c, out_ptr - start, "(above 10ffff)  "));
                 }
                 c -= 0x10000;
                 cbuf[out_ptr] = (0xD800 + (c >> 10)) as u16;
@@ -311,9 +298,10 @@ impl Utf8Reader {
                 }
             } else if needed == 2 {
                 if (0xD800..0xE000).contains(&c) {
-                    return Err(self.invalid(c, out_ptr - start, "(a surrogate character) "));
+                    let msg = "(a surrogate character)  ";
+                    return Err(self.invalid("character", c, out_ptr - start, msg));
                 } else if c >= 0xFFFE {
-                    return Err(self.invalid(c, out_ptr - start, ""));
+                    return Err(self.invalid("character", c, out_ptr - start, " "));
                 } else if self.xml11 && c == 0x2028 {
                     if out_ptr > start && cbuf[out_ptr - 1] == u16::from(b'\r') {
                         cbuf[out_ptr - 1] = u16::from(b'\n');
@@ -342,21 +330,25 @@ impl Utf8Reader {
         Ok(n as i32)
     }
 
-    // The error positions use the (unadvanced) `mPtr`, as in Java. `reportInvalidInitial`
-    // (`kind` "start", one character further) and `reportInvalidOther` ("middle").
-    fn invalid_byte(&self, kind: &str, mask: i32, offset: usize) -> Exc {
-        let byte_pos = self.byte_count + self.base.ptr as i64 - 1;
-        let char_pos = self.char_count + offset as i64;
-        char_conversion(format!(
-            "Invalid UTF-8 {kind} byte 0x{mask:x} (at char #{char_pos}, byte #{byte_pos})"
-        ))
+    /// The continuation bytes after the lead byte `b` (Woodstox accepts the overlong C0/C1 and
+    /// the F5-F7 leads), or `reportInvalidInitial` (one character further).
+    fn trail(&self, b: u8, offset: usize) -> Res<usize> {
+        match b {
+            0..0x80 => Ok(0),
+            0xC0..0xE0 => Ok(1),
+            0xE0..0xF0 => Ok(2),
+            0xF0..0xF8 => Ok(3),
+            _ => Err(self.invalid("start byte", b.into(), offset, " (")),
+        }
     }
 
-    fn invalid(&self, value: i32, offset: usize, msg: &str) -> Exc {
+    // The error positions use the (unadvanced) `mPtr`, as in Java. With `what` "start byte" or
+    // "middle byte", `reportInvalidInitial` and `reportInvalidOther`.
+    fn invalid(&self, what: &str, value: i32, offset: usize, msg: &str) -> Exc {
         let byte_pos = self.byte_count + self.base.ptr as i64 - 1;
         let char_pos = self.char_count + offset as i64;
         char_conversion(format!(
-            "Invalid UTF-8 character 0x{value:x}{msg} at char #{char_pos}, byte #{byte_pos})"
+            "Invalid UTF-8 {what} 0x{value:x}{msg}at char #{char_pos}, byte #{byte_pos})"
         ))
     }
 
@@ -365,19 +357,8 @@ impl Utf8Reader {
         if !self.base.load_start(available) {
             return Ok(false);
         }
-        let c = i32::from(self.base.buf()[0] as i8);
-        if c >= 0 {
-            return Ok(true);
-        }
-        let needed = if (c & 0xE0) == 0xC0 {
-            2
-        } else if (c & 0xF0) == 0xE0 {
-            3
-        } else if (c & 0xF8) == 0xF0 {
-            4
-        } else {
-            return Err(self.invalid_byte("start", c & 0xFF, 1));
-        };
+        // A loaded buffer is never empty: an ASCII lead needs no more bytes.
+        let needed = self.trail(self.base.buf()[0], 1)? + 1;
         if !self.base.load_to(needed) {
             let got = self.base.length;
             let byte_pos = self.byte_count + got as i64;
@@ -675,12 +656,6 @@ fn trim_encoding_upper(s: &str) -> String {
     sb
 }
 
-/// `String#substring(n)` on UTF-16 units, for the ASCII prefixes `normalize` strips.
-fn substring_units(s: &str, n: usize) -> String {
-    let units = utf16(s);
-    String::from_utf16_lossy(units.get(n..).unwrap_or(&[]))
-}
-
 /// Port of `CharsetNames#normalize`.
 pub fn normalize(cs_name: &str) -> CsName {
     if cs_name.encode_utf16().nth(2).is_none() {
@@ -726,23 +701,17 @@ pub fn normalize(cs_name: &str) -> CsName {
             return norm;
         }
     }
-    let other = CsName::Other;
+    // `substring` strips ASCII prefixes: the trimmed names keep their first letters (`cp`, `cs`,
+    // `EBCDICCP`), and the units up to the matched `ISO10646` letters and digits are ASCII.
     match name.as_bytes()[0].to_ascii_lowercase() {
-        b'c' => {
-            if encoding_starts_with(name, "cp") {
-                return other(format!(
-                    "IBM{}",
-                    substring_units(&trim_encoding_upper(name), 2)
-                ));
-            }
-            if encoding_starts_with(name, "csIBM") {
-                return other(substring_units(&trim_encoding_upper(name), 2));
-            }
+        b'c' if encoding_starts_with(name, "cp") => {
+            return CsName::Other(format!("IBM{}", &trim_encoding_upper(name)[2..]));
+        }
+        b'c' if encoding_starts_with(name, "csIBM") => {
+            return CsName::Other(trim_encoding_upper(name)[2..].to_owned());
         }
         b'e' if name.starts_with("EBCDIC-CP-") || name.starts_with("ebcdic-cp-") => {
-            let t = substring_units(&trim_encoding_upper(name), 8);
-            let ibm = match t.as_str() {
-                "US" | "CA" | "WT" | "NL" => return CsName::EbcdicSubset,
+            let ibm = match &trim_encoding_upper(name)[8..] {
                 "DK" | "NO" => "IBM277",
                 "FI" | "SE" => "IBM278",
                 "ROECE" | "YU" => "IBM870",
@@ -757,14 +726,11 @@ pub fn normalize(cs_name: &str) -> CsName {
                 "IS" => "IBM871",
                 _ => return CsName::EbcdicSubset,
             };
-            return other(ibm.to_owned());
+            return CsName::Other(ibm.to_owned());
         }
         b'i' if encoding_starts_with(name, "ISO-10646") => {
             // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
-            let ix = name
-                .find("10646")
-                .map_or(-1, |i| utf16(&name[..i]).len() as i64);
-            let suffix = substring_units(name, (ix + 5) as usize);
+            let suffix = name.split_once("10646").map_or(&name[4..], |(_, t)| t);
             for (s, r) in [
                 ("UCS-Basic", CsName::UsAscii),
                 ("Unicode-Latin1", CsName::IsoLatin1),
@@ -774,14 +740,14 @@ pub fn normalize(cs_name: &str) -> CsName {
                 ("J-1", CsName::UsAscii),
                 ("US-ASCII", CsName::UsAscii),
             ] {
-                if equal_encodings(&suffix, s) {
+                if equal_encodings(suffix, s) {
                     return r;
                 }
             }
         }
         _ => {}
     }
-    other(name.to_owned())
+    CsName::Other(name.to_owned())
 }
 
 /// Code page 037 as `StreamBootstrapper#nextTranslated` sees `EBCDICCodec.getCp037Mapping()`,
@@ -1358,6 +1324,7 @@ mod tests {
         assert_eq!(normalize("iso-latin1"), CsName::IsoLatin1);
         assert_eq!(normalize("csUnicode"), CsName::Utf16);
         assert_eq!(normalize("ISO-10646-UCS-2"), CsName::Utf16);
+        assert_eq!(normalize("ISO-1-0646\u{1F600}10646UCS-4"), CsName::Utf32);
         // Only letters and `Nd` digits of the BMP are kept, as by Java's `isLetterOrDigit`.
         assert_eq!(
             normalize("cp1\u{2082}2\u{BD}"),
@@ -1377,6 +1344,11 @@ mod tests {
             ("csU", "U"),
             ("c\u{17F}Unicode", "c\u{17F}Unicode"),
             ("cs\u{1F600}", "\u{1F600}"),
+            // The ASCII prefixes are stripped by UTF-16 units; separators can split `10646`.
+            ("C_p-12a", "IBM12A"),
+            ("csCsIbm-037", "Ibm037"),
+            ("ISO-1-0646-UCS-4", "ISO-1-0646-UCS-4"),
+            ("ISO-10646-\u{1F600}", "ISO-10646-\u{1F600}"),
         ] {
             assert_eq!(normalize(name), CsName::Other(other.into()));
         }
