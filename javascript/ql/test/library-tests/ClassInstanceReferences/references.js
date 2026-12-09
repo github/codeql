@@ -20,3 +20,5 @@ inspect(alias); // $ instance=Ticket
 inspect(credentials.badge); // $ instance=Badge
 inspect(credentials);
 inspect({});
+
+observe(fromSourceTrack, fromTrackerStep, unrelatedReference);
