@@ -250,9 +250,7 @@ impl Parser {
     fn flow_parse_declare_function(&mut self) -> PResult<()> {
         self.next()?;
         let id = self.parse_ident(false)?;
-        if self.is_relational("<") {
-            self.flow_parse_type_parameter_declaration()?;
-        }
+        self.flow_parse_type_parameter_declaration()?;
         self.expect(TokenType::ParenL)?;
         self.flow_parse_function_type_params()?;
         self.expect(TokenType::ParenR)?;
@@ -349,9 +347,7 @@ impl Parser {
     /// which passes `allowStatic = false`).
     fn flow_parse_interfaceish(&mut self, allow_static: bool) -> PResult<()> {
         self.parse_ident(false)?;
-        if self.is_relational("<") {
-            self.flow_parse_type_parameter_declaration()?;
-        }
+        self.flow_parse_type_parameter_declaration()?;
         if self.eat(TokenType::Extends)? {
             loop {
                 self.flow_parse_interface_extends()?;
@@ -379,9 +375,7 @@ impl Parser {
         while self.eat(TokenType::Dot)? {
             self.parse_ident(false)?;
         }
-        if self.is_relational("<") {
-            self.flow_parse_type_parameter_instantiation()?;
-        }
+        self.flow_parse_type_parameter_instantiation()?;
         Ok(())
     }
 
@@ -390,9 +384,7 @@ impl Parser {
     /// Port of com.semmle.jcorn.flow.FlowParser#flowParseTypeAlias.
     fn flow_parse_type_alias(&mut self) -> PResult<()> {
         self.parse_ident(false)?;
-        if self.is_relational("<") {
-            self.flow_parse_type_parameter_declaration()?;
-        }
+        self.flow_parse_type_parameter_declaration()?;
         self.flow_parse_type_initialiser(TokenType::Eq, true)?;
         self.semicolon()
     }
@@ -401,9 +393,7 @@ impl Parser {
     fn flow_parse_opaque_type(&mut self, declare: bool) -> PResult<()> {
         self.expect_contextual("type")?;
         self.parse_ident(false)?;
-        if self.is_relational("<") {
-            self.flow_parse_type_parameter_declaration()?;
-        }
+        self.flow_parse_type_parameter_declaration()?;
         // Parse the supertype
         if self.ty == TokenType::Colon {
             self.flow_parse_type_initialiser(TokenType::Colon, false)?;
@@ -414,16 +404,15 @@ impl Parser {
         self.semicolon()
     }
 
-    // Type parameters
+    // Type parameters: both are no-ops without a `<`, which the Java callers check first
 
     /// Port of com.semmle.jcorn.flow.FlowParser#flowParseTypeParameterDeclaration (including
     /// #flowParseTypeParameter).
     fn flow_parse_type_parameter_declaration(&mut self) -> PResult<()> {
-        if self.is_relational("<") || self.ty == TokenType::JsxTagStart {
-            self.next()?;
-        } else {
-            self.unexpected()?;
+        if !self.is_relational("<") {
+            return Ok(());
         }
+        self.next()?;
         loop {
             // flowParseTypeParameter
             self.eat(TokenType::PlusMin)?;
@@ -443,9 +432,12 @@ impl Parser {
 
     /// Port of com.semmle.jcorn.flow.FlowParser#flowParseTypeParameterInstantiation.
     fn flow_parse_type_parameter_instantiation(&mut self) -> PResult<()> {
+        if !self.is_relational("<") {
+            return Ok(());
+        }
         let old_in_type = self.flow.in_type;
         self.flow.in_type = true;
-        self.expect_relational("<")?;
+        self.next()?;
         while !self.is_relational(">") {
             self.flow_parse_type()?;
             if !self.is_relational(">") {
@@ -493,9 +485,7 @@ impl Parser {
     /// #flowObjectTypeSemicolon as in #flowParseObjectTypeMethod and
     /// #flowParseObjectTypeCallProperty.
     fn flow_parse_object_type_method(&mut self) -> PResult<()> {
-        if self.is_relational("<") {
-            self.flow_parse_type_parameter_declaration()?;
-        }
+        self.flow_parse_type_parameter_declaration()?;
         self.expect(TokenType::ParenL)?;
         self.flow_parse_function_type_params()?;
         self.expect(TokenType::ParenR)?;
@@ -638,9 +628,7 @@ impl Parser {
                     while self.eat(T::Dot)? {
                         self.parse_ident(false)?;
                     }
-                    if self.is_relational("<") {
-                        self.flow_parse_type_parameter_instantiation()?;
-                    }
+                    self.flow_parse_type_parameter_instantiation()?;
                 }
                 Ok(())
             }
@@ -951,9 +939,7 @@ impl Parser {
             self.next()?;
             loop {
                 self.parse_ident(false)?;
-                if self.is_relational("<") {
-                    self.flow_parse_type_parameter_instantiation()?;
-                }
+                self.flow_parse_type_parameter_instantiation()?;
                 if !self.eat(TokenType::Comma)? {
                     break;
                 }
@@ -1055,9 +1041,7 @@ impl Parser {
         if self.flow() {
             let old_in_type = self.flow.in_type;
             self.flow.in_type = true;
-            if self.is_relational("<") {
-                self.flow_parse_type_parameter_declaration()?;
-            }
+            self.flow_parse_type_parameter_declaration()?;
             self.flow.in_type = old_in_type;
         }
         self.base_parse_function_params()

@@ -58,30 +58,31 @@ impl Drop for RegExpTerm {
     }
 }
 
-/// Declares [`TermKind`] and its `type_name`, the name of the variant.
-macro_rules! term_kind {
-    ($(#[$doc:meta])* pub enum TermKind {
-        $($(#[$a:meta])* $variant:ident $(($payload:ty))?,)*
+/// Declares a kind enum and its `type_name`, the name of the variant.
+macro_rules! kind_with_type_name {
+    ($(#[$doc:meta])* pub enum $kind:ident {
+        $($(#[$a:meta])* $variant:ident $(($payload:ty))? $({$($f:tt)*})?,)*
     }) => {
         $(#[$doc])*
-        pub enum TermKind {
-            $($(#[$a])* $variant $(($payload))?,)*
+        pub enum $kind {
+            $($(#[$a])* $variant $(($payload))? $({$($f)*})?,)*
         }
 
-        impl TermKind {
+        impl $kind {
             /// The Java class name of this kind.
             ///
-            /// Port of `com.semmle.js.ast.regexp.RegExpTerm#getType`.
+            /// Port of `RegExpTerm#getType` and `JSDocTypeExpression#getType`.
             pub fn type_name(&self) -> &'static str {
                 match self {
-                    $(TermKind::$variant { .. } => stringify!($variant),)*
+                    $($kind::$variant { .. } => stringify!($variant),)*
                 }
             }
         }
     };
 }
+pub(crate) use kind_with_type_name;
 
-term_kind! {
+kind_with_type_name! {
     /// The kind of a [`RegExpTerm`] with its kind-specific data; each variant ports the
     /// `com.semmle.js.ast.regexp` class of the same name.
     pub enum TermKind {

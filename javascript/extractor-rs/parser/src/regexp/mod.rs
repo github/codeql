@@ -469,10 +469,7 @@ impl<'a> Parser<'a> {
         while self.match_("|") {
             disjuncts.push(self.parse_alternative_inside_quoted_string());
         }
-        if disjuncts.len() == 1 {
-            return disjuncts.remove(0);
-        }
-        self.finish_term(loc, TermKind::Disjunction(disjuncts))
+        self.finish_list(loc, disjuncts, TermKind::Disjunction)
     }
 
     /// Port of `RegExpParser#parseAlternativeInsideQuotedString`.
