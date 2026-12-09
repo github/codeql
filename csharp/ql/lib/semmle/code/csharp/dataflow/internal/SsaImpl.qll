@@ -41,7 +41,7 @@ private module SsaImplInput implements SsaImplCommon::InputSig<Location, BasicBl
   }
 
   predicate ssaCachedStageRevRef() {
-    Ssa_::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
+    SsaImpl2::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
   }
 }
 
@@ -82,7 +82,9 @@ private module SsaInput implements Impl::SsaInputSig {
   }
 }
 
-module Ssa_ = Impl::MakeSsa<SsaInput>;
+private module SsaImpl2 = Impl::MakeSsa<SsaInput>;
+
+module Ssa_ = SsaImpl2::Ssa;
 
 class Definition = Impl::Definition;
 
