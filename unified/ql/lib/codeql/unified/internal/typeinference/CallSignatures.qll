@@ -83,20 +83,51 @@ private string parameterLabel(ParameterEx p) {
   not exists(p.getExternalName()) and result = "_"
 }
 
-bindingset[index]
-private string parameterPart(ParameterEx p, string index) {
-  exists(string label |
-    label = parameterLabel(p).regexpReplaceAll("[\\\\.^$|?*+()\\[\\]{}]", "\\\\$0")
-  |
-    if mayAcceptTrailingClosure(p)
-    then result = "(?:" + label + "|~):(" + index + ");"
-    else result = label + ":(" + index + ");"
+private predicate isVariadic(ParameterEx p) { p.asParameter().hasModifier("variadic") }
+
+private string escapedLabel(ParameterEx p) {
+  result = parameterLabel(p).regexpReplaceAll("[\\\\.^$|?*+()\\[\\]{}]", "\\\\$0")
+}
+
+/** Gets a regexp matching one encoded argument with label `label` and index `index`. */
+bindingset[label, index]
+private string elementPart(ParameterEx p, string label, string index) {
+  if mayAcceptTrailingClosure(p)
+  then result = "(?:" + label + "|~):" + index + ";"
+  else result = label + ":" + index + ";"
+}
+
+/**
+ * Gets a regexp with exactly one capture group for `p`. For an ordinary parameter,
+ * the group contains the consumed raw argument index.
+ *
+ * A variadic parameter consumes a run of zero or more arguments, of which only the
+ * first carries the parameter label. Its group contains the encoded run. If `forced`
+ * is not `"[0-9]+"`, the run must contain argument index `forced`.
+ */
+bindingset[forced]
+private string parameterPart(ParameterEx p, string forced) {
+  exists(string num | num = "[0-9]+" |
+    not isVariadic(p) and
+    result = elementPart(p, escapedLabel(p), "(" + forced + ")")
+    or
+    isVariadic(p) and
+    exists(string rest | rest = "(?:" + elementPart(p, "_", num) + ")*" |
+      forced = num and
+      result = "((?:" + elementPart(p, escapedLabel(p), num) + rest + ")?)"
+      or
+      forced != num and
+      result =
+        "(" + elementPart(p, escapedLabel(p), forced) + rest + "|" +
+          elementPart(p, escapedLabel(p), num) + rest + elementPart(p, "_", forced) + rest + ")"
+    )
   )
 }
 
 /**
- * Gets a regexp with one capture group per parameter, containing the raw
- * argument index. A nonnegative `argument` forces `slot` to consume that index.
+ * Gets a regexp with one capture group per parameter, describing the raw
+ * argument indices it consumes. A nonnegative `argument` forces `slot` to
+ * consume that index.
  */
 bindingset[slot, argument]
 private string parameterRegexp(Callable target, int slot, int argument) {
@@ -115,56 +146,30 @@ private string parameterRegexp(Callable target, int slot, int argument) {
     )
 }
 
-/**
- * Holds if all arguments can be consumed by the declaration's signature.
- * Variadic signatures retain the previous unfiltered candidate behavior.
- */
+/** Holds if all arguments can be consumed by the declaration's signature. */
 bindingset[call, target]
 pragma[inline_late]
 predicate matchesCall(CallExpr call, Callable target) {
-  not hasVariadicParameter(target) and
   callSignature(call, target).regexpMatch(parameterRegexp(target, -1, -1))
-  or
-  // Variadic expansion is not modeled yet; do not reject previously viable targets.
-  hasVariadicParameter(target) and exists(call)
-}
-
-private predicate hasVariadicParameter(Callable target) {
-  target.getParameter(_).hasModifier("variadic")
 }
 
 /**
  * Holds if raw argument `argument` may be consumed by parameter `slot` in some
  * complete alignment. Unlike one greedy capture, this preserves ambiguity.
- *
- * Variadic expansion is not modeled; those targets retain their previous
- * raw-index and label/rank approximation.
+ * All arguments of a variadic run are consumed by the variadic parameter.
  */
 bindingset[call, target]
 pragma[inline_late]
 predicate argumentParameter(CallExpr call, Callable target, int argument, int slot) {
-  not hasVariadicParameter(target) and
-  exists(ParameterEx p, int group |
+  exists(ParameterEx p, int group, string captured |
     parameterSlot(target, slot, p) and
     exists(call.getArgument(argument)) and
     group = count(int before | parameterSlot(target, before, _) and before < slot) + 1 and
-    callSignature(call, target).regexpCapture(parameterRegexp(target, slot, argument), group) =
-      argument.toString()
-  )
-  or
-  hasVariadicParameter(target) and
-  exists(Argument arg, ParameterEx p |
-    arg = call.getArgument(argument) and
-    parameterSlot(target, slot, p)
+    captured =
+      callSignature(call, target).regexpCapture(parameterRegexp(target, slot, argument), group)
   |
-    not exists(arg.getName()) and slot = argument + 1
+    not isVariadic(p) and captured = argument.toString()
     or
-    arg.getName() = p.getExternalName() and
-    count(int before | before < argument and call.getArgument(before).getName() = arg.getName()) =
-      count(int before, ParameterEx previous |
-        parameterSlot(target, before, previous) and
-        before < slot and
-        previous.getExternalName() = p.getExternalName()
-      )
+    isVariadic(p) and captured.matches("%:" + argument + ";%")
   )
 }
