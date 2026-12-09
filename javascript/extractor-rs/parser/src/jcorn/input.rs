@@ -246,9 +246,7 @@ pub(crate) fn is_new_line(code: i32) -> bool {
 
 /// Whether the code units contain a line break (`Whitespace.lineBreak`).
 pub(crate) fn contains_line_break(units: &[u16]) -> bool {
-    units
-        .iter()
-        .any(|&c| matches!(c, 0x0A | 0x0D | 0x2028 | 0x2029))
+    units.iter().any(|&c| is_new_line(c.into()))
 }
 
 /// Whether the code units are exactly one line break: `lineBreakG.matcher(s).matches()`.
@@ -264,30 +262,26 @@ pub(crate) fn is_non_ascii_whitespace(c: u16) -> bool {
     )
 }
 
+/// The end of each line break (`\r\n?|\n|\u2028|\u2029`) that starts in `i..to`; the `\n` of a
+/// `\r\n` may lie at `to`.
+pub(crate) fn line_ends(units: &[u16], mut i: usize, to: usize) -> impl Iterator<Item = usize> {
+    std::iter::from_fn(move || {
+        while i < to.min(units.len()) {
+            i += 1;
+            match units[i - 1] {
+                0x0D if units.get(i) == Some(&0x0A) => i += 1,
+                0x0A | 0x0D | 0x2028 | 0x2029 => {}
+                _ => continue,
+            }
+            return Some(i);
+        }
+        None
+    })
+}
+
 /// Port of com.semmle.jcorn.Locutil#getLineInfo.
 pub(crate) fn get_line_info(input: &[u16], offset: usize) -> Position {
-    let mut line = 1;
-    let mut cur = 0;
-    let mut i = 0;
-    // Find successive line breaks (`\r\n?|\n|\u2028|\u2029`) starting before `offset`.
-    while i < input.len() && i < offset {
-        match input[i] {
-            0x0D => {
-                i += if input.get(i + 1) == Some(&0x0A) {
-                    2
-                } else {
-                    1
-                };
-            }
-            0x0A | 0x2028 | 0x2029 => i += 1,
-            _ => {
-                i += 1;
-                continue;
-            }
-        }
-        line += 1;
-        cur = i;
-    }
+    let (line, cur) = line_ends(input, 0, offset).fold((1, 0), |(line, _), end| (line + 1, end));
     Position::new(line, offset as i32 - cur as i32, offset as i32)
 }
 
@@ -326,7 +320,7 @@ mod tests {
         assert_eq!(get_line_info(&input, 0), Position::new(1, 0, 0));
         assert_eq!(get_line_info(&input, 3), Position::new(2, 0, 3));
         assert_eq!(get_line_info(&input, 7).line, 4);
-        // A `\r\n` straddling the offset counts.
-        assert_eq!(get_line_info(&input, 2).line, 2);
+        // A `\r\n` straddling the offset counts, leaving the offset before the line start.
+        assert_eq!(get_line_info(&input, 2), Position::new(2, -1, 2));
     }
 }

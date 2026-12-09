@@ -98,8 +98,9 @@ pub fn parse(text: &str, start: Position) -> Result<JSDocComment> {
     };
     let description = parser.scan_jsdoc_description();
     let mut tags = Vec::new();
-    while let Some(tag) = parser.parse_tag()? {
-        tags.push(tag);
+    // The description and every tag stop at an `@` that starts the next tag, or at the end.
+    while parser.index < source.len() {
+        tags.push(parser.parse_tag()?);
     }
     Ok(JSDocComment { description, tags })
 }
@@ -541,20 +542,8 @@ impl JSDocTagParser<'_> {
         Ok(Some(String::from_utf16_lossy(&name)))
     }
 
-    fn skip_to_tag(&mut self) -> bool {
-        while self.index < self.source.len() && self.source[self.index] != unit(b'@') {
-            self.advance();
-        }
-        self.index < self.source.len()
-    }
-
     // Port of com.semmle.js.parser.JSDocParser.JSDocTagParser.TagParser#parseTag
-    fn parse_tag(&mut self) -> Result<Option<JSDocTag>> {
-        // skip to tag
-        if !self.skip_to_tag() {
-            return Ok(None);
-        }
-
+    fn parse_tag(&mut self) -> Result<JSDocTag> {
         let start_line = self.line_number;
         let start_column = (self.index as isize - self.line_start) as i32;
 
@@ -570,7 +559,7 @@ impl JSDocTagParser<'_> {
         );
 
         // construct tag parser
-        TagParser::new(title, loc).parse(self).map(Some)
+        TagParser::new(title, loc).parse(self)
     }
 
     // Port of com.semmle.js.parser.JSDocParser.JSDocTagParser.TagParser#scanJSDocDescription
