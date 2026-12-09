@@ -246,9 +246,7 @@ pub(crate) fn is_new_line(code: i32) -> bool {
 
 /// Whether the code units contain a line break (`Whitespace.lineBreak`).
 pub(crate) fn contains_line_break(units: &[u16]) -> bool {
-    units
-        .iter()
-        .any(|&c| matches!(c, 0x0A | 0x0D | 0x2028 | 0x2029))
+    units.iter().any(|&c| is_new_line(c.into()))
 }
 
 /// Whether the code units are exactly one line break: `lineBreakG.matcher(s).matches()`.
