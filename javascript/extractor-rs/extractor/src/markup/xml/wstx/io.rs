@@ -9,7 +9,6 @@ use std::sync::LazyLock;
 
 use codeql_js_java::chars::{is_digit, is_letter, to_upper_case};
 
-use crate::extract::textual::utf16;
 use crate::text::charset::Charset;
 
 use super::error::{Exc, Location, Res, StreamClass};
@@ -657,12 +656,6 @@ fn trim_encoding_upper(s: &str) -> String {
     sb
 }
 
-/// `String#substring(n)` on UTF-16 units, for the ASCII prefixes `normalize` strips.
-fn substring_units(s: &str, n: usize) -> String {
-    let units = utf16(s);
-    String::from_utf16_lossy(units.get(n..).unwrap_or(&[]))
-}
-
 /// Port of `CharsetNames#normalize`.
 pub fn normalize(cs_name: &str) -> CsName {
     if cs_name.encode_utf16().nth(2).is_none() {
@@ -708,23 +701,17 @@ pub fn normalize(cs_name: &str) -> CsName {
             return norm;
         }
     }
-    let other = CsName::Other;
+    // `substring` strips ASCII prefixes: the trimmed names keep their first letters (`cp`, `cs`,
+    // `EBCDICCP`), and the units up to the matched `ISO10646` letters and digits are ASCII.
     match name.as_bytes()[0].to_ascii_lowercase() {
-        b'c' => {
-            if encoding_starts_with(name, "cp") {
-                return other(format!(
-                    "IBM{}",
-                    substring_units(&trim_encoding_upper(name), 2)
-                ));
-            }
-            if encoding_starts_with(name, "csIBM") {
-                return other(substring_units(&trim_encoding_upper(name), 2));
-            }
+        b'c' if encoding_starts_with(name, "cp") => {
+            return CsName::Other(format!("IBM{}", &trim_encoding_upper(name)[2..]));
+        }
+        b'c' if encoding_starts_with(name, "csIBM") => {
+            return CsName::Other(trim_encoding_upper(name)[2..].to_owned());
         }
         b'e' if name.starts_with("EBCDIC-CP-") || name.starts_with("ebcdic-cp-") => {
-            let t = substring_units(&trim_encoding_upper(name), 8);
-            let ibm = match t.as_str() {
-                "US" | "CA" | "WT" | "NL" => return CsName::EbcdicSubset,
+            let ibm = match &trim_encoding_upper(name)[8..] {
                 "DK" | "NO" => "IBM277",
                 "FI" | "SE" => "IBM278",
                 "ROECE" | "YU" => "IBM870",
@@ -739,14 +726,11 @@ pub fn normalize(cs_name: &str) -> CsName {
                 "IS" => "IBM871",
                 _ => return CsName::EbcdicSubset,
             };
-            return other(ibm.to_owned());
+            return CsName::Other(ibm.to_owned());
         }
         b'i' if encoding_starts_with(name, "ISO-10646") => {
             // `indexOf("10646")` is -1 when separators split the digits: `substring(4)`.
-            let ix = name
-                .find("10646")
-                .map_or(-1, |i| utf16(&name[..i]).len() as i64);
-            let suffix = substring_units(name, (ix + 5) as usize);
+            let suffix = name.split_once("10646").map_or(&name[4..], |(_, t)| t);
             for (s, r) in [
                 ("UCS-Basic", CsName::UsAscii),
                 ("Unicode-Latin1", CsName::IsoLatin1),
@@ -756,14 +740,14 @@ pub fn normalize(cs_name: &str) -> CsName {
                 ("J-1", CsName::UsAscii),
                 ("US-ASCII", CsName::UsAscii),
             ] {
-                if equal_encodings(&suffix, s) {
+                if equal_encodings(suffix, s) {
                     return r;
                 }
             }
         }
         _ => {}
     }
-    other(name.to_owned())
+    CsName::Other(name.to_owned())
 }
 
 /// Code page 037 as `StreamBootstrapper#nextTranslated` sees `EBCDICCodec.getCp037Mapping()`,
@@ -1340,6 +1324,7 @@ mod tests {
         assert_eq!(normalize("iso-latin1"), CsName::IsoLatin1);
         assert_eq!(normalize("csUnicode"), CsName::Utf16);
         assert_eq!(normalize("ISO-10646-UCS-2"), CsName::Utf16);
+        assert_eq!(normalize("ISO-1-0646\u{1F600}10646UCS-4"), CsName::Utf32);
         // Only letters and `Nd` digits of the BMP are kept, as by Java's `isLetterOrDigit`.
         assert_eq!(
             normalize("cp1\u{2082}2\u{BD}"),
@@ -1359,6 +1344,11 @@ mod tests {
             ("csU", "U"),
             ("c\u{17F}Unicode", "c\u{17F}Unicode"),
             ("cs\u{1F600}", "\u{1F600}"),
+            // The ASCII prefixes are stripped by UTF-16 units; separators can split `10646`.
+            ("C_p-12a", "IBM12A"),
+            ("csCsIbm-037", "Ibm037"),
+            ("ISO-1-0646-UCS-4", "ISO-1-0646-UCS-4"),
+            ("ISO-10646-\u{1F600}", "ISO-10646-\u{1F600}"),
         ] {
             assert_eq!(normalize(name), CsName::Other(other.into()));
         }
