@@ -148,15 +148,6 @@ fn java_string(s: &str) -> JavaString<'_> {
     JavaString::from_utf16(&units)
 }
 
-/// The number of UTF-16 code units of `s`.
-fn utf16_len(s: &str) -> usize {
-    if s.is_ascii() {
-        s.len()
-    } else {
-        s.encode_utf16().count()
-    }
-}
-
 /// The byte length of the first `n` UTF-16 code units of `s` (all of `s` if it is shorter).
 fn utf16_prefix(s: &str, n: usize) -> usize {
     if s.is_ascii() {
@@ -351,11 +342,11 @@ impl Converter {
     /// `pos` advanced over `skipped`.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#advance(Position, String)
     fn advance_pos(pos: Position, skipped: &str) -> Position {
-        let len = to_i32(utf16_len(skipped));
+        let len = to_i32(skipped.encode_utf16().count());
         let (lines, last_end) =
             line_terminators(skipped).fold((0, None), |(n, _), (_, end)| (n + 1, Some(end)));
         let column = match last_end {
-            Some(end) => to_i32(utf16_len(&skipped[end..])),
+            Some(end) => to_i32(skipped[end..].encode_utf16().count()),
             None => pos.column + len,
         };
         Position::new(pos.line + lines, column, pos.offset + len)
@@ -396,10 +387,11 @@ impl Converter {
         if offset <= 0 {
             return;
         }
-        offset += to_i32(utf16_len(self.match_whitespace(last_end.offset)));
+        let whitespace = self.match_whitespace(last_end.offset);
+        offset += to_i32(whitespace.encode_utf16().count());
         let offset = usize::try_from(offset).unwrap_or(usize::MAX);
         let source = self.ast.text(l.source.unwrap_or_default());
-        if offset >= utf16_len(source) {
+        if offset >= source.encode_utf16().count() {
             return;
         }
         let skipped = utf16_prefix(source, offset);
