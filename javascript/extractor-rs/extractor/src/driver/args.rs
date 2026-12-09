@@ -215,7 +215,7 @@ impl ArgsParser {
             if !usable {
                 return Err(self.error(&format!(
                     "The argument of files (here, {}) must be a valid file or directory.",
-                    java_path_string(&path)
+                    codeql_js_trap::paths::java_file_path(file)
                 )));
             }
             files.push(path);
@@ -225,11 +225,6 @@ impl ArgsParser {
         }
         Ok(files)
     }
-}
-
-/// Java's `Path#toString` of a path made with `Paths.get(s)`: redundant separators removed.
-fn java_path_string(path: &Path) -> String {
-    codeql_js_trap::paths::java_file_path(&path.to_string_lossy())
 }
 
 /// Port of `ArgsParser#expand`: replaces `@@file` arguments by the trimmed non-empty lines of the
