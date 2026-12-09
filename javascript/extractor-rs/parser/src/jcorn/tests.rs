@@ -24,20 +24,20 @@ fn parses_shorthand_property() {
 }
 
 #[test]
-fn parses_leading_dot_decimals() {
+fn parses_decimal_literals() {
     let d = dump("x = [.2_5e2, .1e400, 1., 1.5E-3];\n");
     let want = [
-        r#"Long":"25"#,
-        r#"Long":"1""#,
-        "7ff0000000000000",
-        "3f589374bc6a7efa",
+        r#""Long":"25""#,
+        r#""Long":"1""#,
+        r#""Double":"7ff0000000000000""#,
+        r#""Double":"3f589374bc6a7efa""#,
     ];
     assert!(want.iter().all(|v| d.contains(v)), "{d}");
 }
 
 #[test]
 fn decodes_octal_escapes() {
-    // Up to three digits after a leading 0-3, two after a leading 4-7; a template allows only `\0`.
+    // Up to three digits in all (two if the first is 4-7); a template allows only `\0`.
     let d = dump("x = ['\\08\\0123\\1234\\2777\\3777\\4777\\5\\67\\777', `\\08${y}\\1`];\n");
     let want = [
         r#""value":{"String":"\u00008\u000a3S4\u00bf7\u00ff7'77\u00057?7"}"#,

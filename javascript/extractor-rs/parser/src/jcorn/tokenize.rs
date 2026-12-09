@@ -859,7 +859,7 @@ impl Parser {
                 self.cur_line += 1;
             }
             48..=55 => {
-                // Up to three digits, but at most 255: two digits after a leading 4-7.
+                // Up to three digits in all, but at most 255: two if the first is 4-7.
                 let max = if ch <= 51 { 3 } else { 2 };
                 let octal_units = self.input.slice(self.pos - 1, self.pos - 1 + max);
                 let len = octal_units
