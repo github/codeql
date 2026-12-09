@@ -90,3 +90,23 @@ manyDefaults()
 manyDefaults {}
 manyDefaults {} l: {}
 manyDefaults {} a: {}
+
+func labeledVariadic(xs: Int...) {}
+
+labeledVariadic()
+labeledVariadic(xs: 1, 2)
+labeledVariadic(ys: 1)
+labeledVariadic(1, 2)
+
+func variadicThenLabeled(_ xs: Int..., y: Int) {}
+
+variadicThenLabeled(1, 2, y: 3)
+variadicThenLabeled(y: 3)
+variadicThenLabeled(1, z: 3)
+variadicThenLabeled(1, 2)
+
+func variadicThenClosure(_ xs: Int..., body: () -> Void) {}
+
+variadicThenClosure(1, 2) {}
+variadicThenClosure {}
+variadicThenClosure(1, 2)
