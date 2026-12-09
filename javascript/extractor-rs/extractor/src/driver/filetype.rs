@@ -88,23 +88,15 @@ impl FileType {
         FileType::ALL.into_iter().find(|&t| {
             let has_extension = t.extensions().contains(&lc_ext.as_str());
             match t {
+                FileType::Html | FileType::Js if is_binary() => false,
                 FileType::Html => {
-                    if is_binary() {
-                        return false;
-                    }
                     // Only `.html.erb` and `.html.dot` files are of interest.
                     let lc_name = name.to_lowercase();
-                    if lc_ext == ".erb" && !lc_name.ends_with(".html.erb")
-                        || lc_ext == ".dot" && !lc_name.ends_with(".html.dot")
-                    {
-                        return false;
-                    }
                     has_extension
+                        && (lc_ext != ".erb" || lc_name.ends_with(".html.erb"))
+                        && (lc_ext != ".dot" || lc_name.ends_with(".html.dot"))
                 }
                 FileType::Js => {
-                    if is_binary() {
-                        return false;
-                    }
                     // Node.js scripts without an extension are recognised by their shebang line.
                     has_extension
                         || lc_ext.is_empty()
