@@ -115,7 +115,8 @@ top_level source="⟨body⟩"
           argument:
             argument source="⟨value⟩"
               value: int_literal "0" source="0"
-            argument source="⟨value⟩"
+            argument source="⟨modifier⟩⟨value⟩"
+              modifier: modifier "trailing_closure" source="{\n  first()\n}"
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
                   body:
@@ -123,7 +124,8 @@ top_level source="⟨body⟩"
                       stmt:
                         call_expr source="⟨callee⟩()"
                           callee: identifier "first" source="first"
-            argument source="⟨name_node⟩: ⟨value⟩"
+            argument source="⟨modifier⟩⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source="completion"
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
@@ -132,7 +134,8 @@ top_level source="⟨body⟩"
                       stmt:
                         call_expr source="⟨callee⟩()"
                           callee: identifier "second" source="second"
-            argument source="⟨name_node⟩: ⟨value⟩"
+            argument source="⟨modifier⟩⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source="failure"
               name_node: identifier "failure" source="failure"
               value:
                 function_expr source="{\n  ⟨body⟩\n}"

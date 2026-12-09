@@ -49,7 +49,8 @@ top_level source="⟨body⟩"
               base: identifier "xs" source="xs"
               member_name_node: identifier "map" source="map"
           argument:
-            argument source="⟨value⟩"
+            argument source="⟨modifier⟩⟨value⟩"
+              modifier: modifier "trailing_closure" source="{ $0 * 2 }"
               value:
                 function_expr source="{ ⟨body⟩ }"
                   body:

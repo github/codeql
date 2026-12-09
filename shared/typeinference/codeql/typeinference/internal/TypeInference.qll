@@ -2483,6 +2483,36 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       }
 
       /**
+       * Gets the parameter position of syntactic argument `i` in context `ctx`, when it
+       * is matched positionally. The default matches unlabeled arguments by raw index.
+       *
+       * Override this together with `getInvocationNamedArgumentPosition` when argument
+       * positions depend on the target, for example for Swift trailing closures.
+       */
+      bindingset[ctx]
+      default int getInvocationPositionalArgumentPosition(
+        Invocation invocation, InvocationResolutionContext ctx, int i
+      ) {
+        exists(Argument arg | arg = invocation.getArgument(i) |
+          not exists(arg.getName()) and result = i
+        ) and
+        exists(ctx)
+      }
+
+      /**
+       * Gets the label and occurrence rank used to match syntactic argument `i` in
+       * context `ctx`. The default matches labeled arguments by label and source order.
+       */
+      bindingset[ctx]
+      default string getInvocationNamedArgumentPosition(
+        Invocation invocation, InvocationResolutionContext ctx, int i, int rnk
+      ) {
+        result = invocation.getArgument(i).getName() and
+        rnk = 1 + count(int j | j < i and invocation.getArgument(j).getName() = result) and
+        exists(ctx)
+      }
+
+      /**
        * Gets the inferred type of the `i`th argument of `invocation` at `path` in context
        * `ctx`, to be used when propagating type information out of the invocation via the
        * target.
@@ -3200,24 +3230,16 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
           }
         }
 
-        // We account for overlapping names, in which case we rank them by their position
-        private int getNameRank(Invocation i, Argument arg, string name) {
-          arg =
-            rank[result](Argument arg0, int pos |
-              arg0 = i.getArgument(pos) and
-              name = arg0.getName()
-            |
-              arg0 order by pos
-            )
-        }
-
-        pragma[nomagic]
-        additional AccessPosition getArgumentPosition(Invocation i, Argument arg) {
+        bindingset[ctx]
+        additional AccessPosition getArgumentPosition(
+          Invocation i, InvocationResolutionContext ctx, Argument arg
+        ) {
           exists(int pos | arg = i.getArgument(pos) |
-            exists(string name | result.asNamed(getNameRank(i, arg, name)) = name)
+            exists(int rnk |
+              result.asNamed(rnk) = getInvocationNamedArgumentPosition(i, ctx, pos, rnk)
+            )
             or
-            not exists(arg.getName()) and
-            result.asPosition() = pos
+            result.asPosition() = getInvocationPositionalArgumentPosition(i, ctx, pos)
           )
         }
 
@@ -3293,7 +3315,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
           bindingset[e]
           Type getInferredType(AccessEnvironment e, AccessPosition apos, TypePath path) {
             exists(int pos | result = inferInvocationArgumentType(this, e, pos, path) |
-              apos = getArgumentPosition(this, this.getArgument(pos))
+              apos = getArgumentPosition(this, e, this.getArgument(pos))
               or
               // implicit argument
               not exists(this.getArgument(pos)) and
@@ -3358,7 +3380,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
         |
           exists(Argument arg |
             arg = invocation.getArgument(pos) and
-            apos = InvocationMatchingInput::getArgumentPosition(invocation, arg) and
+            apos = InvocationMatchingInput::getArgumentPosition(invocation, ctx, arg) and
             // `inferTypeContextualCand2` performs the proper check for contextual
             // typing, but we can already rule out cases where arguments don't have
             // an unknown type anywhere

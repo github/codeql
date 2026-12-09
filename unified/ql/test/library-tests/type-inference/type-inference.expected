@@ -1286,6 +1286,13 @@ inferCertainType
 | trailing-closures.swift:33:21:35:5 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | trailing-closures.swift:33:21:35:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | trailing-closures.swift:33:21:35:5 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
+| trailing-closures.swift:38:24:38:28 | count |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:38:40:38:48 | transform |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:38:40:38:48 | transform | Return | trailing-closures.swift:38:21:38:21 | T |
+| trailing-closures.swift:39:5:39:13 | transform |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:39:5:39:13 | transform | Return | trailing-closures.swift:38:21:38:21 | T |
+| trailing-closures.swift:43:33:45:5 | Argument |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:43:33:45:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | type_alias.swift:2:9:2:13 | value |  | type_alias.swift:1:15:1:15 | T |
 | type_alias.swift:3:10:3:14 | value |  | type_alias.swift:1:15:1:15 | T |
 | type_alias.swift:4:9:4:12 | self |  | type_alias.swift:1:1:9:1 | MyClass |
@@ -1781,11 +1788,11 @@ inferType
 | basics.swift:75:5:75:5 | x |  | {EXTERNAL LOCATION} | Int |
 | basics.swift:76:3:77:1 | Argument |  | {EXTERNAL LOCATION} | Function |
 | basics.swift:76:3:77:1 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
-| basics.swift:76:3:77:1 | Argument | Args.T0 | {EXTERNAL LOCATION} | Int |
+| basics.swift:76:3:77:1 | Argument | Args.T0 | {EXTERNAL LOCATION} | String |
 | basics.swift:76:6:77:1 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | basics.swift:76:6:77:1 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
-| basics.swift:76:6:77:1 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | Int |
-| basics.swift:76:8:76:8 | y |  | {EXTERNAL LOCATION} | Int |
+| basics.swift:76:6:77:1 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | String |
+| basics.swift:76:8:76:8 | y |  | {EXTERNAL LOCATION} | String |
 | classes.swift:4:22:4:22 | x |  | {EXTERNAL LOCATION} | Int |
 | classes.swift:4:37:6:3 | Block |  | {EXTERNAL LOCATION} | Int |
 | classes.swift:5:12:5:12 | x |  | {EXTERNAL LOCATION} | Int |
@@ -5601,24 +5608,33 @@ inferType
 | trailing-closures.swift:15:23:17:5 | Argument |  | {EXTERNAL LOCATION} | Function |
 | trailing-closures.swift:15:23:17:5 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | trailing-closures.swift:15:23:17:5 | Argument | Args.T0 | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:15:23:17:5 | Argument | Args.T0 | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:15:23:17:5 | Argument | Args.T0 | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:15:23:17:5 | Argument | Return | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:15:23:17:5 | Argument | Return | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:15:23:17:5 | Argument | Return | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:15:23:17:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | trailing-closures.swift:15:23:17:5 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
 | trailing-closures.swift:15:23:17:5 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:15:23:17:5 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:15:23:17:5 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:15:23:17:5 | FunctionExpr | Return | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:15:23:17:5 | FunctionExpr | Return | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:15:23:17:5 | FunctionExpr | Return | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:15:25:15:29 | value |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:15:25:15:29 | value |  | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:15:25:15:29 | value |  | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:16:9:16:9 | _ |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:16:9:16:9 | _ |  | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:16:9:16:9 | _ |  | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:16:9:16:17 | ... = ... |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:16:9:16:17 | ... = ... |  | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:16:9:16:17 | ... = ... |  | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:16:9:16:17 | Block |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:16:9:16:17 | Block |  | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:16:9:16:17 | Block |  | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:16:13:16:17 | value |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:16:13:16:17 | value |  | {EXTERNAL LOCATION} | String |
 | trailing-closures.swift:16:13:16:17 | value |  | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:20:23:20:27 | first |  | {EXTERNAL LOCATION} | Function |
 | trailing-closures.swift:20:23:20:27 | first | Args | {EXTERNAL LOCATION} | Tuple1 |
@@ -5680,8 +5696,46 @@ inferType
 | trailing-closures.swift:30:38:30:47 | completion | Return | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:33:21:35:5 | Argument |  | {EXTERNAL LOCATION} | Function |
 | trailing-closures.swift:33:21:35:5 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
+| trailing-closures.swift:33:21:35:5 | Argument | Args.T0 | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:33:21:35:5 | Argument | Args.T0 | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:33:21:35:5 | Argument | Return | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:33:21:35:5 | Argument | Return | {EXTERNAL LOCATION} | Tuple0 |
 | trailing-closures.swift:33:21:35:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | trailing-closures.swift:33:21:35:5 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
+| trailing-closures.swift:33:21:35:5 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:33:21:35:5 | FunctionExpr | Args.T0 | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:33:21:35:5 | FunctionExpr | Return | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:33:21:35:5 | FunctionExpr | Return | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:33:23:33:27 | value |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:33:23:33:27 | value |  | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:34:9:34:9 | _ |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:34:9:34:9 | _ |  | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:34:9:34:17 | ... = ... |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:34:9:34:17 | ... = ... |  | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:34:9:34:17 | Block |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:34:9:34:17 | Block |  | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:34:13:34:17 | value |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:34:13:34:17 | value |  | {EXTERNAL LOCATION} | Tuple0 |
+| trailing-closures.swift:38:24:38:28 | count |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:38:37:38:37 | 0 |  | {EXTERNAL LOCATION} | Int |
+| trailing-closures.swift:38:40:38:48 | transform |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:38:40:38:48 | transform | Return | trailing-closures.swift:38:21:38:21 | T |
+| trailing-closures.swift:38:65:40:1 | Block |  | trailing-closures.swift:38:21:38:21 | T |
+| trailing-closures.swift:39:5:39:13 | transform |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:39:5:39:13 | transform | Return | trailing-closures.swift:38:21:38:21 | T |
+| trailing-closures.swift:39:5:39:15 | transform(...) |  | trailing-closures.swift:38:21:38:21 | T |
+| trailing-closures.swift:42:27:47:1 | Block |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:43:9:43:14 | result |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:43:18:45:5 | trailingResult(...) |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:43:33:45:5 | Argument |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:43:33:45:5 | Argument | Return | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:43:33:45:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
+| trailing-closures.swift:43:33:45:5 | FunctionExpr | Return | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:44:9:44:16 | "result" |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:44:9:44:16 | Block |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:46:5:46:5 | _ |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:46:5:46:14 | ... = ... |  | {EXTERNAL LOCATION} | String |
+| trailing-closures.swift:46:9:46:14 | result |  | {EXTERNAL LOCATION} | String |
 | tuples.swift:1:5:1:9 | tuple |  | {EXTERNAL LOCATION} | Tuple3 |
 | tuples.swift:1:5:1:9 | tuple | T0 | {EXTERNAL LOCATION} | Int |
 | tuples.swift:1:5:1:9 | tuple | T1 | {EXTERNAL LOCATION} | String |

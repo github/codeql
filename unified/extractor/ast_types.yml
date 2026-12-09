@@ -189,6 +189,8 @@ named:
     type_argument*: expr
     argument*: argument
 
+  # Swift trailing closures have the `trailing_closure` modifier, including
+  # additional labeled trailing closures.
   argument:
     modifier*: modifier
     name_node?: identifier
@@ -245,6 +247,7 @@ named:
   # `external_name` is the name by which to call sites refer to the parameter, if the parameter
   # can be passed as a named parameter. For example, the Swift function `func greet(person id: String)`
   # would have `person` as the external name and a `named_pattern` wrapping `id` as the parameter's pattern.
+  # Swift variadic parameters have the `variadic` modifier.
   parameter:
     modifier*: modifier
     external_name_node?: identifier

@@ -1,0 +1,79 @@
+perform({ 0 }) { 1 } completion: { 2 }
+
+---
+
+sourceFile
+  endOfFileToken: endOfFile
+  statements:
+    codeBlockItem
+      item:
+        functionCallExpr
+          leftParen: (
+          rightParen: )
+          arguments:
+            labeledExpr
+              expression:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        integerLiteralExpr
+                          literal: integerLiteral "0"
+          additionalTrailingClosures:
+            multipleTrailingClosureElement
+              colon: :
+              label: identifier "completion"
+              closure:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        integerLiteralExpr
+                          literal: integerLiteral "2"
+          calledExpression:
+            declReferenceExpr
+              baseName: identifier "perform"
+          trailingClosure:
+            closureExpr
+              leftBrace: {
+              rightBrace: }
+              statements:
+                codeBlockItem
+                  item:
+                    integerLiteralExpr
+                      literal: integerLiteral "1"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩"
+      stmt:
+        call_expr source="⟨callee⟩(⟨argument⟩) ⟨argument⟩ ⟨argument⟩"
+          callee: identifier "perform" source="perform"
+          argument:
+            argument source="⟨value⟩"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "0" source="0"
+            argument source="⟨modifier⟩⟨value⟩"
+              modifier: modifier "trailing_closure" source="{ 1 }"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "1" source="1"
+            argument source="⟨modifier⟩⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source="completion"
+              name_node: identifier "completion" source="completion"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "2" source="2"

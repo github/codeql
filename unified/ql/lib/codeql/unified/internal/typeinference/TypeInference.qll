@@ -11,7 +11,7 @@
  * - Type parameters inherited in extensions (extractor change?)
  * - Primary associated types
  * - Key paths
- * - Overloading (both arity based and type based)
+ * - Type-based overloading
  * - Indexing expressions
  * - Operations
  */
@@ -30,6 +30,7 @@ private import TypeAbstraction as TA
 private import TypeMention
 private import TypeInferencePlugin
 private import TypeInferencePlugin as Plugin
+private import CallSignatures as CallSignatures
 
 class Type = T::Type;
 
@@ -517,7 +518,7 @@ module Input3 implements InputSig3 {
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
 
-  class InvocationResolutionContext = Unit;
+  class InvocationResolutionContext = Callable;
 
   private TypeMention getQualifierTypeMention(CallExpr ce) {
     result = ce.getCallee()
@@ -604,26 +605,27 @@ module Input3 implements InputSig3 {
       )
     }
 
-    Callable getTarget() {
-      (
-        // mutual recursion; call with explicit receiver: `obj.foo(42)`
-        result = lookupInstanceMember(this.getCallee())
-        or
-        // mutual recursion; call to a function expression: `callback(42)`
-        result.asCallable() = this.getInvokeTarget(_)
-        or
-        // no mutual recursion; can be resolved directly with static name binding
-        result = this.getTargetViaStaticNameBinding()
-      ) and
+    Callable getADirectTargetCandidate() {
+      result = [lookupInstanceMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
       // handled as a field access
       not result.asCallable() instanceof AccessorDeclaration and
       // only invoked from a setter position; see `resolveSetterCallTarget`
       not result.asCallable() instanceof SetterMethodDeclaration
     }
 
+    Callable getTarget() {
+      (
+        result = this.getADirectTargetCandidate() and
+        CallSignatures::matchesCall(this, result.asCallable())
+        or
+        // Function values use the invoke target's tuple signature instead.
+        result.asCallable() = this.getInvokeTarget(_)
+      )
+    }
+
     Callable getTarget(InvocationResolutionContext c) {
       result = this.getTarget() and
-      exists(c)
+      result = c
     }
 
     /**
@@ -632,10 +634,28 @@ module Input3 implements InputSig3 {
      */
     Callable getSetterTarget() {
       result = [lookupInstanceMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
-      result.asCallable() instanceof SetterMethodDeclaration
+      result.asCallable() instanceof SetterMethodDeclaration and
+      CallSignatures::matchesCall(this, result.asCallable())
     }
 
     Callable getATargetForTypeQualifierMatching() { result = this.getTargetViaStaticNameBinding() }
+  }
+
+  int getInvocationPositionalArgumentPosition(
+    Invocation invocation, InvocationResolutionContext ctx, int i
+  ) {
+    exists(invocation.getArgument(i)) and
+    (
+      i = [-1, 0] and result = i
+      or
+      CallSignatures::argumentParameter(invocation, ctx.asCallable(), i - 1, result)
+    )
+  }
+
+  string getInvocationNamedArgumentPosition(
+    Invocation invocation, InvocationResolutionContext ctx, int i, int rnk
+  ) {
+    none()
   }
 
   /**
@@ -1022,12 +1042,40 @@ AccessorDeclaration resolveAccessorAccess(Expr access) {
 /**
  * Gets the static call target of the given call expression.
  *
- * Does not yet take overloading into account.
+ * Filters targets by argument labels and arity, but not inferred argument types.
  */
 cached
 Callable resolveCallTarget(CallExpr ce) {
   CachedStage::ref() and
   result = ce.(Input3::Invocation).getTarget().asCallable()
+}
+
+/**
+ * Holds if `ce` has no direct source target candidate, so data flow may resolve
+ * a function value instead. Function-value arguments use the function type's
+ * indices, not external labels from the eventual declaration.
+ */
+cached
+predicate mayInvokeFunctionValue(CallExpr ce) {
+  CachedStage::ref() and
+  ce instanceof Input3::Invocation and
+  not exists(ce.(Input3::Invocation).getADirectTargetCandidate())
+}
+
+/**
+ * Holds if `arg` may flow to `parameter` of `target` in a complete signature
+ * alignment. Target identity is retained so positions cannot leak across overloads.
+ * Variadic targets retain the previous raw-index and label/rank approximation.
+ */
+cached
+predicate resolveArgumentParameter(CallExpr ce, Callable target, Argument arg, ParameterEx parameter) {
+  CachedStage::ref() and
+  target = [resolveCallTarget(ce), resolveSetterCallTarget(ce)] and
+  exists(int slot, int index |
+    arg = ce.getArgument(index) and
+    CallSignatures::argumentParameter(ce, target, index, slot) and
+    CallSignatures::parameterSlot(target, slot, parameter)
+  )
 }
 
 /**

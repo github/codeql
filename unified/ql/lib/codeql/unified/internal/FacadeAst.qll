@@ -166,6 +166,9 @@ module Unified {
   }
 
   class Argument extends G::Argument {
+    /** Holds if this argument is a Swift trailing closure, outside the argument list. */
+    predicate isTrailingClosure() { this.hasModifier("trailing_closure") }
+
     /** Gets the name of this argument. */
     string getName() { result = this.getNameNode().getValue() and result != "_" }
 

@@ -995,12 +995,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 firstName: @first
                 secondName: _? @second
                 type: @ty
+                ellipsis: _? @ellipsis
                 defaultValue: (initializerClause value: @val)?)
             where ctx.subscript.is_some() && second.is_none()
             =>
             parameter {
                 ctx.reset();
                 tree!((parameter
+                    modifier: {ellipsis.map(|ellipsis| tree!((modifier "variadic" location: {ellipsis})))}
                     pattern: {parameter_pattern(&mut ctx, first)}
                     type: {ty}
                     default: {val}))
@@ -1014,9 +1016,11 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 firstName: @first
                 secondName: @second
                 type: @ty
+                ellipsis: _? @ellipsis
                 defaultValue: (initializerClause value: @val)?)
             =>
             (parameter
+                modifier: {ellipsis.map(|ellipsis| tree!((modifier "variadic" location: {ellipsis})))}
                 external_name_node: (identifier #{first})
                 pattern: {parameter_pattern(&mut ctx, second)}
                 type: {ty}
@@ -1026,9 +1030,11 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (functionParameter
                 firstName: @first
                 type: @ty
+                ellipsis: _? @ellipsis
                 defaultValue: (initializerClause value: @val)?)
             =>
             (parameter
+                modifier: {ellipsis.map(|ellipsis| tree!((modifier "variadic" location: {ellipsis})))}
                 external_name_node: (identifier #{first}) // duplicate the parameter name
                 pattern: {parameter_pattern(&mut ctx, first)}
                 type: {ty}
@@ -1055,7 +1061,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 tree!((call_expr
                     callee: {callee}
                     argument: {args}
-                    argument: (argument value: {tc})
+                    argument: (argument modifier: (modifier "trailing_closure" location: {tc}) value: {tc})
                     argument: {additional}))
             }
         ),
@@ -1076,8 +1082,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A function/method call (`foo(1, 2)`). `calledExpression` is the callee
         // and `arguments` is an (elided) list of `labeledExpr`, each translated
         // to an `argument` below. A trailing closure (`xs.map { … }`) becomes
-        // a final unlabelled argument, followed by any additional labeled
-        // trailing closures.
+        // an unlabelled argument marked as trailing, followed by any additional
+        // labeled trailing closures.
         rule!(
             (functionCallExpr
                 calledExpression: @raw_callee
@@ -1088,7 +1094,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (call_expr
                 callee: {ctx.in_pattern = false; raw_callee}
                 argument: {args}
-                argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
+                argument: {trailing.map(|trailing| tree!((argument modifier: (modifier "trailing_closure" location: {trailing}) value: {trailing})))}
                 argument: {additional})
         ),
         // A call or enum-case pattern argument.
@@ -1102,7 +1108,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (multipleTrailingClosureElement label: @label closure: @closure)
             =>
-            (argument name_node: (identifier #{label}) value: {closure})
+            (argument modifier: (modifier "trailing_closure" location: {label}) name_node: (identifier #{label}) value: {closure})
         ),
         rule!(
             (macroExpansionExpr
@@ -1116,7 +1122,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             macro_name_node: (identifier #{name})
             type_argument: {type_args}
             argument: {args}
-            argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
+            argument: {trailing.map(|trailing| tree!((argument modifier: (modifier "trailing_closure" location: {trailing}) value: {trailing})))}
             argument: {additional})
         ),
         // Member access (`list.append`). The `declName` is itself a
@@ -1532,7 +1538,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 tree!((call_expr
                     callee: {member}
                     argument: {args}
-                    argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
+                    argument: {trailing.map(|trailing| tree!((argument modifier: (modifier "trailing_closure" location: {trailing}) value: {trailing})))}
                     argument: {additional}))
             }
         ),
