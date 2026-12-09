@@ -34,8 +34,8 @@ pub use ts::*;
 
 /// Defines a node data struct and its [`Fields`] (Java field names and values, used by the dump).
 ///
-/// `"javaName" => field: Type` declares a field; `[conv]` after the type renders it with `conv`
-/// instead of `Value::from`. `base field: Type,` embeds the struct of an abstract superclass.
+/// `"javaName" => field: Type` declares a field; `base field: Type,` embeds the struct of an
+/// abstract superclass.
 macro_rules! node_struct {
     (
         $(#[$meta:meta])*
@@ -43,7 +43,7 @@ macro_rules! node_struct {
             $(base $base:ident : $base_ty:ty,)?
             $(
                 $(#[$fmeta:meta])*
-                $jname:literal => $field:ident : $ty:ty $([$conv:path])?
+                $jname:literal => $field:ident : $ty:ty
             ),* $(,)?
         }
     ) => {
@@ -62,13 +62,11 @@ macro_rules! node_struct {
             fn fields(&self) -> Vec<(&'static str, $crate::dump::Value<'_>)> {
                 let mut fields: Vec<(&'static str, $crate::dump::Value<'_>)> = Vec::new();
                 $(fields.extend($crate::dump::Fields::fields(&self.$base));)?
-                $(fields.push(($jname, $crate::nodes::node_struct!(@value self.$field $(, $conv)?)));)*
+                $(fields.push(($jname, $crate::dump::Value::from(&self.$field)));)*
                 fields
             }
         }
     };
-    (@value $e:expr) => { $crate::dump::Value::from(&$e) };
-    (@value $e:expr, $conv:path) => { $conv(&$e) };
 }
 
 /// Defines a node data struct for a class without fields.
@@ -132,7 +130,7 @@ macro_rules! node_kinds {
             /// The Java fields of this node, other than `loc` and `type`.
             pub fn fields(&self) -> Vec<(&'static str, Value<'_>)> {
                 match self {
-                    $($(NodeKind::$class(data) => Fields::fields(data),)*)*
+                    $($(NodeKind::$class(data) => data.fields(),)*)*
                 }
             }
         }
