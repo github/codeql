@@ -539,7 +539,7 @@ pub fn declared_infer_types(ast: &Ast, expr: NodeId) -> NameSet {
             NodeKind::IndexedAccessTypeExpr(t) => push(s, [t.object_type, t.index_type]),
             // Java visits the members, but no member kind contributes.
             NodeKind::InterfaceTypeExpr(_) => {}
-            NodeKind::IntersectionTypeExpr(t) => {
+            NodeKind::IntersectionTypeExpr(t) | NodeKind::UnionTypeExpr(t) => {
                 push(s, t.element_types.iter().copied().map(Some));
             }
             NodeKind::PredicateTypeExpr(t) => {
@@ -555,7 +555,6 @@ pub fn declared_infer_types(ast: &Ast, expr: NodeId) -> NameSet {
             }
             NodeKind::ParenthesizedTypeExpr(t) => push(s, [t.element_type]),
             NodeKind::TupleTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
-            NodeKind::UnionTypeExpr(t) => push(s, t.element_types.iter().copied().map(Some)),
             _ => {}
         }
     }
