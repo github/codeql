@@ -172,25 +172,25 @@ func test(s: String) {
     // --- inspired by real world cases ---
 
     let scalars = s.unicodeScalars
-    let _ = s.index(s.startIndex, offsetBy: s.count) // GOOD
+    let _ = s.index(s.startIndex, offsetBy: s.count) // $ SPURIOUS: Alert
     let _ = s.index(s.startIndex, offsetBy: scalars.count) // $ MISSING: Alert
     let _ = scalars.index(scalars.startIndex, offsetBy: scalars.count) // GOOD
-    let _ = scalars.index(scalars.startIndex, offsetBy: s.count) // $ MISSING: Alert
+    let _ = scalars.index(scalars.startIndex, offsetBy: s.count) // $ Alert
 
     let s_utf8 = s.utf8
     let _ = s.index(s.startIndex, offsetBy: s_utf8.count) // $ MISSING: Alert
     let _ = s_utf8.index(s_utf8.startIndex, offsetBy: s_utf8.count) // GOOD
-    let _ = s_utf8.index(s_utf8.startIndex, offsetBy: s.count) // $ MISSING: Alert
+    let _ = s_utf8.index(s_utf8.startIndex, offsetBy: s.count) // $ Alert
 
     let s_utf16 = s.utf16
     let _ = s.index(s.startIndex, offsetBy: s_utf16.count) // $ MISSING: Alert
     let _ = s_utf16.index(s_utf16.startIndex, offsetBy: s_utf16.count) // GOOD
-    let _ = s_utf16.index(s_utf16.startIndex, offsetBy: s.count) // $ MISSING: Alert
+    let _ = s_utf16.index(s_utf16.startIndex, offsetBy: s.count) // $ Alert
 
     let s_utf16b: String.UTF16View = s.utf16
     let _ = s.index(s.startIndex, offsetBy: s_utf16b.count) // $ Alert
     let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s_utf16b.count) // $ SPURIOUS: Alert
-    let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s.count) // $ MISSING: Alert
+    let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s.count) // $ Alert
 
     // --- methods provided by Sequence, Collection etc ---
 

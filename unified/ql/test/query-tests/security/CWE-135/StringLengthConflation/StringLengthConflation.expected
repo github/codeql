@@ -15,8 +15,27 @@
 | StringLengthConflation.swift:143:22:143:30 | ... .length | StringLengthConflation.swift:143:22:143:30 | ... .length | StringLengthConflation.swift:143:22:143:30 | ... .length | This NSString length is used in a String.UTF8View, but it may not be equivalent. |
 | StringLengthConflation.swift:143:22:143:30 | ... .length | StringLengthConflation.swift:143:22:143:30 | ... .length | StringLengthConflation.swift:143:22:143:30 | ... .length | This NSString length is used in a String.UnicodeScalarView, but it may not be equivalent. |
 | StringLengthConflation.swift:169:28:169:34 | ... .count | StringLengthConflation.swift:169:28:169:34 | ... .count | StringLengthConflation.swift:169:28:169:34 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
+| StringLengthConflation.swift:175:45:175:51 | ... .count | StringLengthConflation.swift:175:45:175:51 | ... .count | StringLengthConflation.swift:175:45:175:51 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:175:45:175:51 | ... .count | StringLengthConflation.swift:175:45:175:51 | ... .count | StringLengthConflation.swift:175:45:175:51 | ... .count | This String length is used in a String.UTF16View, but it may not be equivalent. |
+| StringLengthConflation.swift:175:45:175:51 | ... .count | StringLengthConflation.swift:175:45:175:51 | ... .count | StringLengthConflation.swift:175:45:175:51 | ... .count | This String length is used in a String.UnicodeScalarView, but it may not be equivalent. |
+| StringLengthConflation.swift:178:57:178:63 | ... .count | StringLengthConflation.swift:178:57:178:63 | ... .count | StringLengthConflation.swift:178:57:178:63 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:178:57:178:63 | ... .count | StringLengthConflation.swift:178:57:178:63 | ... .count | StringLengthConflation.swift:178:57:178:63 | ... .count | This String length is used in a String.UTF16View, but it may not be equivalent. |
+| StringLengthConflation.swift:178:57:178:63 | ... .count | StringLengthConflation.swift:178:57:178:63 | ... .count | StringLengthConflation.swift:178:57:178:63 | ... .count | This String length is used in a String.UnicodeScalarView, but it may not be equivalent. |
+| StringLengthConflation.swift:183:55:183:61 | ... .count | StringLengthConflation.swift:183:55:183:61 | ... .count | StringLengthConflation.swift:183:55:183:61 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:183:55:183:61 | ... .count | StringLengthConflation.swift:183:55:183:61 | ... .count | StringLengthConflation.swift:183:55:183:61 | ... .count | This String length is used in a String.UTF16View, but it may not be equivalent. |
+| StringLengthConflation.swift:183:55:183:61 | ... .count | StringLengthConflation.swift:183:55:183:61 | ... .count | StringLengthConflation.swift:183:55:183:61 | ... .count | This String length is used in a String.UnicodeScalarView, but it may not be equivalent. |
+| StringLengthConflation.swift:188:57:188:63 | ... .count | StringLengthConflation.swift:188:57:188:63 | ... .count | StringLengthConflation.swift:188:57:188:63 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:188:57:188:63 | ... .count | StringLengthConflation.swift:188:57:188:63 | ... .count | StringLengthConflation.swift:188:57:188:63 | ... .count | This String length is used in a String.UTF16View, but it may not be equivalent. |
+| StringLengthConflation.swift:188:57:188:63 | ... .count | StringLengthConflation.swift:188:57:188:63 | ... .count | StringLengthConflation.swift:188:57:188:63 | ... .count | This String length is used in a String.UnicodeScalarView, but it may not be equivalent. |
 | StringLengthConflation.swift:191:45:191:58 | ... .count | StringLengthConflation.swift:191:45:191:58 | ... .count | StringLengthConflation.swift:191:45:191:58 | ... .count | This String.UTF16View length is used in a String, but it may not be equivalent. |
+| StringLengthConflation.swift:191:45:191:58 | ... .count | StringLengthConflation.swift:191:45:191:58 | ... .count | StringLengthConflation.swift:191:45:191:58 | ... .count | This String.UTF16View length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:191:45:191:58 | ... .count | StringLengthConflation.swift:191:45:191:58 | ... .count | StringLengthConflation.swift:191:45:191:58 | ... .count | This String.UTF16View length is used in a String.UnicodeScalarView, but it may not be equivalent. |
 | StringLengthConflation.swift:192:59:192:72 | ... .count | StringLengthConflation.swift:192:59:192:72 | ... .count | StringLengthConflation.swift:192:59:192:72 | ... .count | This String.UTF16View length is used in a String, but it may not be equivalent. |
+| StringLengthConflation.swift:192:59:192:72 | ... .count | StringLengthConflation.swift:192:59:192:72 | ... .count | StringLengthConflation.swift:192:59:192:72 | ... .count | This String.UTF16View length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:192:59:192:72 | ... .count | StringLengthConflation.swift:192:59:192:72 | ... .count | StringLengthConflation.swift:192:59:192:72 | ... .count | This String.UTF16View length is used in a String.UnicodeScalarView, but it may not be equivalent. |
+| StringLengthConflation.swift:193:59:193:65 | ... .count | StringLengthConflation.swift:193:59:193:65 | ... .count | StringLengthConflation.swift:193:59:193:65 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:193:59:193:65 | ... .count | StringLengthConflation.swift:193:59:193:65 | ... .count | StringLengthConflation.swift:193:59:193:65 | ... .count | This String length is used in a String.UTF16View, but it may not be equivalent. |
+| StringLengthConflation.swift:193:59:193:65 | ... .count | StringLengthConflation.swift:193:59:193:65 | ... .count | StringLengthConflation.swift:193:59:193:65 | ... .count | This String length is used in a String.UnicodeScalarView, but it may not be equivalent. |
 | StringLengthConflation.swift:215:35:215:43 | ... .length | StringLengthConflation.swift:215:35:215:43 | ... .length | StringLengthConflation.swift:215:35:215:43 | ... .length | This NSString length is used in a String, but it may not be equivalent. |
 | StringLengthConflation.swift:215:35:215:43 | ... .length | StringLengthConflation.swift:215:35:215:43 | ... .length | StringLengthConflation.swift:215:35:215:43 | ... .length | This NSString length is used in a String.UTF8View, but it may not be equivalent. |
 | StringLengthConflation.swift:215:35:215:43 | ... .length | StringLengthConflation.swift:215:35:215:43 | ... .length | StringLengthConflation.swift:215:35:215:43 | ... .length | This NSString length is used in a String.UnicodeScalarView, but it may not be equivalent. |
@@ -35,8 +54,13 @@ nodes
 | StringLengthConflation.swift:141:22:141:28 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:143:22:143:30 | ... .length | semmle.label | ... .length |
 | StringLengthConflation.swift:169:28:169:34 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:175:45:175:51 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:178:57:178:63 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:183:55:183:61 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:188:57:188:63 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:191:45:191:58 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:192:59:192:72 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:193:59:193:65 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:215:35:215:43 | ... .length | semmle.label | ... .length |
 | StringLengthConflation.swift:216:37:216:43 | ... .count | semmle.label | ... .count |
 subpaths
