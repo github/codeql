@@ -74,7 +74,7 @@ pub fn extract(args: &[&str], env: &[(&str, &Path)], out: &Path) -> BTreeMap<Str
         String::from_utf8_lossy(&output.stderr)
     );
     let (mut traps, trap_dir) = (BTreeMap::new(), out.join("trap"));
-    for path in files(&trap_dir) {
+    for path in files(&trap_dir, false) {
         let name = normalise_path(&path.strip_prefix(&trap_dir).unwrap().to_string_lossy());
         let name = name.strip_suffix(".zst").unwrap_or(&name).to_owned();
         let trap = String::from_utf8(read_trap(&path).unwrap()).unwrap();
@@ -83,13 +83,18 @@ pub fn extract(args: &[&str], env: &[(&str, &Path)], out: &Path) -> BTreeMap<Str
     traps
 }
 
-/// The files under `dir`, recursively, following symbolic links to directories.
-pub fn files(dir: &Path) -> Vec<PathBuf> {
-    (std::fs::read_dir(dir).unwrap())
+/// The files under `dir`, recursively, following symbolic links to directories. With
+/// `skip_unreadable`, a directory that cannot be listed (or does not exist) has no files.
+pub fn files(dir: &Path, skip_unreadable: bool) -> Vec<PathBuf> {
+    let entries = std::fs::read_dir(dir);
+    if skip_unreadable && entries.is_err() {
+        return Vec::new();
+    }
+    (entries.unwrap())
         .flat_map(|entry| {
             let path = entry.unwrap().path();
             if path.is_dir() {
-                files(&path)
+                files(&path, skip_unreadable)
             } else {
                 vec![path]
             }
