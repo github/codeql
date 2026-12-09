@@ -29,95 +29,53 @@ const OPTIONAL: &[&str] = &[
     "tfoot", "th", "thead", "tr",
 ];
 
-/// End tag required (known HTML elements other than the optional and forbidden ones).
+/// End tag required: these and the [`NESTING_FORBIDDEN`] and [`P_TERM`] names that are neither
+/// [`OPTIONAL`] nor [`END_FORBIDDEN`].
 const REQUIRED: &[&str] = &[
-    "a",
     "abbr",
     "acronym",
-    "address",
-    "applet",
-    "article",
-    "aside",
     "audio",
     "b",
     "bdi",
     "bdo",
     "big",
-    "blockquote",
-    "button",
     "canvas",
-    "caption",
-    "center",
     "cite",
     "code",
     "command",
-    "datalist",
     "del",
-    "details",
     "dfn",
-    "dir",
-    "div",
-    "dl",
     "em",
     "embed",
-    "fieldset",
     "figcaption",
     "figure",
     "font",
-    "footer",
-    "form",
     "frameset",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "header",
-    "hgroup",
     "i",
-    "iframe",
     "ins",
     "kbd",
     "keygen",
-    "label",
-    "legend",
     "map",
     "mark",
-    "menu",
     "meter",
-    "nav",
-    "noframes",
-    "noscript",
     "object",
-    "ol",
-    "optgroup",
     "output",
-    "pre",
     "progress",
     "q",
     "ruby",
     "s",
     "samp",
-    "script",
-    "section",
-    "select",
     "small",
     "source",
     "span",
     "strike",
     "strong",
-    "style",
     "sub",
     "summary",
     "sup",
-    "table",
-    "textarea",
     "time",
-    "title",
     "tt",
     "u",
-    "ul",
     "var",
     "video",
     "wbr",
@@ -171,6 +129,14 @@ const P_TERM: &[&str] = &[
 /// Whether `name` is in `names` (sorted).
 fn is_one_of(names: &[&str], name: &str) -> bool {
     names.binary_search(&name).is_ok()
+}
+
+/// Whether `name` is a known HTML element whose end tag is required or optional.
+fn has_end_tag(name: &str) -> bool {
+    is_one_of(REQUIRED, name)
+        || is_one_of(OPTIONAL, name)
+        || is_one_of(NESTING_FORBIDDEN, name)
+        || P_TERM.contains(&name) && !is_one_of(END_FORBIDDEN, name)
 }
 
 /// Whether a `tag` start tag implicitly ends a `name` element with an optional end tag.
@@ -682,8 +648,7 @@ impl<'a> Scanner<'a> {
             return None;
         }
         let name = String::from_utf16_lossy(&t[begin + 1..name_end]).to_lowercase();
-        let slash_ends = is_one_of(END_FORBIDDEN, &name)
-            || !(is_one_of(REQUIRED, &name) || is_one_of(OPTIONAL, &name));
+        let slash_ends = is_one_of(END_FORBIDDEN, &name) || !has_end_tag(&name);
         let (attributes, ok, end) = self.attributes(name_end, None, slash_ends);
         if !ok {
             return None;
@@ -944,7 +909,7 @@ fn element_extents(tags: &[Tag], n: usize) -> Vec<Extent> {
             single
         } else if is_one_of(OPTIONAL, name) {
             optional_end(tags, &seq, &seq_begin, &extent, k0, name).unwrap_or((n, n))
-        } else if !is_one_of(REQUIRED, name) && st.empty_syntax {
+        } else if !has_end_tag(name) && st.empty_syntax {
             single
         } else {
             // The explicit or implied end, from the first tag with this name at or after k0.
@@ -1009,7 +974,7 @@ fn name_tags<'t>(tags: &'t [Tag], seq: &[usize]) -> HashMap<&'t str, NameTags> {
         by_name.entry(&tags[k].name).or_default().items.push(s);
     }
     for (name, nt) in &mut by_name {
-        let html = is_one_of(REQUIRED, name) || is_one_of(OPTIONAL, name);
+        let html = has_end_tag(name);
         nt.unmatched_end = vec![None; nt.items.len() + 1];
         for p in (0..nt.items.len()).rev() {
             let tag = &tags[seq[nt.items[p]]];
