@@ -78,14 +78,10 @@ impl Charset {
             Kind::Cesu8 => utf::decode_cesu8(bytes, &mut out),
             Kind::Utf16(bom, endian) => utf::decode_utf16(bytes, bom, endian, &mut out),
             Kind::Utf32(bom, endian) => utf::decode_utf32(bytes, bom, endian, &mut out),
-            Kind::Sbcs(table) => {
-                let mut chars: [char; 256] = std::array::from_fn(|b| char::from(b as u8));
-                let table = table.chars().rev();
-                for (slot, c) in chars.iter_mut().rev().zip(table) {
-                    *slot = c;
-                }
+            Kind::Sbcs(row) => {
+                let table = &machine::sbcs()[usize::from(row) * 256..];
                 for &b in bytes {
-                    out.push_char(chars[usize::from(b)]);
+                    out.push_char(table[usize::from(b)]);
                 }
             }
             Kind::Machine(roots) => machine::decode(roots, bytes, &mut out),
@@ -102,9 +98,8 @@ enum Kind {
     Cesu8,
     Utf16(Bom, Endian),
     Utf32(Bom, Endian),
-    /// A single-byte charset: the character each byte decodes to. ASCII-compatible ones omit the
-    /// bytes below 0x80, which decode to themselves.
-    Sbcs(&'static str),
+    /// A single-byte charset: its row in `tables::SBCS` of the character each byte decodes to.
+    Sbcs(u8),
     /// A multi-byte or stateful charset: the root node in `tables::NODES` of each decoder state.
     Machine(&'static [u32]),
     JisAutoDetect,

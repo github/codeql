@@ -915,8 +915,8 @@ public final class GenCharsets {
     List<String> charsets = new ArrayList<>();
     List<String> names = new ArrayList<>();
     TreeMap<String, Integer> aliases = new TreeMap<>();
+    StringBuilder sbcs = new StringBuilder();
     String gbRanges = null;
-    String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
     checkNameFolds();
     for (Charset cs : Charset.availableCharsets().values()) {
       String name = cs.name();
@@ -926,7 +926,8 @@ public final class GenCharsets {
       if (kind != null) {
         how = "hand-written";
       } else if (singleByteTable(cs) instanceof String table) {
-        kind = "Kind::Sbcs(" + rustString(table.startsWith(ascii) ? table.substring(128) : table, 64) + ")";
+        kind = "Kind::Sbcs(" + sbcs.length() / 256 + ")";
+        sbcs.append(table);
         how = "single-byte";
       } else {
         Machine m = new Machine(cs);
@@ -988,6 +989,9 @@ public final class GenCharsets {
     out.println();
     out.println("/// Code points referenced by `T` (text) and `N` (row) offsets.");
     out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString()), 64) + ";");
+    out.println();
+    out.println("/// The 256 characters of each single-byte charset, indexed by `Kind::Sbcs`; shortened like `POOL`.");
+    out.println("pub(super) static SBCS: &str = " + rustString(compress(sbcs.toString()), 64) + ";");
     out.println();
     if (gbRanges != null) {
       out.print(gbRanges);
