@@ -163,34 +163,17 @@ fn read_header(file: &Path) -> Option<Vec<u8>> {
 /// Port of `FileExtractor#hasUnprintableUtf8`: whether the bytes contain malformed UTF-8 or ASCII
 /// control characters other than whitespace.
 fn has_unprintable_utf8(bytes: &[u8]) -> bool {
-    let mut i = skip_bom(bytes);
-    while i < bytes.len() {
-        let b = bytes[i];
-        if b & 0x80 == 0 {
-            if b <= 8 || (14..=31).contains(&b) || b == 127 {
-                return true;
-            }
-        } else {
-            let trailing = if b & 0xE0 == 0xC0 {
-                1
-            } else if b & 0xF0 == 0xE0 {
-                2
-            } else if b & 0xF8 == 0xF0 {
-                3
-            } else {
-                return true;
-            };
-            for _ in 0..trailing {
-                i += 1;
-                match bytes.get(i) {
-                    // A sequence cut off by the end of the header is accepted.
-                    None => return false,
-                    Some(b) if b & 0xC0 != 0x80 => return true,
-                    Some(_) => {}
-                }
-            }
+    let mut iter = bytes[skip_bom(bytes)..].iter();
+    while let Some(&b) = iter.next() {
+        let bad = match b.leading_ones() {
+            0 => b <= 8 || (14..=31).contains(&b) || b == 127,
+            // A sequence cut off by the end of the header is accepted.
+            n @ 2..=4 => (iter.by_ref().take(n as usize - 1)).any(|b| b & 0xC0 != 0x80),
+            _ => true,
+        };
+        if bad {
+            return true;
         }
-        i += 1;
     }
     false
 }
