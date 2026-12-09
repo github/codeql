@@ -1,6 +1,18 @@
 import javascript
 import utils.test.InlineExpectationsTest
 
+private class WalletRead extends DataFlow::SharedTypeTrackingStep {
+  override predicate loadStep(DataFlow::Node pred, DataFlow::Node succ, string prop) {
+    exists(DataFlow::ClassNode wallet, DataFlow::MethodCallNode read |
+      wallet.getName() = "Wallet" and
+      read = wallet.getAnInstanceReference().getAMethodCall("read") and
+      pred = read.getReceiver() and
+      succ = read and
+      prop = read.getArgument(0).getStringValue()
+    )
+  }
+}
+
 module InstanceReferences implements TestSig {
   string getARelevantTag() { result = "instance" }
 
