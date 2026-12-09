@@ -40,74 +40,91 @@ pub struct JSDocTypeExpression {
     pub kind: TypeExprKind,
 }
 
-/// The kinds of type expressions: one variant per subclass of `JSDocTypeExpression` except
-/// `FieldType`, which only occurs in [`TypeExprKind::RecordType`].
-pub enum TypeExprKind {
-    /// `*`
-    AllLiteral,
-    /// `null`
-    NullLiteral,
-    /// `undefined`
-    UndefinedLiteral,
-    /// `?` on its own.
-    NullableLiteral,
-    /// `void` as a function result type.
-    VoidLiteral,
-    Identifier {
-        name: String,
-    },
-    /// `base.name`; `name` is always an [`TypeExprKind::Identifier`].
-    QualifiedNameExpression {
-        base: Box<JSDocTypeExpression>,
-        name: Box<JSDocTypeExpression>,
-    },
-    /// `expression.<applications>`, `expression<applications>` or `expression[]`.
-    TypeApplication {
-        expression: Box<JSDocTypeExpression>,
-        applications: Vec<JSDocTypeExpression>,
-    },
-    /// `?expression` (prefix) or `expression?`.
-    NullableType {
-        expression: Box<JSDocTypeExpression>,
-        prefix: bool,
-    },
-    /// `!expression` (prefix) or `expression!`.
-    NonNullableType {
-        expression: Box<JSDocTypeExpression>,
-        prefix: bool,
-    },
-    /// `expression=`
-    OptionalType {
-        expression: Box<JSDocTypeExpression>,
-    },
-    /// `...expression`
-    RestType {
-        expression: Box<JSDocTypeExpression>,
-    },
-    /// `{key: value, ...}`
-    RecordType {
-        fields: Vec<FieldType>,
-    },
-    /// `[elements]`
-    ArrayType {
-        elements: Vec<JSDocTypeExpression>,
-    },
-    /// `(a|b)` or `a|b`
-    UnionType {
-        elements: Vec<JSDocTypeExpression>,
-    },
-    /// `function(this: T, params): result` or `function(new: T, ...)`.
-    FunctionType {
-        this: Option<Box<JSDocTypeExpression>>,
-        is_new: bool,
-        params: Vec<JSDocTypeExpression>,
-        result: Option<Box<JSDocTypeExpression>>,
-    },
-    /// A named function parameter `name: expression`.
-    ParameterType {
-        name: String,
-        expression: Box<JSDocTypeExpression>,
-    },
+/// Declares [`TypeExprKind`] and [`JSDocTypeExpression::type_name`], the name of the variant.
+macro_rules! type_expr_kind {
+    ($(#[$doc:meta])* pub enum TypeExprKind { $($(#[$a:meta])* $v:ident $({$($f:tt)*})?,)* }) => {
+        $(#[$doc])*
+        pub enum TypeExprKind { $($(#[$a])* $v $({$($f)*})?,)* }
+
+        impl JSDocTypeExpression {
+            /// The Java class name of this node (`JSDocTypeExpression#getType`), e.g. `"UnionType"`.
+            pub fn type_name(&self) -> &'static str {
+                match self.kind { $(TypeExprKind::$v { .. } => stringify!($v),)* }
+            }
+        }
+    };
+}
+
+type_expr_kind! {
+    /// The kinds of type expressions: one variant per subclass of `JSDocTypeExpression` except
+    /// `FieldType`, which only occurs in [`TypeExprKind::RecordType`].
+    pub enum TypeExprKind {
+        /// `*`
+        AllLiteral,
+        /// `null`
+        NullLiteral,
+        /// `undefined`
+        UndefinedLiteral,
+        /// `?` on its own.
+        NullableLiteral,
+        /// `void` as a function result type.
+        VoidLiteral,
+        Identifier {
+            name: String,
+        },
+        /// `base.name`; `name` is always an [`TypeExprKind::Identifier`].
+        QualifiedNameExpression {
+            base: Box<JSDocTypeExpression>,
+            name: Box<JSDocTypeExpression>,
+        },
+        /// `expression.<applications>`, `expression<applications>` or `expression[]`.
+        TypeApplication {
+            expression: Box<JSDocTypeExpression>,
+            applications: Vec<JSDocTypeExpression>,
+        },
+        /// `?expression` (prefix) or `expression?`.
+        NullableType {
+            expression: Box<JSDocTypeExpression>,
+            prefix: bool,
+        },
+        /// `!expression` (prefix) or `expression!`.
+        NonNullableType {
+            expression: Box<JSDocTypeExpression>,
+            prefix: bool,
+        },
+        /// `expression=`
+        OptionalType {
+            expression: Box<JSDocTypeExpression>,
+        },
+        /// `...expression`
+        RestType {
+            expression: Box<JSDocTypeExpression>,
+        },
+        /// `{key: value, ...}`
+        RecordType {
+            fields: Vec<FieldType>,
+        },
+        /// `[elements]`
+        ArrayType {
+            elements: Vec<JSDocTypeExpression>,
+        },
+        /// `(a|b)` or `a|b`
+        UnionType {
+            elements: Vec<JSDocTypeExpression>,
+        },
+        /// `function(this: T, params): result` or `function(new: T, ...)`.
+        FunctionType {
+            this: Option<Box<JSDocTypeExpression>>,
+            is_new: bool,
+            params: Vec<JSDocTypeExpression>,
+            result: Option<Box<JSDocTypeExpression>>,
+        },
+        /// A named function parameter `name: expression`.
+        ParameterType {
+            name: String,
+            expression: Box<JSDocTypeExpression>,
+        },
+    }
 }
 
 /// Port of `com.semmle.js.ast.jsdoc.FieldType`: a field of a record type.
@@ -127,29 +144,6 @@ impl FieldType {
 impl JSDocTypeExpression {
     pub fn new(loc: Span, kind: TypeExprKind) -> Self {
         Self { loc, kind }
-    }
-
-    /// The Java class name of this node (`JSDocTypeExpression#getType`), e.g. `"UnionType"`.
-    pub fn type_name(&self) -> &'static str {
-        match self.kind {
-            TypeExprKind::AllLiteral => "AllLiteral",
-            TypeExprKind::NullLiteral => "NullLiteral",
-            TypeExprKind::UndefinedLiteral => "UndefinedLiteral",
-            TypeExprKind::NullableLiteral => "NullableLiteral",
-            TypeExprKind::VoidLiteral => "VoidLiteral",
-            TypeExprKind::Identifier { .. } => "Identifier",
-            TypeExprKind::QualifiedNameExpression { .. } => "QualifiedNameExpression",
-            TypeExprKind::TypeApplication { .. } => "TypeApplication",
-            TypeExprKind::NullableType { .. } => "NullableType",
-            TypeExprKind::NonNullableType { .. } => "NonNullableType",
-            TypeExprKind::OptionalType { .. } => "OptionalType",
-            TypeExprKind::RestType { .. } => "RestType",
-            TypeExprKind::RecordType { .. } => "RecordType",
-            TypeExprKind::ArrayType { .. } => "ArrayType",
-            TypeExprKind::UnionType { .. } => "UnionType",
-            TypeExprKind::FunctionType { .. } => "FunctionType",
-            TypeExprKind::ParameterType { .. } => "ParameterType",
-        }
     }
 
     /// A pretty-printed representation of the type.
