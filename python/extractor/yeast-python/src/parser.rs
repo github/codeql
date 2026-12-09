@@ -693,6 +693,17 @@ enum ComprehensionKind {
     Dict,
 }
 
+fn comprehension_iterable(ctx: &mut BuildCtx<'_, PythonContext>, expressions: &[Id]) -> OutputId {
+    tree!([
+        {ctx.load(); ctx.translate_one(expressions[0])} if {expressions.len() == 1}
+        (Tuple
+            elts: {ctx.load(); expressions}
+            ctx: (Load location: none)
+            location: {expressions})
+    ])
+    .expect("comprehension iterable template has no alternative")
+}
+
 /// Create the value yielded by the synthetic function for a comprehension.
 fn comprehension_yield(
     ctx: &mut BuildCtx<'_, PythonContext>,
@@ -785,7 +796,7 @@ fn comprehension_function_body(
             (for_in_clause
                 "async"? @is_async
                 left: @target
-                right: @iterable)
+                right: (_)* @iterable_sources)
             => {
                 for test_source in if_tests.drain(..).rev() {
                     body = vec![tree!((If
@@ -801,8 +812,7 @@ fn comprehension_function_body(
                         location: {generated_location}
                     ))]
                 } else {
-                    ctx.load();
-                    ctx.translate(iterable)
+                    vec![comprehension_iterable(ctx, &iterable_sources)]
                 };
                 let is_async = is_async.is_some();
                 body = vec![tree!((For
@@ -825,7 +835,7 @@ fn comprehension_node(
     kind: ComprehensionKind,
     comprehension: Id,
     body_source: Id,
-    iterable: Id,
+    iterable_sources: Vec<Id>,
     first_clause: Id,
     clauses: Vec<Id>,
 ) -> OutputId {
@@ -848,6 +858,7 @@ fn comprehension_node(
     };
     let yield_node = comprehension_yield(ctx, kind, body_source);
     let body = comprehension_function_body(ctx, clauses, &generated_location, yield_node);
+    let iterable = comprehension_iterable(ctx, &iterable_sources);
 
     let function = tree!((Function
         name: (string_literal #{function_name})
@@ -862,25 +873,25 @@ fn comprehension_node(
     match kind {
         ComprehensionKind::Generator => tree!((GeneratorExp
             function: {function}
-            iterable: {ctx.load(); iterable}
+            iterable: {iterable}
             parenthesised: [(boolean_literal "true") if {parenthesised}]
             location: {generated_location}
         )),
         ComprehensionKind::List => tree!((ListComp
             function: {function}
-            iterable: {ctx.load(); iterable}
+            iterable: {iterable}
             parenthesised: [(boolean_literal "true") if {parenthesised}]
             location: {generated_location}
         )),
         ComprehensionKind::Set => tree!((SetComp
             function: {function}
-            iterable: {ctx.load(); iterable}
+            iterable: {iterable}
             parenthesised: [(boolean_literal "true") if {parenthesised}]
             location: {generated_location}
         )),
         ComprehensionKind::Dict => tree!((DictComp
             function: {function}
-            iterable: {ctx.load(); iterable}
+            iterable: {iterable}
             parenthesised: [(boolean_literal "true") if {parenthesised}]
             location: {generated_location}
         )),
@@ -1873,56 +1884,56 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
             ,
             (generator_expression
                 body: @body
-                (for_in_clause right: @iterable) @first_clause
+                (for_in_clause right: (_)* @iterable_sources) @first_clause
                 (_)* @clauses) @expression => expr {
                 comprehension_node(
                     &mut ctx,
                     ComprehensionKind::Generator,
                     expression,
                     body,
-                    iterable,
+                    iterable_sources,
                     first_clause,
                     clauses,
                 )
             },
             (list_comprehension
                 body: @body
-                (for_in_clause right: @iterable) @first_clause
+                (for_in_clause right: (_)* @iterable_sources) @first_clause
                 (_)* @clauses) @expression => expr {
                 comprehension_node(
                     &mut ctx,
                     ComprehensionKind::List,
                     expression,
                     body,
-                    iterable,
+                    iterable_sources,
                     first_clause,
                     clauses,
                 )
             },
             (set_comprehension
                 body: @body
-                (for_in_clause right: @iterable) @first_clause
+                (for_in_clause right: (_)* @iterable_sources) @first_clause
                 (_)* @clauses) @expression => expr {
                 comprehension_node(
                     &mut ctx,
                     ComprehensionKind::Set,
                     expression,
                     body,
-                    iterable,
+                    iterable_sources,
                     first_clause,
                     clauses,
                 )
             },
             (dictionary_comprehension
                 body: @body
-                (for_in_clause right: @iterable) @first_clause
+                (for_in_clause right: (_)* @iterable_sources) @first_clause
                 (_)* @clauses) @expression => expr {
                 comprehension_node(
                     &mut ctx,
                     ComprehensionKind::Dict,
                     expression,
                     body,
-                    iterable,
+                    iterable_sources,
                     first_clause,
                     clauses,
                 )
@@ -2666,5 +2677,21 @@ mod tests {
         assert!(dump.contains("string_literal \"pkg.sub\""));
         assert!(dump.contains("integer_literal \"2\""));
         assert!(!dump.contains("pkg . sub"));
+    }
+
+    #[test]
+    fn preserves_python_2_comprehension_iterables() {
+        for source in [
+            "[x for x in a, b]\n",
+            "{x for x in a, b}\n",
+            "(x for x in a, b)\n",
+            "[x for x in values for y in a, b]\n",
+        ] {
+            assert_eq!(count_kind(&translate_source(source), "Tuple"), 1);
+        }
+        assert_eq!(
+            count_kind(&translate_source("{x: y for x in a, b}\n"), "Tuple"),
+            2
+        );
     }
 }
