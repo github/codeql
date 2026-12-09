@@ -190,7 +190,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
 private module GuardsImpl = SharedGuards::Make<Location, Cfg, GuardsInput>;
 
 private module LogicInput_v1 implements GuardsImpl::LogicInputSig {
-  import Ssa
+  import codeql.unified.internal.dataflow.LocalSsa::SsaPublic
 
   predicate additionalNullCheck(
     GuardsImpl::PreGuard guard, GuardsImpl::GuardValue val, Expr e, boolean isNull

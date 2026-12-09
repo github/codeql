@@ -185,7 +185,7 @@ private module SsaImplInput implements SsaImplCommon::InputSig<Location, BasicBl
     certain = false
   }
 
-  predicate ssaCachedStageRevRef() { Ssa::ssaCachedStageRevRef1() }
+  predicate ssaCachedStageRevRef() { SsaImpl2::ssaCachedStageRevRef1() }
 }
 
 private module Impl = SsaImplCommon::Make<Location, Cfg, SsaImplInput>;
@@ -214,9 +214,11 @@ private module SsaInput implements Impl::SsaInputSig {
   predicate explicitRead(Expr e, BaseSsaSourceVariable v) { e = v.getAnAccess().(VarRead) }
 }
 
-module Ssa = Impl::MakeSsa<SsaInput>;
+private module SsaImpl2 = Impl::MakeSsa<SsaInput>;
 
-import Ssa::Public
+module Ssa = SsaImpl2::Ssa;
+
+import Ssa
 private import Cached
 
 cached
@@ -225,7 +227,7 @@ private module Cached {
   cached
   predicate captures(SsaImplicitEntryDefinition init, SsaDefinition capturedvar) {
     exists(BasicBlock bb, int i |
-      Ssa::ssaDefReachesImplicitRead(capturedvar, bb, i) and
+      SsaImpl2::ssaDefReachesImplicitRead(capturedvar, bb, i) and
       variableCapture(capturedvar.getSourceVariable(), init.getSourceVariable(), bb, i)
     )
   }

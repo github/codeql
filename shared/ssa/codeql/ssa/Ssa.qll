@@ -271,8 +271,7 @@ signature module SsaSig<
  * block, the read is assumed to happen before the write.
  *
  * The result of invoking this parameterized module is not meant to be exposed directly;
- * instead, one should invoke the nested `MakeSsa` module and expose the
- * resulting class hierarchy.
+ * instead, one should invoke the nested `MakeSsa` module and expose its `Ssa` module.
  */
 module Make<
   LocationSig Location, BB::CfgSig<Location> Cfg, InputSig<Location, Cfg::BasicBlock> Input>
@@ -1085,16 +1084,12 @@ module Make<
   }
 
   /**
-   * Builds the user-facing SSA API (the `SsaSig` class hierarchy and associated
-   * predicates) on top of the core SSA construction, using the language-specific
-   * expressions, parameters, and writes provided by `SsaInput`.
+   * Builds the `Ssa` API and internal predicates on top of the core SSA construction,
+   * using the language-specific expressions, parameters, and writes provided by `SsaInput`.
    */
-  module MakeSsa<SsaInputSig SsaInput> implements
-    SsaSig<Location, ControlFlowNode, BasicBlock, SsaInput::Expr, SsaInput::Parameter, SsaInput::VariableWrite>
-  {
+  module MakeSsa<SsaInputSig SsaInput> {
     private import SsaInput
     private import Cached
-    import Public
 
     private predicate explicitRead(Expr e, BasicBlock bb, int i, SourceVariable v) {
       explicitRead(e, v) and
@@ -1136,17 +1131,16 @@ module Make<
       predicate revRef() { any() }
     }
 
-    additional predicate ssaDefReachesImplicitRead = Cached::ssaDefReachesImplicitRead/3;
+    predicate ssaDefReachesImplicitRead = Cached::ssaDefReachesImplicitRead/3;
 
-    additional predicate ssaCachedStageRevRef1 = Cached::revRef/0;
+    predicate ssaCachedStageRevRef1 = Cached::revRef/0;
 
     final private class FinalDefinition = Definition;
 
-    /**
-     * Provides the public SSA classes, without any of the additional
-     * predicates exposed by this module.
-     */
-    additional module Public {
+    /** Provides the public SSA classes. */
+    module Ssa implements
+      SsaSig<Location, ControlFlowNode, BasicBlock, Expr, Parameter, VariableWrite>
+    {
       class SourceVariable = Input::SourceVariable;
 
       /** A static single assignment (SSA) definition. */

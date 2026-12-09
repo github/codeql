@@ -8,9 +8,9 @@ module BaseSsa {
 
   class SimpleLocalScopeVariable = BaseSsaImpl::SimpleLocalScopeVariable;
 
-  module Ssa = SsaImpl::MakeSsa<SsaInput>;
+  module Ssa = SsaImpl2::Ssa;
 
-  import Ssa::Public
+  import Ssa
 }
 
 private module BaseSsaImpl {
@@ -122,10 +122,12 @@ private module BaseSsaImpl {
       )
     }
 
-    predicate ssaCachedStageRevRef() { BaseSsa::Ssa::ssaCachedStageRevRef1() }
+    predicate ssaCachedStageRevRef() { SsaImpl2::ssaCachedStageRevRef1() }
   }
 
   module SsaImpl = SsaImplCommon::Make<Location, Cfg, SsaImplInput>;
+
+  module SsaImpl2 = SsaImpl::MakeSsa<SsaInput>;
 
   module SsaInput implements SsaImpl::SsaInputSig {
     class Expr = CS::Expr;
