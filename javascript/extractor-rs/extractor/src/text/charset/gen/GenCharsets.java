@@ -717,23 +717,20 @@ public final class GenCharsets {
   /** The longest run or copy, so that the marker ranges do not overlap. */
   private static final int MAX_RUN = 0xfff;
 
-  /** Repeated pool text of at least this many shortened code points becomes a copy. */
-  private static final int MIN_COPY = 4;
-
   /**
    * Shortens the pool (expanded by `machine.rs`): runs of equal or consecutive code points become a
    * code point and a marker, and repeats of earlier text become copies of it.
    */
   private static String compress(String pool) {
     int[] cps = pool.codePoints().toArray();
-    // Tokens: a code point and its run marker, if any, starting at pool offset starts[t].
-    List<String> tokens = new ArrayList<>();
-    List<Integer> starts = new ArrayList<>();
-    for (int i = 0; i < cps.length; ) {
+    // The latest earlier start of each three code points, and the one before each start.
+    Map<String, Integer> head = new HashMap<>();
+    int[] prev = new int[cps.length];
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0, indexed = 0; i < cps.length; ) {
       if (cps[i] >= REPEAT) {
         throw new IllegalStateException("pool code point in the marker range");
       }
-      StringBuilder sb = new StringBuilder().appendCodePoint(cps[i]);
       int delta = -1;
       int n = 0;
       for (int d = 0; d <= 1 && n == 0; d++) {
@@ -745,32 +742,14 @@ public final class GenCharsets {
           n = 0;
         }
       }
-      if (n > 0) {
-        sb.appendCodePoint((delta == 0 ? REPEAT : INCREMENT) + n);
-      }
-      tokens.add(sb.toString());
-      starts.add(i);
-      i += n + 1;
-    }
-    starts.add(cps.length);
-    int count = tokens.size();
-    int[] cost = new int[count + 1];
-    for (int t = 0; t < count; t++) {
-      cost[t + 1] = cost[t] + tokens.get(t).codePointCount(0, tokens.get(t).length());
-    }
-    // Greedily copy the longest earlier run of tokens among the last 64 that start with the same
-    // four tokens.
-    Map<List<String>, Integer> last = new HashMap<>();
-    int[] prev = new int[count];
-    StringBuilder sb = new StringBuilder();
-    for (int t = 0, indexed = 0; t < count; ) {
+      // Greedily copy the longest earlier text among the last 16 that start with the same three
+      // code points, if it is longer than the run.
       int len = 0;
       int from = 0;
-      int s = t + 4 <= count ? last.getOrDefault(tokens.subList(t, t + 4), -1) : -1;
-      for (int tries = 0; s >= 0 && tries < 64; s = prev[s], tries++) {
+      int s = i + 3 <= cps.length ? head.getOrDefault(new String(cps, i, 3), -1) : -1;
+      for (int tries = 0; s >= 0 && tries < 16; s = prev[s], tries++) {
         int m = 0;
-        while (s + m < t && t + m < count && starts.get(t + m + 1) - starts.get(t) <= MAX_RUN
-            && tokens.get(s + m).equals(tokens.get(t + m))) {
+        while (s + m < i && i + m < cps.length && m < MAX_RUN && cps[s + m] == cps[i + m]) {
           m++;
         }
         if (m > len) {
@@ -778,18 +757,21 @@ public final class GenCharsets {
           from = s;
         }
       }
-      int next = t + 1;
-      if (cost[t + len] - cost[t] >= MIN_COPY) {
-        sb.appendCodePoint(COPY + starts.get(t + len) - starts.get(t)).appendCodePoint(0x10000 + starts.get(from));
-        next = t + len;
+      int next = i + n + 1;
+      if (len >= 3 && len > n + 1) {
+        sb.appendCodePoint(COPY + len).appendCodePoint(0x10000 + from);
+        next = i + len;
       } else {
-        sb.append(tokens.get(t));
+        sb.appendCodePoint(cps[i]);
+        if (n > 0) {
+          sb.appendCodePoint((delta == 0 ? REPEAT : INCREMENT) + n);
+        }
       }
-      for (; indexed < next && indexed + 4 <= count; indexed++) {
-        prev[indexed] = last.getOrDefault(tokens.subList(indexed, indexed + 4), -1);
-        last.put(tokens.subList(indexed, indexed + 4), indexed);
+      for (; indexed < next && indexed + 3 <= cps.length; indexed++) {
+        prev[indexed] = head.getOrDefault(new String(cps, indexed, 3), -1);
+        head.put(new String(cps, indexed, 3), indexed);
       }
-      t = next;
+      i = next;
     }
     if (!Arrays.equals(expand(sb.toString()), cps)) {
       throw new IllegalStateException("pool does not expand to itself");

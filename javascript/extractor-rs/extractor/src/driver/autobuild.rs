@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use codeql_js_trap::paths::lexically_normalise;
+use codeql_js_trap::paths::{java_file_path, lexically_normalise};
 
 use super::config::{Config, ConfigError, Env, Setup};
 use super::filetype::FileType;
@@ -349,7 +349,7 @@ impl<'a> AutoBuild<'a> {
         if out_dir.contains('\0') {
             return None; // Java: `InvalidPathException`
         }
-        let dir = lexically_normalise(&tsconfig.parent()?.join(java_path(&out_dir)));
+        let dir = lexically_normalise(&tsconfig.parent()?.join(java_file_path(&out_dir)));
         let dir = fold_case(&dir).into_owned();
         let src = fold_case(&self.config.src);
         // Only proper subdirectories of the source root: an `outDir` at or above it would
@@ -527,11 +527,6 @@ fn is_derived_from_typescript(path: &Path, extracted: &HashSet<PathBuf>) -> bool
         .extensions()
         .iter()
         .any(|ext| extracted.contains(dir.join(format!("{stem}{ext}")).as_path()))
-}
-
-/// A path string as `Paths#get` parses it.
-fn java_path(s: &str) -> PathBuf {
-    PathBuf::from(codeql_js_trap::paths::java_file_path(s))
 }
 
 /// Deletes a file or directory tree; a missing one is fine. Port of

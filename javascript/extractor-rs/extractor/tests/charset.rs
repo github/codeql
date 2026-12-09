@@ -4,9 +4,6 @@
 use codeql_js_extractor::text::Charset;
 
 fn parse_hex(s: &str) -> Vec<u8> {
-    if s == "-" {
-        return Vec::new();
-    }
     (0..s.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
@@ -22,17 +19,11 @@ fn decoding_matches_the_jvm() {
         let (names, rest) = line.split_once(' ').unwrap();
         let (input, expected) = rest.split_once(' ').unwrap();
         let input = parse_hex(input);
-        let expected: Vec<u16> = if expected == "-" {
-            Vec::new()
-        } else {
-            expected
-                .split(' ')
-                .map(|u| u16::from_str_radix(u, 16).unwrap())
-                .collect()
-        };
-        let lossy: String = char::decode_utf16(expected.iter().copied())
-            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+        let expected: Vec<u16> = expected
+            .split(' ')
+            .map(|u| u16::from_str_radix(u, 16).unwrap())
             .collect();
+        let lossy = String::from_utf16_lossy(&expected);
         for name in names.split(',') {
             // The vectors come from a Linux JVM; on Windows, the JVM's x-JISAutoDetect uses windows-31j.
             if cfg!(windows) && name == "x-JISAutoDetect" {
@@ -45,6 +36,6 @@ fn decoding_matches_the_jvm() {
             count += 1;
         }
     }
-    assert!(count > 1000);
+    assert_eq!(count, if cfg!(windows) { 1150 } else { 1190 });
     assert!(failures.is_empty(), "mismatches:\n{}", failures.join("\n"));
 }

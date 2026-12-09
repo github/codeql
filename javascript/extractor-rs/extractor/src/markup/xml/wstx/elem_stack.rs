@@ -180,8 +180,6 @@ pub struct ElemStack {
     namespaces: Vec<(Option<Name>, Option<Name>)>,
     pub attrs: AttrCollector,
     validator: Option<DtdValidator>,
-    ns_default_provider: bool,
-    may_have_ns_defaults: bool,
 }
 
 /// The element stack as the validator's `ValidationContext`; `location` is
@@ -206,18 +204,12 @@ impl Ctx<'_> {
 impl ElemStack {
     /// Port of `NsInputElementStack#setAutomaticDTDValidator`.
     pub fn set_validator(&mut self, validator: DtdValidator) {
-        self.ns_default_provider = validator.has_ns_defaults();
         self.validator = Some(validator);
     }
 
     /// Port of `NsInputElementStack#push(String, String)`.
     pub fn push(&mut self, prefix: Option<Name>, local: Name) {
         let default_ns = self.elements.last().and_then(|e| e.default_ns.clone());
-        if self.ns_default_provider
-            && let Some(v) = &mut self.validator
-        {
-            self.may_have_ns_defaults = v.may_have_ns_defaults(prefix.as_ref(), &local);
-        }
         self.elements.push(Entry {
             prefix,
             local,
@@ -259,11 +251,7 @@ impl ElemStack {
                     }
                 }
                 _ => {
-                    let uri: Option<Name> = if uri.is_empty() {
-                        None
-                    } else {
-                        Some(Rc::from(uri))
-                    };
+                    let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
                     if prefix.is_none()
                         && let Some(top) = self.elements.last_mut()
                     {
@@ -284,11 +272,20 @@ impl ElemStack {
                 }
             }
         }
-        if self.may_have_ns_defaults {
-            self.check_ns_defaults()?;
-        }
         let top = self.elements.len() - 1;
         let prefix = self.elements[top].prefix.clone();
+        let elem = (self.validator.as_ref())
+            .and_then(|v| v.lookup(prefix.as_ref(), &self.elements[top].local));
+        if let Some(elem) = &elem {
+            // Port of `DTDValidatorBase#checkNsDefaults` (with
+            // `NsInputElementStack#isPrefixLocallyDeclared`).
+            let offset = self.ns_counts.last().copied().unwrap_or(0);
+            for (prefix, attr) in &elem.ns_defaults {
+                if !self.namespaces[offset..].iter().any(|(p, _)| p == prefix) {
+                    self.add_ns_binding(prefix.clone(), attr.default_value()?);
+                }
+            }
+        }
         let ns = match prefix.as_deref() {
             None | Some("") => self.elements[top].default_ns.clone(),
             Some("xml") => Some(Rc::from(XML_NS_URI)),
@@ -309,7 +306,7 @@ impl ElemStack {
             }
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         };
-        vld.validate_element_start(&self.elements[top].local, prefix.as_ref());
+        vld.validate_element_start(elem);
         for nr in 0..self.attrs.count() {
             let norm = vld.validate_attribute(
                 &self.attrs.names[nr].1,
@@ -327,21 +324,6 @@ impl ElemStack {
             location: &location,
         };
         vld.validate_element_and_attributes(&mut ctx)
-    }
-
-    /// Port of `DTDValidatorBase#checkNsDefaults` (with
-    /// `NsInputElementStack#isPrefixLocallyDeclared`).
-    fn check_ns_defaults(&mut self) -> Res<()> {
-        let Some(vld) = &self.validator else {
-            return Ok(());
-        };
-        let offset = self.ns_counts.last().copied().unwrap_or(0);
-        for (prefix, attr) in vld.ns_defaults() {
-            if !self.namespaces[offset..].iter().any(|(p, _)| *p == prefix) {
-                self.add_ns_binding(prefix, attr.default_value()?);
-            }
-        }
-        Ok(())
     }
 
     /// Port of `NsInputElementStack#addNsBinding`.

@@ -117,7 +117,7 @@ impl Test {
         }
         // The XML phase extracts the files with the XML extensions.
         let xml = &autobuild.config.xml_extensions;
-        for file in common::files(&self.src) {
+        for file in common::files(&self.src, false) {
             let name = file.file_name().unwrap().to_string_lossy();
             if let Some((_, ext)) = name.rsplit_once('.')
                 && xml.iter().any(|x| x == ext)

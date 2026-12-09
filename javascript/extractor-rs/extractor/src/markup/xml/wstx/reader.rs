@@ -632,7 +632,7 @@ impl StreamReader {
             return Ok(());
         };
         self.general_entities = dtd.general_entities;
-        let validator = DtdValidator::new(dtd.elements, dtd.has_ns_defaults);
+        let validator = DtdValidator::new(dtd.elements);
         self.elem.set_validator(validator);
         Ok(())
     }
@@ -949,23 +949,18 @@ impl StreamReader {
         if c == ch(b':') && !full.contains(':') {
             c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         }
-        let units: Vec<u16> = full.encode_utf16().collect();
-        for (i, &u) in units.iter().enumerate() {
-            if i > 0 {
-                c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
-            }
+        for (i, u) in full.encode_utf16().enumerate() {
             if c != u {
-                return Err(self.wrong_end(&full, &units[..i])?);
+                return Err(self.wrong_end(&full, i)?);
             }
+            c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         }
-        c = self.sc.next_char_from_current(SUFFIX_IN_CLOSE_ELEMENT)?;
         if c <= CHAR_SPACE {
             c = self
                 .sc
                 .get_next_in_curr_after_ws_from(SUFFIX_IN_CLOSE_ELEMENT, c)?;
-        } else if c == ch(b'>') {
         } else if c == ch(b':') || self.sc.is_name_char(c) {
-            return Err(self.wrong_end(&full, &units)?);
+            return Err(self.wrong_end(&full, full.encode_utf16().count())?);
         }
         if c != ch(b'>') {
             return Err(self.sc.unexpected_char(
@@ -976,12 +971,13 @@ impl StreamReader {
         Ok(())
     }
 
-    /// Port of `BasicStreamReader#reportWrongEndPrefix`/`#reportWrongEndElem`: `matched` is the
-    /// start of the expected name that matched (a lone surrogate is shown lossily).
-    fn wrong_end(&mut self, full: &str, matched: &[u16]) -> Res<Exc> {
+    /// Port of `BasicStreamReader#reportWrongEndPrefix`/`#reportWrongEndElem`: the first `matched`
+    /// UTF-16 units of the expected name matched (a lone surrogate is shown lossily).
+    fn wrong_end(&mut self, full: &str, matched: usize) -> Res<Exc> {
         self.sc.d.ptr -= 1;
         let rest = self.sc.parse_fname_for_error(&mut self.elem)?;
-        let act = format!("{}{rest}", String::from_utf16_lossy(matched));
+        let matched: Vec<u16> = full.encode_utf16().take(matched).collect();
+        let act = format!("{}{rest}", String::from_utf16_lossy(&matched));
         Ok(self.sc.parse_error(format!(
             "Unexpected close tag </{act}>; expected </{full}>."
         )))
@@ -1030,18 +1026,7 @@ impl StreamReader {
                 self.sc.skip_pi_body(SUFFIX_IN_PROC_INSTR)?;
                 0
             }
-            SPACE => 'outer: loop {
-                while self.sc.d.ptr < self.sc.d.len {
-                    let c = self.sc.take();
-                    if c > CHAR_SPACE {
-                        break 'outer i32::from(c);
-                    }
-                    self.sc.check_control_char(c)?;
-                }
-                if !self.sc.load_more(&mut self.elem)? {
-                    break -1;
-                }
-            },
+            SPACE => self.sc.get_next_after_ws(&mut self.elem)?,
             t @ (ENTITY_REFERENCE | START_DOCUMENT | END_DOCUMENT) => {
                 return Err(Exc::illegal_state(format!(
                     "skipToken() called when current token is {}",
@@ -1202,9 +1187,7 @@ impl StreamReader {
                 if self.sc.at(ptr + 1) != ch(b'>') {
                     return Err(self.sc.parse_error(ERR_HYPHENS_IN_COMMENT));
                 }
-                self.text
-                    .reset_with_shared(self.sc.d.buf, start, ptr - start - 1);
-                self.sc.d.ptr = ptr + 2;
+                self.share_text(ptr + 2, start, ptr - start - 1);
                 return Ok(());
             }
         }
@@ -1214,6 +1197,12 @@ impl StreamReader {
         self.text
             .append_slice(&self.sc.io.bufs.get(self.sc.d.buf)[start..ptr]);
         self.read_comment2()
+    }
+
+    /// Moves the input pointer to `ptr` and makes the `len` input units at `start` the text.
+    fn share_text(&mut self, ptr: usize, start: usize, len: usize) {
+        self.sc.d.ptr = ptr;
+        self.text.reset_with_shared(self.sc.d.buf, start, len);
     }
 
     /// Appends `c` at `*out_ptr` of the text buffer's current segment, starting a new segment
@@ -1347,9 +1336,7 @@ impl StreamReader {
                         c = self.sc.at(ptr);
                         ptr += 1;
                         if c == ch(b'>') {
-                            self.sc.d.ptr = ptr;
-                            let len = ptr - (start + 3);
-                            self.text.reset_with_shared(self.sc.d.buf, start, len);
+                            self.share_text(ptr, start, ptr - (start + 3));
                             self.token_state = TOKEN_FULL_SINGLE;
                             return Ok(true);
                         }
@@ -1366,9 +1353,7 @@ impl StreamReader {
             c = self.sc.at(ptr);
             ptr += 1;
         }
-        self.sc.d.ptr = ptr;
-        self.text
-            .reset_with_shared(self.sc.d.buf, start, ptr - start);
+        self.share_text(ptr, start, ptr - start);
         self.token_state = if self.text.size() < SHORTEST_TEXT_SEGMENT {
             TOKEN_STARTED
         } else {
@@ -1461,9 +1446,7 @@ impl StreamReader {
             if c < CHAR_FIRST_PURE_TEXT {
                 if c == ch(b'<') {
                     ptr -= 1;
-                    self.sc.d.ptr = ptr;
-                    self.text
-                        .reset_with_shared(self.sc.d.buf, start, ptr - start);
+                    self.share_text(ptr, start, ptr - start);
                     return Ok(true);
                 }
                 if c < CHAR_SPACE {
@@ -1472,9 +1455,7 @@ impl StreamReader {
                             break;
                         }
                     } else if c != ch(b'\t') {
-                        self.sc.d.ptr = ptr;
-                        self.text
-                            .reset_with_shared(self.sc.d.buf, start, ptr - start - 1);
+                        self.share_text(ptr, start, ptr - start - 1);
                         let defer = ptr - start > 1;
                         let e = self.sc.invalid_space(i32::from(c));
                         if !defer {
@@ -1491,9 +1472,7 @@ impl StreamReader {
                     && self.sc.at(ptr - 3) == ch(b']')
                     && self.sc.at(ptr - 2) == ch(b']')
                 {
-                    self.sc.d.ptr = ptr;
-                    self.text
-                        .reset_with_shared(self.sc.d.buf, start, ptr - start - 1);
+                    self.share_text(ptr, start, ptr - start - 1);
                     self.pending_exception = Some(self.sc.parse_error(ERR_BRACKET_IN_TEXT));
                     return Ok(true);
                 }
@@ -1504,9 +1483,7 @@ impl StreamReader {
             c = self.sc.at(ptr);
             ptr += 1;
         }
-        self.sc.d.ptr = ptr;
-        self.text
-            .reset_with_shared(self.sc.d.buf, start, ptr - start);
+        self.share_text(ptr, start, ptr - start);
         Ok(false)
     }
 
@@ -1572,9 +1549,7 @@ impl StreamReader {
         loop {
             if c > CHAR_SPACE {
                 ptr -= 1;
-                self.sc.d.ptr = ptr;
-                self.text
-                    .reset_with_shared(self.sc.d.buf, start, ptr - start);
+                self.share_text(ptr, start, ptr - start);
                 return Ok(true);
             }
             if c == ch(b'\n') || c == ch(b'\r') {
@@ -1590,9 +1565,7 @@ impl StreamReader {
             c = self.sc.at(ptr);
             ptr += 1;
         }
-        self.sc.d.ptr = ptr;
-        self.text
-            .reset_with_shared(self.sc.d.buf, start, ptr - start);
+        self.share_text(ptr, start, ptr - start);
         Ok(false)
     }
 
