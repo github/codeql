@@ -75,24 +75,9 @@ impl Parser {
             return self.raise(self.pos - 2, "Unterminated comment");
         };
         self.pos = end + 2;
-        let mut i = start;
-        while i < self.pos {
-            match self.input.unit(i) {
-                0x0D => {
-                    i += if self.input.char_at(i + 1) == 0x0A {
-                        2
-                    } else {
-                        1
-                    };
-                }
-                0x0A | 0x2028 | 0x2029 => i += 1,
-                _ => {
-                    i += 1;
-                    continue;
-                }
-            }
+        for end in input::line_ends(self.input.units(), start, self.pos) {
             self.cur_line += 1;
-            self.line_start = i;
+            self.line_start = end;
         }
         let end_loc = self.cur_position();
         self.on_comment(start + 2, end, start, self.pos, start_loc, end_loc);
