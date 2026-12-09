@@ -133,6 +133,15 @@ private class WrapperAccessor extends SummarizedCallable {
     (
       this.hasName(["value", "valueOrNull", "addressOr"])
       or
+      this.hasName("makeValue") and
+      this.getNumberOfParameters() = 0 and
+      // A class default constructor can itself supply data to the returned object.
+      not (
+        exists(this.getBlock()) and
+        this.getType().getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType()
+          instanceof Class
+      )
+      or
       this.hasName("valueOr") and this.getParameter(0).getUnspecifiedType() instanceof PointerType
     )
     or
@@ -153,8 +162,11 @@ private class WrapperAccessor extends SummarizedCallable {
       output = "ReturnValue[*" + stars + "]"
       or
       this.hasName(["addressOr", "valueOr"]) and
-      input = "Argument[*" + stars + "0]" and
-      output = "ReturnValue[*" + stars + "]"
+      (
+        input = "Argument[*" + stars + "0]" and output = "ReturnValue[*" + stars + "]"
+        or
+        input = "ReturnValue[*" + stars + "]" and output = "Argument[*" + stars + "0]"
+      )
     ) and
     preservesValue = true and
     provenance = "manual" and
