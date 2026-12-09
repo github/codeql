@@ -852,22 +852,23 @@ fn traverse(tree: &Tree, visitor: &mut Visitor) {
 }
 
 fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
-    let mut cursor = tree.walk();
-    visitor.enter_output_node(cursor.node_id(), cursor.node());
-    let mut recurse = true;
-    loop {
-        if recurse && cursor.goto_first_child() {
-            recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
-        } else {
-            visitor.leave_node(cursor.field_name(), cursor.node());
+    let node = |id| tree.get_node(id).expect("child id must be in the AST");
+    let root = tree.get_root();
+    visitor.enter_output_node(root, node(root));
 
-            if cursor.goto_next_sibling() {
-                recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
-            } else if cursor.goto_parent() {
-                recurse = false;
+    // Use an an explicit stack to visit all nodes in depth-first order. We
+    // could've used recursion, but this avoids overflowing the call stack on
+    // deeply nested input.
+    let mut stack = vec![(None, root, tree.children(root))];
+    while let Some((_, _, children)) = stack.last_mut() {
+        if let Some((field_name, child)) = children.next() {
+            if visitor.enter_output_node(child, node(child)) {
+                stack.push((field_name, child, tree.children(child)));
             } else {
-                break;
+                visitor.leave_node(field_name, node(child));
             }
+        } else if let Some((field_name, id, _)) = stack.pop() {
+            visitor.leave_node(field_name, node(id));
         }
     }
 }

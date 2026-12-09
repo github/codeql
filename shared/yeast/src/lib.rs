@@ -431,140 +431,6 @@ impl<T: MaybeYeastValue + ?Sized> MaybeYeastValue for Option<&T> {
     }
 }
 
-#[derive(Debug)]
-pub struct AstCursor<'a, Id: TreeId = crate::Id> {
-    ast: &'a Ast<Id>,
-    /// A stack of parents, along with iterators for their children.
-    parents: Vec<(Id, ChildrenIter<'a, Id>)>,
-    node_id: Id,
-}
-
-impl<'a, Id: TreeId> AstCursor<'a, Id> {
-    pub fn new(ast: &'a Ast<Id>) -> Self {
-        Self {
-            ast,
-            parents: vec![],
-            node_id: ast.root,
-        }
-    }
-
-    /// The id of the node currently under the cursor.
-    pub fn node_id(&self) -> Id {
-        self.node_id
-    }
-
-    pub fn node(&self) -> &'a Node<Id> {
-        &self.ast.nodes[self.node_id.index()]
-    }
-
-    pub fn field_id(&self) -> Option<FieldId> {
-        let (_, children) = self.parents.last()?;
-        children.current_field()
-    }
-
-    pub fn field_name(&self) -> Option<&'static str> {
-        if self.field_id() == Some(CHILD_FIELD) {
-            None
-        } else {
-            self.field_id()
-                .and_then(|id| self.ast.field_name_for_id(id))
-        }
-    }
-
-    pub fn goto_first_child(&mut self) -> bool {
-        self.goto_first_child_opt().is_some()
-    }
-
-    pub fn goto_next_sibling(&mut self) -> bool {
-        self.goto_next_sibling_opt().is_some()
-    }
-
-    pub fn goto_parent(&mut self) -> bool {
-        self.goto_parent_opt().is_some()
-    }
-
-    fn goto_next_sibling_opt(&mut self) -> Option<()> {
-        self.node_id = self.parents.last_mut()?.1.next()?;
-        Some(())
-    }
-
-    fn goto_first_child_opt(&mut self) -> Option<()> {
-        let parent_id = self.node_id;
-        let parent = self.ast.get_node(parent_id)?;
-        let mut children = ChildrenIter::new(self.ast, parent);
-        let first_child = children.next()?;
-        self.node_id = first_child;
-        self.parents.push((parent_id, children));
-        Some(())
-    }
-
-    fn goto_parent_opt(&mut self) -> Option<()> {
-        self.node_id = self.parents.pop()?.0;
-        Some(())
-    }
-}
-
-/// An iterator over the child Ids of a node.
-#[derive(Debug)]
-struct ChildrenIter<'a, Id: TreeId> {
-    current_field: Option<FieldId>,
-    fields: &'a BTreeMap<FieldId, Vec<Id>>,
-    field_order: std::vec::IntoIter<FieldId>,
-    field_children: Option<std::slice::Iter<'a, Id>>,
-}
-
-impl<'a, Id: TreeId> ChildrenIter<'a, Id> {
-    fn new(ast: &'a Ast<Id>, node: &'a Node<Id>) -> Self {
-        let fields = &node.fields;
-        let present: Vec<FieldId> = fields.keys().copied().collect();
-        let field_order = match ast.schema.field_order(node.kind_name()) {
-            Some(order) => {
-                let mut fields: Vec<FieldId> = order
-                    .iter()
-                    .copied()
-                    .filter(|field| fields.contains_key(field))
-                    .collect();
-                for field in present {
-                    if !fields.contains(&field) {
-                        fields.push(field);
-                    }
-                }
-                fields.into_iter()
-            }
-            None => present.into_iter(),
-        };
-        Self {
-            current_field: None,
-            fields,
-            field_order,
-            field_children: None,
-        }
-    }
-
-    fn current_field(&self) -> Option<FieldId> {
-        self.current_field
-    }
-}
-
-impl<Id: TreeId> Iterator for ChildrenIter<'_, Id> {
-    type Item = Id;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        loop {
-            if let Some(child_id) = self
-                .field_children
-                .as_mut()
-                .and_then(|children| children.next())
-            {
-                return Some(*child_id);
-            }
-            let field = self.field_order.next()?;
-            self.current_field = Some(field);
-            self.field_children = Some(self.fields[&field].iter());
-        }
-    }
-}
-
 /// An AST arena whose node-id type determines whether it is translation input
 /// or output.
 pub struct Ast<Id: TreeId = crate::Id> {
@@ -686,8 +552,38 @@ impl<Id: TreeId> Ast<Id> {
 }
 
 impl<Id: TreeId> Ast<Id> {
-    pub fn walk(&self) -> AstCursor<'_, Id> {
-        AstCursor::new(self)
+    /// The children of `id`, each paired with the name of the field it occupies
+    /// (`None` for unfielded children).
+    ///
+    /// Fields are visited in the schema's declared order for the node's kind,
+    /// followed by any remaining fields in field-id order. Children within a
+    /// field keep their stored order.
+    pub fn children(&self, id: Id) -> impl Iterator<Item = (Option<&'static str>, Id)> + '_ {
+        let node = self.get_node(id);
+        let fields = node.map(|node| &node.fields);
+        let declared = node
+            .and_then(|node| self.schema.field_order(node.kind_name()))
+            .map_or(&[][..], Vec::as_slice);
+        // The declared fields of `id` in their declared order.
+        let declared_fields = declared
+            .iter()
+            .filter_map(move |field| Some((*field, fields?.get(field)?)));
+        // Present fields not declared in the schema.
+        let other_fields = fields
+            .into_iter()
+            .flatten()
+            .filter(move |(field, _)| !declared.contains(field))
+            .map(|(&field, children)| (field, children));
+        declared_fields
+            .chain(other_fields)
+            .flat_map(move |(field, children)| {
+                let name = if field == CHILD_FIELD {
+                    None
+                } else {
+                    self.field_name_for_id(field)
+                };
+                children.iter().map(move |&child| (name, child))
+            })
     }
 
     /// Return all nodes currently allocated in the AST arena.
