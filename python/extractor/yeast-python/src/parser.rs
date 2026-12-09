@@ -2395,7 +2395,16 @@ fn translation_rules() -> Vec<yeast::Rule<PythonContext>> {
                 (Yield value: {value})
             ,
             (await (_) @value) => (Await value: {value}),
-            (exec_statement code: @body) => (Exec body: {body}),
+            (exec_statement
+                code: @body
+                (_)? @globals
+                (_)? @locals)
+                =>
+                (Exec
+                    body: {body}
+                    globals: {ctx.load(); globals}
+                    locals: {ctx.load(); locals})
+            ,
             (print_statement
                 (chevron (_)? @destination)?
                 argument: _* @values) @statement
@@ -2691,6 +2700,25 @@ mod tests {
         }
         assert_eq!(
             count_kind(&translate_source("{x: y for x in a, b}\n"), "Tuple"),
+            2
+        );
+    }
+
+    #[test]
+    fn preserves_exec_namespace_expressions() {
+        assert_eq!(count_kind(&translate_source("exec \"pass\"\n"), "Call"), 0);
+        assert_eq!(
+            count_kind(
+                &translate_source("exec \"pass\" in get_globals()\n"),
+                "Call"
+            ),
+            1
+        );
+        assert_eq!(
+            count_kind(
+                &translate_source("exec \"pass\" in get_globals(), get_locals()\n"),
+                "Call"
+            ),
             2
         );
     }
