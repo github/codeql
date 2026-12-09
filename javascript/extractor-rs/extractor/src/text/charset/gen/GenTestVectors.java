@@ -5,13 +5,14 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Generates {@code tests/charset/vectors.txt}: inputs and the JVM's {@code new String(bytes,
@@ -64,20 +65,8 @@ public final class GenTestVectors {
     return o.toByteArray();
   }
 
-  private static String hex(byte[] b) {
-    StringBuilder sb = new StringBuilder();
-    for (byte x : b) {
-      sb.append(String.format("%02x", x & 0xff));
-    }
-    return sb.length() == 0 ? "-" : sb.toString();
-  }
-
   private static String units(String s) {
-    StringBuilder sb = new StringBuilder();
-    for (char c : s.toCharArray()) {
-      sb.append(sb.length() == 0 ? "" : " ").append(String.format("%04x", (int) c));
-    }
-    return sb.length() == 0 ? "-" : sb.toString();
+    return s.chars().mapToObj(c -> String.format("%04x", c)).collect(Collectors.joining(" "));
   }
 
   public static void main(String[] args) throws IOException {
@@ -86,11 +75,10 @@ public final class GenTestVectors {
         .append(System.getProperty("java.vm.vendor")).append(' ')
         .append(System.getProperty("java.runtime.version")).append(".\n")
         .append("# charsets (comma-separated), input bytes (hex), UTF-16 code units of new String(bytes, charset)\n");
-    Map<String, List<String>> vectors = new LinkedHashMap<>();
+    Map<String, Set<String>> vectors = new LinkedHashMap<>();
     for (String name : CHARSETS) {
       Charset cs = Charset.forName(name);
       Random r = new Random(name.hashCode());
-      Set<String> lines = new LinkedHashSet<>();
       int mapped = 0;
       int malformed = 0;
       // Some charsets (e.g. ISO-8859-1) have no malformed input.
@@ -101,7 +89,8 @@ public final class GenTestVectors {
         if (bad ? malformed >= 10 : s.isEmpty() || mapped >= 30) {
           continue;
         }
-        if (lines.add(hex(in) + " " + units(s))) {
+        String line = HexFormat.of().formatHex(in) + " " + units(s);
+        if (vectors.computeIfAbsent(line, k -> new LinkedHashSet<>()).add(name)) {
           if (bad) {
             malformed++;
           } else {
@@ -109,7 +98,6 @@ public final class GenTestVectors {
           }
         }
       }
-      lines.forEach(l -> vectors.computeIfAbsent(l, k -> new ArrayList<>()).add(name));
     }
     vectors.forEach((l, names) -> out.append(String.join(",", names)).append(' ').append(l).append('\n'));
     Files.writeString(Path.of(args[0]), out.toString(), StandardCharsets.UTF_8);
