@@ -632,7 +632,7 @@ impl StreamReader {
             return Ok(());
         };
         self.general_entities = dtd.general_entities;
-        let validator = DtdValidator::new(dtd.elements, dtd.has_ns_defaults);
+        let validator = DtdValidator::new(dtd.elements);
         self.elem.set_validator(validator);
         Ok(())
     }

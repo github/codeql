@@ -57,7 +57,7 @@ impl std::fmt::Display for NameKey {
 
 /// Port of `com.ctc.wstx.dtd.DefaultAttrValue`. Only a literal or `#FIXED` default has a value;
 /// the reader does not validate, so `#REQUIRED` and `#IMPLIED` need no other trace.
-#[derive(Clone, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct DefaultAttrValue {
     pub value: Option<String>,
     /// The first undeclared general entity the value referred to, and its location.
@@ -98,7 +98,7 @@ pub struct DtdElement {
     pub special_attrs: Vec<Rc<DtdAttr>>,
     /// `mNsDefaults` by prefix (`None` for the default namespace, Java's ""), in Java `HashMap`
     /// iteration order once the DTD is complete.
-    pub ns_defaults: Vec<(Option<Name>, Rc<DefaultAttrValue>)>,
+    pub ns_defaults: Vec<(Option<Name>, DefaultAttrValue)>,
 }
 
 impl DtdElement {
@@ -156,7 +156,7 @@ impl DtdElement {
     pub fn add_ns_default(&mut self, name: &NameKey, def: DefaultAttrValue) {
         let prefix = name.prefix.as_ref().map(|_| Rc::clone(&name.local));
         if self.ns_defaults.iter().all(|(p, _)| *p != prefix) {
-            self.ns_defaults.push((prefix, Rc::new(def)));
+            self.ns_defaults.push((prefix, def));
         }
     }
 
@@ -199,7 +199,6 @@ fn java_hash_map_order<T>(entries: &mut [T], hash: impl Fn(&T) -> i32) {
 pub struct DtdSubset {
     pub general_entities: HashMap<Name, EntityKind>,
     pub elements: HashMap<NameKey, Rc<DtdElement>>,
-    pub has_ns_defaults: bool,
 }
 
 /// Port of `StringUtil#normalizeSpaces`: `None` if the text needs no change.
@@ -215,7 +214,6 @@ pub fn normalize_spaces(buf: &[u16]) -> Option<Vec<u16>> {
 /// Port of `com.ctc.wstx.dtd.DTDTypingNonValidator` (with `DTDValidatorBase`).
 pub struct DtdValidator {
     elem_specs: HashMap<NameKey, Rc<DtdElement>>,
-    has_ns_defaults: bool,
     curr_elem: Option<Rc<DtdElement>>,
     /// `mElems` with its Java array length.
     elems: Vec<Option<Rc<DtdElement>>>,
@@ -224,10 +222,9 @@ pub struct DtdValidator {
 }
 
 impl DtdValidator {
-    pub fn new(elem_specs: HashMap<NameKey, Rc<DtdElement>>, has_ns_defaults: bool) -> Self {
+    pub fn new(elem_specs: HashMap<NameKey, Rc<DtdElement>>) -> Self {
         DtdValidator {
             elem_specs,
-            has_ns_defaults,
             curr_elem: None,
             elems: vec![None; 16],
             elem_count: 0,
@@ -235,33 +232,13 @@ impl DtdValidator {
         }
     }
 
-    pub fn has_ns_defaults(&self) -> bool {
-        self.has_ns_defaults
-    }
-
-    fn lookup(&self, prefix: Option<&Name>, local: &Name) -> Option<Rc<DtdElement>> {
+    pub fn lookup(&self, prefix: Option<&Name>, local: &Name) -> Option<Rc<DtdElement>> {
         let key = NameKey::new(prefix.cloned(), Rc::clone(local));
         self.elem_specs.get(&key).cloned()
     }
 
-    /// Port of `DTDValidatorBase#mayHaveNsDefaults`.
-    pub fn may_have_ns_defaults(&mut self, prefix: Option<&Name>, local: &Name) -> bool {
-        let elem = self.lookup(prefix, local);
-        let has = elem.as_ref().is_some_and(|e| !e.ns_defaults.is_empty());
-        self.curr_elem = elem;
-        has
-    }
-
-    /// The namespace defaults `checkNsDefaults` applies, in iteration order.
-    pub fn ns_defaults(&self) -> Vec<(Option<Name>, Rc<DefaultAttrValue>)> {
-        self.curr_elem
-            .as_ref()
-            .map_or_default(|e| e.ns_defaults.clone())
-    }
-
-    /// Port of `DTDTypingNonValidator#validateElementStart`.
-    pub fn validate_element_start(&mut self, local: &Name, prefix: Option<&Name>) {
-        let elem = self.lookup(prefix, local);
+    /// Port of `DTDTypingNonValidator#validateElementStart`, given the element's `lookup`.
+    pub fn validate_element_start(&mut self, elem: Option<Rc<DtdElement>>) {
         let ix = self.elem_count as usize;
         self.elem_count += 1;
         if ix >= self.elems.len() {
