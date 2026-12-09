@@ -2483,11 +2483,39 @@ impl Serialize for WireNode {
     }
 }
 
-fn unicode_column(lines: &[&str], row: usize, byte_column: usize) -> usize {
-    lines
-        .get(row)
-        .and_then(|line| line.get(..byte_column))
-        .map_or(byte_column, |prefix| prefix.chars().count())
+struct UnicodeColumnOffsets {
+    lines: Vec<Option<Vec<usize>>>,
+}
+
+impl UnicodeColumnOffsets {
+    fn new(source: &str) -> Self {
+        let lines = source
+            .split('\n')
+            .map(|line| {
+                if line.is_ascii() {
+                    return None;
+                }
+                let mut offsets = (0..=line.len()).collect::<Vec<_>>();
+                let mut character_column = 0;
+                for (byte_column, character) in line.char_indices() {
+                    offsets[byte_column] = character_column;
+                    character_column += 1;
+                    offsets[byte_column + character.len_utf8()] = character_column;
+                }
+                Some(offsets)
+            })
+            .collect();
+        Self { lines }
+    }
+
+    fn get(&self, row: usize, byte_column: usize) -> usize {
+        self.lines
+            .get(row)
+            .and_then(Option::as_ref)
+            .and_then(|offsets| offsets.get(byte_column))
+            .copied()
+            .unwrap_or(byte_column)
+    }
 }
 
 pub(crate) fn write_json(ast: &OutputAst, source: &str, mut output: impl Write) -> Result<()> {
@@ -2495,7 +2523,7 @@ pub(crate) fn write_json(ast: &OutputAst, source: &str, mut output: impl Write) 
     let mut kinds = Vec::new();
     let mut field_ids = HashMap::new();
     let mut fields = Vec::new();
-    let lines = source.split('\n').collect::<Vec<_>>();
+    let unicode_columns = UnicodeColumnOffsets::new(source);
 
     for (index, node) in ast.nodes().iter().enumerate() {
         if !kind_ids.contains_key(node.kind_name()) {
@@ -2543,9 +2571,9 @@ pub(crate) fn write_json(ast: &OutputAst, source: &str, mut output: impl Write) 
                 content: node.opt_string_content(),
                 has_location: node.source_range().is_some(),
                 start_row: start.row,
-                start_column: unicode_column(&lines, start.row, start.column),
+                start_column: unicode_columns.get(start.row, start.column),
                 end_row: end.row,
-                end_column: unicode_column(&lines, end.row, end.column),
+                end_column: unicode_columns.get(end.row, end.column),
                 fields: node_fields,
             }
         })
@@ -2586,8 +2614,10 @@ mod tests {
 
     #[test]
     fn converts_byte_columns_to_unicode_columns() {
-        assert_eq!(unicode_column(&["éx"], 0, 2), 1);
-        assert_eq!(unicode_column(&["éx"], 0, 3), 2);
+        let columns = UnicodeColumnOffsets::new("éx\nascii");
+        assert_eq!(columns.get(0, 2), 1);
+        assert_eq!(columns.get(0, 3), 2);
+        assert_eq!(columns.get(1, 3), 3);
     }
 
     fn count_kind(ast: &OutputAst, kind: &str) -> usize {
