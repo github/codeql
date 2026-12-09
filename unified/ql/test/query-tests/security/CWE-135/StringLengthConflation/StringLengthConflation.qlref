@@ -1,1 +1,3 @@
-queries/Security/CWE-135/StringLengthConflation.ql
+query: queries/security/CWE-135/StringLengthConflation.ql
+postprocess:
+  - utils/test/InlineExpectationsTestQuery.ql
