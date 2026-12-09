@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * Generates {@code ../tables.rs}: the charset names, aliases and decoding tables used by the Rust
@@ -318,13 +320,8 @@ public final class GenCharsets {
   }
 
   private static void checkNoLoneSurrogates(String s) {
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
-        i++;
-      } else if (Character.isSurrogate(c)) {
-        throw new IllegalStateException("lone surrogate in decoder output");
-      }
+    if (s.codePoints().anyMatch(cp -> cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE)) {
+      throw new IllegalStateException("lone surrogate in decoder output");
     }
   }
 
@@ -598,8 +595,8 @@ public final class GenCharsets {
       String expected = new String(in, m.cs);
       String actual = simulate(m, in);
       if (!expected.equals(actual)) {
-        throw new IllegalStateException(
-            "self-check failed for " + m.cs.name() + " on " + hex(in) + ": " + hex(expected) + " != " + hex(actual));
+        throw new IllegalStateException("self-check failed for " + m.cs.name() + " on "
+            + HexFormat.of().formatHex(in) + ": " + hex(expected) + " != " + hex(actual));
       }
     }
   }
@@ -731,16 +728,14 @@ public final class GenCharsets {
       if (cps[i] >= REPEAT) {
         throw new IllegalStateException("pool code point in the marker range");
       }
-      int delta = -1;
+      // Only a run of the first two code points' kind can follow: equal, or else consecutive.
+      int delta = i + 1 < cps.length && cps[i + 1] == cps[i] + 1 ? 1 : 0;
       int n = 0;
-      for (int d = 0; d <= 1 && n == 0; d++) {
-        while (i + n + 1 < cps.length && cps[i + n + 1] == cps[i + n] + d && n < MAX_RUN) {
-          n++;
-        }
-        delta = d;
-        if (n < 2) {
-          n = 0;
-        }
+      while (i + n + 1 < cps.length && cps[i + n + 1] == cps[i + n] + delta && n < MAX_RUN) {
+        n++;
+      }
+      if (n < 2) {
+        n = 0;
       }
       // Greedily copy the longest earlier text among the last 16 that start with the same three
       // code points, if it is longer than the run.
@@ -768,8 +763,7 @@ public final class GenCharsets {
         }
       }
       for (; indexed < next && indexed + 3 <= cps.length; indexed++) {
-        prev[indexed] = head.getOrDefault(new String(cps, indexed, 3), -1);
-        head.put(new String(cps, indexed, 3), indexed);
+        prev[indexed] = Objects.requireNonNullElse(head.put(new String(cps, indexed, 3), indexed), -1);
       }
       i = next;
     }
@@ -890,20 +884,8 @@ public final class GenCharsets {
     }
   }
 
-  private static String hex(byte[] b) {
-    StringBuilder sb = new StringBuilder();
-    for (byte x : b) {
-      sb.append(String.format("%02x", x & 0xff));
-    }
-    return sb.toString();
-  }
-
   private static String hex(String s) {
-    StringBuilder sb = new StringBuilder();
-    for (char c : s.toCharArray()) {
-      sb.append(String.format("%04x ", (int) c));
-    }
-    return sb.toString().trim();
+    return s.chars().mapToObj("%04x"::formatted).collect(Collectors.joining(" "));
   }
 
   private static byte[] bytes(int... bs) {
@@ -933,8 +915,8 @@ public final class GenCharsets {
     List<String> charsets = new ArrayList<>();
     List<String> names = new ArrayList<>();
     TreeMap<String, Integer> aliases = new TreeMap<>();
+    StringBuilder sbcs = new StringBuilder();
     String gbRanges = null;
-    String ascii = new String(bytes(java.util.stream.IntStream.range(0, 128).toArray()), StandardCharsets.ISO_8859_1);
     checkNameFolds();
     for (Charset cs : Charset.availableCharsets().values()) {
       String name = cs.name();
@@ -944,7 +926,8 @@ public final class GenCharsets {
       if (kind != null) {
         how = "hand-written";
       } else if (singleByteTable(cs) instanceof String table) {
-        kind = "Kind::Sbcs(" + rustString(table.startsWith(ascii) ? table.substring(128) : table, 64) + ")";
+        kind = "Kind::Sbcs(" + sbcs.length() / 256 + ")";
+        sbcs.append(table);
         how = "single-byte";
       } else {
         Machine m = new Machine(cs);
@@ -1006,6 +989,9 @@ public final class GenCharsets {
     out.println();
     out.println("/// Code points referenced by `T` (text) and `N` (row) offsets.");
     out.println("pub(super) static POOL: &str = " + rustString(compress(POOL.toString()), 64) + ";");
+    out.println();
+    out.println("/// The 256 characters of each single-byte charset, indexed by `Kind::Sbcs`; shortened like `POOL`.");
+    out.println("pub(super) static SBCS: &str = " + rustString(compress(sbcs.toString()), 64) + ";");
     out.println();
     if (gbRanges != null) {
       out.print(gbRanges);

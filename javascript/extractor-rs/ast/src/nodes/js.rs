@@ -1,7 +1,7 @@
 //! Node classes of `com.semmle.js.ast`.
 
 use super::{node_struct, unit_node_struct};
-use crate::dump::{Value, tagged_str};
+use crate::dump::Value;
 use crate::literal::{LiteralKind, LiteralValue};
 use crate::{JsStr, NodeId, Text};
 
@@ -619,7 +619,7 @@ node_struct! {
     /// Port of `com.semmle.js.ast.TemplateElement`.
     pub struct TemplateElement {
         /// The cooked value; `None` for a template with an invalid escape sequence.
-        "cooked" => cooked: Option<JsStr> [tagged_str],
+        "cooked" => cooked: Option<JsStr>,
         "raw" => raw: Text,
         "tail" => tail: bool,
     }
