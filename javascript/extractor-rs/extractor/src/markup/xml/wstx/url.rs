@@ -34,19 +34,10 @@ pub fn url_from_system_id(sys_id: &str) -> Res<()> {
 /// `new URL(spec)`: the exception message, if it fails. A `jar:` URL contains another URL,
 /// which is parsed in turn.
 fn parse_url(spec: &str) -> Result<(), String> {
-    let mut spec = spec;
-    let mut nested = false;
-    loop {
-        let result = parse_one(spec);
-        match result {
-            Ok(Some(inner)) => {
-                spec = inner;
-                nested = true;
-            }
-            Ok(None) => return Ok(()),
-            Err(_) if nested => return Err("invalid url:".to_owned()),
-            Err(e) => return Err(e),
-        }
+    // The inner URL has no `!/`, so it cannot contain another one.
+    match parse_one(spec)?.map(parse_one) {
+        Some(Err(_)) => Err("invalid url:".to_owned()),
+        _ => Ok(()),
     }
 }
 
@@ -57,27 +48,16 @@ fn parse_one(spec: &str) -> Result<Option<&str>, String> {
         Some(p) if p.eq_ignore_ascii_case("url:") => &s[4..],
         _ => s,
     };
-    let mut protocol = None;
-    if !s.starts_with('#') {
-        for (i, c) in s.char_indices() {
-            if c == '/' {
-                break;
-            }
-            if c == ':' {
-                let p = s[..i].to_ascii_lowercase();
-                let valid = p.starts_with(|c: char| c.is_ascii_alphabetic())
-                    && p.chars()
-                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '+' | '-'));
-                if valid {
-                    protocol = Some((p, &s[i + 1..]));
-                }
-                break;
-            }
-        }
-    }
+    // A `/` or `#` before the first colon makes the protocol invalid.
+    let protocol = s.split_once(':').filter(|(p, _)| {
+        p.starts_with(|c: char| c.is_ascii_alphabetic())
+            && p.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '+' | '-'))
+    });
     let Some((protocol, rest)) = protocol else {
         return Err(format!("no protocol: {spec}"));
     };
+    let protocol = protocol.to_ascii_lowercase();
     if !KNOWN_PROTOCOLS.contains(&protocol.as_str()) {
         return Err(format!("unknown protocol: {protocol}"));
     }
@@ -266,8 +246,12 @@ mod tests {
             ("http://a@h@[::1/x", None),
             ("urn:x", Some("unknown protocol: urn")),
             ("abc/d:ef", Some("no protocol: abc/d:ef")),
+            ("#abc:x", Some("no protocol: #abc:x")),
             ("1ab:x", Some("no protocol: 1ab:x")),
             ("jar:x", Some("no !/ in spec")),
+            ("jar:file:x!/a", None),
+            ("jar:jar:file:x!/a!/b", Some("invalid url:")),
+            ("jar:notaprotocol:x!/a", Some("invalid url:")),
             ("mailto:a<b", None),
             ("http://h#a<b", None),
         ];

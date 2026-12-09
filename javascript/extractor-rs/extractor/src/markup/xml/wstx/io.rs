@@ -82,6 +82,9 @@ pub enum Reader {
 impl Reader {
     /// `Reader#read(char[], int, int)`.
     pub fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
+        if self.base_mut().is_some_and(|b| b.buffer.is_none()) {
+            return Ok(-1);
+        }
         match self {
             Reader::Utf8(r) => r.read(cbuf, start, len),
             Reader::Latin1(r) => r.read(cbuf, start, len),
@@ -242,9 +245,6 @@ pub struct Utf8Reader {
 
 impl Utf8Reader {
     fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
-        if self.base.buffer.is_none() {
-            return Ok(-1);
-        }
         if len < 1 {
             return Ok(len as i32);
         }
@@ -380,9 +380,6 @@ pub struct Latin1Reader {
 
 impl Latin1Reader {
     fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
-        if self.base.buffer.is_none() {
-            return Ok(-1);
-        }
         if self.base.ptr >= self.base.length {
             self.byte_count += self.base.length as i64;
             if !self.base.load_start(0) {
@@ -419,9 +416,6 @@ pub struct AsciiReader {
 
 impl AsciiReader {
     fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
-        if self.base.buffer.is_none() {
-            return Ok(-1);
-        }
         if self.base.ptr >= self.base.length {
             if !self.base.load_start(0) {
                 return Ok(-1);
@@ -464,9 +458,6 @@ pub struct Utf32Reader {
 
 impl Utf32Reader {
     fn read(&mut self, cbuf: &mut [u16], start: usize, len: usize) -> Res<i32> {
-        if self.base.buffer.is_none() {
-            return Ok(-1);
-        }
         if len < 1 {
             return Ok(len as i32);
         }

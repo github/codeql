@@ -408,8 +408,9 @@ impl Scanner {
 
     // --- entities -----------------------------------------------------------------------
 
-    /// Port of `StreamScanner#resolveSimpleEntity`.
-    pub fn resolve_simple_entity(&mut self, h: &mut impl Hooks, check_std: bool) -> Res<u16> {
+    /// Port of `StreamScanner#resolveSimpleEntity(true)`; the callers make sure that at least 3
+    /// characters after the `&` are in the buffer.
+    pub fn resolve_simple_entity(&mut self, h: &mut impl Hooks) -> Res<u16> {
         let mut ptr = self.d.ptr;
         let c = self.at_checked(ptr)?;
         ptr += 1;
@@ -427,39 +428,9 @@ impl Scanner {
                 }
                 value = self.add_char_ref_digit(value, c, hex, Some(ptr))?;
             }
-        } else if check_std {
-            // The rest of `amp;`, `apos;`, `gt;`, `lt;` or `quot;`, and whether Java checks the
-            // input length before reading each character.
-            let (tail, result): (&[(u8, bool)], u8) = match c {
-                0x61 => {
-                    let second = self.at_checked(ptr)?;
-                    ptr += 1;
-                    match second {
-                        0x6D => (&[(b'p', false), (b';', true)], b'&'),
-                        0x70 => (&[(b'o', false), (b's', true), (b';', true)], b'\''),
-                        _ => return Ok(0),
-                    }
-                }
-                0x67 => (&[(b't', false), (b';', false)], b'>'),
-                0x6C => (&[(b't', false), (b';', false)], b'<'),
-                0x71 => (
-                    &[(b'u', false), (b'o', false), (b't', true), (b';', true)],
-                    b'"',
-                ),
-                _ => return Ok(0),
-            };
-            for &(expected, checked) in tail {
-                if checked && ptr >= self.d.len {
-                    return Ok(0);
-                }
-                let next = self.at_checked(ptr)?;
-                ptr += 1;
-                if next != ch(expected) {
-                    return Ok(0);
-                }
-            }
-            self.d.ptr = ptr;
-            return Ok(ch(result));
+        } else if let Some((len, r)) = self.std_entity_at(self.d.ptr, self.input_in_buffer())? {
+            self.d.ptr += len;
+            return Ok(r);
         }
         Ok(0)
     }
@@ -501,37 +472,21 @@ impl Scanner {
     }
 
     /// The predefined entity (`amp`, `apos`, `lt`, `gt`, `quot`) starting at `p`, as
-    /// `resolveCharOnlyEntity` and `resolveNonCharEntity` recognise them: the length including
-    /// the `;` and the character.
+    /// `resolveSimpleEntity`, `resolveCharOnlyEntity` and `resolveNonCharEntity` recognise them:
+    /// the length including the `;` and the character. Past the first character, a name is only
+    /// read if `avail` covers it, and only up to its first mismatch.
     fn std_entity_at(&self, p: usize, avail: usize) -> Res<Option<(usize, u16)>> {
-        let at = |i: usize| self.at_checked(p + i);
-        let c = at(0)?;
-        if c == ch(b'a') {
-            let d = at(1)?;
-            if d == ch(b'm') {
-                if avail >= 4 && at(2)? == ch(b'p') && at(3)? == ch(b';') {
-                    return Ok(Some((4, ch(b'&'))));
+        let first = self.at_checked(p)?;
+        'names: for (i, name) in ["amp;", "apos;", "lt;", "gt;", "quot;"].iter().enumerate() {
+            if avail < name.len() || ch(name.as_bytes()[0]) != first {
+                continue;
+            }
+            for (j, c) in name.bytes().enumerate().skip(1) {
+                if self.at_checked(p + j)? != ch(c) {
+                    continue 'names;
                 }
-            } else if d == ch(b'p')
-                && avail >= 5
-                && at(2)? == ch(b'o')
-                && at(3)? == ch(b's')
-                && at(4)? == ch(b';')
-            {
-                return Ok(Some((5, ch(b'\''))));
             }
-        } else if c == ch(b'l') || c == ch(b'g') {
-            if avail >= 3 && at(1)? == ch(b't') && at(2)? == ch(b';') {
-                return Ok(Some((3, if c == ch(b'l') { ch(b'<') } else { ch(b'>') })));
-            }
-        } else if c == ch(b'q')
-            && avail >= 5
-            && at(1)? == ch(b'u')
-            && at(2)? == ch(b'o')
-            && at(3)? == ch(b't')
-            && at(4)? == ch(b';')
-        {
-            return Ok(Some((5, ch(b'"'))));
+            return Ok(Some((name.len(), ch(b"&'<>\""[i]))));
         }
         Ok(None)
     }

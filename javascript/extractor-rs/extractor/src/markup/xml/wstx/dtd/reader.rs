@@ -583,7 +583,7 @@ impl DtdReader {
                     }
                 } else if c == ch(b'&') {
                     c = if self.sc.input_in_buffer() >= 3 {
-                        self.sc.resolve_simple_entity(&mut self.st, true)?
+                        self.sc.resolve_simple_entity(&mut self.st)?
                     } else {
                         self.sc.resolve_char_only_entity(&mut self.st, true)?
                     };

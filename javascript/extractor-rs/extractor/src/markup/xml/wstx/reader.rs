@@ -898,7 +898,7 @@ impl StreamReader {
                     }
                 } else if c == ch(b'&') {
                     let r = if self.sc.input_in_buffer() >= 3 {
-                        self.sc.resolve_simple_entity(&mut self.elem, true)?
+                        self.sc.resolve_simple_entity(&mut self.elem)?
                     } else {
                         0
                     };
