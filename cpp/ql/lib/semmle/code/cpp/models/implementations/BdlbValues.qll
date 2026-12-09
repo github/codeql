@@ -8,6 +8,19 @@ private import cpp
 private import semmle.code.cpp.dataflow.internal.FlowSummaryImpl::Public
 private import semmle.code.cpp.models.implementations.internal.ValueWrapper
 
+/** Gets the unqualified type referred to by reference type `t`. */
+private Type getReferencedType(Type t) {
+  result = t.getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType()
+}
+
+/** Models a write through the returned reference to the corresponding wrapper contents. */
+private predicate writesThroughReturnedReference(string input, string output) {
+  exists(string stars | stars = getContentStars() |
+    input = "ReturnValue[*" + stars + "]" and
+    output = "Argument[-1].Element[" + stars + "]"
+  )
+}
+
 /** Assignments preserve aggregate fields when the input has the stored type. */
 private class WrapperAssignment extends SummarizedCallable {
   Type inputType;
@@ -16,14 +29,12 @@ private class WrapperAssignment extends SummarizedCallable {
 
   WrapperAssignment() {
     this.getNumberOfParameters() = 1 and
-    inputType =
-      this.getParameter(0).getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType() and
+    inputType = getReferencedType(this.getParameter(0).getType()) and
     (
       this.hasName("makeValue") and
       this.getDeclaringType().hasQualifiedName("BloombergLP::bdlb", "NullableValue") and
       nullable = true and
-      storedType =
-        this.getType().getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType()
+      storedType = getReferencedType(this.getType())
       or
       this.hasName("assign") and
       this.getDeclaringType().hasQualifiedName("BloombergLP::bdlb", "VariantImp") and
@@ -49,10 +60,7 @@ private class WrapperAssignment extends SummarizedCallable {
       )
       or
       nullable = true and
-      exists(string stars | stars = getContentStars() |
-        input = "ReturnValue[*" + stars + "]" and
-        output = "Argument[-1].Element[" + stars + "]"
-      ) and
+      writesThroughReturnedReference(input, output) and
       preservesValue = true
       or
       nullable = false and
@@ -88,11 +96,9 @@ private class ScalarEmplacement extends SummarizedCallable {
     ) and
     this.getNumberOfParameters() = 1 and
     // Class inputs may invoke user-defined conversions even when the stored type is scalar.
-    inputType =
-      this.getParameter(0).getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType() and
+    inputType = getReferencedType(this.getParameter(0).getType()) and
     (isNumeric(inputType) or inputType instanceof PointerType) and
-    storedType =
-      this.getType().getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType() and
+    storedType = getReferencedType(this.getType()) and
     (isNumeric(storedType) or storedType instanceof PointerType) and
     noUserDefinedConversion(inputType, storedType)
   }
@@ -108,10 +114,7 @@ private class ScalarEmplacement extends SummarizedCallable {
         preservesValue = preservesConvertedValue(inputType, storedType, stars)
       )
       or
-      exists(string stars | stars = getContentStars() |
-        input = "ReturnValue[*" + stars + "]" and
-        output = "Argument[-1].Element[" + stars + "]"
-      ) and
+      writesThroughReturnedReference(input, output) and
       preservesValue = true
     ) and
     provenance = "manual" and
@@ -136,11 +139,7 @@ private class WrapperAccessor extends SummarizedCallable {
       this.hasName("makeValue") and
       this.getNumberOfParameters() = 0 and
       // A class default constructor can itself supply data to the returned object.
-      not (
-        exists(this.getBlock()) and
-        this.getType().getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType()
-          instanceof Class
-      )
+      not (exists(this.getBlock()) and getReferencedType(this.getType()) instanceof Class)
       or
       this.hasName("valueOr") and this.getParameter(0).getUnspecifiedType() instanceof PointerType
     )
@@ -153,29 +152,26 @@ private class WrapperAccessor extends SummarizedCallable {
     string input, string output, boolean preservesValue, Provenance provenance, boolean isExact,
     string model
   ) {
-    exists(string stars | stars = getContentStars() |
-      input = "ReturnValue[*" + stars + "]" and
-      output = "Argument[-1].Element[" + stars + "]"
+    (
+      writesThroughReturnedReference(input, output)
       or
-      this.hasName(["valueOrNull", "addressOr", "valueOr"]) and
-      input = "Argument[-1].Element[" + stars + "]" and
-      output = "ReturnValue[*" + stars + "]"
+      exists(string stars | stars = getContentStars() |
+        this.hasName(["valueOrNull", "addressOr", "valueOr"]) and
+        input = "Argument[-1].Element[" + stars + "]" and
+        output = "ReturnValue[*" + stars + "]"
+        or
+        this.hasName(["addressOr", "valueOr"]) and
+        (
+          input = "Argument[*" + stars + "0]" and output = "ReturnValue[*" + stars + "]"
+          or
+          input = "ReturnValue[*" + stars + "]" and output = "Argument[*" + stars + "0]"
+        )
+      )
       or
       this.hasName(["addressOr", "valueOr"]) and
-      (
-        input = "Argument[*" + stars + "0]" and output = "ReturnValue[*" + stars + "]"
-        or
-        input = "ReturnValue[*" + stars + "]" and output = "Argument[*" + stars + "0]"
-      )
+      input = "Argument[0]" and
+      output = "ReturnValue"
     ) and
-    preservesValue = true and
-    provenance = "manual" and
-    isExact = true and
-    model = ""
-    or
-    this.hasName(["addressOr", "valueOr"]) and
-    input = "Argument[0]" and
-    output = "ReturnValue" and
     preservesValue = true and
     provenance = "manual" and
     isExact = true and
@@ -221,16 +217,15 @@ private predicate isValueWrapper(Class c) {
 private class WrapperCopy extends SummarizedCallable {
   WrapperCopy() {
     isValueWrapper(this.getDeclaringType()) and
-    this.getParameter(0).getUnspecifiedType().(ReferenceType).getBaseType().getUnspecifiedType() =
-      this.getDeclaringType() and
+    getReferencedType(this.getParameter(0).getType()) = this.getDeclaringType() and
     (
       this instanceof Constructor and
       (
         this.getNumberOfParameters() = 1
         or
         this.getNumberOfParameters() = 2 and
-        (
-          this.getParameter(1)
+        exists(Type paramType | paramType = this.getParameter(1).getType() |
+          paramType
               .getUnspecifiedType()
               .(PointerType)
               .getBaseType()
@@ -238,13 +233,7 @@ private class WrapperCopy extends SummarizedCallable {
               .(Class)
               .hasQualifiedName("BloombergLP::bslma", "Allocator")
           or
-          this.getParameter(1)
-              .getUnspecifiedType()
-              .(ReferenceType)
-              .getBaseType()
-              .getUnspecifiedType()
-              .(Class)
-              .hasQualifiedName("bsl", "allocator")
+          getReferencedType(paramType).(Class).hasQualifiedName("bsl", "allocator")
         )
       )
       or

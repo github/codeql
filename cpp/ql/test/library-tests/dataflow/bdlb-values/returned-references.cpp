@@ -140,6 +140,9 @@ void allocatorMoves(BloombergLP::bslma::Allocator *allocator,
   sink(moved.value()); // $ ir
 }
 
+// Each numbered variant has its own sink lines because the test matches value expectations
+// by source location. In a shared template, a flow for one variant could mask a missing
+// flow for another at the same sink line.
 void numberedVariant2(BloombergLP::bslma::Allocator *allocator) {
   using V = Variant2<PointerDerived*, int>;
   V src, assigned;
