@@ -729,7 +729,7 @@ impl Converter {
     ) -> Res<NodeId> {
         let source = self.ast.loc(loc).source.unwrap_or_default();
         let len = self.ast.text(source).len();
-        let raw = self.sub_text(source, 1, len.saturating_sub(1));
+        let raw = Self::sub_text(source, 1, len.saturating_sub(1));
         let cooked = self.js_str(node.text(), Some(raw));
         let element = self.alloc(
             loc,
@@ -2126,7 +2126,7 @@ impl Converter {
         let s = self.ast.text(source);
         if s.starts_with('`') || s.starts_with('}') {
             let len = s.len();
-            source = self.sub_text(source, 1, len);
+            source = Self::sub_text(source, 1, len);
             l.start =
                 codeql_js_ast::Position::new(l.start.line, l.start.column + 1, l.start.column + 1);
         }
@@ -2136,7 +2136,7 @@ impl Converter {
         let len = trimmed.strip_suffix('`').unwrap_or(trimmed).len();
         let removed = (s.len() - len) as i32;
         if removed > 0 {
-            source = self.sub_text(source, 0, len);
+            source = Self::sub_text(source, 0, len);
             let end = l.end.unwrap_or_default();
             let column = end.column - removed;
             l.end = Some(codeql_js_ast::Position::new(end.line, column, column));

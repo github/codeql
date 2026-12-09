@@ -265,18 +265,10 @@ impl Converter {
         self.ast.alloc_java_string(&s)
     }
 
-    /// The text of `t` from byte `from` to byte `to` of it.
-    fn sub_text(&mut self, t: Text, from: usize, to: usize) -> Text {
-        if let Some(r) = t.source_range() {
-            return Text::in_source(r.start + from, r.start + to.max(from));
-        }
-        let sub = self
-            .ast
-            .text(t)
-            .get(from..to)
-            .unwrap_or_default()
-            .to_owned();
-        self.ast.alloc_text(&sub)
+    /// The text of `t`, a slice of the source, from byte `from` to byte `to` of it.
+    fn sub_text(t: Text, from: usize, to: usize) -> Text {
+        let r = t.source_range().expect("source text");
+        Text::in_source(r.start + from, r.start + to.max(from))
     }
 
     /// The source location of `node`: from its first token to its end.
@@ -334,7 +326,7 @@ impl Converter {
         let skipped = skipped.min(s.len());
         let start = Self::advance_pos(l.start, &s[..skipped]);
         let len = s.len();
-        let rest = self.sub_text(source, skipped, len);
+        let rest = Self::sub_text(source, skipped, len);
         let l = self.ast.loc_mut(loc);
         l.start = start;
         l.source = Some(rest);
@@ -401,7 +393,7 @@ impl Converter {
 
     /// The tokens and comments of the file.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments
-    fn tokens_and_comments(&mut self, rescans: &[(u32, Rescan)]) -> (Vec<Token>, Vec<Comment>) {
+    fn tokens_and_comments(&self, rescans: &[(u32, Rescan)]) -> (Vec<Token>, Vec<Comment>) {
         let mut tokens = Vec::new();
         let mut comments = Vec::new();
         scan_tokens(self.text, rescans, |kind, start, token_text| {
@@ -439,7 +431,7 @@ impl Converter {
                 tokens.push(Token { loc, kind });
             } else {
                 let trim = if token_text.starts_with("//") { 0 } else { 2 };
-                let cooked = self.sub_text(text, 2, token_text.len().saturating_sub(trim));
+                let cooked = Self::sub_text(text, 2, token_text.len().saturating_sub(trim));
                 comments.push(Comment::new(&self.ast, loc, cooked));
             }
         });
