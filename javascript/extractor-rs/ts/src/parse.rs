@@ -237,7 +237,6 @@ pub fn nesting_estimate(text: &[u8]) -> usize {
                 // Closed type arguments end an operand (and may end a statement).
                 let mut closed = false;
                 match op {
-                    _ if postfix => {}
                     // Prefix operators recurse to the end of the operand.
                     b"!" | b"~" | b"+" | b"-" | b"++" | b"--" if !operand => n.add_operand(),
                     // `<` after an operand: type arguments, whose `>` closes them (or a comparison,

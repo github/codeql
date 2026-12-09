@@ -118,19 +118,22 @@ fn java_string(s: &str) -> JavaString<'_> {
     JavaString::from_utf16(&units)
 }
 
-/// The byte length of the first `n` UTF-16 code units of `s` (all of `s` if it is shorter).
-fn utf16_prefix(s: &str, n: usize) -> usize {
-    if s.is_ascii() {
-        return n.min(s.len());
-    }
+/// The byte length of the first `n` UTF-16 units of `s`, rounded up to a char; `None` unless longer.
+fn utf16_prefix(s: &str, n: usize) -> Option<usize> {
     let mut units = 0;
     for (i, c) in s.char_indices() {
         if units >= n {
-            return i;
+            return Some(i);
         }
         units += c.len_utf16();
     }
-    s.len()
+    (units > n).then_some(s.len())
+}
+
+#[test]
+fn utf16_prefix_rounds_up_inside_surrogate_pairs() {
+    let cases = [("a😀b", 2, Some(5)), ("a😀", 2, Some(5)), ("a😀", 3, None)];
+    assert!(cases.iter().all(|&(s, n, b)| utf16_prefix(s, n) == b));
 }
 
 fn to_i32(n: usize) -> i32 {
@@ -262,18 +265,10 @@ impl Converter {
         self.ast.alloc_java_string(&s)
     }
 
-    /// The text of `t` from byte `from` to byte `to` of it.
-    fn sub_text(&mut self, t: Text, from: usize, to: usize) -> Text {
-        if let Some(r) = t.source_range() {
-            return Text::in_source(r.start + from, r.start + to.max(from));
-        }
-        let sub = self
-            .ast
-            .text(t)
-            .get(from..to)
-            .unwrap_or_default()
-            .to_owned();
-        self.ast.alloc_text(&sub)
+    /// The text of `t`, a slice of the source, from byte `from` to byte `to` of it.
+    fn sub_text(t: Text, from: usize, to: usize) -> Text {
+        let r = t.source_range().expect("source text");
+        Text::in_source(r.start + from, r.start + to.max(from))
     }
 
     /// The source location of `node`: from its first token to its end.
@@ -331,7 +326,7 @@ impl Converter {
         let skipped = skipped.min(s.len());
         let start = Self::advance_pos(l.start, &s[..skipped]);
         let len = s.len();
-        let rest = self.sub_text(source, skipped, len);
+        let rest = Self::sub_text(source, skipped, len);
         let l = self.ast.loc_mut(loc);
         l.start = start;
         l.source = Some(rest);
@@ -361,11 +356,9 @@ impl Converter {
         offset += to_i32(whitespace.encode_utf16().count());
         let offset = usize::try_from(offset).unwrap_or(usize::MAX);
         let source = self.ast.text(l.source.unwrap_or_default());
-        if offset >= source.encode_utf16().count() {
-            return;
+        if let Some(skipped) = utf16_prefix(source, offset) {
+            self.advance(loc, skipped);
         }
-        let skipped = utf16_prefix(source, offset);
-        self.advance(loc, skipped);
     }
 
     /// Wraps `decl` in an export declaration if its source starts with `export` (and `default`),
@@ -400,7 +393,7 @@ impl Converter {
 
     /// The tokens and comments of the file.
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#extractTokensAndComments
-    fn tokens_and_comments(&mut self, rescans: &[(u32, Rescan)]) -> (Vec<Token>, Vec<Comment>) {
+    fn tokens_and_comments(&self, rescans: &[(u32, Rescan)]) -> (Vec<Token>, Vec<Comment>) {
         let mut tokens = Vec::new();
         let mut comments = Vec::new();
         scan_tokens(self.text, rescans, |kind, start, token_text| {
@@ -438,7 +431,7 @@ impl Converter {
                 tokens.push(Token { loc, kind });
             } else {
                 let trim = if token_text.starts_with("//") { 0 } else { 2 };
-                let cooked = self.sub_text(text, 2, token_text.len().saturating_sub(trim));
+                let cooked = Self::sub_text(text, 2, token_text.len().saturating_sub(trim));
                 comments.push(Comment::new(&self.ast, loc, cooked));
             }
         });

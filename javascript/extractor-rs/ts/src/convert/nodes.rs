@@ -729,7 +729,7 @@ impl Converter {
     ) -> Res<NodeId> {
         let source = self.ast.loc(loc).source.unwrap_or_default();
         let len = self.ast.text(source).len();
-        let raw = self.sub_text(source, 1, len.saturating_sub(1));
+        let raw = Self::sub_text(source, 1, len.saturating_sub(1));
         let cooked = self.js_str(node.text(), Some(raw));
         let element = self.alloc(
             loc,
@@ -794,34 +794,32 @@ impl Converter {
         Ok(self.property(loc, key, value, PropertyKind::Init, false, false))
     }
 
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTemplateExpression
-    fn convert_template_expression(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let t = node.as_template_expression();
-        let mut quasis = Vec::new();
-        quasis.push(required(self.child(t.head())?));
+    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTemplateExpression and
+    // #convertTemplateLiteralType
+    fn convert_template(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
+        let is_type = node.kind() == Kind::TemplateLiteralType;
+        let (head, spans, kind): (_, _, fn(_) -> _) = if is_type {
+            let t = node.as_template_literal_type_node();
+            (t.head, t.template_spans, NodeKind::TemplateLiteralTypeExpr)
+        } else {
+            let t = node.as_template_expression();
+            (t.head, t.template_spans, NodeKind::TemplateLiteral)
+        };
+        let mut quasis = vec![required(self.child(head)?)];
         let mut expressions = Vec::new();
-        for &span in t.template_spans().nodes() {
-            let s = span.as_template_span();
-            expressions.push(required(self.child(s.expression())?));
-            quasis.push(required(self.child(s.literal())?));
+        for &span in spans.nodes() {
+            let (expression, literal) = if is_type {
+                let s = span.as_template_literal_type_span();
+                (self.child_as_type(s.type_())?, s.literal())
+            } else {
+                let s = span.as_template_span();
+                (self.child(s.expression())?, s.literal())
+            };
+            expressions.push(required(expression));
+            quasis.push(required(self.child(literal)?));
         }
         let literal = self.ast.make_template_literal(expressions, quasis);
-        Ok(self.alloc(loc, NodeKind::TemplateLiteral(Box::new(literal))))
-    }
-
-    // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTemplateLiteralType
-    fn convert_template_literal_type(&mut self, node: P<Node>, loc: LocId) -> Res<NodeId> {
-        let t = node.as_template_literal_type_node();
-        let mut quasis = Vec::new();
-        quasis.push(required(self.child(t.head())?));
-        let mut expressions = Vec::new();
-        for &span in t.template_spans().nodes() {
-            let s = span.as_template_literal_type_span();
-            expressions.push(required(self.child_as_type(s.type_())?));
-            quasis.push(required(self.child(s.literal())?));
-        }
-        let literal = self.ast.make_template_literal(expressions, quasis);
-        Ok(self.alloc(loc, NodeKind::TemplateLiteralTypeExpr(Box::new(literal))))
+        Ok(self.alloc(loc, kind(Box::new(literal))))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertTryStatement
@@ -1837,10 +1835,8 @@ impl Converter {
         // The closing parenthesis of `import(path)`, after whitespace.
         let path_end = self.ast.node_loc(path).end.unwrap_or_default();
         let source = self.ast.text(l.source.unwrap_or_default());
-        let after_path = &source[super::utf16_prefix(
-            source,
-            usize::try_from(path_end.offset - l.start.offset).unwrap_or(0),
-        )..];
+        let offset = usize::try_from(path_end.offset - l.start.offset).unwrap_or(0);
+        let after_path = &source[super::utf16_prefix(source, offset).unwrap_or(source.len())..];
         if let Some(m) = WHITESPACE_END_PAREN.find(after_path) {
             import_end = Self::advance_pos(path_end, m.as_str());
         }
@@ -1885,16 +1881,7 @@ impl Converter {
         self.leave();
         let (base, name) = r?;
         let loc = self.loc(node);
-        Ok(self.alloc(
-            loc,
-            NodeKind::MemberExpression(MemberExpression {
-                object: Some(base),
-                property: name,
-                computed: false,
-                optional: false,
-                on_optional_chain: false,
-            }),
-        ))
+        Ok(self.member(loc, Some(base), name, false, false))
     }
 
     // Port of com.semmle.ts.extractor.TypeScriptASTConverter#convertInterfaceDeclaration
@@ -2128,7 +2115,7 @@ impl Converter {
         let s = self.ast.text(source);
         if s.starts_with('`') || s.starts_with('}') {
             let len = s.len();
-            source = self.sub_text(source, 1, len);
+            source = Self::sub_text(source, 1, len);
             l.start =
                 codeql_js_ast::Position::new(l.start.line, l.start.column + 1, l.start.column + 1);
         }
@@ -2138,7 +2125,7 @@ impl Converter {
         let len = trimmed.strip_suffix('`').unwrap_or(trimmed).len();
         let removed = (s.len() - len) as i32;
         if removed > 0 {
-            source = self.sub_text(source, 0, len);
+            source = Self::sub_text(source, 0, len);
             let end = l.end.unwrap_or_default();
             let column = end.column - removed;
             l.end = Some(codeql_js_ast::Position::new(end.line, column, column));
@@ -2487,11 +2474,10 @@ fn converter(kind: Kind) -> Convert {
         Kind::ShorthandPropertyAssignment => some!(convert_shorthand_property_assignment),
         Kind::SuperKeyword => some!(@unit Super),
         Kind::ThisKeyword => some!(@unit ThisExpression),
-        Kind::TemplateExpression => some!(convert_template_expression),
+        Kind::TemplateExpression | Kind::TemplateLiteralType => some!(convert_template),
         Kind::TemplateHead | Kind::TemplateMiddle | Kind::TemplateTail => {
             |cx, node, loc| Ok(Some(cx.template_element(node, loc)))
         }
-        Kind::TemplateLiteralType => some!(convert_template_literal_type),
         Kind::ThrowStatement => |cx, node, loc| {
             Ok(Some(match cx.child(node.expression())? {
                 None => cx.alloc(loc, NodeKind::EmptyStatement(EmptyStatement)),
