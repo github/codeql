@@ -56,6 +56,13 @@ func test(s: String) {
     let ix5 = String.Index(encodedOffset: s.unicodeScalars.count) // $ MISSING: Alert (string.unicodeScalars length used in String.Index)
     print("String.Index '\(ix1.encodedOffset)' / '\(ix2.encodedOffset)' '\(ix3.encodedOffset)' '\(ix4.encodedOffset)' '\(ix5.encodedOffset)'")
 
+    let utf8: String.UTF8View = s.utf8
+    let _ = String.Index(encodedOffset: utf8.count) // $ MISSING: Alert (String.utf8 length used in String.Index)
+    let utf16: String.UTF16View = s.utf16
+    let _ = String.Index(encodedOffset: utf16.count) // $ MISSING: Alert (String.utf16 length used in String.Index)
+    let unicodeScalars: String.UnicodeScalarView = s.unicodeScalars
+    let _ = String.Index(encodedOffset: unicodeScalars.count) // $ MISSING: Alert (string.unicodeScalars length used in String.Index)
+
     let ix6 = s.index(s.startIndex, offsetBy: s.count / 2) // GOOD
     let ix7 = s.index(s.startIndex, offsetBy: ns.length / 2) // $ MISSING: Alert (NSString length used in String.Index)
     print("index '\(ix6.encodedOffset)' / '\(ix7.encodedOffset)'")
@@ -64,7 +71,17 @@ func test(s: String) {
     s.formIndex(&ix8, offsetBy: s.count / 2) // GOOD
     var ix9 = s.startIndex
     s.formIndex(&ix9, offsetBy: ns.length / 2) // $ MISSING: Alert (NSString length used in String.Index)
-    print("formIndex '\(ix8.encodedOffset)' / '\(ix9.encodedOffset)'")
+    var ix10 = s.utf8.startIndex
+    s.formIndex(&ix10, offsetBy: s.utf8.count) // $ MISSING: Alert (String.utf8 length used in String.Index)
+    print("formIndex '\(ix8.encodedOffset)' / '\(ix9.encodedOffset)' '\(ix10.encodedOffset)'")
+
+    var ix11 = s.utf8.startIndex
+    s.formIndex(&ix11, offsetBy: s.utf8.count / 2) // GOOD
+    var ix12 = s.utf8.startIndex
+    s.formIndex(&ix12, offsetBy: s.count / 2) // $ MISSING: Alert (String length used in String.utf8.Index)
+    var ix13 = s.utf8.startIndex
+    s.formIndex(&ix13, offsetBy: ns.length) // $ MISSING: Alert (NSString length used in String.utf8.Index)
+    print("formIndex '\(ix11.encodedOffset)' / '\(ix12.encodedOffset)' '\(ix13.encodedOffset)'")
 
     // --- constructing an NSRange from integers ---
 
@@ -120,6 +137,12 @@ func test(s: String) {
     str12.removeLast(ns.length - 1) // $ MISSING: Alert (NSString length used in String)
     print("removeLast '\(str11)' / '\(str12)'")
 
+    var str13 = s
+    str13.removeLast(s.count) // GOOD
+    var str14 = s
+    str14.removeLast(ns.length) // $ MISSING: Alert (NSString length used in String)
+    print("removeLast '\(str13)' / '\(str14)'")
+
     let nstr1 = ns.character(at: ns.length - 1) // GOOD
     let nmstr1 = nms.character(at: nms.length - 1) // GOOD
     let nstr2 = ns.character(at: s.count - 1) // $ MISSING: Alert (String length used in NSString)
@@ -142,7 +165,9 @@ func test(s: String) {
     nmstr7.insert("*", at: nms.length - 1) // GOOD
     let nmstr8 = NSMutableString(string: s)
     nmstr8.insert("*", at: s.count - 1) // $ MISSING: Alert (String length used in NSString)
-    print("insert '\(nmstr7)' / '\(nmstr8)'")
+    let nmstr9 = NSMutableString(string: s)
+    nmstr9.insert("*", at: s.count) // $ Alert (String length used in NSString)
+    print("insert '\(nmstr7)' / '\(nmstr8)' / '\(nmstr9)'")
 
     // --- inspired by real world cases ---
 
@@ -159,8 +184,13 @@ func test(s: String) {
 
     let s_utf16 = s.utf16
     let _ = s.index(s.startIndex, offsetBy: s_utf16.count) // $ MISSING: Alert
-    let _ = s_utf16.index(s_utf16.startIndex, offsetBy: scalars.count) // GOOD
+    let _ = s_utf16.index(s_utf16.startIndex, offsetBy: s_utf16.count) // GOOD
     let _ = s_utf16.index(s_utf16.startIndex, offsetBy: s.count) // $ MISSING: Alert
+
+    let s_utf16b: String.UTF16View = s.utf16
+    let _ = s.index(s.startIndex, offsetBy: s_utf16b.count) // $ MISSING: Alert
+    let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s_utf16b.count) // GOOD
+    let _ = s_utf16b.index(s_utf16b.startIndex, offsetBy: s.count) // $ MISSING: Alert
 
     // --- methods provided by Sequence, Collection etc ---
 
@@ -180,6 +210,10 @@ func test(s: String) {
     let _ = String(s.utf8.dropFirst(s.utf8.count - 10)) // GOOD
     let _ = String(s.utf16.dropLast(s.count - 10)) // $ MISSING: Alert
     let _ = String(s.utf16.dropLast(s.utf16.count - 10)) // GOOD
+
+    let _ = String(s.prefix(s.unicodeScalars.count)) // $ MISSING: Alert
+    let _ = String(scalars.prefix(ns.length)) // $ MISSING: Alert
+    let _ = String(s.utf8.dropFirst(s.count)) // $ MISSING: Alert
 }
 
 // `begin :thumbsup: end`, with thumbs up emoji and skin tone modifier

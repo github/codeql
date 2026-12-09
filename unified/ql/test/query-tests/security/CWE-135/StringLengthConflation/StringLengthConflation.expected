@@ -1,10 +1,12 @@
 #select
 | StringLengthConflation.swift:53:43:53:51 | ... .length | StringLengthConflation.swift:53:43:53:51 | ... .length | StringLengthConflation.swift:53:43:53:51 | ... .length | This NSString length is used in a String, but it may not be equivalent. |
-| StringLengthConflation.swift:72:33:72:39 | ... .count | StringLengthConflation.swift:72:33:72:39 | ... .count | StringLengthConflation.swift:72:33:72:39 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
-| StringLengthConflation.swift:78:47:78:53 | ... .count | StringLengthConflation.swift:78:47:78:53 | ... .count | StringLengthConflation.swift:78:47:78:53 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
+| StringLengthConflation.swift:89:33:89:39 | ... .count | StringLengthConflation.swift:89:33:89:39 | ... .count | StringLengthConflation.swift:89:33:89:39 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
+| StringLengthConflation.swift:95:47:95:53 | ... .count | StringLengthConflation.swift:95:47:95:53 | ... .count | StringLengthConflation.swift:95:47:95:53 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
+| StringLengthConflation.swift:169:28:169:34 | ... .count | StringLengthConflation.swift:169:28:169:34 | ... .count | StringLengthConflation.swift:169:28:169:34 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
 edges
 nodes
 | StringLengthConflation.swift:53:43:53:51 | ... .length | semmle.label | ... .length |
-| StringLengthConflation.swift:72:33:72:39 | ... .count | semmle.label | ... .count |
-| StringLengthConflation.swift:78:47:78:53 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:89:33:89:39 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:95:47:95:53 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:169:28:169:34 | ... .count | semmle.label | ... .count |
 subpaths
