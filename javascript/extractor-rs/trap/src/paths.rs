@@ -206,15 +206,10 @@ pub fn java_file_path(path: &str) -> String {
     let mut prev_sep = false;
     for c in chars {
         let c = if cfg!(windows) && c == '/' { '\\' } else { c };
-        if c == sep {
-            if !prev_sep {
-                result.push(c);
-            }
-            prev_sep = true;
-        } else {
+        if c != sep || !prev_sep {
             result.push(c);
-            prev_sep = false;
         }
+        prev_sep = c == sep;
     }
     if result.len() > prefix_length(&result).max(1) && result.ends_with(sep) {
         result.pop();

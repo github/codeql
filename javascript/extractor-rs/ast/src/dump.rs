@@ -22,8 +22,6 @@ pub enum Value<'a> {
     Ints(&'a [i32]),
     Text(Option<Text>),
     Str(JsStr),
-    /// A string-or-null field of static type `Object`, rendered as a tagged value.
-    TaggedStr(Option<JsStr>),
     Literal(LiteralValue),
     /// A Java enum constant name or a jcorn token type label.
     Label(&'static str),
@@ -34,12 +32,6 @@ pub enum Value<'a> {
 /// The Java fields of a node data struct or non-node object, as `(Java field name, value)` pairs.
 pub trait Fields {
     fn fields(&self) -> Vec<(&'static str, Value<'_>)>;
-}
-
-impl<T: Fields + ?Sized> Fields for Box<T> {
-    fn fields(&self) -> Vec<(&'static str, Value<'_>)> {
-        (**self).fields()
-    }
 }
 
 macro_rules! value_from {
@@ -63,16 +55,12 @@ value_from! {
     Text => |v| Value::Text(Some(*v));
     Option<Text> => |v| Value::Text(*v);
     JsStr => |v| Value::Str(*v);
+    // A string-or-null field of static type `Object`, rendered as a tagged value.
+    Option<JsStr> => |v| Value::Literal(v.map_or(LiteralValue::Null, LiteralValue::String));
     LiteralValue => |v| Value::Literal(*v);
     LiteralKind => |v| Value::Label(v.label());
     AFunction => |v| Value::Object("AFunction", v);
     AClass => |v| Value::Object("AClass", v);
-}
-
-/// Renders a field of static type `Object` holding a string or `null`.
-#[allow(clippy::ref_option)]
-pub(crate) fn tagged_str(v: &Option<JsStr>) -> Value<'_> {
-    Value::TaggedStr(*v)
 }
 
 /// Renders a parse result as a JSON document (see `DUMP_SCHEMA.md`).
@@ -260,10 +248,8 @@ impl<'a> Dumper<'a> {
             }
             Value::Text(t) => self.text(t),
             Value::Str(s) => self.js_str(s),
-            Value::TaggedStr(None) | Value::Literal(LiteralValue::Null) => {
-                self.out.push_str("null");
-            }
-            Value::TaggedStr(Some(s)) | Value::Literal(LiteralValue::String(s)) => {
+            Value::Literal(LiteralValue::Null) => self.out.push_str("null"),
+            Value::Literal(LiteralValue::String(s)) => {
                 self.out.push_str("{\"String\":");
                 self.js_str(s);
                 self.out.push('}');

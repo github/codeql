@@ -18,9 +18,9 @@ pub const XMLNS_ATTRIBUTE_NS_URI: &str = "http://www.w3.org/2000/xmlns/";
 #[derive(Default)]
 pub struct AttrCollector {
     /// `(prefix, local name)` of each attribute.
-    names: Vec<(Option<Name>, Name)>,
+    pub(super) names: Vec<(Option<Name>, Name)>,
     /// The attribute values and (`ns_uris`) namespace URIs, Java's `TextBuilder` entries.
-    values: Vec<Vec<u16>>,
+    pub(super) values: Vec<Vec<u16>>,
     uris: Vec<Option<Name>>,
     ns_uris: Vec<Vec<u16>>,
     ns_prefixes: Vec<Option<Name>>,
@@ -274,15 +274,20 @@ impl ElemStack {
         }
         let top = self.elements.len() - 1;
         let prefix = self.elements[top].prefix.clone();
-        let elem = (self.validator.as_ref())
-            .and_then(|v| v.lookup(prefix.as_ref(), &self.elements[top].local));
+        let key = super::dtd::NameKey::new(prefix.clone(), Rc::clone(&self.elements[top].local));
+        let elem = (self.validator.as_ref()).and_then(|v| v.elem_specs.get(&key).cloned());
         if let Some(elem) = &elem {
             // Port of `DTDValidatorBase#checkNsDefaults` (with
             // `NsInputElementStack#isPrefixLocallyDeclared`).
             let offset = self.ns_counts.last().copied().unwrap_or(0);
             for (prefix, attr) in &elem.ns_defaults {
                 if !self.namespaces[offset..].iter().any(|(p, _)| p == prefix) {
-                    self.add_ns_binding(prefix.clone(), attr.default_value()?);
+                    let uri = attr.default_value()?;
+                    let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
+                    if prefix.is_none() {
+                        self.elements[top].default_ns.clone_from(&uri);
+                    }
+                    self.namespaces.push((prefix.clone(), uri));
                 }
             }
         }
@@ -306,35 +311,13 @@ impl ElemStack {
             }
             return Ok(CONTENT_ALLOW_ANY_TEXT);
         };
-        vld.validate_element_start(elem);
-        for nr in 0..self.attrs.count() {
-            let norm = vld.validate_attribute(
-                &self.attrs.names[nr].1,
-                self.attrs.names[nr].0.as_ref(),
-                &self.attrs.values[nr],
-            );
-            if let Some(v) = norm {
-                self.attrs.values[nr] = v;
-            }
-        }
         let location = || sc.start_location();
         let mut ctx = Ctx {
             namespaces: &self.namespaces,
             attrs: &mut self.attrs,
             location: &location,
         };
-        vld.validate_element_and_attributes(&mut ctx)
-    }
-
-    /// Port of `NsInputElementStack#addNsBinding`.
-    fn add_ns_binding(&mut self, prefix: Option<Name>, uri: &str) {
-        let uri: Option<Name> = (!uri.is_empty()).then(|| Rc::from(uri));
-        if prefix.is_none()
-            && let Some(top) = self.elements.last_mut()
-        {
-            top.default_ns.clone_from(&uri);
-        }
-        self.namespaces.push((prefix, uri));
+        vld.validate_element(elem, &mut ctx)
     }
 
     pub fn is_empty(&self) -> bool {

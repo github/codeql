@@ -213,8 +213,7 @@ impl Ast {
     /// Port of com.semmle.js.ast.Loop#getContinueTarget.
     pub fn continue_target(&self, id: NodeId) -> Option<NodeId> {
         match self.kind(id) {
-            NodeKind::DoWhileStatement(s) => s.test,
-            NodeKind::WhileStatement(s) => s.test,
+            NodeKind::DoWhileStatement(s) | NodeKind::WhileStatement(s) => s.test,
             NodeKind::ForStatement(s) => s.update.or(s.test).or(s.body),
             NodeKind::ForInStatement(_) | NodeKind::ForOfStatement(_) => Some(id),
             _ => None,

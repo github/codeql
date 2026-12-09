@@ -270,8 +270,7 @@ impl<'a> Populator<'a> {
                 }
                 END_DOCUMENT => {
                     let encoding = parser.encoding().unwrap_or("").to_owned();
-                    let element = self.stack.pop();
-                    if let Some(element) = element {
+                    if let Some(element) = self.stack.pop() {
                         self.populate_characters(&element);
                     }
                     let file = self.file_id;

@@ -5,7 +5,7 @@
 //! Port of `com.semmle.js.extractor.HTMLExtractor` (its `IExtractor` side and
 //! `JavaScriptHTMLElementHandler#extractSnippet`) and `VirtualSourceRoot`.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -100,7 +100,7 @@ impl VirtualSourceRoot {
 /// Port of `ExtractorState#getSnippets` as `HTMLExtractor` uses it.
 #[derive(Debug, Default)]
 pub struct TypeScriptSnippets {
-    snippets: Mutex<HashMap<PathBuf, FileSnippet>>,
+    snippets: Mutex<BTreeMap<PathBuf, FileSnippet>>,
 }
 
 impl TypeScriptSnippets {
@@ -111,12 +111,10 @@ impl TypeScriptSnippets {
 
     /// All virtual files, sorted.
     pub fn files(&self) -> Vec<PathBuf> {
-        let mut all: Vec<_> = self.lock().keys().cloned().collect();
-        all.sort();
-        all
+        self.lock().keys().cloned().collect()
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<PathBuf, FileSnippet>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<PathBuf, FileSnippet>> {
         self.snippets
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
