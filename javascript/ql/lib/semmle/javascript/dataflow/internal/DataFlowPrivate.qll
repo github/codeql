@@ -54,21 +54,6 @@ class SsaSynthReadNode extends DataFlow::Node, TSsaSynthReadNode {
   override Location getLocation() { result = read.getLocation() }
 }
 
-/** Gets the `Ssa2` read node corresponding to `use`, if any. */
-Node ssaUseNode(ControlFlowNode use) { result = TSsaUseNode(use) }
-
-/** Gets a synthetic `Ssa2` phi-input node entering `phi` from `predBb`. */
-pragma[nomagic]
-Node ssaPhiInputNode(SsaPhiNode phi, BasicBlock predBb) {
-  exists(Ssa2::SsaSynthReadNode read |
-    predBb = phi.getBasicBlock().getAPredecessor() and
-    read.getIndex() >= 0 and
-    read.getBasicBlock() = predBb and
-    read.getSourceVariable().asLocalVariable() = phi.getSourceVariable() and
-    result = TSsaSynthReadNode(read)
-  )
-}
-
 class FlowSummaryNode extends DataFlow::Node, TFlowSummaryNode {
   FlowSummaryImpl::Private::SummaryNode getSummaryNode() { this = TFlowSummaryNode(result) }
 

@@ -93,5 +93,44 @@ function rephinedOptionalSanitizer() {
   if (!switchSanitized) {
     switchSanitized = "<p>Empty</p>";
   }
-  $('myId').html(switchSanitized);
+  $('myId').html(switchSanitized); // $ SPURIOUS: Alert - switch cases have no ConditionGuardNode
+
+  var domObj = {};
+  if (sanitize) {
+    domObj = DOMPurify.sanitize(domObj, { RETURN_DOM: true });
+  }
+  domObj.payload = target;
+  $('myId').html(domObj.payload); // $ Alert
+}
+
+function elseBranchOptionalSanitizer() {
+  var target = document.location.search; // $ Source
+
+  var elseSink = target;
+  if (sanitize) {
+    elseSink = DOMPurify.sanitize(elseSink);
+  } else {
+    $('myId').html(elseSink); // $ Alert
+  }
+  $('myId').html(elseSink); // $ SPURIOUS: Alert - read in else branch disables guard barrier and single-next-ref phi is elided
+
+  var elseRead = target;
+  if (sanitize) {
+    elseRead = DOMPurify.sanitize(elseRead);
+  } else {
+    console.log(elseRead);
+  }
+  $('myId').html(elseRead); // $ SPURIOUS: Alert - read in else branch disables guard barrier and single-next-ref phi is elided
+
+  var elseSinkBranchedUse = target;
+  if (sanitize) {
+    elseSinkBranchedUse = DOMPurify.sanitize(elseSinkBranchedUse);
+  } else {
+    $('myId').html(elseSinkBranchedUse); // $ Alert
+  }
+  if (other) {
+    $('myId').html(elseSinkBranchedUse);
+  } else {
+    $('myId').html(elseSinkBranchedUse);
+  }
 }
