@@ -30,31 +30,39 @@ const NEXT_BASE: u32 = 0x100;
 /// The expanded `tables::POOL`.
 fn pool() -> &'static [char] {
     static POOL: OnceLock<Vec<char>> = OnceLock::new();
-    POOL.get_or_init(|| {
-        let mut pool: Vec<char> = Vec::with_capacity(tables::POOL.len());
-        let mut chars = tables::POOL.chars();
-        while let Some(c) = chars.next() {
-            let (run, step) = match u32::from(c) {
-                m @ COPY.. => {
-                    let from = chars.next().map_or(0, |c| u32::from(c) - 0x1_0000) as usize;
-                    pool.extend_from_within(from..from + (m - COPY) as usize);
-                    continue;
-                }
-                m @ INCREMENT.. => (m - INCREMENT, 1),
-                m @ REPEAT.. => (m - REPEAT, 0),
-                _ => {
-                    pool.push(c);
-                    continue;
-                }
-            };
-            let mut prev = pool.last().copied().map_or(0, u32::from);
-            for _ in 0..run {
-                prev += step;
-                pool.push(char::from_u32(prev).unwrap_or(char::REPLACEMENT_CHARACTER));
+    POOL.get_or_init(|| expand(tables::POOL))
+}
+
+/// The expanded `tables::SBCS`, apart from `pool()` so that single-byte charsets do not expand it.
+pub(super) fn sbcs() -> &'static [char] {
+    static SBCS: OnceLock<Vec<char>> = OnceLock::new();
+    SBCS.get_or_init(|| expand(tables::SBCS))
+}
+
+fn expand(shortened: &str) -> Vec<char> {
+    let mut pool: Vec<char> = Vec::with_capacity(shortened.len());
+    let mut chars = shortened.chars();
+    while let Some(c) = chars.next() {
+        let (run, step) = match u32::from(c) {
+            m @ COPY.. => {
+                let from = chars.next().map_or(0, |c| u32::from(c) - 0x1_0000) as usize;
+                pool.extend_from_within(from..from + (m - COPY) as usize);
+                continue;
             }
+            m @ INCREMENT.. => (m - INCREMENT, 1),
+            m @ REPEAT.. => (m - REPEAT, 0),
+            _ => {
+                pool.push(c);
+                continue;
+            }
+        };
+        let mut prev = pool.last().copied().map_or(0, u32::from);
+        for _ in 0..run {
+            prev += step;
+            pool.push(char::from_u32(prev).unwrap_or(char::REPLACEMENT_CHARACTER));
         }
-        pool
-    })
+    }
+    pool
 }
 
 fn push_text(pool: &[char], T(start, len): T, out: &mut impl Sink) {
