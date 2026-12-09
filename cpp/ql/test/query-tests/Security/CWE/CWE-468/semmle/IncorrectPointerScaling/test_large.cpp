@@ -1,4 +1,4 @@
-
+namespace {
 struct MyStruct
 {
 	int x, y, z, w;
@@ -7,4 +7,5 @@ struct MyStruct
 void test(MyStruct *ptr)
 {
 	MyStruct *new_ptr = ptr + 1; // GOOD
+}
 }
