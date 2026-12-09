@@ -2,6 +2,16 @@ import javascript
 import semmle.javascript.dataflow.internal.StepSummary
 import utils.test.InlineExpectationsTest
 
+private class ParcelReceiver extends DataFlow::SourceNode {
+  ParcelReceiver() {
+    this = any(DataFlow::ClassNode cls | cls.getName() = "Parcel").getAReceiverNode()
+  }
+
+  override DataFlow::SourceNode track(DataFlow::TypeTracker prev, DataFlow::TypeTracker next) {
+    prev.start() and next = prev and result = DataFlow::globalVarRef("seedAppend").getACall()
+  }
+}
+
 private class RedirectingTracker extends DataFlow::TypeTracker {
   RedirectingTracker() { this.hasCall() = false }
 
@@ -12,12 +22,6 @@ private class RedirectingTracker extends DataFlow::TypeTracker {
   }
 }
 
-private DataFlow::SourceNode tracked(DataFlow::TypeTracker t) {
-  t.start() and result = DataFlow::globalVarRef("seedAppend").getACall()
-  or
-  exists(DataFlow::TypeTracker prev | result = tracked(prev).track(prev, t))
-}
-
 module TestConfig implements TestSig {
   string getARelevantTag() { result = "redirected" }
 
@@ -25,9 +29,10 @@ module TestConfig implements TestSig {
     tag = "redirected" and
     element = "" and
     value = "" and
-    exists(DataFlow::Node arg |
+    exists(DataFlow::ClassNode cls, DataFlow::Node arg |
+      cls.getName() = "Parcel" and
       arg = DataFlow::globalVarRef("inspectAppend").getACall().getArgument(0) and
-      tracked(DataFlow::TypeTracker::end()).flowsTo(arg) and
+      cls.getAnInstanceReference().flowsTo(arg) and
       location = arg.getLocation()
     )
   }
