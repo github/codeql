@@ -304,10 +304,9 @@ impl<'o, 'p, 'a, 'h> V<'o, 'p, 'a, 'h> {
         children: &[T],
         parent: Label,
         idcontext: IdContext,
-        index: i32,
+        mut index: i32,
         step: i32,
     ) {
-        let mut index = index;
         for &child in children {
             self.child_ctx(ast, child.into(), parent, index, idcontext);
             index += step;
