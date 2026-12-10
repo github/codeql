@@ -643,6 +643,7 @@ fn create_field_getters<'a>(
     // be bound to?
     let get_value_result_var_name = match &field.type_info {
         node_types::FieldTypeInfo::ReservedWordInt(_) => "value",
+        node_types::FieldTypeInfo::Scalar(_) => "result",
         node_types::FieldTypeInfo::Single(_) => "result",
         node_types::FieldTypeInfo::Multiple { .. } => "result",
     };
@@ -688,6 +689,7 @@ fn create_field_getters<'a>(
         ),
     };
     let (body, optional_expr) = match &field.type_info {
+        node_types::FieldTypeInfo::Scalar(_) => (get_value, None),
         node_types::FieldTypeInfo::ReservedWordInt(int_mapping) => {
             // Create an expression that binds the corresponding string to `result` for each `value`, e.g.:
             //   result = "foo" and value = 0 or
@@ -773,6 +775,7 @@ fn field_getter_return_type<'a>(
             Some(ql::Type::Facade(&nodes.get(t).unwrap().ql_class_name))
         }
         node_types::FieldTypeInfo::Multiple { ql_class, .. } => Some(ql::Type::Facade(ql_class)),
+        node_types::FieldTypeInfo::Scalar(scalar) => Some(ql::Type::Scalar(*scalar)),
         node_types::FieldTypeInfo::ReservedWordInt(_) => Some(ql::Type::Scalar(ScalarType::String)),
     }
 }
@@ -794,13 +797,20 @@ fn field_getter_formal_parameters(field: &node_types::Field) -> Vec<ql::FormalPa
 }
 
 fn field_getter_qldoc(field: &node_types::Field, has_index: bool) -> String {
-    match &field.name {
-        Some(name) => format!("Gets the node corresponding to the field `{name}`."),
-        None => {
-            if has_index {
-                "Gets the `i`th child of this node.".to_owned()
-            } else {
-                "Gets the child of this node.".to_owned()
+    if let node_types::FieldTypeInfo::Scalar(scalar) = field.type_info {
+        format!(
+            "Gets the {scalar} value of the field `{}`.",
+            field.name.as_deref().unwrap_or("child")
+        )
+    } else {
+        match &field.name {
+            Some(name) => format!("Gets the node corresponding to the field `{name}`."),
+            None => {
+                if has_index {
+                    "Gets the `i`th child of this node.".to_owned()
+                } else {
+                    "Gets the child of this node.".to_owned()
+                }
             }
         }
     }
@@ -1126,10 +1136,12 @@ pub fn create_print_ast_module(nodes: &node_types::NodeTypeMap) -> ql::TopLevel<
             for field in fields {
                 // `ReservedWordInt` fields have string-valued getters, so they
                 // are not children and are excluded (just as they are from
-                // `getAFieldOrChild`).
+                // `getAFieldOrChild`).  Scalar fields are excluded for the same
+                // reason.
                 if matches!(
                     field.type_info,
-                    node_types::FieldTypeInfo::ReservedWordInt(_)
+                    node_types::FieldTypeInfo::Scalar(_)
+                        | node_types::FieldTypeInfo::ReservedWordInt(_)
                 ) {
                     continue;
                 }

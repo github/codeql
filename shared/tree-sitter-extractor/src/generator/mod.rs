@@ -263,6 +263,7 @@ fn make_field_type<'a>(
     nodes: &'a node_types::NodeTypeMap,
 ) -> (ql::Type<'a>, Option<dbscheme::Entry<'a>>) {
     match &field.type_info {
+        node_types::FieldTypeInfo::Scalar(scalar) => (ql::Type::Scalar(*scalar), None),
         node_types::FieldTypeInfo::Multiple {
             types,
             dbscheme_union,
@@ -332,8 +333,8 @@ fn add_field_for_table_storage<'a>(
         ql_type_is_ref: true,
     };
     let field_column = dbscheme::Column {
-        unique: true,
-        db_type: ScalarType::Int,
+        unique: !matches!(field.type_info, node_types::FieldTypeInfo::Scalar(_)),
+        db_type: field.type_info.db_type(),
         name: column_name,
         ql_type: field_ql_type,
         ql_type_is_ref: true,
@@ -364,7 +365,7 @@ fn add_field_for_column_storage<'a>(
     (
         dbscheme::Column {
             unique: false,
-            db_type: ScalarType::Int,
+            db_type: field.type_info.db_type(),
             name: column_name,
             ql_type: field_ql_type,
             ql_type_is_ref: true,

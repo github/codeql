@@ -1,5 +1,5 @@
 use crate::diagnostics;
-use crate::node_types::{self, EntryKind, Field, NodeTypeMap, Storage, TypeName};
+use crate::node_types::{self, EntryKind, Field, NodeTypeMap, ScalarType, Storage, TypeName};
 use extractor_common::extractor::{location_label, populate_file};
 use extractor_common::{file_paths, trap};
 use std::collections::BTreeMap;
@@ -376,6 +376,9 @@ impl<'a> Visitor<'a> {
     }
 
     fn enter_output_node<N: AstNode>(&mut self, id: yeast::OutputId, node: &N) -> bool {
+        if scalar_type(node).is_some() {
+            return false;
+        }
         let recurse = self.enter_node(node);
         if recurse {
             let label = self.stack.last().expect("entered node must be on stack").0;
@@ -490,6 +493,37 @@ impl<'a> Visitor<'a> {
 
         self.stack.push((id, 0, Vec::new()));
         true
+    }
+
+    /// Leave YEAST output note. A wrapper around `leave_node` that handles
+    /// scalar values.
+    fn leave_output_node<N: AstNode>(&mut self, field_name: Option<&'static str>, node: &N) {
+        if let Some(scalar) = scalar_type(node) {
+            let text = node.opt_string_content().unwrap_or_else(|| {
+                String::from_utf8_lossy(&self.source[node.byte_range()]).into_owned()
+            });
+            let Some(value) = parse_scalar(scalar, text) else {
+                self.record_parse_error_for_node(
+                    "Invalid {} scalar value.",
+                    &[diagnostics::MessageArg::Code(node.kind())],
+                    node,
+                    false,
+                );
+                return;
+            };
+            if let Some(parent) = self.stack.last_mut() {
+                parent.2.push(ChildNode {
+                    field_name,
+                    value,
+                    type_name: TypeName {
+                        kind: node.kind().to_owned(),
+                        named: true,
+                    },
+                });
+            }
+        } else {
+            self.leave_node(field_name, node);
+        }
     }
 
     #[allow(clippy::too_many_lines)]
@@ -712,6 +746,9 @@ impl<'a> Visitor<'a> {
 
     fn type_matches(&self, tp: &TypeName, type_info: &node_types::FieldTypeInfo) -> bool {
         match type_info {
+            node_types::FieldTypeInfo::Scalar(scalar) => {
+                return tp.named && ScalarType::from_name(&tp.kind) == Some(*scalar);
+            }
             node_types::FieldTypeInfo::Single(single_type) => {
                 if tp == single_type {
                     return true;
@@ -746,6 +783,27 @@ impl<'a> Visitor<'a> {
             }
         }
         false
+    }
+}
+
+fn scalar_type(node: &impl AstNode) -> Option<ScalarType> {
+    if node.is_named() {
+        ScalarType::from_name(node.kind())
+    } else {
+        None
+    }
+}
+
+fn parse_scalar(scalar: ScalarType, text: String) -> Option<trap::Arg> {
+    match scalar {
+        ScalarType::String => Some(trap::Arg::String(text)),
+        ScalarType::Int => text.parse().ok().map(trap::Arg::Int),
+        ScalarType::Float => text
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())
+            .map(trap::Arg::Float),
+        ScalarType::Boolean => text.parse().ok().map(trap::Arg::Boolean),
     }
 }
 
@@ -859,7 +917,7 @@ fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
         if recurse && cursor.goto_first_child() {
             recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
         } else {
-            visitor.leave_node(cursor.field_name(), cursor.node());
+            visitor.leave_output_node(cursor.field_name(), cursor.node());
 
             if cursor.goto_next_sibling() {
                 recurse = visitor.enter_output_node(cursor.node_id(), cursor.node());
@@ -875,6 +933,131 @@ fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn invalid_scalar_values_report_diagnostics() {
+        for (scalar, text, valid) in [
+            ("Int", "-1", "0"),
+            ("Int", "1.5", "0"),
+            ("Float", "not a float", "0"),
+            ("Float", "NaN", "0"),
+            ("Float", "1e999", "0"),
+            ("Boolean", "True", "false"),
+            ("Boolean", "1", "false"),
+        ] {
+            let (trap, _, _) = extract_scalar_fields(scalar, text, valid);
+            assert!(
+                trap.contains(&format!("Invalid {scalar} scalar value.")),
+                "{trap}"
+            );
+            assert!(!trap.contains("test_string_literal_def("), "{trap}");
+        }
+    }
+
+    #[test]
+    fn scalar_fields_are_values_not_child_nodes() {
+        for (scalar, value, other, expected, other_expected) in [
+            ("String", "\"raw\"", "", "\"\"\"raw\"\"\"", "\"\""),
+            ("Int", "123", "456", "123", "456"),
+            ("Float", "-1.25e2", "0", "-125.0", "0.0"),
+            ("Boolean", "true", "false", "true", "false"),
+        ] {
+            let (trap, root_label, child_label) = extract_scalar_fields(scalar, value, other);
+            assert!(!trap.contains("diagnostics("), "{trap}");
+            assert!(
+                trap.contains(&format!(
+                    "test_string_literal_def({root_label},{child_label},{other_expected},{expected})"
+                )),
+                "{trap}"
+            );
+            assert!(
+                trap.contains(&format!(
+                    "test_string_literal_annotation({root_label},{other_expected})"
+                )),
+                "{trap}"
+            );
+            for index in 0..2 {
+                assert!(
+                    trap.contains(&format!(
+                        "test_string_literal_part({root_label},{index},{other_expected})"
+                    )),
+                    "{trap}"
+                );
+            }
+            assert!(trap.contains(&format!(
+                "test_ast_node_parent({child_label},{root_label},0)"
+            )));
+        }
+    }
+
+    fn extract_scalar_fields(
+        scalar: &'static str,
+        value: &str,
+        other: &str,
+    ) -> (String, trap::Label, trap::Label) {
+        let yaml = format!(
+            r"
+named:
+  string_literal:
+    value: {scalar}
+    semantic_value: {scalar}
+    part*: {scalar}
+    annotation?: {scalar}
+    identifier: identifier
+  identifier:
+"
+        );
+        let output_schema = yeast::node_types_yaml::schema_from_yaml(&yaml).unwrap();
+        let json = yeast::node_types_yaml::convert(&yaml).unwrap();
+        let node_types = node_types::read_node_types_str("test", &json).unwrap();
+        let input = yeast::Ast::with_schema(output_schema.clone());
+        let mut ast = yeast::OutputAst::with_schema(output_schema);
+        let mut context = ();
+        let mut ctx = yeast::build::BuildCtx::new(&input, &mut ast, &mut context);
+        let value = ctx.literal(scalar, value);
+        let other = ctx.literal(scalar, other);
+        let child = ctx.literal("identifier", "child");
+        let root = ctx.node(
+            "string_literal",
+            vec![
+                ("value", vec![value]),
+                ("semantic_value", vec![other]),
+                ("part", vec![other, other]),
+                ("annotation", vec![other]),
+                ("identifier", vec![child]),
+            ],
+        );
+        ast.set_root(root);
+
+        let mut diagnostics_writer = diagnostics::DiagnosticLoggers::new("test").logger();
+        let mut writer = trap::Writer::new();
+        let labels = extract_output_ast(
+            "test",
+            &node_types,
+            &mut diagnostics_writer,
+            &mut writer,
+            None,
+            Path::new("test.swift"),
+            b"",
+            &ast,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(labels.len(), 2);
+        let root_label = labels[&root][0];
+        let child_label = labels[&child][0];
+        let trap_path = std::env::temp_dir().join(format!(
+            "codeql-scalar-fields-{}.trap",
+            rand::random::<u64>()
+        ));
+        writer
+            .write_to_file(&trap_path, trap::Compression::None)
+            .unwrap();
+        let trap = std::fs::read_to_string(&trap_path).unwrap();
+        std::fs::remove_file(trap_path).unwrap();
+
+        (trap, root_label, child_label)
+    }
 
     #[test]
     fn reused_output_node_gets_label_for_each_occurrence() {
