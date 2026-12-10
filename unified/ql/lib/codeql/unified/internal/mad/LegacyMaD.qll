@@ -43,14 +43,17 @@ private predicate parsedRawMethodName(string rawName, string name, string argLab
   )
 }
 
-/** Holds if the argument at `index` of `call` has the given `label`, or `_` if positional. */
+/**
+ * Holds if the argument at `index` of `call` has the given `label`, `_` if positional,
+ * or `~` if it is an unlabeled trailing closure.
+ */
 private predicate callArgLabel(CallExpr call, int index, string label) {
   exists(Argument arg |
     arg = call.getAnArgument() and
     index = arg.getParentIndex()
   |
     arg.isPositional() and
-    label = "_"
+    (if arg.hasModifier("trailing_closure") then label = "~" else label = "_")
     or
     label = arg.getName()
   )
@@ -64,9 +67,10 @@ private string getArgLabelsFromCall(CallExpr call) {
 /**
  * Gets the labels used to join `call` with selectors that have the method name `name`.
  *
- * This consists of the named argument labels, ignoring positional arguments and labels that are
- * optional for some selector with the same method name. Since this discards some information,
- * the full argument labels are checked after the join.
+ * This consists of the named argument labels, ignoring positional arguments, unlabeled trailing
+ * closures, and labels that are optional for some selector with the same method name. For method
+ * names called with an unlabeled trailing closure, all named labels are ignored. Since this
+ * discards some information, the full argument labels are checked after the join.
  */
 bindingset[name]
 pragma[inline_late]
@@ -74,8 +78,9 @@ private string getJoinLabelsFromCall(CallExpr call, string name) {
   result =
     concat(int index, string label |
       callArgLabel(call, index, label) and
-      label != "_" and
-      not optionalArgLabel(name, label)
+      not label in ["_", "~"] and
+      not optionalArgLabel(name, label) and
+      not hasTrailingClosureCall(name)
     |
       label + ":" order by index
     )
@@ -102,16 +107,31 @@ private predicate methodCallSelector(
 }
 
 pragma[nomagic]
+private predicate constructorCallTarget(CallExpr call, TypeSelector type) {
+  if call.getCallee().(MemberAccessExpr).getMemberName() = "init"
+  then type.getAStaticRef() = call.getCallee().(MemberAccessExpr).getBase()
+  else type.getAStaticRef() = call.getCallee()
+}
+
+pragma[nomagic]
 private predicate constructorCallSelector(
   CallExpr call, TypeSelector type, string joinLabels, string argLabels
 ) {
-  (
-    if call.getCallee().(MemberAccessExpr).getMemberName() = "init"
-    then type.getAStaticRef() = call.getCallee().(MemberAccessExpr).getBase()
-    else type.getAStaticRef() = call.getCallee()
-  ) and
+  constructorCallTarget(call, type) and
   joinLabels = getJoinLabelsFromCall(call, "init") and
   argLabels = getArgLabelsFromCall(call)
+}
+
+/** Holds if `name` is called with an unlabeled trailing closure. */
+private predicate hasTrailingClosureCall(string name) {
+  exists(CallExpr call |
+    callArgLabel(call, _, "~") and
+    (
+      name = call.getCalleeName()
+      or
+      name = "init" and constructorCallTarget(call, _)
+    )
+  )
 }
 
 private predicate isSubclassOfType(ClassLikeDeclaration cls, TypeSelector typeName) {
@@ -222,7 +242,8 @@ private predicate optionalArgLabel(string name, string label) {
 
 /**
  * Gets the named labels of `selector` that are not optional for any selector with the same
- * method name. This is used to join with `getJoinLabelsFromCall`.
+ * method name, excluding all labels for method names called with an unlabeled trailing closure.
+ * This is used to join with `getJoinLabelsFromCall`.
  */
 private string getNamedJoinLabels(MemberSelector selector) {
   exists(string name |
@@ -231,7 +252,8 @@ private string getNamedJoinLabels(MemberSelector selector) {
       concat(int n, string label |
         selectorLabel(selector, n, label, _) and
         label != "_" and
-        not optionalArgLabel(name, label)
+        not optionalArgLabel(name, label) and
+        not hasTrailingClosureCall(name)
       |
         label + ":" order by n
       )
@@ -281,14 +303,13 @@ class MemberSelector extends TMemberSelector {
 
   /**
    * Gets a regular expression matching the argument labels of call sites matched by this
-   * selector, if it has optional arguments.
+   * selector. An unlabeled trailing closure (`~`) may supply any parameter.
    */
   string getArgLabelsRegexp() {
-    this.hasOptionalArgument() and
     result =
       concat(int n, string label, boolean optional, string part |
         selectorLabel(this, n, label, optional) and
-        if optional = true then part = "(" + label + ":)?" else part = label + ":"
+        if optional = true then part = "((" + label + "|~):)?" else part = "(" + label + "|~):"
       |
         part order by n
       )
@@ -299,9 +320,6 @@ class MemberSelector extends TMemberSelector {
   pragma[inline_late]
   private predicate matchesArgLabels(string argLabels) {
     argLabels.regexpMatch(this.getArgLabelsRegexp())
-    or
-    not this.hasOptionalArgument() and
-    argLabels = this.getArgLabels()
   }
 
   /** Holds if `name,joinLabels` should be used to join with `methodCallSelector`. */
