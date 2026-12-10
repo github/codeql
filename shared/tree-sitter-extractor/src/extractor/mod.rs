@@ -856,7 +856,7 @@ fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
     let root = tree.get_root();
     visitor.enter_output_node(root, node(root));
 
-    // Use an an explicit stack to visit all nodes in depth-first order. We
+    // Use an explicit stack to visit all nodes in depth-first order. We
     // could've used recursion, but this avoids overflowing the call stack on
     // deeply nested input.
     let mut stack = vec![(None, root, tree.children(root))];
