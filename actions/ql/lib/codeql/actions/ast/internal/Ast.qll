@@ -738,9 +738,12 @@ class StrategyImpl extends AstNodeImpl, TStrategyNode {
     )
   }
 
-  /** Gets a specific matric expression (YamlMapping) by name. */
+  /** Gets an expression inside the matrix definition. */
   ExpressionImpl getAMatrixVarExpr() {
-    n.lookup("matrix").(YamlMapping).lookup(_) = result.getNode()
+    exists(ScalarValueImpl v |
+      v.getNode() = n.lookup("matrix").getAChildNode*() and
+      result.getParentNode() = v
+    )
   }
 }
 
