@@ -840,14 +840,21 @@ class ConversionExpr extends CallOrConversionExpr {
   override string getAPrimaryQlClass() { result = "ConversionExpr" }
 }
 
+private Expr getCalleeWrapper(Expr inner) {
+  result.(ParenExpr).getExpr() = inner
+  or
+  result.(GenericFunctionInstantiationExpr).getBase() = inner
+}
+
+pragma[inline]
 private Expr unwrapCalleeExpr(Expr e) {
-  result = unwrapCalleeExpr(e.(ParenExpr).getExpr())
-  or
-  result = unwrapCalleeExpr(e.(GenericFunctionInstantiationExpr).getBase())
-  or
   not e instanceof ParenExpr and
   not e instanceof GenericFunctionInstantiationExpr and
   result = e
+  or
+  e = getCalleeWrapper+(result) and
+  not result instanceof ParenExpr and
+  not result instanceof GenericFunctionInstantiationExpr
 }
 
 /**

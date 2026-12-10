@@ -1095,23 +1095,20 @@ module IR {
 
   private import TempVarCached
 
-  private Type getSavedReceiverInsnResultType(ControlFlow::Node insn) {
-    result = pragma[only_bind_into](insn).(EvalInstruction).getExpr().getType()
-    or
-    result =
-      lookThroughPointerType(pragma[only_bind_into](insn)
-            .(ImplicitFieldReadInstruction)
-            .getField()
-            .getType())
-    or
-    result =
-      pragma[only_bind_into](insn)
-          .(EvalImplicitDerefInstruction)
-          .getOperand()
-          .getType()
-          .getUnderlyingType()
-          .(PointerType)
-          .getBaseType()
+  private Type getSavedReceiverInsnResultType(DeferStmt d) {
+    exists(ControlFlow::Node insn | insn = pragma[only_bind_out](deferSavedReceiverInstruction(d)) |
+      result = insn.(EvalInstruction).getExpr().getType()
+      or
+      result = lookThroughPointerType(insn.(ImplicitFieldReadInstruction).getField().getType())
+      or
+      result =
+        insn.(EvalImplicitDerefInstruction)
+            .getOperand()
+            .getType()
+            .getUnderlyingType()
+            .(PointerType)
+            .getBaseType()
+    )
   }
 
   pragma[noinline]
@@ -1141,7 +1138,7 @@ module IR {
       )
       or
       exists(DeferStmt d | this = MkDeferReceiverTemp(d) |
-        result = getSavedReceiverInsnResultType(deferSavedReceiverInstruction(d))
+        result = getSavedReceiverInsnResultType(d)
       )
       or
       exists(DeferStmt d, int i | this = MkDeferArgTemp(d, i) |

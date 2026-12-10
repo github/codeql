@@ -45,6 +45,7 @@ module CfgImpl {
   predicate hasUnnamedResultTemp(Go::FuncDef fd, int i) { Input1::hasUnnamedResultTemp(fd, i) }
 
   /** Gets `e` stripped of enclosing parentheses and generic instantiation arguments. */
+  pragma[inline]
   Go::Expr unwrapCallee(Go::Expr e) { result = Input1::unwrapCallee(e) }
 
   /** Holds if `d` saves a dynamically evaluated callee at registration. */
@@ -967,14 +968,21 @@ module CfgImpl {
       exists(fd.getType().getResultType(i))
     }
 
+    private Go::Expr getCalleeWrapper(Go::Expr inner) {
+      result.(Go::ParenExpr).getExpr() = inner
+      or
+      result.(Go::GenericFunctionInstantiationExpr).getBase() = inner
+    }
+
+    pragma[inline]
     additional Go::Expr unwrapCallee(Go::Expr e) {
-      result = unwrapCallee(e.(Go::ParenExpr).getExpr())
-      or
-      result = unwrapCallee(e.(Go::GenericFunctionInstantiationExpr).getBase())
-      or
       not e instanceof Go::ParenExpr and
       not e instanceof Go::GenericFunctionInstantiationExpr and
       result = e
+      or
+      e = getCalleeWrapper+(result) and
+      not result instanceof Go::ParenExpr and
+      not result instanceof Go::GenericFunctionInstantiationExpr
     }
 
     /** Holds if `d` saves a method-call receiver at registration. */
