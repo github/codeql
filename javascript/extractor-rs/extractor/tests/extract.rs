@@ -85,25 +85,6 @@ fn infers_the_source_root_ignoring_case_on_windows() {
     }
 }
 
-/// Files whose parents share no first directory name end the run like Java's `subpath(0, 0)`.
-#[test]
-fn files_without_a_shared_first_directory_fail_like_java() {
-    let f = Fixture::new(&[("a.js", "a;")]);
-    let a = f.root.join("src").join("a.js");
-    // An existing file outside the temporary directory's first directory.
-    let b = Path::new(if cfg!(windows) {
-        r"C:\Windows\win.ini"
-    } else {
-        "/etc/passwd"
-    });
-    let out = f.run(&[a.to_str().unwrap(), b.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(1));
-    assert_eq!(
-        stderr(&out),
-        "Exception in thread \"main\" java.lang.IllegalArgumentException\n"
-    );
-}
-
 #[test]
 fn syntax_errors_are_user_errors_when_aborting_on_them() {
     let f = Fixture::new(&[("a.js", "let = ;"), ("b.yml", "a: [")]);

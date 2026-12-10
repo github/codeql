@@ -228,6 +228,22 @@ fn skip_files_in_tsconfig_out_dir_differing_in_case_by_kelvin_sign() {
     t.run();
 }
 
+/// But `Path#relativize` compares names with `equals`, so an `outDir` naming a source root `k`
+/// with the Kelvin sign is not inside it, and excludes nothing.
+#[test]
+fn tsconfig_out_dir_naming_the_source_root_with_kelvin_sign_is_not_inside_it() {
+    let mut t = Test::new();
+    t.src = t.src.join("k");
+    let src = t.src.to_string_lossy().into_owned();
+    t.set("LGTM_SRC", &src);
+    let out_dir = t.src.with_file_name("\u{212A}");
+    let config = t.src_file(true, "tsconfig.json");
+    let json = serde_json::json!({ "compilerOptions": { "outDir": out_dir } });
+    fs::write(config, json.to_string()).unwrap();
+    t.src_file(true, "a.js");
+    t.run();
+}
+
 #[test]
 fn skip_files_in_absolute_tsconfig_out_dir_differing_in_case() {
     let t = Test::new();

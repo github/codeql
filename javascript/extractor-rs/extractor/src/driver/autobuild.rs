@@ -349,12 +349,11 @@ impl<'a> AutoBuild<'a> {
             return None; // Java: `InvalidPathException`
         }
         let dir = lexically_normalise(&tsconfig.parent()?.join(java_file_path(&out_dir)));
-        let src = &self.config.src;
+        let (key, src) = (fold_case(&dir), fold_case(&self.config.src));
         // Only proper subdirectories of the source root: an `outDir` at or above it would
-        // exclude all code. Java: `tryRelativize` (`relativize`), then `equals`.
-        let key = fold_name_case(&dir);
-        (key.starts_with(fold_name_case(src)) && fold_case(&dir) != fold_case(src))
-            .then(|| key.into_owned())
+        // exclude all code. Java: `tryRelativize` (`relativize` compares names with `equals`),
+        // then `equals`.
+        (key.starts_with(&src) && key != src).then(|| fold_name_case(&dir).into_owned())
     }
 }
 
