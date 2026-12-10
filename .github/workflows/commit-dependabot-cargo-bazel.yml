@@ -1,0 +1,115 @@
+name: Commit Bazel files to Dependabot Cargo PRs
+
+on:
+  workflow_run:
+    workflows: [Regenerate Bazel files for Dependabot Cargo updates]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: read
+
+jobs:
+  commit:
+    if: >-
+      github.repository == 'github/codeql' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/regenerate-dependabot-cargo-bazel.yml' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/cargo/') &&
+      github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Verify the Dependabot PR is still current
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if jq -e --arg sha "$HEAD_SHA" --arg branch "$HEAD_BRANCH" \
+              --arg repo "$GITHUB_REPOSITORY" --arg base "$DEFAULT_BRANCH" '
+                .state == "open" and .user.login == "dependabot[bot]" and
+                .base.ref == $base and .head.repo.full_name == $repo and
+                .head.ref == $branch and .head.sha == $sha
+              ' <<< "$pr" > /dev/null; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The Dependabot PR was closed or changed since regeneration."
+          fi
+
+      - name: Download the generated patch
+        if: steps.pr.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name rust-workspace-deps-patch --dir "$RUNNER_TEMP/rust-workspace-deps"
+
+      - name: Commit and push the generated files
+        if: steps.pr.outputs.current == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          patch="$RUNNER_TEMP/rust-workspace-deps/rust-workspace-deps.patch"
+          test -f "$patch" && test ! -L "$patch" || exit 1
+          if [[ ! -s "$patch" ]]; then
+            echo "Bazel files are already up to date."
+            exit 0
+          fi
+
+          # Never check out or execute PR code in the job with write access.
+          git clone --no-checkout --depth 1 --filter=blob:none --single-branch \
+            --branch "$HEAD_BRANCH" -- "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/pr"
+          cd "$RUNNER_TEMP/pr" || exit 1
+          if [[ $(git rev-parse HEAD) != "$HEAD_SHA" ]]; then
+            echo "The Dependabot branch moved since regeneration."
+            exit 0
+          fi
+
+          git read-tree HEAD
+          git apply --cached "$patch"
+          if ! git diff --cached --quiet -- . ':(exclude)MODULE.bazel' ':(exclude,glob)misc/bazel/3rdparty/rust_workspace_deps/**'; then
+            echo "::error::The patch modifies files outside MODULE.bazel and the Rust workspace vendor directory."
+            exit 1
+          fi
+
+          if ! git diff --cached --quiet -- MODULE.bazel; then
+            # Ignore generated crate entries in the Rust use_repo block.
+            # Everything else in MODULE.bazel must match the PR head.
+            without_rust_crate_imports() {
+              git show "$1" | sed -E '
+                /^    rust_workspace_deps,$/,/^\)$/ {
+                  /^    "vendor_rs__[A-Za-z0-9_.+-]+",$/d
+                }
+              '
+            }
+            without_rust_crate_imports HEAD:MODULE.bazel > "$RUNNER_TEMP/module-before"
+            without_rust_crate_imports :MODULE.bazel > "$RUNNER_TEMP/module-after"
+            if [[ -n $(git diff --cached --summary -- MODULE.bazel) ]] ||
+                ! cmp -s "$RUNNER_TEMP/module-before" "$RUNNER_TEMP/module-after"; then
+              echo "::error::Only the Rust workspace use_repo imports may change in MODULE.bazel."
+              exit 1
+            fi
+          fi
+
+          tree=$(git write-tree)
+          # Let Dependabot rebase and replace this generated commit.
+          # https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/manage-dependabot-prs#allowing-dependabot-to-rebase-and-force-push-over-extra-commits
+          commit=$(git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -p "$HEAD_SHA" \
+            -m $'Rust: Regenerate Bazel dependency metadata\n\n[dependabot skip]')
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --force-with-lease="refs/heads/$HEAD_BRANCH:$HEAD_SHA" \
+            origin "$commit:refs/heads/$HEAD_BRANCH"
