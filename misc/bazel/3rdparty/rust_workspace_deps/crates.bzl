@@ -429,23 +429,23 @@ _NORMAL_DEPENDENCIES = {
             "itertools": Label("@vendor_rs//itertools-0.15.0"),
             "mustache": Label("@vendor_rs//mustache-0.9.0"),
             "num-traits": Label("@vendor_rs//num-traits-0.2.19"),
-            "ra_ap_base_db": Label("@vendor_rs//ra_ap_base_db-0.0.358"),
-            "ra_ap_cfg": Label("@vendor_rs//ra_ap_cfg-0.0.358"),
-            "ra_ap_hir": Label("@vendor_rs//ra_ap_hir-0.0.358"),
-            "ra_ap_hir_def": Label("@vendor_rs//ra_ap_hir_def-0.0.358"),
-            "ra_ap_hir_expand": Label("@vendor_rs//ra_ap_hir_expand-0.0.358"),
-            "ra_ap_hir_ty": Label("@vendor_rs//ra_ap_hir_ty-0.0.358"),
-            "ra_ap_ide_db": Label("@vendor_rs//ra_ap_ide_db-0.0.358"),
-            "ra_ap_intern": Label("@vendor_rs//ra_ap_intern-0.0.358"),
-            "ra_ap_load-cargo": Label("@vendor_rs//ra_ap_load-cargo-0.0.358"),
-            "ra_ap_parser": Label("@vendor_rs//ra_ap_parser-0.0.358"),
-            "ra_ap_paths": Label("@vendor_rs//ra_ap_paths-0.0.358"),
-            "ra_ap_project_model": Label("@vendor_rs//ra_ap_project_model-0.0.358"),
-            "ra_ap_span": Label("@vendor_rs//ra_ap_span-0.0.358"),
-            "ra_ap_syntax": Label("@vendor_rs//ra_ap_syntax-0.0.358"),
-            "ra_ap_syntax-bridge": Label("@vendor_rs//ra_ap_syntax-bridge-0.0.358"),
-            "ra_ap_toolchain": Label("@vendor_rs//ra_ap_toolchain-0.0.358"),
-            "ra_ap_vfs": Label("@vendor_rs//ra_ap_vfs-0.0.358"),
+            "ra_ap_base_db": Label("@vendor_rs//ra_ap_base_db-0.0.369"),
+            "ra_ap_cfg": Label("@vendor_rs//ra_ap_cfg-0.0.369"),
+            "ra_ap_hir": Label("@vendor_rs//ra_ap_hir-0.0.369"),
+            "ra_ap_hir_def": Label("@vendor_rs//ra_ap_hir_def-0.0.369"),
+            "ra_ap_hir_expand": Label("@vendor_rs//ra_ap_hir_expand-0.0.369"),
+            "ra_ap_hir_ty": Label("@vendor_rs//ra_ap_hir_ty-0.0.369"),
+            "ra_ap_ide_db": Label("@vendor_rs//ra_ap_ide_db-0.0.369"),
+            "ra_ap_intern": Label("@vendor_rs//ra_ap_intern-0.0.369"),
+            "ra_ap_load-cargo": Label("@vendor_rs//ra_ap_load-cargo-0.0.369"),
+            "ra_ap_parser": Label("@vendor_rs//ra_ap_parser-0.0.369"),
+            "ra_ap_paths": Label("@vendor_rs//ra_ap_paths-0.0.369"),
+            "ra_ap_project_model": Label("@vendor_rs//ra_ap_project_model-0.0.369"),
+            "ra_ap_span": Label("@vendor_rs//ra_ap_span-0.0.369"),
+            "ra_ap_syntax": Label("@vendor_rs//ra_ap_syntax-0.0.369"),
+            "ra_ap_syntax-bridge": Label("@vendor_rs//ra_ap_syntax-bridge-0.0.369"),
+            "ra_ap_toolchain": Label("@vendor_rs//ra_ap_toolchain-0.0.369"),
+            "ra_ap_vfs": Label("@vendor_rs//ra_ap_vfs-0.0.369"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
             "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "toml": Label("@vendor_rs//toml-1.1.8+spec-1.1.0"),
@@ -1010,6 +1010,7 @@ _CONDITIONS = {
     "cfg(all(target_os = \"linux\", target_env = \"gnu\"))": ["@rules_rust//rust/platform:aarch64-unknown-linux-gnu", "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu", "@rules_rust//rust/platform:arm-unknown-linux-gnueabi", "@rules_rust//rust/platform:armv7-unknown-linux-gnueabi", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu", "@rules_rust//rust/platform:mips-unknown-linux-gnu", "@rules_rust//rust/platform:powerpc-unknown-linux-gnu", "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu", "@rules_rust//rust/platform:s390x-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu"],
     "cfg(all(target_os = \"uefi\", getrandom_backend = \"efi_rng\"))": [],
     "cfg(any())": [],
+    "cfg(any(all(unix, not(target_os = \"aix\")), target_os = \"wasi\"))": ["@rules_rust//rust/platform:aarch64-apple-darwin", "@rules_rust//rust/platform:aarch64-apple-ios", "@rules_rust//rust/platform:aarch64-apple-ios-macabi", "@rules_rust//rust/platform:aarch64-apple-ios-sim", "@rules_rust//rust/platform:aarch64-linux-android", "@rules_rust//rust/platform:aarch64-unknown-fuchsia", "@rules_rust//rust/platform:aarch64-unknown-linux-gnu", "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu", "@rules_rust//rust/platform:aarch64-unknown-nto-qnx710", "@rules_rust//rust/platform:arm-unknown-linux-gnueabi", "@rules_rust//rust/platform:arm-unknown-linux-musleabi", "@rules_rust//rust/platform:armv7-linux-androideabi", "@rules_rust//rust/platform:armv7-unknown-linux-gnueabi", "@rules_rust//rust/platform:i686-apple-darwin", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:i686-unknown-freebsd", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu", "@rules_rust//rust/platform:mips-unknown-linux-gnu", "@rules_rust//rust/platform:powerpc-unknown-linux-gnu", "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia", "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu", "@rules_rust//rust/platform:s390x-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-netbsd", "@rules_rust//rust/platform:sparc64-unknown-openbsd", "@rules_rust//rust/platform:wasm32-unknown-emscripten", "@rules_rust//rust/platform:wasm32-wasip1", "@rules_rust//rust/platform:wasm32-wasip1-threads", "@rules_rust//rust/platform:wasm32-wasip2", "@rules_rust//rust/platform:x86_64-apple-darwin", "@rules_rust//rust/platform:x86_64-apple-ios", "@rules_rust//rust/platform:x86_64-apple-ios-macabi", "@rules_rust//rust/platform:x86_64-linux-android", "@rules_rust//rust/platform:x86_64-unknown-freebsd", "@rules_rust//rust/platform:x86_64-unknown-fuchsia", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu"],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86\", target_arch = \"x86_64\"))": ["@rules_rust//rust/platform:aarch64-apple-darwin", "@rules_rust//rust/platform:aarch64-apple-ios", "@rules_rust//rust/platform:aarch64-apple-ios-macabi", "@rules_rust//rust/platform:aarch64-apple-ios-sim", "@rules_rust//rust/platform:aarch64-linux-android", "@rules_rust//rust/platform:aarch64-pc-windows-msvc", "@rules_rust//rust/platform:aarch64-unknown-fuchsia", "@rules_rust//rust/platform:aarch64-unknown-linux-gnu", "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu", "@rules_rust//rust/platform:aarch64-unknown-none", "@rules_rust//rust/platform:aarch64-unknown-nto-qnx710", "@rules_rust//rust/platform:aarch64-unknown-uefi", "@rules_rust//rust/platform:i686-apple-darwin", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:i686-pc-windows-msvc", "@rules_rust//rust/platform:i686-unknown-freebsd", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-apple-darwin", "@rules_rust//rust/platform:x86_64-apple-ios", "@rules_rust//rust/platform:x86_64-apple-ios-macabi", "@rules_rust//rust/platform:x86_64-linux-android", "@rules_rust//rust/platform:x86_64-pc-windows-msvc", "@rules_rust//rust/platform:x86_64-unknown-freebsd", "@rules_rust//rust/platform:x86_64-unknown-fuchsia", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu", "@rules_rust//rust/platform:x86_64-unknown-none", "@rules_rust//rust/platform:x86_64-unknown-uefi"],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))": ["@rules_rust//rust/platform:aarch64-apple-darwin", "@rules_rust//rust/platform:aarch64-apple-ios", "@rules_rust//rust/platform:aarch64-apple-ios-macabi", "@rules_rust//rust/platform:aarch64-apple-ios-sim", "@rules_rust//rust/platform:aarch64-linux-android", "@rules_rust//rust/platform:aarch64-pc-windows-msvc", "@rules_rust//rust/platform:aarch64-unknown-fuchsia", "@rules_rust//rust/platform:aarch64-unknown-linux-gnu", "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu", "@rules_rust//rust/platform:aarch64-unknown-none", "@rules_rust//rust/platform:aarch64-unknown-nto-qnx710", "@rules_rust//rust/platform:aarch64-unknown-uefi", "@rules_rust//rust/platform:i686-apple-darwin", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:i686-pc-windows-msvc", "@rules_rust//rust/platform:i686-unknown-freebsd", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-apple-darwin", "@rules_rust//rust/platform:x86_64-apple-ios", "@rules_rust//rust/platform:x86_64-apple-ios-macabi", "@rules_rust//rust/platform:x86_64-linux-android", "@rules_rust//rust/platform:x86_64-pc-windows-msvc", "@rules_rust//rust/platform:x86_64-unknown-freebsd", "@rules_rust//rust/platform:x86_64-unknown-fuchsia", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu", "@rules_rust//rust/platform:x86_64-unknown-none", "@rules_rust//rust/platform:x86_64-unknown-uefi"],
     "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": ["@rules_rust//rust/platform:i686-apple-darwin", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:i686-pc-windows-msvc", "@rules_rust//rust/platform:i686-unknown-freebsd", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-apple-darwin", "@rules_rust//rust/platform:x86_64-apple-ios", "@rules_rust//rust/platform:x86_64-apple-ios-macabi", "@rules_rust//rust/platform:x86_64-linux-android", "@rules_rust//rust/platform:x86_64-pc-windows-msvc", "@rules_rust//rust/platform:x86_64-unknown-freebsd", "@rules_rust//rust/platform:x86_64-unknown-fuchsia", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu", "@rules_rust//rust/platform:x86_64-unknown-none", "@rules_rust//rust/platform:x86_64-unknown-uefi"],
@@ -1027,6 +1028,7 @@ _CONDITIONS = {
     "cfg(not(all(target_arch = \"arm\", target_os = \"none\")))": ["@rules_rust//rust/platform:aarch64-apple-darwin", "@rules_rust//rust/platform:aarch64-apple-ios", "@rules_rust//rust/platform:aarch64-apple-ios-macabi", "@rules_rust//rust/platform:aarch64-apple-ios-sim", "@rules_rust//rust/platform:aarch64-linux-android", "@rules_rust//rust/platform:aarch64-pc-windows-msvc", "@rules_rust//rust/platform:aarch64-unknown-fuchsia", "@rules_rust//rust/platform:aarch64-unknown-linux-gnu", "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu", "@rules_rust//rust/platform:aarch64-unknown-none", "@rules_rust//rust/platform:aarch64-unknown-nto-qnx710", "@rules_rust//rust/platform:aarch64-unknown-uefi", "@rules_rust//rust/platform:arm-unknown-linux-gnueabi", "@rules_rust//rust/platform:arm-unknown-linux-musleabi", "@rules_rust//rust/platform:armv7-linux-androideabi", "@rules_rust//rust/platform:armv7-unknown-linux-gnueabi", "@rules_rust//rust/platform:i686-apple-darwin", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:i686-pc-windows-msvc", "@rules_rust//rust/platform:i686-unknown-freebsd", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu", "@rules_rust//rust/platform:mips-unknown-linux-gnu", "@rules_rust//rust/platform:powerpc-unknown-linux-gnu", "@rules_rust//rust/platform:riscv32imac-unknown-none-elf", "@rules_rust//rust/platform:riscv32imc-unknown-none-elf", "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia", "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu", "@rules_rust//rust/platform:riscv64gc-unknown-none-elf", "@rules_rust//rust/platform:s390x-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-netbsd", "@rules_rust//rust/platform:sparc64-unknown-openbsd", "@rules_rust//rust/platform:wasm32-unknown-emscripten", "@rules_rust//rust/platform:wasm32-unknown-unknown", "@rules_rust//rust/platform:wasm32-wasip1", "@rules_rust//rust/platform:wasm32-wasip1-threads", "@rules_rust//rust/platform:wasm32-wasip2", "@rules_rust//rust/platform:x86_64-apple-darwin", "@rules_rust//rust/platform:x86_64-apple-ios", "@rules_rust//rust/platform:x86_64-apple-ios-macabi", "@rules_rust//rust/platform:x86_64-linux-android", "@rules_rust//rust/platform:x86_64-pc-windows-msvc", "@rules_rust//rust/platform:x86_64-unknown-freebsd", "@rules_rust//rust/platform:x86_64-unknown-fuchsia", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu", "@rules_rust//rust/platform:x86_64-unknown-none", "@rules_rust//rust/platform:x86_64-unknown-uefi"],
     "cfg(not(windows))": ["@rules_rust//rust/platform:aarch64-apple-darwin", "@rules_rust//rust/platform:aarch64-apple-ios", "@rules_rust//rust/platform:aarch64-apple-ios-macabi", "@rules_rust//rust/platform:aarch64-apple-ios-sim", "@rules_rust//rust/platform:aarch64-linux-android", "@rules_rust//rust/platform:aarch64-unknown-fuchsia", "@rules_rust//rust/platform:aarch64-unknown-linux-gnu", "@rules_rust//rust/platform:aarch64-unknown-nixos-gnu", "@rules_rust//rust/platform:aarch64-unknown-none", "@rules_rust//rust/platform:aarch64-unknown-nto-qnx710", "@rules_rust//rust/platform:aarch64-unknown-uefi", "@rules_rust//rust/platform:arm-unknown-linux-gnueabi", "@rules_rust//rust/platform:arm-unknown-linux-musleabi", "@rules_rust//rust/platform:armv7-linux-androideabi", "@rules_rust//rust/platform:armv7-unknown-linux-gnueabi", "@rules_rust//rust/platform:i686-apple-darwin", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:i686-unknown-freebsd", "@rules_rust//rust/platform:i686-unknown-linux-gnu", "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu", "@rules_rust//rust/platform:mips-unknown-linux-gnu", "@rules_rust//rust/platform:powerpc-unknown-linux-gnu", "@rules_rust//rust/platform:riscv32imac-unknown-none-elf", "@rules_rust//rust/platform:riscv32imc-unknown-none-elf", "@rules_rust//rust/platform:riscv64gc-unknown-fuchsia", "@rules_rust//rust/platform:riscv64gc-unknown-linux-gnu", "@rules_rust//rust/platform:riscv64gc-unknown-none-elf", "@rules_rust//rust/platform:s390x-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-linux-gnu", "@rules_rust//rust/platform:sparc64-unknown-netbsd", "@rules_rust//rust/platform:sparc64-unknown-openbsd", "@rules_rust//rust/platform:thumbv6m-none-eabi", "@rules_rust//rust/platform:thumbv7em-none-eabi", "@rules_rust//rust/platform:thumbv7em-none-eabihf", "@rules_rust//rust/platform:thumbv7m-none-eabi", "@rules_rust//rust/platform:thumbv8m.main-none-eabi", "@rules_rust//rust/platform:thumbv8m.main-none-eabihf", "@rules_rust//rust/platform:wasm32-unknown-emscripten", "@rules_rust//rust/platform:wasm32-unknown-unknown", "@rules_rust//rust/platform:wasm32-wasip1", "@rules_rust//rust/platform:wasm32-wasip1-threads", "@rules_rust//rust/platform:wasm32-wasip2", "@rules_rust//rust/platform:x86_64-apple-darwin", "@rules_rust//rust/platform:x86_64-apple-ios", "@rules_rust//rust/platform:x86_64-apple-ios-macabi", "@rules_rust//rust/platform:x86_64-linux-android", "@rules_rust//rust/platform:x86_64-unknown-freebsd", "@rules_rust//rust/platform:x86_64-unknown-fuchsia", "@rules_rust//rust/platform:x86_64-unknown-linux-gnu", "@rules_rust//rust/platform:x86_64-unknown-nixos-gnu", "@rules_rust//rust/platform:x86_64-unknown-none", "@rules_rust//rust/platform:x86_64-unknown-uefi"],
     "cfg(target_family = \"wasm\")": ["@rules_rust//rust/platform:wasm32-unknown-emscripten", "@rules_rust//rust/platform:wasm32-unknown-unknown", "@rules_rust//rust/platform:wasm32-wasip1", "@rules_rust//rust/platform:wasm32-wasip1-threads", "@rules_rust//rust/platform:wasm32-wasip2"],
+    "cfg(target_os = \"aix\")": [],
     "cfg(target_os = \"android\")": ["@rules_rust//rust/platform:aarch64-linux-android", "@rules_rust//rust/platform:armv7-linux-androideabi", "@rules_rust//rust/platform:i686-linux-android", "@rules_rust//rust/platform:x86_64-linux-android"],
     "cfg(target_os = \"haiku\")": [],
     "cfg(target_os = \"hermit\")": [],
@@ -2421,12 +2423,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__libc-0.2.189",
-        sha256 = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
+        name = "vendor_rs__libc-0.2.191",
+        sha256 = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/libc/0.2.189/download"],
-        strip_prefix = "libc-0.2.189",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.libc-0.2.189.bazel"),
+        urls = ["https://static.crates.io/crates/libc/0.2.191/download"],
+        strip_prefix = "libc-0.2.191",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.libc-0.2.191.bazel"),
     )
 
     maybe(
@@ -2457,6 +2459,16 @@ def crate_repositories():
         urls = ["https://static.crates.io/crates/lock_api/0.4.14/download"],
         strip_prefix = "lock_api-0.4.14",
         build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.lock_api-0.4.14.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__lock_api-0.5.0",
+        sha256 = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/lock_api/0.5.0/download"],
+        strip_prefix = "lock_api-0.5.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.lock_api-0.5.0.bazel"),
     )
 
     maybe(
@@ -2691,12 +2703,22 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__parking_lot-0.12.5",
-        sha256 = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a",
+        name = "vendor_rs__parking_lot-0.13.0",
+        sha256 = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/parking_lot/0.12.5/download"],
-        strip_prefix = "parking_lot-0.12.5",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.parking_lot-0.12.5.bazel"),
+        urls = ["https://static.crates.io/crates/parking_lot/0.13.0/download"],
+        strip_prefix = "parking_lot-0.13.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.parking_lot-0.13.0.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__parking_lot_core-0.10.0",
+        sha256 = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/parking_lot_core/0.10.0/download"],
+        strip_prefix = "parking_lot_core-0.10.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.parking_lot_core-0.10.0.bazel"),
     )
 
     maybe(
@@ -2921,12 +2943,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra-ap-rustc_lexer-0.166.0",
-        sha256 = "527c12b3731b7d0692498012810b85b2b8dfdb8b514321ed6afc434bd1c70191",
+        name = "vendor_rs__ra-ap-rustc_lexer-0.180.0",
+        sha256 = "b905d81feeb517b3e36cdfe7100ce92e77419b14ef687d044c811a1cd9d5bcb3",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra-ap-rustc_lexer/0.166.0/download"],
-        strip_prefix = "ra-ap-rustc_lexer-0.166.0",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra-ap-rustc_lexer-0.166.0.bazel"),
+        urls = ["https://static.crates.io/crates/ra-ap-rustc_lexer/0.180.0/download"],
+        strip_prefix = "ra-ap-rustc_lexer-0.180.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra-ap-rustc_lexer-0.180.0.bazel"),
     )
 
     maybe(
@@ -2941,12 +2963,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra-ap-rustc_parse_format-0.166.0",
-        sha256 = "2c038b7a8b0f784d4e441ad8ab991fbbdaa5e0be482e59c639a846a1c8126951",
+        name = "vendor_rs__ra-ap-rustc_parse_format-0.180.0",
+        sha256 = "f8f21397e1ecc0000f64676db19adc5d78c465d48ccea82175e587d77ad988c3",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra-ap-rustc_parse_format/0.166.0/download"],
-        strip_prefix = "ra-ap-rustc_parse_format-0.166.0",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra-ap-rustc_parse_format-0.166.0.bazel"),
+        urls = ["https://static.crates.io/crates/ra-ap-rustc_parse_format/0.180.0/download"],
+        strip_prefix = "ra-ap-rustc_parse_format-0.180.0",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra-ap-rustc_parse_format-0.180.0.bazel"),
     )
 
     maybe(
@@ -2981,182 +3003,192 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_base_db-0.0.358",
-        sha256 = "8a5bf74ba5606b902ada6b8964ac4f22080ac6d73c297f8d4981885843b25fa4",
+        name = "vendor_rs__ra_ap_base_db-0.0.369",
+        sha256 = "b56ed3058f20925cea8ba767ed8aa6d6f69d575c84a19d91c2a4e87bac0ba2fe",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_base_db/0.0.358/download"],
-        strip_prefix = "ra_ap_base_db-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_base_db-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_base_db/0.0.369/download"],
+        strip_prefix = "ra_ap_base_db-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_base_db-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_cfg-0.0.358",
-        sha256 = "1dc63ce4a2acd1591cac5d5ad1d4f0549bd9069f4aad59acbf600a4d4881a8c9",
+        name = "vendor_rs__ra_ap_cfg-0.0.369",
+        sha256 = "80343e1aca09b9b398acc2d95bdaa4a58d04e1daa50cf991a173784552df60d8",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_cfg/0.0.358/download"],
-        strip_prefix = "ra_ap_cfg-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_cfg-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_cfg/0.0.369/download"],
+        strip_prefix = "ra_ap_cfg-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_cfg-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_edition-0.0.358",
-        sha256 = "1e95437d4702879e3851c80580524f36025589b3eeaec3f7798cdf88671c130b",
+        name = "vendor_rs__ra_ap_edition-0.0.369",
+        sha256 = "024e5c70d30ccc1b1ac0dda84813d3b1828e1ae97629d7b680bf8461fe3e4281",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_edition/0.0.358/download"],
-        strip_prefix = "ra_ap_edition-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_edition-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_edition/0.0.369/download"],
+        strip_prefix = "ra_ap_edition-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_edition-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_hir-0.0.358",
-        sha256 = "9464cf1121d47a72dffa58c31603b5f06139747b3d848c3b87f63a6da283abb5",
+        name = "vendor_rs__ra_ap_hir-0.0.369",
+        sha256 = "500695fc43d12dbf3168d984280a88e156b20b5f613a137f0962f2ac44c2e195",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_hir/0.0.358/download"],
-        strip_prefix = "ra_ap_hir-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_hir/0.0.369/download"],
+        strip_prefix = "ra_ap_hir-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_hir_def-0.0.358",
-        sha256 = "7ef811f35ed1c394d27a7e0d79869aa4891108496736597b87bbc632a4eee1ec",
+        name = "vendor_rs__ra_ap_hir-ide-0.0.369",
+        sha256 = "3f337e4a49738a071a2a83c2d0b5e3f4dbe47fff3ee8f65bad41e217e0c19a08",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_hir_def/0.0.358/download"],
-        strip_prefix = "ra_ap_hir_def-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir_def-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_hir-ide/0.0.369/download"],
+        strip_prefix = "ra_ap_hir-ide-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir-ide-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_hir_expand-0.0.358",
-        sha256 = "f8ffb0602b9cc8b4647b902db5c4fca4a8a37ba7a20f28424aed64c7dd2866d6",
+        name = "vendor_rs__ra_ap_hir_def-0.0.369",
+        sha256 = "d8729e6a3bbdaaff19780820a9879f0b7367da72988f3afc73c477cba90af13d",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_hir_expand/0.0.358/download"],
-        strip_prefix = "ra_ap_hir_expand-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir_expand-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_hir_def/0.0.369/download"],
+        strip_prefix = "ra_ap_hir_def-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir_def-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_hir_ty-0.0.358",
-        sha256 = "725f913d562b8d794035bc3bcc3e62adf09b843e11b443750bf8a7027ec1d3bf",
+        name = "vendor_rs__ra_ap_hir_expand-0.0.369",
+        sha256 = "0b93409f6dd94f1520faa8399cdcea9cf0f5767a1c87de9ad5110d262697adb6",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_hir_ty/0.0.358/download"],
-        strip_prefix = "ra_ap_hir_ty-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir_ty-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_hir_expand/0.0.369/download"],
+        strip_prefix = "ra_ap_hir_expand-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir_expand-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_ide_db-0.0.358",
-        sha256 = "f08b0f04a8fecbe4a1b04cd0b03d5b0c8495a2a5de50638c6d66b5c3aba133ac",
+        name = "vendor_rs__ra_ap_hir_ty-0.0.369",
+        sha256 = "2450cd3ef47daa55f8ae66fd738ad71de59dd235ee6a4f20e44b434b648dd96c",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_ide_db/0.0.358/download"],
-        strip_prefix = "ra_ap_ide_db-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_ide_db-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_hir_ty/0.0.369/download"],
+        strip_prefix = "ra_ap_hir_ty-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_hir_ty-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_intern-0.0.358",
-        sha256 = "51fddd20c482af576865ab697077cbf1b61b7d30214ab250ce3aa83f0af41eb2",
+        name = "vendor_rs__ra_ap_ide_db-0.0.369",
+        sha256 = "7356b395a36eabac00ca4f5c77a32c6eecaf3f2927192b9693248d1985bb3a10",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_intern/0.0.358/download"],
-        strip_prefix = "ra_ap_intern-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_intern-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_ide_db/0.0.369/download"],
+        strip_prefix = "ra_ap_ide_db-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_ide_db-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_load-cargo-0.0.358",
-        sha256 = "ee8bbf755a6d81544cd576150986601069918ab46fa5677275ce3b9cc875bc73",
+        name = "vendor_rs__ra_ap_intern-0.0.369",
+        sha256 = "6e34f629817fc22cd98e6e98aa97904c694b5e63c634fe4a6bdc1b293ee56e3e",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_load-cargo/0.0.358/download"],
-        strip_prefix = "ra_ap_load-cargo-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_load-cargo-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_intern/0.0.369/download"],
+        strip_prefix = "ra_ap_intern-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_intern-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_macros-0.0.358",
-        sha256 = "ea5d97f56b9082903327327d70a45f6df69f8fb02880c0040f0e21f1b4983093",
+        name = "vendor_rs__ra_ap_load-cargo-0.0.369",
+        sha256 = "b08c3fbd11bac2099af2cb2c6824627543caee7c2d8225ed671ecac1dfd0187e",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_macros/0.0.358/download"],
-        strip_prefix = "ra_ap_macros-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_macros-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_load-cargo/0.0.369/download"],
+        strip_prefix = "ra_ap_load-cargo-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_load-cargo-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_mbe-0.0.358",
-        sha256 = "e2b58d33d66aa5ae520204e9920063dcd78a60a610726be70a2c2a9cb1cbe563",
+        name = "vendor_rs__ra_ap_macros-0.0.369",
+        sha256 = "0569bd24f40e6404661e96c6302e6d6538fd306a488bb7d4e65ac2fc5b26a9ca",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_mbe/0.0.358/download"],
-        strip_prefix = "ra_ap_mbe-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_mbe-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_macros/0.0.369/download"],
+        strip_prefix = "ra_ap_macros-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_macros-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_parser-0.0.358",
-        sha256 = "64b1543d3639a969f5cb4d55a94154ef672f5e1c873b6161407f5705e3164bbc",
+        name = "vendor_rs__ra_ap_mbe-0.0.369",
+        sha256 = "8371ff94697a519d98b9d3c4f12f31b8d76c8e5d2ee25c68550b580b40b6f4d0",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_parser/0.0.358/download"],
-        strip_prefix = "ra_ap_parser-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_parser-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_mbe/0.0.369/download"],
+        strip_prefix = "ra_ap_mbe-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_mbe-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_paths-0.0.358",
-        sha256 = "781f81610b0333e60fabdcf4f9ea8a76a7eeff2cda2be6d8f8ad7b9b53985488",
+        name = "vendor_rs__ra_ap_parser-0.0.369",
+        sha256 = "271dabf3ea42f3c25fc472f365788b1f227fd718b32ca5c98056048a6b272a18",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_paths/0.0.358/download"],
-        strip_prefix = "ra_ap_paths-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_paths-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_parser/0.0.369/download"],
+        strip_prefix = "ra_ap_parser-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_parser-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_proc_macro_api-0.0.358",
-        sha256 = "d312f10722d4fa59b93cdbfa534d36a0d2d4a3b18dfad6825d5146afccb41223",
+        name = "vendor_rs__ra_ap_paths-0.0.369",
+        sha256 = "b94d2c022333923d1e9e2ccc0f4ccf980ace8c94ae33ce1723ce3400098d4b5d",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_proc_macro_api/0.0.358/download"],
-        strip_prefix = "ra_ap_proc_macro_api-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_proc_macro_api-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_paths/0.0.369/download"],
+        strip_prefix = "ra_ap_paths-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_paths-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_profile-0.0.358",
-        sha256 = "72f43ed3bd40c9f338192cbcaf7169d68d1bb69c66667e127e0ac368bb1bdb68",
+        name = "vendor_rs__ra_ap_proc_macro_api-0.0.369",
+        sha256 = "42cfabae3fe8d50ff948c7a95796b938d70a662c1d840043a6fc91650eece070",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_profile/0.0.358/download"],
-        strip_prefix = "ra_ap_profile-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_profile-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_proc_macro_api/0.0.369/download"],
+        strip_prefix = "ra_ap_proc_macro_api-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_proc_macro_api-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_project_model-0.0.358",
-        sha256 = "f41727333563bc6cd3299ae5e389d6c1d7f11821b01aa1026aead8c161487de8",
+        name = "vendor_rs__ra_ap_profile-0.0.369",
+        sha256 = "3d50185d43b2dccf875c1ff87ad157743c843474b85c49c47be85d1a8e663f09",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_project_model/0.0.358/download"],
-        strip_prefix = "ra_ap_project_model-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_project_model-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_profile/0.0.369/download"],
+        strip_prefix = "ra_ap_profile-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_profile-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_span-0.0.358",
-        sha256 = "98543730b25d99687b95ca1bd4a0f326366eb7a55caf6e847b70ee3c2ac89206",
+        name = "vendor_rs__ra_ap_project_model-0.0.369",
+        sha256 = "e19a22708e58809023f51e799794528c82575b39f388382518343d7dfd519c2c",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_span/0.0.358/download"],
-        strip_prefix = "ra_ap_span-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_span-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_project_model/0.0.369/download"],
+        strip_prefix = "ra_ap_project_model-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_project_model-0.0.369.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__ra_ap_span-0.0.369",
+        sha256 = "b71127d77865002a27d0411bbb784a0c73cd41fdb5cd149edcb4b26dbd1c4364",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/ra_ap_span/0.0.369/download"],
+        strip_prefix = "ra_ap_span-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_span-0.0.369.bazel"),
     )
 
     maybe(
@@ -3171,82 +3203,92 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_syntax-0.0.358",
-        sha256 = "e3b6f7b5310d58d302b6e654b7b7013676a94c462e9e21ae2152d49e5d067ae1",
+        name = "vendor_rs__ra_ap_stdx-0.0.369",
+        sha256 = "9a20bb3a8f65d9a577cfe4a9bdba4a239f51b4b2db84c52e975ce96315ff6182",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_syntax/0.0.358/download"],
-        strip_prefix = "ra_ap_syntax-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_syntax-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_stdx/0.0.369/download"],
+        strip_prefix = "ra_ap_stdx-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_stdx-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_syntax-bridge-0.0.358",
-        sha256 = "e1ab9a9f42057119efdc9b17530bcd12a5ca7feda2a3cca07cc2ab7e58fd9840",
+        name = "vendor_rs__ra_ap_syntax-0.0.369",
+        sha256 = "29489a84d720b5208753d718740f7781f5aa3eda42b56b8d38d27432f2d3498b",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_syntax-bridge/0.0.358/download"],
-        strip_prefix = "ra_ap_syntax-bridge-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_syntax-bridge-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_syntax/0.0.369/download"],
+        strip_prefix = "ra_ap_syntax-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_syntax-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_test_fixture-0.0.358",
-        sha256 = "bd1102bb800326b4d872487d1cbff8c8dfda9951c2c18185a49b927a2fd21bf7",
+        name = "vendor_rs__ra_ap_syntax-bridge-0.0.369",
+        sha256 = "de04b6dc41a2f3f7ac40f8af8cdbff6316f9893e527dd808b099602ae8a952ff",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_test_fixture/0.0.358/download"],
-        strip_prefix = "ra_ap_test_fixture-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_test_fixture-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_syntax-bridge/0.0.369/download"],
+        strip_prefix = "ra_ap_syntax-bridge-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_syntax-bridge-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_test_utils-0.0.358",
-        sha256 = "2e950ae6ab036ed2d85694222c9ac6c167fd470588af47c354f08c8381787f90",
+        name = "vendor_rs__ra_ap_test_fixture-0.0.369",
+        sha256 = "0485df911124146d0a85c1a809a7c71072e6993c222255f766d9073ca0c02133",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_test_utils/0.0.358/download"],
-        strip_prefix = "ra_ap_test_utils-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_test_utils-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_test_fixture/0.0.369/download"],
+        strip_prefix = "ra_ap_test_fixture-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_test_fixture-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_toolchain-0.0.358",
-        sha256 = "aa57909e3770cfb80af82bc502aaf1f8041219244923828fb3dccb93e39fd9e3",
+        name = "vendor_rs__ra_ap_test_utils-0.0.369",
+        sha256 = "d904ff0189d5ce7ecccbf835191c96c8687ca21482108af6933af34ecdf46bfc",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_toolchain/0.0.358/download"],
-        strip_prefix = "ra_ap_toolchain-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_toolchain-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_test_utils/0.0.369/download"],
+        strip_prefix = "ra_ap_test_utils-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_test_utils-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_tt-0.0.358",
-        sha256 = "6767bfe5e71541eef3b764098e0a9ec77864978f610900f8bedfa85151dd58b1",
+        name = "vendor_rs__ra_ap_toolchain-0.0.369",
+        sha256 = "d5a56d401e1a345fdbca1cca047dfc8abe9d8ab6423bd18e224598c2a0359833",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_tt/0.0.358/download"],
-        strip_prefix = "ra_ap_tt-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_tt-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_toolchain/0.0.369/download"],
+        strip_prefix = "ra_ap_toolchain-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_toolchain-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_vfs-0.0.358",
-        sha256 = "613e9b9ce9dfb085c980497b712624eca7ec7312c41bc2855ef8cdc245c33dab",
+        name = "vendor_rs__ra_ap_tt-0.0.369",
+        sha256 = "cac88ec8acbe7ffa0d8f9fc26255c3b6a18238d803e678213614ec6865383ad3",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_vfs/0.0.358/download"],
-        strip_prefix = "ra_ap_vfs-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_vfs-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_tt/0.0.369/download"],
+        strip_prefix = "ra_ap_tt-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_tt-0.0.369.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__ra_ap_vfs-notify-0.0.358",
-        sha256 = "fd876ebc2872e591cb525395877fc2f3b826fc5a71907dc5e449ab0614b184f3",
+        name = "vendor_rs__ra_ap_vfs-0.0.369",
+        sha256 = "7bfb540a0d3b043b302954cc32035843cb7d10f6e4ff31fa5f2a298ddb1b547d",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/ra_ap_vfs-notify/0.0.358/download"],
-        strip_prefix = "ra_ap_vfs-notify-0.0.358",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_vfs-notify-0.0.358.bazel"),
+        urls = ["https://static.crates.io/crates/ra_ap_vfs/0.0.369/download"],
+        strip_prefix = "ra_ap_vfs-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_vfs-0.0.369.bazel"),
+    )
+
+    maybe(
+        http_archive,
+        name = "vendor_rs__ra_ap_vfs-notify-0.0.369",
+        sha256 = "21c377fe1662b5d7c253592c39a6f8a23899a9a07687e1f9b5a23a2d5c3d868f",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/ra_ap_vfs-notify/0.0.369/download"],
+        strip_prefix = "ra_ap_vfs-notify-0.0.369",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.ra_ap_vfs-notify-0.0.369.bazel"),
     )
 
     maybe(
@@ -3301,6 +3343,16 @@ def crate_repositories():
 
     maybe(
         http_archive,
+        name = "vendor_rs__redox_syscall-0.9.5",
+        sha256 = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd",
+        type = "tar.gz",
+        urls = ["https://static.crates.io/crates/redox_syscall/0.9.5/download"],
+        strip_prefix = "redox_syscall-0.9.5",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.redox_syscall-0.9.5.bazel"),
+    )
+
+    maybe(
+        http_archive,
         name = "vendor_rs__regex-1.13.1",
         sha256 = "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
         type = "tar.gz",
@@ -3331,12 +3383,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__rowan-0.17.0",
-        sha256 = "14b574c58582fa59fa43a2feb6608b8744184659f08a2e0117e4b8224d95ed61",
+        name = "vendor_rs__rowan-0.18.0-alpha.2",
+        sha256 = "aaea44c3d95fde0fcd2f4207a3de502924cc484eecdf76af64895afd4207dec5",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/rowan/0.17.0/download"],
-        strip_prefix = "rowan-0.17.0",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.rowan-0.17.0.bazel"),
+        urls = ["https://static.crates.io/crates/rowan/0.18.0-alpha.2/download"],
+        strip_prefix = "rowan-0.18.0-alpha.2",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.rowan-0.18.0-alpha.2.bazel"),
     )
 
     maybe(
@@ -3361,12 +3413,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__rustc-literal-escaper-0.0.7",
-        sha256 = "8be87abb9e40db7466e0681dc8ecd9dcfd40360cb10b4c8fe24a7c4c3669b198",
+        name = "vendor_rs__rustc-literal-escaper-0.0.8",
+        sha256 = "bfe6f213fb658c8fb95baabd5420393438cf5a98d707f5dd701d9197c705f71e",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/rustc-literal-escaper/0.0.7/download"],
-        strip_prefix = "rustc-literal-escaper-0.0.7",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.rustc-literal-escaper-0.0.7.bazel"),
+        urls = ["https://static.crates.io/crates/rustc-literal-escaper/0.0.8/download"],
+        strip_prefix = "rustc-literal-escaper-0.0.8",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.rustc-literal-escaper-0.0.8.bazel"),
     )
 
     maybe(
@@ -3421,32 +3473,32 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__salsa-0.28.5",
-        sha256 = "27d2e6e19e39591cd99c01ac4141544b4d012cfd0831348629b8187fa9fe6d34",
+        name = "vendor_rs__salsa-0.28.7",
+        sha256 = "bd5148601955971930fd37496e45eb2edc0be3e2281b9d8d63eead691ce8914b",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/salsa/0.28.5/download"],
-        strip_prefix = "salsa-0.28.5",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.salsa-0.28.5.bazel"),
+        urls = ["https://static.crates.io/crates/salsa/0.28.7/download"],
+        strip_prefix = "salsa-0.28.7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.salsa-0.28.7.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__salsa-macro-rules-0.28.5",
-        sha256 = "baf90a551c38f25ed8489111d3d5827aa18e1b85963f5e6a298505b1d1e2cb7e",
+        name = "vendor_rs__salsa-macro-rules-0.28.7",
+        sha256 = "3cb73471a56622d81575f106a5da1c807d5d01b0e48ac31196dd1becfe8ec976",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/salsa-macro-rules/0.28.5/download"],
-        strip_prefix = "salsa-macro-rules-0.28.5",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.salsa-macro-rules-0.28.5.bazel"),
+        urls = ["https://static.crates.io/crates/salsa-macro-rules/0.28.7/download"],
+        strip_prefix = "salsa-macro-rules-0.28.7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.salsa-macro-rules-0.28.7.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__salsa-macros-0.28.5",
-        sha256 = "69dd77f86ec10e72e314f4ddf7c44c8d349e73cdff1aad524ba9668603fb0549",
+        name = "vendor_rs__salsa-macros-0.28.7",
+        sha256 = "4eee1f33b33ff39441c4d5487e442fd7347b0505030ee69b1bb7c79c2a6a1d79",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/salsa-macros/0.28.5/download"],
-        strip_prefix = "salsa-macros-0.28.5",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.salsa-macros-0.28.5.bazel"),
+        urls = ["https://static.crates.io/crates/salsa-macros/0.28.7/download"],
+        strip_prefix = "salsa-macros-0.28.7",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.salsa-macros-0.28.7.bazel"),
     )
 
     maybe(
@@ -4059,16 +4111,6 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__typeid-1.0.3",
-        sha256 = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c",
-        type = "tar.gz",
-        urls = ["https://static.crates.io/crates/typeid/1.0.3/download"],
-        strip_prefix = "typeid-1.0.3",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.typeid-1.0.3.bazel"),
-    )
-
-    maybe(
-        http_archive,
         name = "vendor_rs__typenum-1.20.1",
         sha256 = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
         type = "tar.gz",
@@ -4099,22 +4141,22 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__unicode-ident-1.0.24",
-        sha256 = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
+        name = "vendor_rs__unicode-ident-1.0.27",
+        sha256 = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/unicode-ident/1.0.24/download"],
-        strip_prefix = "unicode-ident-1.0.24",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.unicode-ident-1.0.24.bazel"),
+        urls = ["https://static.crates.io/crates/unicode-ident/1.0.27/download"],
+        strip_prefix = "unicode-ident-1.0.27",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.unicode-ident-1.0.27.bazel"),
     )
 
     maybe(
         http_archive,
-        name = "vendor_rs__unicode-properties-0.1.4",
-        sha256 = "7df058c713841ad818f1dc5d3fd88063241cc61f49f5fbea4b951e8cf5a8d71d",
+        name = "vendor_rs__unicode-properties-0.1.5",
+        sha256 = "993ad287eb20e8ba755312801cfe1413e0f25d604075863acaddca10b04c1833",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/unicode-properties/0.1.4/download"],
-        strip_prefix = "unicode-properties-0.1.4",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.unicode-properties-0.1.4.bazel"),
+        urls = ["https://static.crates.io/crates/unicode-properties/0.1.5/download"],
+        strip_prefix = "unicode-properties-0.1.5",
+        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.unicode-properties-0.1.5.bazel"),
     )
 
     maybe(
@@ -4570,24 +4612,24 @@ def crate_repositories():
         struct(repo = "vendor_rs__os_str_bytes-7.2.1", is_dev_dep = False),
         struct(repo = "vendor_rs__proc-macro2-1.0.107", is_dev_dep = False),
         struct(repo = "vendor_rs__quote-1.0.47", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_base_db-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_cfg-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_hir-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_hir_def-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_hir_expand-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_hir_ty-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_ide_db-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_intern-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_load-cargo-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_parser-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_paths-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_project_model-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_span-0.0.358", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_base_db-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_cfg-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_hir-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_hir_def-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_hir_expand-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_hir_ty-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_ide_db-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_intern-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_load-cargo-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_parser-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_paths-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_project_model-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_span-0.0.369", is_dev_dep = False),
         struct(repo = "vendor_rs__ra_ap_stdx-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_syntax-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_syntax-bridge-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_toolchain-0.0.358", is_dev_dep = False),
-        struct(repo = "vendor_rs__ra_ap_vfs-0.0.358", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_syntax-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_syntax-bridge-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_toolchain-0.0.369", is_dev_dep = False),
+        struct(repo = "vendor_rs__ra_ap_vfs-0.0.369", is_dev_dep = False),
         struct(repo = "vendor_rs__rayon-1.12.0", is_dev_dep = False),
         struct(repo = "vendor_rs__regex-1.13.1", is_dev_dep = False),
         struct(repo = "vendor_rs__serde-1.0.229", is_dev_dep = False),

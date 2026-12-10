@@ -118,7 +118,7 @@ rust_library(
     version = "1.0.107",
     deps = [
         ":build_script_build",
-        "@vendor_rs__unicode-ident-1.0.24//:unicode_ident",
+        "@vendor_rs__unicode-ident-1.0.27//:unicode_ident",
     ],
 )
 

@@ -272,158 +272,158 @@ alias(
 )
 
 alias(
-    name = "ra_ap_base_db-0.0.358",
-    actual = "@vendor_rs__ra_ap_base_db-0.0.358//:ra_ap_base_db",
+    name = "ra_ap_base_db-0.0.369",
+    actual = "@vendor_rs__ra_ap_base_db-0.0.369//:ra_ap_base_db",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_base_db",
-    actual = "@vendor_rs__ra_ap_base_db-0.0.358//:ra_ap_base_db",
+    actual = "@vendor_rs__ra_ap_base_db-0.0.369//:ra_ap_base_db",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_cfg-0.0.358",
-    actual = "@vendor_rs__ra_ap_cfg-0.0.358//:ra_ap_cfg",
+    name = "ra_ap_cfg-0.0.369",
+    actual = "@vendor_rs__ra_ap_cfg-0.0.369//:ra_ap_cfg",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_cfg",
-    actual = "@vendor_rs__ra_ap_cfg-0.0.358//:ra_ap_cfg",
+    actual = "@vendor_rs__ra_ap_cfg-0.0.369//:ra_ap_cfg",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_hir-0.0.358",
-    actual = "@vendor_rs__ra_ap_hir-0.0.358//:ra_ap_hir",
+    name = "ra_ap_hir-0.0.369",
+    actual = "@vendor_rs__ra_ap_hir-0.0.369//:ra_ap_hir",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir",
-    actual = "@vendor_rs__ra_ap_hir-0.0.358//:ra_ap_hir",
+    actual = "@vendor_rs__ra_ap_hir-0.0.369//:ra_ap_hir",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_hir_def-0.0.358",
-    actual = "@vendor_rs__ra_ap_hir_def-0.0.358//:ra_ap_hir_def",
+    name = "ra_ap_hir_def-0.0.369",
+    actual = "@vendor_rs__ra_ap_hir_def-0.0.369//:ra_ap_hir_def",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_def",
-    actual = "@vendor_rs__ra_ap_hir_def-0.0.358//:ra_ap_hir_def",
+    actual = "@vendor_rs__ra_ap_hir_def-0.0.369//:ra_ap_hir_def",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_hir_expand-0.0.358",
-    actual = "@vendor_rs__ra_ap_hir_expand-0.0.358//:ra_ap_hir_expand",
+    name = "ra_ap_hir_expand-0.0.369",
+    actual = "@vendor_rs__ra_ap_hir_expand-0.0.369//:ra_ap_hir_expand",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_expand",
-    actual = "@vendor_rs__ra_ap_hir_expand-0.0.358//:ra_ap_hir_expand",
+    actual = "@vendor_rs__ra_ap_hir_expand-0.0.369//:ra_ap_hir_expand",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_hir_ty-0.0.358",
-    actual = "@vendor_rs__ra_ap_hir_ty-0.0.358//:ra_ap_hir_ty",
+    name = "ra_ap_hir_ty-0.0.369",
+    actual = "@vendor_rs__ra_ap_hir_ty-0.0.369//:ra_ap_hir_ty",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_ty",
-    actual = "@vendor_rs__ra_ap_hir_ty-0.0.358//:ra_ap_hir_ty",
+    actual = "@vendor_rs__ra_ap_hir_ty-0.0.369//:ra_ap_hir_ty",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_ide_db-0.0.358",
-    actual = "@vendor_rs__ra_ap_ide_db-0.0.358//:ra_ap_ide_db",
+    name = "ra_ap_ide_db-0.0.369",
+    actual = "@vendor_rs__ra_ap_ide_db-0.0.369//:ra_ap_ide_db",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_ide_db",
-    actual = "@vendor_rs__ra_ap_ide_db-0.0.358//:ra_ap_ide_db",
+    actual = "@vendor_rs__ra_ap_ide_db-0.0.369//:ra_ap_ide_db",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_intern-0.0.358",
-    actual = "@vendor_rs__ra_ap_intern-0.0.358//:ra_ap_intern",
+    name = "ra_ap_intern-0.0.369",
+    actual = "@vendor_rs__ra_ap_intern-0.0.369//:ra_ap_intern",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_intern",
-    actual = "@vendor_rs__ra_ap_intern-0.0.358//:ra_ap_intern",
+    actual = "@vendor_rs__ra_ap_intern-0.0.369//:ra_ap_intern",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_load-cargo-0.0.358",
-    actual = "@vendor_rs__ra_ap_load-cargo-0.0.358//:ra_ap_load_cargo",
+    name = "ra_ap_load-cargo-0.0.369",
+    actual = "@vendor_rs__ra_ap_load-cargo-0.0.369//:ra_ap_load_cargo",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_load-cargo",
-    actual = "@vendor_rs__ra_ap_load-cargo-0.0.358//:ra_ap_load_cargo",
+    actual = "@vendor_rs__ra_ap_load-cargo-0.0.369//:ra_ap_load_cargo",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_parser-0.0.358",
-    actual = "@vendor_rs__ra_ap_parser-0.0.358//:ra_ap_parser",
+    name = "ra_ap_parser-0.0.369",
+    actual = "@vendor_rs__ra_ap_parser-0.0.369//:ra_ap_parser",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_parser",
-    actual = "@vendor_rs__ra_ap_parser-0.0.358//:ra_ap_parser",
+    actual = "@vendor_rs__ra_ap_parser-0.0.369//:ra_ap_parser",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_paths-0.0.358",
-    actual = "@vendor_rs__ra_ap_paths-0.0.358//:ra_ap_paths",
+    name = "ra_ap_paths-0.0.369",
+    actual = "@vendor_rs__ra_ap_paths-0.0.369//:ra_ap_paths",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_paths",
-    actual = "@vendor_rs__ra_ap_paths-0.0.358//:ra_ap_paths",
+    actual = "@vendor_rs__ra_ap_paths-0.0.369//:ra_ap_paths",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_project_model-0.0.358",
-    actual = "@vendor_rs__ra_ap_project_model-0.0.358//:ra_ap_project_model",
+    name = "ra_ap_project_model-0.0.369",
+    actual = "@vendor_rs__ra_ap_project_model-0.0.369//:ra_ap_project_model",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_project_model",
-    actual = "@vendor_rs__ra_ap_project_model-0.0.358//:ra_ap_project_model",
+    actual = "@vendor_rs__ra_ap_project_model-0.0.369//:ra_ap_project_model",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_span-0.0.358",
-    actual = "@vendor_rs__ra_ap_span-0.0.358//:ra_ap_span",
+    name = "ra_ap_span-0.0.369",
+    actual = "@vendor_rs__ra_ap_span-0.0.369//:ra_ap_span",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_span",
-    actual = "@vendor_rs__ra_ap_span-0.0.358//:ra_ap_span",
+    actual = "@vendor_rs__ra_ap_span-0.0.369//:ra_ap_span",
     tags = ["manual"],
 )
 
@@ -446,50 +446,50 @@ alias(
 )
 
 alias(
-    name = "ra_ap_syntax-0.0.358",
-    actual = "@vendor_rs__ra_ap_syntax-0.0.358//:ra_ap_syntax",
+    name = "ra_ap_syntax-0.0.369",
+    actual = "@vendor_rs__ra_ap_syntax-0.0.369//:ra_ap_syntax",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_syntax",
-    actual = "@vendor_rs__ra_ap_syntax-0.0.358//:ra_ap_syntax",
+    actual = "@vendor_rs__ra_ap_syntax-0.0.369//:ra_ap_syntax",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_syntax-bridge-0.0.358",
-    actual = "@vendor_rs__ra_ap_syntax-bridge-0.0.358//:ra_ap_syntax_bridge",
+    name = "ra_ap_syntax-bridge-0.0.369",
+    actual = "@vendor_rs__ra_ap_syntax-bridge-0.0.369//:ra_ap_syntax_bridge",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_syntax-bridge",
-    actual = "@vendor_rs__ra_ap_syntax-bridge-0.0.358//:ra_ap_syntax_bridge",
+    actual = "@vendor_rs__ra_ap_syntax-bridge-0.0.369//:ra_ap_syntax_bridge",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_toolchain-0.0.358",
-    actual = "@vendor_rs__ra_ap_toolchain-0.0.358//:ra_ap_toolchain",
+    name = "ra_ap_toolchain-0.0.369",
+    actual = "@vendor_rs__ra_ap_toolchain-0.0.369//:ra_ap_toolchain",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_toolchain",
-    actual = "@vendor_rs__ra_ap_toolchain-0.0.358//:ra_ap_toolchain",
+    actual = "@vendor_rs__ra_ap_toolchain-0.0.369//:ra_ap_toolchain",
     tags = ["manual"],
 )
 
 alias(
-    name = "ra_ap_vfs-0.0.358",
-    actual = "@vendor_rs__ra_ap_vfs-0.0.358//:ra_ap_vfs",
+    name = "ra_ap_vfs-0.0.369",
+    actual = "@vendor_rs__ra_ap_vfs-0.0.369//:ra_ap_vfs",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_vfs",
-    actual = "@vendor_rs__ra_ap_vfs-0.0.358//:ra_ap_vfs",
+    actual = "@vendor_rs__ra_ap_vfs-0.0.369//:ra_ap_vfs",
     tags = ["manual"],
 )
 
