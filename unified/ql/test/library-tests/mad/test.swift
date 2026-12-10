@@ -281,6 +281,38 @@ func testOptionalParameters(obj: OptionalTest, string: String) {
     _ = OptionalInit(flag: true)  // not a sink: missing required argument
 }
 
+func testTrailingClosures(obj: TrailingClosureTest, string: String) {
+    obj.required(value: string) {}  // $ MISSING: isSink=trailing-required-sink
+    obj.required(value: string, completion: {})  // $ isSink=trailing-required-sink
+    obj.required(value: string, {})  // not a sink: ordinary positional closure cannot supply a named parameter
+    obj.required(value: string)  // not a sink: missing required closure
+    obj.required(other: string) {}  // not a sink: wrong argument label
+    obj.required(value: string, extra: 0) {}  // not a sink: too many arguments
+    obj.required(completion: {}, value: string)  // not a sink: wrong argument order
+
+    obj.optional(value: string) {}  // $ MISSING: isSink=trailing-optional-sink
+    obj.optional(value: string, flag: true) {}  // $ MISSING: isSink=trailing-optional-sink
+    obj.optional(value: string, completion: {})  // $ isSink=trailing-optional-sink
+    obj.optional(value: string, flag: true)  // not a sink: missing required closure
+
+    obj.optionalClosure(value: string)  // $ isSink=trailing-optional-closure-sink
+    obj.optionalClosure(value: string) {}  // $ MISSING: isSink=trailing-optional-closure-sink
+    obj.defaultedTail(value: string) {}  // $ MISSING: isSink=trailing-defaulted-tail-sink
+
+    obj.positional(value: string) {}  // $ isSink=trailing-positional-sink
+    obj.positional(value: string, {})  // $ isSink=trailing-positional-sink
+
+    obj.multiple(value: string) {} second: {}  // $ MISSING: isSink=trailing-multiple-sink
+    obj.multiple(value: string, first: {}, second: {})  // $ isSink=trailing-multiple-sink
+    obj.multiple(value: string) {} other: {}  // not a sink: additional trailing closure has the wrong label
+    obj.multiple(value: string) {}  // not a sink: missing second closure
+
+    _ = TrailingClosureInit(value: string) {}  // $ MISSING: isSink=trailing-init-sink
+    _ = TrailingClosureInit.init(value: string) {}  // $ MISSING: isSink=trailing-init-sink
+    _ = TrailingClosureInit(value: string, completion: {})  // $ isSink=trailing-init-sink
+    _ = TrailingClosureInit(value: string, {})  // not a sink: ordinary positional closure cannot supply a named parameter
+}
+
 // `StaticTest` is not declared in the test codebase; it is only known from the models.
 func testStaticAndInstanceMethods(obj: StaticTest, string: String) {
     obj.instanceSink(string)  // $ isSink=instance-sink

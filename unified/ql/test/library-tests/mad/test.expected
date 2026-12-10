@@ -43,19 +43,26 @@ isSink
 | test.swift:276:15:276:20 | string | optional-mixed-sink |
 | test.swift:279:29:279:34 | string | optional-init-sink |
 | test.swift:280:29:280:34 | string | optional-init-sink |
-| test.swift:286:22:286:27 | string | instance-sink |
-| test.swift:287:27:287:32 | string | static-sink |
-| test.swift:290:29:290:34 | string | instance-sink |
-| test.swift:291:20:291:25 | string | static-sink |
-| test.swift:347:5:347:21 | ... .arguments | command-injection |
-| test.swift:348:34:348:39 | string | optional-init-sink |
-| test.swift:349:30:349:35 | string | model-only-init-sink |
-| test.swift:350:35:350:40 | string | model-only-init-sink |
-| test.swift:351:40:351:45 | string | model-only-init-sink |
-| test.swift:357:22:357:27 | string | instance-sink |
-| test.swift:362:20:362:25 | string | static-sink |
-| test.swift:370:22:370:27 | string | instance-sink |
-| test.swift:375:20:375:25 | string | static-sink |
+| test.swift:286:25:286:30 | string | trailing-required-sink |
+| test.swift:295:25:295:30 | string | trailing-optional-sink |
+| test.swift:298:32:298:37 | string | trailing-optional-closure-sink |
+| test.swift:302:27:302:32 | string | trailing-positional-sink |
+| test.swift:303:27:303:32 | string | trailing-positional-sink |
+| test.swift:306:25:306:30 | string | trailing-multiple-sink |
+| test.swift:312:36:312:41 | string | trailing-init-sink |
+| test.swift:318:22:318:27 | string | instance-sink |
+| test.swift:319:27:319:32 | string | static-sink |
+| test.swift:322:29:322:34 | string | instance-sink |
+| test.swift:323:20:323:25 | string | static-sink |
+| test.swift:379:5:379:21 | ... .arguments | command-injection |
+| test.swift:380:34:380:39 | string | optional-init-sink |
+| test.swift:381:30:381:35 | string | model-only-init-sink |
+| test.swift:382:35:382:40 | string | model-only-init-sink |
+| test.swift:383:40:383:45 | string | model-only-init-sink |
+| test.swift:389:22:389:27 | string | instance-sink |
+| test.swift:394:20:394:25 | string | static-sink |
+| test.swift:402:22:402:27 | string | instance-sink |
+| test.swift:407:20:407:25 | string | static-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |
@@ -74,19 +81,19 @@ isSource
 | test.swift:210:11:210:11 | x | shorthand-source |
 | test.swift:232:13:232:13 | v | subscript-setter-source |
 | test.swift:253:11:253:11 | x | optional-source |
-| test.swift:295:9:295:24 | ... .instanceProp | instance-prop-source |
-| test.swift:305:33:305:33 | x | static-subtype-source |
-| test.swift:356:13:356:24 | instanceProp | instance-prop-source |
-| test.swift:363:13:363:24 | instanceProp | instance-prop-source |
-| test.swift:369:13:369:24 | instanceProp | instance-prop-source |
-| test.swift:376:13:376:24 | instanceProp | instance-prop-source |
-| test.swift:384:9:384:21 | ... .innerProp | nested-in-declared-source |
-| test.swift:389:13:389:25 | ... .innerProp | nested-in-declared-source |
-| test.swift:395:13:395:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:327:9:327:24 | ... .instanceProp | instance-prop-source |
+| test.swift:337:33:337:33 | x | static-subtype-source |
+| test.swift:388:13:388:24 | instanceProp | instance-prop-source |
+| test.swift:395:13:395:24 | instanceProp | instance-prop-source |
+| test.swift:401:13:401:24 | instanceProp | instance-prop-source |
+| test.swift:408:13:408:24 | instanceProp | instance-prop-source |
+| test.swift:416:9:416:21 | ... .innerProp | nested-in-declared-source |
+| test.swift:421:13:421:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:427:13:427:25 | ... .innerProp | nested-in-declared-source |
 matchesCryptoCallable
-| test.swift:315:5:315:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
-| test.swift:316:5:316:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
-| test.swift:327:5:327:111 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
-| test.swift:328:5:328:119 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
-| test.swift:329:5:329:131 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
-| test.swift:330:5:330:139 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:347:5:347:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
+| test.swift:348:5:348:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
+| test.swift:359:5:359:111 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:360:5:360:119 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:361:5:361:131 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:362:5:362:139 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
