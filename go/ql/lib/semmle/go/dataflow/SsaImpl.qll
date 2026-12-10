@@ -27,18 +27,33 @@ private module Internal {
     bb.getNode(i).(IR::Instruction).reads(v)
   }
 
+  /** Holds if `v` is a local variable referenced inside a nested function. */
+  cached
+  predicate isCapturedVariable(SsaSourceVariable v) {
+    v.getDeclaringFunction() != CfgImpl::getEnclosingCallable(v.getAReference())
+  }
+
+  /** Gets the control-flow root containing `bb`. */
+  cached
+  ControlFlow::Root getBasicBlockRoot(BasicBlock bb) {
+    result = bb.getFirstNode().(ControlFlow::Node).getRoot()
+  }
+
   /**
    * Holds if `v` is a captured variable which is declared in `declFun` and read in `useFun`.
    */
   private predicate readsCapturedVar(FuncDef useFun, SsaSourceVariable v, FuncDef declFun) {
+    isCapturedVariable(v) and
     declFun = v.getDeclaringFunction() and
-    useFun = any(IR::Instruction u | u.reads(v)).getRoot() and
-    v.isCaptured()
+    exists(IR::Instruction u |
+      u.reads(pragma[only_bind_into](v)) and
+      useFun = pragma[only_bind_out](u).getRoot()
+    )
   }
 
   /** Holds if the `i`th node of `bb` in function `f` is an entry node. */
   private predicate entryNode(FuncDef f, BasicBlock bb, int i) {
-    f = bb.getScope() and
+    f = getBasicBlockRoot(bb) and
     bb.getNode(i).(ControlFlow::Node).isEntryNode()
   }
 
@@ -46,7 +61,7 @@ private module Internal {
    * Holds if the `i`th node of `bb` in function `f` is a function call.
    */
   private predicate callNode(FuncDef f, BasicBlock bb, int i) {
-    f = bb.getScope() and
+    f = getBasicBlockRoot(bb) and
     bb.getNode(i).(IR::EvalInstruction).getExpr() instanceof CallExpr
   }
 
@@ -108,9 +123,9 @@ private module Internal {
     predicate variableRead(BasicBlock bb, int i, SourceVariable v, boolean certain) {
       useAt(bb, i, v) and certain = true
       or
-      v.isCaptured() and
+      isCapturedVariable(v) and
       exists(FuncDef f |
-        f = bb.getScope() and
+        f = getBasicBlockRoot(bb) and
         bb.getLastNode().(ControlFlow::Node).isExitNode() and
         i = bb.length() - 1 and
         certain = false
@@ -203,7 +218,7 @@ module DataFlowIntegration {
 
 /** Gets the control-flow root containing `def`. */
 ControlFlow::Root getSsaDefinitionRoot(Ssa::SsaDefinition def) {
-  result = def.getBasicBlock().getScope()
+  result = getBasicBlockRoot(def.getBasicBlock())
 }
 
 final class Definition = Impl::Definition;
@@ -314,7 +329,7 @@ private module TempInternal {
   }
 
   private predicate tempEntryNode(FuncDef f, BasicBlock bb, int i) {
-    f = bb.getScope() and
+    f = getBasicBlockRoot(bb) and
     bb.getNode(i).(ControlFlow::Node).isEntryNode()
   }
 
@@ -460,7 +475,7 @@ private predicate tempWriteReachesDefWithoutClear(
   TempImpl::Definition def, IR::Instruction rhs, IR::Instruction clearInstr
 ) {
   isClearInstruction(clearInstr) and
-  def.getBasicBlock().getScope() = clearInstr.getRoot() and
+  getBasicBlockRoot(def.getBasicBlock()) = clearInstr.getRoot() and
   (
     exists(IR::TempVariable v, BasicBlock bbDef, int iDef |
       def.(TempImpl::WriteDefinition).definesAt(v, bbDef, iDef) and
@@ -495,7 +510,7 @@ private predicate ssaWriteReachesDefWithoutClear(
   Impl::Definition def, Impl::Definition writeDef, IR::Instruction clearInstr
 ) {
   isClearInstruction(clearInstr) and
-  def.getBasicBlock().getScope() = clearInstr.getRoot() and
+  getBasicBlockRoot(def.getBasicBlock()) = clearInstr.getRoot() and
   (
     exists(BasicBlock bbDef, int iDef |
       def = writeDef and

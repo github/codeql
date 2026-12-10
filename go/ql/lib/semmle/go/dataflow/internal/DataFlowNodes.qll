@@ -41,7 +41,9 @@ module Private {
 
     SsaFlow::SsaSynthReadNode getSsaNode() { result = ssa }
 
-    override ControlFlow::Root getRoot() { result = ssa.getBasicBlock().getScope() }
+    override ControlFlow::Root getRoot() {
+      result = SsaImpl::getBasicBlockRoot(ssa.getBasicBlock())
+    }
 
     override BasicBlock getBasicBlock() { result = ssa.getBasicBlock() }
 
@@ -85,7 +87,9 @@ module Private {
 
     TempSsaFlow::SsaNode getSsaNode() { result = ssa }
 
-    override ControlFlow::Root getRoot() { result = ssa.getBasicBlock().getScope() }
+    override ControlFlow::Root getRoot() {
+      result = SsaImpl::getBasicBlockRoot(ssa.getBasicBlock())
+    }
 
     override BasicBlock getBasicBlock() { result = ssa.getBasicBlock() }
 
