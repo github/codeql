@@ -177,13 +177,24 @@ pub fn nested_message_with(
     }
 }
 
-/// `path` with its case folded where Java's `Path` comparisons ignore case (Windows, where
+/// `path` with its case folded where Java's `Path#equals` ignores case (Windows, where
 /// `WindowsPath` compares each UTF-16 unit by `Character#toUpperCase`), else `path` itself.
 pub fn fold_case(path: &Path) -> Cow<'_, Path> {
+    fold_units(path, to_upper_case)
+}
+
+/// Like [`fold_case`], for `Path#startsWith` and `relativize`, which compare names with
+/// `String#equalsIgnoreCase`: each unit is uppercased, then lowercased (so `K` matches `k`).
+pub fn fold_name_case(path: &Path) -> Cow<'_, Path> {
+    fold_units(path, |c| {
+        let upper = char::from_u32(to_upper_case(c).into());
+        upper.map_or(c, |u| u.to_lowercase().next().unwrap_or(u) as u16)
+    })
+}
+
+fn fold_units(path: &Path, fold: impl Fn(u16) -> u16) -> Cow<'_, Path> {
     if cfg!(windows) {
-        let units: Vec<u16> = (path.to_string_lossy().encode_utf16())
-            .map(to_upper_case)
-            .collect();
+        let units: Vec<u16> = path.to_string_lossy().encode_utf16().map(fold).collect();
         Cow::Owned(String::from_utf16_lossy(&units).into())
     } else {
         Cow::Borrowed(path)
