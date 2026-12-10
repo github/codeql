@@ -5,6 +5,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use yeast::{DesugaringConfig, Rule};
 
+#[path = "string_literals.rs"]
+mod string_literals;
+
+use string_literals::interpret_string_segment;
+
 yeast::tree_schema! {
     swift_tree,
     "ast_types.yml",
@@ -85,6 +90,10 @@ struct SwiftContext {
     /// name has no argument label. It is cleared when translating accessor
     /// bodies.
     subscript: Option<SubscriptContext>,
+    /// Number of `#` delimiters of the enclosing raw string literal, set by
+    /// the string literal rules before translating their segments so that
+    /// escape sequences (`\#n`) are recognised correctly.
+    string_pounds: usize,
     /// Interpreted values keyed by their output string literal.
     interpreted_strings: Rc<RefCell<Vec<(yeast::OutputId, String)>>>,
 }
@@ -121,21 +130,36 @@ impl SwiftContext {
     }
 }
 
+/// Creates a `string_literal` located at `location` whose interpreted value is
+/// the concatenation of the interpreted `segments` (`stringSegment` nodes).
 fn make_string_literal(
     ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
-    source: yeast::Id,
+    location: yeast::Id,
+    segments: &[yeast::Id],
+    pounds: usize,
 ) -> yeast::OutputId {
-    let raw = ctx.source_text(source);
-    let interpreted = raw
-        .strip_prefix('"')
-        .and_then(|value| value.strip_suffix('"'))
-        .unwrap_or(&raw)
-        .to_string();
-    let literal = tree!((string_literal #{source}));
+    let interpreted: String = segments
+        .iter()
+        .map(|&segment| interpret_string_segment(&ctx.source_text(segment), pounds))
+        .collect();
+    let literal = tree!((string_literal #{location}));
     ctx.interpreted_strings
         .borrow_mut()
         .push((literal, interpreted));
     literal
+}
+
+/// Gets the number of `#` characters in a raw string delimiter.
+fn pound_count(ctx: &yeast::build::BuildCtx<'_, SwiftContext>, pounds: Option<yeast::Id>) -> usize {
+    pounds.map_or(0, |p| ctx.source_text(p).len())
+}
+
+/// Holds if every node in `nodes` is a `stringSegment` (no interpolations).
+fn all_string_segments(ast: &yeast::Ast, nodes: &[yeast::Id]) -> bool {
+    nodes.iter().all(|&n| {
+        ast.get_node(n)
+            .is_some_and(|node| node.kind_name() == "stringSegment")
+    })
 }
 
 fn implicit_parameterless_initializer(
@@ -413,25 +437,32 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!((nilLiteralExpr) @node => expr {
             tree!((builtin_expr #{node}))
         }),
-        rule!((simpleStringLiteralExpr) @node => expr {
-            make_string_literal(&mut ctx, node)
+        rule!((simpleStringLiteralExpr segments: _* @segments) @node => expr {
+            make_string_literal(&mut ctx, node, &segments, 0)
         }),
-        // String literal with a single constant segment (for some reason not typed as simpleStringLiteralExpr)
+        // A string literal without interpolations (including multi-line and
+        // raw literals, whose content swift-syntax may split into several
+        // segments) becomes a single string literal.
         rule!(
-            (stringLiteralExpr segments: (stringSegment) segments: _* @rest) @node
-            where rest.is_empty()
+            (stringLiteralExpr openingPounds: _? @pounds segments: _* @segments) @node
+            where all_string_segments(ast, &segments)
             =>
             expr {
-                make_string_literal(&mut ctx, node)
+                let pounds = pound_count(&ctx, pounds);
+                make_string_literal(&mut ctx, node, &segments, pounds)
             }
         ),
         rule!(
-            (stringLiteralExpr segments: _* @segments)
+            (stringLiteralExpr openingPounds: _? @pounds segments: _* @segments)
             =>
-            (string_interpolation_expr element: {segments})
+            (string_interpolation_expr element: {
+                ctx.string_pounds = pound_count(&ctx, pounds);
+                segments
+            })
         ),
-        rule!((stringSegment content: @content) => expr {
-            make_string_literal(&mut ctx, content)
+        rule!((stringSegment) @segment => expr {
+            let pounds = ctx.string_pounds;
+            make_string_literal(&mut ctx, segment, &[segment], pounds)
         }),
         rule!(
             (expressionSegment expressions: _* @expressions)
