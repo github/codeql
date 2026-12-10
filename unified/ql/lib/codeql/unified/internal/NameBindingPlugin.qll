@@ -88,7 +88,8 @@ predicate isInstanceMember(Member member) {
     member instanceof VariableDeclaration or
     member instanceof FunctionDeclaration or
     member instanceof AccessorDeclaration or
-    member instanceof ConstructorDeclaration
+    member instanceof ConstructorDeclaration or
+    member instanceof DestructorDeclaration
   ) and
   exists(ClassLikeDeclaration cls | cls.getAMember() = member |
     any(NameBindingPlugin p).isInstanceMember(cls, member)
