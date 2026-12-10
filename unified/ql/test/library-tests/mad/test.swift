@@ -376,3 +376,22 @@ extension StaticTest {
         _ = instanceProp  // $ SPURIOUS: isSource=instance-prop-source // not a source: instance property accessed in a static context
     }
 }
+
+// `DeclaredOuter` is declared in the database, but `DeclaredOuter.ModelInner` is only known from the models.
+class DeclaredOuter {}
+
+func testNestedInDeclaredType(obj: DeclaredOuter.ModelInner) {
+    _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source
+}
+
+extension DeclaredOuter {
+    func testNestedInDeclaredTypeInExtension(obj: ModelInner) {
+        _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source
+    }
+}
+
+class DeclaredOuterSub: DeclaredOuter {
+    func testNestedInDeclaredTypeInSubclass(obj: ModelInner) {
+        _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source
+    }
+}

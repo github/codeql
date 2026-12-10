@@ -12,7 +12,8 @@
         ["", "OptionalTest", true, "source(_:y?:)", "", "", "Parameter[0]", "optional-source", "manual"],
         ["", "StaticTest", true, "instanceProp", "", "", "", "instance-prop-source", "manual"],
         ["", "StaticTest.Type", true, "staticProp", "", "", "", "static-prop-source", "manual"],
-        ["", "StaticModelBase.Type", true, "modeledSource(_:)", "", "", "Parameter[0]", "static-subtype-source", "manual"]
+        ["", "StaticModelBase.Type", true, "modeledSource(_:)", "", "", "Parameter[0]", "static-subtype-source", "manual"],
+        ["", "DeclaredOuter.ModelInner", true, "innerProp", "", "", "", "nested-in-declared-source", "manual"]
       ]
     },
     {
