@@ -126,7 +126,7 @@ private module Internal {
 
     cached
     predicate ssaCachedStageRevRef() {
-      Ssa::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
+      SsaImpl2::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
     }
   }
 }
@@ -157,7 +157,9 @@ private module PublicSsaInput implements Impl::SsaInputSig {
   predicate explicitRead(Expr e, SsaSourceVariable v) { IR::evalExprInstruction(e).reads(v) }
 }
 
-module Ssa = Impl::MakeSsa<PublicSsaInput>;
+module SsaImpl2 = Impl::MakeSsa<PublicSsaInput>;
+
+module Ssa = SsaImpl2::Ssa;
 
 private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInputSig {
   private import codeql.util.Void

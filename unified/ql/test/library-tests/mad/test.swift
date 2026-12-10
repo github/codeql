@@ -350,3 +350,48 @@ func testTypeAliases(string: String, process: ProcessSubclassViaAlias) {
     _ = ModelOnlyInitAlias(value: string)  // $ isSink=model-only-init-sink
     _ = ModelOnlyInitAlias.init(value: string)  // $ isSink=model-only-init-sink
 }
+
+class StaticTestSub: StaticTest {
+    func testInstanceContext(string: String) {
+        _ = instanceProp  // $ isSource=instance-prop-source
+        instanceSink(string)  // $ isSink=instance-sink
+    }
+
+    static func testStaticContext(string: String) {
+        _ = staticProp  // $ MISSING: isSource=static-prop-source
+        staticSink(string)  // $ isSink=static-sink
+        _ = instanceProp  // $ SPURIOUS: isSource=instance-prop-source // not a source: instance property accessed in a static context
+    }
+}
+
+extension StaticTest {
+    func testInstanceContextInExtension(string: String) {
+        _ = instanceProp  // $ isSource=instance-prop-source
+        instanceSink(string)  // $ isSink=instance-sink
+    }
+
+    static func testStaticContextInExtension(string: String) {
+        _ = staticProp  // $ MISSING: isSource=static-prop-source
+        staticSink(string)  // $ isSink=static-sink
+        _ = instanceProp  // $ SPURIOUS: isSource=instance-prop-source // not a source: instance property accessed in a static context
+    }
+}
+
+// `DeclaredOuter` is declared in the database, but `DeclaredOuter.ModelInner` is only known from the models.
+class DeclaredOuter {}
+
+func testNestedInDeclaredType(obj: DeclaredOuter.ModelInner) {
+    _ = obj.innerProp  // $ isSource=nested-in-declared-source
+}
+
+extension DeclaredOuter {
+    func testNestedInDeclaredTypeInExtension(obj: ModelInner) {
+        _ = obj.innerProp  // $ isSource=nested-in-declared-source
+    }
+}
+
+class DeclaredOuterSub: DeclaredOuter {
+    func testNestedInDeclaredTypeInSubclass(obj: ModelInner) {
+        _ = obj.innerProp  // $ isSource=nested-in-declared-source
+    }
+}

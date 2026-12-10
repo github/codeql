@@ -93,6 +93,7 @@ main.rs:
 #-----| test -> Crate(test@0.0.0)
 
 #-----| Crate(panic_abort@0.0.0)
+#-----| alloc -> Crate(alloc@0.0.0)
 #-----| core -> Crate(core@0.0.0)
 
 #-----| Crate(panic_unwind@0.0.0)

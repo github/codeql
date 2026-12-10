@@ -70,7 +70,7 @@ class ConditionBlock extends BasicBlock {
   predicate controls(BasicBlock controlled, boolean testIsTrue) {
     exists(BasicBlock succ |
       succ = this.getTestSuccessor(testIsTrue) and
-      dominatingEdge(this, succ) and
+      ControlFlow::dominatingEdge(this, succ) and
       succ.dominates(controlled)
     )
   }

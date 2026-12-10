@@ -114,7 +114,7 @@ rust_library(
     }),
     version = "8.2.0",
     deps = [
-        "@vendor_rs__libc-0.2.189//:libc",
+        "@vendor_rs__libc-0.2.191//:libc",
         "@vendor_rs__log-0.4.34//:log",
         "@vendor_rs__notify-types-2.1.0//:notify_types",
         "@vendor_rs__walkdir-2.5.0//:walkdir",

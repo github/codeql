@@ -23,7 +23,7 @@ module SsaInput implements SsaImplCommon::InputSig<Location, BasicBlock> {
     (
       exists(Scope scope | scope = v.(SelfVariable).getDeclaringScope() |
         // We consider the `self` variable to have a single write at the entry to a method block...
-        scope = bb.(Cfg::EntryBasicBlock).getScope() and
+        scope = bb.(Cfg::ControlFlow::EntryBasicBlock).getScope() and
         i = 0
         or
         // ...or a class or module block.
@@ -73,7 +73,7 @@ class PhiNode = Impl::PhiNode;
 module Consistency = Impl::Consistency;
 
 /** Holds if `v` is uninitialized at index `i` in entry block `bb`. */
-predicate uninitializedWrite(Cfg::EntryBasicBlock bb, int i, LocalVariable v) {
+predicate uninitializedWrite(Cfg::ControlFlow::EntryBasicBlock bb, int i, LocalVariable v) {
   v.getDeclaringScope() = bb.getScope() and
   i = -1
 }
@@ -224,7 +224,7 @@ private module Cached {
    * `i` in entry block `bb`.
    */
   cached
-  predicate capturedEntryWrite(Cfg::EntryBasicBlock bb, int i, LocalVariable v) {
+  predicate capturedEntryWrite(Cfg::ControlFlow::EntryBasicBlock bb, int i, LocalVariable v) {
     hasCapturedVariableRead(bb.getASuccessor*(), v) and
     i = -1
   }

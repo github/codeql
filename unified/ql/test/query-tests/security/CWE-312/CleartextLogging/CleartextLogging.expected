@@ -19,6 +19,7 @@
 | CleartextLoggingTest.swift:221:11:221:20 | passphrase | CleartextLoggingTest.swift:221:11:221:20 | passphrase | CleartextLoggingTest.swift:221:11:221:20 | passphrase | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:221:11:221:20 | passphrase | written |
 | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | written |
 | CleartextLoggingTest.swift:225:49:225:56 | password | CleartextLoggingTest.swift:225:49:225:56 | password | CleartextLoggingTest.swift:225:49:225:56 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:225:49:225:56 | password | written |
+| CleartextLoggingTest.swift:226:63:226:70 | password | CleartextLoggingTest.swift:226:63:226:70 | password | CleartextLoggingTest.swift:226:63:226:70 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:226:63:226:70 | password | written |
 | CleartextLoggingTest.swift:251:10:251:22 | getPassword(...) | CleartextLoggingTest.swift:251:10:251:22 | getPassword(...) | CleartextLoggingTest.swift:252:8:252:8 | y | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:252:8:252:8 | y | written |
 | CleartextLoggingTest.swift:256:8:256:17 | ... .password | CleartextLoggingTest.swift:256:8:256:17 | ... .password | CleartextLoggingTest.swift:256:8:256:17 | ... .password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:256:8:256:17 | ... .password | written |
 | CleartextLoggingTest.swift:257:8:257:18 | ... .passwords | CleartextLoggingTest.swift:257:8:257:18 | ... .passwords | CleartextLoggingTest.swift:257:8:257:21 | ... .subscript(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:257:8:257:21 | ... .subscript(...) | written |
@@ -38,16 +39,13 @@
 | CleartextLoggingTest.swift:298:8:298:19 | ... .passwords | CleartextLoggingTest.swift:298:8:298:19 | ... .passwords | CleartextLoggingTest.swift:298:8:298:33 | ... .getValue(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:298:8:298:33 | ... .getValue(...) | written |
 | CleartextLoggingTest.swift:299:8:299:26 | ... .optionalPassword | CleartextLoggingTest.swift:299:8:299:26 | ... .optionalPassword | CleartextLoggingTest.swift:299:8:299:38 | ... .getValue(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:299:8:299:38 | ... .getValue(...) | written |
 | CleartextLoggingTest.swift:300:8:300:26 | ... .optionalPassword | CleartextLoggingTest.swift:300:8:300:26 | ... .optionalPassword | CleartextLoggingTest.swift:300:8:300:44 | ... ?? ... | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:300:8:300:44 | ... ?? ... | written |
-| CleartextLoggingTest.swift:323:8:323:15 | password | CleartextLoggingTest.swift:323:8:323:15 | password | CleartextLoggingTest.swift:323:8:323:15 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:323:8:323:15 | password | written |
 | CleartextLoggingTest.swift:323:8:323:15 | password | CleartextLoggingTest.swift:323:8:323:15 | password | CleartextLoggingTest.swift:324:8:324:16 | myString2 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:324:8:324:16 | myString2 | written |
-| CleartextLoggingTest.swift:326:18:326:25 | password | CleartextLoggingTest.swift:326:18:326:25 | password | CleartextLoggingTest.swift:326:8:326:25 | ... + ... | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:326:8:326:25 | ... + ... | written |
 | CleartextLoggingTest.swift:326:18:326:25 | password | CleartextLoggingTest.swift:326:18:326:25 | password | CleartextLoggingTest.swift:327:8:327:16 | myString3 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:327:8:327:16 | myString3 | written |
 | CleartextLoggingTest.swift:332:13:332:20 | password | CleartextLoggingTest.swift:332:13:332:20 | password | CleartextLoggingTest.swift:333:13:333:21 | myString5 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:333:13:333:21 | myString5 | written |
 | CleartextLoggingTest.swift:338:7:338:14 | password | CleartextLoggingTest.swift:338:7:338:14 | password | CleartextLoggingTest.swift:339:7:339:15 | myString7 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:339:7:339:15 | myString7 | written |
 | CleartextLoggingTest.swift:344:18:344:25 | password | CleartextLoggingTest.swift:344:18:344:25 | password | CleartextLoggingTest.swift:345:8:345:16 | myString9 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:345:8:345:16 | myString9 | written |
 | CleartextLoggingTest.swift:348:19:348:26 | password | CleartextLoggingTest.swift:348:19:348:26 | password | CleartextLoggingTest.swift:350:8:350:17 | myString10 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:350:8:350:17 | myString10 | written |
 | CleartextLoggingTest.swift:355:2:355:9 | password | CleartextLoggingTest.swift:355:2:355:9 | password | CleartextLoggingTest.swift:356:8:356:17 | myString12 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:356:8:356:17 | myString12 | written |
-| CleartextLoggingTest.swift:358:8:358:15 | password | CleartextLoggingTest.swift:358:8:358:15 | password | CleartextLoggingTest.swift:358:8:358:15 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:358:8:358:15 | password | written |
 | CleartextLoggingTest.swift:371:17:371:24 | password | CleartextLoggingTest.swift:371:17:371:24 | password | CleartextLoggingTest.swift:371:17:371:24 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:371:17:371:24 | password | written |
 | CleartextLoggingTest.swift:373:20:373:27 | password | CleartextLoggingTest.swift:373:20:373:27 | password | CleartextLoggingTest.swift:373:20:373:27 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:373:20:373:27 | password | written |
 | CleartextLoggingTest.swift:375:23:375:30 | password | CleartextLoggingTest.swift:375:23:375:30 | password | CleartextLoggingTest.swift:375:23:375:30 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:375:23:375:30 | password | written |
@@ -65,7 +63,6 @@
 | CleartextLoggingTest.swift:406:33:406:39 | authKey | CleartextLoggingTest.swift:406:33:406:39 | authKey | CleartextLoggingTest.swift:406:16:406:40 | NSString(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:406:16:406:40 | NSString(...) | written |
 | CleartextLoggingTest.swift:407:13:407:19 | authKey | CleartextLoggingTest.swift:407:13:407:19 | authKey | CleartextLoggingTest.swift:407:13:407:19 | authKey | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:407:13:407:19 | authKey | written |
 | CleartextLoggingTest.swift:408:24:408:30 | authKey | CleartextLoggingTest.swift:408:24:408:30 | authKey | CleartextLoggingTest.swift:408:24:408:30 | authKey | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:408:24:408:30 | authKey | written |
-| CleartextLoggingTest.swift:410:19:410:26 | authKey3 | CleartextLoggingTest.swift:410:19:410:26 | authKey3 | CleartextLoggingTest.swift:410:19:410:26 | authKey3 | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:410:19:410:26 | authKey3 | written |
 | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:415:16:415:18 | msg | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:415:16:415:18 | msg | written |
 | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:416:18:416:20 | msg | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:416:18:416:20 | msg | written |
 | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:417:18:417:20 | msg | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:417:18:417:20 | msg | written |
@@ -78,11 +75,13 @@
 | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:414:29:414:35 | authKey | CleartextLoggingTest.swift:424:22:424:24 | msg | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:424:22:424:24 | msg | written |
 | CleartextLoggingTest.swift:426:57:426:63 | authKey | CleartextLoggingTest.swift:426:57:426:63 | authKey | CleartextLoggingTest.swift:427:18:427:30 | ... ?? ... | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:427:18:427:30 | ... ?? ... | written |
 | CleartextLoggingTest.swift:426:57:426:63 | authKey | CleartextLoggingTest.swift:426:57:426:63 | authKey | CleartextLoggingTest.swift:428:22:428:28 | msg_opt | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:428:22:428:28 | msg_opt | written |
-| CleartextLoggingTest.swift:436:29:436:36 | password | CleartextLoggingTest.swift:436:29:436:36 | password | CleartextLoggingTest.swift:436:29:436:36 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:436:29:436:36 | password | written |
-| CleartextLoggingTest.swift:437:28:437:33 | secret | CleartextLoggingTest.swift:437:28:437:33 | secret | CleartextLoggingTest.swift:437:28:437:33 | secret | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:437:28:437:33 | secret | written |
 | CleartextLoggingTest.swift:445:11:445:24 | globalPassword | CleartextLoggingTest.swift:445:11:445:24 | globalPassword | CleartextLoggingTest.swift:445:11:445:24 | globalPassword | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:445:11:445:24 | globalPassword | written |
 | CleartextLoggingTest.swift:465:10:465:32 | ... .password(...) | CleartextLoggingTest.swift:465:10:465:32 | ... .password(...) | CleartextLoggingTest.swift:466:15:466:22 | contents | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:466:15:466:22 | contents | written |
 | CleartextLoggingTest.swift:477:11:477:30 | Secret(...) | CleartextLoggingTest.swift:477:11:477:30 | Secret(...) | CleartextLoggingTest.swift:477:11:477:30 | Secret(...) | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:477:11:477:30 | Secret(...) | written |
+| CleartextLoggingTest.swift:509:18:509:25 | password | CleartextLoggingTest.swift:509:18:509:25 | password | CleartextLoggingTest.swift:509:18:509:25 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:509:18:509:25 | password | written |
+| CleartextLoggingTest.swift:510:13:510:20 | password | CleartextLoggingTest.swift:510:13:510:20 | password | CleartextLoggingTest.swift:510:13:510:20 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:510:13:510:20 | password | written |
+| CleartextLoggingTest.swift:511:14:511:21 | password | CleartextLoggingTest.swift:511:14:511:21 | password | CleartextLoggingTest.swift:511:14:511:21 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:511:14:511:21 | password | written |
+| CleartextLoggingTest.swift:512:15:512:22 | password | CleartextLoggingTest.swift:512:15:512:22 | password | CleartextLoggingTest.swift:512:15:512:22 | password | This sensitive information is to $@ to a log file. | CleartextLoggingTest.swift:512:15:512:22 | password | written |
 edges
 | CleartextLoggingBad.swift:2:33:2:43 | interpolation(...) | CleartextLoggingBad.swift:2:7:2:44 | StringInterpolationExpr | provenance |  |
 | CleartextLoggingBad.swift:2:35:2:42 | password | CleartextLoggingBad.swift:2:33:2:43 | interpolation(...) | provenance |  |
@@ -142,7 +141,6 @@ edges
 | CleartextLoggingTest.swift:323:8:323:15 | password | CleartextLoggingTest.swift:323:22:323:31 | [post] & ... | provenance |  |
 | CleartextLoggingTest.swift:323:22:323:31 | [post] & ... | CleartextLoggingTest.swift:324:8:324:16 | myString2 | provenance |  |
 | CleartextLoggingTest.swift:326:8:326:25 | ... + ... | CleartextLoggingTest.swift:326:32:326:41 | [post] & ... | provenance |  |
-| CleartextLoggingTest.swift:326:18:326:25 | password | CleartextLoggingTest.swift:326:8:326:25 | ... + ... | provenance |  |
 | CleartextLoggingTest.swift:326:18:326:25 | password | CleartextLoggingTest.swift:326:8:326:25 | ... + ... | provenance |  |
 | CleartextLoggingTest.swift:326:32:326:41 | [post] & ... | CleartextLoggingTest.swift:327:8:327:16 | myString3 | provenance |  |
 | CleartextLoggingTest.swift:332:13:332:20 | password | CleartextLoggingTest.swift:332:27:332:36 | [post] & ... | provenance |  |
@@ -216,6 +214,7 @@ nodes
 | CleartextLoggingTest.swift:221:11:221:20 | passphrase | semmle.label | passphrase |
 | CleartextLoggingTest.swift:222:11:222:21 | pass_phrase | semmle.label | pass_phrase |
 | CleartextLoggingTest.swift:225:49:225:56 | password | semmle.label | password |
+| CleartextLoggingTest.swift:226:63:226:70 | password | semmle.label | password |
 | CleartextLoggingTest.swift:251:6:251:6 | y | semmle.label | y |
 | CleartextLoggingTest.swift:251:10:251:22 | getPassword(...) | semmle.label | getPassword(...) |
 | CleartextLoggingTest.swift:252:8:252:8 | y | semmle.label | y |
@@ -265,10 +264,8 @@ nodes
 | CleartextLoggingTest.swift:300:8:300:38 | ... .getValue(...) | semmle.label | ... .getValue(...) |
 | CleartextLoggingTest.swift:300:8:300:44 | ... ?? ... | semmle.label | ... ?? ... |
 | CleartextLoggingTest.swift:323:8:323:15 | password | semmle.label | password |
-| CleartextLoggingTest.swift:323:8:323:15 | password | semmle.label | password |
 | CleartextLoggingTest.swift:323:22:323:31 | [post] & ... | semmle.label | [post] & ... |
 | CleartextLoggingTest.swift:324:8:324:16 | myString2 | semmle.label | myString2 |
-| CleartextLoggingTest.swift:326:8:326:25 | ... + ... | semmle.label | ... + ... |
 | CleartextLoggingTest.swift:326:8:326:25 | ... + ... | semmle.label | ... + ... |
 | CleartextLoggingTest.swift:326:18:326:25 | password | semmle.label | password |
 | CleartextLoggingTest.swift:326:32:326:41 | [post] & ... | semmle.label | [post] & ... |
@@ -286,7 +283,6 @@ nodes
 | CleartextLoggingTest.swift:355:2:355:9 | password | semmle.label | password |
 | CleartextLoggingTest.swift:355:21:355:31 | [post] & ... | semmle.label | [post] & ... |
 | CleartextLoggingTest.swift:356:8:356:17 | myString12 | semmle.label | myString12 |
-| CleartextLoggingTest.swift:358:8:358:15 | password | semmle.label | password |
 | CleartextLoggingTest.swift:371:17:371:24 | password | semmle.label | password |
 | CleartextLoggingTest.swift:373:20:373:27 | password | semmle.label | password |
 | CleartextLoggingTest.swift:375:23:375:30 | password | semmle.label | password |
@@ -316,7 +312,6 @@ nodes
 | CleartextLoggingTest.swift:406:33:406:39 | authKey | semmle.label | authKey |
 | CleartextLoggingTest.swift:407:13:407:19 | authKey | semmle.label | authKey |
 | CleartextLoggingTest.swift:408:24:408:30 | authKey | semmle.label | authKey |
-| CleartextLoggingTest.swift:410:19:410:26 | authKey3 | semmle.label | authKey3 |
 | CleartextLoggingTest.swift:414:9:414:11 | msg | semmle.label | msg |
 | CleartextLoggingTest.swift:414:29:414:35 | authKey | semmle.label | authKey |
 | CleartextLoggingTest.swift:415:16:415:18 | msg | semmle.label | msg |
@@ -335,11 +330,13 @@ nodes
 | CleartextLoggingTest.swift:427:18:427:24 | msg_opt | semmle.label | msg_opt |
 | CleartextLoggingTest.swift:427:18:427:30 | ... ?? ... | semmle.label | ... ?? ... |
 | CleartextLoggingTest.swift:428:22:428:28 | msg_opt | semmle.label | msg_opt |
-| CleartextLoggingTest.swift:436:29:436:36 | password | semmle.label | password |
-| CleartextLoggingTest.swift:437:28:437:33 | secret | semmle.label | secret |
 | CleartextLoggingTest.swift:445:11:445:24 | globalPassword | semmle.label | globalPassword |
 | CleartextLoggingTest.swift:465:10:465:32 | ... .password(...) | semmle.label | ... .password(...) |
 | CleartextLoggingTest.swift:465:24:465:31 | contents | semmle.label | contents |
 | CleartextLoggingTest.swift:466:15:466:22 | contents | semmle.label | contents |
 | CleartextLoggingTest.swift:477:11:477:30 | Secret(...) | semmle.label | Secret(...) |
+| CleartextLoggingTest.swift:509:18:509:25 | password | semmle.label | password |
+| CleartextLoggingTest.swift:510:13:510:20 | password | semmle.label | password |
+| CleartextLoggingTest.swift:511:14:511:21 | password | semmle.label | password |
+| CleartextLoggingTest.swift:512:15:512:22 | password | semmle.label | password |
 subpaths

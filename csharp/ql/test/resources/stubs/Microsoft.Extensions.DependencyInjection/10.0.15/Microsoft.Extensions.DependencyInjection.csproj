@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Microsoft.Extensions.DependencyInjection.Abstractions/10.0.15/Microsoft.Extensions.DependencyInjection.Abstractions.csproj" />
+    <ProjectReference Include="../../_frameworks/Microsoft.AspNetCore.App/Microsoft.AspNetCore.App.csproj" />
     <ProjectReference Include="../../_frameworks/Microsoft.NETCore.App/Microsoft.NETCore.App.csproj" />
   </ItemGroup>
 </Project>

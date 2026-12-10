@@ -253,10 +253,10 @@ mod tests {
             if source == b"bad" {
                 Err("invalid parser output".to_string())
             } else if source == b"fallback" && self.fail_fallback {
-                trap_writer.comment("discard-me".to_string());
+                trap_writer.comment("discard-me");
                 Err("failed after writing".to_string())
             } else {
-                trap_writer.comment("success".to_string());
+                trap_writer.comment("success");
                 Ok(())
             }
         }
