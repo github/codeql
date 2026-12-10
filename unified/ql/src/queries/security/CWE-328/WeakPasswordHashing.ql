@@ -43,7 +43,7 @@ module WeakPasswordHashingConfig implements DataFlow::ConfigSig {
     // certain cryptographic algorithms as part of their design.
     exists(ClassLikeDeclaration cls |
       cls.getName() = ["HMAC", "PBKDF1", "PBKDF2"] and
-      node.asExpr() = cls.getAMemberIncludingExtensions().(Callable).getAParameter().getPattern()
+      node.asExpr() = cls.getAMember().(Callable).getAParameter().getPattern()
     )
   }
 

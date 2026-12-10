@@ -239,7 +239,7 @@ struct PBKDF2 {
 
 extension PBKDF2 {
     static func deriveInExtension(bytes: Array<UInt8>) -> Array<UInt8> {
-        return Digest.sha512(bytes) // GOOD (inside PBKDF2 extension)
+        return Digest.sha512(bytes) // $ SPURIOUS: Alert[unified/swift/weak-password-hashing] (inside PBKDF2 extension)
     }
 }
 
@@ -251,6 +251,6 @@ struct CustomHasher {
 
 func testImplementationBarrier(passwdArray: Array<UInt8>) {
     _ = PBKDF2.derive(bytes: passwdArray)
-    _ = PBKDF2.deriveInExtension(bytes: passwdArray)
+    _ = PBKDF2.deriveInExtension(bytes: passwdArray) // $ SPURIOUS: Source[unified/swift/weak-password-hashing]
     _ = CustomHasher.derive(bytes: passwdArray) // $ Source[unified/swift/weak-password-hashing]
 }
