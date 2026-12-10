@@ -26,7 +26,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use crate::CHILD_FIELD;
+use crate::{CHILD_FIELD, ScalarType};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -39,6 +39,33 @@ struct YamlNodeTypes {
     named: BTreeMap<String, Option<BTreeMap<String, TypeRefOrList>>>,
     #[serde(default)]
     unnamed: Vec<String>,
+}
+
+/// Parse YAML and check that node kinds do not conflict with reserved scalar
+/// types.
+fn parse_yaml(input: &str) -> Result<YamlNodeTypes, String> {
+    let yaml: YamlNodeTypes =
+        serde_yaml::from_str(input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    for name in yaml
+        .named
+        .keys()
+        .chain(yaml.supertypes.keys())
+        .chain(&yaml.unnamed)
+    {
+        if ScalarType::from_name(name).is_some() {
+            return Err(format!("Node kind `{name}` is reserved for scalar fields"));
+        }
+    }
+    for supertype in yaml.supertypes.values() {
+        for subtype in supertype.subtypes() {
+            if let TypeRef::Name(name) = subtype
+                && ScalarType::from_name(name).is_some()
+            {
+                return Err(format!("Scalar type `{name}` cannot be a subtype"));
+            }
+        }
+    }
+    Ok(yaml)
 }
 
 #[derive(Deserialize)]
@@ -206,8 +233,7 @@ pub fn convert(yaml_input: &str) -> Result<String, String> {
         }
     }
 
-    let yaml: YamlNodeTypes =
-        serde_yaml::from_str(yaml_input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    let yaml = parse_yaml(yaml_input)?;
 
     // Build the sets of known named and unnamed types for resolution.
     let mut named_types = BTreeSet::new();
@@ -275,8 +301,7 @@ pub fn extend_schema_from_yaml(
     schema: &mut crate::schema::Schema,
     yaml_input: &str,
 ) -> Result<(), String> {
-    let yaml: YamlNodeTypes =
-        serde_yaml::from_str(yaml_input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    let yaml = parse_yaml(yaml_input)?;
     apply_yaml_to_schema(&yaml, schema);
     // The typed `YamlNodeTypes` stores each node's fields in a `BTreeMap`
     // (alphabetical), losing the authored order. Re-parse as an ordered value to
@@ -456,8 +481,7 @@ pub fn schema_from_yaml(yaml_input: &str) -> Result<crate::schema::Schema, Strin
 
 /// Return the named node kinds that declare no fields.
 pub fn leaf_kinds_from_yaml(yaml_input: &str) -> Result<BTreeSet<String>, String> {
-    let yaml: YamlNodeTypes =
-        serde_yaml::from_str(yaml_input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    let yaml = parse_yaml(yaml_input)?;
     Ok(yaml
         .named
         .into_iter()
@@ -737,6 +761,20 @@ fn quote_yaml(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scalar_names_are_reserved() {
+        for yaml in [
+            "named:\n  String:\n",
+            "supertypes:\n  Int: [identifier]\n",
+            "unnamed: [Float]\n",
+        ] {
+            let error = convert(yaml).unwrap_err();
+            assert!(error.contains("reserved for scalar fields"), "{error}");
+        }
+        let error = convert("supertypes:\n  expr: [Boolean]\n").unwrap_err();
+        assert!(error.contains("cannot be a subtype"), "{error}");
+    }
 
     #[test]
     fn test_basic_conversion() {
