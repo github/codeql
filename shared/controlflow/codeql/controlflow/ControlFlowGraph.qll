@@ -55,9 +55,8 @@ signature module AstSig<LocationSig Location> {
     /**
      * Gets the pattern associated with this parameter.
      *
-     * The pattern is included in the CFG while the parameter itself is not.
-     * Although, in simple cases that do not involve destructuring, it is
-     * allowed for the pattern to be equal to the parameter.
+     * The pattern, when present, is included in the CFG in addition to the
+     * parameter itself.
      */
     AstNode getPattern();
 
@@ -777,8 +776,6 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         n instanceof Case
         or
         n = any(Case case).getPattern(_)
-        or
-        exists(Parameter p | exists(p.getDefaultValue()) and n = p.getPattern())
       )
     }
 
@@ -802,6 +799,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
 
     private string patternMatchTrueTag() { result = "[MatchTrue]" }
 
+    private string parameterDefaultValueTag() { result = "[ParameterDefaultValue]" }
+
     /**
      * Holds if an additional node tagged with `tag` should be created for
      * `n`. Edges targeting such nodes are labeled with `t` and therefore `t`
@@ -824,6 +823,10 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       n instanceof PatternMatchExpr and
       tag = patternMatchTrueTag() and
       t.(BooleanSuccessor).getValue() = true
+      or
+      n = any(Parameter p | exists(p.getDefaultValue())) and
+      tag = parameterDefaultValueTag() and
+      t.(MatchingSuccessor).getValue() = false
     }
 
     /**
@@ -983,10 +986,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       )
     }
 
-    private predicate hasCfg(AstNode n) {
-      exists(getEnclosingCallable(n)) and
-      (n instanceof Parameter implies n = n.(Parameter).getPattern())
-    }
+    private predicate hasCfg(AstNode n) { exists(getEnclosingCallable(n)) }
 
     cached
     private newtype TNode =
@@ -1529,7 +1529,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
 
       pragma[nomagic]
       private AstNode getParameterPatternOrBodyEntry(Callable c, CallableContextOption ctx, int i) {
-        result = getRankedParameter(c, ctx, i).getPattern()
+        result = getRankedParameter(c, ctx, i)
         or
         (
           not exists(getRankedParameter(c, _, _)) and
@@ -1562,14 +1562,28 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n2.isBefore(getParameterPatternOrBodyEntry(c, _, 1))
           or
           exists(CallableContextOption ctx, Parameter p, int i | p = getRankedParameter(c, ctx, i) |
-            exists(MatchingSuccessor t |
-              n1.isAfterValue(p.getPattern(), t) and
-              if t.isMatch()
-              then n2.isBefore(getParameterPatternOrBodyEntry(c, ctx, i + 1))
-              else n2.isBefore(p.getDefaultValue())
+            n1.isBefore(p) and
+            n2.isAdditional(p, parameterDefaultValueTag())
+            or
+            n1.isAdditional(p, parameterDefaultValueTag()) and
+            n2.isBefore(p.getDefaultValue())
+            or
+            (
+              n1.isBefore(p)
+              or
+              n1.isAfter(p.getDefaultValue())
+            ) and
+            (
+              n2.isBefore(p.getPattern())
+              or
+              not exists(p.getPattern()) and
+              n2.isAfter(p)
             )
             or
-            n1.isAfter(p.getDefaultValue()) and
+            n1.isAfter(p.getPattern()) and
+            n2.isAfter(p)
+            or
+            n1.isAfter(p) and
             n2.isBefore(getParameterPatternOrBodyEntry(c, ctx, i + 1))
           )
           or
@@ -2610,7 +2624,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
             succ2 = node.getASuccessor(t2) and
             // allow for the pattern match true edge when a pattern match
             // expression is not in a conditional context
-            not succ1.isAdditional(_, patternMatchTrueTag())
+            not succ1.isAdditional(_, [patternMatchTrueTag(), parameterDefaultValueTag()])
           }
 
           /**

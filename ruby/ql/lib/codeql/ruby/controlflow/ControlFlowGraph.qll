@@ -209,12 +209,7 @@ private module Ast implements AstSig<Location> {
   }
 
   class Parameter extends AstNode instanceof R::Ast::Parameter {
-    AstNode getPattern() {
-      this.(R::Ast::NamedParameter).getDefiningAccess() = result
-      or
-      not exists(this.(R::Ast::NamedParameter).getDefiningAccess()) and
-      this = result
-    }
+    AstNode getPattern() { result = this.(R::Ast::NamedParameter).getDefiningAccess() }
 
     Expr getDefaultValue() {
       result = desugar(this.(R::Ast::KeywordParameter).getDefaultValue()) or
