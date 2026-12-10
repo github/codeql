@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use codeql_js_java::chars::to_upper_case;
 use codeql_js_java::string::is_regex_space;
@@ -96,7 +96,8 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
     let file = path.display();
     match error.kind() {
         io::ErrorKind::NotFound => ("java.nio.file.NoSuchFileException", file.to_string()),
-        io::ErrorKind::PermissionDenied => {
+        // On Unix, `EACCES` only (Rust's kind includes `EPERM`).
+        io::ErrorKind::PermissionDenied if cfg!(windows) || error.raw_os_error() == Some(13) => {
             ("java.nio.file.AccessDeniedException", file.to_string())
         }
         io::ErrorKind::AlreadyExists => {
@@ -177,17 +178,35 @@ pub fn nested_message_with(
     }
 }
 
-/// `path` with its case folded where Java's `Path` comparisons ignore case (Windows, where
+/// `path` with its case folded where Java's `Path#equals` ignores case (Windows, where
 /// `WindowsPath` compares each UTF-16 unit by `Character#toUpperCase`), else `path` itself.
 pub fn fold_case(path: &Path) -> Cow<'_, Path> {
+    fold_units(path, to_upper_case)
+}
+
+/// Like [`fold_case`], for `Path#startsWith` and `relativize`, which compare names with
+/// `String#equalsIgnoreCase`: each unit is uppercased, then lowercased (so `K` matches `k`).
+pub fn fold_name_case(path: &Path) -> Cow<'_, Path> {
+    fold_units(path, |c| {
+        let upper = char::from_u32(to_upper_case(c).into());
+        upper.map_or(c, |u| u.to_lowercase().next().unwrap_or(u) as u16)
+    })
+}
+
+fn fold_units(path: &Path, fold: impl Fn(u16) -> u16) -> Cow<'_, Path> {
     if cfg!(windows) {
-        let units: Vec<u16> = (path.to_string_lossy().encode_utf16())
-            .map(to_upper_case)
-            .collect();
+        let units: Vec<u16> = path.to_string_lossy().encode_utf16().map(fold).collect();
         Cow::Owned(String::from_utf16_lossy(&units).into())
     } else {
         Cow::Borrowed(path)
     }
+}
+
+/// The rest of `path` (in its own spelling) if it starts with `prefix` as Java's `Path#startsWith`
+/// decides, comparing [`fold_name_case`] keys.
+pub fn strip_prefix(path: &Path, prefix: &Path) -> Option<PathBuf> {
+    (fold_name_case(path).starts_with(fold_name_case(prefix)))
+        .then(|| path.iter().skip(prefix.iter().count()).collect())
 }
 
 /// `Path#getNameCount` for an absolute, normalised path.
@@ -298,10 +317,30 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_os_error_texts_drop_the_final_period() {
-        let text = |code| os_error_text(&io::Error::from_raw_os_error(code));
-        assert_eq!(text(2), "The system cannot find the file specified");
-        assert_eq!(text(5), "Access is denied");
+        // The (localized) message without its final period.
+        for code in [2, 5] {
+            let error = io::Error::from_raw_os_error(code);
+            let message = error
+                .to_string()
+                .replace(&format!(" (os error {code})"), "");
+            assert_eq!(
+                os_error_text(&error),
+                message.strip_suffix('.').unwrap_or(&message)
+            );
+        }
         assert_eq!(os_error_text(&io::Error::other("custom.")), "custom.");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn eperm_is_not_access_denied() {
+        assert_eq!(
+            io_exception_parts(Path::new("p"), &io::Error::from_raw_os_error(1)),
+            (
+                "java.nio.file.FileSystemException",
+                "p: Operation not permitted".to_owned()
+            )
+        );
     }
 
     #[test]

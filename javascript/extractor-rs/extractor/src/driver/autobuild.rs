@@ -16,7 +16,7 @@ use codeql_js_trap::paths::{java_file_path, lexically_normalise};
 use super::config::{Config, ConfigError, Env, Setup};
 use super::filetype::FileType;
 use super::gson;
-use super::java::{self, fold_case};
+use super::java::{self, fold_case, fold_name_case};
 use super::output::Output;
 use super::overlay;
 use super::pipeline::Pipeline;
@@ -85,7 +85,7 @@ impl<'a> AutoBuild<'a> {
             .iter()
             .filter_map(|tsconfig| self.out_dir(tsconfig))
             .collect();
-        files.retain(|f| !fold_case(f).ancestors().any(|dir| out_dirs.contains(dir)));
+        files.retain(|f| !fold_name_case(f).ancestors().any(|d| out_dirs.contains(d)));
 
         // Port of `AutoBuild#hasTypeScriptFiles`: by extension only, as files with a bad header
         // are already left out.
@@ -338,8 +338,8 @@ impl<'a> AutoBuild<'a> {
         false
     }
 
-    /// The case-folded `compilerOptions.outDir` of a `tsconfig.json` file, if it is a proper
-    /// subdirectory of the source root. Malformed files are ignored.
+    /// The [`fold_name_case`] key of the `compilerOptions.outDir` of a `tsconfig.json` file,
+    /// if it is a proper subdirectory of the source root. Malformed files are ignored.
     ///
     /// Port of the `outDir` collection in `AutoBuild#extractSource`.
     fn out_dir(&self, tsconfig: &Path) -> Option<PathBuf> {
@@ -349,11 +349,12 @@ impl<'a> AutoBuild<'a> {
             return None; // Java: `InvalidPathException`
         }
         let dir = lexically_normalise(&tsconfig.parent()?.join(java_file_path(&out_dir)));
-        let dir = fold_case(&dir).into_owned();
-        let src = fold_case(&self.config.src);
+        let src = &self.config.src;
         // Only proper subdirectories of the source root: an `outDir` at or above it would
-        // exclude all code.
-        (dir.starts_with(&src) && dir != src).then_some(dir)
+        // exclude all code. Java: `tryRelativize` (`relativize`), then `equals`.
+        let key = fold_name_case(&dir);
+        (key.starts_with(fold_name_case(src)) && fold_case(&dir) != fold_case(src))
+            .then(|| key.into_owned())
     }
 }
 

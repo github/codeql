@@ -217,6 +217,17 @@ fn skip_files_in_tsconfig_out_dir_differing_in_case_per_unit() {
     tsconfig_out_dir(Test::new(), "diſt", cfg!(not(windows)));
 }
 
+/// But `Path#startsWith` compares names with `String#equalsIgnoreCase`, so the Kelvin sign matches
+/// `k` (which the uppercase key alone does not).
+#[test]
+fn skip_files_in_tsconfig_out_dir_differing_in_case_by_kelvin_sign() {
+    let mut t = Test::new();
+    let config = t.src_file(true, "tsconfig.json");
+    fs::write(config, "{\"compilerOptions\":{\"outDir\":\"\u{212A}\"}}").unwrap();
+    t.src_file(cfg!(not(windows)), "k/generated.js");
+    t.run();
+}
+
 #[test]
 fn skip_files_in_absolute_tsconfig_out_dir_differing_in_case() {
     let t = Test::new();

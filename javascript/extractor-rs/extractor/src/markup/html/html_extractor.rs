@@ -69,7 +69,7 @@ impl VirtualSourceRoot {
         };
         // `qltest` creates a virtual source root inside the real source root; such files must not
         // appear to be inside the real source root.
-        if file.starts_with(virtual_root) {
+        if java::strip_prefix(file, virtual_root).is_some() {
             return Ok(None);
         }
         // Port of `VirtualSourceRoot#translate`: `file` relative to the source root (compared
@@ -84,7 +84,7 @@ impl VirtualSourceRoot {
             ));
         }
         let file = lexically_normalise(file);
-        let Ok(relative) = file.strip_prefix(lexically_normalise(source_root)) else {
+        let Some(relative) = java::strip_prefix(&file, &lexically_normalise(source_root)) else {
             return Ok(None);
         };
         // A relative root such as `.` does not contain `../x`.

@@ -291,6 +291,35 @@ fn deletes_the_source_archive_if_there_is_no_code() {
     assert!(!f.root.join("db/src").exists());
 }
 
+/// A parse error in an extern under the source root gets a location relative to it. The extractor
+/// root is not made a real path, and Java's `file.startsWith(LGTM_SRC)` ignores case on Windows.
+#[test]
+fn parse_errors_in_externs_under_the_source_root_are_located() {
+    let f = Fixture::new(&[
+        ("a.js", "a;"),
+        ("pack/tools/data/externs/bad.js", "let = ;"),
+    ]);
+    let dist = f
+        .root
+        .join(if cfg!(windows) { "SRC" } else { "src" })
+        .join("pack");
+    let vars = [
+        ("SEMMLE_DIST", dist.to_str().unwrap()),
+        ("LGTM_INDEX_EXCLUDE", "pack"),
+    ];
+    let out = f.run("out", &vars);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let file = Path::new("pack/tools/data/externs/bad.js")
+        .components()
+        .collect::<PathBuf>();
+    let location = serde_json::json!({ "file": file, "startLine": 1 }).to_string();
+    assert!(
+        f.diagnostics().contains(&location[1..location.len() - 1]),
+        "{}",
+        f.diagnostics()
+    );
+}
+
 #[test]
 fn an_exception_ends_the_run() {
     let f = Fixture::new(&[("package.json", "\"\\\t\"")]);
@@ -325,15 +354,29 @@ fn output_directory_errors_match_java() {
         assert_eq!(out.status.code(), Some(1));
         assert!(stderr(&out).contains(expected), "{}", stderr(&out));
     };
+    // `NestedError` cuts a cause longer than 100 UTF-16 units to 80 (dropping a cut-off half).
+    let banner = |class: &str, cause: String| {
+        let units: Vec<u16> = cause.encode_utf16().collect();
+        let cause = match units.get(..80) {
+            Some(cut) if units.len() > 100 => {
+                char::decode_utf16(cut.iter().copied())
+                    .filter_map(Result::ok)
+                    .collect::<String>()
+                    + "..."
+            }
+            _ => cause,
+        };
+        format!("(eventual cause: {class} \"{cause}\")")
+    };
     let trap = f.root.join("startup").join("trap");
     file_at(&trap);
     check(
         "startup",
         &[],
         &format!(
-            "Exception in thread \"main\" Can't create {0} -- already exists as a file\n\
-             (eventual cause: FileAlreadyExistsException \"{0}\")",
-            trap.display()
+            "Exception in thread \"main\" Can't create {} -- already exists as a file\n{}",
+            trap.display(),
+            banner("FileAlreadyExistsException", trap.display().to_string())
         ),
     );
     let cache = f.root.join("cache-file");
@@ -345,33 +388,24 @@ fn output_directory_errors_match_java() {
             cache.to_str().unwrap(),
         )],
         &format!(
-            "Could not initialize trap cache at {0}\n\
-             (eventual cause: FileAlreadyExistsException \"{0}\")",
-            cache.display()
+            "Could not initialize trap cache at {}\n{}",
+            cache.display(),
+            banner("FileAlreadyExistsException", cache.display().to_string())
         ),
     );
     // The file is two levels above the TRAP file's directory: creating the level below it fails.
     let parent = f.trap("per-file", "a.js").parent().unwrap().to_owned();
     let failed = parent.parent().unwrap();
     file_at(failed.parent().unwrap());
-    let (class, message) = if cfg!(windows) {
-        ("NoSuchFileException", failed.display().to_string())
+    let cause = if cfg!(windows) {
+        banner("NoSuchFileException", failed.display().to_string())
     } else {
-        (
+        banner(
             "FileSystemException",
             format!("{}: Not a directory", failed.display()),
         )
     };
-    // `NestedError` cuts a cause longer than 100 characters to 80.
-    let message = if message.len() > 100 {
-        format!("{}...", &message[..80])
-    } else {
-        message
-    };
-    let body = format!(
-        "Can't create {}\n(eventual cause: {class} \"{message}\")",
-        parent.display()
-    );
+    let body = format!("Can't create {}\n{cause}", parent.display());
     let file = f.src().join("a.js");
     check(
         "per-file",

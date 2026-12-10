@@ -340,8 +340,9 @@ fn platform(ap: &ArgsParser) -> Result<Platform, ArgsError> {
 }
 
 /// The deepest directory containing the parents of all files to extract. Port of
-/// `Main#inferSourceRoot`, which drops the root of the path when it shortens it (`Path#subpath`).
-fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, ArgsError> {
+/// `Main#inferSourceRoot`, which drops the root of the path when it shortens it (`Path#subpath`),
+/// and fails if the parents share no first name.
+fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, Failure> {
     let files = ap.get_one_or_more_files()?;
     let parent = |file: &Path| -> PathBuf {
         let absolute = absolute(file);
@@ -358,11 +359,19 @@ fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, ArgsError> {
             })
             .collect()
     };
+    // Java compares the names with `Path#equals`, which ignores case on Windows.
+    let key = |n: &std::ffi::OsString| java::fold_case(Path::new(n)).into_owned();
     let mut root = parent(&files[0]);
     for file in &files {
         let (root_names, path_names) = (names(&root), names(&parent(file)));
-        if let Some(i) = (0..root_names.len()).find(|&i| path_names.get(i) != Some(&root_names[i]))
+        if let Some(i) =
+            (0..root_names.len()).find(|&i| path_names.get(i).map(key) != Some(key(&root_names[i])))
         {
+            if i == 0 {
+                return Err(Failure::Uncaught(
+                    "java.lang.IllegalArgumentException".to_owned(),
+                ));
+            }
             root = root_names[..i].iter().collect();
         }
     }

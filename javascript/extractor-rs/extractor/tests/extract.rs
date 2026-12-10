@@ -68,6 +68,42 @@ fn extracts_named_files_and_the_typescript_scripts_of_html() {
     );
 }
 
+/// Java infers the source root by comparing the parents' names with `Path#equals`, and finds a
+/// file's virtual file with `Path#relativize`; on Windows, both ignore case.
+#[test]
+fn infers_the_source_root_ignoring_case_on_windows() {
+    let vue = "<template></template><script lang=\"ts\">let x: number = 1;</script>";
+    let f = Fixture::new(&[("Src/a.vue", vue), ("Src/b.vue", vue)]);
+    let a = f.root.join("src").join("Src").join("a.vue");
+    let b = (f.root.join("src"))
+        .join(if cfg!(windows) { "sRC" } else { "Src" })
+        .join("b.vue");
+    let out = f.run(&["--quiet", a.to_str().unwrap(), b.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    for name in ["a.vue.ts", "b.vue.ts"] {
+        assert!(f.root.join("db/working").join(name).is_file(), "{name}");
+    }
+}
+
+/// Files whose parents share no first directory name end the run like Java's `subpath(0, 0)`.
+#[test]
+fn files_without_a_shared_first_directory_fail_like_java() {
+    let f = Fixture::new(&[("a.js", "a;")]);
+    let a = f.root.join("src").join("a.js");
+    // An existing file outside the temporary directory's first directory.
+    let b = Path::new(if cfg!(windows) {
+        r"C:\Windows\win.ini"
+    } else {
+        "/etc/passwd"
+    });
+    let out = f.run(&[a.to_str().unwrap(), b.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(
+        stderr(&out),
+        "Exception in thread \"main\" java.lang.IllegalArgumentException\n"
+    );
+}
+
 #[test]
 fn syntax_errors_are_user_errors_when_aborting_on_them() {
     let f = Fixture::new(&[("a.js", "let = ;"), ("b.yml", "a: [")]);

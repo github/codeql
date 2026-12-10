@@ -508,6 +508,7 @@ fn file_uri_path(rest: &str) -> Result<String, UriError> {
             return Err(UriError::Rejected("URI has a query component"));
         }
         Some(_) => return Err(UriError::Rejected("URI has a fragment component")),
+        None if path.is_empty() => return Err(UriError::Rejected("URI path component is empty")),
         None => {}
     }
     let mut bytes = Vec::with_capacity(path.len());
@@ -737,6 +738,11 @@ mod tests {
             file_uri_path("u@server/s"),
             Err(UriError::Rejected(_))
         ));
+        // `file://server` has an empty path; `file://server/` is an invalid UNC path (a warning).
+        assert!(
+            matches!(file_uri_path("server"), Err(UriError::Rejected(m)) if m.contains("empty"))
+        );
+        assert!(file_uri_path("server/").is_ok());
     }
 
     #[test]
