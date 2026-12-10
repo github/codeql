@@ -3,11 +3,11 @@ use std::fmt;
 
 use crate::generator::ql;
 
-/// Represents a distinct entry in the database schema.
+/// Represents a distinct top-level entry in the database schema.
 pub enum Entry<'a> {
     /// An entry defining a database table.
     Table(Table<'a>),
-    /// An entry defining a database table.
+    /// An entry defining a case split.
     Case(Case<'a>),
     /// An entry defining type that is a union of other types.
     Union(Union<'a>),
@@ -26,10 +26,10 @@ pub struct Union<'a> {
     pub members: Set<&'a str>,
 }
 
-/// A table in the database schema.
+/// A case split in the database schema.
 pub struct Case<'a> {
     pub name: &'a str,
-    pub column: &'a str,
+    pub column_name: &'a str,
     pub branches: Vec<(usize, &'a str)>,
 }
 
@@ -50,7 +50,7 @@ pub enum DbColumnType {
 
 impl fmt::Display for Case<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "case @{}.{} of", self.name, self.column)?;
+        writeln!(f, "case @{}.{} of", self.name, self.column_name)?;
         let mut sep = " ";
         for (c, tp) in &self.branches {
             writeln!(f, "{sep} {c} = @{tp}")?;

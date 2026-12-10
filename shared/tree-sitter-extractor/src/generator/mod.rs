@@ -294,7 +294,7 @@ fn make_field_type<'a>(
             }
             let case = dbscheme::Entry::Case(dbscheme::Case {
                 name: parent_name,
-                column: match &field.storage {
+                column_name: match &field.storage {
                     node_types::Storage::Column { name } => name,
                     node_types::Storage::Table { name, .. } => name,
                 },
@@ -595,7 +595,7 @@ fn create_token_case<'a>(name: &'a str, token_kinds: &Map<&'a str, usize>) -> db
         .collect();
     dbscheme::Case {
         name,
-        column: "kind",
+        column_name: "kind",
         branches,
     }
 }
