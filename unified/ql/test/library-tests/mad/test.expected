@@ -52,6 +52,10 @@ isSink
 | test.swift:349:30:349:35 | string | model-only-init-sink |
 | test.swift:350:35:350:40 | string | model-only-init-sink |
 | test.swift:351:40:351:45 | string | model-only-init-sink |
+| test.swift:357:22:357:27 | string | instance-sink |
+| test.swift:362:20:362:25 | string | static-sink |
+| test.swift:370:22:370:27 | string | instance-sink |
+| test.swift:375:20:375:25 | string | static-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |
@@ -72,6 +76,13 @@ isSource
 | test.swift:253:11:253:11 | x | optional-source |
 | test.swift:295:9:295:24 | ... .instanceProp | instance-prop-source |
 | test.swift:305:33:305:33 | x | static-subtype-source |
+| test.swift:356:13:356:24 | instanceProp | instance-prop-source |
+| test.swift:363:13:363:24 | instanceProp | instance-prop-source |
+| test.swift:369:13:369:24 | instanceProp | instance-prop-source |
+| test.swift:376:13:376:24 | instanceProp | instance-prop-source |
+| test.swift:384:9:384:21 | ... .innerProp | nested-in-declared-source |
+| test.swift:389:13:389:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:395:13:395:25 | ... .innerProp | nested-in-declared-source |
 matchesCryptoCallable
 | test.swift:315:5:315:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
 | test.swift:316:5:316:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
