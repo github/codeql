@@ -43,10 +43,10 @@ predicate loopExit(LoopStmt loop, Stmt exit) {
  * `break` statements that can exit the loop.
  */
 predicate loopExitGuard(LoopStmt loop, Expr cond) {
-  exists(ConditionBlock cb, boolean branch |
-    cond = cb.getCondition() and
+  exists(Guard g, boolean branch |
+    cond = g and
     cond.getEnclosingStmt().getEnclosingStmt*() = loop.getBody() and
-    forex(Stmt exit | loopExit(loop, exit) | cb.controls(exit.getBasicBlock(), branch))
+    forex(Stmt exit | loopExit(loop, exit) | g.controls(exit.getBasicBlock(), branch))
   )
 }
 

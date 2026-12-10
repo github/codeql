@@ -12,14 +12,14 @@ import semmle.code.java.controlflow.Guards
  * Holds if `ma` is controlled by the condition expression `e`.
  */
 predicate conditionControlsMethod(MethodCall ma, Expr e) {
-  exists(ConditionBlock cb, SensitiveExecutionMethod m, boolean cond |
+  exists(Guard g, SensitiveExecutionMethod m, boolean cond |
     ma.getMethod() = m and
-    cb.controls(ma.getBasicBlock(), cond) and
-    not cb.controls(any(SensitiveExecutionMethod sem).getAReference().getBasicBlock(),
+    g.controls(ma.getBasicBlock(), cond) and
+    not g.controls(any(SensitiveExecutionMethod sem).getAReference().getBasicBlock(),
       cond.booleanNot()) and
-    not cb.controls(any(ThrowStmt t).getBasicBlock(), cond.booleanNot()) and
-    not cb.controls(any(ReturnStmt r).getBasicBlock(), cond.booleanNot()) and
-    e = cb.getCondition()
+    not g.controls(any(ThrowStmt t).getBasicBlock(), cond.booleanNot()) and
+    not g.controls(any(ReturnStmt r).getBasicBlock(), cond.booleanNot()) and
+    e = g
   )
 }
 

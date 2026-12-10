@@ -10,4 +10,18 @@ class Test {
     private boolean shouldBreak() {
         return Math.random() < 0.5;
     }
+
+    void indirectGuard(int x) {
+        boolean positive = x > 0;
+        if (positive) {
+            while (x > 0) { // $ Alert
+                if (shouldBreak()) break;
+            }
+        }
+        if (!positive) {
+            while (x > 0) {
+                if (shouldBreak()) break;
+            }
+        }
+    }
 }

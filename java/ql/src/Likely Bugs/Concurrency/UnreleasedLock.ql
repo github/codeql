@@ -60,7 +60,7 @@ predicate failedLock(LockType t, BasicBlock lockblock, BasicBlock exblock) {
     ) and
     (
       lock.getAnExceptionSuccessor() = exblock.getFirstNode() or
-      lock.(ConditionNode).getAFalseSuccessor() = exblock.getFirstNode()
+      lock.asExpr().(Guard).hasBranchEdge(lockblock, exblock, false)
     )
   )
 }
@@ -70,12 +70,7 @@ predicate failedLock(LockType t, BasicBlock lockblock, BasicBlock exblock) {
  * successor.
  */
 predicate heldByCurrentThreadCheck(LockType t, BasicBlock checkblock, BasicBlock falsesucc) {
-  exists(ConditionBlock conditionBlock |
-    conditionBlock.getCondition() = t.getIsHeldByCurrentThreadAccess()
-  |
-    conditionBlock = checkblock and
-    conditionBlock.getTestSuccessor(false) = falsesucc
-  )
+  t.getIsHeldByCurrentThreadAccess().(Guard).hasBranchEdge(checkblock, falsesucc, false)
 }
 
 /**
@@ -85,16 +80,13 @@ predicate heldByCurrentThreadCheck(LockType t, BasicBlock checkblock, BasicBlock
  * the true successor of `checkblock` must contain an unlock access.
  */
 predicate variableLockStateCheck(LockType t, BasicBlock checkblock, BasicBlock falsesucc) {
-  exists(ConditionBlock conditionBlock, VarAccess v |
+  exists(VarAccess v |
     v.getType() instanceof BooleanType and
     // Ensure that a lock access is assigned to the variable
     v.getVariable().getAnAssignedValue() = t.getLockAccess() and
     // Ensure that the `true` successor of the condition block contains an unlock access
-    conditionBlock.getTestSuccessor(true) = t.getUnlockAccess().getBasicBlock() and
-    conditionBlock.getCondition() = v
-  |
-    conditionBlock = checkblock and
-    conditionBlock.getTestSuccessor(false) = falsesucc
+    v.(Guard).hasBranchEdge(checkblock, t.getUnlockAccess().getBasicBlock(), true) and
+    v.(Guard).hasBranchEdge(checkblock, falsesucc, false)
   )
 }
 
