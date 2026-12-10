@@ -312,7 +312,7 @@ impl AstNode for ExtraNode {
 
 struct ChildNode {
     field_name: Option<&'static str>,
-    label: trap::Label,
+    value: trap::Arg,
     type_name: TypeName,
 }
 
@@ -595,7 +595,7 @@ impl<'a> Visitor<'a> {
             if let Some(parent) = self.stack.last_mut() {
                 parent.2.push(ChildNode {
                     field_name,
-                    label: id,
+                    value: trap::Arg::Label(id),
                     type_name: TypeName {
                         kind: node.kind().to_owned(),
                         named: node.is_named(),
@@ -628,7 +628,7 @@ impl<'a> Visitor<'a> {
                         let (int_value, _) = int_mapping.get(&child_node.type_name.kind).unwrap();
                         values.push(trap::Arg::Int(*int_value));
                     } else {
-                        values.push(trap::Arg::Label(child_node.label));
+                        values.push(child_node.value.clone());
                     }
                 } else if field.name.is_some() {
                     self.record_parse_error_for_node(

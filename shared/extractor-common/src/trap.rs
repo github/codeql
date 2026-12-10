@@ -94,6 +94,8 @@ impl Writer {
             match arg {
                 Arg::Label(label) => write_label(out, label),
                 Arg::Int(i) => write!(out, "{i}").unwrap(),
+                Arg::Float(x) => write!(out, "{x:?}").unwrap(),
+                Arg::Boolean(b) => write!(out, "{b}").unwrap(),
                 Arg::String(x) => write_quoted(out, limit_string(&x, MAX_STRLEN)),
             }
         }
@@ -173,6 +175,8 @@ impl fmt::Display for Label {
 pub enum Arg {
     Label(Label),
     Int(usize),
+    Float(f64),
+    Boolean(bool),
     String(String),
 }
 
