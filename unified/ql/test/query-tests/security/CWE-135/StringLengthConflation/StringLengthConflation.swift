@@ -83,7 +83,7 @@ func test(s: String) {
     s.formIndex(&ix13, offsetBy: ns.length) // $ Alert (NSString length used in String.utf8.Index)
     print("formIndex '\(ix11.encodedOffset)' / '\(ix12.encodedOffset)' '\(ix13.encodedOffset)'")
     var ix14 = s.utf8.startIndex
-    s.formIndex(&ix14, offsetBy: ns.length, limitedBy: s.utf8.endIndex) // $ MISSING: Alert (NSString length used in String.utf8.Index)
+    s.formIndex(&ix14, offsetBy: ns.length, limitedBy: s.utf8.endIndex) // $ Alert (NSString length used in String.utf8.Index)
     print("formIndex '\(ix11.encodedOffset)' / '\(ix12.encodedOffset)' '\(ix13.encodedOffset)' '\(ix14.encodedOffset)'")
 
     // --- constructing an NSRange from integers ---

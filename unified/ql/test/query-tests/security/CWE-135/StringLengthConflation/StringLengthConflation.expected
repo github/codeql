@@ -6,6 +6,9 @@
 | StringLengthConflation.swift:83:34:83:42 | ... .length | StringLengthConflation.swift:83:34:83:42 | ... .length | StringLengthConflation.swift:83:34:83:42 | ... .length | This NSString length is used in a String, but it may not be equivalent. |
 | StringLengthConflation.swift:83:34:83:42 | ... .length | StringLengthConflation.swift:83:34:83:42 | ... .length | StringLengthConflation.swift:83:34:83:42 | ... .length | This NSString length is used in a String.UTF8View, but it may not be equivalent. |
 | StringLengthConflation.swift:83:34:83:42 | ... .length | StringLengthConflation.swift:83:34:83:42 | ... .length | StringLengthConflation.swift:83:34:83:42 | ... .length | This NSString length is used in a String.UnicodeScalarView, but it may not be equivalent. |
+| StringLengthConflation.swift:86:34:86:42 | ... .length | StringLengthConflation.swift:86:34:86:42 | ... .length | StringLengthConflation.swift:86:34:86:42 | ... .length | This NSString length is used in a String, but it may not be equivalent. |
+| StringLengthConflation.swift:86:34:86:42 | ... .length | StringLengthConflation.swift:86:34:86:42 | ... .length | StringLengthConflation.swift:86:34:86:42 | ... .length | This NSString length is used in a String.UTF8View, but it may not be equivalent. |
+| StringLengthConflation.swift:86:34:86:42 | ... .length | StringLengthConflation.swift:86:34:86:42 | ... .length | StringLengthConflation.swift:86:34:86:42 | ... .length | This NSString length is used in a String.UnicodeScalarView, but it may not be equivalent. |
 | StringLengthConflation.swift:92:33:92:39 | ... .count | StringLengthConflation.swift:92:33:92:39 | ... .count | StringLengthConflation.swift:92:33:92:39 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
 | StringLengthConflation.swift:98:47:98:53 | ... .count | StringLengthConflation.swift:98:47:98:53 | ... .count | StringLengthConflation.swift:98:47:98:53 | ... .count | This String length is used in an NSString, but it may not be equivalent. |
 | StringLengthConflation.swift:144:22:144:28 | ... .count | StringLengthConflation.swift:144:22:144:28 | ... .count | StringLengthConflation.swift:144:22:144:28 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
@@ -49,6 +52,7 @@ nodes
 | StringLengthConflation.swift:62:41:62:51 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:64:41:64:60 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:83:34:83:42 | ... .length | semmle.label | ... .length |
+| StringLengthConflation.swift:86:34:86:42 | ... .length | semmle.label | ... .length |
 | StringLengthConflation.swift:92:33:92:39 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:98:47:98:53 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:144:22:144:28 | ... .count | semmle.label | ... .count |

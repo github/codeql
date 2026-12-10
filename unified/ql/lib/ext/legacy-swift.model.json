@@ -69,7 +69,7 @@
         ["", "String", true, "init(contentsOfFile:)", "", "", "Argument[contentsOfFile:]", "path-injection", "manual"],
         ["", "String", true, "init(contentsOfFile:encoding:)", "", "", "Argument[contentsOfFile:]", "path-injection", "manual"],
         ["", "String", true, "init(contentsOfFile:usedEncoding:)", "", "", "Argument[contentsOfFile:]", "path-injection", "manual"],
-        ["", "String", true, "index(_:offsetBy:limitBy:)", "", "", "Argument[offsetBy:]", "string-length", "manual"],
+        ["", "String", true, "index(_:offsetBy:limitedBy:)", "", "", "Argument[offsetBy:]", "string-length", "manual"],
         ["", "String", true, "md5()", "", "", "Argument[self]", "weak-hash-input-MD5", "manual"],
         ["", "String", true, "sha1()", "", "", "Argument[self]", "weak-hash-input-SHA1", "manual"],
         ["", "String", true, "sha2(_:)", "", "", "Argument[self]", "weak-password-hash-input-SHA2", "manual"],
