@@ -9,6 +9,19 @@ pub enum ScalarType {
     String,
 }
 
+impl ScalarType {
+    /// Parse the YEAST name of a primitive scalar type.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "Int" => Some(Self::Int),
+            "Float" => Some(Self::Float),
+            "Boolean" => Some(Self::Boolean),
+            "String" => Some(Self::String),
+            _ => None,
+        }
+    }
+}
+
 impl fmt::Display for ScalarType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
@@ -17,5 +30,20 @@ impl fmt::Display for ScalarType {
             Self::Boolean => "boolean",
             Self::String => "string",
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognizes_only_scalar_type_names() {
+        for name in ["Int", "Float", "Boolean", "String"] {
+            assert!(ScalarType::from_name(name).is_some());
+        }
+        for name in ["", "string", "Bool", "identifier", " Int", "string_literal"] {
+            assert!(ScalarType::from_name(name).is_none());
+        }
     }
 }
