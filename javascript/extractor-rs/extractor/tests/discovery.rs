@@ -196,8 +196,10 @@ fn filters_overlay_changes() {
     let fixture = tree();
     let changes = fixture.dir.join("changes.json");
     let src = fixture.src();
+    // Java's `Path#equals` ignores case on Windows; the walked spelling is reported.
+    let b = if cfg!(windows) { "B.JS" } else { "b.js" };
     let changes_json = serde_json::json!({
-        "changes": [src.join("b.js"), src.join("sub/s.ts"), src.join("./a.ts")]
+        "changes": [src.join(b), src.join("sub/s.ts"), src.join("./a.ts")]
     });
     fs::write(&changes, changes_json.to_string()).unwrap();
     let (status, out) = fixture.discover(&[(

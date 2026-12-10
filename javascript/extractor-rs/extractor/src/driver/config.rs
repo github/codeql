@@ -296,11 +296,7 @@ pub(crate) fn output_config() -> Result<ExtractorOutputConfig, ConfigError> {
     let paths = PathTransformer::from_env().map_err(ConfigError::User)?;
     ExtractorOutputConfig::from_env(Arc::new(paths)).map_err(|e| match e {
         OutputError::User(message) => ConfigError::User(message),
-        OutputError::Io { message, source } => ConfigError::Uncaught(java::nested_message(
-            &message,
-            "java.io.IOException",
-            Some(&java::os_error_text(&source)),
-        )),
+        e @ OutputError::Io { .. } => ConfigError::Uncaught(java::output_error(&e)),
     })
 }
 
@@ -487,13 +483,10 @@ enum UriError {
 /// The path of a `file://` URI (`rest` follows the `file://`), as `Paths.get(new URI(...))`.
 ///
 /// This covers the URIs the CSV is expected to contain (`file:///path`, percent-encoded); it does
-/// not reproduce all of `java.net.URI`'s syntax checks.
+/// not reproduce all of `java.net.URI`'s syntax checks, nor the checks of a Windows UNC host.
 fn file_uri_path(rest: &str) -> Result<String, UriError> {
     if rest.is_empty() {
         return Err(UriError::Invalid);
-    }
-    if !rest.starts_with('/') {
-        return Err(UriError::Rejected("URI has an authority component"));
     }
     if rest.contains(|c: char| {
         c.is_ascii_control()
@@ -504,13 +497,19 @@ fn file_uri_path(rest: &str) -> Result<String, UriError> {
     }) {
         return Err(UriError::Invalid);
     }
-    let path = match rest.find(['?', '#']) {
+    // Java on Windows (`WindowsUriSupport#fromUri`) makes a host a UNC path; on Unix, any
+    // authority is an error.
+    let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+    if !authority.is_empty() && (!cfg!(windows) || authority.contains(['@', ':', '['])) {
+        return Err(UriError::Rejected("URI has an authority component"));
+    }
+    match rest.find(['?', '#']) {
         Some(i) if rest[i..].starts_with('?') => {
             return Err(UriError::Rejected("URI has a query component"));
         }
         Some(_) => return Err(UriError::Rejected("URI has a fragment component")),
-        None => rest,
-    };
+        None => {}
+    }
     let mut bytes = Vec::with_capacity(path.len());
     let mut iter = path.bytes();
     while let Some(b) = iter.next() {
@@ -524,7 +523,14 @@ fn file_uri_path(rest: &str) -> Result<String, UriError> {
             bytes.push(b);
         }
     }
-    Ok(java_file_path(&String::from_utf8_lossy(&bytes)))
+    let path = String::from_utf8_lossy(&bytes);
+    Ok(java_file_path(&if !authority.is_empty() {
+        format!("//{authority}{path}")
+    } else if cfg!(windows) && path.chars().nth(2) == Some(':') {
+        path[1..].to_owned() // `/C:/a` is `C:/a`
+    } else {
+        path.into_owned()
+    }))
 }
 
 /// The records of a CSV text. Port of `com.semmle.util.io.csv.CSVReader#readNext` and
@@ -706,11 +712,31 @@ mod tests {
         let expected = if cfg!(windows) { r"\a b\c" } else { "/a b/c" };
         assert_eq!(file_uri_path("/a%20b/c").unwrap(), expected);
         assert!(matches!(file_uri_path("/a b"), Err(UriError::Invalid)));
+        #[cfg(unix)]
         assert!(matches!(
             file_uri_path("host/a"),
             Err(UriError::Rejected(_))
         ));
         assert!(matches!(file_uri_path("/a?q"), Err(UriError::Rejected(_))));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_file_uris() {
+        assert_eq!(file_uri_path("/c:/a%20b").unwrap(), r"c:\a b");
+        assert_eq!(file_uri_path("/C%3A/a").unwrap(), r"C:\a");
+        assert_eq!(file_uri_path("/a/b").unwrap(), r"\a\b");
+        assert_eq!(
+            file_uri_path("server/share/x").unwrap(),
+            r"\\server\share\x"
+        );
+        assert!(
+            matches!(file_uri_path("server/s?q"), Err(UriError::Rejected(m)) if m.contains("query"))
+        );
+        assert!(matches!(
+            file_uri_path("u@server/s"),
+            Err(UriError::Rejected(_))
+        ));
     }
 
     #[test]

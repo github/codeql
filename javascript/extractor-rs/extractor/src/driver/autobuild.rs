@@ -6,7 +6,6 @@
 //! where JavaScript files with a TypeScript file of the same name are skipped. The bundled externs
 //! follow if any code was seen.
 
-use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::fs;
@@ -17,7 +16,7 @@ use codeql_js_trap::paths::{java_file_path, lexically_normalise};
 use super::config::{Config, ConfigError, Env, Setup};
 use super::filetype::FileType;
 use super::gson;
-use super::java;
+use super::java::{self, fold_case};
 use super::output::Output;
 use super::overlay;
 use super::pipeline::Pipeline;
@@ -105,11 +104,11 @@ impl<'a> AutoBuild<'a> {
         }
         let mut extracted: HashSet<PathBuf> = (plan.html.iter())
             .chain(&plan.typescript)
-            .map(|f| f.path.clone())
+            .map(|f| fold_case(&f.path).into_owned())
             .collect();
         plan.rest.retain(|file| {
             !(has_typescript && is_derived_from_typescript(&file.path, &extracted))
-                && extracted.insert(file.path.clone())
+                && extracted.insert(fold_case(&file.path).into_owned())
         });
         Ok(plan)
     }
@@ -504,18 +503,9 @@ pub(crate) fn path_ordering(a: &Path, b: &Path) -> Ordering {
         .then_with(|| a.as_os_str().cmp(b.as_os_str()))
 }
 
-/// `path` with its case folded where Java's `Path` comparisons ignore case (Windows), else
-/// `path` itself.
-fn fold_case(path: &Path) -> Cow<'_, Path> {
-    if cfg!(windows) {
-        Cow::Owned(path.to_string_lossy().to_lowercase().into())
-    } else {
-        Cow::Borrowed(path)
-    }
-}
-
 /// Whether `path` is a JavaScript file whose TypeScript counterpart (same directory and stem)
-/// has been extracted. Port of `AutoBuild#isFileDerivedFromTypeScriptFile`.
+/// has been extracted (`extracted` holds case-folded paths, as Java's `Path#equals` ignores case
+/// on Windows). Port of `AutoBuild#isFileDerivedFromTypeScriptFile`.
 fn is_derived_from_typescript(path: &Path, extracted: &HashSet<PathBuf>) -> bool {
     let name = java::file_name(path);
     let (Some((stem, "js" | "cjs" | "mjs" | "jsx" | "cjsx" | "mjsx")), Some(dir)) =
@@ -526,7 +516,7 @@ fn is_derived_from_typescript(path: &Path, extracted: &HashSet<PathBuf>) -> bool
     FileType::TypeScript
         .extensions()
         .iter()
-        .any(|ext| extracted.contains(dir.join(format!("{stem}{ext}")).as_path()))
+        .any(|ext| extracted.contains(fold_case(&dir.join(format!("{stem}{ext}"))).as_ref()))
 }
 
 /// Deletes a file or directory tree; a missing one is fine. Port of
@@ -565,7 +555,9 @@ mod tests {
 
     #[test]
     fn derived_javascript_files() {
-        let extracted: HashSet<PathBuf> = ["/s/a.ts", "/s/b.tsx"].map(PathBuf::from).into();
+        let extracted: HashSet<PathBuf> = ["/s/a.ts", "/s/b.tsx"]
+            .map(|p| fold_case(Path::new(p)).into_owned())
+            .into();
         assert!(is_derived_from_typescript(Path::new("/s/a.js"), &extracted));
         assert!(is_derived_from_typescript(
             Path::new("/s/b.mjsx"),

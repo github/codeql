@@ -489,15 +489,17 @@ impl JsonReader {
     }
 
     fn next_quoted_value(&mut self, quote: char) -> Result<String> {
-        let mut result = String::new();
+        // Java builds the string from UTF-16 units, so escaped surrogate pairs combine. A lone
+        // surrogate cannot be represented in a Rust string.
+        let mut result = Vec::new();
         while let Some(&c) = self.buf.get(self.pos) {
             self.pos += 1;
             if c == quote {
-                return Ok(result);
+                return Ok(String::from_utf16_lossy(&result));
             } else if c == '\\' {
                 result.push(self.read_escape_character()?);
             } else {
-                result.push(c);
+                result.extend_from_slice(c.encode_utf16(&mut [0; 2]));
             }
         }
         syntax_error("Unterminated string")
@@ -593,7 +595,7 @@ impl JsonReader {
         }
     }
 
-    fn read_escape_character(&mut self) -> Result<char> {
+    fn read_escape_character(&mut self) -> Result<u16> {
         let Some(&escaped) = self.buf.get(self.pos) else {
             return syntax_error("Unterminated escape sequence");
         };
@@ -617,15 +619,14 @@ impl JsonReader {
                     });
                 };
                 self.pos += 4;
-                // A lone surrogate cannot be represented in a Rust string.
-                Ok(char::from_u32(u32::from(unit)).unwrap_or(char::REPLACEMENT_CHARACTER))
+                Ok(unit)
             }
-            't' => Ok('\t'),
-            'b' => Ok('\x08'),
-            'n' => Ok('\n'),
-            'r' => Ok('\r'),
-            'f' => Ok('\x0C'),
-            '\n' | '\'' | '"' | '\\' | '/' => Ok(escaped),
+            't' => Ok(b'\t'.into()),
+            'b' => Ok(b'\x08'.into()),
+            'n' => Ok(b'\n'.into()),
+            'r' => Ok(b'\r'.into()),
+            'f' => Ok(b'\x0C'.into()),
+            '\n' | '\'' | '"' | '\\' | '/' => Ok(escaped as u16),
             _ => syntax_error("Invalid escape sequence"),
         }
     }
@@ -788,5 +789,35 @@ mod tests {
                 .to_string(),
             "java.lang.NumberFormatException: \\u00zz"
         );
+    }
+
+    /// Escapes are UTF-16 units, as in Java; a lone surrogate becomes U+FFFD.
+    #[test]
+    fn combines_escaped_surrogate_pairs() {
+        let changes = |s: &str| overlay_changes(&format!(r#"{{"changes": [{s}]}}"#));
+        let strings = |s: &[&str]| Ok(Some(Some(s.iter().map(|s| Some(s.to_string())).collect())));
+        assert_eq!(
+            changes(r#""\uD83D\uDE00", "\uD83D\uD83D\uDE00", "\uD83D\u0041", "\uDE00x""#),
+            strings(&["\u{1F600}", "\u{FFFD}\u{1F600}", "\u{FFFD}A", "\u{FFFD}x"])
+        );
+        assert_eq!(
+            changes(r#""\uD83D\\uDE00", '\uD83D\uDE00'"#),
+            strings(&["\u{FFFD}\\uDE00", "\u{1F600}"])
+        );
+        assert_eq!(
+            package_json(r#"{"\u0074ype": "\uD83D\uDE00"}"#),
+            Ok(Some(Some("\u{1F600}".into())))
+        );
+        let error = |s| changes(s).unwrap_err().to_string();
+        assert_eq!(
+            error(r#""\uD83D\u00zz""#),
+            "java.lang.NumberFormatException: \\u00zz"
+        );
+        let unterminated = |s: &str| {
+            let error = overlay_changes(&format!(r#"{{"changes": ["{s}"#)).unwrap_err();
+            error.to_string()
+        };
+        assert_eq!(unterminated(r"\uD83D\uDE0"), unterminated(r"\uDE0"));
+        assert!(unterminated(r"\uDE0").contains("Unterminated escape sequence"));
     }
 }

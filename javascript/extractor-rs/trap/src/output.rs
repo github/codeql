@@ -5,7 +5,6 @@
 //! `com.semmle.util.srcarchive.{DefaultSourceArchive,FileBackedSourceArchive}`.
 
 use std::env;
-use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -18,17 +17,12 @@ use crate::paths::{PathTransformer, append_absolute_path, lexically_normalise};
 pub enum OutputError {
     /// A configuration problem the user must fix (Java `UserError`).
     User(String),
-    /// A file-system operation failed (Java `ResourceError`).
-    Io { message: String, source: io::Error },
-}
-
-impl fmt::Display for OutputError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            OutputError::User(message) => f.write_str(message),
-            OutputError::Io { message, source } => write!(f, "{message}: {source}"),
-        }
-    }
+    /// A file-system operation, on `path`, failed (Java `ResourceError`).
+    Io {
+        message: String,
+        path: PathBuf,
+        source: io::Error,
+    },
 }
 
 /// The TRAP writer factory and source archive configured by the environment.
@@ -74,54 +68,53 @@ fn first_non_empty(vars: &[&str]) -> Option<String> {
 
 /// Port of `FileUtil#mkdirs`.
 fn mkdirs(dir: &Path) -> Result<(), OutputError> {
-    create_directories(dir).map_err(|source| OutputError::Io {
+    create_directories(dir).map_err(|(path, source)| OutputError::Io {
         message: if source.kind() == io::ErrorKind::AlreadyExists {
             format!("Can't create {} -- already exists as a file", dir.display())
         } else {
             format!("Can't create {}", dir.display())
         },
+        path,
         source,
     })
 }
 
-/// Port of `Files#createDirectories`.
+/// Port of `Files#createDirectories`; the error names the path whose operation failed.
 ///
 /// Unlike `fs::create_dir_all`, it creates only the directories of the lexically normalised path
 /// below the nearest existing ancestor, never a missing directory that a later `..` cancels: for
 /// `a/missing/../b` it creates `a/b`, so the path itself still does not resolve and opening a file
 /// under it fails, as in Java.
-pub fn create_directories(dir: &Path) -> io::Result<()> {
+pub fn create_directories(dir: &Path) -> Result<(), (PathBuf, io::Error)> {
     // Java tries `mkdir` first; an existing directory is the common case and ends the same way.
     if dir.is_dir() {
         return Ok(());
     }
     match create_and_check_is_directory(dir) {
         Err(e) if e.kind() != io::ErrorKind::AlreadyExists => {}
-        result => return result,
+        result => return result.map_err(|e| (dir.to_owned(), e)),
     }
-    let abs_dir = std::path::absolute(dir)?;
+    let abs_dir = std::path::absolute(dir).map_err(|e| (dir.to_owned(), e))?;
     let mut ancestor = abs_dir.parent();
     let existing = loop {
         let Some(parent) = ancestor else {
-            return Err(io::Error::other(format!(
-                "{}: Unable to determine if root directory exists",
-                abs_dir.display()
-            )));
+            let e = io::Error::other("Unable to determine if root directory exists");
+            return Err((abs_dir, e));
         };
         match fs::metadata(parent) {
             Ok(_) => break parent,
             Err(e) if e.kind() == io::ErrorKind::NotFound => ancestor = parent.parent(),
-            Err(e) => return Err(e),
+            Err(e) => return Err((parent.to_owned(), e)),
         }
     };
     let names = relativize(existing, &abs_dir);
     let mut child = existing.to_path_buf();
     if names.as_os_str().is_empty() {
-        return create_and_check_is_directory(&child);
+        return create_and_check_is_directory(&child).map_err(|e| (child, e));
     }
     for name in names.components() {
         child.push(name);
-        create_and_check_is_directory(&child)?;
+        create_and_check_is_directory(&child).map_err(|e| (child.clone(), e))?;
     }
     Ok(())
 }

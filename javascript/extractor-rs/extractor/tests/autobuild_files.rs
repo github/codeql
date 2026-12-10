@@ -177,6 +177,15 @@ fn skip_js_files_derived_from_typescript_files() {
     t.run();
 }
 
+/// Java's `Path#equals` ignores case on Windows only.
+#[test]
+fn skip_js_files_derived_from_typescript_files_differing_in_case() {
+    let mut t = Test::new();
+    t.src_file(true, "foo.ts");
+    t.src_file(cfg!(not(windows)), "Foo.js");
+    t.run();
+}
+
 fn tsconfig_out_dir(mut t: Test, out_dir: &str, extracted: bool) {
     let config = t.src_file(true, "tsconfig.json");
     fs::write(
@@ -200,6 +209,12 @@ fn skip_files_in_tsconfig_out_dir() {
 #[test]
 fn skip_files_in_tsconfig_out_dir_differing_in_case() {
     tsconfig_out_dir(Test::new(), "Dist", cfg!(not(windows)));
+}
+
+/// Java uppercases each UTF-16 unit, so the long s `ſ` matches `s` (and `S`).
+#[test]
+fn skip_files_in_tsconfig_out_dir_differing_in_case_per_unit() {
+    tsconfig_out_dir(Test::new(), "diſt", cfg!(not(windows)));
 }
 
 #[test]
@@ -348,6 +363,27 @@ fn repository_folders(t: &mut Test, lines: &[String]) {
     t.set("LGTM_REPOSITORY_FOLDERS_CSV", &csv.to_string_lossy());
 }
 
+/// On Windows, Java drops the `/` before a drive letter after decoding the URI.
+#[cfg(windows)]
+#[test]
+fn exclude_by_classification_windows_file_uris() {
+    let mut t = Test::new();
+    let src = t.src.to_string_lossy().replace('\\', "/");
+    repository_folders(
+        &mut t,
+        &[
+            format!("external,file:///{src}/a%20b"),
+            format!("external,file:///{}/c", src.to_lowercase()),
+            format!("external,file:///{}/d", src.replacen(':', "%3A", 1)),
+        ],
+    );
+    t.src_file(true, "tst.js");
+    for dir in ["a b", "c", "d"] {
+        t.src_file(false, &format!("{dir}/tst.js"));
+    }
+    t.run();
+}
+
 #[test]
 fn exclude_by_classification() {
     let mut t = Test::new();
@@ -356,13 +392,11 @@ fn exclude_by_classification() {
         &mut t,
         &[
             format!("thirdparty,{}", src.join("vendor").display()),
-            // Java `Path#toUri`. The extractor does not convert Windows file URIs
-            // (`file:///C:/...`), so there the folder is named by its path.
-            if cfg!(windows) {
-                format!("external,{}", src.join("foo/bar").display())
-            } else {
-                format!("external,file://{}", src.join("foo/bar").display())
-            },
+            // Java `Path#toUri` (`file:///C:/...` on Windows).
+            format!(
+                "external,file:///{}",
+                (src.join("foo/bar").to_string_lossy().replace('\\', "/")).trim_start_matches('/')
+            ),
             format!("metadata,{}", src.join(".git").display()),
         ],
     );

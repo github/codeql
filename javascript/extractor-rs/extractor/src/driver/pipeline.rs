@@ -417,8 +417,8 @@ pub(crate) fn trap_file_error(trap_file: &Path, e: &std::io::Error) -> String {
 }
 
 /// Output errors are `ResourceError`s, whose text is their message.
-fn exception(e: &dyn std::fmt::Display) -> FileError {
-    FileError::Exception(e.to_string())
+fn exception(e: &codeql_js_trap::output::OutputError) -> FileError {
+    FileError::Exception(super::java::output_error(e))
 }
 
 fn io_exception(e: &std::io::Error) -> FileError {
@@ -449,7 +449,7 @@ mod tests {
     fn read_errors_match_java() {
         let missing = Path::new("/nonexistent/a.json");
         let reason = if cfg!(windows) {
-            "The system cannot find the path specified."
+            "The system cannot find the path specified"
         } else {
             "No such file or directory"
         };

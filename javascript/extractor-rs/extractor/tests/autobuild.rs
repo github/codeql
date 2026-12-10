@@ -311,6 +311,79 @@ fn an_exception_ends_the_run() {
     );
 }
 
+/// An output directory that cannot be created ends the run with the message of Java's
+/// `ResourceError`, whose banner names the exception of the step that failed.
+#[test]
+fn output_directory_errors_match_java() {
+    let f = Fixture::new(&[("a.js", "a;")]);
+    let file_at = |path: &Path| {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "").unwrap();
+    };
+    let check = |out: &str, vars: &[(&str, &str)], expected: &str| {
+        let out = f.run(out, vars);
+        assert_eq!(out.status.code(), Some(1));
+        assert!(stderr(&out).contains(expected), "{}", stderr(&out));
+    };
+    let trap = f.root.join("startup").join("trap");
+    file_at(&trap);
+    check(
+        "startup",
+        &[],
+        &format!(
+            "Exception in thread \"main\" Can't create {0} -- already exists as a file\n\
+             (eventual cause: FileAlreadyExistsException \"{0}\")",
+            trap.display()
+        ),
+    );
+    let cache = f.root.join("cache-file");
+    file_at(&cache);
+    check(
+        "cache",
+        &[(
+            "CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_TRAP_CACHE_DIR",
+            cache.to_str().unwrap(),
+        )],
+        &format!(
+            "Could not initialize trap cache at {0}\n\
+             (eventual cause: FileAlreadyExistsException \"{0}\")",
+            cache.display()
+        ),
+    );
+    // The file is two levels above the TRAP file's directory: creating the level below it fails.
+    let parent = f.trap("per-file", "a.js").parent().unwrap().to_owned();
+    let failed = parent.parent().unwrap();
+    file_at(failed.parent().unwrap());
+    let (class, message) = if cfg!(windows) {
+        ("NoSuchFileException", failed.display().to_string())
+    } else {
+        (
+            "FileSystemException",
+            format!("{}: Not a directory", failed.display()),
+        )
+    };
+    // `NestedError` cuts a cause longer than 100 characters to 80.
+    let message = if message.len() > 100 {
+        format!("{}...", &message[..80])
+    } else {
+        message
+    };
+    let body = format!(
+        "Can't create {}\n(eventual cause: {class} \"{message}\")",
+        parent.display()
+    );
+    let file = f.src().join("a.js");
+    check(
+        "per-file",
+        &[],
+        &format!("Exception while extracting {}.\n{body}\n", file.display()),
+    );
+    assert!(
+        f.diagnostics()
+            .contains(&serde_json::json!(format!("Internal error: {body}")).to_string())
+    );
+}
+
 /// On Unix, a `\` in a file name becomes a separator of its output paths, so `..` can follow a
 /// directory. As in Java, such a directory is only there if extracting another file created it;
 /// otherwise the TRAP file cannot be opened and the run ends.

@@ -2,10 +2,13 @@
 //! number parsing and formatting, and the `toString` of the exceptions whose text ends up in
 //! messages and diagnostics.
 
+use std::borrow::Cow;
 use std::io;
 use std::path::Path;
 
+use codeql_js_java::chars::to_upper_case;
 use codeql_js_java::string::is_regex_space;
+use codeql_js_trap::output::OutputError;
 
 /// `String#split(sep)` for a single literal separator: like `str::split`, but trailing empty
 /// strings are removed (so `""` gives `[""]` and `":"` gives `[]`).
@@ -96,10 +99,9 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
         io::ErrorKind::PermissionDenied => {
             ("java.nio.file.AccessDeniedException", file.to_string())
         }
-        io::ErrorKind::NotADirectory => (
-            "java.nio.file.FileSystemException",
-            format!("{file}: Not a directory"),
-        ),
+        io::ErrorKind::AlreadyExists => {
+            ("java.nio.file.FileAlreadyExistsException", file.to_string())
+        }
         _ => (
             "java.nio.file.FileSystemException",
             format!("{file}: {}", os_error_text(error)),
@@ -107,10 +109,28 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
     }
 }
 
-/// The C library's text for an OS error, without Rust's ` (os error N)` suffix.
+/// The message of the `ResourceError` that `FileUtil#mkdirs` throws for an output error (or of
+/// the `UserError` of a configuration problem).
+pub fn output_error(error: &OutputError) -> String {
+    match error {
+        OutputError::User(message) => message.clone(),
+        OutputError::Io {
+            message,
+            path,
+            source,
+        } => {
+            let (class, cause) = io_exception_parts(path, source);
+            nested_message(message, class, Some(&cause))
+        }
+    }
+}
+
+/// The OS's text for an OS error, without Rust's ` (os error N)` suffix. On Windows the JDK
+/// also drops the message's final `.` (`getLastErrorString`).
 pub fn os_error_text(error: &io::Error) -> String {
     let text = error.to_string();
     match text.rfind(" (os error ") {
+        Some(i) if cfg!(windows) => text[..i].strip_suffix('.').unwrap_or(&text[..i]).to_owned(),
         Some(i) => text[..i].to_owned(),
         None => text,
     }
@@ -154,6 +174,19 @@ pub fn nested_message_with(
         message.to_owned()
     } else {
         format!("{message}\n({banner})")
+    }
+}
+
+/// `path` with its case folded where Java's `Path` comparisons ignore case (Windows, where
+/// `WindowsPath` compares each UTF-16 unit by `Character#toUpperCase`), else `path` itself.
+pub fn fold_case(path: &Path) -> Cow<'_, Path> {
+    if cfg!(windows) {
+        let units: Vec<u16> = (path.to_string_lossy().encode_utf16())
+            .map(to_upper_case)
+            .collect();
+        Cow::Owned(String::from_utf16_lossy(&units).into())
+    } else {
+        Cow::Borrowed(path)
     }
 }
 
@@ -260,6 +293,15 @@ mod tests {
         // Exactly 100 are kept.
         let root = "x".repeat(100);
         assert!(nested_message("m", "E", Some(&root)).contains(&root));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_os_error_texts_drop_the_final_period() {
+        let text = |code| os_error_text(&io::Error::from_raw_os_error(code));
+        assert_eq!(text(2), "The system cannot find the file specified");
+        assert_eq!(text(5), "Access is denied");
+        assert_eq!(os_error_text(&io::Error::other("custom.")), "custom.");
     }
 
     #[test]
