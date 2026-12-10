@@ -213,33 +213,12 @@ fn push_field_pattern(fields: &mut Vec<(String, Pattern)>, name: String, pattern
 
 fn parse_pattern_list(tokens: &mut Tokens) -> Result<Vec<Pattern>> {
     let mut patterns = Vec::new();
-    while tokens.peek().is_some() {
-        if peek_is_group(tokens, Delimiter::Parenthesis) {
-            let group = expect_group(tokens, Delimiter::Parenthesis)?;
-            let mut inner = group.stream().into_iter().peekable();
-            let pattern = parse_parenthesized_pattern(&mut inner, group.span())?;
-            patterns.push(maybe_repeat(tokens, pattern)?);
-            continue;
-        }
-
-        if matches!(tokens.peek(), Some(TokenTree::Literal(_))) {
-            let literal = expect_string_literal(tokens)?;
-            patterns.push(maybe_repeat(tokens, Pattern::Unnamed(literal))?);
-            continue;
-        }
-
-        if matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if *identifier == "_") {
-            tokens.next();
-            patterns.push(maybe_repeat(
-                tokens,
-                Pattern::Any {
-                    match_unnamed: true,
-                },
-            )?);
-            continue;
-        }
-
-        break;
+    while peek_is_group(tokens, Delimiter::Parenthesis)
+        || matches!(tokens.peek(), Some(TokenTree::Literal(_)))
+        || matches!(tokens.peek(), Some(TokenTree::Ident(identifier)) if *identifier == "_")
+    {
+        let pattern = parse_pattern_atom(tokens)?;
+        patterns.push(maybe_repeat(tokens, pattern)?);
     }
     Ok(patterns)
 }

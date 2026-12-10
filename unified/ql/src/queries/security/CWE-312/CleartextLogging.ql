@@ -17,34 +17,23 @@ import unified
 import codeql.unified.security.SensitiveData
 import codeql.unified.internal.typeinference.TypeInference as TypeInference
 
-private string getNameFromExpr(Expr e) {
-  result = e.(IdentifierExpr).getValue()
-  or
-  result = e.(MemberAccessExpr).getMemberName()
-}
-
 /**
  * Holds if `label` looks like the name of a logging function.
  */
 bindingset[label]
 private predicate logLikeHeuristic(string label) {
-  label.regexpMatch("(l|.*L)og([A-Z0-9].*)?") // e.g. "logMessage", "debugLog"
+  label.regexpMatch("(l|.*L)og(?!(?i:in|out)(?![a-z]))([A-Z0-9].*|file|ging)?") // e.g. "logMessage", "debugLog"
 }
 
 predicate heuristicSink(DataFlow::Node node) {
-  exists(CallExpr call, FunctionDeclaration f, Expr e |
-    f = TypeInference::resolveCallTarget(call) and
-    (
-      logLikeHeuristic(f.getName())
-      or
-      exists(ClassLikeDeclaration type |
-        f = type.getAMemberIncludingExtensions() and
-        logLikeHeuristic(type.getName())
-      )
-    ) and
-    e = call.getAnArgument().getValue() and
-    TypeInference::inferType(e).asClass().getName() = ["String", "NSString"] and
-    node.asExpr() = e
+  exists(CallExpr call, Expr e |
+    call.getAnArgument().getValue() = e and
+    node.isResultValue(e) and
+    logLikeHeuristic([
+        call.getCalleeName(),
+        TypeInference::inferBaseType(call.getCallee()).asClass().getName()
+      ]) and
+    TypeInference::inferType(e).asClass().getName() = ["String", "NSString"]
   )
 }
 
@@ -52,19 +41,15 @@ predicate heuristicSink(DataFlow::Node node) {
  * A taint-tracking configuration for cleartext logging vulnerabilities.
  */
 module CleartextLoggingConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { node instanceof SensitiveData }
+  predicate isSource(DataFlow::Node node) {
+    // Exclude the "ID" category until it is more accurately scoped to sensitive IDs
+    node.(SensitiveData).getClassification() != SensitiveDataClassification::id()
+  }
 
   predicate isSink(DataFlow::Node node) {
     Models::isSink(node, "log-injection")
     or
     heuristicSink(node)
-    or
-    // TODO: port StringFormat.qll and use it, as in `PrintfCleartextLoggingSink` in the original Swift query
-    // TODO: then we shouldn't need this:
-    exists(CallExpr call |
-      getNameFromExpr(call.getCallee()).regexpMatch("(?i)(ns)?(log|warn(ing)?|error|print).*") and
-      node.asExpr() = call.getAnArgument().getValue()
-    )
   }
 
   predicate isBarrier(DataFlow::Node node) {

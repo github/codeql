@@ -43,20 +43,6 @@ private predicate parsedRawMethodName(string rawName, string name, string argLab
   )
 }
 
-private string getSimpleNameFromExpr(Expr e) {
-  result = e.(Identifier).getValue()
-  or
-  result = e.(MemberAccessExpr).getMemberName()
-}
-
-private string getQualifiedNameFromExpr(Expr e) {
-  result = e.(Identifier).getValue()
-  or
-  exists(MemberAccessExpr access | e = access |
-    result = getQualifiedNameFromExpr(access.getBase()) + "." + access.getMemberName()
-  )
-}
-
 /** Holds if the argument at `index` of `call` has the given `label`, or `_` if positional. */
 private predicate callArgLabel(CallExpr call, int index, string label) {
   exists(Argument arg |
@@ -107,7 +93,7 @@ private predicate methodCallSelector(
 ) {
   exists(CallExpr e, string suffix |
     e = call.getCallExpr() and
-    name = getSimpleNameFromExpr(e.getCallee()) and
+    name = e.getCalleeName() and
     name = any(Selector s).getName() and
     (if e = call.asSetterCall() then suffix = "#newValue:" else suffix = "") and
     joinLabels = getJoinLabelsFromCall(e, name) + suffix and
@@ -155,9 +141,9 @@ private predicate callableSelector(
 ) {
   name = callable.getName() and
   argLabels = getArgLabelsFromCallable(callable) and
-  exists(ClassLikeDeclaration cls, TypeSelector baseType |
-    callable = cls.getAMemberIncludingExtensions() and
-    isSubclassOfType(cls, baseType)
+  exists(ClassLikeElement cls, TypeSelector baseType |
+    callable = cls.getAMember() and
+    isSubclassOfType(cls.asClassLikeDeclaration(), baseType)
   |
     // Static members are members of the meta type
     if NameBindingPlugin::isStaticMember(callable)
@@ -433,8 +419,8 @@ class TypeSelector extends string {
   /** Holds if this is the meta type of some type. */
   predicate isMetaType() { isMetaTypeOf(this, _) }
 
-  /** Gets a static reference to this type. */
-  AstNode getAStaticRef() {
+  /** Gets a static reference to this type, not including references via type aliases. */
+  AstNode getAnUnexpandedStaticRef() {
     N::trackTypeSelector(this) = N::getNodeFromRef(result)
     or
     // When the class has a declaration in the database, such as a built-in or stub class in a test case,
@@ -442,10 +428,20 @@ class TypeSelector extends string {
     N::getStaticBindingTargetFromRef(result) = this.getDeclaration().getNameNode()
   }
 
+  /** Gets a static reference to this type, possibly via type aliases. */
+  AstNode getAStaticRef() {
+    N::trackTypeSelectorThroughAliases(this) = N::getNodeFromRef(result)
+    or
+    N::getExpandedTypeFromRef(result) = this.getDeclaration().getNameNode()
+  }
+
   /** Gets the declaration of this type, if any. */
   ClassLikeDeclaration getDeclaration() {
     result.getQualifiedName() = this and not exists(result.getExtensionTarget())
   }
+
+  /** Gets the class-like element corresponding to this type. */
+  ClassLikeElement getClassLikeElement() { result.getQualifiedName() = this }
 
   /** Gets the declaration of a proper subtype of this type (not the type itself). */
   ClassLikeDeclaration getASubtypeDeclaration() {
@@ -455,11 +451,7 @@ class TypeSelector extends string {
   /** Gets a `Type` corresponding to instances of this type. */
   T::Type getAnInstanceType(boolean subtype) {
     subtype = false and
-    (
-      result.(Types::ModelType).getTypeSelector() = this
-      or
-      result.asClass() = this.getDeclaration()
-    )
+    result.(Types::ClassLikeType).getClassLikeElement() = this.getClassLikeElement()
     or
     subtype = true and
     result.asClass() = this.getASubtypeDeclaration()
@@ -471,6 +463,12 @@ class TypeSelector extends string {
    * Used as a seed for type inference for when the constructor itself is not in the database.
    */
   CallExpr getAConstructorCall() { constructorCallSelector(result, this, _, _) }
+}
+
+/** Gets the type selector of `element`, if it is only known from a model. */
+TypeSelector getTypeSelector(ClassLikeElement element) {
+  result.getClassLikeElement() = element and
+  not exists(element.asClassLikeDeclaration())
 }
 
 private predicate isAccessPath(string path) {

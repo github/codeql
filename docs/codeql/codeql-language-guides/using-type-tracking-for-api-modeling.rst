@@ -13,7 +13,6 @@ usually to recognize method calls and properties accessed on a specific type of 
 This is an advanced topic and is intended for readers already familiar with the
 `SourceNode <https://codeql.github.com/docs/codeql-language-guides/analyzing-data-flow-in-javascript-and-typescript/#source-nodes>`__ class as well as
 `taint tracking <https://codeql.github.com/docs/codeql-language-guides/analyzing-data-flow-in-javascript-and-typescript/#using-global-taint-tracking>`__.
-For TypeScript analysis also consider reading about `static type information <https://codeql.github.com/docs/codeql-language-guides/codeql-library-for-typescript/#static-type-information>`__ first.
 
 
 The problem of recognizing method calls
@@ -596,9 +595,6 @@ Prefer data-flow configurations when:
 - Generating a path from source to sink -- see ":ref:`Creating path queries <creating-path-queries>`."
 
 Lastly, depending on the code base being analyzed, some alternatives to consider are:
-
-- Using `static type information <https://codeql.github.com/docs/codeql-language-guides/codeql-library-for-typescript/#static-type-information>`__,
-  if analyzing TypeScript code.
 
 - Relying on local data flow.
 

@@ -185,33 +185,18 @@ fn parse_alternatives(group: &proc_macro2::Group) -> Result<Vec<Alternative>> {
 
 fn parse_list(tokens: &mut Tokens) -> Result<Vec<Template>> {
     let mut templates = Vec::new();
-    while tokens.peek().is_some() {
-        if peek_is_group(tokens, Delimiter::Parenthesis) {
-            let group = expect_group(tokens, Delimiter::Parenthesis)?;
-            if group.stream().is_empty() {
-                continue;
-            }
-            templates.push(Template::Node(parse_node(&group)?));
+    while let Some(TokenTree::Group(group)) = tokens.peek() {
+        if !matches!(
+            group.delimiter(),
+            Delimiter::Parenthesis | Delimiter::Brace | Delimiter::Bracket
+        ) {
+            break;
+        }
+        if group.delimiter() == Delimiter::Parenthesis && group.stream().is_empty() {
+            tokens.next();
             continue;
         }
-
-        if peek_is_group(tokens, Delimiter::Brace) {
-            templates.push(Template::Splice(parse_block(expect_group(
-                tokens,
-                Delimiter::Brace,
-            )?)?));
-            continue;
-        }
-
-        if peek_is_group(tokens, Delimiter::Bracket) {
-            templates.push(Template::Choice(parse_alternatives(&expect_group(
-                tokens,
-                Delimiter::Bracket,
-            )?)?));
-            continue;
-        }
-
-        break;
+        templates.push(parse_one(tokens)?);
     }
     Ok(templates)
 }

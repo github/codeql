@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Collections, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Collections, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Collections
@@ -16,6 +16,9 @@ namespace System
             public BitArray(int length) => throw null;
             public BitArray(int length, bool defaultValue) => throw null;
             public BitArray(int[] values) => throw null;
+            public BitArray(System.ReadOnlySpan<bool> values) => throw null;
+            public BitArray(System.ReadOnlySpan<byte> bytes) => throw null;
+            public BitArray(System.ReadOnlySpan<int> values) => throw null;
             public bool Get(int index) => throw null;
             public System.Collections.IEnumerator GetEnumerator() => throw null;
             public bool HasAllSet() => throw null;
@@ -26,6 +29,7 @@ namespace System
             public int Length { get => throw null; set { } }
             public System.Collections.BitArray Not() => throw null;
             public System.Collections.BitArray Or(System.Collections.BitArray value) => throw null;
+            public int PopCount() => throw null;
             public System.Collections.BitArray RightShift(int count) => throw null;
             public void Set(int index, bool value) => throw null;
             public void SetAll(bool value) => throw null;
@@ -188,6 +192,7 @@ namespace System
             public abstract class EqualityComparer<T> : System.Collections.Generic.IEqualityComparer<T>, System.Collections.IEqualityComparer
             {
                 public static System.Collections.Generic.EqualityComparer<T> Create(System.Func<T, T, bool> equals, System.Func<T, int> getHashCode = default(System.Func<T, int>)) => throw null;
+                public static System.Collections.Generic.EqualityComparer<T> Create<TKey>(System.Func<T, TKey> keySelector, System.Collections.Generic.IEqualityComparer<TKey> keyComparer = default(System.Collections.Generic.IEqualityComparer<TKey>)) => throw null;
                 protected EqualityComparer() => throw null;
                 public static System.Collections.Generic.EqualityComparer<T> Default { get => throw null; }
                 public abstract bool Equals(T x, T y);

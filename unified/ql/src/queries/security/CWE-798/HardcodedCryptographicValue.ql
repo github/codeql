@@ -92,14 +92,10 @@ private class AppendBarrier extends DataFlow::Node {
     or
     this.asExpr() = any(StringInterpolationExpr sie).getAnElement()
     or
-    exists(CallExpr ce, string methodName |
-      methodName = ["append", "appending"] and
+    exists(CallExpr ce |
+      ce.getCalleeName() = ["append", "appending"] and
       ce.getNumberOfArguments() = 1 and
-      ce.getArgument(0).isPositional() and
-      (
-        ce.getCallee().(IdentifierExpr).getValue() = methodName or
-        ce.getCallee().(MemberAccessExpr).getMemberName() = methodName
-      )
+      ce.getArgument(0).isPositional()
     |
       this.asExpr() = ce.getArgument(0).getValue()
       or

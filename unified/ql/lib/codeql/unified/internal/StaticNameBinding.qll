@@ -503,6 +503,13 @@ class NamespaceNode extends NameBindingNode {
   NameBindingNode getMember(string name) { result = this.getMember(name, _) }
 }
 
+private predicate typeAliasValueStep(NameBindingNode node1, NameBindingNode node2) {
+  exists(TypeAliasDeclaration decl |
+    node1 = getNodeFromRef(decl.getType()) and
+    node2.isIdentifier(decl.getNameNode())
+  )
+}
+
 private module TrackNamespaceInput implements TrackInputSig {
   predicate shouldTrack(NameBindingNode node) { node instanceof NamespaceNode }
 
@@ -511,11 +518,7 @@ private module TrackNamespaceInput implements TrackInputSig {
   }
 
   predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
-    // Namespace-tracking goes through aliases, but declaration-tracking does not
-    exists(TypeAliasDeclaration decl |
-      node1 = getNodeFromRef(decl.getType()) and
-      node2.isIdentifier(decl.getNameNode())
-    )
+    typeAliasValueStep(node1, node2)
   }
 }
 
@@ -554,6 +557,16 @@ private module TrackNameBindingInput implements TrackInputSig {
 
 private module TrackNameBinding = Track<TrackNameBindingInput>;
 
+private module TrackTypeSelectorThroughAliasesInput implements TrackInputSig {
+  predicate shouldTrack(NameBindingNode node) { node.isTypeSelector(_) }
+
+  predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
+    typeAliasValueStep(node1, node2)
+  }
+}
+
+private module TrackTypeSelectorThroughAliases = Track<TrackTypeSelectorThroughAliasesInput>;
+
 /** Gets a name-binding node that may refer to the given declaration. */
 private NameBindingNode trackNameBinding(NameBinding decl) {
   exists(NameBindingNode start |
@@ -567,6 +580,14 @@ NameBindingNode trackTypeSelector(MaD::TypeSelector type) {
   exists(NameBindingNode start |
     start.isTypeSelector(type) and
     result = TrackNameBinding::track(start)
+  )
+}
+
+/** Gets a name-binding node that may refer to the given model type through type aliases. */
+NameBindingNode trackTypeSelectorThroughAliases(MaD::TypeSelector type) {
+  exists(NameBindingNode start |
+    start.isTypeSelector(type) and
+    result = TrackTypeSelectorThroughAliases::track(start)
   )
 }
 
@@ -709,15 +730,30 @@ private module FolderHeuristic {
   }
 }
 
-private ClassLikeDeclaration resolveExtensionTarget(ClassLikeDeclaration cls) {
-  trackNameBinding(result.getNameNode()) = getNodeFromRef(cls.getExtensionTarget())
+/**
+ * Gets the non-extension class-like declaration extended by the extension `ext`.
+ *
+ * Consider using `ClassLikeElement` instead of this predicate.
+ */
+cached
+ClassLikeDeclaration getExtendedDeclaration(ClassLikeDeclaration ext) {
+  CachedStage::ref() and
+  not exists(result.getExtensionTarget()) and
+  exists(NamespaceNode ns |
+    ns.isStaticMemberNamespace(result) and
+    ns.getAnExtension().isStaticMemberNamespace(ext)
+  )
 }
 
-private ClassLikeDeclaration tryResolveExtensionTarget(ClassLikeDeclaration cls) {
-  result = resolveExtensionTarget(cls)
+/**
+ * Gets the class in whose namespace unqualified member accesses in `scope` should be resolved:
+ * the extended declaration if `scope` is a resolvable extension, otherwise `scope` itself.
+ */
+private ClassLikeDeclaration getMemberLookupClass(ClassLikeDeclaration scope) {
+  result = getExtendedDeclaration(scope)
   or
-  not exists(resolveExtensionTarget(cls)) and
-  result = cls
+  not exists(getExtendedDeclaration(scope)) and
+  result = scope
 }
 
 /**
@@ -749,7 +785,7 @@ private predicate unqualifiedMemberAccessCand(
     exists(NamespaceNode namespace, string name |
       name = access.getName() and
       accessingClass =
-        tryResolveExtensionTarget(LocalNameBindingOutput::getAnUncertainScope(access, name))
+        getMemberLookupClass(LocalNameBindingOutput::getAnUncertainScope(access, name))
     |
       instanceAccess = true and
       namespace.isInstanceMemberNamespace(accessingClass) and
@@ -940,5 +976,7 @@ private module CachedStage {
     (exists(any(UnqualifiedMemberAccess u).getImplicitQualifierVariable()) implies any())
     or
     (exists(getStaticBindingTargetFromIdentifier(_)) implies any())
+    or
+    (exists(getExtendedDeclaration(_)) implies any())
   }
 }

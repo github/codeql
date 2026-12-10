@@ -19,7 +19,7 @@ module LocalSsaInput implements InputSig<Location, BasicBlock> {
       performsVariableAccess(_, v, TWrite(), bb.getNode(i))
       or
       // Add implicit initialization of all variables at index -1 before the entry block
-      bb.(EntryBasicBlock).getEnclosingCallable() = v.getDeclaringCallable() and
+      bb.(ControlFlow::EntryBasicBlock).getEnclosingCallable() = v.getDeclaringCallable() and
       i = -1
     )
   }
@@ -87,9 +87,9 @@ private module SsaInput implements SsaInputSig {
 }
 
 module SsaPublic {
-  module Ssa = MakeSsa<SsaInput>;
+  private module SsaImpl2 = MakeSsa<SsaInput>;
 
-  import Ssa
+  import SsaImpl2::Ssa
 }
 
 module LocalSsaDataFlowInput implements DataFlowIntegrationInputSig {

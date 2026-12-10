@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Components.Web, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Components.Web, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -44,6 +44,18 @@ namespace Microsoft
                 public static partial class BrowserFileExtensions
                 {
                     public static System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Components.Forms.IBrowserFile> RequestImageFileAsync(this Microsoft.AspNetCore.Components.Forms.IBrowserFile browserFile, string format, int maxWidth, int maxHeight) => throw null;
+                }
+                public abstract class ClientValidationProvider
+                {
+                    protected ClientValidationProvider() => throw null;
+                    public abstract Microsoft.AspNetCore.Components.RenderFragment RenderClientValidationRules(Microsoft.AspNetCore.Components.Forms.EditContext editContext, System.Collections.Generic.IReadOnlyDictionary<Microsoft.AspNetCore.Components.Forms.FieldIdentifier, string> renderedFields);
+                }
+                public sealed class DisplayName<TValue> : Microsoft.AspNetCore.Components.IComponent
+                {
+                    void Microsoft.AspNetCore.Components.IComponent.Attach(Microsoft.AspNetCore.Components.RenderHandle renderHandle) => throw null;
+                    public DisplayName() => throw null;
+                    public System.Linq.Expressions.Expression<System.Func<TValue>> For { get => throw null; set { } }
+                    System.Threading.Tasks.Task Microsoft.AspNetCore.Components.IComponent.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
                 }
                 public static partial class EditContextFieldClassExtensions
                 {
@@ -119,6 +131,7 @@ namespace Microsoft
                     protected Microsoft.AspNetCore.Components.Forms.EditContext EditContext { get => throw null; set { } }
                     protected Microsoft.AspNetCore.Components.Forms.FieldIdentifier FieldIdentifier { get => throw null; set { } }
                     protected virtual string FormatValueAsString(TValue value) => throw null;
+                    protected string IdAttributeValue { get => throw null; }
                     protected string NameAttributeValue { get => throw null; }
                     public override System.Threading.Tasks.Task SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
                     protected abstract bool TryParseValueFromString(string value, out TValue result, out string validationErrorMessage);
@@ -156,6 +169,7 @@ namespace Microsoft
                     public System.Collections.Generic.IDictionary<string, object> AdditionalAttributes { get => throw null; set { } }
                     protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder) => throw null;
                     public InputFile() => throw null;
+                    protected virtual void Dispose(bool disposing) => throw null;
                     void System.IDisposable.Dispose() => throw null;
                     public Microsoft.AspNetCore.Components.ElementReference? Element { get => throw null; set { } }
                     protected override System.Threading.Tasks.Task OnAfterRenderAsync(bool firstRender) => throw null;
@@ -226,6 +240,15 @@ namespace Microsoft
                     public Microsoft.AspNetCore.Components.ElementReference? Element { get => throw null; set { } }
                     protected override bool TryParseValueFromString(string value, out string result, out string validationErrorMessage) => throw null;
                 }
+                public sealed class Label<TValue> : Microsoft.AspNetCore.Components.IComponent
+                {
+                    public System.Collections.Generic.IReadOnlyDictionary<string, object> AdditionalAttributes { get => throw null; set { } }
+                    void Microsoft.AspNetCore.Components.IComponent.Attach(Microsoft.AspNetCore.Components.RenderHandle renderHandle) => throw null;
+                    public Microsoft.AspNetCore.Components.RenderFragment ChildContent { get => throw null; set { } }
+                    public Label() => throw null;
+                    public System.Linq.Expressions.Expression<System.Func<TValue>> For { get => throw null; set { } }
+                    System.Threading.Tasks.Task Microsoft.AspNetCore.Components.IComponent.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
+                }
                 namespace Mapping
                 {
                     public sealed class FormMappingError
@@ -256,13 +279,6 @@ namespace Microsoft
                     {
                         public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddSupplyValueFromFormProvider(this Microsoft.Extensions.DependencyInjection.IServiceCollection serviceCollection) => throw null;
                     }
-                }
-                public class RemoteBrowserFileStreamOptions
-                {
-                    public RemoteBrowserFileStreamOptions() => throw null;
-                    public int MaxBufferSize { get => throw null; set { } }
-                    public int MaxSegmentSize { get => throw null; set { } }
-                    public System.TimeSpan SegmentFetchTimeout { get => throw null; set { } }
                 }
                 public class ValidationMessage<TValue> : Microsoft.AspNetCore.Components.ComponentBase, System.IDisposable
                 {
@@ -320,7 +336,7 @@ namespace Microsoft
                     public WebRenderer(System.IServiceProvider serviceProvider, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory, System.Text.Json.JsonSerializerOptions jsonOptions, Microsoft.AspNetCore.Components.Web.Infrastructure.JSComponentInterop jsComponentInterop) : base(default(System.IServiceProvider), default(Microsoft.Extensions.Logging.ILoggerFactory)) => throw null;
                     protected override void Dispose(bool disposing) => throw null;
                     protected virtual int GetWebRendererId() => throw null;
-                    protected int RendererId { get => throw null; set { } }
+                    protected int RendererId { get => throw null; }
                 }
             }
             namespace Routing
@@ -356,6 +372,7 @@ namespace Microsoft
                     public Microsoft.AspNetCore.Components.Routing.NavLinkMatch Match { get => throw null; set { } }
                     protected override void OnInitialized() => throw null;
                     protected override void OnParametersSet() => throw null;
+                    public bool RelativeToCurrentUri { get => throw null; set { } }
                     protected virtual bool ShouldMatch(string uriAbsolute) => throw null;
                 }
                 public enum NavLinkMatch
@@ -373,6 +390,9 @@ namespace Microsoft
             }
             namespace Web
             {
+                public static class AssetPathAttributes
+                {
+                }
                 public static class BindAttributes
                 {
                 }
@@ -400,6 +420,14 @@ namespace Microsoft
                 {
                     public DragEventArgs() => throw null;
                     public Microsoft.AspNetCore.Components.Web.DataTransfer DataTransfer { get => throw null; set { } }
+                }
+                public sealed class EnvironmentView : Microsoft.AspNetCore.Components.ComponentBase
+                {
+                    protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder) => throw null;
+                    public Microsoft.AspNetCore.Components.RenderFragment ChildContent { get => throw null; set { } }
+                    public EnvironmentView() => throw null;
+                    public string Exclude { get => throw null; set { } }
+                    public string Include { get => throw null; set { } }
                 }
                 public class ErrorBoundary : Microsoft.AspNetCore.Components.ErrorBoundaryBase
                 {
@@ -583,6 +611,18 @@ namespace Microsoft
                     public static Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode InteractiveServer { get => throw null; }
                     public static Microsoft.AspNetCore.Components.Web.InteractiveWebAssemblyRenderMode InteractiveWebAssembly { get => throw null; }
                 }
+                [System.AttributeUsage((System.AttributeTargets)128, AllowMultiple = false, Inherited = true)]
+                public sealed class SupplyParameterFromSessionAttribute : Microsoft.AspNetCore.Components.CascadingParameterAttributeBase
+                {
+                    public SupplyParameterFromSessionAttribute() => throw null;
+                    public string Name { get => throw null; set { } }
+                }
+                [System.AttributeUsage((System.AttributeTargets)128, AllowMultiple = false, Inherited = true)]
+                public sealed class SupplyParameterFromTempDataAttribute : Microsoft.AspNetCore.Components.CascadingParameterAttributeBase
+                {
+                    public SupplyParameterFromTempDataAttribute() => throw null;
+                    public string Name { get => throw null; set { } }
+                }
                 public class TouchEventArgs : System.EventArgs
                 {
                     public bool AltKey { get => throw null; set { } }
@@ -631,11 +671,14 @@ namespace Microsoft
                     }
                     public sealed class Virtualize<TItem> : Microsoft.AspNetCore.Components.ComponentBase, System.IAsyncDisposable
                     {
+                        public Microsoft.AspNetCore.Components.Web.Virtualization.VirtualizeAnchorMode AnchorMode { get => throw null; set { } }
                         protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder) => throw null;
                         public Microsoft.AspNetCore.Components.RenderFragment<TItem> ChildContent { get => throw null; set { } }
                         public Virtualize() => throw null;
                         public System.Threading.Tasks.ValueTask DisposeAsync() => throw null;
                         public Microsoft.AspNetCore.Components.RenderFragment EmptyContent { get => throw null; set { } }
+                        public int InitialItemIndex { get => throw null; set { } }
+                        public System.Collections.Generic.IEqualityComparer<TItem> ItemComparer { get => throw null; set { } }
                         public Microsoft.AspNetCore.Components.RenderFragment<TItem> ItemContent { get => throw null; set { } }
                         public System.Collections.Generic.ICollection<TItem> Items { get => throw null; set { } }
                         public float ItemSize { get => throw null; set { } }
@@ -646,31 +689,16 @@ namespace Microsoft
                         public int OverscanCount { get => throw null; set { } }
                         public Microsoft.AspNetCore.Components.RenderFragment<Microsoft.AspNetCore.Components.Web.Virtualization.PlaceholderContext> Placeholder { get => throw null; set { } }
                         public System.Threading.Tasks.Task RefreshDataAsync() => throw null;
+                        public System.Threading.Tasks.Task ScrollToItemAsync(int itemIndex, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                         public string SpacerElement { get => throw null; set { } }
                     }
-                }
-                public static partial class WebEventCallbackFactoryEventArgsExtensions
-                {
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.ClipboardEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.ClipboardEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.ClipboardEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.ClipboardEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.DragEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.DragEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.DragEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.DragEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.ErrorEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.ErrorEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.ErrorEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.ErrorEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.FocusEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.FocusEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.FocusEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.FocusEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.MouseEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.MouseEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.PointerEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.PointerEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.PointerEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.PointerEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.ProgressEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.ProgressEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.ProgressEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.ProgressEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.TouchEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.TouchEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.TouchEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.TouchEventArgs, System.Threading.Tasks.Task> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.WheelEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Action<Microsoft.AspNetCore.Components.Web.WheelEventArgs> callback) => throw null;
-                    public static Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.WheelEventArgs> Create(this Microsoft.AspNetCore.Components.EventCallbackFactory factory, object receiver, System.Func<Microsoft.AspNetCore.Components.Web.WheelEventArgs, System.Threading.Tasks.Task> callback) => throw null;
+                    [System.Flags]
+                    public enum VirtualizeAnchorMode
+                    {
+                        None = 0,
+                        Start = 1,
+                        End = 2,
+                    }
                 }
                 public static partial class WebRenderTreeBuilderExtensions
                 {

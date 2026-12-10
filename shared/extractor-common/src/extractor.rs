@@ -71,7 +71,7 @@ pub fn populate_file(
     if fresh {
         writer.add_tuple(
             "files",
-            vec![
+            [
                 trap::Arg::Label(file_label),
                 trap::Arg::String(file_paths::normalize_and_transform_path(
                     absolute_path,
@@ -89,7 +89,7 @@ fn populate_empty_file(writer: &mut trap::Writer) -> trap::Label {
     if fresh {
         writer.add_tuple(
             "files",
-            vec![
+            [
                 trap::Arg::Label(file_label),
                 trap::Arg::String(String::new()),
             ],
@@ -110,7 +110,7 @@ pub fn populate_empty_location(writer: &mut trap::Writer) {
             end_column: 0,
         },
     );
-    writer.add_tuple("empty_location", vec![trap::Arg::Label(loc_label)]);
+    writer.add_tuple("empty_location", [trap::Arg::Label(loc_label)]);
 }
 
 pub fn populate_parent_folders(
@@ -130,7 +130,7 @@ pub fn populate_parent_folders(
                 let (folder_label, fresh) = writer.global_id(&trap::full_id_for_folder(&folder));
                 writer.add_tuple(
                     "containerparent",
-                    vec![
+                    [
                         trap::Arg::Label(folder_label),
                         trap::Arg::Label(child_label),
                     ],
@@ -138,7 +138,7 @@ pub fn populate_parent_folders(
                 if fresh {
                     writer.add_tuple(
                         "folders",
-                        vec![trap::Arg::Label(folder_label), trap::Arg::String(folder)],
+                        [trap::Arg::Label(folder_label), trap::Arg::String(folder)],
                     );
                     path = parent;
                     child_label = folder_label;
@@ -163,7 +163,7 @@ fn global_location(writer: &mut trap::Writer, location: trap::Location) -> trap:
     if fresh {
         writer.add_tuple(
             "locations_default",
-            vec![
+            [
                 trap::Arg::Label(loc_label),
                 trap::Arg::Label(location.file_label),
                 trap::Arg::Int(location.start_line),
@@ -183,7 +183,7 @@ pub fn location_label(writer: &mut trap::Writer, location: trap::Location) -> tr
     if fresh {
         writer.add_tuple(
             "locations_default",
-            vec![
+            [
                 trap::Arg::Label(loc_label),
                 trap::Arg::Label(location.file_label),
                 trap::Arg::Int(location.start_line),

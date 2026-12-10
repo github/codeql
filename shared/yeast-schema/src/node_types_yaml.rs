@@ -239,33 +239,17 @@ pub fn convert(yaml_input: &str) -> Result<String, String> {
 
     // 2. Named nodes
     for (name, fields_opt) in &yaml.named {
-        let fields_map = match fields_opt {
-            None => {
-                // Leaf token: no fields, no children, no subtypes
-                output.push(json!({
-                    "type": name,
-                    "named": true,
-                    "fields": {},
-                }));
-                continue;
-            }
-            Some(m) if m.is_empty() => {
-                output.push(json!({
-                    "type": name,
-                    "named": true,
-                    "fields": {},
-                }));
-                continue;
-            }
-            Some(m) => m,
-        };
-
+        // Leaf tokens keep an empty field map, with no children or subtypes.
         let mut entry = json!({
             "type": name,
             "named": true,
-            "fields": {},
         });
-        add_fields_to_json_entry(&mut entry, Some(fields_map), &named_types, &unnamed_types);
+        add_fields_to_json_entry(
+            &mut entry,
+            fields_opt.as_ref(),
+            &named_types,
+            &unnamed_types,
+        );
 
         output.push(entry);
     }

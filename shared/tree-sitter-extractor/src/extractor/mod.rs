@@ -4,6 +4,7 @@ use extractor_common::extractor::{location_label, populate_file};
 use extractor_common::{file_paths, trap};
 use std::collections::BTreeMap;
 use std::collections::BTreeSet as Set;
+use std::iter;
 use std::path::Path;
 
 use tree_sitter::{Language, Node, Parser, Range, Tree};
@@ -11,6 +12,8 @@ use tree_sitter::{Language, Node, Parser, Range, Tree};
 pub mod desugaring;
 mod driver;
 pub mod simple;
+
+pub use driver::{LanguageExtractor, run_extractor};
 
 /// Trait abstracting over tree-sitter and yeast node types for extraction.
 trait AstNode {
@@ -133,7 +136,7 @@ pub fn extract(
     parser.set_language(language).unwrap();
     parser.set_included_ranges(ranges).unwrap();
     let tree = parser.parse(source, None).expect("Failed to parse file");
-    trap_writer.comment(format!("Auto-generated TRAP file for {path_str}"));
+    trap_writer.comment(&format!("Auto-generated TRAP file for {path_str}"));
     let file_label = populate_file(trap_writer, path, transformer);
     let mut visitor = Visitor::new(
         source,
@@ -242,7 +245,7 @@ pub fn extract_output_ast(
         .and_then(|d| d.canonicalize().ok());
     let diagnostics_path = file_paths::relativize_for_diagnostic(path, source_root.as_deref());
 
-    trap_writer.comment(format!("Auto-generated TRAP file for {path_str}"));
+    trap_writer.comment(&format!("Auto-generated TRAP file for {path_str}"));
     let file_label = populate_file(trap_writer, path, transformer);
     let mut visitor = Visitor::new(
         source,
@@ -391,11 +394,11 @@ impl<'a> Visitor<'a> {
         let loc_label = location_label(self.trap_writer, loc);
         self.trap_writer.add_tuple(
             &self.ast_node_location_table_name,
-            vec![trap::Arg::Label(id), trap::Arg::Label(loc_label)],
+            [trap::Arg::Label(id), trap::Arg::Label(loc_label)],
         );
         self.trap_writer.add_tuple(
             &self.trivia_tokeninfo_table_name,
-            vec![
+            [
                 trap::Arg::Label(id),
                 trap::Arg::Int(kind),
                 sliced_source_arg(self.source, node),
@@ -424,7 +427,7 @@ impl<'a> Visitor<'a> {
         };
         self.trap_writer.add_tuple(
             "diagnostics",
-            vec![
+            [
                 trap::Arg::Label(id),
                 trap::Arg::Int(severity_code),
                 trap::Arg::String("parse_error".to_string()),
@@ -517,12 +520,12 @@ impl<'a> Visitor<'a> {
             EntryKind::Token { kind_id, .. } => {
                 self.trap_writer.add_tuple(
                     &self.ast_node_location_table_name,
-                    vec![trap::Arg::Label(id), trap::Arg::Label(loc_label)],
+                    [trap::Arg::Label(id), trap::Arg::Label(loc_label)],
                 );
                 if let Some((parent_id, parent_index)) = parent_info {
                     self.trap_writer.add_tuple(
                         &self.ast_node_parent_table_name,
-                        vec![
+                        [
                             trap::Arg::Label(id),
                             trap::Arg::Label(parent_id),
                             trap::Arg::Int(parent_index),
@@ -531,7 +534,7 @@ impl<'a> Visitor<'a> {
                 }
                 self.trap_writer.add_tuple(
                     &self.tokeninfo_table_name,
-                    vec![
+                    [
                         trap::Arg::Label(id),
                         trap::Arg::Int(*kind_id),
                         sliced_source_arg(self.source, node),
@@ -545,21 +548,20 @@ impl<'a> Visitor<'a> {
                 if let Some(args) = self.complex_node(node, fields, &child_nodes, id) {
                     self.trap_writer.add_tuple(
                         &self.ast_node_location_table_name,
-                        vec![trap::Arg::Label(id), trap::Arg::Label(loc_label)],
+                        [trap::Arg::Label(id), trap::Arg::Label(loc_label)],
                     );
                     if let Some((parent_id, parent_index)) = parent_info {
                         self.trap_writer.add_tuple(
                             &self.ast_node_parent_table_name,
-                            vec![
+                            [
                                 trap::Arg::Label(id),
                                 trap::Arg::Label(parent_id),
                                 trap::Arg::Int(parent_index),
                             ],
                         );
                     }
-                    let mut all_args = vec![trap::Arg::Label(id)];
-                    all_args.extend(args);
-                    self.trap_writer.add_tuple(table_name, all_args);
+                    self.trap_writer
+                        .add_tuple(table_name, iter::once(trap::Arg::Label(id)).chain(args));
                 }
             }
             EntryKind::Union { .. } => {
@@ -695,12 +697,12 @@ impl<'a> Visitor<'a> {
                             );
                             break;
                         }
-                        let mut args = vec![trap::Arg::Label(parent_id)];
-                        if *has_index {
-                            args.push(trap::Arg::Int(index));
-                        }
-                        args.push(child_value.clone());
-                        self.trap_writer.add_tuple(table_name, args);
+                        self.trap_writer.add_tuple(
+                            table_name,
+                            iter::once(trap::Arg::Label(parent_id))
+                                .chain(has_index.then_some(trap::Arg::Int(index)))
+                                .chain(iter::once(child_value.clone())),
+                        );
                     }
                 }
             }
@@ -940,7 +942,7 @@ mod tests {
         for label in literal_labels {
             trap_writer.add_tuple(
                 "test_string_literal_interpreted",
-                vec![(*label).into(), "value".into()],
+                [(*label).into(), "value".into()],
             );
         }
 
