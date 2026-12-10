@@ -381,17 +381,17 @@ extension StaticTest {
 class DeclaredOuter {}
 
 func testNestedInDeclaredType(obj: DeclaredOuter.ModelInner) {
-    _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source
+    _ = obj.innerProp  // $ isSource=nested-in-declared-source
 }
 
 extension DeclaredOuter {
     func testNestedInDeclaredTypeInExtension(obj: ModelInner) {
-        _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source
+        _ = obj.innerProp  // $ isSource=nested-in-declared-source
     }
 }
 
 class DeclaredOuterSub: DeclaredOuter {
     func testNestedInDeclaredTypeInSubclass(obj: ModelInner) {
-        _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source
+        _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source // nested model types are not inherited
     }
 }

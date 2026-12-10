@@ -252,8 +252,16 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
   exists(MaD::TypeSelector type, MaD::TypeSelector nested |
     nested = type.append(name) and
     not nested.isMetaType() and
-    node1.isTypeSelector(nested.getMetaType()) and
+    node1.isTypeSelector(nested.getMetaType())
+  |
     node2.isTypeSelector(getMetaTypeOrRoot(type))
+    or
+    // If the enclosing type is also declared in the database, expose the nested type in the
+    // static namespace of the declaration as well
+    exists(ClassLikeDeclaration cls |
+      isDeclarationOfTypeSelector(cls, type) and
+      node2.isStaticMemberNamespace(cls)
+    )
   )
   or
   exists(MaD::MemberSelector member |
