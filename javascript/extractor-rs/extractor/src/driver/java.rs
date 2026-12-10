@@ -109,10 +109,12 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
     }
 }
 
-/// The C library's text for an OS error, without Rust's ` (os error N)` suffix.
+/// The OS's text for an OS error, without Rust's ` (os error N)` suffix. On Windows the JDK
+/// also drops the message's final `.` (`getLastErrorString`).
 pub fn os_error_text(error: &io::Error) -> String {
     let text = error.to_string();
     match text.rfind(" (os error ") {
+        Some(i) if cfg!(windows) => text[..i].strip_suffix('.').unwrap_or(&text[..i]).to_owned(),
         Some(i) => text[..i].to_owned(),
         None => text,
     }
@@ -275,6 +277,15 @@ mod tests {
         // Exactly 100 are kept.
         let root = "x".repeat(100);
         assert!(nested_message("m", "E", Some(&root)).contains(&root));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_os_error_texts_drop_the_final_period() {
+        let text = |code| os_error_text(&io::Error::from_raw_os_error(code));
+        assert_eq!(text(2), "The system cannot find the file specified");
+        assert_eq!(text(5), "Access is denied");
+        assert_eq!(os_error_text(&io::Error::other("custom.")), "custom.");
     }
 
     #[test]

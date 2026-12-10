@@ -449,7 +449,7 @@ mod tests {
     fn read_errors_match_java() {
         let missing = Path::new("/nonexistent/a.json");
         let reason = if cfg!(windows) {
-            "The system cannot find the path specified."
+            "The system cannot find the path specified"
         } else {
             "No such file or directory"
         };
