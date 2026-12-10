@@ -40,9 +40,6 @@ private predicate hasUnknownSource(DataFlow::Node nd) {
   (
     not basicLocalFlowStep(_, nd)
     or
-    // Uncertain writes may also receive values through non-local capture flow.
-    nd.(DataFlow::SsaNode).getDefinition() instanceof SsaUncertainWrite
-    or
     exists(DataFlow::Node pred | basicLocalFlowStep(pred, nd) and hasUnknownSource(pred))
   )
 }
