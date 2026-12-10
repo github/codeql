@@ -157,6 +157,7 @@ type KindId = yeast_schema::KindId;
 /// Re-exported from `yeast-schema` so the runtime and the schema share a
 /// single value.
 pub use yeast_schema::CHILD_FIELD;
+pub use yeast_schema::ScalarType;
 
 /// Trait for values that can be appended to a structural field inside a
 /// `tree!`/`trees!`/`rule!` template.

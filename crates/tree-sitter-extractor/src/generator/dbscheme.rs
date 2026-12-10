@@ -2,6 +2,7 @@ use std::collections::BTreeSet as Set;
 use std::fmt;
 
 use crate::generator::ql;
+use crate::node_types::ScalarType;
 
 /// Represents a distinct top-level entry in the database schema.
 pub enum Entry<'a> {
@@ -35,17 +36,11 @@ pub struct Case<'a> {
 
 /// A column in a table.
 pub struct Column<'a> {
-    pub db_type: DbColumnType,
+    pub db_type: ScalarType,
     pub name: &'a str,
     pub unique: bool,
     pub ql_type: ql::Type<'a>,
     pub ql_type_is_ref: bool,
-}
-
-/// The database column type.
-pub enum DbColumnType {
-    Int,
-    String,
 }
 
 impl fmt::Display for Case<'_> {
@@ -79,14 +74,7 @@ impl fmt::Display for Table<'_> {
             if column.unique {
                 write!(f, "unique ")?;
             }
-            write!(
-                f,
-                "{} ",
-                match column.db_type {
-                    DbColumnType::Int => "int",
-                    DbColumnType::String => "string",
-                }
-            )?;
+            write!(f, "{} ", column.db_type)?;
             write!(f, "{}: {}", column.name, column.ql_type)?;
             if column.ql_type_is_ref {
                 write!(f, " ref")?;
