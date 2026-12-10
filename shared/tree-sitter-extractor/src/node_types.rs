@@ -5,6 +5,8 @@ use std::path::Path;
 use std::collections::BTreeSet as Set;
 use std::fs;
 
+pub use yeast::ScalarType;
+
 /// A lookup table from `TypeName` to `Entry`.
 pub type NodeTypeMap = BTreeMap<TypeName, Entry>;
 
