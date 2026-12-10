@@ -319,7 +319,7 @@ fn parse_js_options(
     config.virtual_source_root = match env.get_non_empty("ODASA_DB") {
         None => VirtualSourceRoot::default(),
         Some(db) => VirtualSourceRoot::new(
-            Some(infer_source_root(ap)?),
+            Some(infer_source_root(&ap.get_one_or_more_files()?)?),
             Some(PathBuf::from(codeql_js_trap::paths::java_file_path(&db)).join("working")),
         ),
     };
@@ -342,8 +342,7 @@ fn platform(ap: &ArgsParser) -> Result<Platform, ArgsError> {
 /// The deepest directory containing the parents of all files to extract. Port of
 /// `Main#inferSourceRoot`, which drops the root of the path when it shortens it (`Path#subpath`),
 /// and fails if the parents share no first name.
-fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, Failure> {
-    let files = ap.get_one_or_more_files()?;
+fn infer_source_root(files: &[PathBuf]) -> Result<PathBuf, Failure> {
     let parent = |file: &Path| -> PathBuf {
         let absolute = absolute(file);
         match absolute.parent() {
@@ -362,7 +361,7 @@ fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, Failure> {
     // Java compares the names with `Path#equals`, which ignores case on Windows.
     let key = |n: &std::ffi::OsString| java::fold_case(Path::new(n)).into_owned();
     let mut root = parent(&files[0]);
-    for file in &files {
+    for file in files {
         let (root_names, path_names) = (names(&root), names(&parent(file)));
         if let Some(i) =
             (0..root_names.len()).find(|&i| path_names.get(i).map(key) != Some(key(&root_names[i])))
@@ -590,6 +589,30 @@ fn is_absolute(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn infers_the_source_root_like_java() {
+        let drive = if cfg!(windows) { "C:" } else { "" };
+        let root = |files: &[&str]| {
+            infer_source_root(
+                &files
+                    .iter()
+                    .map(|f| format!("{drive}{f}").into())
+                    .collect::<Vec<_>>(),
+            )
+        };
+        // `Path#subpath` drops the root.
+        assert_eq!(root(&["/a/b/x.js", "/a/c/y.js"]), Ok(PathBuf::from("a")));
+        // Java's `subpath(0, 0)`.
+        let error = Err(Failure::Uncaught(
+            "java.lang.IllegalArgumentException".to_owned(),
+        ));
+        assert_eq!(root(&["/a/x.js", "/b/y.js"]), error);
+        assert_eq!(root(&["/a/x.js", "/y.js"]), error);
+        // A root without names is never shortened.
+        let top = PathBuf::from(format!("{drive}/"));
+        assert_eq!(root(&["/y.js", "/a/x.js"]), Ok(top));
+    }
 
     #[test]
     fn javascript_next_to_typescript_is_derived() {
