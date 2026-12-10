@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+use codeql_js_trap::output::create_directories;
 use codeql_js_trap::{PathTransformer, TrapWriter};
 use sha1::{Digest, Sha1};
 
@@ -93,16 +94,11 @@ impl TrapCache {
     pub fn new(dir: &str, bound: Option<u64>, writeable: bool) -> Result<TrapCache, String> {
         let path = PathBuf::from(codeql_js_trap::paths::java_file_path(dir));
         // Port of `DefaultTrapCache#initCache`; only creating the directory may fail.
-        fs::create_dir_all(&path).map_err(|e| {
-            java::nested_message(
-                &format!("Could not initialize trap cache at {dir}"),
-                "com.semmle.util.exception.ResourceError",
-                Some(&java::nested_message(
-                    &format!("Can't create {}", path.display()),
-                    "java.io.IOException",
-                    Some(&java::os_error_text(&e)),
-                )),
-            )
+        // The `ResourceError` of `FileUtil#mkdirs` is wrapped, so the banner names its cause.
+        create_directories(&path).map_err(|(failed, e)| {
+            let (class, cause) = java::io_exception_parts(&failed, &e);
+            let message = format!("Could not initialize trap cache at {dir}");
+            java::nested_message(&message, class, Some(&cause))
         })?;
         let cache = TrapCache {
             dir: path,

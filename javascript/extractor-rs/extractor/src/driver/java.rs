@@ -8,6 +8,7 @@ use std::path::Path;
 
 use codeql_js_java::chars::to_upper_case;
 use codeql_js_java::string::is_regex_space;
+use codeql_js_trap::output::OutputError;
 
 /// `String#split(sep)` for a single literal separator: like `str::split`, but trailing empty
 /// strings are removed (so `""` gives `[""]` and `":"` gives `[]`).
@@ -98,14 +99,29 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
         io::ErrorKind::PermissionDenied => {
             ("java.nio.file.AccessDeniedException", file.to_string())
         }
-        io::ErrorKind::NotADirectory => (
-            "java.nio.file.FileSystemException",
-            format!("{file}: Not a directory"),
-        ),
+        io::ErrorKind::AlreadyExists => {
+            ("java.nio.file.FileAlreadyExistsException", file.to_string())
+        }
         _ => (
             "java.nio.file.FileSystemException",
             format!("{file}: {}", os_error_text(error)),
         ),
+    }
+}
+
+/// The message of the `ResourceError` that `FileUtil#mkdirs` throws for an output error (or of
+/// the `UserError` of a configuration problem).
+pub fn output_error(error: &OutputError) -> String {
+    match error {
+        OutputError::User(message) => message.clone(),
+        OutputError::Io {
+            message,
+            path,
+            source,
+        } => {
+            let (class, cause) = io_exception_parts(path, source);
+            nested_message(message, class, Some(&cause))
+        }
     }
 }
 
