@@ -317,9 +317,17 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_os_error_texts_drop_the_final_period() {
-        let text = |code| os_error_text(&io::Error::from_raw_os_error(code));
-        assert_eq!(text(2), "The system cannot find the file specified");
-        assert_eq!(text(5), "Access is denied");
+        // The (localized) message without its final period.
+        for code in [2, 5] {
+            let error = io::Error::from_raw_os_error(code);
+            let message = error
+                .to_string()
+                .replace(&format!(" (os error {code})"), "");
+            assert_eq!(
+                os_error_text(&error),
+                message.strip_suffix('.').unwrap_or(&message)
+            );
+        }
         assert_eq!(os_error_text(&io::Error::other("custom.")), "custom.");
     }
 

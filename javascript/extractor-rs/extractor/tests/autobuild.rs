@@ -354,15 +354,29 @@ fn output_directory_errors_match_java() {
         assert_eq!(out.status.code(), Some(1));
         assert!(stderr(&out).contains(expected), "{}", stderr(&out));
     };
+    // `NestedError` cuts a cause longer than 100 UTF-16 units to 80 (dropping a cut-off half).
+    let banner = |class: &str, cause: String| {
+        let units: Vec<u16> = cause.encode_utf16().collect();
+        let cause = match units.get(..80) {
+            Some(cut) if units.len() > 100 => {
+                char::decode_utf16(cut.iter().copied())
+                    .filter_map(Result::ok)
+                    .collect::<String>()
+                    + "..."
+            }
+            _ => cause,
+        };
+        format!("(eventual cause: {class} \"{cause}\")")
+    };
     let trap = f.root.join("startup").join("trap");
     file_at(&trap);
     check(
         "startup",
         &[],
         &format!(
-            "Exception in thread \"main\" Can't create {0} -- already exists as a file\n\
-             (eventual cause: FileAlreadyExistsException \"{0}\")",
-            trap.display()
+            "Exception in thread \"main\" Can't create {} -- already exists as a file\n{}",
+            trap.display(),
+            banner("FileAlreadyExistsException", trap.display().to_string())
         ),
     );
     let cache = f.root.join("cache-file");
@@ -374,33 +388,24 @@ fn output_directory_errors_match_java() {
             cache.to_str().unwrap(),
         )],
         &format!(
-            "Could not initialize trap cache at {0}\n\
-             (eventual cause: FileAlreadyExistsException \"{0}\")",
-            cache.display()
+            "Could not initialize trap cache at {}\n{}",
+            cache.display(),
+            banner("FileAlreadyExistsException", cache.display().to_string())
         ),
     );
     // The file is two levels above the TRAP file's directory: creating the level below it fails.
     let parent = f.trap("per-file", "a.js").parent().unwrap().to_owned();
     let failed = parent.parent().unwrap();
     file_at(failed.parent().unwrap());
-    let (class, message) = if cfg!(windows) {
-        ("NoSuchFileException", failed.display().to_string())
+    let cause = if cfg!(windows) {
+        banner("NoSuchFileException", failed.display().to_string())
     } else {
-        (
+        banner(
             "FileSystemException",
             format!("{}: Not a directory", failed.display()),
         )
     };
-    // `NestedError` cuts a cause longer than 100 characters to 80.
-    let message = if message.len() > 100 {
-        format!("{}...", &message[..80])
-    } else {
-        message
-    };
-    let body = format!(
-        "Can't create {}\n(eventual cause: {class} \"{message}\")",
-        parent.display()
-    );
+    let body = format!("Can't create {}\n{cause}", parent.display());
     let file = f.src().join("a.js");
     check(
         "per-file",

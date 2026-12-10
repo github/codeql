@@ -448,10 +448,11 @@ mod tests {
     #[test]
     fn read_errors_match_java() {
         let missing = Path::new("/nonexistent/a.json");
+        // The (localized) text of `ERROR_PATH_NOT_FOUND` on Windows.
         let reason = if cfg!(windows) {
-            "The system cannot find the path specified"
+            super::super::java::os_error_text(&std::io::Error::from_raw_os_error(3))
         } else {
-            "No such file or directory"
+            "No such file or directory".to_owned()
         };
         assert_eq!(
             read(missing),
