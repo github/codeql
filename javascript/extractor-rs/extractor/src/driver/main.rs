@@ -358,10 +358,13 @@ fn infer_source_root(ap: &ArgsParser) -> Result<PathBuf, ArgsError> {
             })
             .collect()
     };
+    // Java compares the names with `Path#equals`, which ignores case on Windows.
+    let key = |n: &std::ffi::OsString| java::fold_case(Path::new(n)).into_owned();
     let mut root = parent(&files[0]);
     for file in &files {
         let (root_names, path_names) = (names(&root), names(&parent(file)));
-        if let Some(i) = (0..root_names.len()).find(|&i| path_names.get(i) != Some(&root_names[i]))
+        if let Some(i) =
+            (0..root_names.len()).find(|&i| path_names.get(i).map(key) != Some(key(&root_names[i])))
         {
             root = root_names[..i].iter().collect();
         }
