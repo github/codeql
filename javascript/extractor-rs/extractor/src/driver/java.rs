@@ -2,9 +2,11 @@
 //! number parsing and formatting, and the `toString` of the exceptions whose text ends up in
 //! messages and diagnostics.
 
+use std::borrow::Cow;
 use std::io;
 use std::path::Path;
 
+use codeql_js_java::chars::to_upper_case;
 use codeql_js_java::string::is_regex_space;
 
 /// `String#split(sep)` for a single literal separator: like `str::split`, but trailing empty
@@ -154,6 +156,19 @@ pub fn nested_message_with(
         message.to_owned()
     } else {
         format!("{message}\n({banner})")
+    }
+}
+
+/// `path` with its case folded where Java's `Path` comparisons ignore case (Windows, where
+/// `WindowsPath` compares each UTF-16 unit by `Character#toUpperCase`), else `path` itself.
+pub fn fold_case(path: &Path) -> Cow<'_, Path> {
+    if cfg!(windows) {
+        let units: Vec<u16> = (path.to_string_lossy().encode_utf16())
+            .map(to_upper_case)
+            .collect();
+        Cow::Owned(String::from_utf16_lossy(&units).into())
+    } else {
+        Cow::Borrowed(path)
     }
 }
 

@@ -47,22 +47,26 @@ pub fn read_changes(file: &str) -> Result<Option<Vec<String>>, String> {
 }
 
 /// Keeps only the files that are listed in `changes` (relative to `cwd` unless absolute,
-/// compared as path strings like Java's `Path#equals`), and reports how many were removed.
+/// compared as path strings like Java's `Path#equals`, which ignores case on Windows), and
+/// reports how many were removed.
 ///
 /// Port of the overlay filter in `AutoBuild#extractSource`.
 pub fn retain_changed(files: &mut Vec<PathBuf>, changes: &[String], cwd: &Path, out: &dyn Output) {
     let changed: std::collections::HashSet<String> = changes
         .iter()
         .map(|c| {
-            if Path::new(c).is_absolute() {
+            let c = if Path::new(c).is_absolute() {
                 java_file_path(c)
             } else {
                 java_file_path(&format!("{}/{c}", cwd.display()))
-            }
+            };
+            java::fold_case(Path::new(&c))
+                .to_string_lossy()
+                .into_owned()
         })
         .collect();
     let before = files.len();
-    files.retain(|f| changed.contains(f.to_string_lossy().as_ref()));
+    files.retain(|f| changed.contains(java::fold_case(f).to_string_lossy().as_ref()));
     out.out(&format!(
         "Overlay filter removed {} out of {before} files from extraction.",
         before - files.len()

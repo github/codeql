@@ -177,6 +177,15 @@ fn skip_js_files_derived_from_typescript_files() {
     t.run();
 }
 
+/// Java's `Path#equals` ignores case on Windows only.
+#[test]
+fn skip_js_files_derived_from_typescript_files_differing_in_case() {
+    let mut t = Test::new();
+    t.src_file(true, "foo.ts");
+    t.src_file(cfg!(not(windows)), "Foo.js");
+    t.run();
+}
+
 fn tsconfig_out_dir(mut t: Test, out_dir: &str, extracted: bool) {
     let config = t.src_file(true, "tsconfig.json");
     fs::write(
@@ -200,6 +209,12 @@ fn skip_files_in_tsconfig_out_dir() {
 #[test]
 fn skip_files_in_tsconfig_out_dir_differing_in_case() {
     tsconfig_out_dir(Test::new(), "Dist", cfg!(not(windows)));
+}
+
+/// Java uppercases each UTF-16 unit, so the long s `ſ` matches `s` (and `S`).
+#[test]
+fn skip_files_in_tsconfig_out_dir_differing_in_case_per_unit() {
+    tsconfig_out_dir(Test::new(), "diſt", cfg!(not(windows)));
 }
 
 #[test]
