@@ -186,7 +186,12 @@ fn resolve_type_ref(
     unnamed_types: &BTreeSet<String>,
 ) -> serde_json::Value {
     let (kind, named) = resolve_type_ref_pair(type_ref, named_types, unnamed_types);
-    json!({"type": kind, "named": named})
+    if named && ScalarType::from_name(&kind).is_some() {
+        // Distinguish YEAST scalars from ordinary Tree-sitter kinds with the same name.
+        json!({"type": kind, "named": true, "scalar": true})
+    } else {
+        json!({"type": kind, "named": named})
+    }
 }
 
 /// Convert YAML string to node-types JSON string.
@@ -461,6 +466,12 @@ fn apply_fields_to_schema(
             .collect::<Vec<_>>();
         node_types.sort_by(|a, b| a.kind.cmp(&b.kind).then(a.named.cmp(&b.named)));
         node_types.dedup_by(|a, b| a.kind == b.kind && a.named == b.named);
+        // Scalar values reuse the AST's leaf representation, but are not database nodes.
+        for node_type in &node_types {
+            if node_type.named && ScalarType::from_name(&node_type.kind).is_some() {
+                schema.register_kind(&node_type.kind);
+            }
+        }
         schema.set_field_types(parent_kind, field_id, node_types);
         schema.set_field_cardinality(
             parent_kind,
