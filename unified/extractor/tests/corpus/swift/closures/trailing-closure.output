@@ -251,6 +251,7 @@ top_level source="⟨body⟩"
               member_name_node: identifier "map" source="map"
           argument:
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{ ⟨body⟩ }"
                   body:
@@ -283,12 +284,14 @@ top_level source="⟨body⟩"
               name_node: identifier "value" source="value"
               value: int_literal "1" source="1"
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{ ⟨body⟩ }"
                   body:
                     block source="⟨stmt⟩"
                       stmt: int_literal "2" source="2"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{ ⟨body⟩ }"
@@ -302,12 +305,14 @@ top_level source="⟨body⟩"
               name_node: identifier "value" source="value"
               value: int_literal "1" source="1"
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{ ⟨body⟩ }"
                   body:
                     block source="⟨stmt⟩"
                       stmt: int_literal "2" source="2"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{ ⟨body⟩ }"
@@ -323,12 +328,14 @@ top_level source="⟨body⟩"
             argument source="⟨value⟩"
               value: int_literal "0" source="0"
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{ ⟨body⟩ }"
                   body:
                     block source="⟨stmt⟩"
                       stmt: int_literal "2" source="2"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{ ⟨body⟩ }"
@@ -348,12 +355,14 @@ top_level source="⟨body⟩"
               name_node: identifier "value" source="value"
               value: int_literal "1" source="1"
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{ ⟨body⟩ }"
                   body:
                     block source="⟨stmt⟩"
                       stmt: int_literal "2" source="2"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{ ⟨body⟩ }"

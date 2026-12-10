@@ -136,12 +136,14 @@ top_level source="⟨body⟩"
             argument source="⟨value⟩"
               value: identifier "value" source="value"
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
                   body:
                     block source="⟨stmt⟩"
                       stmt: identifier "value" source="value"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
@@ -152,6 +154,7 @@ top_level source="⟨body⟩"
           macro_name_node: identifier "Preview" source="Preview"
           argument:
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
                   body:
