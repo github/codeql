@@ -2,6 +2,7 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import semmle.go.dataflow.SsaImpl as SsaImpl
 private import semmle.go.controlflow.Guards
 private import DataFlowUtil
@@ -532,7 +533,7 @@ class DataFlowCall extends Expr {
   /**
    * Gets the nth argument for this call.
    */
-  Node getArgument(int n) { result = call.getArgument(n) }
+  ArgumentNode getArgument(int n) { result.argumentOf(this, n) }
 
   /** Gets the data flow node corresponding to this call. */
   ExprNode getNode() { result = call }
@@ -600,15 +601,22 @@ predicate forceHighPrecision(Content c) {
   c instanceof ArrayContent or c instanceof CollectionContent
 }
 
+/** Holds if `call` invokes a function value rather than a named function or method. */
+predicate isLambdaCall(CallExpr call) { not exists(call.getTarget()) }
+
 /**
  * Gets the `i`th argument of call `c`, where the receiver of a method call
- * counts as argument -1.
+ * counts as argument -1 and the closure object of a lambda call counts as argument -2.
  */
 Node getArgument(CallNode c, int i) {
   result = c.getArgument(i)
   or
   result = c.(MethodCallNode).getReceiver() and
   i = -1
+  or
+  isLambdaCall(c.getCall()) and
+  result = c.getCalleeNode() and
+  i = -2
 }
 
 /** Holds if `n` should be hidden from path explanations. */
@@ -630,14 +638,45 @@ predicate nodeIsHidden(Node n) {
 
 class LambdaCallKind = Unit;
 
+/** Holds if `e` is the callee expression of a call with a statically known target. */
+private predicate isResolvedCallCallee(Expr e) {
+  exists(CallExpr call | exists(call.getTarget()) | e = CfgImpl::unwrapCallee(call.getCalleeExpr()))
+}
+
+pragma[nomagic]
+private Node getFunctionValueRead(Function f) {
+  result = f.getARead() and
+  not isResolvedCallCallee(result.asExpr())
+}
+
 /** Holds if `creation` is an expression that creates a lambda of kind `kind` for `c`. */
-predicate lambdaCreation(Node creation, LambdaCallKind kind, DataFlowCallable c) { none() }
+predicate lambdaCreation(Node creation, LambdaCallKind kind, DataFlowCallable c) {
+  exists(Callable callable | callable = [c.asCallable(), c.asSummarizedCallable()] |
+    creation.asExpr() = callable.asFuncLit()
+    or
+    creation = getFunctionValueRead(callable.asFunction())
+    or
+    exists(Method declared, Method actual |
+      creation = getFunctionValueRead(declared) and
+      actual.implements(declared) and
+      callable.asFunction() = actual
+    )
+  ) and
+  exists(kind)
+}
 
 /** Holds if `call` is a lambda call of kind `kind` where `receiver` is the lambda expression. */
-predicate lambdaCall(DataFlowCall call, LambdaCallKind kind, Node receiver) { none() }
+predicate lambdaCall(DataFlowCall call, LambdaCallKind kind, Node receiver) {
+  isLambdaCall(call.(CallExpr)) and
+  receiver = getArgument(call.getNode(), -2) and
+  exists(kind)
+}
 
 /** Extra data-flow steps needed for lambda flow analysis. */
-predicate additionalLambdaFlowStep(Node nodeFrom, Node nodeTo, boolean preservesValue) { none() }
+predicate additionalLambdaFlowStep(Node nodeFrom, Node nodeTo, boolean preservesValue) {
+  nodeFrom.asExpr() = nodeTo.asExpr().(GenericFunctionInstantiationExpr).getBase() and
+  preservesValue = true
+}
 
 predicate knownSourceModel(Node source, string model) { sourceNode(source, _, model) }
 

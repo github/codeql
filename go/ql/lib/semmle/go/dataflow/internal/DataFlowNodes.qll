@@ -566,10 +566,13 @@ module Public {
    * pointless recomputation of `getACallee()` each recursive iteration.
    */
   private DataFlow::Node getACalleeSource(DataFlow::CallNode cn) {
-    result = cn.getCalleeNode() or
-    basicLocalFlowStep(result, getACalleeSource(cn)) or
-    jumpStep(result, getACalleeSource(cn)) or
-    result.asExpr() = getACalleeSource(cn).asExpr().(GenericFunctionInstantiationExpr).getBase()
+    result = cn.getCalleeNode()
+    or
+    basicLocalFlowStep(result, getACalleeSource(cn))
+    or
+    jumpStep(result, getACalleeSource(cn))
+    or
+    additionalLambdaFlowStep(result, getACalleeSource(cn), _)
   }
 
   /** A data flow node that represents a call. */
@@ -1090,7 +1093,7 @@ module Public {
   }
 
   /**
-   * A data-flow node that occurs as an argument in a call, including receiver arguments.
+   * A data-flow node that occurs as an argument in a call, including receiver and closure arguments.
    */
   class ArgumentNode extends Node {
     CallNode c;
@@ -1101,7 +1104,8 @@ module Public {
     /**
      * Holds if this argument occurs at the given position in the given call.
      *
-     * The receiver argument is considered to have index `-1`.
+     * The receiver argument has index `-1`. The closure object of a call through
+     * a function value has index `-2`.
      *
      * Note that we currently do not track receiver arguments into calls to interface methods.
      */
