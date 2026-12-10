@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use codeql_js_java::chars::to_upper_case;
 use codeql_js_java::string::is_regex_space;
@@ -199,6 +199,13 @@ fn fold_units(path: &Path, fold: impl Fn(u16) -> u16) -> Cow<'_, Path> {
     } else {
         Cow::Borrowed(path)
     }
+}
+
+/// The rest of `path` (in its own spelling) if it starts with `prefix` as Java's `Path#startsWith`
+/// decides, comparing [`fold_name_case`] keys.
+pub fn strip_prefix(path: &Path, prefix: &Path) -> Option<PathBuf> {
+    (fold_name_case(path).starts_with(fold_name_case(prefix)))
+        .then(|| path.iter().skip(prefix.iter().count()).collect())
 }
 
 /// `Path#getNameCount` for an absolute, normalised path.

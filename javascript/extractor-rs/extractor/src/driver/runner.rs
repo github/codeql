@@ -320,9 +320,7 @@ impl<'a> Runner<'a> {
         message.push(u16::from(b'.'));
         let (line, column) = (error.position.line, error.position.column + 1);
         // Java drops a location that `DiagnosticLocation.Builder#build` rejects.
-        let location = path
-            .strip_prefix(self.src)
-            .ok()
+        let location = java::strip_prefix(path, self.src)
             .map(|relative| DiagnosticLocation {
                 file: relative.to_string_lossy().into_owned(),
                 line,

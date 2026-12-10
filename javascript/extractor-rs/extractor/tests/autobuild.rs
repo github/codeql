@@ -291,6 +291,35 @@ fn deletes_the_source_archive_if_there_is_no_code() {
     assert!(!f.root.join("db/src").exists());
 }
 
+/// A parse error in an extern under the source root gets a location relative to it. The extractor
+/// root is not made a real path, and Java's `file.startsWith(LGTM_SRC)` ignores case on Windows.
+#[test]
+fn parse_errors_in_externs_under_the_source_root_are_located() {
+    let f = Fixture::new(&[
+        ("a.js", "a;"),
+        ("pack/tools/data/externs/bad.js", "let = ;"),
+    ]);
+    let dist = f
+        .root
+        .join(if cfg!(windows) { "SRC" } else { "src" })
+        .join("pack");
+    let vars = [
+        ("SEMMLE_DIST", dist.to_str().unwrap()),
+        ("LGTM_INDEX_EXCLUDE", "pack"),
+    ];
+    let out = f.run("out", &vars);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let file = Path::new("pack/tools/data/externs/bad.js")
+        .components()
+        .collect::<PathBuf>();
+    let location = serde_json::json!({ "file": file, "startLine": 1 }).to_string();
+    assert!(
+        f.diagnostics().contains(&location[1..location.len() - 1]),
+        "{}",
+        f.diagnostics()
+    );
+}
+
 #[test]
 fn an_exception_ends_the_run() {
     let f = Fixture::new(&[("package.json", "\"\\\t\"")]);
