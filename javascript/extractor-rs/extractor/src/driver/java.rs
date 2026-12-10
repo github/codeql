@@ -96,7 +96,8 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
     let file = path.display();
     match error.kind() {
         io::ErrorKind::NotFound => ("java.nio.file.NoSuchFileException", file.to_string()),
-        io::ErrorKind::PermissionDenied => {
+        // On Unix, `EACCES` only (Rust's kind includes `EPERM`).
+        io::ErrorKind::PermissionDenied if cfg!(windows) || error.raw_os_error() == Some(13) => {
             ("java.nio.file.AccessDeniedException", file.to_string())
         }
         io::ErrorKind::AlreadyExists => {
@@ -320,6 +321,18 @@ mod tests {
         assert_eq!(text(2), "The system cannot find the file specified");
         assert_eq!(text(5), "Access is denied");
         assert_eq!(os_error_text(&io::Error::other("custom.")), "custom.");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn eperm_is_not_access_denied() {
+        assert_eq!(
+            io_exception_parts(Path::new("p"), &io::Error::from_raw_os_error(1)),
+            (
+                "java.nio.file.FileSystemException",
+                "p: Operation not permitted".to_owned()
+            )
+        );
     }
 
     #[test]
