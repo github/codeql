@@ -798,11 +798,7 @@ fn parse_scalar(scalar: ScalarType, text: String) -> Option<trap::Arg> {
     match scalar {
         ScalarType::String => Some(trap::Arg::String(text)),
         ScalarType::Int => text.parse().ok().map(trap::Arg::Int),
-        ScalarType::Float => text
-            .parse::<f64>()
-            .ok()
-            .filter(|value| value.is_finite())
-            .map(trap::Arg::Float),
+        ScalarType::Float => text.parse().ok().map(trap::Arg::Float),
         ScalarType::Boolean => text.parse().ok().map(trap::Arg::Boolean),
     }
 }
@@ -940,8 +936,6 @@ mod tests {
             ("Int", "-1", "0"),
             ("Int", "1.5", "0"),
             ("Float", "not a float", "0"),
-            ("Float", "NaN", "0"),
-            ("Float", "1e999", "0"),
             ("Boolean", "True", "false"),
             ("Boolean", "1", "false"),
         ] {
@@ -960,6 +954,8 @@ mod tests {
             ("String", "\"raw\"", "", "\"\"\"raw\"\"\"", "\"\""),
             ("Int", "123", "456", "123", "456"),
             ("Float", "-1.25e2", "0", "-125.0", "0.0"),
+            ("Float", "NaN", "inf", "NaN", "Infinity"),
+            ("Float", "-inf", "1e999", "-1e999", "Infinity"),
             ("Boolean", "true", "false", "true", "false"),
         ] {
             let (trap, root_label, child_label) = extract_scalar_fields(scalar, value, other);
