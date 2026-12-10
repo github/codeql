@@ -174,6 +174,8 @@ module Unified {
   }
 
   class StringLiteral extends G::StringLiteral {
+    override string toString() { result = this.getValue() }
+
     /** Gets the interpreted value of this string literal or constant segment. */
     string getInterpretedValue() { unified_string_literal_interpreted(this, result) }
   }

@@ -142,7 +142,9 @@ fn make_string_literal(
         .iter()
         .map(|&segment| interpret_string_segment(&ctx.source_text(segment), pounds))
         .collect();
-    let literal = tree!((string_literal #{location}));
+    let literal = tree!((string_literal
+        value: (String #{location})
+        semantic_value: (String #{interpreted.as_str()})));
     ctx.interpreted_strings
         .borrow_mut()
         .push((literal, interpreted));
