@@ -1,0 +1,16 @@
+name: Aliased composite action
+x-action-step: &action-step
+  run: echo "inside-action"
+  shell: bash
+
+x-action-steps: &action-steps
+  - *action-step
+  - *action-step
+
+runs:
+  using: composite
+  steps: *action-steps
+  anchors: ${{ secrets.UNUSED_RUNS_SECRET }}
+
+anchors:
+  unused: ${{ secrets.UNUSED_ACTION_SECRET }}

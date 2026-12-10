@@ -1,0 +1,34 @@
+on:
+  pull_request_target:
+
+x-unused-step: &unused
+  run: echo ${{ github.event.pull_request.title }}
+
+x-shared-step: &shared-step
+  run: echo ${{ env.MSG }}
+
+jobs:
+  repeated-in-job:
+    runs-on: ubuntu-latest
+    env:
+      MSG: "hello"
+    steps:
+      - &inline-step
+        run: echo "first"
+      - *inline-step
+      - run: echo "last"
+
+  guarded-job:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      MSG: ${{ github.event.pull_request.title }}
+    steps:
+      - *shared-step
+
+  unguarded-job:
+    runs-on: ubuntu-latest
+    env:
+      MSG: "safe-constant"
+    steps:
+      - *shared-step
