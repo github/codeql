@@ -82,6 +82,7 @@ isSource
 | test.swift:376:13:376:24 | instanceProp | instance-prop-source |
 | test.swift:384:9:384:21 | ... .innerProp | nested-in-declared-source |
 | test.swift:389:13:389:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:395:13:395:25 | ... .innerProp | nested-in-declared-source |
 matchesCryptoCallable
 | test.swift:315:5:315:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
 | test.swift:316:5:316:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |

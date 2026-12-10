@@ -392,6 +392,6 @@ extension DeclaredOuter {
 
 class DeclaredOuterSub: DeclaredOuter {
     func testNestedInDeclaredTypeInSubclass(obj: ModelInner) {
-        _ = obj.innerProp  // $ MISSING: isSource=nested-in-declared-source // nested model types are not inherited
+        _ = obj.innerProp  // $ isSource=nested-in-declared-source
     }
 }

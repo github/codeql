@@ -479,6 +479,9 @@ private predicate isInheritableMemberNode(NameBindingNode node) {
     node.isMemberSelector(member) and
     member.getSubtypesFlag() = true
   )
+  or
+  // Nested types from a model are inherited
+  node.isTypeSelector(_)
 }
 
 /** A name-binding node that can have members. */
