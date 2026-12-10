@@ -15,18 +15,36 @@ module Unified {
   private import Ast::Unified as G
   import G
 
-  private string getTypeReferenceName(Expr expr) {
+  /**
+   * Gets a qualified name derived locally from the AST of the given expression.
+   *
+   * Has results for `Identifier`, `MemberAccessExpr`, and `GenericTypeExpr`.
+   */
+  string getQualifiedNameFromExpr(Expr expr) {
     result = expr.(Identifier).getValue()
     or
     expr =
       any(MemberAccessExpr access |
-        result = getTypeReferenceName(access.getBase()) + "." + access.getMemberName()
+        result = getQualifiedNameFromExpr(access.getBase()) + "." + access.getMemberName()
       )
     or
     exists(GenericTypeExpr generic |
       expr = generic and
-      result = getTypeReferenceName(generic.getBase())
+      result = getQualifiedNameFromExpr(generic.getBase())
     )
+  }
+
+  /**
+   * Gets a simple, unqualified name of the entity referenced by the given expression.
+   *
+   * Has results for `Identifier`, `MemberAccessExpr`, and `GenericTypeExpr`.
+   */
+  string getSimpleNameFromExpr(Expr e) {
+    result = e.(Identifier).getValue()
+    or
+    result = e.(MemberAccessExpr).getMemberName()
+    or
+    result = getSimpleNameFromExpr(e.(GenericTypeExpr).getBase())
   }
 
   private string getExpandedTypeReferenceName(Expr expr) {
@@ -35,7 +53,7 @@ module Unified {
     )
     or
     not exists(TypeAliasDeclaration alias | NameBinding::getTypeFromRef(expr) = alias.getNameNode()) and
-    result = getTypeReferenceName(expr)
+    result = getQualifiedNameFromExpr(expr)
   }
 
   /** The base class for all AST nodes. */
@@ -278,14 +296,15 @@ module Unified {
         not exists(getDeclaringClass(m))
       |
         result =
-          getTypeReferenceName(extension.getExtensionTarget()) + "." + nested.getNameOrFallback()
+          getQualifiedNameFromExpr(extension.getExtensionTarget()) + "." +
+            nested.getNameOrFallback()
       )
       or
       not exists(getDeclaringClass(m)) and
       not exists(ClassLikeDeclaration nested, ClassLikeDeclaration extension |
         nested = m and
         nested = extension.getAMember() and
-        exists(getTypeReferenceName(extension.getExtensionTarget()))
+        exists(getQualifiedNameFromExpr(extension.getExtensionTarget()))
       ) and
       result = m.getNameOrFallback()
     }
@@ -485,6 +504,17 @@ module Unified {
         result = arg.getValue()
       )
     }
+
+    /**
+     * Gets the simple, unqualified name of the expression being called, regardless of what
+     * callable it resolves to.
+     *
+     * For example:
+     * - `foo.bar()` -> `bar`
+     * - `Array()` -> `Array`
+     * - `Array.init()` -> `init`
+     */
+    string getCalleeName() { result = getSimpleNameFromExpr(this.getCallee()) }
 
     /** Gets the number of arguments passed to this call, not counting implicit arguments like receiver. */
     int getNumberOfArguments() { result = count(this.getAnArgument()) }
