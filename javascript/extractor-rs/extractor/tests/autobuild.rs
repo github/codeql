@@ -354,13 +354,14 @@ fn output_directory_errors_match_java() {
         assert_eq!(out.status.code(), Some(1));
         assert!(stderr(&out).contains(expected), "{}", stderr(&out));
     };
-    // `NestedError` cuts a cause longer than 100 UTF-16 units to 80 (dropping a cut-off half).
+    // `NestedError` cuts a cause longer than 100 UTF-16 units to 80. A cut-off half of a surrogate
+    // pair is `?`, as Java prints it on stderr (its JSON diagnostic has the escaped half instead).
     let banner = |class: &str, cause: String| {
         let units: Vec<u16> = cause.encode_utf16().collect();
         let cause = match units.get(..80) {
             Some(cut) if units.len() > 100 => {
                 char::decode_utf16(cut.iter().copied())
-                    .filter_map(Result::ok)
+                    .map(|c| c.unwrap_or('?'))
                     .collect::<String>()
                     + "..."
             }

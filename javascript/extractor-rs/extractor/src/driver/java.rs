@@ -111,7 +111,8 @@ pub fn io_exception_parts(path: &Path, error: &io::Error) -> (&'static str, Stri
 }
 
 /// The message of the `ResourceError` that `FileUtil#mkdirs` throws for an output error (or of
-/// the `UserError` of a configuration problem).
+/// the `UserError` of a configuration problem), with a cut-off half of a surrogate pair as `?`,
+/// as Java prints it on stderr (Java's JSON diagnostic has the escaped half instead).
 pub fn output_error(error: &OutputError) -> String {
     match error {
         OutputError::User(message) => message.clone(),
@@ -121,7 +122,7 @@ pub fn output_error(error: &OutputError) -> String {
             source,
         } => {
             let (class, cause) = io_exception_parts(path, source);
-            nested_message(message, class, Some(&cause))
+            nested_message_with(message, class, Some(&cause), Some('?'))
         }
     }
 }
@@ -339,6 +340,23 @@ mod tests {
             (
                 "java.nio.file.FileSystemException",
                 "p: Operation not permitted".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn output_errors_print_a_cut_surrogate_like_java() {
+        // The cause is cut to 80 units, between the halves of the pair at units 80 and 81.
+        let error = OutputError::Io {
+            message: "Can't create d".to_owned(),
+            path: format!("{}\u{1F600}{}", "x".repeat(79), "y".repeat(30)).into(),
+            source: io::ErrorKind::AlreadyExists.into(),
+        };
+        assert_eq!(
+            output_error(&error),
+            format!(
+                "Can't create d\n(eventual cause: FileAlreadyExistsException \"{}?...\")",
+                "x".repeat(79)
             )
         );
     }

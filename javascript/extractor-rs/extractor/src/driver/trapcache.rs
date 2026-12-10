@@ -98,7 +98,7 @@ impl TrapCache {
         create_directories(&path).map_err(|(failed, e)| {
             let (class, cause) = java::io_exception_parts(&failed, &e);
             let message = format!("Could not initialize trap cache at {dir}");
-            java::nested_message(&message, class, Some(&cause))
+            java::nested_message_with(&message, class, Some(&cause), Some('?'))
         })?;
         let cache = TrapCache {
             dir: path,
