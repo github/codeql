@@ -26,6 +26,7 @@
         ["", "ShorthandTest", true, "sinkArgs(_:)", "", "", "Argument[self,0]", "shorthand-sink", "manual"],
         ["", "SubscriptTest", true, "subscript(_:)", "", "", "Argument[0]", "subscript-getter-sink", "manual"],
         ["", "SubscriptTest", true, "subscript(_:#newValue:)", "", "", "Argument[#newValue:]", "subscript-setter-sink", "manual"],
+        ["", "SubscriptTest", true, "subscript(_:transform:)", "", "", "Argument[0]", "trailing-subscript-getter-sink", "manual"],
         ["", "OptionalTest", true, "named(a:b?:)", "", "", "Argument[a:]", "optional-named-sink", "manual"],
         ["", "OptionalTest", true, "named(x:b:)", "", "", "Argument[x:]", "required-named-sink", "manual"],
         ["", "OptionalTest", true, "positional(_:_?:)", "", "", "Argument[0]", "optional-positional-sink", "manual"],

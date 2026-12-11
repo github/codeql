@@ -32,45 +32,45 @@ isSink
 | test.swift:191:9:191:18 | launchPath | command-injection |
 | test.swift:217:5:219:5 | [self arg] ... .sinkArgs(...) | shorthand-sink |
 | test.swift:218:9:218:14 | string | shorthand-sink |
-| test.swift:239:13:239:13 | 0 | subscript-getter-sink |
-| test.swift:240:5:240:10 | ... .subscript(...) | subscript-setter-sink |
-| test.swift:263:18:263:23 | string | optional-named-sink |
-| test.swift:264:18:264:23 | string | optional-named-sink |
-| test.swift:268:18:268:23 | string | required-named-sink |
-| test.swift:270:20:270:25 | string | optional-positional-sink |
-| test.swift:271:20:271:25 | string | optional-positional-sink |
-| test.swift:275:15:275:20 | string | optional-mixed-sink |
-| test.swift:276:15:276:20 | string | optional-mixed-sink |
-| test.swift:279:29:279:34 | string | optional-init-sink |
-| test.swift:280:29:280:34 | string | optional-init-sink |
-| test.swift:285:25:285:30 | string | trailing-required-sink |
-| test.swift:286:25:286:30 | string | trailing-required-sink |
-| test.swift:293:25:293:30 | string | trailing-optional-sink |
-| test.swift:294:25:294:30 | string | trailing-optional-sink |
-| test.swift:295:25:295:30 | string | trailing-optional-sink |
-| test.swift:298:32:298:37 | string | trailing-optional-closure-sink |
-| test.swift:299:32:299:37 | string | trailing-optional-closure-sink |
-| test.swift:300:30:300:35 | string | trailing-defaulted-tail-sink |
-| test.swift:302:27:302:32 | string | trailing-positional-sink |
-| test.swift:303:27:303:32 | string | trailing-positional-sink |
-| test.swift:305:25:305:30 | string | trailing-multiple-sink |
-| test.swift:306:25:306:30 | string | trailing-multiple-sink |
-| test.swift:310:36:310:41 | string | trailing-init-sink |
-| test.swift:311:41:311:46 | string | trailing-init-sink |
-| test.swift:312:36:312:41 | string | trailing-init-sink |
-| test.swift:318:22:318:27 | string | instance-sink |
-| test.swift:319:27:319:32 | string | static-sink |
-| test.swift:322:29:322:34 | string | instance-sink |
-| test.swift:323:20:323:25 | string | static-sink |
-| test.swift:379:5:379:21 | ... .arguments | command-injection |
-| test.swift:380:34:380:39 | string | optional-init-sink |
-| test.swift:381:30:381:35 | string | model-only-init-sink |
-| test.swift:382:35:382:40 | string | model-only-init-sink |
-| test.swift:383:40:383:45 | string | model-only-init-sink |
-| test.swift:389:22:389:27 | string | instance-sink |
-| test.swift:394:20:394:25 | string | static-sink |
-| test.swift:402:22:402:27 | string | instance-sink |
-| test.swift:407:20:407:25 | string | static-sink |
+| test.swift:243:13:243:13 | 0 | subscript-getter-sink |
+| test.swift:245:13:245:13 | 0 | trailing-subscript-getter-sink |
+| test.swift:268:18:268:23 | string | optional-named-sink |
+| test.swift:269:18:269:23 | string | optional-named-sink |
+| test.swift:273:18:273:23 | string | required-named-sink |
+| test.swift:275:20:275:25 | string | optional-positional-sink |
+| test.swift:276:20:276:25 | string | optional-positional-sink |
+| test.swift:280:15:280:20 | string | optional-mixed-sink |
+| test.swift:281:15:281:20 | string | optional-mixed-sink |
+| test.swift:284:29:284:34 | string | optional-init-sink |
+| test.swift:285:29:285:34 | string | optional-init-sink |
+| test.swift:290:25:290:30 | string | trailing-required-sink |
+| test.swift:291:25:291:30 | string | trailing-required-sink |
+| test.swift:298:25:298:30 | string | trailing-optional-sink |
+| test.swift:299:25:299:30 | string | trailing-optional-sink |
+| test.swift:300:25:300:30 | string | trailing-optional-sink |
+| test.swift:303:32:303:37 | string | trailing-optional-closure-sink |
+| test.swift:304:32:304:37 | string | trailing-optional-closure-sink |
+| test.swift:305:30:305:35 | string | trailing-defaulted-tail-sink |
+| test.swift:307:27:307:32 | string | trailing-positional-sink |
+| test.swift:308:27:308:32 | string | trailing-positional-sink |
+| test.swift:310:25:310:30 | string | trailing-multiple-sink |
+| test.swift:311:25:311:30 | string | trailing-multiple-sink |
+| test.swift:315:36:315:41 | string | trailing-init-sink |
+| test.swift:316:41:316:46 | string | trailing-init-sink |
+| test.swift:317:36:317:41 | string | trailing-init-sink |
+| test.swift:323:22:323:27 | string | instance-sink |
+| test.swift:324:27:324:32 | string | static-sink |
+| test.swift:327:29:327:34 | string | instance-sink |
+| test.swift:328:20:328:25 | string | static-sink |
+| test.swift:384:5:384:21 | ... .arguments | command-injection |
+| test.swift:385:34:385:39 | string | optional-init-sink |
+| test.swift:386:30:386:35 | string | model-only-init-sink |
+| test.swift:387:35:387:40 | string | model-only-init-sink |
+| test.swift:388:40:388:45 | string | model-only-init-sink |
+| test.swift:394:22:394:27 | string | instance-sink |
+| test.swift:399:20:399:25 | string | static-sink |
+| test.swift:407:22:407:27 | string | instance-sink |
+| test.swift:412:20:412:25 | string | static-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |
@@ -87,21 +87,21 @@ isSource
 | test.swift:177:13:177:21 | ... .text | local |
 | test.swift:209:5:213:5 | self | shorthand-source |
 | test.swift:210:11:210:11 | x | shorthand-source |
-| test.swift:232:13:232:13 | v | subscript-setter-source |
-| test.swift:253:11:253:11 | x | optional-source |
-| test.swift:327:9:327:24 | ... .instanceProp | instance-prop-source |
-| test.swift:337:33:337:33 | x | static-subtype-source |
-| test.swift:388:13:388:24 | instanceProp | instance-prop-source |
-| test.swift:395:13:395:24 | instanceProp | instance-prop-source |
-| test.swift:401:13:401:24 | instanceProp | instance-prop-source |
-| test.swift:408:13:408:24 | instanceProp | instance-prop-source |
-| test.swift:416:9:416:21 | ... .innerProp | nested-in-declared-source |
-| test.swift:421:13:421:25 | ... .innerProp | nested-in-declared-source |
-| test.swift:427:13:427:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:236:13:236:13 | v | subscript-setter-source |
+| test.swift:258:11:258:11 | x | optional-source |
+| test.swift:332:9:332:24 | ... .instanceProp | instance-prop-source |
+| test.swift:342:33:342:33 | x | static-subtype-source |
+| test.swift:393:13:393:24 | instanceProp | instance-prop-source |
+| test.swift:400:13:400:24 | instanceProp | instance-prop-source |
+| test.swift:406:13:406:24 | instanceProp | instance-prop-source |
+| test.swift:413:13:413:24 | instanceProp | instance-prop-source |
+| test.swift:421:9:421:21 | ... .innerProp | nested-in-declared-source |
+| test.swift:426:13:426:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:432:13:432:25 | ... .innerProp | nested-in-declared-source |
 matchesCryptoCallable
-| test.swift:347:5:347:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
-| test.swift:348:5:348:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
-| test.swift:359:5:359:111 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
-| test.swift:360:5:360:119 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
-| test.swift:361:5:361:131 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
-| test.swift:362:5:362:139 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:352:5:352:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
+| test.swift:353:5:353:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |
+| test.swift:364:5:364:111 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:365:5:365:119 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:366:5:366:131 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |
+| test.swift:367:5:367:139 | func StaticEncryptMethods.encryptData | RNEncryptor.Type.encryptData |

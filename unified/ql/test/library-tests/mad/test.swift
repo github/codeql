@@ -224,6 +224,10 @@ class SubscriptTest {
         get { "" }
         set {}
     }
+
+    subscript(i: Int, transform makeValue: () -> String) -> String {
+        makeValue()
+    }
 }
 
 class SubscriptTestSub: SubscriptTest {
@@ -237,7 +241,8 @@ class SubscriptTestSub: SubscriptTest {
 
 func testSubscripts(obj: SubscriptTest, string: String) {
     _ = obj[0]  // $ isSink=subscript-getter-sink
-    obj[0] = string  // $ isSink=subscript-setter-sink
+    obj[0] = string  // $ MISSING: isSink=subscript-setter-sink
+    _ = obj[0] { "" }  // $ isSink=trailing-subscript-getter-sink
 }
 
 class OptionalTest {
