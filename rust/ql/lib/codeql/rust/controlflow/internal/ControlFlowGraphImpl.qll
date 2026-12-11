@@ -214,7 +214,7 @@ private module Ast implements AstSig<Location> {
     or
     parent =
       any(Rust::StructPat sp |
-        index = 0 and result = sp.getStructPatFieldList().getField(index).getPat()
+        result = sp.getStructPatFieldList().getField(index).getPat()
         or
         index = sp.getStructPatFieldList().getNumberOfFields() and
         result = sp.getStructPatFieldList().getRestPat()
