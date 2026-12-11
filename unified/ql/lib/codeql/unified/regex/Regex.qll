@@ -94,8 +94,8 @@ private class ParsedStringRegex extends RegexPatternSource {
  */
 abstract class RegexCreation extends DataFlow::Node {
   /**
-   * Gets a dataflow node for the string that the regular expression object is
-   * created from.
+   * Gets a dataflow node for the regular expression string that the
+   * regular expression object is created from.
    */
   abstract DataFlow::Node getStringInput();
 
@@ -306,9 +306,9 @@ abstract class RegexEval extends CallExpr {
   abstract DataFlow::Node getRegexInputNode();
 
   /**
-   * Gets the input to this call that is the string the regular expression is evaluated on.
+   * Gets the subject input to this call: the string the regular expression is applied to.
    */
-  abstract DataFlow::Node getStringInputNode();
+  abstract DataFlow::Node getSubjectInputNode();
 
   /**
    * Gets a dataflow node for an options input that might contain options such
@@ -362,12 +362,12 @@ abstract class RegexEval extends CallExpr {
  */
 private class AlwaysRegexEval extends RegexEval {
   DataFlow::Node regexInput;
-  DataFlow::Node stringInput;
+  DataFlow::Node subjectInput;
 
   AlwaysRegexEval() {
     isCallTo(this, "Regex", ["firstMatch(in:)", "prefixMatch(in:)", "wholeMatch(in:)"]) and
     regexInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
-    stringInput.asExpr() = this.getNamedArgument("in")
+    subjectInput.asExpr() = this.getNamedArgument("in")
     or
     isCallTo(this, "NSRegularExpression",
       [
@@ -377,7 +377,7 @@ private class AlwaysRegexEval extends RegexEval {
         "stringByReplacingMatches(in:options:range:withTemplate:)"
       ]) and
     regexInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
-    stringInput.asExpr() = this.getNamedArgument("in")
+    subjectInput.asExpr() = this.getNamedArgument("in")
     or
     isCallTo(this, "BidirectionalCollection",
       [
@@ -386,7 +386,7 @@ private class AlwaysRegexEval extends RegexEval {
         "trimmingPrefix(_:)", "wholeMatch(of:)"
       ]) and
     regexInput.asExpr() = this.getArgument(0).getValue() and
-    stringInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
+    subjectInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
     or
     isCallTo(this, "RangeReplaceableCollection",
       [
@@ -396,12 +396,12 @@ private class AlwaysRegexEval extends RegexEval {
         "trimPrefix(_:)"
       ]) and
     regexInput.asExpr() = this.getArgument(0).getValue() and
-    stringInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
+    subjectInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
   }
 
   override DataFlow::Node getRegexInputNode() { result = regexInput }
 
-  override DataFlow::Node getStringInputNode() { result = stringInput }
+  override DataFlow::Node getSubjectInputNode() { result = subjectInput }
 
   override predicate isUsedAsReplace() {
     this.getCalleeName().matches(["replac%", "stringByReplac%", "trim%"])
@@ -416,7 +416,7 @@ private class AlwaysRegexEval extends RegexEval {
  */
 private class NSStringCompareOptionsPotentialRegexEval extends CallExpr {
   DataFlow::Node regexInput;
-  DataFlow::Node stringInput;
+  DataFlow::Node subjectInput;
   DataFlow::Node optionsInput;
 
   NSStringCompareOptionsPotentialRegexEval() {
@@ -431,13 +431,13 @@ private class NSStringCompareOptionsPotentialRegexEval extends CallExpr {
         ])
     ) and
     regexInput.asExpr() = this.getNamedArgument("of") and
-    stringInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
+    subjectInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
     optionsInput.asExpr() = this.getNamedArgument("options")
   }
 
   DataFlow::Node getRegexInput() { result = regexInput }
 
-  DataFlow::Node getStringInput() { result = stringInput }
+  DataFlow::Node getSubjectInput() { result = subjectInput }
 
   DataFlow::Node getAnOptionsInput() { result = optionsInput }
 }
@@ -483,8 +483,8 @@ private class NSStringCompareOptionsRegexEval extends RegexEval instanceof NSStr
     result = this.(NSStringCompareOptionsPotentialRegexEval).getRegexInput()
   }
 
-  override DataFlow::Node getStringInputNode() {
-    result = this.(NSStringCompareOptionsPotentialRegexEval).getStringInput()
+  override DataFlow::Node getSubjectInputNode() {
+    result = this.(NSStringCompareOptionsPotentialRegexEval).getSubjectInput()
   }
 
   override DataFlow::Node getAnOptionsInput() {
