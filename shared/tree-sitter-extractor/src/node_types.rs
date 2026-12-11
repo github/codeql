@@ -5,6 +5,8 @@ use std::path::Path;
 use std::collections::BTreeSet as Set;
 use std::fs;
 
+pub use yeast::ScalarType;
+
 /// A lookup table from `TypeName` to `Entry`.
 pub type NodeTypeMap = BTreeMap<TypeName, Entry>;
 
@@ -38,6 +40,9 @@ pub struct TypeName {
 
 #[derive(Debug)]
 pub enum FieldTypeInfo {
+    /// A scalar value stored directly.
+    Scalar(ScalarType),
+
     /// The field has a single type.
     Single(TypeName),
 
@@ -53,6 +58,16 @@ pub enum FieldTypeInfo {
     /// The field can be one of several tokens, so the db type will be an `int`
     /// with a `case @foo.kind` for each possibility.
     ReservedWordInt(BTreeMap<String, (usize, String)>),
+}
+
+impl FieldTypeInfo {
+    pub fn db_type(&self) -> ScalarType {
+        match self {
+            Self::Scalar(scalar) => *scalar,
+            // Non-scalar fields store node IDs, which are database integers.
+            _ => ScalarType::Int,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -100,12 +115,12 @@ impl Storage {
 pub fn read_node_types(prefix: &str, node_types_path: &Path) -> std::io::Result<NodeTypeMap> {
     let file = fs::File::open(node_types_path)?;
     let node_types: Vec<NodeInfo> = serde_json::from_reader(file)?;
-    Ok(convert_nodes(prefix, &node_types))
+    convert_nodes(prefix, &node_types)
 }
 
 pub fn read_node_types_str(prefix: &str, node_types_json: &str) -> std::io::Result<NodeTypeMap> {
     let node_types: Vec<NodeInfo> = serde_json::from_str(node_types_json)?;
-    Ok(convert_nodes(prefix, &node_types))
+    convert_nodes(prefix, &node_types)
 }
 
 fn convert_type(node_type: &NodeType) -> TypeName {
@@ -120,7 +135,7 @@ fn convert_types(node_types: &[NodeType]) -> Set<TypeName> {
 }
 
 #[allow(clippy::too_many_lines)]
-pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> NodeTypeMap {
+pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> std::io::Result<NodeTypeMap> {
     let mut entries = NodeTypeMap::new();
     let mut token_kinds = Set::new();
 
@@ -157,7 +172,7 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> NodeTypeMap {
                     field_info,
                     &mut fields,
                     &token_kinds,
-                );
+                )?;
             }
             if let Some(children) = &node.children {
                 add_field(
@@ -167,7 +182,7 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> NodeTypeMap {
                     children,
                     &mut fields,
                     &token_kinds,
-                );
+                )?;
             }
             entries.insert(
                 type_name,
@@ -203,7 +218,7 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> NodeTypeMap {
                     field_info,
                     &mut fields,
                     &token_kinds,
-                );
+                )?;
             }
             if let Some(children) = &node.children {
                 // Treat children as if they were a field called 'child'.
@@ -214,7 +229,7 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> NodeTypeMap {
                     children,
                     &mut fields,
                     &token_kinds,
-                );
+                )?;
             }
             entries.insert(
                 type_name,
@@ -248,7 +263,7 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> NodeTypeMap {
         };
         entries.insert(type_name, entry);
     }
-    entries
+    Ok(entries)
 }
 
 fn add_field(
@@ -258,7 +273,7 @@ fn add_field(
     field_info: &FieldInfo,
     fields: &mut Vec<Field>,
     token_kinds: &Set<TypeName>,
-) {
+) -> std::io::Result<()> {
     let parent_flattened_name = node_type_name(&parent_type_name.kind, parent_type_name.named);
     let column_name = escape_name(&name_for_field_or_child(field_name.as_ref()));
     let storage = if !field_info.multiple && field_info.required {
@@ -281,7 +296,24 @@ fn add_field(
         }
     };
     let converted_types = convert_types(&field_info.types);
-    let type_info = if storage.is_column()
+    let scalar = field_info
+        .types
+        .iter()
+        .filter(|t| t.scalar)
+        .find_map(|t| ScalarType::from_name(&t.kind));
+    let type_info = if let Some(scalar) = scalar {
+        if converted_types.len() != 1 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!(
+                    "scalar field {}.{} must have exactly one type",
+                    parent_type_name.kind,
+                    name_for_field_or_child(field_name.as_ref())
+                ),
+            ));
+        }
+        FieldTypeInfo::Scalar(scalar)
+    } else if storage.is_column()
         && field_info
             .types
             .iter()
@@ -335,6 +367,7 @@ fn add_field(
         any_getter_name,
         storage,
     });
+    Ok(())
 }
 #[derive(Deserialize)]
 pub struct NodeInfo {
@@ -354,6 +387,9 @@ pub struct NodeType {
     #[serde(rename = "type")]
     pub kind: String,
     pub named: bool,
+    /// Set only for scalar references generated from YEAST YAML.
+    #[serde(default)]
+    scalar: bool,
 }
 
 #[derive(Deserialize)]
@@ -476,6 +512,38 @@ fn dbscheme_name_to_class_name(dbscheme_name: &str) -> String {
         .split('_')
         .map(to_title_case)
         .collect::<String>()
+}
+
+#[test]
+fn raw_tree_sitter_kinds_are_not_scalars() {
+    let json = r#"[
+      {"type": "root", "named": true, "fields": {
+        "value": {"required": true, "multiple": false, "types": [{"type": "String", "named": true}]}
+      }},
+      {"type": "String", "named": true}
+    ]"#;
+    let nodes = read_node_types_str("test", json).unwrap();
+    let root = &nodes[&TypeName {
+        kind: "root".to_owned(),
+        named: true,
+    }];
+    let EntryKind::Table { fields, .. } = &root.kind else {
+        panic!("root should be a table");
+    };
+    assert!(matches!(fields[0].type_info, FieldTypeInfo::Single(_)));
+}
+
+#[test]
+fn scalar_fields_cannot_mix_types() {
+    for types in ["[Int, String]", "[Int, identifier]"] {
+        let json = yeast::node_types_yaml::convert(&format!(
+            "named:\n  root:\n    value: {types}\n  identifier:\n"
+        ))
+        .unwrap();
+        let error = read_node_types_str("test", &json).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("scalar field root.value"));
+    }
 }
 
 #[test]

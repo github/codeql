@@ -2,12 +2,13 @@ use std::collections::BTreeSet as Set;
 use std::fmt;
 
 use crate::generator::ql;
+use crate::node_types::ScalarType;
 
-/// Represents a distinct entry in the database schema.
+/// Represents a distinct top-level entry in the database schema.
 pub enum Entry<'a> {
     /// An entry defining a database table.
     Table(Table<'a>),
-    /// An entry defining a database table.
+    /// An entry defining a case split.
     Case(Case<'a>),
     /// An entry defining type that is a union of other types.
     Union(Union<'a>),
@@ -26,31 +27,25 @@ pub struct Union<'a> {
     pub members: Set<&'a str>,
 }
 
-/// A table in the database schema.
+/// A case split in the database schema.
 pub struct Case<'a> {
     pub name: &'a str,
-    pub column: &'a str,
+    pub column_name: &'a str,
     pub branches: Vec<(usize, &'a str)>,
 }
 
 /// A column in a table.
 pub struct Column<'a> {
-    pub db_type: DbColumnType,
+    pub db_type: ScalarType,
     pub name: &'a str,
     pub unique: bool,
     pub ql_type: ql::Type<'a>,
     pub ql_type_is_ref: bool,
 }
 
-/// The database column type.
-pub enum DbColumnType {
-    Int,
-    String,
-}
-
 impl fmt::Display for Case<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "case @{}.{} of", self.name, self.column)?;
+        writeln!(f, "case @{}.{} of", self.name, self.column_name)?;
         let mut sep = " ";
         for (c, tp) in &self.branches {
             writeln!(f, "{sep} {c} = @{tp}")?;
@@ -79,14 +74,7 @@ impl fmt::Display for Table<'_> {
             if column.unique {
                 write!(f, "unique ")?;
             }
-            write!(
-                f,
-                "{} ",
-                match column.db_type {
-                    DbColumnType::Int => "int",
-                    DbColumnType::String => "string",
-                }
-            )?;
+            write!(f, "{} ", column.db_type)?;
             write!(f, "{}: {}", column.name, column.ql_type)?;
             if column.ql_type_is_ref {
                 write!(f, " ref")?;

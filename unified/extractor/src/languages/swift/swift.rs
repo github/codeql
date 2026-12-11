@@ -1,8 +1,6 @@
 use std::mem;
 
 use codeql_extractor::extractor::desugaring;
-use std::cell::RefCell;
-use std::rc::Rc;
 use yeast::{DesugaringConfig, Rule};
 
 #[path = "string_literals.rs"]
@@ -30,8 +28,6 @@ yeast::query_match_schema! {
 }
 
 use swift_input_query::query_match as input_query_match;
-
-const STRING_VALUE_TABLE: &str = "unified_string_literal_interpreted";
 
 /// User context propagated from outer rules down to the inner rules that
 /// emit the corresponding output declarations, so that each emitted node
@@ -94,8 +90,6 @@ struct SwiftContext {
     /// the string literal rules before translating their segments so that
     /// escape sequences (`\#n`) are recognised correctly.
     string_pounds: usize,
-    /// Interpreted values keyed by their output string literal.
-    interpreted_strings: Rc<RefCell<Vec<(yeast::OutputId, String)>>>,
 }
 
 /// The parts of a `subscriptDecl` shared by its getter and setter. These are
@@ -124,9 +118,7 @@ impl SwiftContext {
     /// interpolations additionally restore the context after evaluation,
     /// preventing mutations from leaking into sibling fields.
     fn reset(&mut self) {
-        let interpreted_strings = Rc::clone(&self.interpreted_strings);
         *self = SwiftContext::default();
-        self.interpreted_strings = interpreted_strings;
     }
 }
 
@@ -142,11 +134,9 @@ fn make_string_literal(
         .iter()
         .map(|&segment| interpret_string_segment(&ctx.source_text(segment), pounds))
         .collect();
-    let literal = tree!((string_literal #{location}));
-    ctx.interpreted_strings
-        .borrow_mut()
-        .push((literal, interpreted));
-    literal
+    tree!((string_literal
+        value: (String #{location})
+        semantic_value: (String #{interpreted})))
 }
 
 /// Gets the number of `#` characters in a raw string delimiter.
@@ -2119,25 +2109,7 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
         parser: Box::new(super::swift_parse::parse),
         desugaring: config,
         file_globs: vec!["*.swift".into(), "*.swiftinterface".into()],
-        post_extract: Some(Box::new(
-            |context: &SwiftContext,
-             labels: &desugaring::OutputLabels,
-             trap_writer: &mut extractor_common::trap::Writer| {
-                for (node, value) in context.interpreted_strings.borrow().iter() {
-                    let node_labels = labels.get(node).ok_or_else(|| {
-                        format!(
-                            "interpreted string references unreachable output node {}",
-                            node.0
-                        )
-                    })?;
-                    for label in node_labels {
-                        trap_writer
-                            .add_tuple(STRING_VALUE_TABLE, [(*label).into(), value.clone().into()]);
-                    }
-                }
-                Ok(())
-            },
-        )),
+        post_extract: None,
     }
     .build()
     .expect("failed to build Swift desugarer")

@@ -26,7 +26,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use crate::CHILD_FIELD;
+use crate::{CHILD_FIELD, ScalarType};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -39,6 +39,33 @@ struct YamlNodeTypes {
     named: BTreeMap<String, Option<BTreeMap<String, TypeRefOrList>>>,
     #[serde(default)]
     unnamed: Vec<String>,
+}
+
+/// Parse YAML and check that node kinds do not conflict with reserved scalar
+/// types.
+fn parse_yaml(input: &str) -> Result<YamlNodeTypes, String> {
+    let yaml: YamlNodeTypes =
+        serde_yaml::from_str(input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    for name in yaml
+        .named
+        .keys()
+        .chain(yaml.supertypes.keys())
+        .chain(&yaml.unnamed)
+    {
+        if ScalarType::from_name(name).is_some() {
+            return Err(format!("Node kind `{name}` is reserved for scalar fields"));
+        }
+    }
+    for supertype in yaml.supertypes.values() {
+        for subtype in supertype.subtypes() {
+            if let TypeRef::Name(name) = subtype
+                && ScalarType::from_name(name).is_some()
+            {
+                return Err(format!("Scalar type `{name}` cannot be a subtype"));
+            }
+        }
+    }
+    Ok(yaml)
 }
 
 #[derive(Deserialize)]
@@ -159,7 +186,12 @@ fn resolve_type_ref(
     unnamed_types: &BTreeSet<String>,
 ) -> serde_json::Value {
     let (kind, named) = resolve_type_ref_pair(type_ref, named_types, unnamed_types);
-    json!({"type": kind, "named": named})
+    if named && ScalarType::from_name(&kind).is_some() {
+        // Distinguish YEAST scalars from ordinary Tree-sitter kinds with the same name.
+        json!({"type": kind, "named": true, "scalar": true})
+    } else {
+        json!({"type": kind, "named": named})
+    }
 }
 
 /// Convert YAML string to node-types JSON string.
@@ -206,8 +238,7 @@ pub fn convert(yaml_input: &str) -> Result<String, String> {
         }
     }
 
-    let yaml: YamlNodeTypes =
-        serde_yaml::from_str(yaml_input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    let yaml = parse_yaml(yaml_input)?;
 
     // Build the sets of known named and unnamed types for resolution.
     let mut named_types = BTreeSet::new();
@@ -275,8 +306,7 @@ pub fn extend_schema_from_yaml(
     schema: &mut crate::schema::Schema,
     yaml_input: &str,
 ) -> Result<(), String> {
-    let yaml: YamlNodeTypes =
-        serde_yaml::from_str(yaml_input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    let yaml = parse_yaml(yaml_input)?;
     apply_yaml_to_schema(&yaml, schema);
     // The typed `YamlNodeTypes` stores each node's fields in a `BTreeMap`
     // (alphabetical), losing the authored order. Re-parse as an ordered value to
@@ -436,6 +466,12 @@ fn apply_fields_to_schema(
             .collect::<Vec<_>>();
         node_types.sort_by(|a, b| a.kind.cmp(&b.kind).then(a.named.cmp(&b.named)));
         node_types.dedup_by(|a, b| a.kind == b.kind && a.named == b.named);
+        // Scalar values reuse the AST's leaf representation, but are not database nodes.
+        for node_type in &node_types {
+            if node_type.named && ScalarType::from_name(&node_type.kind).is_some() {
+                schema.register_kind(&node_type.kind);
+            }
+        }
         schema.set_field_types(parent_kind, field_id, node_types);
         schema.set_field_cardinality(
             parent_kind,
@@ -456,8 +492,7 @@ pub fn schema_from_yaml(yaml_input: &str) -> Result<crate::schema::Schema, Strin
 
 /// Return the named node kinds that declare no fields.
 pub fn leaf_kinds_from_yaml(yaml_input: &str) -> Result<BTreeSet<String>, String> {
-    let yaml: YamlNodeTypes =
-        serde_yaml::from_str(yaml_input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+    let yaml = parse_yaml(yaml_input)?;
     Ok(yaml
         .named
         .into_iter()
@@ -737,6 +772,20 @@ fn quote_yaml(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scalar_names_are_reserved() {
+        for yaml in [
+            "named:\n  String:\n",
+            "supertypes:\n  Int: [identifier]\n",
+            "unnamed: [Float]\n",
+        ] {
+            let error = convert(yaml).unwrap_err();
+            assert!(error.contains("reserved for scalar fields"), "{error}");
+        }
+        let error = convert("supertypes:\n  expr: [Boolean]\n").unwrap_err();
+        assert!(error.contains("cannot be a subtype"), "{error}");
+    }
 
     #[test]
     fn test_basic_conversion() {

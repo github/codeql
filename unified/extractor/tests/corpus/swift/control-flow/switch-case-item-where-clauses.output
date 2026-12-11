@@ -176,7 +176,10 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"positive\"" source="\"positive\""
+                          value:
+                            string_literal source="⟨value⟩"
+                              value: String "\"positive\"" source="\"positive\""
+                              semantic_value: String "positive" source=""
             switch_case source="case ⟨pattern⟩:\n  ⟨body⟩"
               pattern:
                 or_pattern source="⟨pattern⟩, ⟨pattern⟩"
@@ -199,7 +202,10 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"non-positive\"" source="\"non-positive\""
+                          value:
+                            string_literal source="⟨value⟩"
+                              value: String "\"non-positive\"" source="\"non-positive\""
+                              semantic_value: String "non-positive" source=""
             switch_case source="default:\n  ⟨body⟩"
               body:
                 block source="⟨stmt⟩"
@@ -208,4 +214,7 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"other\"" source="\"other\""
+                          value:
+                            string_literal source="⟨value⟩"
+                              value: String "\"other\"" source="\"other\""
+                              semantic_value: String "other" source=""

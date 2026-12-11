@@ -15,7 +15,10 @@
 //! live in `yeast::schema` and `yeast::node_types_yaml` respectively.
 
 pub mod node_types_yaml;
+mod scalar;
 pub mod schema;
+
+pub use scalar::ScalarType;
 
 /// Field IDs are stable `u16`s, matching tree-sitter's representation so a
 /// schema built from a tree-sitter language can preserve the language's
