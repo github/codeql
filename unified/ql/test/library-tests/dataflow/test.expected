@@ -509,6 +509,15 @@ edges
 | implicit-self.swift:85:9:85:14 | [incoming] ... .x | implicit-self.swift:85:9:85:12 | [post] self [x] | provenance |  |
 | implicit-self.swift:85:29:85:43 | source(...) | implicit-self.swift:85:9:85:14 | [incoming] ... .x | provenance |  |
 | implicit-self.swift:87:14:87:17 | self [x] | implicit-self.swift:87:14:87:19 | ... .x | provenance |  |
+| leading-dot.swift:2:12:2:12 | x | leading-dot.swift:3:14:3:14 | x | provenance |  |
+| leading-dot.swift:6:24:6:24 | x | leading-dot.swift:7:14:7:14 | x | provenance |  |
+| leading-dot.swift:15:17:15:17 | x | leading-dot.swift:16:14:16:14 | x | provenance |  |
+| leading-dot.swift:28:28:28:46 | source(...) | leading-dot.swift:6:24:6:24 | x | provenance |  |
+| leading-dot.swift:32:24:32:41 | source(...) | leading-dot.swift:6:24:6:24 | x | provenance |  |
+| leading-dot.swift:36:18:36:38 | source(...) | leading-dot.swift:6:24:6:24 | x | provenance |  |
+| leading-dot.swift:41:15:41:35 | source(...) | leading-dot.swift:6:24:6:24 | x | provenance |  |
+| leading-dot.swift:45:53:45:72 | source(...) | leading-dot.swift:15:17:15:17 | x | provenance |  |
+| leading-dot.swift:49:28:49:46 | source(...) | leading-dot.swift:2:12:2:12 | x | provenance |  |
 | modified-expressions.swift:2:9:2:16 | original | modified-expressions.swift:3:27:3:34 | original | provenance |  |
 | modified-expressions.swift:2:20:2:35 | source(...) | modified-expressions.swift:2:9:2:16 | original | provenance |  |
 | modified-expressions.swift:3:9:3:16 | borrowed | modified-expressions.swift:4:10:4:17 | borrowed | provenance |  |
@@ -1379,6 +1388,18 @@ nodes
 | implicit-self.swift:86:14:86:14 | x | semmle.label | x |
 | implicit-self.swift:87:14:87:17 | self [x] | semmle.label | self [x] |
 | implicit-self.swift:87:14:87:19 | ... .x | semmle.label | ... .x |
+| leading-dot.swift:2:12:2:12 | x | semmle.label | x |
+| leading-dot.swift:3:14:3:14 | x | semmle.label | x |
+| leading-dot.swift:6:24:6:24 | x | semmle.label | x |
+| leading-dot.swift:7:14:7:14 | x | semmle.label | x |
+| leading-dot.swift:15:17:15:17 | x | semmle.label | x |
+| leading-dot.swift:16:14:16:14 | x | semmle.label | x |
+| leading-dot.swift:28:28:28:46 | source(...) | semmle.label | source(...) |
+| leading-dot.swift:32:24:32:41 | source(...) | semmle.label | source(...) |
+| leading-dot.swift:36:18:36:38 | source(...) | semmle.label | source(...) |
+| leading-dot.swift:41:15:41:35 | source(...) | semmle.label | source(...) |
+| leading-dot.swift:45:53:45:72 | source(...) | semmle.label | source(...) |
+| leading-dot.swift:49:28:49:46 | source(...) | semmle.label | source(...) |
 | modified-expressions.swift:2:9:2:16 | original | semmle.label | original |
 | modified-expressions.swift:2:20:2:35 | source(...) | semmle.label | source(...) |
 | modified-expressions.swift:3:9:3:16 | borrowed | semmle.label | borrowed |
@@ -1909,6 +1930,12 @@ testFailures
 | implicit-self.swift:80:14:80:19 | ... .x | implicit-self.swift:78:24:78:38 | source(...) | implicit-self.swift:80:14:80:19 | ... .x | $@ | implicit-self.swift:78:24:78:38 | source(...) | source(...) |
 | implicit-self.swift:86:14:86:14 | x | implicit-self.swift:85:29:85:43 | source(...) | implicit-self.swift:86:14:86:14 | x | $@ | implicit-self.swift:85:29:85:43 | source(...) | source(...) |
 | implicit-self.swift:87:14:87:19 | ... .x | implicit-self.swift:85:29:85:43 | source(...) | implicit-self.swift:87:14:87:19 | ... .x | $@ | implicit-self.swift:85:29:85:43 | source(...) | source(...) |
+| leading-dot.swift:3:14:3:14 | x | leading-dot.swift:49:28:49:46 | source(...) | leading-dot.swift:3:14:3:14 | x | $@ | leading-dot.swift:49:28:49:46 | source(...) | source(...) |
+| leading-dot.swift:7:14:7:14 | x | leading-dot.swift:28:28:28:46 | source(...) | leading-dot.swift:7:14:7:14 | x | $@ | leading-dot.swift:28:28:28:46 | source(...) | source(...) |
+| leading-dot.swift:7:14:7:14 | x | leading-dot.swift:32:24:32:41 | source(...) | leading-dot.swift:7:14:7:14 | x | $@ | leading-dot.swift:32:24:32:41 | source(...) | source(...) |
+| leading-dot.swift:7:14:7:14 | x | leading-dot.swift:36:18:36:38 | source(...) | leading-dot.swift:7:14:7:14 | x | $@ | leading-dot.swift:36:18:36:38 | source(...) | source(...) |
+| leading-dot.swift:7:14:7:14 | x | leading-dot.swift:41:15:41:35 | source(...) | leading-dot.swift:7:14:7:14 | x | $@ | leading-dot.swift:41:15:41:35 | source(...) | source(...) |
+| leading-dot.swift:16:14:16:14 | x | leading-dot.swift:45:53:45:72 | source(...) | leading-dot.swift:16:14:16:14 | x | $@ | leading-dot.swift:45:53:45:72 | source(...) | source(...) |
 | modified-expressions.swift:4:10:4:17 | borrowed | modified-expressions.swift:2:20:2:35 | source(...) | modified-expressions.swift:4:10:4:17 | borrowed | $@ | modified-expressions.swift:2:20:2:35 | source(...) | source(...) |
 | modified-expressions.swift:10:10:10:17 | consumed | modified-expressions.swift:8:20:8:36 | source(...) | modified-expressions.swift:10:10:10:17 | consumed | $@ | modified-expressions.swift:8:20:8:36 | source(...) | source(...) |
 | modified-expressions.swift:16:10:16:15 | copied | modified-expressions.swift:14:20:14:33 | source(...) | modified-expressions.swift:16:10:16:15 | copied | $@ | modified-expressions.swift:14:20:14:33 | source(...) | source(...) |
