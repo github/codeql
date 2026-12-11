@@ -7,9 +7,8 @@ on:
       - "misc/bazel/**"
       - "misc/codegen/**"
       - "shared/**"
-      - "!shared/yeast/**"
-      - "!shared/yeast-macros/**"
-      - "!shared/yeast-schema/**"
+      - "crates/extractor-common/**"
+      - "crates/tree-sitter-extractor/**"
       - "MODULE.bazel"
       - Cargo.toml
       - Cargo.lock
