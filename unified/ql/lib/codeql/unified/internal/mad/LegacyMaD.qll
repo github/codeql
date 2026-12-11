@@ -298,11 +298,17 @@ class MemberSelector extends TMemberSelector {
   /** Holds if this selector has an optional argument, marked with a `?` suffix. */
   predicate hasOptionalArgument() { selectorLabel(this, _, _, true) }
 
+  private predicate needsArgLabelsRegexp() {
+    this.hasOptionalArgument() or hasTrailingClosureCall(this.getName())
+  }
+
   /**
    * Gets a regular expression matching the argument labels of call sites matched by this
-   * selector. An unlabeled trailing closure (`~`) may supply any parameter.
+   * selector, when optional parameters or trailing closures require one. An unlabeled trailing
+   * closure (`~`) may supply any parameter.
    */
   string getArgLabelsRegexp() {
+    this.needsArgLabelsRegexp() and
     result =
       concat(int n, string label, boolean optional, string part |
         selectorLabel(this, n, label, optional) and
@@ -317,6 +323,9 @@ class MemberSelector extends TMemberSelector {
   pragma[inline_late]
   private predicate matchesArgLabels(string argLabels) {
     argLabels.regexpMatch(this.getArgLabelsRegexp())
+    or
+    not this.needsArgLabelsRegexp() and
+    argLabels = this.getArgLabels()
   }
 
   /** Holds if `name,joinLabels` should be used to join with `methodCallSelector`. */
