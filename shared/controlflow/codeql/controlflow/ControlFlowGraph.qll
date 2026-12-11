@@ -1049,6 +1049,9 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       Input1::patternIsExhaustive(pattern)
       or
       pattern instanceof BindingPattern
+      or
+      pattern instanceof LeafPattern and
+      not patternPerformsTest(pattern)
     }
 
     private predicate constantPattern(AstNode pattern, boolean value) {

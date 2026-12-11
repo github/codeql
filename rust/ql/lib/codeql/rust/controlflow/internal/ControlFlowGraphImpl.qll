@@ -23,7 +23,7 @@ class CfgScope = Ast::Callable;
 private module Ast implements AstSig<Location> {
   class AstNode = Rust::AstNode;
 
-  private Rust::AstNode runtimeChild(Rust::AstNode parent, int index) {
+  AstNode getChild(AstNode parent, int index) {
     index = 0 and
     result = parent.(Rust::Param).getPat()
     or
@@ -33,21 +33,26 @@ private module Ast implements AstSig<Location> {
     index = 0 and
     result = parent.(Rust::ExprStmt).getExpr()
     or
-    index = 0 and result = parent.(Rust::LetStmt).getInitializer()
+    parent =
+      any(Rust::LetStmt let |
+        index = 0 and result = let.getInitializer()
+        or
+        index = 1 and result = let.getPat()
+        or
+        index = 2 and result = let.getLetElse().getBlockExpr()
+      )
     or
-    index = 1 and result = parent.(Rust::LetStmt).getPat()
-    or
-    index = 2 and result = parent.(Rust::LetStmt).getLetElse().getBlockExpr()
-    or
-    parent instanceof Rust::MacroCall and
     not parent.getParentNode() instanceof Rust::MacroPat and
     index = 0 and
     result = parent.(Rust::MacroCall).getMacroCallExpansion()
     or
-    not parent.(Rust::BlockExpr).isAsync() and
-    result = parent.(Rust::BlockExpr).getStmtList().getStmtOrExpr(index) and
-    not result instanceof Rust::Const and
-    not result instanceof Rust::Static
+    parent =
+      any(Rust::BlockExpr be |
+        not be.isAsync() and
+        result = be.getStmtList().getStmtOrExpr(index) and
+        not result instanceof Rust::Const and
+        not result instanceof Rust::Static
+      )
     or
     parent.getParentNode() instanceof Rust::AsyncBlockExpr and
     result = parent.(Rust::StmtList).getStmtOrExpr(index) and
@@ -69,12 +74,15 @@ private module Ast implements AstSig<Location> {
     or
     result = parent.(Rust::CallExpr).getSyntacticPositionalArgument(index - 1)
     or
-    not parent instanceof Rust::CallExpr and
-    (
-      index = 0 and result = parent.(Rust::InvocationExpr).getSyntacticReceiver()
-      or
-      result = parent.(Rust::InvocationExpr).getSyntacticPositionalArgument(index - 1)
-    )
+    parent =
+      any(Rust::InvocationExpr ie |
+        not ie instanceof Rust::CallExpr and
+        (
+          index = 0 and result = ie.getSyntacticReceiver()
+          or
+          result = ie.getSyntacticPositionalArgument(index - 1)
+        )
+      )
     or
     index = 0 and
     result = parent.(Rust::CastExpr).getExpr()
@@ -82,65 +90,83 @@ private module Ast implements AstSig<Location> {
     index = 0 and
     result = parent.(Rust::FieldExpr).getContainer()
     or
-    index = 0 and result = parent.(Rust::IfExpr).getCondition()
-    or
-    index = 1 and result = parent.(Rust::IfExpr).getThen()
-    or
-    index = 2 and result = parent.(Rust::IfExpr).getElse()
-    or
-    index = -1 and result = parent.(Rust::FormatArgsExpr).getTemplate()
-    or
-    result = parent.(Rust::FormatArgsExpr).getArg(index).getExpr()
-    or
-    result =
-      any(Rust::FormatTemplateVariableAccess v, Rust::Format f, int i, int kind |
-        f = parent.(Rust::FormatArgsExpr).getFormat(i) and
-        (
-          v.getArgument() = f.getArgumentRef() and kind = 0
-          or
-          v.getArgument() = f.getWidthArgument() and kind = 1
-          or
-          v.getArgument() = f.getPrecisionArgument() and kind = 2
-        ) and
-        index = parent.(Rust::FormatArgsExpr).getNumberOfArgs() + i * 3 + kind
-      |
-        v
+    parent =
+      any(Rust::IfExpr ie |
+        index = 0 and result = ie.getCondition()
+        or
+        index = 1 and result = ie.getThen()
+        or
+        index = 2 and result = ie.getElse()
       )
     or
-    index = 0 and result = parent.(Rust::LetExpr).getScrutinee()
+    parent =
+      any(Rust::FormatArgsExpr fa |
+        index = -1 and result = fa.getTemplate()
+        or
+        result = fa.getArg(index).getExpr()
+        or
+        result =
+          any(Rust::FormatTemplateVariableAccess v, Rust::Format f, int i, int kind |
+            f = fa.getFormat(i) and
+            index = fa.getNumberOfArgs() + i * 3 + kind and
+            (
+              v.getArgument() = f.getArgumentRef() and kind = 0
+              or
+              v.getArgument() = f.getWidthArgument() and kind = 1
+              or
+              v.getArgument() = f.getPrecisionArgument() and kind = 2
+            )
+          |
+            v
+          )
+      )
     or
-    index = 1 and result = parent.(Rust::LetExpr).getPat()
+    parent =
+      any(Rust::LetExpr le |
+        index = 0 and result = le.getScrutinee()
+        or
+        index = 1 and result = le.getPat()
+      )
     or
     index = 0 and
     result = parent.(Rust::LoopExpr).getLoopBody()
     or
-    index = 0 and result = parent.(Rust::WhileExpr).getCondition()
+    parent =
+      any(Rust::WhileExpr we |
+        index = 0 and result = we.getCondition()
+        or
+        index = 1 and result = we.getLoopBody()
+      )
     or
-    index = 1 and result = parent.(Rust::WhileExpr).getLoopBody()
-    or
-    index = 0 and result = parent.(Rust::ForExpr).getIterable()
-    or
-    index = 1 and result = parent.(Rust::ForExpr).getPat()
-    or
-    index = 2 and result = parent.(Rust::ForExpr).getLoopBody()
+    parent =
+      any(Rust::ForExpr fe |
+        index = 0 and result = fe.getIterable()
+        or
+        index = 1 and result = fe.getPat()
+        or
+        index = 2 and result = fe.getLoopBody()
+      )
     or
     index = 0 and
     result = parent.(Rust::MacroExpr).getMacroCall()
     or
     index = 0 and result = parent.(Rust::MatchExpr).getScrutinee()
     or
-    exists(int i |
-      index = 3 * i + 1 and result = parent.(Rust::MatchExpr).getArm(i).getPat()
+    exists(Rust::MatchExpr me, int i | me = parent |
+      index = 3 * i + 1 and result = me.getArm(i).getPat()
       or
       index = 3 * i + 2 and
-      result = parent.(Rust::MatchExpr).getArm(i).getGuard().getCondition()
+      result = me.getArm(i).getGuard().getCondition()
       or
-      index = 3 * i + 3 and result = parent.(Rust::MatchExpr).getArm(i).getExpr()
+      index = 3 * i + 3 and result = me.getArm(i).getExpr()
     )
     or
-    index = 0 and result = parent.(Rust::RangeExpr).getStart()
-    or
-    index = 1 and result = parent.(Rust::RangeExpr).getEnd()
+    parent =
+      any(Rust::RangeExpr re |
+        index = 0 and result = re.getStart()
+        or
+        index = 1 and result = re.getEnd()
+      )
     or
     result = parent.(Rust::StructExpr).getStructExprFieldList().getField(index).getExpr()
     or
@@ -158,9 +184,12 @@ private module Ast implements AstSig<Location> {
     index = 0 and
     result = parent.(Rust::YeetExpr).getExpr()
     or
-    index = 0 and result = parent.(Rust::IdentPat).getPat()
-    or
-    index = 1 and result = parent.(Rust::IdentPat).getName()
+    parent =
+      any(Rust::IdentPat ip |
+        index = 0 and result = ip.getPat()
+        or
+        index = 1 and result = ip.getName()
+      )
     or
     index = 0 and
     result = parent.(Rust::BoxPat).getPat()
@@ -176,14 +205,20 @@ private module Ast implements AstSig<Location> {
     or
     result = parent.(Rust::OrPat).getPat(index)
     or
-    index = 0 and result = parent.(Rust::RangePat).getStart()
+    parent =
+      any(Rust::RangePat rp |
+        index = 0 and result = rp.getStart()
+        or
+        index = 1 and result = rp.getEnd()
+      )
     or
-    index = 1 and result = parent.(Rust::RangePat).getEnd()
-    or
-    result = parent.(Rust::StructPat).getStructPatFieldList().getField(index).getPat()
-    or
-    index = parent.(Rust::StructPat).getStructPatFieldList().getNumberOfFields() and
-    result = parent.(Rust::StructPat).getStructPatFieldList().getRestPat()
+    parent =
+      any(Rust::StructPat sp |
+        index = 0 and result = sp.getStructPatFieldList().getField(index).getPat()
+        or
+        index = sp.getStructPatFieldList().getNumberOfFields() and
+        result = sp.getStructPatFieldList().getRestPat()
+      )
     or
     index = 0 and
     result = parent.(Rust::RefPat).getPat()
@@ -194,8 +229,6 @@ private module Ast implements AstSig<Location> {
     or
     result = parent.(Rust::TupleStructPat).getField(index)
   }
-
-  AstNode getChild(AstNode parent, int index) { result = runtimeChild(parent, index) }
 
   Callable getEnclosingCallable(AstNode node) { result = node.getEnclosingCfgScope() }
 
@@ -258,11 +291,9 @@ private module Ast implements AstSig<Location> {
 
   class BlockStmt extends Stmt {
     BlockStmt() {
-      this instanceof Rust::BlockExpr and
-      not this.(Rust::BlockExpr).isAsync()
+      this = any(Rust::BlockExpr be | not be.isAsync())
       or
-      this instanceof Rust::StmtList and
-      this.getParentNode() instanceof Rust::AsyncBlockExpr
+      this.(Rust::StmtList).getParentNode() instanceof Rust::AsyncBlockExpr
     }
 
     Stmt getStmt(int n) {
@@ -400,17 +431,17 @@ private module Ast implements AstSig<Location> {
   }
 
   class ConditionalExpr extends Expr instanceof Rust::IfExpr {
-    Expr getCondition() { result = this.(Rust::IfExpr).getCondition() }
+    Expr getCondition() { result = super.getCondition() }
 
-    Expr getThen() { result = this.(Rust::IfExpr).getThen() }
+    Expr getThen() { result = super.getThen() }
 
-    Expr getElse() { result = this.(Rust::IfExpr).getElse() }
+    Expr getElse() { result = super.getElse() }
   }
 
   class BinaryExpr extends Expr instanceof Rust::BinaryExpr {
-    Expr getLeftOperand() { result = this.(Rust::BinaryExpr).getLhs() }
+    Expr getLeftOperand() { result = super.getLhs() }
 
-    Expr getRightOperand() { result = this.(Rust::BinaryExpr).getRhs() }
+    Expr getRightOperand() { result = super.getRhs() }
   }
 
   class LogicalAndExpr extends BinaryExpr instanceof Rust::LogicalAndExpr { }
@@ -422,7 +453,7 @@ private module Ast implements AstSig<Location> {
   }
 
   class UnaryExpr extends Expr instanceof Rust::PrefixExpr {
-    Expr getOperand() { result = this.(Rust::PrefixExpr).getExpr() }
+    Expr getOperand() { result = super.getExpr() }
   }
 
   class LogicalNotExpr extends UnaryExpr instanceof Rust::LogicalNotExpr { }
@@ -475,12 +506,10 @@ private module Ast implements AstSig<Location> {
     BindingPattern() { VariableImpl::variableDecl(_, this, _) }
   }
 
-  class PatternMatchExpr extends Expr {
-    PatternMatchExpr() { none() }
+  class PatternMatchExpr extends Expr instanceof Rust::LetExpr {
+    Expr getExpr() { result = super.getScrutinee() }
 
-    Expr getExpr() { none() }
-
-    AstNode getPattern() { none() }
+    AstNode getPattern() { result = super.getPat() }
   }
 }
 
@@ -537,12 +566,7 @@ private module Input implements InputSig1, InputSig2 {
     pattern = any(Rust::ForExpr for).getPat()
     or
     pattern = any(Rust::Param p).getPat()
-    or
-    not patternPerformsTest(pattern) and
-    not Ast::getChild(pattern, _) instanceof Ast::Pattern
   }
-
-  predicate preOrderExpr(Ast::Expr e) { e instanceof Rust::LetExpr }
 
   predicate postOrInOrder(Ast::AstNode n) { n instanceof Rust::MacroCall }
 
@@ -562,19 +586,6 @@ private module Input implements InputSig1, InputSig2 {
       or
       n1.isAfterNonMatch(let.getPat()) and
       n2.isBefore(let.getLetElse().getBlockExpr())
-    )
-  }
-
-  private predicate letExprStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::LetExpr let |
-      n1.isBefore(let) and n2.isBefore(let.getScrutinee())
-      or
-      n1.isAfter(let.getScrutinee()) and
-      n2.isBefore(let.getPat())
-      or
-      n1.isAfterMatch(let.getPat()) and n2.isAfterTrue(let)
-      or
-      n1.isAfterNonMatch(let.getPat()) and n2.isAfterFalse(let)
     )
   }
 
@@ -612,8 +623,6 @@ private module Input implements InputSig1, InputSig2 {
 
   predicate step(PreControlFlowNode n1, PreControlFlowNode n2) {
     letStmtStep(n1, n2)
-    or
-    letExprStep(n1, n2)
     or
     emptyMatchStep(n1, n2)
   }
