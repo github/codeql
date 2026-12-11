@@ -248,7 +248,7 @@ echo 'let x = 1' | cargo run --bin swift-syntax-parse
 ## Converting to a yeast AST
 
 The JSON tree is consumed by the CodeQL extractor, which converts it into a
-[`yeast::Ast`](../../shared/yeast) — the in-memory format its rewrite rules
+[`yeast::Ast`](../../crates/yeast) — the in-memory format its rewrite rules
 operate on. That adapter is a pure-Rust module living in the extractor
 (`unified/extractor/src/languages/swift/adapter.rs`). The extractor links
 `swift-syntax-rs` directly and consumes the JSON produced in-process by this

@@ -173,10 +173,13 @@ def get_includes(
 ):
     includes = []
     for inc in data.includes:
-        inc = include_dir / inc
-        with open(inc) as inclusion:
+        path = include_dir / inc.path
+        with open(path) as inclusion:
             includes.append(
-                SchemeInclude(src=inc.relative_to(root_dir), data=inclusion.read())
+                SchemeInclude(
+                    src=inc.display_path or path.relative_to(root_dir),
+                    data=inclusion.read(),
+                )
             )
     return includes
 

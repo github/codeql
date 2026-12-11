@@ -39,7 +39,7 @@ class SelectionTests(unittest.TestCase):
         )
         self.assertTrue(
             {"extractor-common", "codeql-extractor"}
-            <= set(select(ROOT, ["shared/extractor-common/src/lib.rs"]))
+            <= set(select(ROOT, ["crates/extractor-common/src/lib.rs"]))
         )
 
     def test_external_inputs(self):
