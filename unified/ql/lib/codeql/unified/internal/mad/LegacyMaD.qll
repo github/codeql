@@ -242,8 +242,8 @@ private predicate optionalArgLabel(string name, string label) {
 
 /**
  * Gets the named labels of `selector` that are not optional for any selector with the same
- * method name, excluding all labels for method names called with an unlabeled trailing closure.
- * This is used to join with `getJoinLabelsFromCall`.
+ * method name. For method names called with an unlabeled trailing closure, only the synthetic
+ * setter label `#newValue` is retained, matching the suffix in `methodCallSelector`.
  */
 private string getNamedJoinLabels(MemberSelector selector) {
   exists(string name |
@@ -253,7 +253,7 @@ private string getNamedJoinLabels(MemberSelector selector) {
         selectorLabel(selector, n, label, _) and
         label != "_" and
         not optionalArgLabel(name, label) and
-        not hasTrailingClosureCall(name)
+        (label = "#newValue" or not hasTrailingClosureCall(name))
       |
         label + ":" order by n
       )

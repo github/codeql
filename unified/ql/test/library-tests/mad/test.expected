@@ -33,6 +33,7 @@ isSink
 | test.swift:217:5:219:5 | [self arg] ... .sinkArgs(...) | shorthand-sink |
 | test.swift:218:9:218:14 | string | shorthand-sink |
 | test.swift:243:13:243:13 | 0 | subscript-getter-sink |
+| test.swift:244:5:244:10 | ... .subscript(...) | subscript-setter-sink |
 | test.swift:245:13:245:13 | 0 | trailing-subscript-getter-sink |
 | test.swift:268:18:268:23 | string | optional-named-sink |
 | test.swift:269:18:269:23 | string | optional-named-sink |
