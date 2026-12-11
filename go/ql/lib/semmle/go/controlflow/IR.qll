@@ -1059,7 +1059,7 @@ module IR {
     cached
     ControlFlow::Node deferSavedReceiverInstruction(DeferStmt d) {
       CfgImpl::deferHasSavedReceiver(d) and
-      result = selectorBaseNodeBound(CfgImpl::unwrapCallee(d.getCall().getCalleeExpr()))
+      result = selectorBaseNodeBound(d.getCall().getUnwrappedCalleeExpr())
     }
 
     cached

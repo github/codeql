@@ -940,7 +940,11 @@ class CallExpr extends CallOrConversionExpr {
    */
   SignatureType getCalleeType() { result = this.getCalleeExpr().getType() }
 
-  private Expr getUnwrappedCalleeExpr() { result = unwrapCalleeExpr(this.getChildExpr(0)) }
+  /**
+   * Gets the expression representing the function being called, stripped of
+   * enclosing parentheses and generic instantiation arguments.
+   */
+  Expr getUnwrappedCalleeExpr() { result = unwrapCalleeExpr(this.getChildExpr(0)) }
 
   /** Gets the declared target of this call. */
   Function getTarget() { this.getUnwrappedCalleeExpr() = result.getAReference() }

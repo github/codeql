@@ -641,7 +641,7 @@ module Public {
       )
       or
       not exists(DeferStmt d | d.getCall() = expr and exists(IR::deferReadCalleeInstruction(d))) and
-      result = DataFlow::exprNode(CfgImpl::unwrapCallee(expr.getCalleeExpr()))
+      result = DataFlow::exprNode(expr.getUnwrappedCalleeExpr())
     }
 
     /** Gets the underlying call. */

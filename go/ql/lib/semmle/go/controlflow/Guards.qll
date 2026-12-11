@@ -293,8 +293,7 @@ private module GuardsInput implements
 
   private predicate hasExplicitReceiverArgument(G::CallExpr call) {
     call.getTarget() instanceof G::Method and
-    CfgImpl::unwrapCallee(call.getCalleeExpr()).(G::SelectorExpr).getBase().stripParens() instanceof
-      G::TypeExpr
+    call.getUnwrappedCalleeExpr().(G::SelectorExpr).getBase().stripParens() instanceof G::TypeExpr
   }
 
   /**
@@ -303,7 +302,7 @@ private module GuardsInput implements
    */
   private Expr getDirectReceiverArgument(G::CallExpr call) {
     exists(G::SelectorExpr sel, IR::MethodReadInstruction read |
-      sel = CfgImpl::unwrapCallee(call.getCalleeExpr()) and
+      sel = call.getUnwrappedCalleeExpr() and
       read.getExpr() = sel and
       read.getReceiver() = IR::evalExprInstruction(result) and
       result = sel.getBase().stripParens() and
