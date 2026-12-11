@@ -143,40 +143,38 @@ dominates
 | test.rs:97:5:104:5 | Entry | test.rs:99:9:103:9 | After while ... { ... } |
 | test.rs:97:5:104:5 | Entry | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
 | test.rs:97:5:104:5 | Entry | test.rs:99:19:99:25 | After Some(...) [no-match] |
-| test.rs:97:5:104:5 | Entry | test.rs:99:19:99:25 | [pattern-start] Some(...) |
+| test.rs:97:5:104:5 | Entry | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
 | test.rs:97:5:104:5 | Entry | test.rs:100:17:100:22 | After ... == ... [false] |
 | test.rs:97:5:104:5 | Entry | test.rs:100:17:100:22 | After ... == ... [true] |
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:9:103:9 | After while ... { ... } |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:9:103:9 | After while ... { ... } |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | After Some(...) [no-match] |
-| test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | [pattern-start] Some(...) |
+| test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:100:17:100:22 | After ... == ... [false] |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:100:17:100:22 | After ... == ... [true] |
 | test.rs:99:19:99:25 | After Some(...) [no-match] | test.rs:99:19:99:25 | After Some(...) [no-match] |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:99:19:99:25 | [pattern-start] Some(...) |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:100:17:100:22 | After ... == ... [false] |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:100:17:100:22 | After ... == ... [true] |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:100:17:100:22 | After ... == ... [false] |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:100:17:100:22 | After ... == ... [true] |
 | test.rs:100:17:100:22 | After ... == ... [false] | test.rs:100:17:100:22 | After ... == ... [false] |
 | test.rs:100:17:100:22 | After ... == ... [true] | test.rs:100:17:100:22 | After ... == ... [true] |
 | test.rs:106:5:113:5 | Entry | test.rs:106:5:113:5 | Entry |
 | test.rs:106:5:113:5 | Entry | test.rs:107:9:112:9 | After for ... in ... { ... } |
-| test.rs:106:5:113:5 | Entry | test.rs:107:13:107:13 | After i [match] |
-| test.rs:106:5:113:5 | Entry | test.rs:107:13:107:13 | After i [no-match] |
-| test.rs:106:5:113:5 | Entry | test.rs:107:13:107:13 | Before i |
+| test.rs:106:5:113:5 | Entry | test.rs:107:13:107:13 | i |
+| test.rs:106:5:113:5 | Entry | test.rs:107:18:107:22 | After 0..10 [empty] |
+| test.rs:106:5:113:5 | Entry | test.rs:107:18:107:22 | After 0..10 [non-empty] |
 | test.rs:106:5:113:5 | Entry | test.rs:108:17:108:22 | After ... == ... [false] |
 | test.rs:106:5:113:5 | Entry | test.rs:108:17:108:22 | After ... == ... [true] |
 | test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:9:112:9 | After for ... in ... { ... } |
-| test.rs:107:13:107:13 | After i [match] | test.rs:107:13:107:13 | After i [match] |
-| test.rs:107:13:107:13 | After i [match] | test.rs:108:17:108:22 | After ... == ... [false] |
-| test.rs:107:13:107:13 | After i [match] | test.rs:108:17:108:22 | After ... == ... [true] |
-| test.rs:107:13:107:13 | After i [no-match] | test.rs:107:13:107:13 | After i [no-match] |
-| test.rs:107:13:107:13 | Before i | test.rs:107:9:112:9 | After for ... in ... { ... } |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | After i [match] |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | After i [no-match] |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | Before i |
-| test.rs:107:13:107:13 | Before i | test.rs:108:17:108:22 | After ... == ... [false] |
-| test.rs:107:13:107:13 | Before i | test.rs:108:17:108:22 | After ... == ... [true] |
+| test.rs:107:13:107:13 | i | test.rs:107:13:107:13 | i |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [false] |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [true] |
+| test.rs:107:18:107:22 | After 0..10 [empty] | test.rs:107:18:107:22 | After 0..10 [empty] |
+| test.rs:107:18:107:22 | After 0..10 [non-empty] | test.rs:107:13:107:13 | i |
+| test.rs:107:18:107:22 | After 0..10 [non-empty] | test.rs:107:18:107:22 | After 0..10 [non-empty] |
+| test.rs:107:18:107:22 | After 0..10 [non-empty] | test.rs:108:17:108:22 | After ... == ... [false] |
+| test.rs:107:18:107:22 | After 0..10 [non-empty] | test.rs:108:17:108:22 | After ... == ... [true] |
 | test.rs:108:17:108:22 | After ... == ... [false] | test.rs:108:17:108:22 | After ... == ... [false] |
 | test.rs:108:17:108:22 | After ... == ... [true] | test.rs:108:17:108:22 | After ... == ... [true] |
 | test.rs:115:5:119:5 | Entry | test.rs:115:5:119:5 | Entry |
@@ -199,17 +197,17 @@ dominates
 | test.rs:145:5:151:5 | Entry | test.rs:145:5:151:5 | Entry |
 | test.rs:145:5:151:5 | Entry | test.rs:146:9:150:9 | After if ... {...} else {...} |
 | test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | After Some(...) [no-match] |
-| test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | [pattern-start] Some(...) |
+| test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) |
 | test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:9:150:9 | After if ... {...} else {...} |
 | test.rs:146:16:146:22 | After Some(...) [no-match] | test.rs:146:16:146:22 | After Some(...) [no-match] |
-| test.rs:146:16:146:22 | [pattern-start] Some(...) | test.rs:146:16:146:22 | [pattern-start] Some(...) |
+| test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) |
 | test.rs:153:5:158:5 | Entry | test.rs:153:5:158:5 | Entry |
 | test.rs:153:5:158:5 | Entry | test.rs:153:5:158:5 | Normal Exit |
 | test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | After Some(...) [no-match] |
-| test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | [pattern-start] Some(...) |
+| test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) |
 | test.rs:153:5:158:5 | Normal Exit | test.rs:153:5:158:5 | Normal Exit |
 | test.rs:154:16:154:22 | After Some(...) [no-match] | test.rs:154:16:154:22 | After Some(...) [no-match] |
-| test.rs:154:16:154:22 | [pattern-start] Some(...) | test.rs:154:16:154:22 | [pattern-start] Some(...) |
+| test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) |
 | test.rs:160:5:166:5 | Entry | test.rs:160:5:166:5 | Entry |
 | test.rs:160:5:166:5 | Entry | test.rs:161:9:165:9 | After if ... {...} else {...} |
 | test.rs:160:5:166:5 | Entry | test.rs:161:13:161:48 | After if ... {...} else {...} [false] |
@@ -251,13 +249,9 @@ dominates
 | test.rs:170:16:170:20 | After cond2 [true] | test.rs:170:16:170:20 | After cond2 [true] |
 | test.rs:179:5:188:5 | Entry | test.rs:179:5:188:5 | Entry |
 | test.rs:179:5:188:5 | Entry | test.rs:180:9:187:9 | After if ... {...} else {...} |
-| test.rs:179:5:188:5 | Entry | test.rs:180:13:183:9 | After match a { ... } [false] |
-| test.rs:179:5:188:5 | Entry | test.rs:180:13:183:9 | After match a { ... } [true] |
 | test.rs:179:5:188:5 | Entry | test.rs:181:13:181:13 | After 0 [match] |
 | test.rs:179:5:188:5 | Entry | test.rs:181:13:181:13 | After 0 [no-match] |
 | test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:180:9:187:9 | After if ... {...} else {...} |
-| test.rs:180:13:183:9 | After match a { ... } [false] | test.rs:180:13:183:9 | After match a { ... } [false] |
-| test.rs:180:13:183:9 | After match a { ... } [true] | test.rs:180:13:183:9 | After match a { ... } [true] |
 | test.rs:181:13:181:13 | After 0 [match] | test.rs:181:13:181:13 | After 0 [match] |
 | test.rs:181:13:181:13 | After 0 [no-match] | test.rs:181:13:181:13 | After 0 [no-match] |
 | test.rs:190:5:199:5 | Entry | test.rs:190:5:199:5 | Entry |
@@ -276,53 +270,53 @@ dominates
 | test.rs:205:13:205:13 | After x [true] | test.rs:205:13:205:13 | After x [true] |
 | test.rs:213:5:224:5 | Entry | test.rs:213:5:224:5 | Entry |
 | test.rs:213:5:224:5 | Entry | test.rs:214:9:223:9 | After if ... {...} else {...} |
+| test.rs:213:5:224:5 | Entry | test.rs:214:13:219:9 | After loop { ... } [false] |
+| test.rs:213:5:224:5 | Entry | test.rs:214:13:219:9 | After loop { ... } [true] |
 | test.rs:213:5:224:5 | Entry | test.rs:214:18:219:9 | { ... } |
 | test.rs:213:5:224:5 | Entry | test.rs:215:16:215:20 | After ... > ... [false] |
 | test.rs:213:5:224:5 | Entry | test.rs:215:16:215:20 | After ... > ... [true] |
-| test.rs:213:5:224:5 | Entry | test.rs:216:23:216:28 | After ... > ... [false] |
-| test.rs:213:5:224:5 | Entry | test.rs:216:23:216:28 | After ... > ... [true] |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:9:223:9 | After if ... {...} else {...} |
+| test.rs:214:13:219:9 | After loop { ... } [false] | test.rs:214:13:219:9 | After loop { ... } [false] |
+| test.rs:214:13:219:9 | After loop { ... } [true] | test.rs:214:13:219:9 | After loop { ... } [true] |
 | test.rs:214:18:219:9 | { ... } | test.rs:214:9:223:9 | After if ... {...} else {...} |
+| test.rs:214:18:219:9 | { ... } | test.rs:214:13:219:9 | After loop { ... } [false] |
+| test.rs:214:18:219:9 | { ... } | test.rs:214:13:219:9 | After loop { ... } [true] |
 | test.rs:214:18:219:9 | { ... } | test.rs:214:18:219:9 | { ... } |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [false] |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [true] |
-| test.rs:214:18:219:9 | { ... } | test.rs:216:23:216:28 | After ... > ... [false] |
-| test.rs:214:18:219:9 | { ... } | test.rs:216:23:216:28 | After ... > ... [true] |
 | test.rs:215:16:215:20 | After ... > ... [false] | test.rs:215:16:215:20 | After ... > ... [false] |
 | test.rs:215:16:215:20 | After ... > ... [true] | test.rs:214:9:223:9 | After if ... {...} else {...} |
+| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:214:13:219:9 | After loop { ... } [false] |
+| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:214:13:219:9 | After loop { ... } [true] |
 | test.rs:215:16:215:20 | After ... > ... [true] | test.rs:215:16:215:20 | After ... > ... [true] |
-| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [false] |
-| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [true] |
-| test.rs:216:23:216:28 | After ... > ... [false] | test.rs:216:23:216:28 | After ... > ... [false] |
-| test.rs:216:23:216:28 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [true] |
 | test.rs:226:5:237:5 | Entry | test.rs:226:5:237:5 | Entry |
 | test.rs:226:5:237:5 | Entry | test.rs:227:9:236:9 | After if ... {...} else {...} |
+| test.rs:226:5:237:5 | Entry | test.rs:227:13:232:9 | After 'label: loop { ... } [false] |
+| test.rs:226:5:237:5 | Entry | test.rs:227:13:232:9 | After 'label: loop { ... } [true] |
 | test.rs:226:5:237:5 | Entry | test.rs:227:26:232:9 | { ... } |
 | test.rs:226:5:237:5 | Entry | test.rs:228:16:228:20 | After ... > ... [false] |
 | test.rs:226:5:237:5 | Entry | test.rs:228:16:228:20 | After ... > ... [true] |
-| test.rs:226:5:237:5 | Entry | test.rs:229:30:229:35 | After ... > ... [false] |
-| test.rs:226:5:237:5 | Entry | test.rs:229:30:229:35 | After ... > ... [true] |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:9:236:9 | After if ... {...} else {...} |
+| test.rs:227:13:232:9 | After 'label: loop { ... } [false] | test.rs:227:13:232:9 | After 'label: loop { ... } [false] |
+| test.rs:227:13:232:9 | After 'label: loop { ... } [true] | test.rs:227:13:232:9 | After 'label: loop { ... } [true] |
 | test.rs:227:26:232:9 | { ... } | test.rs:227:9:236:9 | After if ... {...} else {...} |
+| test.rs:227:26:232:9 | { ... } | test.rs:227:13:232:9 | After 'label: loop { ... } [false] |
+| test.rs:227:26:232:9 | { ... } | test.rs:227:13:232:9 | After 'label: loop { ... } [true] |
 | test.rs:227:26:232:9 | { ... } | test.rs:227:26:232:9 | { ... } |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [false] |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [true] |
-| test.rs:227:26:232:9 | { ... } | test.rs:229:30:229:35 | After ... > ... [false] |
-| test.rs:227:26:232:9 | { ... } | test.rs:229:30:229:35 | After ... > ... [true] |
 | test.rs:228:16:228:20 | After ... > ... [false] | test.rs:228:16:228:20 | After ... > ... [false] |
 | test.rs:228:16:228:20 | After ... > ... [true] | test.rs:227:9:236:9 | After if ... {...} else {...} |
+| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:227:13:232:9 | After 'label: loop { ... } [false] |
+| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:227:13:232:9 | After 'label: loop { ... } [true] |
 | test.rs:228:16:228:20 | After ... > ... [true] | test.rs:228:16:228:20 | After ... > ... [true] |
-| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [false] |
-| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [true] |
-| test.rs:229:30:229:35 | After ... > ... [false] | test.rs:229:30:229:35 | After ... > ... [false] |
-| test.rs:229:30:229:35 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [true] |
 | test.rs:239:5:247:5 | Entry | test.rs:239:5:247:5 | Entry |
 | test.rs:239:5:247:5 | Entry | test.rs:240:9:246:9 | After if ... {...} else {...} |
-| test.rs:239:5:247:5 | Entry | test.rs:241:26:241:30 | After ... > ... [false] |
-| test.rs:239:5:247:5 | Entry | test.rs:241:26:241:30 | After ... > ... [true] |
+| test.rs:239:5:247:5 | Entry | test.rs:240:13:242:9 | After 'block: { ... } [false] |
+| test.rs:239:5:247:5 | Entry | test.rs:240:13:242:9 | After 'block: { ... } [true] |
 | test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:240:9:246:9 | After if ... {...} else {...} |
-| test.rs:241:26:241:30 | After ... > ... [false] | test.rs:241:26:241:30 | After ... > ... [false] |
-| test.rs:241:26:241:30 | After ... > ... [true] | test.rs:241:26:241:30 | After ... > ... [true] |
+| test.rs:240:13:242:9 | After 'block: { ... } [false] | test.rs:240:13:242:9 | After 'block: { ... } [false] |
+| test.rs:240:13:242:9 | After 'block: { ... } [true] | test.rs:240:13:242:9 | After 'block: { ... } [true] |
 | test.rs:252:5:255:5 | Entry | test.rs:252:5:255:5 | Entry |
 | test.rs:252:5:255:5 | Entry | test.rs:253:17:253:17 | After a [false] |
 | test.rs:252:5:255:5 | Entry | test.rs:253:17:253:17 | After a [true] |
@@ -442,115 +436,109 @@ dominates
 | test.rs:301:13:301:13 | After a [true] | test.rs:301:13:301:13 | After a [true] |
 | test.rs:311:5:313:5 | Entry | test.rs:311:5:313:5 | Entry |
 | test.rs:311:5:313:5 | Entry | test.rs:311:5:313:5 | Normal Exit |
-| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:27 | After s.parse() [match] |
-| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:27 | After s.parse() [no-match] |
+| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:28 | After TryExpr |
 | test.rs:311:5:313:5 | Normal Exit | test.rs:311:5:313:5 | Normal Exit |
-| test.rs:312:12:312:27 | After s.parse() [match] | test.rs:312:12:312:27 | After s.parse() [match] |
-| test.rs:312:12:312:27 | After s.parse() [no-match] | test.rs:312:12:312:27 | After s.parse() [no-match] |
+| test.rs:312:12:312:28 | After TryExpr | test.rs:312:12:312:28 | After TryExpr |
 | test.rs:315:5:320:5 | Entry | test.rs:315:5:320:5 | Entry |
 | test.rs:315:5:320:5 | Entry | test.rs:315:5:320:5 | Normal Exit |
 | test.rs:315:5:320:5 | Entry | test.rs:316:9:319:9 | After match ... { ... } |
-| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:15 | After b [match] |
-| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:15 | After b [no-match] |
+| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:16 | After TryExpr |
 | test.rs:315:5:320:5 | Entry | test.rs:317:13:317:16 | After true [match] |
 | test.rs:315:5:320:5 | Entry | test.rs:317:13:317:16 | After true [no-match] |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:315:5:320:5 | Normal Exit |
 | test.rs:316:9:319:9 | After match ... { ... } | test.rs:316:9:319:9 | After match ... { ... } |
-| test.rs:316:15:316:15 | After b [match] | test.rs:316:9:319:9 | After match ... { ... } |
-| test.rs:316:15:316:15 | After b [match] | test.rs:316:15:316:15 | After b [match] |
-| test.rs:316:15:316:15 | After b [match] | test.rs:317:13:317:16 | After true [match] |
-| test.rs:316:15:316:15 | After b [match] | test.rs:317:13:317:16 | After true [no-match] |
-| test.rs:316:15:316:15 | After b [no-match] | test.rs:316:15:316:15 | After b [no-match] |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:316:9:319:9 | After match ... { ... } |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:316:15:316:16 | After TryExpr |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:317:13:317:16 | After true [match] |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:317:13:317:16 | After true [no-match] |
 | test.rs:317:13:317:16 | After true [match] | test.rs:317:13:317:16 | After true [match] |
 | test.rs:317:13:317:16 | After true [no-match] | test.rs:317:13:317:16 | After true [no-match] |
 | test.rs:326:5:332:5 | Entry | test.rs:326:5:332:5 | Entry |
 | test.rs:326:5:332:5 | Entry | test.rs:327:9:331:9 | After match maybe_digit { ... } |
 | test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | After ...::Some(...) [no-match] |
-| test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) |
+| test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:326:5:332:5 | Entry | test.rs:328:32:328:37 | After ... < ... [false] |
 | test.rs:326:5:332:5 | Entry | test.rs:328:32:328:37 | After ... < ... [true] |
-| test.rs:326:5:332:5 | Entry | test.rs:329:13:329:27 | ...::Some(...) |
 | test.rs:326:5:332:5 | Entry | test.rs:329:13:329:27 | After ...::Some(...) [no-match] |
-| test.rs:326:5:332:5 | Entry | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) |
+| test.rs:326:5:332:5 | Entry | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:326:5:332:5 | Entry | test.rs:329:13:329:33 | ... => x |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:327:9:331:9 | After match maybe_digit { ... } |
 | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | test.rs:328:13:328:27 | After ...::Some(...) [no-match] |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [true] |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [true] |
 | test.rs:328:32:328:37 | After ... < ... [false] | test.rs:328:32:328:37 | After ... < ... [false] |
 | test.rs:328:32:328:37 | After ... < ... [true] | test.rs:328:32:328:37 | After ... < ... [true] |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | ...::Some(...) |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | After ...::Some(...) [no-match] |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) |
 | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | test.rs:329:13:329:27 | After ...::Some(...) [no-match] |
-| test.rs:329:13:329:27 | [pattern-start] ...::Some(...) | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) |
+| test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:27 | After ...::Some(...) [no-match] |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:33 | ... => x |
 | test.rs:334:5:343:5 | Entry | test.rs:334:5:343:5 | Entry |
 | test.rs:334:5:343:5 | Entry | test.rs:334:5:343:5 | Normal Exit |
 | test.rs:334:5:343:5 | Entry | test.rs:335:9:342:9 | After match ... { ... } |
 | test.rs:334:5:343:5 | Entry | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:334:5:343:5 | Entry | test.rs:335:19:335:40 | After ... == ... [true] |
 | test.rs:334:5:343:5 | Entry | test.rs:340:13:340:27 | After ...::Some(...) [no-match] |
-| test.rs:334:5:343:5 | Entry | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) |
+| test.rs:334:5:343:5 | Entry | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:334:5:343:5 | Normal Exit |
 | test.rs:335:9:342:9 | After match ... { ... } | test.rs:335:9:342:9 | After match ... { ... } |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:335:9:342:9 | After match ... { ... } |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | After ...::Some(...) [no-match] |
-| test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) |
+| test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:335:19:335:40 | After ... == ... [true] | test.rs:335:19:335:40 | After ... == ... [true] |
 | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | test.rs:340:13:340:27 | After ...::Some(...) [no-match] |
-| test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) |
+| test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:345:5:350:5 | Entry | test.rs:345:5:350:5 | Entry |
 | test.rs:345:5:350:5 | Entry | test.rs:346:9:349:18 | After ... && ... |
 | test.rs:345:5:350:5 | Entry | test.rs:346:10:349:9 | After match r { ... } [false] |
-| test.rs:345:5:350:5 | Entry | test.rs:346:10:349:9 | After match r { ... } [true] |
 | test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | After Some(...) [no-match] |
-| test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | [pattern-start] Some(...) |
+| test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) |
 | test.rs:345:5:350:5 | Entry | test.rs:347:24:347:24 | After a [false] |
 | test.rs:345:5:350:5 | Entry | test.rs:347:24:347:24 | After a [true] |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:346:9:349:18 | After ... && ... |
 | test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:346:10:349:9 | After match r { ... } [false] |
-| test.rs:346:10:349:9 | After match r { ... } [true] | test.rs:346:10:349:9 | After match r { ... } [true] |
 | test.rs:347:13:347:19 | After Some(...) [no-match] | test.rs:347:13:347:19 | After Some(...) [no-match] |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:13:347:19 | [pattern-start] Some(...) |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:24:347:24 | After a [false] |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:24:347:24 | After a [true] |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:24:347:24 | After a [false] |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:24:347:24 | After a [true] |
 | test.rs:347:24:347:24 | After a [false] | test.rs:347:24:347:24 | After a [false] |
 | test.rs:347:24:347:24 | After a [true] | test.rs:347:24:347:24 | After a [true] |
 | test.rs:352:5:357:5 | Entry | test.rs:352:5:357:5 | Entry |
 | test.rs:352:5:357:5 | Entry | test.rs:352:5:357:5 | Exit |
 | test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | After Ok(...) [no-match] |
-| test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | [pattern-start] Ok(...) |
+| test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) |
 | test.rs:352:5:357:5 | Exit | test.rs:352:5:357:5 | Exit |
 | test.rs:354:13:354:21 | After Ok(...) [no-match] | test.rs:354:13:354:21 | After Ok(...) [no-match] |
-| test.rs:354:13:354:21 | [pattern-start] Ok(...) | test.rs:354:13:354:21 | [pattern-start] Ok(...) |
+| test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) |
 | test.rs:362:5:365:5 | Entry | test.rs:362:5:365:5 | Entry |
 | test.rs:362:5:365:5 | Entry | test.rs:362:5:365:5 | Exit |
 | test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | After Some(...) [no-match] |
-| test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | [pattern-start] Some(...) |
+| test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) |
 | test.rs:362:5:365:5 | Exit | test.rs:362:5:365:5 | Exit |
 | test.rs:363:13:363:19 | After Some(...) [no-match] | test.rs:363:13:363:19 | After Some(...) [no-match] |
-| test.rs:363:13:363:19 | [pattern-start] Some(...) | test.rs:363:13:363:19 | [pattern-start] Some(...) |
+| test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) |
 | test.rs:367:5:373:5 | Entry | test.rs:367:5:373:5 | Entry |
 | test.rs:367:5:373:5 | Entry | test.rs:367:5:373:5 | Normal Exit |
 | test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | After Some(...) [no-match] |
-| test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | [pattern-start] Some(...) |
+| test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) |
 | test.rs:367:5:373:5 | Normal Exit | test.rs:367:5:373:5 | Normal Exit |
 | test.rs:369:13:369:21 | After Some(...) [no-match] | test.rs:369:13:369:21 | After Some(...) [no-match] |
-| test.rs:369:13:369:21 | [pattern-start] Some(...) | test.rs:369:13:369:21 | [pattern-start] Some(...) |
+| test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) |
 | test.rs:378:5:381:5 | Entry | test.rs:378:5:381:5 | Entry |
 | test.rs:387:5:391:5 | Entry | test.rs:387:5:391:5 | Entry |
 | test.rs:393:5:398:5 | Entry | test.rs:393:5:398:5 | Entry |
 | test.rs:393:5:398:5 | Entry | test.rs:394:9:397:9 | After match st { ... } |
 | test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | After MyStruct {...} [no-match] |
-| test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} |
+| test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:393:5:398:5 | Entry | test.rs:395:27:395:27 | After 1 [match] |
 | test.rs:393:5:398:5 | Entry | test.rs:395:27:395:27 | After 1 [no-match] |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:394:9:397:9 | After match st { ... } |
 | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | test.rs:395:13:395:29 | After MyStruct {...} [no-match] |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:27:395:27 | After 1 [match] |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:27:395:27 | After 1 [no-match] |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:27:395:27 | After 1 [match] |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:27:395:27 | After 1 [no-match] |
 | test.rs:395:27:395:27 | After 1 [match] | test.rs:395:27:395:27 | After 1 [match] |
 | test.rs:395:27:395:27 | After 1 [no-match] | test.rs:395:27:395:27 | After 1 [no-match] |
 | test.rs:400:5:407:5 | Entry | test.rs:400:5:407:5 | Entry |
@@ -656,7 +644,7 @@ dominates
 | test.rs:440:5:445:5 | Entry | test.rs:442:13:442:16 | After None [match] |
 | test.rs:440:5:445:5 | Entry | test.rs:442:13:442:16 | After None [no-match] |
 | test.rs:440:5:445:5 | Entry | test.rs:443:13:443:22 | After Some(...) [no-match] |
-| test.rs:440:5:445:5 | Entry | test.rs:443:13:443:22 | [pattern-start] Some(...) |
+| test.rs:440:5:445:5 | Entry | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
 | test.rs:440:5:445:5 | Entry | test.rs:443:13:443:36 | After ... \| ... [match] |
 | test.rs:440:5:445:5 | Entry | test.rs:443:18:443:21 | After true [match] |
 | test.rs:440:5:445:5 | Entry | test.rs:443:18:443:21 | After true [no-match] |
@@ -664,14 +652,14 @@ dominates
 | test.rs:442:13:442:16 | After None [match] | test.rs:442:13:442:16 | After None [match] |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:442:13:442:16 | After None [no-match] |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | After Some(...) [no-match] |
-| test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | [pattern-start] Some(...) |
+| test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:36 | After ... \| ... [match] |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:18:443:21 | After true [match] |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:18:443:21 | After true [no-match] |
 | test.rs:443:13:443:22 | After Some(...) [no-match] | test.rs:443:13:443:22 | After Some(...) [no-match] |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:13:443:22 | [pattern-start] Some(...) |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:18:443:21 | After true [match] |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:18:443:21 | After true [no-match] |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:18:443:21 | After true [match] |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:18:443:21 | After true [no-match] |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:13:443:36 | After ... \| ... [match] |
 | test.rs:443:18:443:21 | After true [match] | test.rs:443:18:443:21 | After true [match] |
 | test.rs:443:18:443:21 | After true [no-match] | test.rs:443:18:443:21 | After true [no-match] |
@@ -693,23 +681,23 @@ dominates
 | test.rs:460:5:465:5 | Entry | test.rs:460:5:465:5 | Entry |
 | test.rs:460:5:465:5 | Entry | test.rs:461:9:464:9 | After match pair { ... } |
 | test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | After MyStruct {...} [no-match] |
-| test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} |
+| test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:461:9:464:9 | After match pair { ... } | test.rs:461:9:464:9 | After match pair { ... } |
 | test.rs:462:18:462:34 | After MyStruct {...} [no-match] | test.rs:462:18:462:34 | After MyStruct {...} [no-match] |
-| test.rs:462:18:462:34 | [pattern-start] MyStruct {...} | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} |
+| test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:475:5:481:5 | Entry | test.rs:475:5:481:5 | Entry |
 | test.rs:475:5:481:5 | Entry | test.rs:476:9:480:9 | After match e { ... } |
 | test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
-| test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} |
+| test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} |
 | test.rs:475:5:481:5 | Entry | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] |
-| test.rs:475:5:481:5 | Entry | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) |
+| test.rs:475:5:481:5 | Entry | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:476:9:480:9 | After match e { ... } |
 | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
 | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] |
-| test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) |
-| test.rs:477:13:477:34 | [pattern-start] StructVariant {...} | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} |
+| test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) |
+| test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} |
 | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] |
-| test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) |
+| test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) |
 | test.rs:485:5:490:5 | Entry | test.rs:485:5:490:5 | Entry |
 | test.rs:485:5:490:5 | Entry | test.rs:486:14:488:9 | { ... } |
 | test.rs:486:14:488:9 | { ... } | test.rs:486:14:488:9 | { ... } |
@@ -756,10 +744,10 @@ dominates
 | test.rs:584:1:592:1 | Entry | test.rs:584:1:592:1 | Entry |
 | test.rs:584:1:592:1 | Entry | test.rs:585:18:591:5 | After 'block: { ... } |
 | test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | After Some(...) [no-match] |
-| test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | [pattern-start] Some(...) |
+| test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) |
 | test.rs:585:18:591:5 | After 'block: { ... } | test.rs:585:18:591:5 | After 'block: { ... } |
 | test.rs:587:13:587:19 | After Some(...) [no-match] | test.rs:587:13:587:19 | After Some(...) [no-match] |
-| test.rs:587:13:587:19 | [pattern-start] Some(...) | test.rs:587:13:587:19 | [pattern-start] Some(...) |
+| test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) |
 | test.rs:594:1:600:1 | Entry | test.rs:594:1:600:1 | Entry |
 | test.rs:596:5:598:5 | Entry | test.rs:596:5:598:5 | Entry |
 | test.rs:611:5:613:5 | Entry | test.rs:611:5:613:5 | Entry |
@@ -869,29 +857,28 @@ postDominance
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:9:103:9 | After while ... { ... } |
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:19:99:25 | After Some(...) [no-match] |
-| test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:19:99:25 | [pattern-start] Some(...) |
+| test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:100:17:100:22 | After ... == ... [false] |
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:100:17:100:22 | After ... == ... [true] |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:97:5:104:5 | Entry |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:100:17:100:22 | After ... == ... [false] |
 | test.rs:99:19:99:25 | After Some(...) [no-match] | test.rs:99:19:99:25 | After Some(...) [no-match] |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:99:19:99:25 | [pattern-start] Some(...) |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
 | test.rs:100:17:100:22 | After ... == ... [false] | test.rs:100:17:100:22 | After ... == ... [false] |
 | test.rs:100:17:100:22 | After ... == ... [true] | test.rs:100:17:100:22 | After ... == ... [true] |
 | test.rs:106:5:113:5 | Entry | test.rs:106:5:113:5 | Entry |
 | test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:106:5:113:5 | Entry |
 | test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:9:112:9 | After for ... in ... { ... } |
-| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:13:107:13 | After i [match] |
-| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:13:107:13 | After i [no-match] |
-| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:13:107:13 | Before i |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:13:107:13 | i |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:18:107:22 | After 0..10 [empty] |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:18:107:22 | After 0..10 [non-empty] |
 | test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:108:17:108:22 | After ... == ... [false] |
 | test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:108:17:108:22 | After ... == ... [true] |
-| test.rs:107:13:107:13 | After i [match] | test.rs:107:13:107:13 | After i [match] |
-| test.rs:107:13:107:13 | After i [no-match] | test.rs:107:13:107:13 | After i [no-match] |
-| test.rs:107:13:107:13 | Before i | test.rs:106:5:113:5 | Entry |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | Before i |
-| test.rs:107:13:107:13 | Before i | test.rs:108:17:108:22 | After ... == ... [false] |
+| test.rs:107:13:107:13 | i | test.rs:107:13:107:13 | i |
+| test.rs:107:13:107:13 | i | test.rs:107:18:107:22 | After 0..10 [non-empty] |
+| test.rs:107:18:107:22 | After 0..10 [empty] | test.rs:107:18:107:22 | After 0..10 [empty] |
+| test.rs:107:18:107:22 | After 0..10 [non-empty] | test.rs:107:18:107:22 | After 0..10 [non-empty] |
 | test.rs:108:17:108:22 | After ... == ... [false] | test.rs:108:17:108:22 | After ... == ... [false] |
 | test.rs:108:17:108:22 | After ... == ... [true] | test.rs:108:17:108:22 | After ... == ... [true] |
 | test.rs:115:5:119:5 | Entry | test.rs:115:5:119:5 | Entry |
@@ -915,16 +902,16 @@ postDominance
 | test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:145:5:151:5 | Entry |
 | test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:9:150:9 | After if ... {...} else {...} |
 | test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:16:146:22 | After Some(...) [no-match] |
-| test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:16:146:22 | [pattern-start] Some(...) |
+| test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) |
 | test.rs:146:16:146:22 | After Some(...) [no-match] | test.rs:146:16:146:22 | After Some(...) [no-match] |
-| test.rs:146:16:146:22 | [pattern-start] Some(...) | test.rs:146:16:146:22 | [pattern-start] Some(...) |
+| test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) |
 | test.rs:153:5:158:5 | Entry | test.rs:153:5:158:5 | Entry |
 | test.rs:153:5:158:5 | Normal Exit | test.rs:153:5:158:5 | Entry |
 | test.rs:153:5:158:5 | Normal Exit | test.rs:153:5:158:5 | Normal Exit |
 | test.rs:153:5:158:5 | Normal Exit | test.rs:154:16:154:22 | After Some(...) [no-match] |
-| test.rs:153:5:158:5 | Normal Exit | test.rs:154:16:154:22 | [pattern-start] Some(...) |
+| test.rs:153:5:158:5 | Normal Exit | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) |
 | test.rs:154:16:154:22 | After Some(...) [no-match] | test.rs:154:16:154:22 | After Some(...) [no-match] |
-| test.rs:154:16:154:22 | [pattern-start] Some(...) | test.rs:154:16:154:22 | [pattern-start] Some(...) |
+| test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) |
 | test.rs:160:5:166:5 | Entry | test.rs:160:5:166:5 | Entry |
 | test.rs:161:9:165:9 | After if ... {...} else {...} | test.rs:160:5:166:5 | Entry |
 | test.rs:161:9:165:9 | After if ... {...} else {...} | test.rs:161:9:165:9 | After if ... {...} else {...} |
@@ -967,12 +954,8 @@ postDominance
 | test.rs:179:5:188:5 | Entry | test.rs:179:5:188:5 | Entry |
 | test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:179:5:188:5 | Entry |
 | test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:180:9:187:9 | After if ... {...} else {...} |
-| test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:180:13:183:9 | After match a { ... } [false] |
-| test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:180:13:183:9 | After match a { ... } [true] |
 | test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:181:13:181:13 | After 0 [match] |
 | test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:181:13:181:13 | After 0 [no-match] |
-| test.rs:180:13:183:9 | After match a { ... } [false] | test.rs:180:13:183:9 | After match a { ... } [false] |
-| test.rs:180:13:183:9 | After match a { ... } [true] | test.rs:180:13:183:9 | After match a { ... } [true] |
 | test.rs:181:13:181:13 | After 0 [match] | test.rs:181:13:181:13 | After 0 [match] |
 | test.rs:181:13:181:13 | After 0 [no-match] | test.rs:181:13:181:13 | After 0 [no-match] |
 | test.rs:190:5:199:5 | Entry | test.rs:190:5:199:5 | Entry |
@@ -992,11 +975,13 @@ postDominance
 | test.rs:213:5:224:5 | Entry | test.rs:213:5:224:5 | Entry |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:213:5:224:5 | Entry |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:9:223:9 | After if ... {...} else {...} |
+| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:13:219:9 | After loop { ... } [false] |
+| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:13:219:9 | After loop { ... } [true] |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:18:219:9 | { ... } |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:215:16:215:20 | After ... > ... [false] |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:215:16:215:20 | After ... > ... [true] |
-| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:216:23:216:28 | After ... > ... [false] |
-| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:216:23:216:28 | After ... > ... [true] |
+| test.rs:214:13:219:9 | After loop { ... } [false] | test.rs:214:13:219:9 | After loop { ... } [false] |
+| test.rs:214:13:219:9 | After loop { ... } [true] | test.rs:214:13:219:9 | After loop { ... } [true] |
 | test.rs:214:18:219:9 | { ... } | test.rs:213:5:224:5 | Entry |
 | test.rs:214:18:219:9 | { ... } | test.rs:214:18:219:9 | { ... } |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [false] |
@@ -1005,16 +990,16 @@ postDominance
 | test.rs:215:16:215:20 | After ... > ... [true] | test.rs:214:18:219:9 | { ... } |
 | test.rs:215:16:215:20 | After ... > ... [true] | test.rs:215:16:215:20 | After ... > ... [false] |
 | test.rs:215:16:215:20 | After ... > ... [true] | test.rs:215:16:215:20 | After ... > ... [true] |
-| test.rs:216:23:216:28 | After ... > ... [false] | test.rs:216:23:216:28 | After ... > ... [false] |
-| test.rs:216:23:216:28 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [true] |
 | test.rs:226:5:237:5 | Entry | test.rs:226:5:237:5 | Entry |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:226:5:237:5 | Entry |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:9:236:9 | After if ... {...} else {...} |
+| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:13:232:9 | After 'label: loop { ... } [false] |
+| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:13:232:9 | After 'label: loop { ... } [true] |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:26:232:9 | { ... } |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:228:16:228:20 | After ... > ... [false] |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:228:16:228:20 | After ... > ... [true] |
-| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:229:30:229:35 | After ... > ... [false] |
-| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:229:30:229:35 | After ... > ... [true] |
+| test.rs:227:13:232:9 | After 'label: loop { ... } [false] | test.rs:227:13:232:9 | After 'label: loop { ... } [false] |
+| test.rs:227:13:232:9 | After 'label: loop { ... } [true] | test.rs:227:13:232:9 | After 'label: loop { ... } [true] |
 | test.rs:227:26:232:9 | { ... } | test.rs:226:5:237:5 | Entry |
 | test.rs:227:26:232:9 | { ... } | test.rs:227:26:232:9 | { ... } |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [false] |
@@ -1023,15 +1008,13 @@ postDominance
 | test.rs:228:16:228:20 | After ... > ... [true] | test.rs:227:26:232:9 | { ... } |
 | test.rs:228:16:228:20 | After ... > ... [true] | test.rs:228:16:228:20 | After ... > ... [false] |
 | test.rs:228:16:228:20 | After ... > ... [true] | test.rs:228:16:228:20 | After ... > ... [true] |
-| test.rs:229:30:229:35 | After ... > ... [false] | test.rs:229:30:229:35 | After ... > ... [false] |
-| test.rs:229:30:229:35 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [true] |
 | test.rs:239:5:247:5 | Entry | test.rs:239:5:247:5 | Entry |
 | test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:239:5:247:5 | Entry |
 | test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:240:9:246:9 | After if ... {...} else {...} |
-| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:241:26:241:30 | After ... > ... [false] |
-| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:241:26:241:30 | After ... > ... [true] |
-| test.rs:241:26:241:30 | After ... > ... [false] | test.rs:241:26:241:30 | After ... > ... [false] |
-| test.rs:241:26:241:30 | After ... > ... [true] | test.rs:241:26:241:30 | After ... > ... [true] |
+| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:240:13:242:9 | After 'block: { ... } [false] |
+| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:240:13:242:9 | After 'block: { ... } [true] |
+| test.rs:240:13:242:9 | After 'block: { ... } [false] | test.rs:240:13:242:9 | After 'block: { ... } [false] |
+| test.rs:240:13:242:9 | After 'block: { ... } [true] | test.rs:240:13:242:9 | After 'block: { ... } [true] |
 | test.rs:252:5:255:5 | Entry | test.rs:252:5:255:5 | Entry |
 | test.rs:253:17:253:17 | After a [false] | test.rs:253:17:253:17 | After a [false] |
 | test.rs:253:17:253:17 | After a [true] | test.rs:253:17:253:17 | After a [true] |
@@ -1152,45 +1135,41 @@ postDominance
 | test.rs:311:5:313:5 | Entry | test.rs:311:5:313:5 | Entry |
 | test.rs:311:5:313:5 | Normal Exit | test.rs:311:5:313:5 | Entry |
 | test.rs:311:5:313:5 | Normal Exit | test.rs:311:5:313:5 | Normal Exit |
-| test.rs:311:5:313:5 | Normal Exit | test.rs:312:12:312:27 | After s.parse() [match] |
-| test.rs:311:5:313:5 | Normal Exit | test.rs:312:12:312:27 | After s.parse() [no-match] |
-| test.rs:312:12:312:27 | After s.parse() [match] | test.rs:312:12:312:27 | After s.parse() [match] |
-| test.rs:312:12:312:27 | After s.parse() [no-match] | test.rs:312:12:312:27 | After s.parse() [no-match] |
+| test.rs:311:5:313:5 | Normal Exit | test.rs:312:12:312:28 | After TryExpr |
+| test.rs:312:12:312:28 | After TryExpr | test.rs:312:12:312:28 | After TryExpr |
 | test.rs:315:5:320:5 | Entry | test.rs:315:5:320:5 | Entry |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:315:5:320:5 | Entry |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:315:5:320:5 | Normal Exit |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:316:9:319:9 | After match ... { ... } |
-| test.rs:315:5:320:5 | Normal Exit | test.rs:316:15:316:15 | After b [match] |
-| test.rs:315:5:320:5 | Normal Exit | test.rs:316:15:316:15 | After b [no-match] |
+| test.rs:315:5:320:5 | Normal Exit | test.rs:316:15:316:16 | After TryExpr |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:317:13:317:16 | After true [match] |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:317:13:317:16 | After true [no-match] |
 | test.rs:316:9:319:9 | After match ... { ... } | test.rs:316:9:319:9 | After match ... { ... } |
-| test.rs:316:9:319:9 | After match ... { ... } | test.rs:316:15:316:15 | After b [match] |
+| test.rs:316:9:319:9 | After match ... { ... } | test.rs:316:15:316:16 | After TryExpr |
 | test.rs:316:9:319:9 | After match ... { ... } | test.rs:317:13:317:16 | After true [match] |
 | test.rs:316:9:319:9 | After match ... { ... } | test.rs:317:13:317:16 | After true [no-match] |
-| test.rs:316:15:316:15 | After b [match] | test.rs:316:15:316:15 | After b [match] |
-| test.rs:316:15:316:15 | After b [no-match] | test.rs:316:15:316:15 | After b [no-match] |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:316:15:316:16 | After TryExpr |
 | test.rs:317:13:317:16 | After true [match] | test.rs:317:13:317:16 | After true [match] |
 | test.rs:317:13:317:16 | After true [no-match] | test.rs:317:13:317:16 | After true [no-match] |
 | test.rs:326:5:332:5 | Entry | test.rs:326:5:332:5 | Entry |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:326:5:332:5 | Entry |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:327:9:331:9 | After match maybe_digit { ... } |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:328:13:328:27 | After ...::Some(...) [no-match] |
-| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) |
+| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:328:32:328:37 | After ... < ... [false] |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:328:32:328:37 | After ... < ... [true] |
-| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | ...::Some(...) |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | After ...::Some(...) [no-match] |
-| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) |
+| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:33 | ... => x |
 | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | test.rs:328:13:328:27 | After ...::Some(...) [no-match] |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:328:32:328:37 | After ... < ... [false] | test.rs:328:32:328:37 | After ... < ... [false] |
 | test.rs:328:32:328:37 | After ... < ... [true] | test.rs:328:32:328:37 | After ... < ... [true] |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:328:13:328:27 | After ...::Some(...) [no-match] |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | ...::Some(...) |
 | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | test.rs:329:13:329:27 | After ...::Some(...) [no-match] |
-| test.rs:329:13:329:27 | [pattern-start] ...::Some(...) | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) |
+| test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:329:13:329:33 | ... => x | test.rs:328:13:328:27 | After ...::Some(...) [no-match] |
+| test.rs:329:13:329:33 | ... => x | test.rs:328:32:328:37 | After ... < ... [false] |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:33 | ... => x |
 | test.rs:334:5:343:5 | Entry | test.rs:334:5:343:5 | Entry |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:334:5:343:5 | Entry |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:334:5:343:5 | Normal Exit |
@@ -1198,59 +1177,59 @@ postDominance
 | test.rs:334:5:343:5 | Normal Exit | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:335:19:335:40 | After ... == ... [true] |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:340:13:340:27 | After ...::Some(...) [no-match] |
-| test.rs:334:5:343:5 | Normal Exit | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) |
+| test.rs:334:5:343:5 | Normal Exit | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:335:9:342:9 | After match ... { ... } | test.rs:335:9:342:9 | After match ... { ... } |
 | test.rs:335:9:342:9 | After match ... { ... } | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:335:9:342:9 | After match ... { ... } | test.rs:340:13:340:27 | After ...::Some(...) [no-match] |
-| test.rs:335:9:342:9 | After match ... { ... } | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) |
+| test.rs:335:9:342:9 | After match ... { ... } | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:335:19:335:40 | After ... == ... [true] | test.rs:335:19:335:40 | After ... == ... [true] |
 | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | test.rs:340:13:340:27 | After ...::Some(...) [no-match] |
-| test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) |
+| test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) |
 | test.rs:345:5:350:5 | Entry | test.rs:345:5:350:5 | Entry |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:345:5:350:5 | Entry |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:346:9:349:18 | After ... && ... |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:346:10:349:9 | After match r { ... } [false] |
-| test.rs:346:9:349:18 | After ... && ... | test.rs:346:10:349:9 | After match r { ... } [true] |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:347:13:347:19 | After Some(...) [no-match] |
-| test.rs:346:9:349:18 | After ... && ... | test.rs:347:13:347:19 | [pattern-start] Some(...) |
+| test.rs:346:9:349:18 | After ... && ... | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:347:24:347:24 | After a [false] |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:347:24:347:24 | After a [true] |
 | test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:346:10:349:9 | After match r { ... } [false] |
-| test.rs:346:10:349:9 | After match r { ... } [true] | test.rs:346:10:349:9 | After match r { ... } [true] |
+| test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:347:13:347:19 | After Some(...) [no-match] |
+| test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:347:24:347:24 | After a [false] |
 | test.rs:347:13:347:19 | After Some(...) [no-match] | test.rs:347:13:347:19 | After Some(...) [no-match] |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:13:347:19 | [pattern-start] Some(...) |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) |
 | test.rs:347:24:347:24 | After a [false] | test.rs:347:24:347:24 | After a [false] |
 | test.rs:347:24:347:24 | After a [true] | test.rs:347:24:347:24 | After a [true] |
 | test.rs:352:5:357:5 | Entry | test.rs:352:5:357:5 | Entry |
 | test.rs:352:5:357:5 | Exit | test.rs:352:5:357:5 | Exit |
 | test.rs:354:13:354:21 | After Ok(...) [no-match] | test.rs:354:13:354:21 | After Ok(...) [no-match] |
-| test.rs:354:13:354:21 | [pattern-start] Ok(...) | test.rs:352:5:357:5 | Entry |
-| test.rs:354:13:354:21 | [pattern-start] Ok(...) | test.rs:354:13:354:21 | [pattern-start] Ok(...) |
+| test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | test.rs:352:5:357:5 | Entry |
+| test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) |
 | test.rs:362:5:365:5 | Entry | test.rs:362:5:365:5 | Entry |
 | test.rs:362:5:365:5 | Exit | test.rs:362:5:365:5 | Exit |
 | test.rs:363:13:363:19 | After Some(...) [no-match] | test.rs:363:13:363:19 | After Some(...) [no-match] |
-| test.rs:363:13:363:19 | [pattern-start] Some(...) | test.rs:362:5:365:5 | Entry |
-| test.rs:363:13:363:19 | [pattern-start] Some(...) | test.rs:363:13:363:19 | [pattern-start] Some(...) |
+| test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | test.rs:362:5:365:5 | Entry |
+| test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) |
 | test.rs:367:5:373:5 | Entry | test.rs:367:5:373:5 | Entry |
 | test.rs:367:5:373:5 | Normal Exit | test.rs:367:5:373:5 | Entry |
 | test.rs:367:5:373:5 | Normal Exit | test.rs:367:5:373:5 | Normal Exit |
 | test.rs:367:5:373:5 | Normal Exit | test.rs:369:13:369:21 | After Some(...) [no-match] |
-| test.rs:367:5:373:5 | Normal Exit | test.rs:369:13:369:21 | [pattern-start] Some(...) |
+| test.rs:367:5:373:5 | Normal Exit | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) |
 | test.rs:369:13:369:21 | After Some(...) [no-match] | test.rs:369:13:369:21 | After Some(...) [no-match] |
-| test.rs:369:13:369:21 | [pattern-start] Some(...) | test.rs:369:13:369:21 | [pattern-start] Some(...) |
+| test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) |
 | test.rs:378:5:381:5 | Entry | test.rs:378:5:381:5 | Entry |
 | test.rs:387:5:391:5 | Entry | test.rs:387:5:391:5 | Entry |
 | test.rs:393:5:398:5 | Entry | test.rs:393:5:398:5 | Entry |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:393:5:398:5 | Entry |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:394:9:397:9 | After match st { ... } |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:395:13:395:29 | After MyStruct {...} [no-match] |
-| test.rs:394:9:397:9 | After match st { ... } | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} |
+| test.rs:394:9:397:9 | After match st { ... } | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:395:27:395:27 | After 1 [match] |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:395:27:395:27 | After 1 [no-match] |
 | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | test.rs:395:13:395:29 | After MyStruct {...} [no-match] |
 | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | test.rs:395:27:395:27 | After 1 [no-match] |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:395:27:395:27 | After 1 [match] | test.rs:395:27:395:27 | After 1 [match] |
 | test.rs:395:27:395:27 | After 1 [no-match] | test.rs:395:27:395:27 | After 1 [no-match] |
 | test.rs:400:5:407:5 | Entry | test.rs:400:5:407:5 | Entry |
@@ -1343,7 +1322,7 @@ postDominance
 | test.rs:441:9:444:9 | After match a { ... } | test.rs:442:13:442:16 | After None [match] |
 | test.rs:441:9:444:9 | After match a { ... } | test.rs:442:13:442:16 | After None [no-match] |
 | test.rs:441:9:444:9 | After match a { ... } | test.rs:443:13:443:22 | After Some(...) [no-match] |
-| test.rs:441:9:444:9 | After match a { ... } | test.rs:443:13:443:22 | [pattern-start] Some(...) |
+| test.rs:441:9:444:9 | After match a { ... } | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
 | test.rs:441:9:444:9 | After match a { ... } | test.rs:443:13:443:36 | After ... \| ... [match] |
 | test.rs:441:9:444:9 | After match a { ... } | test.rs:443:18:443:21 | After true [match] |
 | test.rs:441:9:444:9 | After match a { ... } | test.rs:443:18:443:21 | After true [no-match] |
@@ -1351,10 +1330,10 @@ postDominance
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:442:13:442:16 | After None [no-match] |
 | test.rs:443:13:443:22 | After Some(...) [no-match] | test.rs:443:13:443:22 | After Some(...) [no-match] |
 | test.rs:443:13:443:22 | After Some(...) [no-match] | test.rs:443:18:443:21 | After true [no-match] |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:13:443:22 | [pattern-start] Some(...) |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:442:13:442:16 | After None [no-match] |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:13:443:22 | After Some(...) [no-match] |
-| test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:13:443:22 | [pattern-start] Some(...) |
+| test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:13:443:36 | After ... \| ... [match] |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:18:443:21 | After true [match] |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:443:18:443:21 | After true [no-match] |
@@ -1379,20 +1358,20 @@ postDominance
 | test.rs:461:9:464:9 | After match pair { ... } | test.rs:460:5:465:5 | Entry |
 | test.rs:461:9:464:9 | After match pair { ... } | test.rs:461:9:464:9 | After match pair { ... } |
 | test.rs:461:9:464:9 | After match pair { ... } | test.rs:462:18:462:34 | After MyStruct {...} [no-match] |
-| test.rs:461:9:464:9 | After match pair { ... } | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} |
+| test.rs:461:9:464:9 | After match pair { ... } | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:462:18:462:34 | After MyStruct {...} [no-match] | test.rs:462:18:462:34 | After MyStruct {...} [no-match] |
-| test.rs:462:18:462:34 | [pattern-start] MyStruct {...} | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} |
+| test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:475:5:481:5 | Entry | test.rs:475:5:481:5 | Entry |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:475:5:481:5 | Entry |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:476:9:480:9 | After match e { ... } |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
-| test.rs:476:9:480:9 | After match e { ... } | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} |
+| test.rs:476:9:480:9 | After match e { ... } | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] |
-| test.rs:476:9:480:9 | After match e { ... } | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) |
+| test.rs:476:9:480:9 | After match e { ... } | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) |
 | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
-| test.rs:477:13:477:34 | [pattern-start] StructVariant {...} | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} |
+| test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} |
 | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] |
-| test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) |
+| test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) |
 | test.rs:485:5:490:5 | Entry | test.rs:485:5:490:5 | Entry |
 | test.rs:486:14:488:9 | { ... } | test.rs:486:14:488:9 | { ... } |
 | test.rs:494:5:496:5 | Entry | test.rs:494:5:496:5 | Entry |
@@ -1437,9 +1416,9 @@ postDominance
 | test.rs:585:18:591:5 | After 'block: { ... } | test.rs:584:1:592:1 | Entry |
 | test.rs:585:18:591:5 | After 'block: { ... } | test.rs:585:18:591:5 | After 'block: { ... } |
 | test.rs:585:18:591:5 | After 'block: { ... } | test.rs:587:13:587:19 | After Some(...) [no-match] |
-| test.rs:585:18:591:5 | After 'block: { ... } | test.rs:587:13:587:19 | [pattern-start] Some(...) |
+| test.rs:585:18:591:5 | After 'block: { ... } | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) |
 | test.rs:587:13:587:19 | After Some(...) [no-match] | test.rs:587:13:587:19 | After Some(...) [no-match] |
-| test.rs:587:13:587:19 | [pattern-start] Some(...) | test.rs:587:13:587:19 | [pattern-start] Some(...) |
+| test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) |
 | test.rs:594:1:600:1 | Entry | test.rs:594:1:600:1 | Entry |
 | test.rs:596:5:598:5 | Entry | test.rs:596:5:598:5 | Entry |
 | test.rs:611:5:613:5 | Entry | test.rs:611:5:613:5 | Entry |
@@ -1489,15 +1468,15 @@ immediateDominator
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:97:5:104:5 | Entry |
 | test.rs:99:19:99:25 | After Some(...) [no-match] | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
-| test.rs:100:17:100:22 | After ... == ... [false] | test.rs:99:19:99:25 | [pattern-start] Some(...) |
-| test.rs:100:17:100:22 | After ... == ... [true] | test.rs:99:19:99:25 | [pattern-start] Some(...) |
-| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:13:107:13 | Before i |
-| test.rs:107:13:107:13 | After i [match] | test.rs:107:13:107:13 | Before i |
-| test.rs:107:13:107:13 | After i [no-match] | test.rs:107:13:107:13 | Before i |
-| test.rs:107:13:107:13 | Before i | test.rs:106:5:113:5 | Entry |
-| test.rs:108:17:108:22 | After ... == ... [false] | test.rs:107:13:107:13 | After i [match] |
-| test.rs:108:17:108:22 | After ... == ... [true] | test.rs:107:13:107:13 | After i [match] |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } |
+| test.rs:100:17:100:22 | After ... == ... [false] | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
+| test.rs:100:17:100:22 | After ... == ... [true] | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:106:5:113:5 | Entry |
+| test.rs:107:13:107:13 | i | test.rs:107:18:107:22 | After 0..10 [non-empty] |
+| test.rs:107:18:107:22 | After 0..10 [empty] | test.rs:106:5:113:5 | Entry |
+| test.rs:107:18:107:22 | After 0..10 [non-empty] | test.rs:106:5:113:5 | Entry |
+| test.rs:108:17:108:22 | After ... == ... [false] | test.rs:107:13:107:13 | i |
+| test.rs:108:17:108:22 | After ... == ... [true] | test.rs:107:13:107:13 | i |
 | test.rs:130:9:134:9 | After if ... {...} else {...} | test.rs:129:5:135:5 | Entry |
 | test.rs:130:12:130:17 | After ... <= ... [false] | test.rs:129:5:135:5 | Entry |
 | test.rs:130:12:130:17 | After ... <= ... [true] | test.rs:129:5:135:5 | Entry |
@@ -1506,10 +1485,10 @@ immediateDominator
 | test.rs:139:12:139:12 | After b [true] | test.rs:137:5:143:5 | Entry |
 | test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:145:5:151:5 | Entry |
 | test.rs:146:16:146:22 | After Some(...) [no-match] | test.rs:145:5:151:5 | Entry |
-| test.rs:146:16:146:22 | [pattern-start] Some(...) | test.rs:145:5:151:5 | Entry |
+| test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) | test.rs:145:5:151:5 | Entry |
 | test.rs:153:5:158:5 | Normal Exit | test.rs:153:5:158:5 | Entry |
 | test.rs:154:16:154:22 | After Some(...) [no-match] | test.rs:153:5:158:5 | Entry |
-| test.rs:154:16:154:22 | [pattern-start] Some(...) | test.rs:153:5:158:5 | Entry |
+| test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) | test.rs:153:5:158:5 | Entry |
 | test.rs:161:9:165:9 | After if ... {...} else {...} | test.rs:160:5:166:5 | Entry |
 | test.rs:161:13:161:48 | After if ... {...} else {...} [false] | test.rs:160:5:166:5 | Entry |
 | test.rs:161:13:161:48 | After if ... {...} else {...} [true] | test.rs:160:5:166:5 | Entry |
@@ -1526,8 +1505,6 @@ immediateDominator
 | test.rs:170:16:170:20 | After cond2 [false] | test.rs:169:12:169:16 | After cond1 [true] |
 | test.rs:170:16:170:20 | After cond2 [true] | test.rs:169:12:169:16 | After cond1 [true] |
 | test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:179:5:188:5 | Entry |
-| test.rs:180:13:183:9 | After match a { ... } [false] | test.rs:179:5:188:5 | Entry |
-| test.rs:180:13:183:9 | After match a { ... } [true] | test.rs:179:5:188:5 | Entry |
 | test.rs:181:13:181:13 | After 0 [match] | test.rs:179:5:188:5 | Entry |
 | test.rs:181:13:181:13 | After 0 [no-match] | test.rs:179:5:188:5 | Entry |
 | test.rs:191:9:198:9 | After if ... {...} else {...} | test.rs:190:5:199:5 | Entry |
@@ -1537,20 +1514,20 @@ immediateDominator
 | test.rs:205:13:205:13 | After x [false] | test.rs:201:5:211:5 | Entry |
 | test.rs:205:13:205:13 | After x [true] | test.rs:201:5:211:5 | Entry |
 | test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:215:16:215:20 | After ... > ... [true] |
+| test.rs:214:13:219:9 | After loop { ... } [false] | test.rs:215:16:215:20 | After ... > ... [true] |
+| test.rs:214:13:219:9 | After loop { ... } [true] | test.rs:215:16:215:20 | After ... > ... [true] |
 | test.rs:214:18:219:9 | { ... } | test.rs:213:5:224:5 | Entry |
 | test.rs:215:16:215:20 | After ... > ... [false] | test.rs:214:18:219:9 | { ... } |
 | test.rs:215:16:215:20 | After ... > ... [true] | test.rs:214:18:219:9 | { ... } |
-| test.rs:216:23:216:28 | After ... > ... [false] | test.rs:215:16:215:20 | After ... > ... [true] |
-| test.rs:216:23:216:28 | After ... > ... [true] | test.rs:215:16:215:20 | After ... > ... [true] |
 | test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:228:16:228:20 | After ... > ... [true] |
+| test.rs:227:13:232:9 | After 'label: loop { ... } [false] | test.rs:228:16:228:20 | After ... > ... [true] |
+| test.rs:227:13:232:9 | After 'label: loop { ... } [true] | test.rs:228:16:228:20 | After ... > ... [true] |
 | test.rs:227:26:232:9 | { ... } | test.rs:226:5:237:5 | Entry |
 | test.rs:228:16:228:20 | After ... > ... [false] | test.rs:227:26:232:9 | { ... } |
 | test.rs:228:16:228:20 | After ... > ... [true] | test.rs:227:26:232:9 | { ... } |
-| test.rs:229:30:229:35 | After ... > ... [false] | test.rs:228:16:228:20 | After ... > ... [true] |
-| test.rs:229:30:229:35 | After ... > ... [true] | test.rs:228:16:228:20 | After ... > ... [true] |
 | test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:239:5:247:5 | Entry |
-| test.rs:241:26:241:30 | After ... > ... [false] | test.rs:239:5:247:5 | Entry |
-| test.rs:241:26:241:30 | After ... > ... [true] | test.rs:239:5:247:5 | Entry |
+| test.rs:240:13:242:9 | After 'block: { ... } [false] | test.rs:239:5:247:5 | Entry |
+| test.rs:240:13:242:9 | After 'block: { ... } [true] | test.rs:239:5:247:5 | Entry |
 | test.rs:253:17:253:17 | After a [false] | test.rs:252:5:255:5 | Entry |
 | test.rs:253:17:253:17 | After a [true] | test.rs:252:5:255:5 | Entry |
 | test.rs:253:17:253:22 | After ... && ... [false] | test.rs:252:5:255:5 | Entry |
@@ -1597,49 +1574,46 @@ immediateDominator
 | test.rs:301:13:301:13 | After a [false] | test.rs:300:5:305:5 | Entry |
 | test.rs:301:13:301:13 | After a [true] | test.rs:300:5:305:5 | Entry |
 | test.rs:311:5:313:5 | Normal Exit | test.rs:311:5:313:5 | Entry |
-| test.rs:312:12:312:27 | After s.parse() [match] | test.rs:311:5:313:5 | Entry |
-| test.rs:312:12:312:27 | After s.parse() [no-match] | test.rs:311:5:313:5 | Entry |
+| test.rs:312:12:312:28 | After TryExpr | test.rs:311:5:313:5 | Entry |
 | test.rs:315:5:320:5 | Normal Exit | test.rs:315:5:320:5 | Entry |
-| test.rs:316:9:319:9 | After match ... { ... } | test.rs:316:15:316:15 | After b [match] |
-| test.rs:316:15:316:15 | After b [match] | test.rs:315:5:320:5 | Entry |
-| test.rs:316:15:316:15 | After b [no-match] | test.rs:315:5:320:5 | Entry |
-| test.rs:317:13:317:16 | After true [match] | test.rs:316:15:316:15 | After b [match] |
-| test.rs:317:13:317:16 | After true [no-match] | test.rs:316:15:316:15 | After b [match] |
+| test.rs:316:9:319:9 | After match ... { ... } | test.rs:316:15:316:16 | After TryExpr |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:315:5:320:5 | Entry |
+| test.rs:317:13:317:16 | After true [match] | test.rs:316:15:316:16 | After TryExpr |
+| test.rs:317:13:317:16 | After true [no-match] | test.rs:316:15:316:16 | After TryExpr |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:326:5:332:5 | Entry |
 | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | test.rs:326:5:332:5 | Entry |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:326:5:332:5 | Entry |
-| test.rs:328:32:328:37 | After ... < ... [false] | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) |
-| test.rs:328:32:328:37 | After ... < ... [true] | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:326:5:332:5 | Entry |
-| test.rs:329:13:329:27 | After ...::Some(...) [no-match] | test.rs:329:13:329:27 | ...::Some(...) |
-| test.rs:329:13:329:27 | [pattern-start] ...::Some(...) | test.rs:329:13:329:27 | ...::Some(...) |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:326:5:332:5 | Entry |
+| test.rs:328:32:328:37 | After ... < ... [false] | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:328:32:328:37 | After ... < ... [true] | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) |
+| test.rs:329:13:329:27 | After ...::Some(...) [no-match] | test.rs:329:13:329:33 | ... => x |
+| test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) | test.rs:329:13:329:33 | ... => x |
+| test.rs:329:13:329:33 | ... => x | test.rs:326:5:332:5 | Entry |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:334:5:343:5 | Entry |
 | test.rs:335:9:342:9 | After match ... { ... } | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:334:5:343:5 | Entry |
 | test.rs:335:19:335:40 | After ... == ... [true] | test.rs:334:5:343:5 | Entry |
 | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | test.rs:335:19:335:40 | After ... == ... [false] |
-| test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | test.rs:335:19:335:40 | After ... == ... [false] |
+| test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | test.rs:335:19:335:40 | After ... == ... [false] |
 | test.rs:346:9:349:18 | After ... && ... | test.rs:345:5:350:5 | Entry |
 | test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:345:5:350:5 | Entry |
-| test.rs:346:10:349:9 | After match r { ... } [true] | test.rs:345:5:350:5 | Entry |
 | test.rs:347:13:347:19 | After Some(...) [no-match] | test.rs:345:5:350:5 | Entry |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:345:5:350:5 | Entry |
-| test.rs:347:24:347:24 | After a [false] | test.rs:347:13:347:19 | [pattern-start] Some(...) |
-| test.rs:347:24:347:24 | After a [true] | test.rs:347:13:347:19 | [pattern-start] Some(...) |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:345:5:350:5 | Entry |
+| test.rs:347:24:347:24 | After a [false] | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) |
+| test.rs:347:24:347:24 | After a [true] | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) |
 | test.rs:352:5:357:5 | Exit | test.rs:352:5:357:5 | Entry |
 | test.rs:354:13:354:21 | After Ok(...) [no-match] | test.rs:352:5:357:5 | Entry |
-| test.rs:354:13:354:21 | [pattern-start] Ok(...) | test.rs:352:5:357:5 | Entry |
+| test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | test.rs:352:5:357:5 | Entry |
 | test.rs:362:5:365:5 | Exit | test.rs:362:5:365:5 | Entry |
 | test.rs:363:13:363:19 | After Some(...) [no-match] | test.rs:362:5:365:5 | Entry |
-| test.rs:363:13:363:19 | [pattern-start] Some(...) | test.rs:362:5:365:5 | Entry |
+| test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | test.rs:362:5:365:5 | Entry |
 | test.rs:367:5:373:5 | Normal Exit | test.rs:367:5:373:5 | Entry |
 | test.rs:369:13:369:21 | After Some(...) [no-match] | test.rs:367:5:373:5 | Entry |
-| test.rs:369:13:369:21 | [pattern-start] Some(...) | test.rs:367:5:373:5 | Entry |
+| test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) | test.rs:367:5:373:5 | Entry |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:393:5:398:5 | Entry |
 | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | test.rs:393:5:398:5 | Entry |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:393:5:398:5 | Entry |
-| test.rs:395:27:395:27 | After 1 [match] | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} |
-| test.rs:395:27:395:27 | After 1 [no-match] | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:393:5:398:5 | Entry |
+| test.rs:395:27:395:27 | After 1 [match] | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} |
+| test.rs:395:27:395:27 | After 1 [no-match] | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} |
 | test.rs:401:9:406:9 | After match 42 { ... } | test.rs:400:5:407:5 | Entry |
 | test.rs:402:15:402:15 | After 0 [match] | test.rs:400:5:407:5 | Entry |
 | test.rs:402:15:402:15 | After 0 [no-match] | test.rs:400:5:407:5 | Entry |
@@ -1679,10 +1653,10 @@ immediateDominator
 | test.rs:442:13:442:16 | After None [match] | test.rs:440:5:445:5 | Entry |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:440:5:445:5 | Entry |
 | test.rs:443:13:443:22 | After Some(...) [no-match] | test.rs:442:13:442:16 | After None [no-match] |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:442:13:442:16 | After None [no-match] |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:442:13:442:16 | After None [no-match] |
 | test.rs:443:13:443:36 | After ... \| ... [match] | test.rs:442:13:442:16 | After None [no-match] |
-| test.rs:443:18:443:21 | After true [match] | test.rs:443:13:443:22 | [pattern-start] Some(...) |
-| test.rs:443:18:443:21 | After true [no-match] | test.rs:443:13:443:22 | [pattern-start] Some(...) |
+| test.rs:443:18:443:21 | After true [match] | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
+| test.rs:443:18:443:21 | After true [no-match] | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) |
 | test.rs:454:9:457:9 | After match a { ... } | test.rs:453:5:458:5 | Entry |
 | test.rs:455:13:455:23 | After 1 [match] | test.rs:453:5:458:5 | Entry |
 | test.rs:455:13:455:23 | After 1 [no-match] | test.rs:453:5:458:5 | Entry |
@@ -1691,12 +1665,12 @@ immediateDominator
 | test.rs:455:13:455:23 | After 2 [no-match] | test.rs:455:13:455:23 | After 1 [no-match] |
 | test.rs:461:9:464:9 | After match pair { ... } | test.rs:460:5:465:5 | Entry |
 | test.rs:462:18:462:34 | After MyStruct {...} [no-match] | test.rs:460:5:465:5 | Entry |
-| test.rs:462:18:462:34 | [pattern-start] MyStruct {...} | test.rs:460:5:465:5 | Entry |
+| test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} | test.rs:460:5:465:5 | Entry |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:475:5:481:5 | Entry |
 | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:475:5:481:5 | Entry |
-| test.rs:477:13:477:34 | [pattern-start] StructVariant {...} | test.rs:475:5:481:5 | Entry |
+| test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} | test.rs:475:5:481:5 | Entry |
 | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
-| test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
+| test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | test.rs:477:13:477:34 | After StructVariant {...} [no-match] |
 | test.rs:486:14:488:9 | { ... } | test.rs:485:5:490:5 | Entry |
 | test.rs:511:28:516:9 | Normal Exit | test.rs:511:28:516:9 | Entry |
 | test.rs:512:16:512:16 | After b [false] | test.rs:511:28:516:9 | Entry |
@@ -1711,7 +1685,7 @@ immediateDominator
 | test.rs:575:12:575:30 | After condition_not_met(...) [true] | test.rs:571:12:571:30 | After condition_not_met(...) [false] |
 | test.rs:585:18:591:5 | After 'block: { ... } | test.rs:584:1:592:1 | Entry |
 | test.rs:587:13:587:19 | After Some(...) [no-match] | test.rs:584:1:592:1 | Entry |
-| test.rs:587:13:587:19 | [pattern-start] Some(...) | test.rs:584:1:592:1 | Entry |
+| test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) | test.rs:584:1:592:1 | Entry |
 controls
 | cfg.rs:5:1:10:1 | Entry | cfg.rs:7:13:7:18 | After CfgPredPat [match] | match |
 | cfg.rs:5:1:10:1 | Entry | cfg.rs:7:13:7:18 | After CfgPredPat [no-match] | no-match |
@@ -1756,25 +1730,26 @@ controls
 | test.rs:88:15:88:15 | After b [true] | test.rs:90:17:90:21 | After ... > ... [false] | false |
 | test.rs:88:15:88:15 | After b [true] | test.rs:90:17:90:21 | After ... > ... [true] | true |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | After Some(...) [no-match] | no-match |
-| test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | [pattern-start] Some(...) | match |
+| test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | match |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:100:17:100:22 | After ... == ... [false] | match |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:100:17:100:22 | After ... == ... [true] | match |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:100:17:100:22 | After ... == ... [false] | false |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:100:17:100:22 | After ... == ... [true] | true |
-| test.rs:107:13:107:13 | After i [match] | test.rs:108:17:108:22 | After ... == ... [false] | false |
-| test.rs:107:13:107:13 | After i [match] | test.rs:108:17:108:22 | After ... == ... [true] | true |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | After i [match] | match |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | After i [no-match] | no-match |
-| test.rs:107:13:107:13 | Before i | test.rs:108:17:108:22 | After ... == ... [false] | match |
-| test.rs:107:13:107:13 | Before i | test.rs:108:17:108:22 | After ... == ... [true] | match |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:100:17:100:22 | After ... == ... [false] | false |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:100:17:100:22 | After ... == ... [true] | true |
+| test.rs:106:5:113:5 | Entry | test.rs:107:13:107:13 | i | non-empty |
+| test.rs:106:5:113:5 | Entry | test.rs:107:18:107:22 | After 0..10 [empty] | empty |
+| test.rs:106:5:113:5 | Entry | test.rs:107:18:107:22 | After 0..10 [non-empty] | non-empty |
+| test.rs:106:5:113:5 | Entry | test.rs:108:17:108:22 | After ... == ... [false] | non-empty |
+| test.rs:106:5:113:5 | Entry | test.rs:108:17:108:22 | After ... == ... [true] | non-empty |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [false] | false |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [true] | true |
 | test.rs:129:5:135:5 | Entry | test.rs:130:12:130:17 | After ... <= ... [false] | false |
 | test.rs:129:5:135:5 | Entry | test.rs:130:12:130:17 | After ... <= ... [true] | true |
 | test.rs:137:5:143:5 | Entry | test.rs:139:12:139:12 | After b [false] | false |
 | test.rs:137:5:143:5 | Entry | test.rs:139:12:139:12 | After b [true] | true |
 | test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | After Some(...) [no-match] | no-match |
-| test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | [pattern-start] Some(...) | match |
+| test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) | match |
 | test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | After Some(...) [no-match] | no-match |
-| test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | [pattern-start] Some(...) | match |
+| test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) | match |
 | test.rs:160:5:166:5 | Entry | test.rs:161:16:161:20 | After ... < ... [false] | false |
 | test.rs:160:5:166:5 | Entry | test.rs:161:16:161:20 | After ... < ... [true] | true |
 | test.rs:160:5:166:5 | Entry | test.rs:161:24:161:30 | After ... < ... [false] | true |
@@ -1799,21 +1774,15 @@ controls
 | test.rs:201:5:211:5 | Entry | test.rs:205:13:205:13 | After x [false] | false |
 | test.rs:201:5:211:5 | Entry | test.rs:205:13:205:13 | After x [true] | true |
 | test.rs:214:18:219:9 | { ... } | test.rs:214:9:223:9 | After if ... {...} else {...} | true |
+| test.rs:214:18:219:9 | { ... } | test.rs:214:13:219:9 | After loop { ... } [false] | true |
+| test.rs:214:18:219:9 | { ... } | test.rs:214:13:219:9 | After loop { ... } [true] | true |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [false] | false |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [true] | true |
-| test.rs:214:18:219:9 | { ... } | test.rs:216:23:216:28 | After ... > ... [false] | true |
-| test.rs:214:18:219:9 | { ... } | test.rs:216:23:216:28 | After ... > ... [true] | true |
-| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [false] | false |
-| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [true] | true |
 | test.rs:227:26:232:9 | { ... } | test.rs:227:9:236:9 | After if ... {...} else {...} | true |
+| test.rs:227:26:232:9 | { ... } | test.rs:227:13:232:9 | After 'label: loop { ... } [false] | true |
+| test.rs:227:26:232:9 | { ... } | test.rs:227:13:232:9 | After 'label: loop { ... } [true] | true |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [false] | false |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [true] | true |
-| test.rs:227:26:232:9 | { ... } | test.rs:229:30:229:35 | After ... > ... [false] | true |
-| test.rs:227:26:232:9 | { ... } | test.rs:229:30:229:35 | After ... > ... [true] | true |
-| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [false] | false |
-| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [true] | true |
-| test.rs:239:5:247:5 | Entry | test.rs:241:26:241:30 | After ... > ... [false] | false |
-| test.rs:239:5:247:5 | Entry | test.rs:241:26:241:30 | After ... > ... [true] | true |
 | test.rs:252:5:255:5 | Entry | test.rs:253:17:253:17 | After a [false] | false |
 | test.rs:252:5:255:5 | Entry | test.rs:253:17:253:17 | After a [true] | true |
 | test.rs:252:5:255:5 | Entry | test.rs:253:22:253:22 | After b [false] | true |
@@ -1862,47 +1831,40 @@ controls
 | test.rs:296:5:298:5 | Entry | test.rs:297:9:297:9 | After a [true] | true |
 | test.rs:300:5:305:5 | Entry | test.rs:301:13:301:13 | After a [false] | false |
 | test.rs:300:5:305:5 | Entry | test.rs:301:13:301:13 | After a [true] | true |
-| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:27 | After s.parse() [match] | match |
-| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:27 | After s.parse() [no-match] | no-match |
-| test.rs:315:5:320:5 | Entry | test.rs:316:9:319:9 | After match ... { ... } | match |
-| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:15 | After b [match] | match |
-| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:15 | After b [no-match] | no-match |
-| test.rs:315:5:320:5 | Entry | test.rs:317:13:317:16 | After true [match] | match |
-| test.rs:315:5:320:5 | Entry | test.rs:317:13:317:16 | After true [no-match] | match |
-| test.rs:316:15:316:15 | After b [match] | test.rs:317:13:317:16 | After true [match] | match |
-| test.rs:316:15:316:15 | After b [match] | test.rs:317:13:317:16 | After true [no-match] | no-match |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:317:13:317:16 | After true [match] | match |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:317:13:317:16 | After true [no-match] | no-match |
 | test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | no-match |
-| test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | match |
+| test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | match |
 | test.rs:326:5:332:5 | Entry | test.rs:328:32:328:37 | After ... < ... [false] | match |
 | test.rs:326:5:332:5 | Entry | test.rs:328:32:328:37 | After ... < ... [true] | match |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] | false |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [true] | true |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | no-match |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) | match |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] | false |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [true] | true |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | no-match |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) | match |
 | test.rs:334:5:343:5 | Entry | test.rs:335:9:342:9 | After match ... { ... } | false |
 | test.rs:334:5:343:5 | Entry | test.rs:335:19:335:40 | After ... == ... [false] | false |
 | test.rs:334:5:343:5 | Entry | test.rs:335:19:335:40 | After ... == ... [true] | true |
 | test.rs:334:5:343:5 | Entry | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | false |
-| test.rs:334:5:343:5 | Entry | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | false |
+| test.rs:334:5:343:5 | Entry | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | false |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | no-match |
-| test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | match |
+| test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | match |
 | test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | After Some(...) [no-match] | no-match |
-| test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | [pattern-start] Some(...) | match |
+| test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | match |
 | test.rs:345:5:350:5 | Entry | test.rs:347:24:347:24 | After a [false] | match |
 | test.rs:345:5:350:5 | Entry | test.rs:347:24:347:24 | After a [true] | match |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:24:347:24 | After a [false] | false |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:24:347:24 | After a [true] | true |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:24:347:24 | After a [false] | false |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:24:347:24 | After a [true] | true |
 | test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | After Ok(...) [no-match] | no-match |
-| test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | [pattern-start] Ok(...) | match |
+| test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | match |
 | test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | After Some(...) [no-match] | no-match |
-| test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | [pattern-start] Some(...) | match |
+| test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | match |
 | test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | After Some(...) [no-match] | no-match |
-| test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | [pattern-start] Some(...) | match |
-| test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | match |
+| test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) | match |
+| test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | match |
 | test.rs:393:5:398:5 | Entry | test.rs:395:27:395:27 | After 1 [match] | match |
 | test.rs:393:5:398:5 | Entry | test.rs:395:27:395:27 | After 1 [no-match] | match |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:27:395:27 | After 1 [match] | match |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:27:395:27 | After 1 [no-match] | no-match |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:27:395:27 | After 1 [match] | match |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:27:395:27 | After 1 [no-match] | no-match |
 | test.rs:400:5:407:5 | Entry | test.rs:402:15:402:15 | After 0 [match] | match |
 | test.rs:400:5:407:5 | Entry | test.rs:402:15:402:15 | After 0 [no-match] | no-match |
 | test.rs:400:5:407:5 | Entry | test.rs:403:13:403:13 | After 1 [match] | no-match |
@@ -1953,15 +1915,15 @@ controls
 | test.rs:440:5:445:5 | Entry | test.rs:442:13:442:16 | After None [match] | match |
 | test.rs:440:5:445:5 | Entry | test.rs:442:13:442:16 | After None [no-match] | no-match |
 | test.rs:440:5:445:5 | Entry | test.rs:443:13:443:22 | After Some(...) [no-match] | no-match |
-| test.rs:440:5:445:5 | Entry | test.rs:443:13:443:22 | [pattern-start] Some(...) | no-match |
+| test.rs:440:5:445:5 | Entry | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | no-match |
 | test.rs:440:5:445:5 | Entry | test.rs:443:13:443:36 | After ... \| ... [match] | no-match |
 | test.rs:440:5:445:5 | Entry | test.rs:443:18:443:21 | After true [match] | no-match |
 | test.rs:440:5:445:5 | Entry | test.rs:443:18:443:21 | After true [no-match] | no-match |
-| test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | [pattern-start] Some(...) | match |
+| test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | match |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:18:443:21 | After true [match] | match |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:18:443:21 | After true [no-match] | match |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:18:443:21 | After true [match] | match |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:18:443:21 | After true [no-match] | no-match |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:18:443:21 | After true [match] | match |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:18:443:21 | After true [no-match] | no-match |
 | test.rs:453:5:458:5 | Entry | test.rs:455:13:455:23 | After 1 [match] | match |
 | test.rs:453:5:458:5 | Entry | test.rs:455:13:455:23 | After 1 [no-match] | no-match |
 | test.rs:453:5:458:5 | Entry | test.rs:455:13:455:23 | After 2 [match] | no-match |
@@ -1969,13 +1931,13 @@ controls
 | test.rs:455:13:455:23 | After 1 [no-match] | test.rs:455:13:455:23 | After 2 [match] | match |
 | test.rs:455:13:455:23 | After 1 [no-match] | test.rs:455:13:455:23 | After 2 [no-match] | no-match |
 | test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | After MyStruct {...} [no-match] | no-match |
-| test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} | match |
+| test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} | match |
 | test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | no-match |
-| test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} | match |
+| test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} | match |
 | test.rs:475:5:481:5 | Entry | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | no-match |
-| test.rs:475:5:481:5 | Entry | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | no-match |
+| test.rs:475:5:481:5 | Entry | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | no-match |
 | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | no-match |
-| test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | match |
+| test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | match |
 | test.rs:511:28:516:9 | Entry | test.rs:512:16:512:16 | After b [false] | false |
 | test.rs:511:28:516:9 | Entry | test.rs:512:16:512:16 | After b [true] | true |
 | test.rs:529:5:537:5 | Entry | test.rs:533:21:533:48 | After ... > ... [false] | false |
@@ -1987,7 +1949,7 @@ controls
 | test.rs:571:12:571:30 | After condition_not_met(...) [false] | test.rs:575:12:575:30 | After condition_not_met(...) [false] | false |
 | test.rs:571:12:571:30 | After condition_not_met(...) [false] | test.rs:575:12:575:30 | After condition_not_met(...) [true] | true |
 | test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | After Some(...) [no-match] | no-match |
-| test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | [pattern-start] Some(...) | match |
+| test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) | match |
 successor
 | cfg.rs:5:1:10:1 | Entry | cfg.rs:7:13:7:18 | After CfgPredPat [match] | match |
 | cfg.rs:5:1:10:1 | Entry | cfg.rs:7:13:7:18 | After CfgPredPat [no-match] | no-match |
@@ -2016,21 +1978,21 @@ successor
 | test.rs:88:15:88:15 | After b [true] | test.rs:90:17:90:21 | After ... > ... [false] | false |
 | test.rs:88:15:88:15 | After b [true] | test.rs:90:17:90:21 | After ... > ... [true] | true |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | After Some(...) [no-match] | no-match |
-| test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | [pattern-start] Some(...) | match |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:100:17:100:22 | After ... == ... [false] | false |
-| test.rs:99:19:99:25 | [pattern-start] Some(...) | test.rs:100:17:100:22 | After ... == ... [true] | true |
-| test.rs:107:13:107:13 | After i [match] | test.rs:108:17:108:22 | After ... == ... [false] | false |
-| test.rs:107:13:107:13 | After i [match] | test.rs:108:17:108:22 | After ... == ... [true] | true |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | After i [match] | match |
-| test.rs:107:13:107:13 | Before i | test.rs:107:13:107:13 | After i [no-match] | no-match |
+| test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | match |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:100:17:100:22 | After ... == ... [false] | false |
+| test.rs:99:19:99:25 | [OuterPatternMatch] Some(...) | test.rs:100:17:100:22 | After ... == ... [true] | true |
+| test.rs:106:5:113:5 | Entry | test.rs:107:18:107:22 | After 0..10 [empty] | empty |
+| test.rs:106:5:113:5 | Entry | test.rs:107:18:107:22 | After 0..10 [non-empty] | non-empty |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [false] | false |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [true] | true |
 | test.rs:129:5:135:5 | Entry | test.rs:130:12:130:17 | After ... <= ... [false] | false |
 | test.rs:129:5:135:5 | Entry | test.rs:130:12:130:17 | After ... <= ... [true] | true |
 | test.rs:137:5:143:5 | Entry | test.rs:139:12:139:12 | After b [false] | false |
 | test.rs:137:5:143:5 | Entry | test.rs:139:12:139:12 | After b [true] | true |
 | test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | After Some(...) [no-match] | no-match |
-| test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | [pattern-start] Some(...) | match |
+| test.rs:145:5:151:5 | Entry | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) | match |
 | test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | After Some(...) [no-match] | no-match |
-| test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | [pattern-start] Some(...) | match |
+| test.rs:153:5:158:5 | Entry | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) | match |
 | test.rs:160:5:166:5 | Entry | test.rs:161:16:161:20 | After ... < ... [false] | false |
 | test.rs:160:5:166:5 | Entry | test.rs:161:16:161:20 | After ... < ... [true] | true |
 | test.rs:161:16:161:20 | After ... < ... [false] | test.rs:161:41:161:46 | After ... > ... [false] | false |
@@ -2047,24 +2009,14 @@ successor
 | test.rs:169:12:169:16 | After cond1 [true] | test.rs:170:16:170:20 | After cond2 [true] | true |
 | test.rs:179:5:188:5 | Entry | test.rs:181:13:181:13 | After 0 [match] | match |
 | test.rs:179:5:188:5 | Entry | test.rs:181:13:181:13 | After 0 [no-match] | no-match |
-| test.rs:181:13:181:13 | After 0 [match] | test.rs:180:13:183:9 | After match a { ... } [false] | false |
-| test.rs:181:13:181:13 | After 0 [match] | test.rs:180:13:183:9 | After match a { ... } [true] | true |
-| test.rs:181:13:181:13 | After 0 [no-match] | test.rs:180:13:183:9 | After match a { ... } [false] | false |
-| test.rs:181:13:181:13 | After 0 [no-match] | test.rs:180:13:183:9 | After match a { ... } [true] | true |
 | test.rs:190:5:199:5 | Entry | test.rs:193:13:193:17 | After ... > ... [false] | false |
 | test.rs:190:5:199:5 | Entry | test.rs:193:13:193:17 | After ... > ... [true] | true |
 | test.rs:201:5:211:5 | Entry | test.rs:205:13:205:13 | After x [false] | false |
 | test.rs:201:5:211:5 | Entry | test.rs:205:13:205:13 | After x [true] | true |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [false] | false |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [true] | true |
-| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [false] | false |
-| test.rs:215:16:215:20 | After ... > ... [true] | test.rs:216:23:216:28 | After ... > ... [true] | true |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [false] | false |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [true] | true |
-| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [false] | false |
-| test.rs:228:16:228:20 | After ... > ... [true] | test.rs:229:30:229:35 | After ... > ... [true] | true |
-| test.rs:239:5:247:5 | Entry | test.rs:241:26:241:30 | After ... > ... [false] | false |
-| test.rs:239:5:247:5 | Entry | test.rs:241:26:241:30 | After ... > ... [true] | true |
 | test.rs:252:5:255:5 | Entry | test.rs:253:17:253:17 | After a [false] | false |
 | test.rs:252:5:255:5 | Entry | test.rs:253:17:253:17 | After a [true] | true |
 | test.rs:253:17:253:17 | After a [false] | test.rs:253:17:253:22 | After ... && ... [false] | false |
@@ -2109,42 +2061,34 @@ successor
 | test.rs:296:5:298:5 | Entry | test.rs:297:9:297:9 | After a [true] | true |
 | test.rs:300:5:305:5 | Entry | test.rs:301:13:301:13 | After a [false] | false |
 | test.rs:300:5:305:5 | Entry | test.rs:301:13:301:13 | After a [true] | true |
-| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:27 | After s.parse() [match] | match |
-| test.rs:311:5:313:5 | Entry | test.rs:312:12:312:27 | After s.parse() [no-match] | no-match |
-| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:15 | After b [match] | match |
-| test.rs:315:5:320:5 | Entry | test.rs:316:15:316:15 | After b [no-match] | no-match |
-| test.rs:316:15:316:15 | After b [match] | test.rs:317:13:317:16 | After true [match] | match |
-| test.rs:316:15:316:15 | After b [match] | test.rs:317:13:317:16 | After true [no-match] | no-match |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:317:13:317:16 | After true [match] | match |
+| test.rs:316:15:316:16 | After TryExpr | test.rs:317:13:317:16 | After true [no-match] | no-match |
 | test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | no-match |
-| test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | match |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] | false |
-| test.rs:328:13:328:27 | [pattern-start] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [true] | true |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | no-match |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) | match |
+| test.rs:326:5:332:5 | Entry | test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | match |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] | false |
+| test.rs:328:13:328:27 | [OuterPatternMatch] ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [true] | true |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | no-match |
+| test.rs:329:13:329:33 | ... => x | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) | match |
 | test.rs:334:5:343:5 | Entry | test.rs:335:19:335:40 | After ... == ... [false] | false |
 | test.rs:334:5:343:5 | Entry | test.rs:335:19:335:40 | After ... == ... [true] | true |
 | test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | no-match |
-| test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | match |
+| test.rs:335:19:335:40 | After ... == ... [false] | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | match |
 | test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | After Some(...) [no-match] | no-match |
-| test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | [pattern-start] Some(...) | match |
+| test.rs:345:5:350:5 | Entry | test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | match |
 | test.rs:347:13:347:19 | After Some(...) [no-match] | test.rs:346:10:349:9 | After match r { ... } [false] | false |
-| test.rs:347:13:347:19 | After Some(...) [no-match] | test.rs:346:10:349:9 | After match r { ... } [true] | true |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:24:347:24 | After a [false] | false |
-| test.rs:347:13:347:19 | [pattern-start] Some(...) | test.rs:347:24:347:24 | After a [true] | true |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:24:347:24 | After a [false] | false |
+| test.rs:347:13:347:19 | [OuterPatternMatch] Some(...) | test.rs:347:24:347:24 | After a [true] | true |
 | test.rs:347:24:347:24 | After a [false] | test.rs:346:10:349:9 | After match r { ... } [false] | false |
-| test.rs:347:24:347:24 | After a [false] | test.rs:346:10:349:9 | After match r { ... } [true] | true |
-| test.rs:347:24:347:24 | After a [true] | test.rs:346:10:349:9 | After match r { ... } [false] | false |
-| test.rs:347:24:347:24 | After a [true] | test.rs:346:10:349:9 | After match r { ... } [true] | true |
 | test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | After Ok(...) [no-match] | no-match |
-| test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | [pattern-start] Ok(...) | match |
+| test.rs:352:5:357:5 | Entry | test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | match |
 | test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | After Some(...) [no-match] | no-match |
-| test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | [pattern-start] Some(...) | match |
+| test.rs:362:5:365:5 | Entry | test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | match |
 | test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | After Some(...) [no-match] | no-match |
-| test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | [pattern-start] Some(...) | match |
+| test.rs:367:5:373:5 | Entry | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) | match |
 | test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | no-match |
-| test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | match |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:27:395:27 | After 1 [match] | match |
-| test.rs:395:13:395:29 | [pattern-start] MyStruct {...} | test.rs:395:27:395:27 | After 1 [no-match] | no-match |
+| test.rs:393:5:398:5 | Entry | test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | match |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:27:395:27 | After 1 [match] | match |
+| test.rs:395:13:395:29 | [OuterPatternMatch] MyStruct {...} | test.rs:395:27:395:27 | After 1 [no-match] | no-match |
 | test.rs:395:27:395:27 | After 1 [no-match] | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | no-match |
 | test.rs:400:5:407:5 | Entry | test.rs:402:15:402:15 | After 0 [match] | match |
 | test.rs:400:5:407:5 | Entry | test.rs:402:15:402:15 | After 0 [no-match] | no-match |
@@ -2184,10 +2128,10 @@ successor
 | test.rs:440:5:445:5 | Entry | test.rs:442:13:442:16 | After None [match] | match |
 | test.rs:440:5:445:5 | Entry | test.rs:442:13:442:16 | After None [no-match] | no-match |
 | test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | After Some(...) [no-match] | no-match |
-| test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | [pattern-start] Some(...) | match |
+| test.rs:442:13:442:16 | After None [no-match] | test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | match |
 | test.rs:443:13:443:22 | After Some(...) [no-match] | test.rs:443:13:443:36 | After ... \| ... [match] | match |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:18:443:21 | After true [match] | match |
-| test.rs:443:13:443:22 | [pattern-start] Some(...) | test.rs:443:18:443:21 | After true [no-match] | no-match |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:18:443:21 | After true [match] | match |
+| test.rs:443:13:443:22 | [OuterPatternMatch] Some(...) | test.rs:443:18:443:21 | After true [no-match] | no-match |
 | test.rs:443:18:443:21 | After true [match] | test.rs:443:13:443:36 | After ... \| ... [match] | match |
 | test.rs:443:18:443:21 | After true [no-match] | test.rs:443:13:443:22 | After Some(...) [no-match] | no-match |
 | test.rs:453:5:458:5 | Entry | test.rs:455:13:455:23 | After 1 [match] | match |
@@ -2197,11 +2141,11 @@ successor
 | test.rs:455:13:455:23 | After 1 [no-match] | test.rs:455:13:455:23 | After 2 [no-match] | no-match |
 | test.rs:455:13:455:23 | After 2 [match] | test.rs:455:13:455:23 | After 1 \| 2 [match] | match |
 | test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | After MyStruct {...} [no-match] | no-match |
-| test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} | match |
+| test.rs:460:5:465:5 | Entry | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} | match |
 | test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | no-match |
-| test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} | match |
+| test.rs:475:5:481:5 | Entry | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} | match |
 | test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | no-match |
-| test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | match |
+| test.rs:477:13:477:34 | After StructVariant {...} [no-match] | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | match |
 | test.rs:511:28:516:9 | Entry | test.rs:512:16:512:16 | After b [false] | false |
 | test.rs:511:28:516:9 | Entry | test.rs:512:16:512:16 | After b [true] | true |
 | test.rs:529:5:537:5 | Entry | test.rs:533:21:533:48 | After ... > ... [false] | false |
@@ -2211,7 +2155,7 @@ successor
 | test.rs:571:12:571:30 | After condition_not_met(...) [false] | test.rs:575:12:575:30 | After condition_not_met(...) [false] | false |
 | test.rs:571:12:571:30 | After condition_not_met(...) [false] | test.rs:575:12:575:30 | After condition_not_met(...) [true] | true |
 | test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | After Some(...) [no-match] | no-match |
-| test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | [pattern-start] Some(...) | match |
+| test.rs:584:1:592:1 | Entry | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) | match |
 joinBlockPredecessor
 | cfg.rs:6:5:9:5 | After match value { ... } | cfg.rs:7:13:7:18 | After CfgPredPat [match] | 1 |
 | cfg.rs:6:5:9:5 | After match value { ... } | cfg.rs:7:13:7:18 | After CfgPredPat [no-match] | 0 |
@@ -2246,18 +2190,19 @@ joinBlockPredecessor
 | test.rs:99:9:103:9 | After while ... { ... } | test.rs:100:17:100:22 | After ... == ... [true] | 1 |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:97:5:104:5 | Entry | 1 |
 | test.rs:99:9:103:9 | [LoopHeader] while ... { ... } | test.rs:100:17:100:22 | After ... == ... [false] | 0 |
-| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:13:107:13 | After i [no-match] | 1 |
-| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:108:17:108:22 | After ... == ... [true] | 0 |
-| test.rs:107:13:107:13 | Before i | test.rs:106:5:113:5 | Entry | 1 |
-| test.rs:107:13:107:13 | Before i | test.rs:108:17:108:22 | After ... == ... [false] | 0 |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:107:18:107:22 | After 0..10 [empty] | 0 |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:108:17:108:22 | After ... == ... [false] | 1 |
+| test.rs:107:9:112:9 | After for ... in ... { ... } | test.rs:108:17:108:22 | After ... == ... [true] | 2 |
+| test.rs:107:13:107:13 | i | test.rs:107:18:107:22 | After 0..10 [non-empty] | 0 |
+| test.rs:107:13:107:13 | i | test.rs:108:17:108:22 | After ... == ... [false] | 1 |
 | test.rs:130:9:134:9 | After if ... {...} else {...} | test.rs:130:12:130:17 | After ... <= ... [false] | 0 |
 | test.rs:130:9:134:9 | After if ... {...} else {...} | test.rs:130:12:130:17 | After ... <= ... [true] | 1 |
 | test.rs:139:9:141:9 | After if b {...} | test.rs:139:12:139:12 | After b [false] | 0 |
 | test.rs:139:9:141:9 | After if b {...} | test.rs:139:12:139:12 | After b [true] | 1 |
 | test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:16:146:22 | After Some(...) [no-match] | 1 |
-| test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:16:146:22 | [pattern-start] Some(...) | 0 |
+| test.rs:146:9:150:9 | After if ... {...} else {...} | test.rs:146:16:146:22 | [OuterPatternMatch] Some(...) | 0 |
 | test.rs:153:5:158:5 | Normal Exit | test.rs:154:16:154:22 | After Some(...) [no-match] | 1 |
-| test.rs:153:5:158:5 | Normal Exit | test.rs:154:16:154:22 | [pattern-start] Some(...) | 0 |
+| test.rs:153:5:158:5 | Normal Exit | test.rs:154:16:154:22 | [OuterPatternMatch] Some(...) | 0 |
 | test.rs:161:9:165:9 | After if ... {...} else {...} | test.rs:161:13:161:48 | After if ... {...} else {...} [false] | 0 |
 | test.rs:161:9:165:9 | After if ... {...} else {...} | test.rs:161:13:161:48 | After if ... {...} else {...} [true] | 1 |
 | test.rs:161:13:161:48 | After if ... {...} else {...} [false] | test.rs:161:24:161:30 | After ... < ... [false] | 1 |
@@ -2268,26 +2213,22 @@ joinBlockPredecessor
 | test.rs:169:9:176:9 | After if cond1 {...} | test.rs:170:13:174:13 | After if cond2 {...} else {...} | 1 |
 | test.rs:170:13:174:13 | After if cond2 {...} else {...} | test.rs:170:16:170:20 | After cond2 [false] | 0 |
 | test.rs:170:13:174:13 | After if cond2 {...} else {...} | test.rs:170:16:170:20 | After cond2 [true] | 1 |
-| test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:180:13:183:9 | After match a { ... } [false] | 0 |
-| test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:180:13:183:9 | After match a { ... } [true] | 1 |
-| test.rs:180:13:183:9 | After match a { ... } [false] | test.rs:181:13:181:13 | After 0 [match] | 1 |
-| test.rs:180:13:183:9 | After match a { ... } [false] | test.rs:181:13:181:13 | After 0 [no-match] | 0 |
-| test.rs:180:13:183:9 | After match a { ... } [true] | test.rs:181:13:181:13 | After 0 [match] | 1 |
-| test.rs:180:13:183:9 | After match a { ... } [true] | test.rs:181:13:181:13 | After 0 [no-match] | 0 |
+| test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:181:13:181:13 | After 0 [match] | 1 |
+| test.rs:180:9:187:9 | After if ... {...} else {...} | test.rs:181:13:181:13 | After 0 [no-match] | 0 |
 | test.rs:191:9:198:9 | After if ... {...} else {...} | test.rs:193:13:193:17 | After ... > ... [false] | 0 |
 | test.rs:191:9:198:9 | After if ... {...} else {...} | test.rs:193:13:193:17 | After ... > ... [true] | 1 |
 | test.rs:203:9:210:9 | After if ... {...} else {...} | test.rs:205:13:205:13 | After x [false] | 0 |
 | test.rs:203:9:210:9 | After if ... {...} else {...} | test.rs:205:13:205:13 | After x [true] | 1 |
-| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:216:23:216:28 | After ... > ... [false] | 0 |
-| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:216:23:216:28 | After ... > ... [true] | 1 |
+| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:13:219:9 | After loop { ... } [false] | 0 |
+| test.rs:214:9:223:9 | After if ... {...} else {...} | test.rs:214:13:219:9 | After loop { ... } [true] | 1 |
 | test.rs:214:18:219:9 | { ... } | test.rs:213:5:224:5 | Entry | 1 |
 | test.rs:214:18:219:9 | { ... } | test.rs:215:16:215:20 | After ... > ... [false] | 0 |
-| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:229:30:229:35 | After ... > ... [false] | 0 |
-| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:229:30:229:35 | After ... > ... [true] | 1 |
+| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:13:232:9 | After 'label: loop { ... } [false] | 0 |
+| test.rs:227:9:236:9 | After if ... {...} else {...} | test.rs:227:13:232:9 | After 'label: loop { ... } [true] | 1 |
 | test.rs:227:26:232:9 | { ... } | test.rs:226:5:237:5 | Entry | 1 |
 | test.rs:227:26:232:9 | { ... } | test.rs:228:16:228:20 | After ... > ... [false] | 0 |
-| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:241:26:241:30 | After ... > ... [false] | 0 |
-| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:241:26:241:30 | After ... > ... [true] | 1 |
+| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:240:13:242:9 | After 'block: { ... } [false] | 0 |
+| test.rs:240:9:246:9 | After if ... {...} else {...} | test.rs:240:13:242:9 | After 'block: { ... } [true] | 1 |
 | test.rs:253:17:253:22 | After ... && ... [false] | test.rs:253:17:253:17 | After a [false] | 0 |
 | test.rs:253:17:253:22 | After ... && ... [false] | test.rs:253:22:253:22 | After b [false] | 1 |
 | test.rs:253:17:253:27 | After ... && ... | test.rs:253:17:253:22 | After ... && ... [false] | 1 |
@@ -2318,35 +2259,31 @@ joinBlockPredecessor
 | test.rs:296:5:298:5 | Normal Exit | test.rs:297:9:297:9 | After a [true] | 1 |
 | test.rs:300:5:305:5 | Normal Exit | test.rs:301:13:301:13 | After a [false] | 0 |
 | test.rs:300:5:305:5 | Normal Exit | test.rs:301:13:301:13 | After a [true] | 1 |
-| test.rs:311:5:313:5 | Normal Exit | test.rs:312:12:312:27 | After s.parse() [match] | 1 |
-| test.rs:311:5:313:5 | Normal Exit | test.rs:312:12:312:27 | After s.parse() [no-match] | 0 |
-| test.rs:315:5:320:5 | Normal Exit | test.rs:316:9:319:9 | After match ... { ... } | 1 |
-| test.rs:315:5:320:5 | Normal Exit | test.rs:316:15:316:15 | After b [no-match] | 0 |
+| test.rs:311:5:313:5 | Normal Exit | test.rs:311:5:313:5 | Entry | 1 |
+| test.rs:311:5:313:5 | Normal Exit | test.rs:312:12:312:28 | After TryExpr | 0 |
+| test.rs:315:5:320:5 | Normal Exit | test.rs:315:5:320:5 | Entry | 1 |
+| test.rs:315:5:320:5 | Normal Exit | test.rs:316:9:319:9 | After match ... { ... } | 0 |
 | test.rs:316:9:319:9 | After match ... { ... } | test.rs:317:13:317:16 | After true [match] | 1 |
 | test.rs:316:9:319:9 | After match ... { ... } | test.rs:317:13:317:16 | After true [no-match] | 0 |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:328:32:328:37 | After ... < ... [true] | 0 |
 | test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | After ...::Some(...) [no-match] | 2 |
-| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | [pattern-start] ...::Some(...) | 1 |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | 1 |
-| test.rs:329:13:329:27 | ...::Some(...) | test.rs:328:32:328:37 | After ... < ... [false] | 0 |
+| test.rs:327:9:331:9 | After match maybe_digit { ... } | test.rs:329:13:329:27 | [OuterPatternMatch] ...::Some(...) | 1 |
+| test.rs:329:13:329:33 | ... => x | test.rs:328:13:328:27 | After ...::Some(...) [no-match] | 1 |
+| test.rs:329:13:329:33 | ... => x | test.rs:328:32:328:37 | After ... < ... [false] | 0 |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:335:9:342:9 | After match ... { ... } | 1 |
 | test.rs:334:5:343:5 | Normal Exit | test.rs:335:19:335:40 | After ... == ... [true] | 0 |
 | test.rs:335:9:342:9 | After match ... { ... } | test.rs:340:13:340:27 | After ...::Some(...) [no-match] | 1 |
-| test.rs:335:9:342:9 | After match ... { ... } | test.rs:340:13:340:27 | [pattern-start] ...::Some(...) | 0 |
-| test.rs:346:9:349:18 | After ... && ... | test.rs:346:10:349:9 | After match r { ... } [false] | 0 |
-| test.rs:346:9:349:18 | After ... && ... | test.rs:346:10:349:9 | After match r { ... } [true] | 1 |
-| test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:347:13:347:19 | After Some(...) [no-match] | 2 |
+| test.rs:335:9:342:9 | After match ... { ... } | test.rs:340:13:340:27 | [OuterPatternMatch] ...::Some(...) | 0 |
+| test.rs:346:9:349:18 | After ... && ... | test.rs:346:10:349:9 | After match r { ... } [false] | 1 |
+| test.rs:346:9:349:18 | After ... && ... | test.rs:347:24:347:24 | After a [true] | 0 |
+| test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:347:13:347:19 | After Some(...) [no-match] | 1 |
 | test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:347:24:347:24 | After a [false] | 0 |
-| test.rs:346:10:349:9 | After match r { ... } [false] | test.rs:347:24:347:24 | After a [true] | 1 |
-| test.rs:346:10:349:9 | After match r { ... } [true] | test.rs:347:13:347:19 | After Some(...) [no-match] | 2 |
-| test.rs:346:10:349:9 | After match r { ... } [true] | test.rs:347:24:347:24 | After a [false] | 0 |
-| test.rs:346:10:349:9 | After match r { ... } [true] | test.rs:347:24:347:24 | After a [true] | 1 |
 | test.rs:352:5:357:5 | Exit | test.rs:354:13:354:21 | After Ok(...) [no-match] | 1 |
-| test.rs:352:5:357:5 | Exit | test.rs:354:13:354:21 | [pattern-start] Ok(...) | 0 |
+| test.rs:352:5:357:5 | Exit | test.rs:354:13:354:21 | [OuterPatternMatch] Ok(...) | 0 |
 | test.rs:362:5:365:5 | Exit | test.rs:363:13:363:19 | After Some(...) [no-match] | 1 |
-| test.rs:362:5:365:5 | Exit | test.rs:363:13:363:19 | [pattern-start] Some(...) | 0 |
+| test.rs:362:5:365:5 | Exit | test.rs:363:13:363:19 | [OuterPatternMatch] Some(...) | 0 |
 | test.rs:367:5:373:5 | Normal Exit | test.rs:369:13:369:21 | After Some(...) [no-match] | 1 |
-| test.rs:367:5:373:5 | Normal Exit | test.rs:369:13:369:21 | [pattern-start] Some(...) | 0 |
+| test.rs:367:5:373:5 | Normal Exit | test.rs:369:13:369:21 | [OuterPatternMatch] Some(...) | 0 |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | 1 |
 | test.rs:394:9:397:9 | After match st { ... } | test.rs:395:27:395:27 | After 1 [match] | 0 |
 | test.rs:395:13:395:29 | After MyStruct {...} [no-match] | test.rs:393:5:398:5 | Entry | 1 |
@@ -2384,10 +2321,10 @@ joinBlockPredecessor
 | test.rs:455:13:455:23 | After 1 \| 2 [match] | test.rs:455:13:455:23 | After 1 [match] | 0 |
 | test.rs:455:13:455:23 | After 1 \| 2 [match] | test.rs:455:13:455:23 | After 2 [match] | 1 |
 | test.rs:461:9:464:9 | After match pair { ... } | test.rs:462:18:462:34 | After MyStruct {...} [no-match] | 1 |
-| test.rs:461:9:464:9 | After match pair { ... } | test.rs:462:18:462:34 | [pattern-start] MyStruct {...} | 0 |
-| test.rs:476:9:480:9 | After match e { ... } | test.rs:477:13:477:34 | [pattern-start] StructVariant {...} | 0 |
+| test.rs:461:9:464:9 | After match pair { ... } | test.rs:462:18:462:34 | [OuterPatternMatch] MyStruct {...} | 0 |
+| test.rs:476:9:480:9 | After match e { ... } | test.rs:477:13:477:34 | [OuterPatternMatch] StructVariant {...} | 0 |
 | test.rs:476:9:480:9 | After match e { ... } | test.rs:478:13:478:27 | After TupleVariant(...) [no-match] | 2 |
-| test.rs:476:9:480:9 | After match e { ... } | test.rs:478:13:478:27 | [pattern-start] TupleVariant(...) | 1 |
+| test.rs:476:9:480:9 | After match e { ... } | test.rs:478:13:478:27 | [OuterPatternMatch] TupleVariant(...) | 1 |
 | test.rs:486:14:488:9 | { ... } | test.rs:485:5:490:5 | Entry | 1 |
 | test.rs:486:14:488:9 | { ... } | test.rs:486:14:488:9 | { ... } | 0 |
 | test.rs:511:28:516:9 | Normal Exit | test.rs:512:16:512:16 | After b [false] | 0 |
@@ -2398,4 +2335,4 @@ joinBlockPredecessor
 | test.rs:569:18:580:5 | After 'block: { ... } | test.rs:575:12:575:30 | After condition_not_met(...) [false] | 1 |
 | test.rs:569:18:580:5 | After 'block: { ... } | test.rs:575:12:575:30 | After condition_not_met(...) [true] | 2 |
 | test.rs:585:18:591:5 | After 'block: { ... } | test.rs:587:13:587:19 | After Some(...) [no-match] | 1 |
-| test.rs:585:18:591:5 | After 'block: { ... } | test.rs:587:13:587:19 | [pattern-start] Some(...) | 0 |
+| test.rs:585:18:591:5 | After 'block: { ... } | test.rs:587:13:587:19 | [OuterPatternMatch] Some(...) | 0 |

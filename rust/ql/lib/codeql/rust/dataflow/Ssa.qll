@@ -20,7 +20,7 @@ module Ssa {
      * examples of SSA definitions without a control flow node, as they are
      * modeled at index `-1` in the relevant basic block.
      */
-    final CfgNode getControlFlowNode() {
+    final ControlFlowNode getControlFlowNode() {
       exists(BasicBlock bb, int i | this.definesAt(_, bb, i) | result = bb.getNode(i))
     }
 
@@ -171,7 +171,7 @@ module Ssa {
     WriteDefinition() {
       exists(BasicBlock bb, int i, Variable v, AstNode n |
         this.definesAt(v, bb, i) and
-        SsaImpl::variableWriteActual(bb, i, v, n.getACfgNode())
+        SsaImpl::variableWriteActual(bb, i, v, n.getCfgNode())
       |
         write.(VariableAccess).getVariable() = v and
         (

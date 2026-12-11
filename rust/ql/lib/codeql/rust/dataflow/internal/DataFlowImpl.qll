@@ -9,7 +9,6 @@ private import codeql.dataflow.DataFlow
 private import codeql.dataflow.internal.DataFlowImpl
 private import rust
 private import SsaImpl as SsaImpl
-private import codeql.rust.controlflow.internal.Scope as Scope
 private import codeql.rust.elements.internal.CallExprImpl::Impl as CallExprImpl
 private import codeql.rust.elements.internal.VariableImpl::Impl as VariableImpl
 private import codeql.rust.internal.PathResolution
@@ -123,10 +122,10 @@ module SsaFlow {
   SsaFlow::Node asNode(Node n) {
     n = TSsaNode(result)
     or
-    result.(SsaFlow::ReadNode).getControlFlowNode() = n.asExpr().getACfgNode()
+    result.(SsaFlow::ReadNode).getControlFlowNode() = n.asExpr().getCfgNode()
     or
     result.(SsaFlow::PostUpdateReadNode).getControlFlowNode() =
-      n.(PostUpdateNode).getPreUpdateNode().asExpr().getACfgNode()
+      n.(PostUpdateNode).getPreUpdateNode().asExpr().getCfgNode()
   }
 
   predicate localFlowStep(

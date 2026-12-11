@@ -99,6 +99,9 @@ module Impl {
     predicate isFromMacroExpansion() { ElementImpl::MacroExpansion::isFromMacroExpansion(this) }
 
     /** Gets the control flow node that uniquely represents this AST node, if any. */
-    CfgNode getACfgNode() { result.injects(this) }
+    ControlFlowNode getCfgNode() { result.injects(this) }
+
+    /** DEPRECATED: Use `getCfgNode` instead. */
+    deprecated CfgNode getACfgNode() { result = this.getCfgNode() }
   }
 }

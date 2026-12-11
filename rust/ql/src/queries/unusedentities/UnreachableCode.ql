@@ -17,10 +17,10 @@ import codeql.rust.controlflow.ControlFlowGraph
  *
  * The shared control-flow library only creates nodes for reachable code.
  */
-private predicate reachable(AstNode n) { any(CfgNode cfg).getAstNode() = n }
+private predicate reachable(AstNode n) { any(ControlFlowNode cfg).getAstNode() = n }
 
 /** Holds if normal execution of `n` reaches its after-node. */
-private predicate reachesAfter(AstNode n) { any(CfgNode cfg).isAfter(n) }
+private predicate reachesAfter(AstNode n) { any(ControlFlowNode cfg).isAfter(n) }
 
 /** Holds if `n` is a direct element of a statement list. */
 private predicate statementListElement(AstNode n) { n = any(StmtList list).getStmtOrExpr(_) }
@@ -28,6 +28,7 @@ private predicate statementListElement(AstNode n) { n = any(StmtList list).getSt
 /** Holds if `n` is a statement-list element that executes at runtime. */
 private predicate runtimeStatementListElement(AstNode n) {
   statementListElement(n) and
+  not n.isFromMacroExpansion() and
   not n instanceof Const and
   not n instanceof Static
 }
@@ -86,6 +87,7 @@ private predicate firstUnreachableStatementListElement(AstNode n) {
  */
 private predicate unreachableNestedMacro(MacroExpr macro) {
   not statementListElement(macro) and
+  not macro.isFromMacroExpansion() and
   not reachable(macro) and
   exists(AstNode enclosing |
     statementListElement(enclosing) and
@@ -103,12 +105,11 @@ private predicate unreachableNestedMacro(MacroExpr macro) {
 private predicate firstUnreachable(AstNode n) {
   firstUnreachableStatementListElement(n)
   or
-  n instanceof MacroExpr and unreachableNestedMacro(n)
+  unreachableNestedMacro(n)
 }
 
 from AstNode n
 where
   firstUnreachable(n) and
-  not n.isFromMacroExpansion() and
   exists(n.getFile().getRelativePath()) // in source
 select n, "This code is never reached."

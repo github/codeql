@@ -1,5 +1,5 @@
 /**
- * Provides subclasses of `CfgNode` that represents different types of nodes in
+ * Provides subclasses of `ControlFlowNode` that represents different types of nodes in
  * the control flow graph.
  */
 
@@ -11,7 +11,7 @@ import Nodes
 /**
  * A CFG node that uniquely represents an AST node.
  */
-class AstCfgNode extends CfgNode {
+class AstCfgNode extends ControlFlowNode {
   AstCfgNode() { this.injects(_) }
 
   /** Gets the represented AST node. */
@@ -19,10 +19,10 @@ class AstCfgNode extends CfgNode {
 }
 
 /** A CFG node representing the final exit from a callable. */
-class ExitCfgNode extends CfgNode instanceof ControlFlow::ExitNode { }
+class ExitCfgNode extends ControlFlowNode instanceof ControlFlow::ExitNode { }
 
 /** A CFG node representing a normal or exceptional exit from a callable. */
-class AnnotatedExitCfgNode extends CfgNode instanceof ControlFlow::AnnotatedExitNode { }
+class AnnotatedExitCfgNode extends ControlFlowNode instanceof ControlFlow::AnnotatedExitNode { }
 
 /** A variable access. */
 final class VariableAccessCfgNode extends PathExprBaseCfgNode {
@@ -315,7 +315,7 @@ final class MacroCallCfgNode extends Nodes::MacroCallCfgNode {
   MacroCallCfgNode() { node = this.getAstNode() }
 
   /** Gets the CFG node for the expansion of this macro call, if it exists. */
-  CfgNode getExpandedNode() {
+  ControlFlowNode getExpandedNode() {
     any(ChildMapping mapping).hasCfgChild(node, node.getMacroCallExpansion(), this, result)
   }
 }

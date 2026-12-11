@@ -8,7 +8,14 @@ final class CfgScope = CfgImpl::CfgScope;
 /**
  * A node in the control flow graph.
  */
-class CfgNode extends CfgImpl::ControlFlowNode {
+class ControlFlowNode = CfgImpl::ControlFlowNode;
+
+/**
+ * DEPRECATED: Use `ControlFlowNode` instead.
+ *
+ * A node in the control flow graph.
+ */
+deprecated class CfgNode extends ControlFlowNode {
   /** Gets the CFG scope containing this node. */
   CfgScope getScope() { result = this.getEnclosingCallable() }
 

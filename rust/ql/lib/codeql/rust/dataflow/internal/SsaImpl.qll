@@ -223,7 +223,7 @@ private module Cached {
    * write access node in the CFG is `write`.
    */
   cached
-  predicate variableWriteActual(BasicBlock bb, int i, Variable v, CfgNode write) {
+  predicate variableWriteActual(BasicBlock bb, int i, Variable v, ControlFlowNode write) {
     bb.getNode(i) = write and
     write.injects(write.getAstNode()) and
     variableWrite(write.getAstNode(), _, v)
