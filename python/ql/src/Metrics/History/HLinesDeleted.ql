@@ -7,6 +7,7 @@
  * @metricType file
  * @metricAggregate avg sum max
  */
+deprecated module;
 
 import python
 import external.VCS

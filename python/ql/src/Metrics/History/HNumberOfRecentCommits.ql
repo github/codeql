@@ -7,6 +7,7 @@
  * @metricType commit
  * @metricAggregate sum
  */
+deprecated module;
 
 import python
 import external.VCS
