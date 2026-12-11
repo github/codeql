@@ -72,7 +72,13 @@ module RegexTest implements TestSig {
 
   predicate hasOptionalResult(Location location, string element, string tag, string value) {
     exists(RegexEval eval, Expr input |
-      eval.getSubjectInputNode().asExpr() = input and
+      (
+        eval.getSubjectInputNode().asExpr() = input
+        or
+        // Use the receiver expression's location and text for an implicit `Argument[self]` node.
+        eval.getSubjectInputNode().isReceiverArgument(eval) and
+        input = eval.getCallee().(MemberAccessExpr).getBase()
+      ) and
       location = input.getLocation() and
       element = input.toString() and
       tag = "input" and

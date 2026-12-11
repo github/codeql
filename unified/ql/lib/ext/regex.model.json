@@ -1,0 +1,70 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySinkModel"
+      },
+      "data": [
+        // namespace, type, subtypes, name, signature, ext, input, kind, provenance
+        ["", "Regex", true, "firstMatch(in:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "Regex", true, "firstMatch(in:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "Regex", true, "prefixMatch(in:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "Regex", true, "prefixMatch(in:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "Regex", true, "wholeMatch(in:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "Regex", true, "wholeMatch(in:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+
+        ["", "NSRegularExpression", true, "numberOfMatches(in:options?:range:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "numberOfMatches(in:options?:range:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "NSRegularExpression", true, "enumerateMatches(in:options?:range:using:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "enumerateMatches(in:options?:range:using:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "NSRegularExpression", true, "matches(in:options?:range:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "matches(in:options?:range:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "NSRegularExpression", true, "firstMatch(in:options?:range:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "firstMatch(in:options?:range:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "NSRegularExpression", true, "rangeOfFirstMatch(in:options?:range:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "rangeOfFirstMatch(in:options?:range:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "NSRegularExpression", true, "replaceMatches(in:options?:range:withTemplate:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "replaceMatches(in:options?:range:withTemplate:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+        ["", "NSRegularExpression", true, "stringByReplacingMatches(in:options?:range:withTemplate:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
+        ["", "NSRegularExpression", true, "stringByReplacingMatches(in:options?:range:withTemplate:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
+
+        ["", "BidirectionalCollection", true, "contains(_:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "contains(_:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "firstMatch(of:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "firstMatch(of:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "firstRange(of:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "firstRange(of:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "matches(of:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "matches(of:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "prefixMatch(of:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "prefixMatch(of:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "ranges(of:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "ranges(of:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "split(separator:maxSplits?:omittingEmptySubsequences?:)", "", "", "Argument[separator:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "split(separator:maxSplits?:omittingEmptySubsequences?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "starts(with:)", "", "", "Argument[with:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "starts(with:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "trimmingPrefix(_:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "trimmingPrefix(_:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "BidirectionalCollection", true, "wholeMatch(of:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "BidirectionalCollection", true, "wholeMatch(of:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+
+        ["", "RangeReplaceableCollection", true, "replace(_:maxReplacements?:with:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "replace(_:maxReplacements?:with:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "RangeReplaceableCollection", true, "replace(_:with:maxReplacements?:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "replace(_:with:maxReplacements?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:maxReplacements?:with:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:maxReplacements?:with:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:subrange:maxReplacements?:with:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:subrange:maxReplacements?:with:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:with:maxReplacements?:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:with:maxReplacements?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:with:subrange:maxReplacements?:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "replacing(_:with:subrange:maxReplacements?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "RangeReplaceableCollection", true, "trimPrefix(_:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
+        ["", "RangeReplaceableCollection", true, "trimPrefix(_:)", "", "", "Argument[self]", "regex-eval-subject", "manual"]
+      ]
+    }
+  ]
+}

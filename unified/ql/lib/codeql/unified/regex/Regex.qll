@@ -357,46 +357,27 @@ abstract class RegexEval extends CallExpr {
   }
 }
 
+/** Gets an explicit argument or implicit receiver argument to `call`. */
+private DataFlow::Node getACallInput(CallExpr call) {
+  result.asExpr() = call.getAnArgument().getValue()
+  or
+  result.isReceiverArgument(call)
+}
+
 /**
  * A call to a function that always evaluates a regular expression.
+ * Both inputs must be modeled on the same call, using the sink kinds
+ * `regex-eval-pattern` and `regex-eval-subject`.
  */
 private class AlwaysRegexEval extends RegexEval {
   DataFlow::Node regexInput;
   DataFlow::Node subjectInput;
 
   AlwaysRegexEval() {
-    isCallTo(this, "Regex", ["firstMatch(in:)", "prefixMatch(in:)", "wholeMatch(in:)"]) and
-    regexInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
-    subjectInput.asExpr() = this.getNamedArgument("in")
-    or
-    isCallTo(this, "NSRegularExpression",
-      [
-        "numberOfMatches(in:options:range:)", "enumerateMatches(in:options:range:using:)",
-        "matches(in:options:range:)", "firstMatch(in:options:range:)",
-        "rangeOfFirstMatch(in:options:range:)", "replaceMatches(in:options:range:withTemplate:)",
-        "stringByReplacingMatches(in:options:range:withTemplate:)"
-      ]) and
-    regexInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
-    subjectInput.asExpr() = this.getNamedArgument("in")
-    or
-    isCallTo(this, "BidirectionalCollection",
-      [
-        "contains(_:)", "firstMatch(of:)", "firstRange(of:)", "matches(of:)", "prefixMatch(of:)",
-        "ranges(of:)", "split(separator:maxSplits:omittingEmptySubsequences:)", "starts(with:)",
-        "trimmingPrefix(_:)", "wholeMatch(of:)"
-      ]) and
-    regexInput.asExpr() = this.getArgument(0).getValue() and
-    subjectInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
-    or
-    isCallTo(this, "RangeReplaceableCollection",
-      [
-        "replace(_:maxReplacements:with:)", "replace(_:with:maxReplacements:)",
-        "replacing(_:maxReplacements:with:)", "replacing(_:subrange:maxReplacements:with:)",
-        "replacing(_:with:maxReplacements:)", "replacing(_:with:subrange:maxReplacements:)",
-        "trimPrefix(_:)"
-      ]) and
-    regexInput.asExpr() = this.getArgument(0).getValue() and
-    subjectInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase()
+    regexInput = getACallInput(this) and
+    Models::isSink(regexInput, "regex-eval-pattern") and
+    subjectInput = getACallInput(this) and
+    Models::isSink(subjectInput, "regex-eval-subject")
   }
 
   override DataFlow::Node getRegexInputNode() { result = regexInput }
