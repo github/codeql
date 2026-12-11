@@ -89,6 +89,48 @@ edges
 | accessors_static.swift:56:32:56:45 | source(...) | accessors_static.swift:59:18:59:23 | ... .x | provenance |  |
 | accessors_static.swift:56:32:56:45 | source(...) | accessors_static.swift:63:18:63:23 | ... .x | provenance |  |
 | accessors_static.swift:56:32:56:45 | source(...) | accessors_static.swift:64:18:64:18 | x | provenance |  |
+| callback-receiver-types.swift:6:9:6:16 | optional | callback-receiver-types.swift:7:18:7:25 | optional | provenance |  |
+| callback-receiver-types.swift:6:9:6:16 | optional | callback-receiver-types.swift:13:21:13:28 | optional | provenance |  |
+| callback-receiver-types.swift:6:34:6:57 | source(...) | callback-receiver-types.swift:6:9:6:16 | optional | provenance |  |
+| callback-receiver-types.swift:7:18:7:25 | optional | callback-receiver-types.swift:7:33:7:37 | value | provenance |  |
+| callback-receiver-types.swift:7:33:7:37 | value | callback-receiver-types.swift:8:14:8:18 | value | provenance |  |
+| callback-receiver-types.swift:13:21:13:28 | optional | callback-receiver-types.swift:13:40:13:44 | value | provenance |  |
+| callback-receiver-types.swift:13:40:13:44 | value | callback-receiver-types.swift:14:14:14:18 | value | provenance |  |
+| callback-receiver-types.swift:21:9:21:13 | bytes | callback-receiver-types.swift:22:10:22:14 | bytes | provenance |  |
+| callback-receiver-types.swift:21:9:21:13 | bytes | callback-receiver-types.swift:24:18:24:22 | bytes | provenance |  |
+| callback-receiver-types.swift:21:9:21:13 | bytes | callback-receiver-types.swift:25:21:25:25 | bytes | provenance |  |
+| callback-receiver-types.swift:21:9:21:13 | bytes | callback-receiver-types.swift:26:21:26:25 | bytes | provenance |  |
+| callback-receiver-types.swift:21:17:21:70 | Data(...) | callback-receiver-types.swift:21:9:21:13 | bytes | provenance |  |
+| callback-receiver-types.swift:21:22:21:69 | source(...) | callback-receiver-types.swift:21:17:21:70 | Data(...) | provenance |  |
+| callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | callback-receiver-types.swift:27:17:27:22 | mapped [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:30:24:31 | $0 | provenance |  |
+| callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] | callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:25:9:25:17 | compacted [ArrayElement] | callback-receiver-types.swift:30:17:30:25 | compacted [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:25:21:25:25 | bytes | callback-receiver-types.swift:25:21:25:58 | ... .compactMap(...) [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:25:21:25:25 | bytes | callback-receiver-types.swift:25:54:25:55 | $0 | provenance |  |
+| callback-receiver-types.swift:25:21:25:58 | ... .compactMap(...) [ArrayElement] | callback-receiver-types.swift:25:9:25:17 | compacted [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:26:9:26:17 | flattened [ArrayElement] | callback-receiver-types.swift:33:17:33:25 | flattened [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:26:21:26:25 | bytes | callback-receiver-types.swift:26:21:26:42 | ... .flatMap(...) [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:26:21:26:25 | bytes | callback-receiver-types.swift:26:38:26:39 | $0 | provenance |  |
+| callback-receiver-types.swift:26:21:26:42 | ... .flatMap(...) [ArrayElement] | callback-receiver-types.swift:26:9:26:17 | flattened [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:26:38:26:39 | $0 | callback-receiver-types.swift:26:37:26:40 | ArrayLiteral [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:27:9:27:12 | byte | callback-receiver-types.swift:28:14:28:17 | byte | provenance |  |
+| callback-receiver-types.swift:27:17:27:22 | mapped [ArrayElement] | callback-receiver-types.swift:27:9:27:12 | byte | provenance |  |
+| callback-receiver-types.swift:30:9:30:12 | byte | callback-receiver-types.swift:31:14:31:17 | byte | provenance |  |
+| callback-receiver-types.swift:30:17:30:25 | compacted [ArrayElement] | callback-receiver-types.swift:30:9:30:12 | byte | provenance |  |
+| callback-receiver-types.swift:33:9:33:12 | byte | callback-receiver-types.swift:34:14:34:17 | byte | provenance |  |
+| callback-receiver-types.swift:33:17:33:25 | flattened [ArrayElement] | callback-receiver-types.swift:33:9:33:12 | byte | provenance |  |
+| callback-receiver-types.swift:44:9:44:18 | characters | callback-receiver-types.swift:45:17:45:26 | characters | provenance |  |
+| callback-receiver-types.swift:44:9:44:18 | characters | callback-receiver-types.swift:46:18:46:27 | characters | provenance |  |
+| callback-receiver-types.swift:44:22:44:77 | source(...) | callback-receiver-types.swift:44:9:44:18 | characters | provenance |  |
+| callback-receiver-types.swift:45:17:45:26 | characters | callback-receiver-types.swift:45:10:45:27 | String(...) | provenance |  |
+| callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | callback-receiver-types.swift:47:22:47:27 | mapped [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:35:46:36 | $0 | provenance |  |
+| callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] | callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | provenance |  |
+| callback-receiver-types.swift:47:9:47:17 | character | callback-receiver-types.swift:48:14:48:22 | character | provenance |  |
+| callback-receiver-types.swift:47:22:47:27 | mapped [ArrayElement] | callback-receiver-types.swift:47:9:47:17 | character | provenance |  |
 | calls.swift:7:19:7:19 | x | calls.swift:8:14:8:14 | x | provenance |  |
 | calls.swift:10:12:10:25 | source(...) | calls.swift:7:19:7:19 | x | provenance |  |
 | calls.swift:15:16:15:29 | source(...) | calls.swift:17:10:17:17 | target(...) | provenance |  |
@@ -963,6 +1005,51 @@ nodes
 | accessors_static.swift:59:18:59:23 | ... .x | semmle.label | ... .x |
 | accessors_static.swift:63:18:63:23 | ... .x | semmle.label | ... .x |
 | accessors_static.swift:64:18:64:18 | x | semmle.label | x |
+| callback-receiver-types.swift:6:9:6:16 | optional | semmle.label | optional |
+| callback-receiver-types.swift:6:34:6:57 | source(...) | semmle.label | source(...) |
+| callback-receiver-types.swift:7:18:7:25 | optional | semmle.label | optional |
+| callback-receiver-types.swift:7:33:7:37 | value | semmle.label | value |
+| callback-receiver-types.swift:8:14:8:18 | value | semmle.label | value |
+| callback-receiver-types.swift:13:21:13:28 | optional | semmle.label | optional |
+| callback-receiver-types.swift:13:40:13:44 | value | semmle.label | value |
+| callback-receiver-types.swift:14:14:14:18 | value | semmle.label | value |
+| callback-receiver-types.swift:21:9:21:13 | bytes | semmle.label | bytes |
+| callback-receiver-types.swift:21:17:21:70 | Data(...) | semmle.label | Data(...) |
+| callback-receiver-types.swift:21:22:21:69 | source(...) | semmle.label | source(...) |
+| callback-receiver-types.swift:22:10:22:14 | bytes | semmle.label | bytes |
+| callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
+| callback-receiver-types.swift:24:18:24:22 | bytes | semmle.label | bytes |
+| callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
+| callback-receiver-types.swift:24:30:24:31 | $0 | semmle.label | $0 |
+| callback-receiver-types.swift:25:9:25:17 | compacted [ArrayElement] | semmle.label | compacted [ArrayElement] |
+| callback-receiver-types.swift:25:21:25:25 | bytes | semmle.label | bytes |
+| callback-receiver-types.swift:25:21:25:58 | ... .compactMap(...) [ArrayElement] | semmle.label | ... .compactMap(...) [ArrayElement] |
+| callback-receiver-types.swift:25:54:25:55 | $0 | semmle.label | $0 |
+| callback-receiver-types.swift:26:9:26:17 | flattened [ArrayElement] | semmle.label | flattened [ArrayElement] |
+| callback-receiver-types.swift:26:21:26:25 | bytes | semmle.label | bytes |
+| callback-receiver-types.swift:26:21:26:42 | ... .flatMap(...) [ArrayElement] | semmle.label | ... .flatMap(...) [ArrayElement] |
+| callback-receiver-types.swift:26:37:26:40 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
+| callback-receiver-types.swift:26:38:26:39 | $0 | semmle.label | $0 |
+| callback-receiver-types.swift:27:9:27:12 | byte | semmle.label | byte |
+| callback-receiver-types.swift:27:17:27:22 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
+| callback-receiver-types.swift:28:14:28:17 | byte | semmle.label | byte |
+| callback-receiver-types.swift:30:9:30:12 | byte | semmle.label | byte |
+| callback-receiver-types.swift:30:17:30:25 | compacted [ArrayElement] | semmle.label | compacted [ArrayElement] |
+| callback-receiver-types.swift:31:14:31:17 | byte | semmle.label | byte |
+| callback-receiver-types.swift:33:9:33:12 | byte | semmle.label | byte |
+| callback-receiver-types.swift:33:17:33:25 | flattened [ArrayElement] | semmle.label | flattened [ArrayElement] |
+| callback-receiver-types.swift:34:14:34:17 | byte | semmle.label | byte |
+| callback-receiver-types.swift:44:9:44:18 | characters | semmle.label | characters |
+| callback-receiver-types.swift:44:22:44:77 | source(...) | semmle.label | source(...) |
+| callback-receiver-types.swift:45:10:45:27 | String(...) | semmle.label | String(...) |
+| callback-receiver-types.swift:45:17:45:26 | characters | semmle.label | characters |
+| callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
+| callback-receiver-types.swift:46:18:46:27 | characters | semmle.label | characters |
+| callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
+| callback-receiver-types.swift:46:35:46:36 | $0 | semmle.label | $0 |
+| callback-receiver-types.swift:47:9:47:17 | character | semmle.label | character |
+| callback-receiver-types.swift:47:22:47:27 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
+| callback-receiver-types.swift:48:14:48:22 | character | semmle.label | character |
 | calls.swift:7:19:7:19 | x | semmle.label | x |
 | calls.swift:8:14:8:14 | x | semmle.label | x |
 | calls.swift:10:12:10:25 | source(...) | semmle.label | source(...) |
@@ -1861,6 +1948,10 @@ subpaths
 | accessors_instance.swift:178:10:178:11 | c2 [x] | accessors_instance.swift:173:20:173:24 | super [x] | accessors_instance.swift:173:20:173:26 | ... .x | accessors_instance.swift:178:10:178:18 | ... .getX(...) |
 | accessors_local.swift:45:9:45:9 | y | accessors_local.swift:46:21:46:21 | y | accessors_local.swift:46:21:46:21 | y | accessors_local.swift:47:10:47:10 | x |
 | accessors_local.swift:54:5:54:5 | y | accessors_local.swift:52:21:52:21 | y | accessors_local.swift:52:21:52:21 | y | accessors_local.swift:55:10:55:10 | x |
+| callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:30:24:31 | $0 | callback-receiver-types.swift:24:30:24:31 | $0 | callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] |
+| callback-receiver-types.swift:25:21:25:25 | bytes | callback-receiver-types.swift:25:54:25:55 | $0 | callback-receiver-types.swift:25:54:25:55 | $0 | callback-receiver-types.swift:25:21:25:58 | ... .compactMap(...) [ArrayElement] |
+| callback-receiver-types.swift:26:21:26:25 | bytes | callback-receiver-types.swift:26:38:26:39 | $0 | callback-receiver-types.swift:26:37:26:40 | ArrayLiteral [ArrayElement] | callback-receiver-types.swift:26:21:26:42 | ... .flatMap(...) [ArrayElement] |
+| callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:35:46:36 | $0 | callback-receiver-types.swift:46:35:46:36 | $0 | callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] |
 | calls.swift:31:17:31:30 | source(...) | calls.swift:28:19:28:19 | x | calls.swift:29:16:29:24 | ... + ... | calls.swift:31:10:31:31 | target(...) |
 | calls.swift:32:17:32:30 | source(...) | calls.swift:28:19:28:19 | x | calls.swift:29:16:29:24 | ... + ... | calls.swift:32:10:32:31 | target(...) |
 | capture.swift:28:9:28:9 | x | capture.swift:32:14:32:14 | x | capture.swift:32:9:32:10 | y1 | capture.swift:38:10:38:11 | y1 |
@@ -1942,6 +2033,14 @@ testFailures
 | accessors_static.swift:59:18:59:23 | ... .x | accessors_static.swift:56:32:56:45 | source(...) | accessors_static.swift:59:18:59:23 | ... .x | $@ | accessors_static.swift:56:32:56:45 | source(...) | source(...) |
 | accessors_static.swift:63:18:63:23 | ... .x | accessors_static.swift:56:32:56:45 | source(...) | accessors_static.swift:63:18:63:23 | ... .x | $@ | accessors_static.swift:56:32:56:45 | source(...) | source(...) |
 | accessors_static.swift:64:18:64:18 | x | accessors_static.swift:56:32:56:45 | source(...) | accessors_static.swift:64:18:64:18 | x | $@ | accessors_static.swift:56:32:56:45 | source(...) | source(...) |
+| callback-receiver-types.swift:8:14:8:18 | value | callback-receiver-types.swift:6:34:6:57 | source(...) | callback-receiver-types.swift:8:14:8:18 | value | $@ | callback-receiver-types.swift:6:34:6:57 | source(...) | source(...) |
+| callback-receiver-types.swift:14:14:14:18 | value | callback-receiver-types.swift:6:34:6:57 | source(...) | callback-receiver-types.swift:14:14:14:18 | value | $@ | callback-receiver-types.swift:6:34:6:57 | source(...) | source(...) |
+| callback-receiver-types.swift:22:10:22:14 | bytes | callback-receiver-types.swift:21:22:21:69 | source(...) | callback-receiver-types.swift:22:10:22:14 | bytes | $@ | callback-receiver-types.swift:21:22:21:69 | source(...) | source(...) |
+| callback-receiver-types.swift:28:14:28:17 | byte | callback-receiver-types.swift:21:22:21:69 | source(...) | callback-receiver-types.swift:28:14:28:17 | byte | $@ | callback-receiver-types.swift:21:22:21:69 | source(...) | source(...) |
+| callback-receiver-types.swift:31:14:31:17 | byte | callback-receiver-types.swift:21:22:21:69 | source(...) | callback-receiver-types.swift:31:14:31:17 | byte | $@ | callback-receiver-types.swift:21:22:21:69 | source(...) | source(...) |
+| callback-receiver-types.swift:34:14:34:17 | byte | callback-receiver-types.swift:21:22:21:69 | source(...) | callback-receiver-types.swift:34:14:34:17 | byte | $@ | callback-receiver-types.swift:21:22:21:69 | source(...) | source(...) |
+| callback-receiver-types.swift:45:10:45:27 | String(...) | callback-receiver-types.swift:44:22:44:77 | source(...) | callback-receiver-types.swift:45:10:45:27 | String(...) | $@ | callback-receiver-types.swift:44:22:44:77 | source(...) | source(...) |
+| callback-receiver-types.swift:48:14:48:22 | character | callback-receiver-types.swift:44:22:44:77 | source(...) | callback-receiver-types.swift:48:14:48:22 | character | $@ | callback-receiver-types.swift:44:22:44:77 | source(...) | source(...) |
 | calls.swift:8:14:8:14 | x | calls.swift:10:12:10:25 | source(...) | calls.swift:8:14:8:14 | x | $@ | calls.swift:10:12:10:25 | source(...) | source(...) |
 | calls.swift:17:10:17:17 | target(...) | calls.swift:15:16:15:29 | source(...) | calls.swift:17:10:17:17 | target(...) | $@ | calls.swift:15:16:15:29 | source(...) | source(...) |
 | calls.swift:22:14:22:14 | x | calls.swift:24:15:24:28 | source(...) | calls.swift:22:14:22:14 | x | $@ | calls.swift:24:15:24:28 | source(...) | source(...) |
