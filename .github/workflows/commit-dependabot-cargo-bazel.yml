@@ -103,7 +103,7 @@ jobs:
             fi
           fi
 
-          tree=$(git write-tree)
+          tree=$(git write-tree --missing-ok)
           # Let Dependabot rebase and replace this generated commit.
           # https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/manage-dependabot-prs#allowing-dependabot-to-rebase-and-force-push-over-extra-commits
           commit=$(git -c user.name='github-actions[bot]' \
