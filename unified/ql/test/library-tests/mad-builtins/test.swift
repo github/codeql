@@ -44,6 +44,8 @@ extension String {
     }
 }
 
-func testStandardInput(process: Process, input: Any) {
-    process.standardInput = input
+func testStandardStreams(process: Process, stream: Any) {
+    process.standardInput = stream
+    process.standardOutput = stream  // $ SPURIOUS: isSink=command-injection
+    process.standardError = stream  // $ SPURIOUS: isSink=command-injection
 }
