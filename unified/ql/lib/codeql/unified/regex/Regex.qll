@@ -123,6 +123,99 @@ class RegexParseMode extends TRegexParseMode {
 }
 
 /**
+ * A call that evaluates a regular expression. For example, the call to `firstMatch` in:
+ * ```
+ * Regex("(a|b).*").firstMatch(in: myString)
+ * ```
+ *
+ * The call is modeled with:
+ * - `regex-eval-pattern`, the regular expression input.
+ * - `regex-eval-subject`, the string that the regular expression is being applied to.
+ * - `regex-eval-options` (optional), an input that takes evaluation options such as parse
+ *    mode flags.
+ * - `regex-eval-condition` (optional), an input that determines whether this even is a
+ *    regular expression evaluation (see `NSStringCompareOptionsFlagConfig`).
+ *
+ * Note that `regex-eval-options` and `regex-eval-condition` may be the same argument.
+ */
+class RegexEval extends CallExpr {
+  DataFlow::Node regexInput;
+  DataFlow::Node subjectInput;
+
+  RegexEval() {
+    regexInput = getAModeledCallInput(this, "regex-eval-pattern") and
+    subjectInput = getAModeledCallInput(this, "regex-eval-subject") and
+    (
+      not exists(getAModeledCallInput(this, "regex-eval-condition"))
+      or
+      NSStringCompareOptionsFlagFlow::flow(_, getAModeledCallInput(this, "regex-eval-condition"))
+    )
+  }
+
+  /**
+   * Gets the input to this call that is the regular expression being evaluated.
+   * This may be a regular expression object or a string literal.
+   *
+   * Consider using `getARegex()` instead (which tracks the regular expression
+   * input back to its source).
+   */
+  DataFlow::Node getRegexPatternNode() { result = regexInput }
+
+  /**
+   * Gets the subject input to this call: the string the regular expression is applied to.
+   */
+  DataFlow::Node getSubjectInputNode() { result = subjectInput }
+
+  /**
+   * Gets a dataflow node for an options input that might contain options such
+   * as parse mode flags (if any).
+   */
+  DataFlow::Node getAnOptionsInput() { result = getAModeledCallInput(this, "regex-eval-options") }
+
+  /**
+   * Holds if this regular expression evaluation is a 'replacement' operation,
+   * such as replacing all matches of the regular expression in the input
+   * string with another string.
+   */
+  predicate isUsedAsReplace() {
+    this.getCalleeName().matches(["replac%", "stringByReplac%", "trim%"])
+  }
+
+  /**
+   * Gets a regular expression value that is evaluated here (if any can be identified).
+   */
+  RegExp getARegex() {
+    // string literal used directly as a regex
+    exists(RegexPatternSource source |
+      source.asExpr() = result and source.getAParse() = this.getRegexPatternNode()
+    )
+    or
+    // string literal -> regex object -> use
+    exists(RegexCreation regexCreation, RegexPatternSource source |
+      source.asExpr() = result and
+      source.getAParse() = regexCreation.getStringInput() and
+      RegexUseFlow::flow(regexCreation, this.getRegexPatternNode())
+    )
+  }
+
+  /**
+   * Gets a parse mode that is set at this evaluation (in at least one path
+   * from the creation of the regular expression object).
+   */
+  RegexParseMode getAParseMode() {
+    exists(DataFlow::Node setNode |
+      // parse mode flag is set
+      any(RegexAdditionalFlowStep s).setsParseMode(setNode, result, true) and
+      // reaches this eval
+      (
+        RegexParseModeFlow::flow(setNode, this.getRegexPatternNode()) or
+        RegexParseModeFlow::flow(setNode, this.getAnOptionsInput())
+      )
+    )
+  }
+}
+
+/**
  * A unit class for adding additional flow steps for regular expressions.
  */
 class RegexAdditionalFlowStep extends Unit {
@@ -227,99 +320,6 @@ private class NSStringRegexAdditionalFlowStep extends RegexAdditionalFlowStep {
     node.asExpr().(MemberAccessExpr).getMemberName() = "anchored" and
     mode = MkAnchoredStart() and
     isSet = true
-  }
-}
-
-/**
- * A call that evaluates a regular expression. For example, the call to `firstMatch` in:
- * ```
- * Regex("(a|b).*").firstMatch(in: myString)
- * ```
- *
- * The call is modeled with:
- * - `regex-eval-pattern`, the regular expression input.
- * - `regex-eval-subject`, the string that the regular expression is being applied to.
- * - `regex-eval-options` (optional), an input that takes evaluation options such as parse
- *    mode flags.
- * - `regex-eval-condition` (optional), an input that determines whether this even is a
- *    regular expression evaluation (see `NSStringCompareOptionsFlagConfig`).
- *
- * Note that `regex-eval-options` and `regex-eval-condition` may be the same argument.
- */
-class RegexEval extends CallExpr {
-  DataFlow::Node regexInput;
-  DataFlow::Node subjectInput;
-
-  RegexEval() {
-    regexInput = getAModeledCallInput(this, "regex-eval-pattern") and
-    subjectInput = getAModeledCallInput(this, "regex-eval-subject") and
-    (
-      not exists(getAModeledCallInput(this, "regex-eval-condition"))
-      or
-      NSStringCompareOptionsFlagFlow::flow(_, getAModeledCallInput(this, "regex-eval-condition"))
-    )
-  }
-
-  /**
-   * Gets the input to this call that is the regular expression being evaluated.
-   * This may be a regular expression object or a string literal.
-   *
-   * Consider using `getARegex()` instead (which tracks the regular expression
-   * input back to its source).
-   */
-  DataFlow::Node getRegexPatternNode() { result = regexInput }
-
-  /**
-   * Gets the subject input to this call: the string the regular expression is applied to.
-   */
-  DataFlow::Node getSubjectInputNode() { result = subjectInput }
-
-  /**
-   * Gets a dataflow node for an options input that might contain options such
-   * as parse mode flags (if any).
-   */
-  DataFlow::Node getAnOptionsInput() { result = getAModeledCallInput(this, "regex-eval-options") }
-
-  /**
-   * Holds if this regular expression evaluation is a 'replacement' operation,
-   * such as replacing all matches of the regular expression in the input
-   * string with another string.
-   */
-  predicate isUsedAsReplace() {
-    this.getCalleeName().matches(["replac%", "stringByReplac%", "trim%"])
-  }
-
-  /**
-   * Gets a regular expression value that is evaluated here (if any can be identified).
-   */
-  RegExp getARegex() {
-    // string literal used directly as a regex
-    exists(RegexPatternSource source |
-      source.asExpr() = result and source.getAParse() = this.getRegexPatternNode()
-    )
-    or
-    // string literal -> regex object -> use
-    exists(RegexCreation regexCreation, RegexPatternSource source |
-      source.asExpr() = result and
-      source.getAParse() = regexCreation.getStringInput() and
-      RegexUseFlow::flow(regexCreation, this.getRegexPatternNode())
-    )
-  }
-
-  /**
-   * Gets a parse mode that is set at this evaluation (in at least one path
-   * from the creation of the regular expression object).
-   */
-  RegexParseMode getAParseMode() {
-    exists(DataFlow::Node setNode |
-      // parse mode flag is set
-      any(RegexAdditionalFlowStep s).setsParseMode(setNode, result, true) and
-      // reaches this eval
-      (
-        RegexParseModeFlow::flow(setNode, this.getRegexPatternNode()) or
-        RegexParseModeFlow::flow(setNode, this.getAnOptionsInput())
-      )
-    )
   }
 }
 
