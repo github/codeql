@@ -45,5 +45,5 @@ extension String {
 }
 
 func testStandardInput(process: Process, input: Any) {
-    process.standardInput = input  // $ SPURIOUS: isSink=command-injection
+    process.standardInput = input
 }
