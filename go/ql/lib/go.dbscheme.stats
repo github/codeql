@@ -1399,17 +1399,6 @@
             </dependencies>
         </relation>
         <relation>
-            <name>snapshotDate</name>
-            <cardinality>0</cardinality>
-            <columnsizes>
-                <e>
-                    <k>snapshotDate</k>
-                    <v>0</v>
-                </e>
-            </columnsizes>
-            <dependencies/>
-        </relation>
-        <relation>
             <name>sourceLocationPrefix</name>
             <cardinality>5401</cardinality>
             <columnsizes>
