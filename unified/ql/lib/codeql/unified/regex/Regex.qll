@@ -10,36 +10,6 @@ private import codeql.util.Unit
 private import codeql.unified.internal.dataflow.Content
 
 /**
- * Matches Swift API names and argument labels, allowing omitted default arguments.
- * TODO: Qualify method receivers once standard library types are available.
- */
-bindingset[type, name]
-private predicate isCallTo(CallExpr call, string type, string name) {
-  exists(string method, string labels |
-    method = name.regexpCapture("([^()]+)\\((.*)\\)", 1) and
-    labels = name.regexpCapture("([^()]+)\\((.*)\\)", 2)
-  |
-    (
-      method = "init" and
-      (
-        call.getCalleeName() = type
-        or
-        call.getCallee().(MemberAccessExpr).getMemberName() = "init" and
-        getSimpleNameFromExpr(call.getCallee().(MemberAccessExpr).getBase()) = type
-      )
-      or
-      method != "init" and
-      call.getCallee().(MemberAccessExpr).getMemberName() = method
-    ) and
-    forall(Argument arg | arg = call.getAnArgument() |
-      arg.isPositional() and labels.splitAt(":") = "_"
-      or
-      arg.getName() = labels.splitAt(":")
-    )
-  )
-}
-
-/**
  * Gets an input to `call` modeled as a sink of the given `kind`.
  */
 private DataFlow::Node getAModeledCallInput(CallExpr call, string kind) {
@@ -215,19 +185,20 @@ class RegexRegexAdditionalFlowStep extends RegexAdditionalFlowStep {
       nodeTo.asExpr() = ce and
       // decode the parse mode being set
       (
-        isCallTo(ce, "Regex", "ignoresCase(_:)") and
+        ce.getCalleeName() = "ignoresCase" and
         mode = MkIgnoreCase()
         or
-        isCallTo(ce, "Regex", "dotMatchesNewlines(_:)") and
+        ce.getCalleeName() = "dotMatchesNewlines" and
         mode = MkDotAll()
         or
-        isCallTo(ce, "Regex", "anchorsMatchLineEndings(_:)") and
+        ce.getCalleeName() = "anchorsMatchLineEndings" and
         mode = MkMultiLine()
       ) and
-      // decode the value being set
-      if ce.getArgument(0).getValue().(BooleanLiteral).getValue() = "false"
-      then isSet = false // mode is set to false
-      else isSet = true // mode is set to true OR mode is set to default (=true) OR mode is set to an unknown value
+      // A literal false argument disables the mode; omitted or unknown values enable it; note
+      // the default value is `true` if the argument is omitted.
+      if ce.getAnArgument().getValue().(BooleanLiteral).getValue() = "false"
+      then isSet = false
+      else isSet = true
     )
   }
 }
