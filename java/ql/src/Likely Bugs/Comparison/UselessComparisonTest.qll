@@ -23,20 +23,20 @@ class BoundKind extends string {
 }
 
 /**
- * The information from `s1` implies that `test` always has the value `testIsTrue`.
+ * The information from `guard` implies that `test` always has the value `testIsTrue`.
  */
-predicate uselessTest(ConditionNode s1, BinaryExpr test, boolean testIsTrue) {
+predicate uselessTest(Guard guard, BinaryExpr test, boolean testIsTrue) {
   exists(
-    ConditionBlock cb, SsaDefinition v, BinaryExpr cond, boolean condIsTrue, int k1, int k2,
+    SsaDefinition v, BinaryExpr cond, boolean condIsTrue, int k1, int k2,
     CompileTimeConstantExpr c1, CompileTimeConstantExpr c2
   |
-    s1.getCondition() = cond and
+    guard = cond and
     cond.hasOperands(v.getARead(), c1) and
     c1.getIntValue() = k1 and
     test.hasOperands(v.getARead(), c2) and
     c2.getIntValue() = k2 and
     v.getSourceVariable().getVariable() instanceof LocalScopeVariable and
-    cb.controls(cond, test.getBasicBlock(), condIsTrue) and
+    guard.controls(test.getBasicBlock(), condIsTrue) and
     v.getSourceVariable().getType() instanceof IntegralType and
     exists(BoundKind boundKind, int bound |
       // Simple range analysis. We infer a bound based on `cond` being

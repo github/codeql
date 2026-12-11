@@ -199,14 +199,12 @@ class ConstSwitchStmt extends SwitchStmt {
  */
 class UnreachableBasicBlock extends BasicBlock {
   UnreachableBasicBlock() {
-    // Condition blocks with a constant condition that causes a true/false successor to be
+    // Guards with a constant condition that causes a true/false successor to be
     // unreachable. Note: conditions including a single boolean literal e.g. if (false) are not
-    // modeled as a ConditionBlock - this case is covered by the blocks-without-a-predecessor
+    // represented by a branch edge - this case is covered by the blocks-without-a-predecessor
     // check below.
-    exists(ConditionBlock conditionBlock, ConstantExpr condition, boolean constant |
-      constant = condition.getBooleanValue()
-    |
-      conditionBlock.controls(condition, this, constant.booleanNot())
+    exists(ConstantExpr condition, boolean constant | constant = condition.getBooleanValue() |
+      condition.(Guard).controls(this, constant.booleanNot())
     )
     or
     // This block is not reachable in the CFG, and is not the entrypoint in a callable, an

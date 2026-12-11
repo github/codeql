@@ -67,7 +67,7 @@ private predicate unboxed(Expr e) {
     or
     exists(ChooseExpr cond | cond.getType() instanceof PrimitiveType | cond.getAResultExpr() = e)
     or
-    exists(ConditionNode cond | cond.getCondition() = e)
+    e.(Guard).hasBranchEdge(_, _, _)
     or
     exists(Parameter p | p.getType() instanceof PrimitiveType and p.getAnArgument() = e)
     or
@@ -187,8 +187,8 @@ private Expr nonEmptyExpr() {
     v.(SsaExplicitWrite).getValue() = nonEmptyExpr()
     or
     // ...or it is guarded by a condition proving its length to be non-zero.
-    exists(ConditionBlock cond, boolean branch, FieldAccess length |
-      cond.controls(nonZeroGuard(length, branch), result.getBasicBlock(), branch) and
+    exists(boolean branch, FieldAccess length |
+      nonZeroGuard(length, branch).(Guard).controls(result.getBasicBlock(), branch) and
       length.getField().hasName("length") and
       length.getQualifier() = v.getARead()
     )
@@ -198,14 +198,14 @@ private Expr nonEmptyExpr() {
     // A use of a Collection variable is non-empty if...
     result = v.getARead() and
     v.getSourceVariable().getType() instanceof CollectionType and
-    exists(ConditionBlock cond, boolean branch, Expr c |
+    exists(Guard c, boolean branch |
       // ...it is guarded by a condition...
-      cond.controls(c, result.getBasicBlock(), branch) and
+      c.controls(result.getBasicBlock(), branch) and
       // ...and it isn't modified in the scope of the condition...
       forall(MethodCall ma, Method m |
         m = ma.getMethod() and
         ma.getQualifier() = v.getSourceVariable().getAnAccess() and
-        cond.controls(c, ma.getBasicBlock(), branch)
+        c.controls(ma.getBasicBlock(), branch)
       |
         m instanceof CollectionQueryMethod
       )
