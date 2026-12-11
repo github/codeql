@@ -35,7 +35,7 @@ class Argon2Swift {
 
 // --- tests ---
 
-func testGoodExample(passwordString: String) {
+func testGoodPasswordHashingExample(passwordString: String) {
     // this is the "good" example from the `.qhelp`
     let salt = Salt.newSalt()
     let result = try! Argon2Swift.hashPasswordString(password: passwordString, salt: salt) // GOOD (suitable password hash)
