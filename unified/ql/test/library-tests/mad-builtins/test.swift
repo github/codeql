@@ -43,3 +43,7 @@ extension String {
         _ = self.count  // $ isSource=string-length
     }
 }
+
+func testStandardInput(process: Process, input: Any) {
+    process.standardInput = input  // $ SPURIOUS: isSink=command-injection
+}
