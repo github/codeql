@@ -2,8 +2,8 @@ import rust
 import codeql.rust.controlflow.ControlFlowGraph
 import TestUtils
 
-class MyRelevantNode extends CfgNode {
-  MyRelevantNode() { toBeTested(this.getScope()) }
+class MyRelevantNode extends ControlFlowNode {
+  MyRelevantNode() { toBeTested(this.getEnclosingCallable()) }
 }
 
 import ControlFlow::TestOutput<MyRelevantNode>

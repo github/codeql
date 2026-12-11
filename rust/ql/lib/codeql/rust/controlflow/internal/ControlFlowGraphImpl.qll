@@ -2,7 +2,6 @@ private import rust as Rust
 private import codeql.Locations
 private import codeql.controlflow.ControlFlowGraph
 private import codeql.controlflow.SuccessorType
-private import codeql.rust.controlflow.internal.Scope as Scope
 private import codeql.rust.elements.internal.VariableImpl::Impl as VariableImpl
 
 private module Cfg0 = Make0<Location, Ast>;
@@ -24,265 +23,225 @@ class CfgScope = Ast::Callable;
 private module Ast implements AstSig<Location> {
   class AstNode = Rust::AstNode;
 
-  private Rust::AstNode runtimeChild(Rust::AstNode parent, int index) {
-    parent instanceof Rust::Param and
+  AstNode getChild(AstNode parent, int index) {
     index = 0 and
     result = parent.(Rust::Param).getPat()
     or
-    parent instanceof Rust::SelfParam and
     index = 0 and
     result = parent.(Rust::SelfParam).getName()
     or
-    parent instanceof Rust::ExprStmt and
     index = 0 and
     result = parent.(Rust::ExprStmt).getExpr()
     or
-    parent instanceof Rust::LetStmt and
-    (
-      index = 0 and result = parent.(Rust::LetStmt).getInitializer()
-      or
-      index = 1 and result = parent.(Rust::LetStmt).getPat()
-      or
-      index = 2 and result = parent.(Rust::LetStmt).getLetElse().getBlockExpr()
-    )
+    parent =
+      any(Rust::LetStmt let |
+        index = 0 and result = let.getInitializer()
+        or
+        index = 1 and result = let.getPat()
+        or
+        index = 2 and result = let.getLetElse().getBlockExpr()
+      )
     or
-    parent instanceof Rust::MacroCall and
     not parent.getParentNode() instanceof Rust::MacroPat and
     index = 0 and
     result = parent.(Rust::MacroCall).getMacroCallExpansion()
     or
-    parent instanceof Rust::BlockExpr and
-    not parent.(Rust::BlockExpr).isAsync() and
-    result = parent.(Rust::BlockExpr).getStmtList().getStmtOrExpr(index) and
-    not result instanceof Rust::Const and
-    not result instanceof Rust::Static
+    parent =
+      any(Rust::BlockExpr be |
+        not be.isAsync() and
+        result = be.getStmtList().getStmtOrExpr(index) and
+        not result instanceof Rust::Const and
+        not result instanceof Rust::Static
+      )
     or
-    parent instanceof Rust::StmtList and
     parent.getParentNode() instanceof Rust::AsyncBlockExpr and
     result = parent.(Rust::StmtList).getStmtOrExpr(index) and
     not result instanceof Rust::Const and
     not result instanceof Rust::Static
     or
-    parent instanceof Rust::ArrayExpr and
     result = parent.(Rust::ArrayExpr).getExpr(index)
     or
-    parent instanceof Rust::AwaitExpr and
     index = 0 and
     result = parent.(Rust::AwaitExpr).getExpr()
     or
-    parent instanceof Rust::BecomeExpr and
     index = 0 and
     result = parent.(Rust::BecomeExpr).getExpr()
     or
-    parent instanceof Rust::BreakExpr and
     index = 0 and
     result = parent.(Rust::BreakExpr).getExpr()
     or
-    parent instanceof Rust::CallExpr and
-    (
-      index = 0 and result = parent.(Rust::CallExpr).getFunction()
-      or
-      result = parent.(Rust::CallExpr).getSyntacticPositionalArgument(index - 1)
-    )
+    index = 0 and result = parent.(Rust::CallExpr).getFunction()
     or
-    parent instanceof Rust::InvocationExpr and
-    not parent instanceof Rust::CallExpr and
-    (
-      index = 0 and result = parent.(Rust::InvocationExpr).getSyntacticReceiver()
-      or
-      result = parent.(Rust::InvocationExpr).getSyntacticPositionalArgument(index - 1)
-    )
+    result = parent.(Rust::CallExpr).getSyntacticPositionalArgument(index - 1)
     or
-    parent instanceof Rust::CastExpr and
+    parent =
+      any(Rust::InvocationExpr ie |
+        not ie instanceof Rust::CallExpr and
+        (
+          index = 0 and result = ie.getSyntacticReceiver()
+          or
+          result = ie.getSyntacticPositionalArgument(index - 1)
+        )
+      )
+    or
     index = 0 and
     result = parent.(Rust::CastExpr).getExpr()
     or
-    parent instanceof Rust::FieldExpr and
     index = 0 and
     result = parent.(Rust::FieldExpr).getContainer()
     or
-    parent instanceof Rust::IfExpr and
-    (
-      index = 0 and result = parent.(Rust::IfExpr).getCondition()
-      or
-      index = 1 and result = parent.(Rust::IfExpr).getThen()
-      or
-      index = 2 and result = parent.(Rust::IfExpr).getElse()
-    )
+    parent =
+      any(Rust::IfExpr ie |
+        index = 0 and result = ie.getCondition()
+        or
+        index = 1 and result = ie.getThen()
+        or
+        index = 2 and result = ie.getElse()
+      )
     or
-    parent instanceof Rust::FormatArgsExpr and
-    (
-      index = -1 and result = parent.(Rust::FormatArgsExpr).getTemplate()
-      or
-      result = parent.(Rust::FormatArgsExpr).getArg(index).getExpr()
-      or
-      result =
-        any(Rust::FormatTemplateVariableAccess v, Rust::Format f, int i, int kind |
-          f = parent.(Rust::FormatArgsExpr).getFormat(i) and
-          (
-            v.getArgument() = f.getArgumentRef() and kind = 0
-            or
-            v.getArgument() = f.getWidthArgument() and kind = 1
-            or
-            v.getArgument() = f.getPrecisionArgument() and kind = 2
-          ) and
-          index = parent.(Rust::FormatArgsExpr).getNumberOfArgs() + i * 3 + kind
-        |
-          v
-        )
-    )
+    parent =
+      any(Rust::FormatArgsExpr fa |
+        index = -1 and result = fa.getTemplate()
+        or
+        result = fa.getArg(index).getExpr()
+        or
+        result =
+          any(Rust::FormatTemplateVariableAccess v, Rust::Format f, int i, int kind |
+            f = fa.getFormat(i) and
+            index = fa.getNumberOfArgs() + i * 3 + kind and
+            (
+              v.getArgument() = f.getArgumentRef() and kind = 0
+              or
+              v.getArgument() = f.getWidthArgument() and kind = 1
+              or
+              v.getArgument() = f.getPrecisionArgument() and kind = 2
+            )
+          |
+            v
+          )
+      )
     or
-    parent instanceof Rust::LetExpr and
-    (
-      index = 0 and result = parent.(Rust::LetExpr).getScrutinee()
-      or
-      index = 1 and result = parent.(Rust::LetExpr).getPat()
-    )
+    parent =
+      any(Rust::LetExpr le |
+        index = 0 and result = le.getScrutinee()
+        or
+        index = 1 and result = le.getPat()
+      )
     or
-    parent instanceof Rust::LoopExpr and
     index = 0 and
     result = parent.(Rust::LoopExpr).getLoopBody()
     or
-    parent instanceof Rust::WhileExpr and
-    (
-      index = 0 and result = parent.(Rust::WhileExpr).getCondition()
-      or
-      index = 1 and result = parent.(Rust::WhileExpr).getLoopBody()
-    )
+    parent =
+      any(Rust::WhileExpr we |
+        index = 0 and result = we.getCondition()
+        or
+        index = 1 and result = we.getLoopBody()
+      )
     or
-    parent instanceof Rust::ForExpr and
-    (
-      index = 0 and result = parent.(Rust::ForExpr).getIterable()
-      or
-      index = 1 and result = parent.(Rust::ForExpr).getPat()
-      or
-      index = 2 and result = parent.(Rust::ForExpr).getLoopBody()
-    )
+    parent =
+      any(Rust::ForExpr fe |
+        index = 0 and result = fe.getIterable()
+        or
+        index = 1 and result = fe.getPat()
+        or
+        index = 2 and result = fe.getLoopBody()
+      )
     or
-    parent instanceof Rust::MacroExpr and
     index = 0 and
     result = parent.(Rust::MacroExpr).getMacroCall()
     or
-    parent instanceof Rust::MatchExpr and
-    (
-      index = 0 and result = parent.(Rust::MatchExpr).getScrutinee()
+    index = 0 and result = parent.(Rust::MatchExpr).getScrutinee()
+    or
+    exists(Rust::MatchExpr me, int i | me = parent |
+      index = 3 * i + 1 and result = me.getArm(i).getPat()
       or
-      exists(int i |
-        index = 3 * i + 1 and result = parent.(Rust::MatchExpr).getArm(i).getPat()
+      index = 3 * i + 2 and
+      result = me.getArm(i).getGuard().getCondition()
+      or
+      index = 3 * i + 3 and result = me.getArm(i).getExpr()
+    )
+    or
+    parent =
+      any(Rust::RangeExpr re |
+        index = 0 and result = re.getStart()
         or
-        index = 3 * i + 2 and
-        result = parent.(Rust::MatchExpr).getArm(i).getGuard().getCondition()
-        or
-        index = 3 * i + 3 and result = parent.(Rust::MatchExpr).getArm(i).getExpr()
+        index = 1 and result = re.getEnd()
       )
-    )
     or
-    parent instanceof Rust::RangeExpr and
-    (
-      index = 0 and result = parent.(Rust::RangeExpr).getStart()
-      or
-      index = 1 and result = parent.(Rust::RangeExpr).getEnd()
-    )
-    or
-    parent instanceof Rust::StructExpr and
     result = parent.(Rust::StructExpr).getStructExprFieldList().getField(index).getExpr()
     or
-    parent instanceof Rust::ReturnExpr and
     index = 0 and
     result = parent.(Rust::ReturnExpr).getExpr()
     or
-    parent instanceof Rust::TryExpr and
     index = 0 and
     result = parent.(Rust::TryExpr).getExpr()
     or
-    parent instanceof Rust::TupleExpr and
     result = parent.(Rust::TupleExpr).getField(index)
     or
-    parent instanceof Rust::YieldExpr and
     index = 0 and
     result = parent.(Rust::YieldExpr).getExpr()
     or
-    parent instanceof Rust::YeetExpr and
     index = 0 and
     result = parent.(Rust::YeetExpr).getExpr()
     or
-    parent instanceof Rust::IdentPat and
-    (
-      index = 0 and result = parent.(Rust::IdentPat).getPat()
-      or
-      index = 1 and result = parent.(Rust::IdentPat).getName()
-    )
+    parent =
+      any(Rust::IdentPat ip |
+        index = 0 and result = ip.getPat()
+        or
+        index = 1 and result = ip.getName()
+      )
     or
-    parent instanceof Rust::BoxPat and
     index = 0 and
     result = parent.(Rust::BoxPat).getPat()
     or
-    parent instanceof Rust::DerefPat and
     index = 0 and
     result = parent.(Rust::DerefPat).getPat()
     or
-    parent instanceof Rust::LiteralPat and
     index = 0 and
     result = parent.(Rust::LiteralPat).getLiteral()
     or
-    parent instanceof Rust::MacroPat and
     index = 0 and
     result = parent.(Rust::MacroPat).getMacroCall().getMacroCallExpansion()
     or
-    parent instanceof Rust::OrPat and
     result = parent.(Rust::OrPat).getPat(index)
     or
-    parent instanceof Rust::RangePat and
-    (
-      index = 0 and result = parent.(Rust::RangePat).getStart()
-      or
-      index = 1 and result = parent.(Rust::RangePat).getEnd()
-    )
+    parent =
+      any(Rust::RangePat rp |
+        index = 0 and result = rp.getStart()
+        or
+        index = 1 and result = rp.getEnd()
+      )
     or
-    parent instanceof Rust::StructPat and
-    (
-      result = parent.(Rust::StructPat).getStructPatFieldList().getField(index).getPat()
-      or
-      index = parent.(Rust::StructPat).getStructPatFieldList().getNumberOfFields() and
-      result = parent.(Rust::StructPat).getStructPatFieldList().getRestPat()
-    )
+    parent =
+      any(Rust::StructPat sp |
+        result = sp.getStructPatFieldList().getField(index).getPat()
+        or
+        index = sp.getStructPatFieldList().getNumberOfFields() and
+        result = sp.getStructPatFieldList().getRestPat()
+      )
     or
-    parent instanceof Rust::RefPat and
     index = 0 and
     result = parent.(Rust::RefPat).getPat()
     or
-    parent instanceof Rust::SlicePat and
     result = parent.(Rust::SlicePat).getPat(index)
     or
-    parent instanceof Rust::TuplePat and
     result = parent.(Rust::TuplePat).getField(index)
     or
-    parent instanceof Rust::TupleStructPat and
     result = parent.(Rust::TupleStructPat).getField(index)
   }
 
-  AstNode getChild(AstNode parent, int index) { result = runtimeChild(parent, index) }
+  Callable getEnclosingCallable(AstNode node) { result = node.getEnclosingCfgScope() }
 
-  private Callable getEnclosingCallableImpl(Rust::AstNode node) {
-    exists(Rust::AstNode parent | parent = node.getParentNode() |
-      result = parent
+  class Callable extends AstNode {
+    Callable() {
+      this instanceof Rust::AsyncBlockExpr
       or
-      not parent instanceof Scope::CfgScope and
-      not node instanceof Rust::Const and
-      not node instanceof Rust::Static and
-      result = getEnclosingCallableImpl(parent)
-    )
-    or
-    (
-      node instanceof Rust::Const or
-      node instanceof Rust::Static
-    ) and
-    result.(Rust::SourceFile).getFile() = node.getFile()
+      this.(Rust::Callable).hasBody() and
+      this.fromSource()
+      or
+      this instanceof Rust::SourceFile
+    }
   }
-
-  Callable getEnclosingCallable(AstNode node) { result = getEnclosingCallableImpl(node) }
-
-  class Callable extends AstNode instanceof Scope::CfgScope { }
 
   AstNode callableGetBody(Callable c) {
     result = c.(Rust::Callable).getBody()
@@ -291,7 +250,12 @@ private module Ast implements AstSig<Location> {
   }
 
   class Parameter extends AstNode instanceof Rust::ParamBase {
-    AstNode getPattern() { result = this }
+    AstNode getPattern() {
+      result = this.(Rust::Param).getPat()
+      or
+      not this instanceof Rust::Param and
+      result = this
+    }
 
     Expr getDefaultValue() { none() }
   }
@@ -313,10 +277,8 @@ private module Ast implements AstSig<Location> {
     }
   }
 
-  class LabeledStmt extends Stmt {
-    LabeledStmt() { none() }
-
-    Stmt getStmt() { none() }
+  class LabeledStmt extends Stmt instanceof Rust::LabelableExpr {
+    Stmt getStmt() { result = this }
   }
 
   class Expr extends AstNode {
@@ -329,11 +291,9 @@ private module Ast implements AstSig<Location> {
 
   class BlockStmt extends Stmt {
     BlockStmt() {
-      this instanceof Rust::BlockExpr and
-      not this.(Rust::BlockExpr).isAsync()
+      this = any(Rust::BlockExpr be | not be.isAsync())
       or
-      this instanceof Rust::StmtList and
-      this.getParentNode() instanceof Rust::AsyncBlockExpr
+      this.(Rust::StmtList).getParentNode() instanceof Rust::AsyncBlockExpr
     }
 
     Stmt getStmt(int n) {
@@ -364,16 +324,14 @@ private module Ast implements AstSig<Location> {
   }
 
   class LoopStmt extends Stmt instanceof Rust::LoopingExpr {
-    Stmt getBody() { result = this.(Rust::LoopingExpr).getLoopBody() }
+    Stmt getBody() { result = super.getLoopBody() }
   }
 
   class WhileStmt extends LoopStmt instanceof Rust::WhileExpr {
-    Expr getCondition() { result = this.(Rust::WhileExpr).getCondition() }
+    Expr getCondition() { result = super.getCondition() }
   }
 
-  class DoStmt extends LoopStmt {
-    DoStmt() { none() }
-
+  class DoStmt extends LoopStmt instanceof Rust::LoopExpr {
     Expr getCondition() { none() }
   }
 
@@ -393,26 +351,26 @@ private module Ast implements AstSig<Location> {
     AstNode getUpdate(int index) { none() }
   }
 
-  class ForEachStmt extends LoopStmt {
-    ForEachStmt() { none() }
+  class ForEachStmt extends LoopStmt instanceof Rust::ForExpr {
+    Expr getVariable() { result = super.getPat() }
 
-    Expr getVariable() { none() }
-
-    Expr getCollection() { none() }
+    Expr getCollection() { result = super.getIterable() }
   }
 
-  class BreakStmt extends Stmt {
-    BreakStmt() { none() }
-  }
+  class BreakStmt extends Stmt instanceof Rust::BreakExpr { }
 
   class ContinueStmt extends Stmt instanceof Rust::ContinueExpr { }
+
+  class FallthroughStmt extends Stmt {
+    FallthroughStmt() { none() }
+  }
 
   class GotoStmt extends Stmt {
     GotoStmt() { none() }
   }
 
   class ReturnStmt extends Stmt instanceof Rust::ReturnExpr {
-    Expr getExpr() { result = this.(Rust::ReturnExpr).getExpr() }
+    Expr getExpr() { result = super.getExpr() }
   }
 
   class Throw extends AstNode {
@@ -443,24 +401,31 @@ private module Ast implements AstSig<Location> {
     Stmt getBody() { none() }
   }
 
-  class Switch extends AstNode {
-    Switch() { none() }
+  additional class DivergingMatchExpr extends Rust::MatchExpr {
+    DivergingMatchExpr() { not exists(super.getAnArm()) }
+  }
 
-    Expr getExpr() { none() }
+  class Switch extends AstNode instanceof Rust::MatchExpr {
+    Switch() { not this instanceof DivergingMatchExpr }
 
-    Case getCase(int index) { none() }
+    Expr getExpr() { result = super.getScrutinee() }
+
+    Case getCase(int index) { result = super.getArm(index) }
 
     Stmt getStmt(int index) { none() }
   }
 
-  class Case extends AstNode {
-    Case() { none() }
+  predicate switchConsumeBreaks() { none() }
 
-    AstNode getPattern(int index) { none() }
+  class Case extends AstNode instanceof Rust::MatchArm {
+    AstNode getPattern(int index) {
+      result = super.getPat() and
+      index = 0
+    }
 
-    Expr getGuard() { none() }
+    Expr getGuard() { result = super.getGuard().getCondition() }
 
-    AstNode getBody() { none() }
+    AstNode getBody() { result = super.getExpr() }
   }
 
   class DefaultCase extends Case {
@@ -468,17 +433,17 @@ private module Ast implements AstSig<Location> {
   }
 
   class ConditionalExpr extends Expr instanceof Rust::IfExpr {
-    Expr getCondition() { result = this.(Rust::IfExpr).getCondition() }
+    Expr getCondition() { result = super.getCondition() }
 
-    Expr getThen() { result = this.(Rust::IfExpr).getThen() }
+    Expr getThen() { result = super.getThen() }
 
-    Expr getElse() { result = this.(Rust::IfExpr).getElse() }
+    Expr getElse() { result = super.getElse() }
   }
 
   class BinaryExpr extends Expr instanceof Rust::BinaryExpr {
-    Expr getLeftOperand() { result = this.(Rust::BinaryExpr).getLhs() }
+    Expr getLeftOperand() { result = super.getLhs() }
 
-    Expr getRightOperand() { result = this.(Rust::BinaryExpr).getRhs() }
+    Expr getRightOperand() { result = super.getRhs() }
   }
 
   class LogicalAndExpr extends BinaryExpr instanceof Rust::LogicalAndExpr { }
@@ -490,7 +455,7 @@ private module Ast implements AstSig<Location> {
   }
 
   class UnaryExpr extends Expr instanceof Rust::PrefixExpr {
-    Expr getOperand() { result = this.(Rust::PrefixExpr).getExpr() }
+    Expr getOperand() { result = super.getExpr() }
   }
 
   class LogicalNotExpr extends UnaryExpr instanceof Rust::LogicalNotExpr { }
@@ -515,282 +480,99 @@ private module Ast implements AstSig<Location> {
 
   class BooleanLiteral extends Expr instanceof Rust::BooleanLiteralExpr {
     boolean getValue() {
-      this.(Rust::BooleanLiteralExpr).getTextValue() = "true" and result = true
+      super.getTextValue() = "true" and result = true
       or
-      this.(Rust::BooleanLiteralExpr).getTextValue() = "false" and result = false
+      super.getTextValue() = "false" and result = false
     }
   }
 
-  class PatternMatchExpr extends Expr {
-    PatternMatchExpr() { none() }
+  final class Pattern = PatternImpl;
 
-    Expr getExpr() { none() }
+  abstract private class PatternImpl extends AstNode { }
 
-    AstNode getPattern() { none() }
+  private class PatPattern extends PatternImpl instanceof Rust::Pat { }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() } // does not exist in Rust
   }
-}
 
-/**
- * Holds if `pat` cannot itself cause a match failure.
- */
-private predicate cannotCauseMatchFailure(Rust::Pat pat) {
-  pat instanceof Rust::RangePat
-  or
-  pat =
-    any(Rust::IdentPat p |
-      p.hasPat() or
-      VariableImpl::variableDecl(_, p.getName(), _)
-    )
-  or
-  pat instanceof Rust::WildcardPat
-  or
-  pat instanceof Rust::RestPat
-  or
-  pat instanceof Rust::RefPat
-  or
-  pat instanceof Rust::TuplePat
-  or
-  pat instanceof Rust::MacroPat
-}
+  class OrPattern extends Pattern instanceof Rust::OrPat { }
 
-/**
- * Holds if `pat` is guaranteed to match at its position in the AST.
- */
-private predicate guaranteedMatchPosition(Rust::Pat pat) {
-  pat = any(Rust::LetStmt let | not let.hasLetElse()).getPat()
-  or
-  pat = any(Rust::MatchExpr match).getLastArm().getPat()
-  or
-  pat = any(Rust::Param p).getPat()
-  or
-  exists(Rust::Pat parent | guaranteedMatchPosition(parent) |
-    parent = pat.getParentPat() and not parent instanceof Rust::OrPat
-    or
-    parent.(Rust::OrPat).getLastPat() = pat
-    or
-    parent.(Rust::MacroPat).getMacroCall().getMacroCallExpansion() = pat
-  )
-}
+  class NotPattern extends Pattern {
+    NotPattern() { none() } // does not exist in Rust
 
-private predicate guaranteedMatch(Rust::Pat pat) {
-  (cannotCauseMatchFailure(pat) or guaranteedMatchPosition(pat)) and
-  not pat = any(Rust::ForExpr for).getPat()
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class BindingPattern extends PatternImpl instanceof Rust::Name {
+    BindingPattern() { VariableImpl::variableDecl(_, this, _) }
+  }
+
+  class PatternMatchExpr extends Expr instanceof Rust::LetExpr {
+    Expr getExpr() { result = super.getScrutinee() }
+
+    AstNode getPattern() { result = super.getPat() }
+  }
 }
 
 private module Input implements InputSig1, InputSig2 {
   private import codeql.util.Void
 
-  predicate cfgCachedStageRef() { CfgCachedStage::ref() }
+  predicate cfgCachedStageRef = CfgCachedStage::ref/0;
 
-  private newtype TLabel =
-    TTarget(Rust::Expr target) or
-    TTargetValue(Rust::Expr target, boolean value) { value = true or value = false }
+  predicate cfgCachedStageRevRef() { preSucc(_, _) implies any() }
 
-  class Label extends TLabel {
-    string toString() {
-      exists(Rust::Expr target |
-        this = TTarget(target) and
-        result = target.toString()
-      )
-      or
-      exists(Rust::Expr target, boolean value |
-        this = TTargetValue(target, value) and
-        result = target.toString() + " [" + value.toString() + "]"
-      )
-    }
-  }
+  class Label = string;
 
   predicate hasLabel(Ast::AstNode n, Label l) {
-    l = TTarget(n.(Rust::ContinueExpr).getTarget())
+    l = n.(Rust::BreakExpr).getLifetime().getText()
     or
-    l = TTarget(n.(Rust::LoopingExpr))
+    l = n.(Rust::ContinueExpr).getLifetime().getText()
+    or
+    l = n.(Rust::LabelableExpr).getLabel().getLifetime().getText()
   }
 
   class CallableContext = Void;
 
-  private predicate valueContext(Rust::AstNode n, ConditionKind kind) {
-    kind.isBoolean() and
-    (
-      n = any(Rust::IfExpr e).getCondition()
-      or
-      n = any(Rust::WhileExpr e).getCondition()
-      or
-      n = any(Rust::MatchGuard g).getCondition()
-      or
-      n = any(Rust::BinaryLogicalOperation e).getLhs()
-    )
+  predicate isExhaustive(Ast::Switch switch) { any() }
+
+  /**
+   * Holds if `pat` cannot itself cause a match failure.
+   */
+  private predicate cannotCauseMatchFailure(Rust::Pat pat) {
+    pat instanceof Rust::RangePat
     or
-    exists(Rust::Expr parent | valueContext(parent, kind) |
-      n = parent.(Rust::LogicalNotExpr).getExpr()
-      or
-      n = parent.(Rust::BinaryLogicalOperation).getRhs()
-      or
-      n = parent.(Rust::IfExpr).getABranch()
-      or
-      n = parent.(Rust::MatchExpr).getAnArm().getExpr()
-      or
-      n = parent.(Rust::BlockExpr).getStmtList().getTailExpr()
-      or
-      n = any(Rust::BreakExpr b | b.getTarget() = parent).getExpr()
-    )
-  }
-
-  predicate inConditionalContext(Ast::AstNode n, ConditionKind kind) {
-    valueContext(n, kind)
-    or
-    kind.isMatching() and
-    (
-      n instanceof Rust::Pat
-      or
-      n = any(Rust::TryExpr e).getExpr()
-    )
-  }
-
-  predicate preOrderExpr(Ast::Expr e) {
-    e instanceof Rust::MatchExpr
-    or
-    e instanceof Rust::LetExpr
-    or
-    e instanceof Rust::LoopingExpr
-    or
-    e instanceof Rust::BreakExpr
-    or
-    e instanceof Rust::TryExpr
-    or
-    e instanceof Rust::Pat and
-    not e instanceof Rust::IdentPat and
-    not e instanceof Rust::LiteralPat
-  }
-
-  predicate postOrInOrder(Ast::AstNode n) {
-    n instanceof Rust::ParamBase
-    or
-    n instanceof Rust::MacroCall
-  }
-
-  private string breakTag() { result = "[break]" }
-
-  private string breakValueTag(boolean value) {
-    value = true and result = "[break-true]"
-    or
-    value = false and result = "[break-false]"
-  }
-
-  private string tryReturnTag() { result = "[try-return]" }
-
-  private string patternStartTag() { result = "[pattern-start]" }
-
-  private string emptyMatchTag() { result = "[empty-match]" }
-
-  private string letElseDivergeTag() { result = "[let-else-diverge]" }
-
-  private predicate conditionalBreak(Rust::BreakExpr b) {
-    exists(b.getExpr()) and
-    valueContext(b.getTarget(), any(ConditionKind kind | kind.isBoolean()))
-  }
-
-  predicate additionalNode(Ast::AstNode n, string tag, NormalSuccessor t) {
-    (
-      t instanceof DirectSuccessor and
-      (
-        n instanceof Rust::BreakExpr and
-        (
-          conditionalBreak(n) and tag = breakValueTag(_)
-          or
-          not conditionalBreak(n) and tag = breakTag()
-        )
-        or
-        n instanceof Rust::TryExpr and tag = tryReturnTag()
-        or
-        n instanceof Rust::MatchExpr and
-        not exists(n.(Rust::MatchExpr).getAnArm()) and
-        tag = emptyMatchTag()
-        or
-        n = any(Rust::LetStmt let).getLetElse().getBlockExpr() and
-        tag = letElseDivergeTag()
+    pat =
+      any(Rust::IdentPat p |
+        p.hasPat() or
+        VariableImpl::variableDecl(_, p.getName(), _)
       )
-      or
-      n instanceof Rust::Pat and
-      not n instanceof Rust::OrPat and
-      exists(getPatternChild(n, _)) and
-      tag = patternStartTag() and
-      t.(MatchingSuccessor).getValue() = true
-    )
+    or
+    pat instanceof Rust::WildcardPat
+    or
+    pat instanceof Rust::RestPat
+    or
+    pat instanceof Rust::RefPat
+    or
+    pat instanceof Rust::TuplePat
+    or
+    pat instanceof Rust::MacroPat
   }
 
-  private Rust::Pat getPatternChild(Rust::Pat parent, int index) {
-    parent instanceof Rust::BoxPat and
-    index = 0 and
-    result = parent.(Rust::BoxPat).getPat()
-    or
-    parent instanceof Rust::DerefPat and
-    index = 0 and
-    result = parent.(Rust::DerefPat).getPat()
-    or
-    parent instanceof Rust::MacroPat and
-    index = 0 and
-    result = parent.(Rust::MacroPat).getMacroCall().getMacroCallExpansion()
-    or
-    parent instanceof Rust::OrPat and
-    result = parent.(Rust::OrPat).getPat(index)
-    or
-    parent instanceof Rust::RangePat and
-    (
-      index = 0 and result = parent.(Rust::RangePat).getStart()
-      or
-      index = 1 and result = parent.(Rust::RangePat).getEnd()
-    )
-    or
-    parent instanceof Rust::StructPat and
-    (
-      result = parent.(Rust::StructPat).getStructPatFieldList().getField(index).getPat()
-      or
-      index = parent.(Rust::StructPat).getStructPatFieldList().getNumberOfFields() and
-      result = parent.(Rust::StructPat).getStructPatFieldList().getRestPat()
-    )
-    or
-    parent instanceof Rust::RefPat and
-    index = 0 and
-    result = parent.(Rust::RefPat).getPat()
-    or
-    parent instanceof Rust::SlicePat and
-    result = parent.(Rust::SlicePat).getPat(index)
-    or
-    parent instanceof Rust::TuplePat and
-    result = parent.(Rust::TuplePat).getField(index)
-    or
-    parent instanceof Rust::TupleStructPat and
-    result = parent.(Rust::TupleStructPat).getField(index)
+  predicate patternPerformsTest(Ast::Pattern pattern) {
+    not pattern instanceof Ast::BindingPattern and
+    not cannotCauseMatchFailure(pattern)
   }
 
-  private Rust::Pat getRankedPatternChild(Rust::Pat parent, int childRank) {
-    result =
-      rank[childRank](Rust::Pat child, int index |
-        child = getPatternChild(parent, index)
-      |
-        child order by index
-      )
+  predicate patternIsExhaustive(Ast::Pattern pattern) {
+    pattern = any(Rust::LetStmt let | not let.hasLetElse()).getPat()
+    or
+    pattern = any(Rust::ForExpr for).getPat()
+    or
+    pattern = any(Rust::Param p).getPat()
   }
 
-  private predicate isAfterMatch(PreControlFlowNode n, Rust::AstNode ast, boolean value) {
-    n.isAfterValue(ast, any(MatchingSuccessor t | t.getValue() = value))
-  }
-
-  private predicate parameterStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::ParamBase p, Ast::AstNode child | child = Ast::getChild(p, _) |
-      n1.isBefore(p) and n2.isBefore(child)
-      or
-      p instanceof Rust::Param and
-      isAfterMatch(n1, child, true) and
-      n2.isIn(p)
-      or
-      p instanceof Rust::SelfParam and
-      n1.isAfter(child) and
-      n2.isIn(p)
-      or
-      n1.isIn(p) and n2.isAfter(p)
-    )
-  }
+  predicate postOrInOrder(Ast::AstNode n) { n instanceof Rust::MacroCall }
 
   private predicate letStmtStep(PreControlFlowNode n1, PreControlFlowNode n2) {
     exists(Rust::LetStmt let |
@@ -804,300 +586,68 @@ private module Input implements InputSig1, InputSig2 {
       n1.isAfter(let.getInitializer()) and
       n2.isBefore(let.getPat())
       or
-      isAfterMatch(n1, let.getPat(), true) and n2.isAfter(let)
+      n1.isAfterMatch(let.getPat()) and n2.isAfter(let)
       or
-      isAfterMatch(n1, let.getPat(), false) and
+      n1.isAfterNonMatch(let.getPat()) and
       n2.isBefore(let.getLetElse().getBlockExpr())
-      or
-      n1.isAfter(let.getLetElse().getBlockExpr()) and
-      n2.isAdditional(let.getLetElse().getBlockExpr(), letElseDivergeTag())
     )
   }
 
-  private predicate letExprStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::LetExpr let |
-      n1.isBefore(let) and n2.isBefore(let.getScrutinee())
-      or
-      n1.isAfter(let.getScrutinee()) and
-      n2.isBefore(let.getPat())
-      or
-      isAfterMatch(n1, let.getPat(), true) and n2.isAfterTrue(let)
-      or
-      isAfterMatch(n1, let.getPat(), false) and n2.isAfterFalse(let)
-    )
-  }
-
-  private predicate matchArmStart(Rust::MatchExpr match, int index, PreControlFlowNode n) {
-    n.isBefore(match.getArm(index).getPat())
-  }
-
-  private predicate matchArmBodyStart(Rust::MatchArm arm, PreControlFlowNode n) {
-    n.isBefore(arm.getGuard().getCondition())
-    or
-    not arm.hasGuard() and n.isBefore(arm.getExpr())
-  }
-
-  private predicate matchStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::MatchExpr match |
+  private predicate emptyMatchStep(PreControlFlowNode n1, PreControlFlowNode n2) {
+    exists(Ast::DivergingMatchExpr match |
       n1.isBefore(match) and n2.isBefore(match.getScrutinee())
       or
       n1.isAfter(match.getScrutinee()) and
-      (
-        matchArmStart(match, 0, n2)
-        or
-        not exists(match.getAnArm()) and n2.isAdditional(match, emptyMatchTag())
-      )
-      or
-      exists(int i, Rust::MatchArm arm | arm = match.getArm(i) |
-        isAfterMatch(n1, arm.getPat(), true) and matchArmBodyStart(arm, n2)
-        or
-        (
-          isAfterMatch(n1, arm.getPat(), false)
-          or
-          n1.isAfterFalse(arm.getGuard().getCondition())
-        ) and
-        matchArmStart(match, i + 1, n2)
-        or
-        n1.isAfterTrue(arm.getGuard().getCondition()) and
-        n2.isBefore(arm.getExpr())
-        or
-        exists(ConditionalSuccessor t |
-          n1.isAfterValue(arm.getExpr(), t) and
-          n2.isAfterValue(match, t)
-        )
-        or
-        not valueContext(match, _) and
-        n1.isAfter(arm.getExpr()) and
-        n2.isAfter(match)
-      )
-    )
-  }
-
-  private predicate genericPatternStep(Rust::Pat pat, PreControlFlowNode n1, PreControlFlowNode n2) {
-    not pat instanceof Rust::IdentPat and
-    not pat instanceof Rust::LiteralPat and
-    not pat instanceof Rust::OrPat and
-    (
-      n1.isBefore(pat) and
-      (
-        exists(getRankedPatternChild(pat, _)) and
-        n2.isAdditional(pat, patternStartTag())
-        or
-        not exists(getRankedPatternChild(pat, _)) and isAfterMatch(n2, pat, true)
-        or
-        not guaranteedMatch(pat) and isAfterMatch(n2, pat, false)
-      )
-      or
-      n1.isAdditional(pat, patternStartTag()) and
-      n2.isBefore(getRankedPatternChild(pat, 1))
-      or
-      exists(int i, Rust::Pat child | child = getRankedPatternChild(pat, i) |
-        isAfterMatch(n1, child, true) and
-        (
-          n2.isBefore(getRankedPatternChild(pat, i + 1))
-          or
-          not exists(getRankedPatternChild(pat, i + 1)) and
-          isAfterMatch(n2, pat, true)
-        )
-        or
-        isAfterMatch(n1, child, false) and isAfterMatch(n2, pat, false)
-      )
-    )
-  }
-
-  private predicate literalPatternStep(
-    Rust::LiteralPat pat, PreControlFlowNode n1, PreControlFlowNode n2
-  ) {
-    n1.isBefore(pat) and n2.isBefore(pat.getLiteral())
-    or
-    n1.isAfter(pat.getLiteral()) and n2.isIn(pat)
-    or
-    n1.isIn(pat) and isAfterMatch(n2, pat, true)
-    or
-    n1.isIn(pat) and not guaranteedMatch(pat) and isAfterMatch(n2, pat, false)
-  }
-
-  private predicate identPatternStep(
-    Rust::IdentPat pat, PreControlFlowNode n1, PreControlFlowNode n2
-  ) {
-    n1.isBefore(pat) and
-    (
-      n2.isBefore(pat.getPat())
-      or
-      not pat.hasPat() and n2.isBefore(pat.getName())
-    )
-    or
-    isAfterMatch(n1, pat.getPat(), true) and n2.isBefore(pat.getName())
-    or
-    isAfterMatch(n1, pat.getPat(), false) and isAfterMatch(n2, pat, false)
-    or
-    n1.isAfter(pat.getName()) and n2.isIn(pat)
-    or
-    n1.isIn(pat) and isAfterMatch(n2, pat, true)
-    or
-    n1.isIn(pat) and not guaranteedMatch(pat) and isAfterMatch(n2, pat, false)
-  }
-
-  private predicate orPatternStep(Rust::OrPat pat, PreControlFlowNode n1, PreControlFlowNode n2) {
-    n1.isBefore(pat) and n2.isBefore(getRankedPatternChild(pat, 1))
-    or
-    exists(int i, Rust::Pat child | child = getRankedPatternChild(pat, i) |
-      isAfterMatch(n1, child, true) and isAfterMatch(n2, pat, true)
-      or
-      isAfterMatch(n1, child, false) and
-      (
-        n2.isBefore(getRankedPatternChild(pat, i + 1))
-        or
-        not exists(getRankedPatternChild(pat, i + 1)) and
-        not guaranteedMatch(pat) and
-        isAfterMatch(n2, pat, false)
-      )
-    )
-  }
-
-  private predicate patternStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::Pat pat |
-      genericPatternStep(pat, n1, n2)
-      or
-      literalPatternStep(pat, n1, n2)
-      or
-      identPatternStep(pat, n1, n2)
-      or
-      orPatternStep(pat, n1, n2)
-    )
-  }
-
-  private string loopHeaderTag() { result = "[LoopHeader]" }
-
-  private predicate loopStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::LoopExpr loop |
-      n1.isBefore(loop) and n2.isBefore(loop.getLoopBody())
-      or
-      n1.isAfter(loop.getLoopBody()) and
-      n2.isAdditional(loop, loopHeaderTag())
-      or
-      n1.isAdditional(loop, loopHeaderTag()) and
-      n2.isBefore(loop.getLoopBody())
-    )
-    or
-    exists(Rust::ForExpr for |
-      n1.isBefore(for) and n2.isBefore(for.getIterable())
-      or
-      n1.isAfter(for.getIterable()) and
-      n2.isBefore(for.getPat())
-      or
-      isAfterMatch(n1, for.getPat(), true) and
-      n2.isBefore(for.getLoopBody())
-      or
-      isAfterMatch(n1, for.getPat(), false) and n2.isAfter(for)
-      or
-      n1.isAfter(for.getLoopBody()) and
-      n2.isAdditional(for, loopHeaderTag())
-      or
-      n1.isAdditional(for, loopHeaderTag()) and
-      n2.isBefore(for.getPat())
-    )
-  }
-
-  private predicate breakStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::BreakExpr break |
-      n1.isBefore(break) and
-      (
-        n2.isBefore(break.getExpr())
-        or
-        not exists(break.getExpr()) and n2.isAdditional(break, breakTag())
-      )
-      or
-      conditionalBreak(break) and
-      exists(BooleanSuccessor t |
-        n1.isAfterValue(break.getExpr(), t) and
-        n2.isAdditional(break, breakValueTag(t.getValue()))
-      )
-      or
-      not conditionalBreak(break) and
-      n1.isAfter(break.getExpr()) and
-      n2.isAdditional(break, breakTag())
-    )
-  }
-
-  private predicate tryStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-    exists(Rust::TryExpr try |
-      n1.isBefore(try) and n2.isBefore(try.getExpr())
-      or
-      isAfterMatch(n1, try.getExpr(), true) and n2.isAfter(try)
-      or
-      isAfterMatch(n1, try.getExpr(), false) and
-      n2.isAdditional(try, tryReturnTag())
+      n2.isIn(match)
     )
   }
 
   predicate beginAbruptCompletion(
     Ast::AstNode ast, PreControlFlowNode n, AbruptCompletion c, boolean always
   ) {
-    exists(Rust::BreakExpr break |
-      ast = break and
-      c.getSuccessorType() instanceof BreakSuccessor and
-      always = true and
-      (
-        n.isAdditional(break, breakTag()) and
-        c.hasLabel(TTarget(break.getTarget()))
-        or
-        exists(boolean value |
-          n.isAdditional(break, breakValueTag(value)) and
-          c.hasLabel(TTargetValue(break.getTarget(), value))
-        )
-      )
-    )
-    or
     ast instanceof Rust::TryExpr and
-    n.isAdditional(ast, tryReturnTag()) and
+    n.isIn(ast) and
     c.asSimpleAbruptCompletion() instanceof ReturnSuccessor and
-    always = true
+    always = false
     or
-    ast instanceof Rust::MatchExpr and
-    n.isAdditional(ast, emptyMatchTag()) and
+    ast instanceof Ast::DivergingMatchExpr and
+    n.isIn(ast) and
     c.asSimpleAbruptCompletion() instanceof ExceptionSuccessor and
     always = true
     or
     ast = any(Rust::LetStmt let).getLetElse().getBlockExpr() and
-    n.isAdditional(ast, letElseDivergeTag()) and
+    n.isAfter(ast) and
     c.asSimpleAbruptCompletion() instanceof ExceptionSuccessor and
     always = true
   }
 
-  private predicate targetChild(Rust::Expr target, Ast::AstNode child) {
-    child = Ast::getChild(target, _)
-  }
-
   predicate endAbruptCompletion(Ast::AstNode ast, PreControlFlowNode n, AbruptCompletion c) {
-    exists(Rust::Expr target |
-      targetChild(target, ast) and
-      c.getSuccessorType() instanceof BreakSuccessor
-    |
-      c.hasLabel(TTarget(target)) and n.isAfter(target)
-      or
-      exists(boolean value |
-        c.hasLabel(TTargetValue(target, value)) and
-        n.isAfterValue(target, any(BooleanSuccessor t | t.getValue() = value))
-      )
-    )
+    none()
   }
 
   predicate step(PreControlFlowNode n1, PreControlFlowNode n2) {
-    parameterStep(n1, n2)
-    or
     letStmtStep(n1, n2)
     or
-    letExprStep(n1, n2)
-    or
-    matchStep(n1, n2)
-    or
-    patternStep(n1, n2)
-    or
-    loopStep(n1, n2)
-    or
-    breakStep(n1, n2)
-    or
-    tryStep(n1, n2)
+    emptyMatchStep(n1, n2)
   }
+}
+
+/** Successor relation for edges out of nodes that do not uniquely represent an AST node. */
+private predicate syntheticSucc(Unpruned::ControlFlowNode n1, Unpruned::ControlFlowNode n2) {
+  not n1.injects(_) and
+  n2 = n1.getASuccessor()
+}
+
+/**
+ * Holds if `b` follows `a` in the control flow graph, including unreachable
+ * AST nodes.
+ */
+cached
+predicate preSucc(Rust::AstNode a, Rust::AstNode b) {
+  exists(Unpruned::ControlFlowNode n1, Unpruned::ControlFlowNode mid, Unpruned::ControlFlowNode n2 |
+    n1.injects(a) and
+    mid = n1.getASuccessor() and
+    syntheticSucc*(mid, n2) and
+    n2.injects(b)
+  )
 }

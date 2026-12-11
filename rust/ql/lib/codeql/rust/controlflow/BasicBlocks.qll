@@ -1,8 +1,8 @@
 private import codeql.controlflow.BasicBlock as BB
+private import codeql.controlflow.SuccessorType
 private import codeql.Locations
 private import codeql.rust.elements.internal.generated.Raw
 private import codeql.rust.elements.internal.generated.Synth
-private import codeql.rust.controlflow.ControlFlowGraph as ControlFlowGraph
 private import internal.ControlFlowGraphImpl as CfgImpl
 
 class BasicBlock = CfgImpl::Cfg::BasicBlock;
@@ -27,12 +27,12 @@ final class AnnotatedExitBasicBlock extends BasicBlock {
 
 /** A basic block whose last node is a condition. */
 final class ConditionBasicBlock extends BasicBlock {
-  ConditionBasicBlock() { this.getLastNode().(ControlFlowGraph::CfgNode).isCondition() }
+  ConditionBasicBlock() { exists(this.getLastNode().getASuccessor(any(ConditionalSuccessor t))) }
 }
 
 /** A basic block whose first node joins multiple predecessors. */
 final class JoinBasicBlock extends BasicBlock {
-  JoinBasicBlock() { this.getFirstNode().(ControlFlowGraph::CfgNode).isJoin() }
+  JoinBasicBlock() { strictcount(this.getFirstNode().getAPredecessor()) > 1 }
 
   /** Gets the `i`th predecessor of this join block in a stable arbitrary order. */
   JoinPredecessorBasicBlock getJoinBlockPredecessor(int i) {
@@ -60,12 +60,4 @@ private int getNodeId(CfgImpl::ControlFlowNode node) {
   idOfDbAstNode(Synth::convertAstNodeToRaw(node.getAstNode()), result)
 }
 
-module Cfg implements BB::CfgSig<Location> {
-  class ControlFlowNode = CfgImpl::Cfg::ControlFlowNode;
-
-  class BasicBlock = CfgImpl::Cfg::BasicBlock;
-
-  class EntryBasicBlock = CfgImpl::Cfg::EntryBasicBlock;
-
-  predicate dominatingEdge = CfgImpl::Cfg::dominatingEdge/2;
-}
+module Cfg = CfgImpl::Cfg;
