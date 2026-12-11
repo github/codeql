@@ -11,10 +11,10 @@ rust_library(
     ),
     aliases = aliases(),
     proc_macro_deps = [
-        "//shared/yeast-macros",
+        "//crates/yeast-macros",
     ],
     visibility = ["//visibility:public"],
     deps = all_crate_deps() + [
-        "//shared/yeast-schema",
+        "//crates/yeast-schema",
     ],
 )

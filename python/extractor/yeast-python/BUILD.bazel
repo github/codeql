@@ -27,7 +27,7 @@ codeql_rust_binary(
         normal = True,
     ) + [
         ":yeast-python-build",
-        "//shared/yeast",
+        "//crates/yeast",
     ],
 )
 

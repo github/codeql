@@ -9,6 +9,6 @@ rust_proc_macro(
     aliases = aliases(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps() + [
-        "//shared/yeast-schema",
+        "//crates/yeast-schema",
     ],
 )
