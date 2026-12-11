@@ -41,8 +41,8 @@
  * `RegexEval.getAParseMode()` exposes flags reaching an evaluation. `RegExp`
  * combines these with inline pattern flags for parsing and tree queries.
  *
- * Finally, `NSStringCompareOptionsFlagFlow` (in `Regex.qll`) tracks the
- * `NSString.CompareOptions.regularExpression` option to `regex-eval-options`
+ * Finally, `RegexConditionFlagFlow` (in `Regex.qll`) tracks the
+ * `NSString.CompareOptions.regularExpression` option to `regex-eval-condition`
  * inputs, determining which conditional string API calls actually perform
  * regular expression operations.
  */

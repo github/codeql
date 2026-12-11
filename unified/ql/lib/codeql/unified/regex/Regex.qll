@@ -148,7 +148,7 @@ class RegexEval extends CallExpr {
     (
       not exists(getAModeledCallInput(this, "regex-eval-condition"))
       or
-      NSStringCompareOptionsFlagFlow::flow(_, getAModeledCallInput(this, "regex-eval-condition"))
+      RegexConditionFlagFlow::flow(_, getAModeledCallInput(this, "regex-eval-condition"))
     )
   }
 
@@ -324,10 +324,10 @@ private class NSStringRegexAdditionalFlowStep extends RegexAdditionalFlowStep {
 }
 
 /**
- * A data flow configuration for tracking `NSString.CompareOptions.regularExpression`
- * values from where they are created to the point of use.
+ * A data flow configuration for tracking settings such as `NSString.CompareOptions.regularExpression`
+ * to operations that are regular expression evaluations only because such a setting is specified.
  */
-private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
+private module RegexConditionFlagConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node node) {
     // creation of a `NSString.CompareOptions.regularExpression` value
     node.asExpr().(MemberAccessExpr).getMemberName() = "regularExpression"
@@ -347,4 +347,4 @@ private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
   predicate observeDiffInformedIncrementalMode() { none() }
 }
 
-module NSStringCompareOptionsFlagFlow = DataFlow::Global<NSStringCompareOptionsFlagConfig>;
+module RegexConditionFlagFlow = DataFlow::Global<RegexConditionFlagConfig>;
