@@ -41,7 +41,7 @@ module WeakPasswordHashingConfig implements DataFlow::ConfigSig {
   predicate isBarrier(DataFlow::Node node) {
     // A barrier for weak password hashing, when it occurs inside of
     // certain cryptographic algorithms as part of their design.
-    exists(ClassLikeDeclaration cls |
+    exists(ClassLikeElement cls |
       cls.getName() = ["HMAC", "PBKDF1", "PBKDF2"] and
       node.asExpr() = cls.getAMember().(Callable).getAParameter().getPattern()
     )
