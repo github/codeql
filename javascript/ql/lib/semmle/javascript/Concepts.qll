@@ -99,6 +99,9 @@ abstract class SystemCommandExecution extends DataFlow::Node {
 
   /**
    * Gets the data-flow node (if it exists) for an options argument.
+   *
+   * To classify Node.js child-process options for a known forwarded argument array,
+   * exclude `getArgumentList()` from `getOptionsArg()`.
    */
   abstract DataFlow::Node getOptionsArg();
 }
