@@ -5,9 +5,11 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import semmle.go.controlflow.Guards
 private import semmle.go.dataflow.FunctionInputsAndOutputs
 private import semmle.go.dataflow.ExternalFlow
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 private import DataFlowPrivate
 private import FlowSummaryImpl as FlowSummaryImpl
 private import codeql.util.Unit
@@ -375,6 +377,38 @@ module BarrierGuard<guardChecksSig/3 guardChecks> {
 }
 
 /**
+ * Holds if `drNode` is a `DeferReadInstruction` node that restores `savedNode`
+ * outside a loop, and `savedNode` is a use of `var`.
+ */
+pragma[noinline]
+private predicate deferSavedUse(Node drNode, Node savedNode, SsaWithFields var) {
+  exists(IR::DeferReadInstruction dr |
+    savedNode = instructionNode(dr.getSavedInstruction()) and
+    not dr.isSavedInLoop() and
+    drNode = instructionNode(pragma[only_bind_out](dr)) and
+    savedNode = var.getAUse()
+  )
+}
+
+/**
+ * Holds if `drNode` restores a direct read of SSA variable `var`, which has no
+ * indirect references, outside a loop.
+ */
+pragma[noinline]
+private predicate deferSavedDirectVarUse(Node drNode, SsaWithFields var) {
+  exists(Node savedNode, SsaSourceVariable v |
+    deferSavedUse(drNode, savedNode, var) and
+    v = var.getBaseDefinition().getSourceVariable() and
+    pragma[only_bind_out](savedNode).asInstruction().reads(v) and
+    not v.mayHaveIndirectReferences()
+  )
+}
+
+bindingset[n1, n2]
+pragma[inline_late]
+private predicate sameGvn(Node n1, Node n2) { globalValueNumber(n1) = globalValueNumber(n2) }
+
+/**
  * Provides a set of barrier nodes for a guard that validates an expression.
  *
  * This is expected to be used in `isBarrier`/`isSanitizer` definitions
@@ -400,8 +434,19 @@ module ParameterizedBarrierGuardValue<
   Node getABarrierNodeForGuard(Node guardCheck, P param) {
     exists(Guard guard, GuardValue value, SsaWithFields var |
       guards(guardCheck, guard, value, _, var, param) and
-      result = pragma[only_bind_out](var).getAUse() and
-      guardControlsBlock(guard, result.getBasicBlock(), value)
+      (
+        result = pragma[only_bind_out](var).getAUse()
+        or
+        deferSavedDirectVarUse(result, var)
+      )
+      or
+      exists(Node savedNode, Node guardedNode |
+        guards(guardCheck, guard, value, guardedNode, var, param) and
+        deferSavedUse(result, savedNode, var) and
+        sameGvn(savedNode, guardedNode)
+      )
+    |
+      guardControlsBlock(guard, pragma[only_bind_out](result).getBasicBlock(), value)
     )
   }
 
@@ -483,7 +528,37 @@ predicate certainlyReturnsNonNil(Function f, FunctionOutput output) {
     f in [Builtin::new(), Builtin::make()]
     or
     exists(FuncDecl fd | fd = f.getFuncDecl() |
-      forex(DataFlow::Node ret | ret = output.getEntryNode(fd) | isCertainlyNotNil(ret))
+      forex(DataFlow::Node ret | ret = output.getEntryNode(fd) | isCertainlyNotNil(ret)) and
+      not exists(int i | output.isResult(i) |
+        exists(IR::ReadUnnamedResultInstruction rr |
+          rr.getFunction() = fd and
+          rr.getIndex() = i and
+          SsaImpl::unnamedResultMayBeZeroedByRecover(rr)
+        )
+        or
+        exists(ResultVariable rv, DataFlow::ReadNode rrNode |
+          rv = fd.getResultVar(i) and
+          rrNode.asInstruction().(IR::ReadResultInstruction).reads(rv)
+        |
+          deferredPostUpdateInsnStep(_, rrNode.asInstruction())
+          or
+          rv.(SsaSourceVariable).mayHaveIndirectReferences()
+          or
+          exists(SsaDefinition def, SsaDefinition ult |
+            rrNode.readsSsaDefinition(def) and
+            ult = def.getAnUltimateDefinition()
+          |
+            ult instanceof SsaUncertainWrite
+            or
+            ult.(SsaExplicitWrite).getDefinition() instanceof IR::EvalImplicitInitInstruction and
+            (
+              exists(ReturnStmt r | r.getEnclosingFunction() = fd and not exists(r.getAnExpr()))
+              or
+              exists(DeferStmt d | d.getEnclosingFunction() = fd and CfgImpl::deferRecoversPanic(d))
+            )
+          )
+        )
+      )
     )
   )
 }

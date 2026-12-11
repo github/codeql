@@ -127,6 +127,44 @@ func switchStatementOverRandomString(s string) bool {
 	}
 }
 
+func setBoolPtr(p *bool, v bool) {
+	*p = v
+}
+
+func noopSwitchCleanup() {}
+
+func switchReturningFalseWithRecover(s string, xs []int) bool {
+	defer func() { recover() }()
+	_ = xs[0]
+	switch s {
+	case "string literal":
+		return false
+	default:
+		return true
+	}
+}
+
+func switchNamedReturningTrueWithDeferredMutation(s string) (ok bool) {
+	defer setBoolPtr(&ok, true)
+	switch s {
+	case "string literal":
+		return true
+	default:
+		return false
+	}
+}
+
+func switchReturningFalseWithSafeDefer(s string, xs []int) bool {
+	defer noopSwitchCleanup()
+	_ = xs[0]
+	switch s {
+	case "string literal":
+		return false
+	default:
+		return true
+	}
+}
+
 // Tests
 
 func main() {
@@ -194,6 +232,24 @@ func main() {
 			sink(s) // $ hasTaintFlow="s"
 		} else {
 			sink(s) // $ hasTaintFlow="s"
+		}
+	}
+
+	{
+		xs := []int{1}
+		s := source()
+		if switchReturningFalseWithRecover(s, xs) {
+			sink(s) // $ hasTaintFlow="s"
+		} else {
+			sink(s) // $ hasTaintFlow="s"
+		}
+		if switchNamedReturningTrueWithDeferredMutation(s) {
+			sink(s) // $ hasTaintFlow="s"
+		}
+		if switchReturningFalseWithSafeDefer(s, xs) {
+			sink(s) // $ hasTaintFlow="s"
+		} else {
+			sink(s)
 		}
 	}
 

@@ -27,10 +27,29 @@ module CfgImpl {
 
   class CfgScope = Ast::Callable;
 
+  /** Gets the cached enclosing callable of `node`. */
+  CfgScope getEnclosingCallable(Go::AstNode node) { result = Ast::getEnclosingCallable(node) }
+
   /** Holds if `e` has an implicit field selection at `index` for `implicitField`. */
   predicate implicitFieldSelection(Go::AstNode e, int index, Go::Field implicitField) {
     Input1::implicitFieldSelection(e, index, implicitField)
   }
+
+  predicate funcHasDefer = Input1::funcHasDefer/1;
+
+  predicate hasUnnamedResultTemp = Input1::hasUnnamedResultTemp/2;
+
+  predicate deferHasSavedCallee = Input1::deferHasSavedCallee/1;
+
+  predicate deferHasSavedReceiver = Input1::deferHasSavedReceiver/1;
+
+  predicate deferSavedExprArg = Input1::deferSavedExprArg/3;
+
+  predicate deferHasSavedArg = Input1::deferHasSavedArg/2;
+
+  predicate deferMayRecover = Input1::deferMayRecover/1;
+
+  predicate deferRecoversPanic = Input1::deferRecoversPanic/1;
 
   /**
    * Holds if `root` is a constant root: a constant expression (with any
@@ -69,7 +88,7 @@ module CfgImpl {
      * explicit control-flow steps can still use it, for example as a type-switch
      * pattern or a select-receive assignment target.
      */
-    private predicate skipCfg(AstNode e) {
+    additional predicate isSkipped(AstNode e) {
       e instanceof Go::TypeExpr and not e instanceof Go::FuncTypeExpr
       or
       e = any(Go::FieldDecl f).getTag()
@@ -123,11 +142,11 @@ module CfgImpl {
         not n instanceof Go::FuncDef and
         not n instanceof Go::ImportDecl and
         not n instanceof Go::TypeDecl and
-        not skipCfg(n) and
+        not isSkipped(n) and
         result = n.getChild(index)
         or
         exists(Go::Assignment assgn, Go::Expr lhs |
-          n = assgn and lhs = assgn.getLhs(_) and lhs = n.getChild(index) and skipCfg(lhs)
+          n = assgn and lhs = assgn.getLhs(_) and lhs = n.getChild(index) and isSkipped(lhs)
         |
           result = lhs.(Go::StarExpr).getBase()
           or
@@ -135,19 +154,19 @@ module CfgImpl {
         )
         or
         // The body block of a switch (expression or type) is transparent (see
-        // `skipCfg`), so it is not itself a child and contributes no children.
+        // `isSkipped`), so it is not itself a child and contributes no children.
         // Expose the case clauses directly as children of the switch instead,
         // so that the AST child chain stays connected for abrupt-completion
         // propagation (e.g. a panicking call in a case body reaching the
         // enclosing function's exceptional exit).
         result = n.(Go::SwitchStmt).getBody().getChild(index)
         or
-        // The type-switch test statement is transparent (see `skipCfg`), so
+        // The type-switch test statement is transparent (see `isSkipped`), so
         // expose the underlying type-assertion expression directly as a child
         // of the type switch, keeping the AST child chain connected.
         result = n.(Go::TypeSwitchStmt).getExpr() and index = 1
       ) and
-      not skipCfg(result)
+      not isSkipped(result)
     }
 
     class Callable extends AstNode {
@@ -204,7 +223,7 @@ module CfgImpl {
 
     class ExprStmt extends Stmt instanceof Go::ExprStmt {
       // The `x.(type)` test statement of a type switch is transparent (see
-      // `skipCfg`): the shared switch model evaluates the underlying
+      // `isSkipped`): the shared switch model evaluates the underlying
       // type-assertion expression directly as the switch expression. It must
       // therefore not be treated as an ordinary expression statement, whose
       // value would otherwise be propagated from the expression to the
@@ -355,7 +374,7 @@ module CfgImpl {
     // operands are not evaluated at run time, so they are not treated as
     // logical operators here (which would give their operands their own
     // evaluation nodes via `getLeftOperand`/`getRightOperand`/`getOperand`,
-    // bypassing `skipCfg`). Instead they are handled as constant-root leaf
+    // bypassing `isSkipped`). Instead they are handled as constant-root leaf
     // value nodes (see `postOrInOrder`).
     class LogicalAndExpr extends Go::LandExpr {
       LogicalAndExpr() { not this.isConst() }
@@ -481,7 +500,7 @@ module CfgImpl {
       n instanceof Go::CompositeLit
       or
       // A constant expression is folded at compile time and its sub-expressions
-      // are not evaluated (they are pruned by `skipCfg`), so the constant root
+      // are not evaluated (they are pruned by `isSkipped`), so the constant root
       // has no CFG children. Except for basic literals and identifiers, it
       // needs an explicit in-order node to remain a single value-producing
       // leaf (e.g. `unsafe.Sizeof(test())`, `1 << 10`, or `!d` for constant `d`).
@@ -516,7 +535,7 @@ module CfgImpl {
             // `IR::EvalCompoundAssignRhsInstruction`).
             not n instanceof Go::CompoundAssignStmt and
             // The `y := x.(type)` test statement of a type switch is transparent
-            // (see `skipCfg`): the per-case implicit variables are written at the
+            // (see `isSkipped`): the per-case implicit variables are written at the
             // case match nodes (see `IR::TypeSwitchImplicitVariableInstruction`),
             // so the guard itself emits no assignment write node.
             not n = any(Go::TypeSwitchStmt ts).getAssign() and
@@ -556,7 +575,7 @@ module CfgImpl {
         // Result write nodes in return statements
         exists(int i, Go::ReturnStmt ret |
           n = ret and
-          exists(ret.getEnclosingFunction().getResultVar(i)) and
+          hasResultSlot(ret.getEnclosingFunction(), i) and
           exists(ret.getAnExpr()) and
           tag = "result-write:" + i.toString()
         )
@@ -565,7 +584,7 @@ module CfgImpl {
         exists(int i, Go::FuncDef fd |
           n = fd.getBody() and
           exists(fd.getBody()) and
-          exists(fd.getResultVar(i)) and
+          hasResultSlot(fd, i) and
           tag = "result-read:" + i.toString()
         )
         or
@@ -593,15 +612,23 @@ module CfgImpl {
           tag = "implicit-field:" + i.toString()
         )
         or
-        // Deferred-call invocation node, placed at function exit by the final-stage defer steps
-        n = any(Go::DeferStmt s).getCall() and tag = "defer-invoke"
+        // Deferred-call registration save nodes and exit-time restore/invocation nodes
+        exists(Go::DeferStmt d | n = d.getCall() |
+          deferHasSavedCallee(d) and tag = ["defer-callee-write", "defer-callee-read"]
+          or
+          deferHasSavedReceiver(d) and tag = ["defer-recv-write", "defer-recv-read"]
+          or
+          exists(int i |
+            deferHasSavedArg(d, i) and
+            tag = ["defer-arg-write:" + i, "defer-arg-read:" + i]
+          )
+          or
+          tag = "defer-invoke"
+        )
         or
         n instanceof Go::DeferStmt and tag = "catch-defer-panic"
         or
-        not n instanceof Go::DeferStmt and
-        mayPanic(n) and
-        mayDeferParent(n) and
-        tag = "catch-panic"
+        catchesRegistrationPanic(n) and tag = "catch-panic"
         or
         mayReturn(n) and mayDeferParent(n) and tag = "catch-return"
       )
@@ -707,11 +734,22 @@ module CfgImpl {
       )
     }
 
+    /**
+     * Holds if `call` invokes a function that terminates the process or
+     * goroutine without panicking (for example `os.Exit` or `log.Fatal`).
+     */
+    private predicate isProcessExitCall(Go::CallExpr call) {
+      exists(Go::Function target | target = call.getTarget() |
+        target.mustNotReturnNormally() and not target.mustPanic()
+      )
+    }
+
     additional predicate beginAbruptCompletion(
       Ast::AstNode ast, PreControlFlowNode n, AbruptCompletion c, boolean always
     ) {
       ast instanceof Go::CallExpr and
       not isGoStmtCall(ast) and
+      not isProcessExitCall(ast) and
       (
         not exists(ast.(Go::CallExpr).getTarget()) or
         ast.(Go::CallExpr).getTarget().mayPanic()
@@ -722,6 +760,7 @@ module CfgImpl {
       or
       ast instanceof Go::CallExpr and
       ast = any(Go::DeferStmt defer).getCall() and
+      not isProcessExitCall(ast) and
       (
         not exists(ast.(Go::CallExpr).getTarget()) or
         ast.(Go::CallExpr).getTarget().mayPanic()
@@ -730,26 +769,35 @@ module CfgImpl {
       c.asSimpleAbruptCompletion() instanceof ExceptionSuccessor and
       always = false
       or
-      // Calls to functions that never return normally (e.g. `os.Exit`, `log.Fatal`,
-      // `panic`) must suppress normal flow past the call site. We emit an `always`
-      // exception completion so that the shared library's default In->After step
-      // is suppressed.
+      // Calls that always panic (e.g. `panic`, `log.Panic`) suppress normal
+      // flow past the call site and unwind through active `defer` statements.
       ast instanceof Go::CallExpr and
       not isGoStmtCall(ast) and
-      exists(Go::Function target | target = ast.(Go::CallExpr).getTarget() |
-        target.mustPanic() or target.mustNotReturnNormally()
-      ) and
+      ast.(Go::CallExpr).getTarget().mustPanic() and
       n.isIn(ast) and
       c.asSimpleAbruptCompletion() instanceof ExceptionSuccessor and
       always = true
       or
       ast instanceof Go::CallExpr and
       ast = any(Go::DeferStmt defer).getCall() and
-      exists(Go::Function target | target = ast.(Go::CallExpr).getTarget() |
-        target.mustPanic() or target.mustNotReturnNormally()
-      ) and
+      ast.(Go::CallExpr).getTarget().mustPanic() and
       n.isAdditional(ast, "defer-invoke") and
       c.asSimpleAbruptCompletion() instanceof ExceptionSuccessor and
+      always = true
+      or
+      // Process-terminating `CallExpr` (e.g. `os.Exit`, `log.Fatal`) executed
+      // directly: bypasses `defer` statements and exits immediately.
+      not isGoStmtCall(ast) and
+      isProcessExitCall(ast) and
+      n.isIn(ast) and
+      c.asSimpleAbruptCompletion() instanceof ExitSuccessor and
+      always = true
+      or
+      // Deferred process-terminating `CallExpr` invoked at function exit.
+      ast = any(Go::DeferStmt defer).getCall() and
+      isProcessExitCall(ast) and
+      n.isAdditional(ast, "defer-invoke") and
+      c.asSimpleAbruptCompletion() instanceof ExitSuccessor and
       always = true
       or
       ast instanceof Go::DivExpr and
@@ -792,9 +840,7 @@ module CfgImpl {
       n.isAdditional(ast, "catch-defer-panic") and
       c.getSuccessorType() instanceof ExceptionSuccessor
       or
-      not ast instanceof Go::DeferStmt and
-      mayPanic(ast) and
-      mayDeferParent(ast) and
+      catchesRegistrationPanic(ast) and
       n.isAdditional(ast, "catch-panic") and
       c.getSuccessorType() instanceof ExceptionSuccessor
       or
@@ -874,9 +920,100 @@ module CfgImpl {
       exists(Ast::AstNode parent | ast = Ast::getChild(parent, _) and mayDefer(parent))
     }
 
+    /**
+     * Holds if `ast` catches panics occurring during normal execution so they
+     * enter the enclosing function's deferred-call epilogue.
+     *
+     * `d.getCall()` itself is excluded because `"defer-invoke"` is attached to
+     * `d.getCall()` and its exit-time panics must bubble to `d`'s
+     * `"catch-defer-panic"` node instead; registration-time panics in subexpressions
+     * of `d.getCall()` are caught on its direct CFG children.
+     */
+    private predicate catchesRegistrationPanic(Ast::AstNode ast) {
+      not ast instanceof Go::DeferStmt and
+      not ast = any(Go::DeferStmt d).getCall() and
+      mayPanic(ast) and
+      (
+        mayDeferParent(ast)
+        or
+        ast = Ast::getChild(any(Go::DeferStmt d).getCall(), _)
+      )
+    }
+
     /** Holds if `fd` contains at least one `defer` statement. */
-    private predicate funcHasDefer(Go::FuncDef fd) {
-      exists(Go::DeferStmt s | s.getEnclosingFunction() = fd)
+    cached
+    additional predicate funcHasDefer(Go::FuncDef fd) {
+      exists(Go::DeferStmt s | s.getEnclosingFunction() = fd) and
+      CfgCachedStage::ref()
+    }
+
+    /**
+     * Holds if `fd` has a result slot at index `i` that is written on `return`
+     * and read at function exit: either a named result variable, or any result
+     * of a function containing a `defer` statement.
+     */
+    private predicate hasResultSlot(Go::FuncDef fd, int i) {
+      exists(fd.getResultVar(i))
+      or
+      hasUnnamedResultTemp(fd, i)
+    }
+
+    /**
+     * Holds if `fd` has an unnamed result at index `i` that uses a synthetic
+     * temporary because `fd` contains a `defer` statement.
+     */
+    cached
+    additional predicate hasUnnamedResultTemp(Go::FuncDef fd, int i) {
+      funcHasDefer(fd) and
+      not exists(fd.getResultVar(i)) and
+      exists(fd.getType().getResultType(i))
+    }
+
+    /** Holds if `d` saves a method-call receiver at registration. */
+    cached
+    additional predicate deferHasSavedReceiver(Go::DeferStmt d) {
+      exists(Go::SelectorExpr sel |
+        sel = d.getCall().getUnwrappedCalleeExpr() and
+        not Ast::isSkipped(sel) and
+        not Ast::isSkipped(sel.getBase().stripParens()) and
+        sel.getSelector() = any(Go::Method m).getAReference() and
+        sel.getBase().stripParens() instanceof Go::ValueExpr
+      ) and
+      CfgCachedStage::ref()
+    }
+
+    /** Holds if `d` saves a dynamically evaluated callee at registration. */
+    cached
+    additional predicate deferHasSavedCallee(Go::DeferStmt d) {
+      not d.getCall().getUnwrappedCalleeExpr() = any(Go::Function fn).getAReference() and
+      not Ast::isSkipped(d.getCall().getCalleeExpr().stripParens()) and
+      CfgCachedStage::ref()
+    }
+
+    /** Holds if `d` saves syntactic argument `arg` at index `i` (when not tuple-spread). */
+    cached
+    additional predicate deferSavedExprArg(Go::DeferStmt d, int i, Go::Expr arg) {
+      not extractNodeCondition(d.getCall(), _) and
+      arg =
+        rank[i + 1](Go::Expr a, int j |
+          a = d.getCall().getArgument(j) and
+          not a.stripParens() instanceof Go::TypeExpr
+        |
+          a order by j
+        ) and
+      not Ast::isSkipped(arg.stripParens()) and
+      CfgCachedStage::ref()
+    }
+
+    /** Holds if `d` saves an argument (either syntactic or tuple-extracted) at index `i`. */
+    cached
+    additional predicate deferHasSavedArg(Go::DeferStmt d, int i) {
+      (
+        extractNodeCondition(d.getCall(), i)
+        or
+        deferSavedExprArg(d, i, _)
+      ) and
+      CfgCachedStage::ref()
     }
 
     /**
@@ -894,8 +1031,37 @@ module CfgImpl {
       n.isAdditional(s.getCall(), "defer-invoke")
     }
 
+    private string getRankedDeferInvokeTag(Go::DeferStmt d, int rnk) {
+      result =
+        rank[rnk](string tag, int ord1, int ord2 |
+          deferHasSavedCallee(d) and tag = "defer-callee-read" and ord1 = 0 and ord2 = 0
+          or
+          deferHasSavedReceiver(d) and tag = "defer-recv-read" and ord1 = 1 and ord2 = 0
+          or
+          exists(int i |
+            deferHasSavedArg(d, i) and
+            tag = "defer-arg-read:" + i and
+            ord1 = 2 and
+            ord2 = i
+          )
+          or
+          exists(d) and tag = "defer-invoke" and ord1 = 3 and ord2 = 0
+        |
+          tag order by ord1, ord2
+        )
+    }
+
+    /**
+     * Holds if `n` is the entry node of the exit-time invocation sequence of
+     * `defer` statement `d` (first saved-value restore node, or `defer-invoke`
+     * itself if `d` has no saved values).
+     */
+    private predicate deferInvokeEntry(PreControlFlowNode n, Go::DeferStmt d) {
+      n.isAdditional(d.getCall(), getRankedDeferInvokeTag(d, 1))
+    }
+
     /** Holds if invoking deferred call `s` may return normally. */
-    private predicate deferInvocationMayReturnNormally(Go::DeferStmt s) {
+    additional predicate deferInvocationMayReturnNormally(Go::DeferStmt s) {
       not exists(Go::Function target | target = s.getCall().getTarget() |
         target.mustPanic() or target.mustNotReturnNormally()
       )
@@ -903,9 +1069,50 @@ module CfgImpl {
 
     /** Holds if invoking deferred call `s` terminates without panic unwinding. */
     private predicate deferInvocationStopsUnwinding(Go::DeferStmt s) {
-      exists(Go::Function target | target = s.getCall().getTarget() |
-        target.mustNotReturnNormally() and not target.mustPanic()
+      isProcessExitCall(s.getCall())
+    }
+
+    /** Holds if invoking deferred call `s` may panic. */
+    additional predicate deferInvocationMayPanic(Go::DeferStmt s) {
+      not deferInvocationStopsUnwinding(s) and
+      (
+        not exists(s.getCall().getTarget()) or
+        s.getCall().getTarget().mayPanic()
       )
+    }
+
+    /**
+     * Holds if `d` may recover a panic in its enclosing function.
+     *
+     * In Go, `recover` only stops panicking when called directly by a deferred
+     * function (and built-in functions cannot be used as function values).
+     */
+    cached
+    additional predicate deferMayRecover(Go::DeferStmt d) {
+      exists(Go::CallExpr call | call = d.getCall() |
+        not call.getTarget() instanceof Go::BuiltinFunction and
+        (
+          exists(Go::FuncLit fl, Go::CallExpr rec |
+            fl = call.getUnwrappedCalleeExpr() and
+            rec.getTarget() = Go::Builtin::recover() and
+            rec.getEnclosingFunction() = fl
+          )
+          or
+          not call.getUnwrappedCalleeExpr() instanceof Go::FuncLit and
+          (
+            not exists(call.getTarget().getBody())
+            or
+            call.getTarget().getBody().getFile().hasBuildConstraints()
+            or
+            exists(Go::FuncDecl targetDecl, Go::CallExpr rec |
+              targetDecl = call.getTarget().getFuncDecl() and
+              rec.getTarget() = Go::Builtin::recover() and
+              rec.getEnclosingFunction() = targetDecl
+            )
+          )
+        )
+      ) and
+      CfgCachedStage::ref()
     }
 
     /**
@@ -943,7 +1150,7 @@ module CfgImpl {
      * hence the last to run: its registration node is reachable from the entry
      * node without passing through another registration node.
      */
-    private predicate firstRegisteredDefer(Go::DeferStmt s, Go::FuncDef fd) {
+    additional predicate firstRegisteredDefer(Go::DeferStmt s, Go::FuncDef fd) {
       s.getEnclosingFunction() = fd and
       exists(PreControlFlowNode reg, PreControlFlowNode m |
         deferRegistration(reg, s) and
@@ -998,18 +1205,90 @@ module CfgImpl {
 
     /**
      * Holds if, after running its deferred calls, `fd` should continue at
-     * `target` on a normal exit. For functions with result variables this is
-     * the start of the result-read epilogue; otherwise it is the function
-     * body's `After` node.
+     * `target` on a normal exit. For functions with result slots this is the
+     * start of the result-read epilogue; otherwise it is the function body's
+     * `After` node.
      */
     private predicate deferChainExitTarget(Go::FuncDef fd, PreControlFlowNode target) {
-      exists(fd.getResultVar(0)) and target.isAdditional(fd.getBody(), "result-read:0")
+      target.isAdditional(fd.getBody(), "result-read:0")
       or
-      not exists(fd.getResultVar(_)) and target.isAfter(fd.getBody())
+      not hasResultSlot(fd, _) and target.isAfter(fd.getBody())
+    }
+
+    /**
+     * Holds if deferred statement `d` may be entered from a normal exit of its
+     * enclosing function or after a later-registered `defer` finishes normally.
+     */
+    private predicate deferEnteredNormally(Go::DeferStmt d) {
+      exists(PreControlFlowNode n, PreControlFlowNode reg |
+        deferRegistration(reg, d) and
+        reg instanceof EarlyCfg2::ControlFlowNode and
+        normalExitPred(n, d.getEnclosingFunction()) and
+        n = reachableBeforeNextDeferRegistration(reg)
+      )
+      or
+      exists(Go::DeferStmt later |
+        nextRegisteredDefer(later, d) and
+        deferExitsNormally(later)
+      )
+    }
+
+    /**
+     * Holds if deferred statement `d` may be entered while an unrecovered panic
+     * is unwinding.
+     */
+    private predicate deferEnteredPanicking(Go::DeferStmt d) {
+      exists(PreControlFlowNode n, PreControlFlowNode reg |
+        deferRegistration(reg, d) and
+        reg instanceof EarlyCfg2::ControlFlowNode and
+        exceptionalExitPred(n, d.getEnclosingFunction()) and
+        n = reachableBeforeNextDeferRegistration(reg)
+      )
+      or
+      exists(Go::DeferStmt later | nextRegisteredDefer(later, d) |
+        deferExitsWithPriorPanic(later)
+        or
+        (deferEnteredNormally(later) or deferEnteredPanicking(later)) and
+        deferInvocationMayPanic(later)
+      )
+    }
+
+    /**
+     * Holds if `d` may be entered while panicking and recover that panic.
+     */
+    cached
+    additional predicate deferRecoversPanic(Go::DeferStmt d) {
+      deferEnteredPanicking(d) and
+      deferMayRecover(d) and
+      deferInvocationMayReturnNormally(d)
+    }
+
+    /**
+     * Holds if `d` may finish with normal control flow (either because it was
+     * entered normally and returns normally, or because it recovers a panic).
+     */
+    additional predicate deferExitsNormally(Go::DeferStmt d) {
+      deferInvocationMayReturnNormally(d) and
+      (deferEnteredNormally(d) or deferRecoversPanic(d))
+    }
+
+    /**
+     * Holds if `d` may return normally while an earlier panic remains active.
+     */
+    additional predicate deferExitsWithPriorPanic(Go::DeferStmt d) {
+      deferInvocationMayReturnNormally(d) and
+      deferEnteredPanicking(d)
     }
 
     additional predicate finalDeferStep(PreControlFlowNode n1, PreControlFlowNode n2) {
       exists(Go::FuncDef fd | funcHasDefer(fd) |
+        // restore saved callee/receiver/arguments in order before invoking the deferred call
+        exists(Go::DeferStmt d, int rnk |
+          d.getEnclosingFunction() = fd and
+          n1.isAdditional(d.getCall(), getRankedDeferInvokeTag(d, rnk)) and
+          n2.isAdditional(d.getCall(), getRankedDeferInvokeTag(d, rnk + 1))
+        )
+        or
         // an exit predecessor with no active defer flows straight to the exit target
         normalExitPred(n1, fd) and
         n1 = reachableBeforeNextDeferRegistration(funcEntry(fd)) and
@@ -1021,47 +1300,46 @@ module CfgImpl {
           d.getEnclosingFunction() = fd and
           normalExitPred(n1, fd) and
           n1 = reachableBeforeNextDeferRegistration(reg) and
-          deferInvoke(n2, d)
+          deferInvokeEntry(n2, d)
         )
         or
         // deferred invocations chain in last-in-first-out order
         exists(Go::DeferStmt laterRegistered, Go::DeferStmt earlierRegistered |
           laterRegistered.getEnclosingFunction() = fd and
           nextRegisteredDefer(laterRegistered, earlierRegistered) and
-          not deferInvocationStopsUnwinding(laterRegistered) and
+          (deferExitsNormally(laterRegistered) or deferExitsWithPriorPanic(laterRegistered)) and
           deferInvoke(n1, laterRegistered) and
-          deferInvoke(n2, earlierRegistered)
+          deferInvokeEntry(n2, earlierRegistered)
         )
         or
         // a panic in a deferred invocation continues unwinding through earlier defers
         exists(Go::DeferStmt laterRegistered, Go::DeferStmt earlierRegistered |
           laterRegistered.getEnclosingFunction() = fd and
           nextRegisteredDefer(laterRegistered, earlierRegistered) and
-          not deferInvocationStopsUnwinding(laterRegistered) and
+          (deferEnteredNormally(laterRegistered) or deferEnteredPanicking(laterRegistered)) and
+          deferInvocationMayPanic(laterRegistered) and
           n1.isAdditional(laterRegistered, "catch-defer-panic") and
-          deferInvoke(n2, earlierRegistered)
+          deferInvokeEntry(n2, earlierRegistered)
         )
         or
         // the invocation of the first-registered (last to run) defer flows to the exit target
         exists(Go::DeferStmt firstD |
           firstRegisteredDefer(firstD, fd) and
-          deferInvocationMayReturnNormally(firstD) and
+          deferExitsNormally(firstD) and
           deferInvoke(n1, firstD) and
           deferChainExitTarget(fd, n2)
         )
         or
-        // a panic in the first-registered defer finishes at the exceptional exit
+        // a panic in or unwinding through the first-registered defer finishes at the exceptional exit
         exists(Go::DeferStmt firstD |
           firstRegisteredDefer(firstD, fd) and
+          (
+            (deferEnteredNormally(firstD) or deferEnteredPanicking(firstD)) and
+            deferInvocationMayPanic(firstD)
+            or
+            deferExitsWithPriorPanic(firstD)
+          ) and
           n1.isAdditional(firstD, "catch-defer-panic") and
-          n2.(ExceptionalExitNodeImpl).getEnclosingCallable() = fd
-        )
-        or
-        // a non-panicking, non-returning deferred call stops unwinding immediately
-        exists(Go::DeferStmt d |
-          d.getEnclosingFunction() = fd and
-          deferInvocationStopsUnwinding(d) and
-          n1.isAdditional(d, "catch-defer-panic") and
           n2.(ExceptionalExitNodeImpl).getEnclosingCallable() = fd
         )
         or
@@ -1071,7 +1349,7 @@ module CfgImpl {
           d.getEnclosingFunction() = fd and
           exceptionalExitPred(n1, fd) and
           n1 = reachableBeforeNextDeferRegistration(reg) and
-          deferInvoke(n2, d)
+          deferInvokeEntry(n2, d)
         )
         or
         // a possible panic with no active defer flows to the exceptional exit
@@ -1161,7 +1439,7 @@ module CfgImpl {
         assgn instanceof Go::Assignment and
         not assgn instanceof Go::RecvStmt and
         // The `y := x.(type)` test statement of a type switch is transparent
-        // (see `skipCfg`); the shared switch model evaluates the underlying
+        // (see `isSkipped`); the shared switch model evaluates the underlying
         // type-assertion expression directly, so this statement has no
         // assignment flow of its own.
         not assgn = any(Go::TypeSwitchStmt ts).getAssign()
@@ -1220,12 +1498,27 @@ module CfgImpl {
 
     /** Gets a result-write epilogue tag and its order. */
     private string getResultWriteEpilogueTag(Ast::AstNode node, int ord) {
-      exists(int i, Go::ReturnStmt ret, Go::ResultVariable rv |
+      exists(int i, Go::ReturnStmt ret |
         node = ret and
-        ret.getEnclosingFunction().getResultVar(i) = rv and
+        hasResultSlot(ret.getEnclosingFunction(), i) and
         exists(ret.getAnExpr()) and
         result = "result-write:" + i.toString() and
         ord = 2 * i + 1
+      )
+    }
+
+    /** Gets a deferred-call registration save tag and its order. */
+    private string getDeferWriteEpilogueTag(Ast::AstNode node, int ord) {
+      exists(Go::DeferStmt d | node = d.getCall() |
+        deferHasSavedCallee(d) and result = "defer-callee-write" and ord = -2
+        or
+        deferHasSavedReceiver(d) and result = "defer-recv-write" and ord = -1
+        or
+        exists(int i |
+          deferHasSavedArg(d, i) and
+          result = "defer-arg-write:" + i and
+          ord = 2 * i + 1
+        )
       )
     }
 
@@ -1236,6 +1529,8 @@ module CfgImpl {
       result = getAssignmentEpilogueTag(node, ord)
       or
       result = getResultWriteEpilogueTag(node, ord)
+      or
+      result = getDeferWriteEpilogueTag(node, ord)
     }
 
     private string getRankedEpilogueTag(Ast::AstNode node, int rnk) {
@@ -1296,6 +1591,18 @@ module CfgImpl {
         n1.isIn(call) and
         n2.isAfter(call) and
         not beginAbruptCompletion(call, n1, _, true)
+      )
+      or
+      // Deferred call registration: evaluate callee/receiver/arguments, extract
+      // any spread tuple elements, and save them into synthetic temporaries
+      // before registering the `defer` statement.
+      exists(Go::DeferStmt d, Go::CallExpr call |
+        call = d.getCall() and
+        exists(getFirstEpilogueTag(call))
+      |
+        epilogueStep(call, n1, n2)
+        or
+        n1.isAdditional(call, getLastEpilogueTag(call)) and n2.isAfter(call)
       )
     }
 
@@ -1678,7 +1985,7 @@ module CfgImpl {
           )
         )
         or
-        exists(int j | exists(fd.getResultVar(j + 1)) |
+        exists(int j | hasResultSlot(fd, j + 1) |
           n1.isAdditional(fd.getBody(), "result-read:" + j.toString()) and
           n2.isAdditional(fd.getBody(), "result-read:" + (j + 1).toString())
         )
@@ -1689,8 +1996,8 @@ module CfgImpl {
         n2.isAdditional(fd.getBody(), "result-read:0")
         or
         exists(int j |
-          exists(fd.getResultVar(j)) and
-          not exists(fd.getResultVar(j + 1)) and
+          hasResultSlot(fd, j) and
+          not hasResultSlot(fd, j + 1) and
           n1.isAdditional(fd.getBody(), "result-read:" + j.toString()) and
           n2.isAfter(fd.getBody())
         )
@@ -1719,7 +2026,11 @@ module CfgImpl {
       exists(Go::FuncDef fd |
         ast = fd.getBody() and
         c.getSuccessorType() instanceof ReturnSuccessor and
-        exists(fd.getResultVar(0)) and
+        Input1::funcHasDefer(fd) and
+        (
+          exists(fd.getResultVar(0)) or
+          exists(fd.getType().getResultType(0))
+        ) and
         n.isAdditional(fd.getBody(), "result-read:0")
       )
     }
@@ -1733,6 +2044,27 @@ module CfgImpl {
       Ast::AstNode ast, PreControlFlowNode n, AbruptCompletion c, boolean always
     ) {
       Input1::beginAbruptCompletion(ast, n, c, always)
+      or
+      // `deferInvocationMayPanic` only tracks whether invoking `firstD`'s call
+      // itself may initiate a new panic. Even when it cannot (for example
+      // `defer clear(s)`), a prior panic from the function body or a
+      // later-registered defer may still be unwinding when `firstD` finishes
+      // (`deferExitsWithPriorPanic`). Because `Input1::beginAbruptCompletion`
+      // only emits an `ExceptionSuccessor` when `deferInvocationMayPanic` holds,
+      // add one here so `defer-invoke` reaches `catch-defer-panic` (and then
+      // the exceptional exit). If `firstD` can also exit normally (for example,
+      // entered from a normal return or able to `recover`), `always = false`;
+      // if it is only entered while panicking and cannot recover, `always = true`.
+      exists(Go::DeferStmt firstD, Go::FuncDef fd |
+        firstD.getEnclosingFunction() = fd and
+        Input1::firstRegisteredDefer(firstD, fd) and
+        Input1::deferExitsWithPriorPanic(firstD) and
+        not Input1::deferInvocationMayPanic(firstD) and
+        ast = firstD.getCall() and
+        n.isAdditional(ast, "defer-invoke") and
+        c.asSimpleAbruptCompletion() instanceof ExceptionSuccessor and
+        if Input1::deferExitsNormally(firstD) then always = false else always = true
+      )
     }
 
     predicate endAbruptCompletion(Ast::AstNode ast, PreControlFlowNode n, AbruptCompletion c) {

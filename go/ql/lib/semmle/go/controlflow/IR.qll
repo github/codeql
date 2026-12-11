@@ -106,6 +106,20 @@ module IR {
     /** Holds if this instruction updates variable or constant `v` to the value of `rhs`. */
     predicate writes(ValueEntity v, Instruction rhs) { this.writesField(_, v, rhs) }
 
+    /**
+     * INTERNAL: Do not use.
+     *
+     * Holds if this instruction reads synthetic temporary variable `v`.
+     */
+    predicate readsTemp(TempVariable v) { none() }
+
+    /**
+     * INTERNAL: Do not use.
+     *
+     * Holds if this instruction updates synthetic temporary variable `v` to `rhs`.
+     */
+    predicate writesTemp(TempVariable v, ControlFlow::Node rhs) { none() }
+
     /** Holds if this instruction reads the value of field `f` on the value of `base`. */
     predicate readsField(Instruction base, Field f) { none() }
 
@@ -191,6 +205,14 @@ module IR {
       this instanceof WriteResultInstruction and result = "result write"
       or
       this instanceof ReadResultInstruction and result = "result read"
+      or
+      this instanceof WriteUnnamedResultInstruction and result = "result write"
+      or
+      this instanceof ReadUnnamedResultInstruction and result = "result read"
+      or
+      this instanceof DeferWriteInstruction and result = "defer save"
+      or
+      this instanceof DeferReadInstruction and result = "defer restore"
       or
       this instanceof InitParameterInstruction and result = "parameter initialization"
       or
@@ -306,7 +328,7 @@ module IR {
       result = implicitDerefInstruction(base)
       or
       not exists(implicitDerefInstruction(base)) and
-      result = evalExprInstruction(base)
+      result = evalExprInstruction(base.stripParens())
     )
   }
 
@@ -374,7 +396,7 @@ module IR {
         result = implicitDerefInstruction(e.getBase())
         or
         not exists(implicitDerefInstruction(e.getBase())) and
-        result = evalExprInstruction(e.getBase())
+        result = evalExprInstruction(e.getBase().stripParens())
       )
     }
 
@@ -420,7 +442,7 @@ module IR {
         result = implicitDerefInstruction(sel.getBase())
         or
         not exists(implicitDerefInstruction(sel.getBase())) and
-        result = evalExprInstruction(sel.getBase())
+        result = evalExprInstruction(sel.getBase().stripParens())
       )
     }
 
@@ -711,7 +733,14 @@ module IR {
         or
         s instanceof RangeElementExpr and i in [0, 1]
         or
-        exists(s.(ReturnStmt).getEnclosingFunction().getType().(SignatureType).getResultType(i))
+        exists(ReturnStmt ret | ret = s |
+          exists(
+            CfgImpl::getEnclosingCallable(pragma[only_bind_out](ret))
+                .(FuncDef)
+                .getType()
+                .getResultType(i)
+          )
+        )
         or
         exists(
           s.(CallExpr)
@@ -736,7 +765,7 @@ module IR {
       or
       result.(GetNextEntryInstruction).isAdditional(s, "next")
       or
-      result = evalExprInstruction(s.(ReturnStmt).getExpr())
+      result = evalExprInstruction(s.(ReturnStmt).getExpr().stripParens())
       or
       result = evalExprInstruction(s.(CallExpr).getArgument(0).stripParens())
     }
@@ -895,7 +924,7 @@ module IR {
     /** Gets the instruction whose result is the (unique) result returned by this statement. */
     Instruction getResult() {
       not this.returnsMultipleResults() and
-      result = evalExprInstruction(ret.getExpr())
+      result = evalExprInstruction(ret.getExpr().stripParens())
     }
 
     /** Gets the instruction whose result is the `i`th result returned by this statement. */
@@ -904,7 +933,7 @@ module IR {
       result.(ExtractTupleElementInstruction).extractsElement(_, i)
       or
       not exists(ExtractTupleElementInstruction ext | ext.isAdditional(ret, _)) and
-      result = evalExprInstruction(ret.getExpr(i))
+      result = evalExprInstruction(ret.getExpr(i).stripParens())
     }
   }
 
@@ -919,13 +948,17 @@ module IR {
 
     WriteResultInstruction() {
       this.isAdditional(retStmt, "result-write:" + idx.toString()) and
-      var = retStmt.getEnclosingFunction().getResultVar(idx) and
+      var =
+        CfgImpl::getEnclosingCallable(pragma[only_bind_out](retStmt)).(FuncDef).getResultVar(idx) and
       exists(retStmt.getAnExpr())
     }
 
     private ReturnInstruction getReturnInstruction() { result.getReturnStmt() = retStmt }
 
-    override Instruction getRhs() { result = this.getReturnInstruction().getResult(idx) }
+    /** Gets the instruction providing the result value being written. */
+    Instruction getResultRhs() { result = this.getReturnInstruction().getResult(idx) }
+
+    override Instruction getRhs() { result = this.getResultRhs() }
 
     /** Gets the result variable being assigned. */
     ResultVariable getResultVariable() { result = var }
@@ -950,6 +983,516 @@ module IR {
     override predicate reads(ValueEntity v) { v = var }
 
     override Type getResultType() { result = var.getType() }
+  }
+
+  bindingset[e]
+  pragma[inline_late]
+  private ControlFlow::Node evalExprNodeBound(Expr e) {
+    result.isIn(e)
+    or
+    result = leafEvaluation(e)
+    or
+    result.isAdditional(e, "defer-invoke")
+    or
+    (e instanceof NotExpr or e instanceof LogicalBinaryExpr) and
+    not e.isConst() and
+    result.isAfter(e) and
+    not result.isAfterValue(_, _)
+  }
+
+  bindingset[e]
+  pragma[inline_late]
+  private ControlFlow::Node selectorBaseNodeBound(Expr e) {
+    result.isAdditional(e, "implicit-field:1")
+    or
+    not exists(ControlFlow::Node n | n.isAdditional(e, "implicit-field:1")) and
+    exists(Expr base |
+      base = e.(SelectorExpr).getBase()
+      or
+      base = e.(IndexExpr).getBase()
+      or
+      base = e.(SliceExpr).getBase()
+    |
+      result.isAdditional(base, "implicit-deref")
+      or
+      not exists(ControlFlow::Node n | n.isAdditional(base, "implicit-deref")) and
+      result = evalExprNodeBound(base.stripParens())
+    )
+  }
+
+  bindingset[n, tag]
+  pragma[inline_late]
+  private ControlFlow::Node additionalNodeBound(AstNode n, string tag) {
+    result.isAdditional(n, tag)
+  }
+
+  bindingset[raw]
+  pragma[inline_late]
+  private ControlFlow::Node evalStrippedExprNodeBound(Expr raw) {
+    result = evalExprNodeBound(raw.stripParens())
+  }
+
+  bindingset[d, i]
+  pragma[inline_late]
+  private ControlFlow::Node savedMultiReturnArgNodeBound(DeferStmt d, int i) {
+    exists(evalExprNodeBound(d.getCall().getArgument(0).stripParens())) and
+    result = additionalNodeBound(d.getCall(), "extract:" + i.toString())
+  }
+
+  bindingset[retStmt, idx]
+  pragma[inline_late]
+  private ControlFlow::Node unnamedResultRhsNodeBound(ReturnStmt retStmt, int idx) {
+    result = additionalNodeBound(retStmt, "extract:" + idx.toString())
+    or
+    not exists(additionalNodeBound(retStmt, "extract:" + idx.toString())) and
+    result = evalExprNodeBound(retStmt.getExpr(idx).stripParens())
+  }
+
+  cached
+  private module TempVarCached {
+    cached
+    ControlFlow::Node deferSavedCalleeInstruction(DeferStmt d) {
+      CfgImpl::deferHasSavedCallee(d) and
+      result = evalExprNodeBound(d.getCall().getCalleeExpr().stripParens())
+    }
+
+    cached
+    ControlFlow::Node deferSavedReceiverInstruction(DeferStmt d) {
+      CfgImpl::deferHasSavedReceiver(d) and
+      result = selectorBaseNodeBound(d.getCall().getUnwrappedCalleeExpr())
+    }
+
+    cached
+    ControlFlow::Node deferSavedArgInstruction(DeferStmt d, int i) {
+      CfgImpl::deferHasSavedArg(d, i) and
+      not CfgImpl::deferSavedExprArg(d, i, _) and
+      result = savedMultiReturnArgNodeBound(d, i)
+      or
+      exists(Expr arg |
+        CfgImpl::deferSavedExprArg(d, i, arg) and
+        result = evalStrippedExprNodeBound(arg)
+      )
+    }
+
+    /**
+     * INTERNAL: Do not use.
+     *
+     * A synthetic temporary variable used to save `defer` callees, receivers,
+     * and arguments at registration time, or unnamed function results before
+     * `defer` execution.
+     */
+    cached
+    newtype TTempVariable =
+      /** A synthetic temporary variable holding the saved callee of `d`. */
+      MkDeferCalleeTemp(DeferStmt d) { exists(deferSavedCalleeInstruction(d)) } or
+      /** A synthetic temporary variable holding the saved receiver of `d`. */
+      MkDeferReceiverTemp(DeferStmt d) { exists(deferSavedReceiverInstruction(d)) } or
+      /** A synthetic temporary variable holding the saved `i`th argument of `d`. */
+      MkDeferArgTemp(DeferStmt d, int i) { exists(deferSavedArgInstruction(d, i)) } or
+      /** A synthetic temporary variable holding the `i`th unnamed result of `fd`. */
+      MkUnnamedResultTemp(FuncDef fd, int i) { CfgImpl::hasUnnamedResultTemp(fd, i) }
+  }
+
+  private import TempVarCached
+
+  private Type getSavedReceiverInsnResultType(DeferStmt d) {
+    exists(ControlFlow::Node insn | insn = pragma[only_bind_out](deferSavedReceiverInstruction(d)) |
+      result = insn.(EvalInstruction).getExpr().getType()
+      or
+      result = lookThroughPointerType(insn.(ImplicitFieldReadInstruction).getField().getType())
+      or
+      result =
+        insn.(EvalImplicitDerefInstruction)
+            .getOperand()
+            .getType()
+            .getUnderlyingType()
+            .(PointerType)
+            .getBaseType()
+    )
+  }
+
+  pragma[noinline]
+  private DeferStmt deferTempStmt(TempVariable v) {
+    v = MkDeferCalleeTemp(result) or
+    v = MkDeferReceiverTemp(result) or
+    v = MkDeferArgTemp(result, _)
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * A synthetic temporary variable used in functions with `defer` statements.
+   */
+  class TempVariable extends TTempVariable {
+    /** Gets the function enclosing this synthetic temporary variable. */
+    FuncDef getEnclosingFunction() {
+      result = CfgImpl::getEnclosingCallable(pragma[only_bind_out](deferTempStmt(this)))
+      or
+      exists(FuncDef fd | this = MkUnnamedResultTemp(fd, _) and result = pragma[only_bind_out](fd))
+    }
+
+    /** Gets the type of values stored in this synthetic temporary variable. */
+    Type getType() {
+      exists(DeferStmt d | this = MkDeferCalleeTemp(d) |
+        result = pragma[only_bind_out](d).getCall().getCalleeExpr().stripParens().getType()
+      )
+      or
+      exists(DeferStmt d | this = MkDeferReceiverTemp(d) |
+        result = getSavedReceiverInsnResultType(d)
+      )
+      or
+      exists(DeferStmt d, int i | this = MkDeferArgTemp(d, i) |
+        not CfgImpl::deferSavedExprArg(d, i, _) and
+        result =
+          pragma[only_bind_out](d)
+              .getCall()
+              .getArgument(0)
+              .stripParens()
+              .getType()
+              .(TupleType)
+              .getComponentType(pragma[only_bind_into](i))
+        or
+        exists(Expr arg |
+          CfgImpl::deferSavedExprArg(pragma[only_bind_out](d), pragma[only_bind_out](i), arg) and
+          result = arg.stripParens().getType()
+        )
+      )
+      or
+      exists(FuncDef fd, int i | this = MkUnnamedResultTemp(fd, i) |
+        result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](i))
+      )
+    }
+
+    /** Gets a textual representation of this synthetic temporary variable. */
+    string toString() {
+      this = MkDeferCalleeTemp(_) and result = "defer callee temp"
+      or
+      this = MkDeferReceiverTemp(_) and result = "defer receiver temp"
+      or
+      exists(int i | this = MkDeferArgTemp(_, i) and result = "defer arg " + i + " temp")
+      or
+      exists(int i | this = MkUnnamedResultTemp(_, i) and result = "unnamed result " + i + " temp")
+    }
+
+    /** Gets the source location of this synthetic temporary variable. */
+    Location getLocation() {
+      exists(DeferStmt d |
+        this = MkDeferCalleeTemp(d) and result = deferSavedCalleeInstruction(d).getLocation()
+        or
+        this = MkDeferReceiverTemp(d) and result = deferSavedReceiverInstruction(d).getLocation()
+        or
+        exists(int i | this = MkDeferArgTemp(d, i) |
+          result = deferSavedArgInstruction(d, i).getLocation()
+        )
+      )
+      or
+      exists(FuncDef fd | this = MkUnnamedResultTemp(fd, _) and result = fd.getLocation())
+    }
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * An instruction that saves a callee, receiver, or argument of a `defer`
+   * statement into a synthetic temporary at registration time.
+   */
+  abstract class DeferWriteInstruction extends Instruction {
+    DeferStmt d;
+
+    /** Gets the `defer` statement whose value is saved. */
+    DeferStmt getDeferStmt() { result = d }
+
+    /** Gets the synthetic temporary variable written by this instruction. */
+    abstract TempVariable getTempVariable();
+
+    /** Gets the control-flow node computing the saved value. */
+    abstract ControlFlow::Node getRhsNode();
+
+    /** Gets the instruction computing the saved value. */
+    Instruction getRhs() { result = this.getRhsNode() }
+
+    override predicate writesTemp(TempVariable v, ControlFlow::Node rhs) {
+      v = this.getTempVariable() and rhs = this.getRhsNode()
+    }
+
+    override Type getResultType() { result = this.getTempVariable().getType() }
+  }
+
+  /** INTERNAL: Do not use. Saves a deferred callee at registration. */
+  class DeferWriteCalleeInstruction extends DeferWriteInstruction {
+    DeferWriteCalleeInstruction() {
+      exists(MkDeferCalleeTemp(d)) and
+      this.isAdditional(d.getCall(), "defer-callee-write")
+    }
+
+    override TempVariable getTempVariable() { result = MkDeferCalleeTemp(d) }
+
+    override ControlFlow::Node getRhsNode() { result = deferSavedCalleeInstruction(d) }
+  }
+
+  /** INTERNAL: Do not use. Saves a deferred method receiver at registration. */
+  class DeferWriteReceiverInstruction extends DeferWriteInstruction {
+    DeferWriteReceiverInstruction() {
+      exists(MkDeferReceiverTemp(d)) and
+      this.isAdditional(d.getCall(), "defer-recv-write")
+    }
+
+    override TempVariable getTempVariable() { result = MkDeferReceiverTemp(d) }
+
+    override ControlFlow::Node getRhsNode() { result = deferSavedReceiverInstruction(d) }
+  }
+
+  /** INTERNAL: Do not use. Saves a deferred call argument at registration. */
+  class DeferWriteArgInstruction extends DeferWriteInstruction {
+    int i;
+
+    DeferWriteArgInstruction() {
+      exists(MkDeferArgTemp(d, i)) and
+      this.isAdditional(d.getCall(), "defer-arg-write:" + i.toString())
+    }
+
+    /** Gets the argument index. */
+    int getIndex() { result = i }
+
+    override TempVariable getTempVariable() { result = MkDeferArgTemp(d, i) }
+
+    override ControlFlow::Node getRhsNode() { result = deferSavedArgInstruction(d, i) }
+  }
+
+  bindingset[insn]
+  pragma[inline_late]
+  private BasicBlock getInstructionBasicBlock(Instruction insn) { result = insn.getBasicBlock() }
+
+  private BasicBlock reachableFromDeferSave(BasicBlock start) {
+    exists(DeferReadInstruction dr |
+      start = getInstructionBasicBlock(dr.getSavedInstruction()) and
+      result = start.getASuccessor()
+    )
+    or
+    result = reachableFromDeferSave(start).getASuccessor()
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * An instruction that restores a saved callee, receiver, or argument of a
+   * `defer` statement right before the deferred call runs at function exit.
+   */
+  abstract class DeferReadInstruction extends Instruction {
+    DeferStmt d;
+
+    /** Gets the `defer` statement whose saved value is restored. */
+    DeferStmt getDeferStmt() { result = d }
+
+    /** Gets the synthetic temporary variable read by this instruction. */
+    abstract TempVariable getTempVariable();
+
+    /** Gets the instruction whose value was saved at registration time. */
+    abstract Instruction getSavedInstruction();
+
+    /**
+     * Holds if the registration-time instruction saved by this read lies on a
+     * control-flow cycle, meaning the `defer` may be registered multiple times.
+     */
+    predicate isSavedInLoop() {
+      exists(BasicBlock bb |
+        bb = this.getSavedInstruction().getBasicBlock() and
+        reachableFromDeferSave(bb) = bb
+      )
+    }
+
+    override predicate readsTemp(TempVariable v) { v = this.getTempVariable() }
+
+    private Expr getSavedExpr() { result = this.getSavedInstruction().(EvalInstruction).getExpr() }
+
+    override Type getResultType() { result = this.getTempVariable().getType() }
+
+    override float getFloatValue() { result = this.getSavedExpr().getFloatValue() }
+
+    override int getIntValue() { result = this.getSavedExpr().getIntValue() }
+
+    override predicate hasComplexValue(float real, float imag) {
+      this.getSavedExpr().hasComplexValue(real, imag)
+    }
+
+    override string getExactValue() { result = this.getSavedExpr().getExactValue() }
+
+    override string getStringValue() { result = this.getSavedExpr().getStringValue() }
+
+    override boolean getBoolValue() { result = this.getSavedExpr().getBoolValue() }
+
+    override predicate isConst() { this.getSavedExpr().isConst() }
+
+    override predicate isPlatformIndependentConstant() {
+      this.getSavedExpr().isPlatformIndependentConstant()
+    }
+  }
+
+  /** INTERNAL: Do not use. Restores a deferred callee before invocation. */
+  class DeferReadCalleeInstruction extends DeferReadInstruction {
+    DeferReadCalleeInstruction() {
+      exists(MkDeferCalleeTemp(d)) and
+      this.isAdditional(d.getCall(), "defer-callee-read")
+    }
+
+    override TempVariable getTempVariable() { result = MkDeferCalleeTemp(d) }
+
+    override Instruction getSavedInstruction() { result = deferSavedCalleeInstruction(d) }
+  }
+
+  /** INTERNAL: Do not use. Restores a deferred method receiver before invocation. */
+  class DeferReadReceiverInstruction extends DeferReadInstruction {
+    DeferReadReceiverInstruction() {
+      exists(MkDeferReceiverTemp(d)) and
+      this.isAdditional(d.getCall(), "defer-recv-read")
+    }
+
+    override TempVariable getTempVariable() { result = MkDeferReceiverTemp(d) }
+
+    override Instruction getSavedInstruction() { result = deferSavedReceiverInstruction(d) }
+  }
+
+  /** INTERNAL: Do not use. Restores a deferred argument before invocation. */
+  class DeferReadArgInstruction extends DeferReadInstruction {
+    int i;
+
+    DeferReadArgInstruction() {
+      exists(MkDeferArgTemp(d, i)) and
+      this.isAdditional(d.getCall(), "defer-arg-read:" + i.toString())
+    }
+
+    /** Gets the argument index. */
+    int getIndex() { result = i }
+
+    override TempVariable getTempVariable() { result = MkDeferArgTemp(d, i) }
+
+    override Instruction getSavedInstruction() { result = deferSavedArgInstruction(d, i) }
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * An instruction that saves an unnamed returned value into a synthetic
+   * temporary before deferred calls run.
+   */
+  class WriteUnnamedResultInstruction extends Instruction {
+    int idx;
+    ReturnStmt retStmt;
+    FuncDef fd;
+
+    WriteUnnamedResultInstruction() {
+      this.isAdditional(retStmt, "result-write:" + idx.toString()) and
+      fd = CfgImpl::getEnclosingCallable(retStmt) and
+      CfgImpl::hasUnnamedResultTemp(fd, idx) and
+      exists(retStmt.getAnExpr())
+    }
+
+    private ControlFlow::Node getRhsNode() { result = unnamedResultRhsNodeBound(retStmt, idx) }
+
+    /** Gets the instruction computing the returned value. */
+    Instruction getRhs() { result = this.getRhsNode() }
+
+    /** Gets the enclosing function. */
+    FuncDef getFunction() { result = fd }
+
+    /** Gets the result index. */
+    int getIndex() { result = idx }
+
+    override predicate writesTemp(TempVariable v, ControlFlow::Node rhs) {
+      v = MkUnnamedResultTemp(fd, idx) and rhs = this.getRhsNode()
+    }
+
+    override Type getResultType() {
+      result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](idx))
+    }
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * An instruction that reads the final value of an unnamed result temporary
+   * after deferred calls have run.
+   */
+  class ReadUnnamedResultInstruction extends Instruction {
+    int idx;
+    FuncDef fd;
+
+    ReadUnnamedResultInstruction() {
+      this.isAdditional(fd.getBody(), "result-read:" + idx.toString()) and
+      CfgImpl::hasUnnamedResultTemp(fd, idx)
+    }
+
+    /** Gets the enclosing function. */
+    FuncDef getFunction() { result = fd }
+
+    /** Gets the result index. */
+    int getIndex() { result = idx }
+
+    override predicate readsTemp(TempVariable v) { v = MkUnnamedResultTemp(fd, idx) }
+
+    override Type getResultType() {
+      result = pragma[only_bind_out](fd).getType().getResultType(pragma[only_bind_into](idx))
+    }
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * Holds if control-flow node `insn` writes `rhs` to synthetic temporary `v`.
+   */
+  predicate tempWriteNode(ControlFlow::Node insn, TempVariable v, ControlFlow::Node rhs) {
+    exists(DeferStmt d |
+      v = MkDeferCalleeTemp(d) and
+      rhs = deferSavedCalleeInstruction(d) and
+      insn = additionalNodeBound(d.getChildExpr(0), "defer-callee-write")
+    )
+    or
+    exists(DeferStmt d |
+      v = MkDeferReceiverTemp(d) and
+      rhs = deferSavedReceiverInstruction(d) and
+      insn = additionalNodeBound(d.getChildExpr(0), "defer-recv-write")
+    )
+    or
+    exists(DeferStmt d, int i |
+      v = MkDeferArgTemp(d, i) and
+      rhs = deferSavedArgInstruction(d, i) and
+      insn = additionalNodeBound(d.getChildExpr(0), "defer-arg-write:" + i.toString())
+    )
+    or
+    exists(FuncDef fd, int idx, ReturnStmt retStmt |
+      v = MkUnnamedResultTemp(fd, idx) and
+      fd = CfgImpl::getEnclosingCallable(retStmt) and
+      exists(retStmt.getAnExpr()) and
+      insn = additionalNodeBound(retStmt, "result-write:" + idx.toString()) and
+      rhs = unnamedResultRhsNodeBound(retStmt, idx)
+    )
+  }
+
+  /**
+   * INTERNAL: Do not use.
+   *
+   * Holds if control-flow node `insn` reads synthetic temporary `v`.
+   */
+  predicate tempReadNode(ControlFlow::Node insn, TempVariable v) {
+    exists(DeferStmt d |
+      v = MkDeferCalleeTemp(d) and
+      insn = additionalNodeBound(d.getChildExpr(0), "defer-callee-read")
+    )
+    or
+    exists(DeferStmt d |
+      v = MkDeferReceiverTemp(d) and
+      insn = additionalNodeBound(d.getChildExpr(0), "defer-recv-read")
+    )
+    or
+    exists(DeferStmt d, int i |
+      v = MkDeferArgTemp(d, i) and
+      insn = additionalNodeBound(d.getChildExpr(0), "defer-arg-read:" + i.toString())
+    )
+    or
+    exists(FuncDef fd, int idx |
+      v = MkUnnamedResultTemp(fd, idx) and
+      insn = additionalNodeBound(fd.getBody(), "result-read:" + idx.toString())
+    )
   }
 
   /** An instruction initializing a parameter to the corresponding argument. */
@@ -1109,7 +1652,9 @@ module IR {
     MkResultWriteTarget(ControlFlow::Node w) {
       exists(ReturnStmt ret, int idx |
         w.isAdditional(ret, "result-write:" + idx.toString()) and
-        exists(ret.getEnclosingFunction().getResultVar(idx)) and
+        exists(
+          CfgImpl::getEnclosingCallable(pragma[only_bind_out](ret)).(FuncDef).getResultVar(idx)
+        ) and
         exists(ret.getAnExpr())
       )
     } or
@@ -1381,5 +1926,18 @@ module IR {
   /** Gets the base of `insn`, if `insn` is an implicit field read. */
   Instruction lookThroughImplicitFieldRead(Instruction insn) {
     result = insn.(ImplicitFieldReadInstruction).getBaseInstruction()
+  }
+
+  /** INTERNAL: Do not use. Gets the instruction restoring the saved callee of `d`. */
+  DeferReadCalleeInstruction deferReadCalleeInstruction(DeferStmt d) { result.getDeferStmt() = d }
+
+  /** INTERNAL: Do not use. Gets the instruction restoring the saved receiver of `d`. */
+  DeferReadReceiverInstruction deferReadReceiverInstruction(DeferStmt d) {
+    result.getDeferStmt() = d
+  }
+
+  /** INTERNAL: Do not use. Gets the instruction restoring the `i`th saved argument of `d`. */
+  DeferReadArgInstruction deferReadArgInstruction(DeferStmt d, int i) {
+    result.getDeferStmt() = d and result.getIndex() = i
   }
 }
