@@ -1145,6 +1145,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * appropriate `SuccessorType` for `n`.
        */
       bindingset[n, t]
+      pragma[inline_late]
       predicate isAfterValue(AstNode n, ConditionalSuccessor t) {
         this = TAfterNode(n) and exists(t)
         or
@@ -1179,6 +1180,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * On the other hand, if this is used to identify the end point of a
        * step, then there is no such requirement.
        */
+      bindingset[n]
+      pragma[inline_late]
       predicate isAfterTrue(AstNode n) {
         this.isAfterValue(n, any(BooleanSuccessor b | b.getValue() = true))
       }
@@ -1193,6 +1196,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * On the other hand, if this is used to identify the end point of a
        * step, then there is no such requirement.
        */
+      bindingset[n]
+      pragma[inline_late]
       predicate isAfterFalse(AstNode n) {
         this.isAfterValue(n, any(BooleanSuccessor b | b.getValue() = false))
       }
@@ -1207,6 +1212,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * On the other hand, if this is used to identify the end point of a
        * step, then there is no such requirement.
        */
+      bindingset[n]
+      pragma[inline_late]
       predicate isAfterMatch(AstNode n) {
         this.isAfterValue(n, any(MatchingSuccessor m | m.getValue() = true))
       }
@@ -1221,6 +1228,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * On the other hand, if this is used to identify the end point of a
        * step, then there is no such requirement.
        */
+      bindingset[n]
+      pragma[inline_late]
       predicate isAfterNonMatch(AstNode n) {
         this.isAfterValue(n, any(MatchingSuccessor m | m.getValue() = false))
       }
