@@ -74,7 +74,7 @@ private Guard moduloCheck(SsaVariable v, int val, int mod, GuardValue testValue)
     c.getIntValue() = r and
     rem = modExpr(v.getAUse(), mod) and
     (
-      testValue = polarity and val = remainder(r, mod)
+      testValue = polarity and val = r
       or
       testValue = polarity.getDualValue() and
       mod = 2 and

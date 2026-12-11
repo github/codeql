@@ -38,16 +38,8 @@ int lastCaseIndex(SwitchBlock switch) {
  * we proceed to bind the value at `lvd`.
  */
 predicate isBindingTypeTest(Element parent, Expr typeTest, int i, LocalVariableDeclExpr lvd) {
-  parent = any(InstanceOfExpr ioe | lvd = ioe.getPattern() and typeTest = ioe.getTypeName()) and
-  i = 0
-  or
-  exists(RecordPatternExpr rpe |
-    rpe = parent and
-    lvd = rpe.getSubPattern(i) and
-    typeTest.isNthChildOf(rpe, -i - 1)
-  )
-  or
-  lvd = parent.(PatternCase).getPattern(i) and
+  lvd instanceof PatternExpr and
+  lvd.isNthChildOf(parent, i) and
   typeTest = lvd.getTypeAccess()
 }
 
