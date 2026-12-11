@@ -1,0 +1,18 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Util", "AsyncEnumerableExtras", "Empty<T>", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Util", "FSWGen", "Dispose", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Util", "FSWGen", "Dispose", "(System.Boolean)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Util", "FSWGen", "FSWGen", "(System.String,System.String)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Util", "FSWGen", "Watch", "(System.Threading.CancellationToken)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

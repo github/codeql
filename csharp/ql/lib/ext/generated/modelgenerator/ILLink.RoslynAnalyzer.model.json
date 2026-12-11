@@ -49,10 +49,16 @@
         ["ILLink.RoslynAnalyzer", "ISymbolExtensions", "IsUnmanagedCallersOnlyEntryPoint", "(Microsoft.CodeAnalysis.IMethodSymbol)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "ISymbolExtensions", "get_ILLinkMemberDisplayFormat", "()", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "ISymbolExtensions", "get_ILLinkTypeDisplayFormat", "()", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "LibraryImportRequiresExplicitSafetyAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "LibraryImportRequiresExplicitSafetyAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "PointerSignatureRequiresUnsafeAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "PointerSignatureRequiresUnsafeAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "CheckReferencedAssemblies", "(Microsoft.CodeAnalysis.Diagnostics.CompilationAnalysisContext,System.String,System.String,Microsoft.CodeAnalysis.DiagnosticDescriptor)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "CreateSpecialIncompatibleMembersDiagnostic", "(System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.ISymbol>,Microsoft.CodeAnalysis.ISymbol,ILLink.Shared.TrimAnalysis.DiagnosticContext)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "GetUrlFromAttribute", "(Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "IsInRequiresScope", "(Microsoft.CodeAnalysis.ISymbol,ILLink.Shared.TrimAnalysis.DiagnosticContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "ProcessGenericInstantiation", "(Microsoft.CodeAnalysis.ITypeSymbol,Microsoft.CodeAnalysis.ITypeParameterSymbol,ILLink.RoslynAnalyzer.DataFlow.FeatureContext,ILLink.Shared.TrimAnalysis.TypeNameResolver,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Location,System.Action<Microsoft.CodeAnalysis.Diagnostic>)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAnalyzerBase", "VerifyAttributeArguments", "(Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAssemblyFilesAnalyzer", "CreateSpecialIncompatibleMembersDiagnostic", "(System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.ISymbol>,Microsoft.CodeAnalysis.ISymbol,ILLink.Shared.TrimAnalysis.DiagnosticContext)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresAssemblyFilesAnalyzer", "VerifyAttributeArguments", "(Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
@@ -63,12 +69,19 @@
         ["ILLink.RoslynAnalyzer", "RequiresISymbolExtensions", "IsInRequiresScope", "(Microsoft.CodeAnalysis.ISymbol,System.String)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresISymbolExtensions", "IsInRequiresScope", "(Microsoft.CodeAnalysis.ISymbol,System.String,Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeAnalyzer", "CreateSpecialIncompatibleMembersDiagnostic", "(System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.ISymbol>,Microsoft.CodeAnalysis.ISymbol,ILLink.Shared.TrimAnalysis.DiagnosticContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeAnalyzer", "ProcessGenericInstantiation", "(Microsoft.CodeAnalysis.ITypeSymbol,Microsoft.CodeAnalysis.ITypeParameterSymbol,ILLink.RoslynAnalyzer.DataFlow.FeatureContext,ILLink.Shared.TrimAnalysis.TypeNameResolver,Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.Location,System.Action<Microsoft.CodeAnalysis.Diagnostic>)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeAnalyzer", "VerifyAttributeArguments", "(Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeUtils", "DoesMemberRequireUnreferencedCodeAttribute", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeUtils", "IsInRequiresUnreferencedCodeAttributeScope", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
         ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeUtils", "TryGetRequiresUnreferencedCodeAttribute", "(Microsoft.CodeAnalysis.ISymbol,Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
-        ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeUtils", "VerifyRequiresUnreferencedCodeAttributeArguments", "(Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"]
+        ["ILLink.RoslynAnalyzer", "RequiresUnreferencedCodeUtils", "VerifyRequiresUnreferencedCodeAttributeArguments", "(Microsoft.CodeAnalysis.AttributeData)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "SafeModifierMissingJustificationAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "SafeModifierMissingJustificationAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "UnsafeBlockMissingSafetyCommentAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "UnsafeBlockMissingSafetyCommentAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "UnsafeMemberMissingSafetyDocumentationAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["ILLink.RoslynAnalyzer", "UnsafeMemberMissingSafetyDocumentationAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"]
       ]
     }
   ]

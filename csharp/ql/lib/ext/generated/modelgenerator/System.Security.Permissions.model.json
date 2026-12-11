@@ -99,7 +99,6 @@
         ["System.Security.Permissions", "KeyContainerPermissionAccessEntry", "KeyContainerPermissionAccessEntry", "(System.String,System.Security.Permissions.KeyContainerPermissionFlags)", "summary", "df-generated"],
         ["System.Security.Permissions", "KeyContainerPermissionAccessEntry", "KeyContainerPermissionAccessEntry", "(System.String,System.String,System.Int32,System.String,System.Int32,System.Security.Permissions.KeyContainerPermissionFlags)", "summary", "df-generated"],
         ["System.Security.Permissions", "KeyContainerPermissionAccessEntryCollection", "Add", "(System.Security.Permissions.KeyContainerPermissionAccessEntry)", "summary", "df-generated"],
-        ["System.Security.Permissions", "KeyContainerPermissionAccessEntryCollection", "CopyTo", "(System.Array,System.Int32)", "summary", "df-generated"],
         ["System.Security.Permissions", "KeyContainerPermissionAccessEntryCollection", "CopyTo", "(System.Security.Permissions.KeyContainerPermissionAccessEntry[],System.Int32)", "summary", "df-generated"],
         ["System.Security.Permissions", "KeyContainerPermissionAccessEntryCollection", "GetEnumerator", "()", "summary", "df-generated"],
         ["System.Security.Permissions", "KeyContainerPermissionAccessEntryCollection", "IndexOf", "(System.Security.Permissions.KeyContainerPermissionAccessEntry)", "summary", "df-generated"],

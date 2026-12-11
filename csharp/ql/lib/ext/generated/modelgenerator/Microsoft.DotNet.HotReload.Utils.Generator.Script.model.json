@@ -1,0 +1,31 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", false, "Make", "(System.Collections.Generic.IEnumerable<Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<System.String,System.String>>,System.Nullable<Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities>,System.Collections.Generic.IEnumerable<System.String>)", "", "Argument[0]", "ReturnValue.Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript.Changes]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", false, "Make", "(System.Collections.Generic.IEnumerable<Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<System.String,System.String>>,System.Nullable<Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities>,System.Collections.Generic.IEnumerable<System.String>)", "", "Argument[1]", "ReturnValue.Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript.Capabilities]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", false, "Make", "(System.Collections.Generic.IEnumerable<Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<System.String,System.String>>,System.Nullable<Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities>,System.Collections.Generic.IEnumerable<System.String>)", "", "Argument[2]", "ReturnValue.Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript.UnknownCapabilities]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", false, "ParsedScript", "(System.Nullable<Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities>,System.Collections.Generic.IEnumerable<Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<System.String,System.String>>,System.Collections.Generic.IEnumerable<System.String>)", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript.Capabilities]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", false, "ParsedScript", "(System.Nullable<Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities>,System.Collections.Generic.IEnumerable<Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<System.String,System.String>>,System.Collections.Generic.IEnumerable<System.String>)", "", "Argument[1]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript.Changes]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", false, "ParsedScript", "(System.Nullable<Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities>,System.Collections.Generic.IEnumerable<Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<System.String,System.String>>,System.Collections.Generic.IEnumerable<System.String>)", "", "Argument[2]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript.UnknownCapabilities]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", "get_Empty", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", "get_EqualityContract", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", "op_Equality", "(Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript,Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script", "ParsedScript", "op_Inequality", "(Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript,Microsoft.DotNet.HotReload.Utils.Generator.Script.ParsedScript)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}
