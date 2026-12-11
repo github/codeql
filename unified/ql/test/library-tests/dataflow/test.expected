@@ -126,6 +126,17 @@ edges
 | calls.swift:99:18:99:21 | self [field] | calls.swift:99:18:99:27 | ... .field | provenance |  |
 | calls.swift:111:18:111:21 | self [field] | calls.swift:111:18:111:27 | ... .field | provenance |  |
 | calls.swift:123:18:123:21 | self [field] | calls.swift:123:18:123:27 | ... .field | provenance |  |
+| calls.swift:130:20:130:39 | source(...) | calls.swift:133:14:133:15 | $0 | provenance |  |
+| calls.swift:139:15:139:34 | source(...) | calls.swift:143:14:143:15 | $0 | provenance |  |
+| calls.swift:140:16:140:35 | source(...) | calls.swift:145:14:145:15 | $0 | provenance |  |
+| calls.swift:151:15:151:41 | source(...) | calls.swift:159:14:159:15 | $0 | provenance |  |
+| calls.swift:156:15:156:41 | source(...) | calls.swift:159:14:159:15 | $0 | provenance |  |
+| calls.swift:164:21:164:25 | value | calls.swift:165:14:165:18 | value | provenance |  |
+| calls.swift:168:7:168:32 | source(...) | calls.swift:164:21:164:25 | value | provenance |  |
+| calls.swift:172:19:172:23 | value | calls.swift:173:14:173:18 | value | provenance |  |
+| calls.swift:176:7:176:32 | source(...) | calls.swift:172:19:172:23 | value | provenance |  |
+| calls.swift:180:21:180:25 | value | calls.swift:181:14:181:18 | value | provenance |  |
+| calls.swift:183:27:183:52 | source(...) | calls.swift:180:21:180:25 | value | provenance |  |
 | capture.swift:10:9:10:9 | x | capture.swift:12:14:12:14 | x | provenance |  |
 | capture.swift:10:13:10:26 | source(...) | capture.swift:10:9:10:9 | x | provenance |  |
 | capture.swift:20:9:20:9 | x | capture.swift:24:10:24:10 | x | provenance |  |
@@ -450,6 +461,7 @@ edges
 | flow-summaries.swift:69:19:69:20 | [post] & ... | flow-summaries.swift:70:10:70:10 | x | provenance |  |
 | flow-summaries.swift:69:20:69:20 | x | flow-summaries.swift:69:19:69:20 | & ... | provenance |  |
 | flow-summaries.swift:69:23:69:24 | & ... | flow-summaries.swift:69:19:69:20 | [post] & ... | provenance |  |
+| flow-summaries.swift:69:23:69:24 | & ... | flow-summaries.swift:69:23:69:24 | [post] & ... | provenance |  |
 | flow-summaries.swift:69:23:69:24 | [post] & ... | flow-summaries.swift:71:10:71:10 | y | provenance |  |
 | flow-summaries.swift:69:24:69:24 | y | flow-summaries.swift:69:23:69:24 | & ... | provenance |  |
 | flow-summaries.swift:76:16:76:30 | source(...) | flow-summaries.swift:77:10:77:10 | t [field] | provenance |  |
@@ -940,6 +952,24 @@ nodes
 | calls.swift:117:18:117:22 | field | semmle.label | field |
 | calls.swift:123:18:123:21 | self [field] | semmle.label | self [field] |
 | calls.swift:123:18:123:27 | ... .field | semmle.label | ... .field |
+| calls.swift:130:20:130:39 | source(...) | semmle.label | source(...) |
+| calls.swift:133:14:133:15 | $0 | semmle.label | $0 |
+| calls.swift:139:15:139:34 | source(...) | semmle.label | source(...) |
+| calls.swift:140:16:140:35 | source(...) | semmle.label | source(...) |
+| calls.swift:143:14:143:15 | $0 | semmle.label | $0 |
+| calls.swift:145:14:145:15 | $0 | semmle.label | $0 |
+| calls.swift:151:15:151:41 | source(...) | semmle.label | source(...) |
+| calls.swift:156:15:156:41 | source(...) | semmle.label | source(...) |
+| calls.swift:159:14:159:15 | $0 | semmle.label | $0 |
+| calls.swift:164:21:164:25 | value | semmle.label | value |
+| calls.swift:165:14:165:18 | value | semmle.label | value |
+| calls.swift:168:7:168:32 | source(...) | semmle.label | source(...) |
+| calls.swift:172:19:172:23 | value | semmle.label | value |
+| calls.swift:173:14:173:18 | value | semmle.label | value |
+| calls.swift:176:7:176:32 | source(...) | semmle.label | source(...) |
+| calls.swift:180:21:180:25 | value | semmle.label | value |
+| calls.swift:181:14:181:18 | value | semmle.label | value |
+| calls.swift:183:27:183:52 | source(...) | semmle.label | source(...) |
 | capture.swift:10:9:10:9 | x | semmle.label | x |
 | capture.swift:10:13:10:26 | source(...) | semmle.label | source(...) |
 | capture.swift:12:14:12:14 | x | semmle.label | x |
@@ -1809,6 +1839,14 @@ testFailures
 | calls.swift:111:18:111:27 | ... .field | calls.swift:75:21:75:34 | source(...) | calls.swift:111:18:111:27 | ... .field | $@ | calls.swift:75:21:75:34 | source(...) | source(...) |
 | calls.swift:117:18:117:22 | field | calls.swift:75:21:75:34 | source(...) | calls.swift:117:18:117:22 | field | $@ | calls.swift:75:21:75:34 | source(...) | source(...) |
 | calls.swift:123:18:123:27 | ... .field | calls.swift:75:21:75:34 | source(...) | calls.swift:123:18:123:27 | ... .field | $@ | calls.swift:75:21:75:34 | source(...) | source(...) |
+| calls.swift:133:14:133:15 | $0 | calls.swift:130:20:130:39 | source(...) | calls.swift:133:14:133:15 | $0 | $@ | calls.swift:130:20:130:39 | source(...) | source(...) |
+| calls.swift:143:14:143:15 | $0 | calls.swift:139:15:139:34 | source(...) | calls.swift:143:14:143:15 | $0 | $@ | calls.swift:139:15:139:34 | source(...) | source(...) |
+| calls.swift:145:14:145:15 | $0 | calls.swift:140:16:140:35 | source(...) | calls.swift:145:14:145:15 | $0 | $@ | calls.swift:140:16:140:35 | source(...) | source(...) |
+| calls.swift:159:14:159:15 | $0 | calls.swift:151:15:151:41 | source(...) | calls.swift:159:14:159:15 | $0 | $@ | calls.swift:151:15:151:41 | source(...) | source(...) |
+| calls.swift:159:14:159:15 | $0 | calls.swift:156:15:156:41 | source(...) | calls.swift:159:14:159:15 | $0 | $@ | calls.swift:156:15:156:41 | source(...) | source(...) |
+| calls.swift:165:14:165:18 | value | calls.swift:168:7:168:32 | source(...) | calls.swift:165:14:165:18 | value | $@ | calls.swift:168:7:168:32 | source(...) | source(...) |
+| calls.swift:173:14:173:18 | value | calls.swift:176:7:176:32 | source(...) | calls.swift:173:14:173:18 | value | $@ | calls.swift:176:7:176:32 | source(...) | source(...) |
+| calls.swift:181:14:181:18 | value | calls.swift:183:27:183:52 | source(...) | calls.swift:181:14:181:18 | value | $@ | calls.swift:183:27:183:52 | source(...) | source(...) |
 | capture.swift:12:14:12:14 | x | capture.swift:10:13:10:26 | source(...) | capture.swift:12:14:12:14 | x | $@ | capture.swift:10:13:10:26 | source(...) | source(...) |
 | capture.swift:24:10:24:10 | x | capture.swift:20:13:20:26 | source(...) | capture.swift:24:10:24:10 | x | $@ | capture.swift:20:13:20:26 | source(...) | source(...) |
 | capture.swift:38:10:38:11 | y1 | capture.swift:28:13:28:26 | source(...) | capture.swift:38:10:38:11 | y1 | $@ | capture.swift:28:13:28:26 | source(...) | source(...) |

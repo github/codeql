@@ -3,6 +3,7 @@ private import AllDataFlow
 private import AllDataFlow as D
 private import codeql.dataflow.DataFlow
 private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.typeinference.TypeInference as T
 private import codeql.util.Void
 private import codeql.util.Unit
 
@@ -118,13 +119,24 @@ module DataFlowInput implements InputSig<Location> {
     n.(BuilderNode).isImplicitArgument(call, pos, false)
     or
     n.(BuilderNode).isSetterValueArgument(call) and
-    if call.asSetterCall() instanceof CallExpr
-    then
-      // A setter method takes the new value as a named parameter, `#newValue`
-      pos.asNamed() = "#newValue"
-    else
-      // A property setter takes the new value as its only parameter
-      pos.asPositional() = 0
+    (
+      // Preserve the symbolic positions used by library models.
+      (
+        if call.asSetterCall() instanceof CallExpr
+        then pos.asNamed() = "#newValue"
+        else pos.asPositional() = 0
+      )
+      or
+      exists(Parameter p |
+        (
+          p = T::resolveSetterCallTarget(call.asSetterCall()).getParameter(_) and
+          p.getExternalName() = "#newValue"
+          or
+          p = T::resolveAccessorAccess(call.asSetterCall()).(SetterDeclaration).getParameter(0)
+        ) and
+        pos = getParameterPosition(p)
+      )
+    )
     or
     exists(FlowSummaryOutput::SummaryNode callee |
       FlowSummaryOutput::summaryArgumentNode(callee, getSummaryNode(n), pos) and
