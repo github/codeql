@@ -2,6 +2,49 @@
  * Provides classes and predicates that track strings and regular expressions
  * to where they are used, along with properties of the regex such as parse
  * mode flags that have been set.
+ *
+ * Pattern tracking has two routes from a string literal to a `RegexEval`,
+ * depending whether the string is used directly or converted into a regular
+ * expression object before use. Arrows show forward data flow, labelled with
+ * the flow module in brackets; the dotted link is object construction, not a
+ * data-flow step.
+ *
+ * ```
+ *   StringLiteral -- (StringLiteralUseFlow) --> RegexCreation.getStringInput()
+ *         |                                                 :
+ *         | (StringLiteralUseFlow)                          : constructs
+ *         v                                                 v
+ *   RegexEval.getRegexInputNode() <-- (RegexUseFlow) -- RegexCreation
+ * ```
+ *
+ * `RegexEval.getARegex()` follows either route above back to the `RegExp`
+ * associated with the source string literal.
+ *
+ * Parse modes are tracked independently of the pattern, with one flow state
+ * per `RegexParseMode`:
+ *
+ * ```
+ *   RegexAdditionalFlowStep.setsParseMode(..., true)
+ *                         |
+ *                 (RegexParseModeFlow)
+ *                         |
+ *             +-----------+----------------------+
+ *             v                                  v
+ *   RegexEval.getRegexInputNode()     RegexEval.getAnOptionsInput()
+ * ```
+ *
+ * `RegexParseModeFlow` propagates flags from constructor options into
+ * `RegexCreation` objects, then through to their uses. Flags can also be
+ * supplied directly as evaluation options. A `setsParseMode(..., false)`
+ * node blocks the corresponding mode.
+ *
+ * `RegexEval.getAParseMode()` exposes flags reaching an evaluation. `RegExp`
+ * combines these with inline pattern flags for parsing and tree queries.
+ *
+ * Finally, `NSStringCompareOptionsFlagFlow` (in `Regex.qll`) tracks the
+ * `NSString.CompareOptions.regularExpression` option to determine which
+ * conditional string API calls actually perform regular expression
+ * operations.
  */
 
 import unified
