@@ -1,0 +1,3 @@
+| .github/actions/direct/action.yml | 5 | CoVeReD/DiReCt/subaction | v1 |
+| .github/actions/nested-child/action.yml | 5 | nested/action | v2 |
+| .github/actions/shared/action.yml | 5 | shared/action | v3 |

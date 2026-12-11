@@ -1,0 +1,8 @@
+version: future-version
+workflows:
+  .github/workflows/locked.yml:
+    - covered/action@v1
+dependencies:
+  covered/action@v1:
+    ref: v1
+    commit: sha1-3333333333333333333333333333333333333333

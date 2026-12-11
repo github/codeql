@@ -1,0 +1,3 @@
+| .github/actions/direct/action.yml:6:13:6:31 | malformed/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'malformed/action' with ref 'v1', not a pinned commit hash | .github/actions/direct/action.yml:6:7:6:42 | Uses Step | Uses Step |
+| .github/actions/nested-child/action.yml:6:13:6:30 | unpinned/action@v2 | Unpinned 3rd party Action 'action.yml' step $@ uses 'unpinned/action' with ref 'v2', not a pinned commit hash | .github/actions/nested-child/action.yml:6:7:6:41 | Uses Step | Uses Step |
+| .github/actions/shared/action.yml:6:13:6:29 | partial/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'partial/action' with ref 'v1', not a pinned commit hash | .github/actions/shared/action.yml:6:7:6:40 | Uses Step | Uses Step |

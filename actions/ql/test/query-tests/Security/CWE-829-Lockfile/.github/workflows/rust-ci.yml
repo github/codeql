@@ -12,5 +12,29 @@ jobs:
     - uses: mismatched/action@v1 # $ Alert
     - uses: malformed/action@v1 # $ Alert
     - uses: missing/action@v1 # $ Alert
+    - uses: $/.github/actions/nested
+    - uses: $/.github/actions/alias-slash
+    - uses: $/.github/actions/alias-parent
+    - uses: $/.github/actions/alias-dot-consecutive
+    - uses: $/.github/actions/alias-dot-terminal
+    - uses: $/.github/actions/alias-dot-parent
+    - uses: $/.github/actions/alias-dot-parents
+    - uses: $/.github/actions/alias-dot-parent-terminal
+    - uses: $/.github/actions/alias-dollar-parents
+    - uses: $/.github/actions/alias-dollar-parent-terminal
+    - uses: $/.github/actions/alias-dollar-dot-unlocked
+    - uses: $/.github/actions/alias-dollar-versioned
+    - uses: $/.github/actions/alias-dot-case
+    - uses: $/.github/actions/alias-dollar-case
+    - uses: $/.github/actions/Case-Pinned
+    - uses: $/.github/././actions/alias-dollar-dot-pinned/.
+    - uses: $/.github/actions/canonical-only
+    - uses: ./.github/actions/covered
+    - uses: $/.github/actions/shared
+    - uses: $/.github/actions/dot-called
+    - uses: $/.github/actions/partially-known
+    - uses: $/.github/actions/cycle-branch
+    - uses: ./
+    - uses: $/
   reusable:
     uses: dtolnay/rust-toolchain/.github/workflows/reusable.yml@v1 # $ Alert

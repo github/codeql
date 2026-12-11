@@ -1,0 +1,5 @@
+name: Composite action called through a parent-segment alias
+runs:
+  using: composite
+  steps:
+    - uses: alias/parent-action@v1 # $ Alert

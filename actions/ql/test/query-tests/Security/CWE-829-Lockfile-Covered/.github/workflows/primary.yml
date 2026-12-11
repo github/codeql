@@ -1,0 +1,9 @@
+name: Primary workflow
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/.github/actions/direct
+      - uses: $/.github/actions/nested-parent
+      - uses: $/.github/actions/shared
