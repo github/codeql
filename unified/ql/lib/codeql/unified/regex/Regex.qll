@@ -39,11 +39,16 @@ private predicate isCallTo(CallExpr call, string type, string name) {
   )
 }
 
-/** Gets an explicit argument or implicit receiver argument to `call`. */
-private DataFlow::Node getACallInput(CallExpr call) {
-  result.asExpr() = call.getAnArgument().getValue()
-  or
-  result.isReceiverArgument(call)
+/**
+ * Gets an input to `call` modeled as a sink of the given `kind`.
+ */
+private DataFlow::Node getAModeledCallInput(CallExpr call, string kind) {
+  Models::isSink(result, kind) and
+  (
+    result.asExpr() = call.getAnArgument().getValue()
+    or
+    result.isReceiverArgument(call)
+  )
 }
 
 /**
@@ -123,15 +128,13 @@ private class ModeledRegexCreation extends RegexCreation {
 
   ModeledRegexCreation() {
     this.asExpr() = call and
-    input = getACallInput(call) and
-    Models::isSink(input, "regex-create-string")
+    input = getAModeledCallInput(call, "regex-create-string")
   }
 
   override DataFlow::Node getStringInput() { result = input }
 
   override DataFlow::Node getAnOptionsInput() {
-    result = getACallInput(call) and
-    Models::isSink(result, "regex-create-options")
+    result = getAModeledCallInput(call, "regex-create-options")
   }
 }
 
@@ -349,62 +352,37 @@ abstract class RegexEval extends CallExpr {
 }
 
 /**
- * A call to a function that always evaluates a regular expression.
- * Both inputs must be modeled on the same call, using the sink kinds
- * `regex-eval-pattern` and `regex-eval-subject`.
+ * A call modeled with `regex-eval-pattern` and `regex-eval-subject` inputs.
+ * There is optionally a `regex-eval-options` input for specifying evaluation
+ * options such as parse mode flags, and `regex-eval-condition` for an input
+ * that determines whether this even is regex evaluation (`regex-eval-options`
+ * and `regex-eval-condition` may specify the same argument).
  */
-private class AlwaysRegexEval extends RegexEval {
+private class ModeledRegexEval extends RegexEval {
   DataFlow::Node regexInput;
   DataFlow::Node subjectInput;
 
-  AlwaysRegexEval() {
-    regexInput = getACallInput(this) and
-    Models::isSink(regexInput, "regex-eval-pattern") and
-    subjectInput = getACallInput(this) and
-    Models::isSink(subjectInput, "regex-eval-subject")
+  ModeledRegexEval() {
+    regexInput = getAModeledCallInput(this, "regex-eval-pattern") and
+    subjectInput = getAModeledCallInput(this, "regex-eval-subject") and
+    (
+      not exists(getAModeledCallInput(this, "regex-eval-condition"))
+      or
+      NSStringCompareOptionsFlagFlow::flow(_, getAModeledCallInput(this, "regex-eval-condition"))
+    )
   }
 
   override DataFlow::Node getRegexInputNode() { result = regexInput }
 
   override DataFlow::Node getSubjectInputNode() { result = subjectInput }
 
+  override DataFlow::Node getAnOptionsInput() {
+    result = getAModeledCallInput(this, "regex-eval-options")
+  }
+
   override predicate isUsedAsReplace() {
     this.getCalleeName().matches(["replac%", "stringByReplac%", "trim%"])
   }
-}
-
-/**
- * A call to a function that sometimes evaluates a regular expression, if
- * `NSString.CompareOptions.regularExpression` is set as an `options` argument.
- *
- * This is a helper class for `NSStringCompareOptionsRegexEval`.
- */
-private class NSStringCompareOptionsPotentialRegexEval extends CallExpr {
-  DataFlow::Node regexInput;
-  DataFlow::Node subjectInput;
-  DataFlow::Node optionsInput;
-
-  NSStringCompareOptionsPotentialRegexEval() {
-    (
-      isCallTo(this, "StringProtocol",
-        ["range(of:options:range:locale:)", "replacingOccurrences(of:with:options:range:)"])
-      or
-      isCallTo(this, "NSString",
-        [
-          "range(of:options:)", "range(of:options:range:)", "range(of:options:range:locale:)",
-          "replacingOccurrences(of:with:options:range:)"
-        ])
-    ) and
-    regexInput.asExpr() = this.getNamedArgument("of") and
-    subjectInput.asExpr() = this.getCallee().(MemberAccessExpr).getBase() and
-    optionsInput.asExpr() = this.getNamedArgument("options")
-  }
-
-  DataFlow::Node getRegexInput() { result = regexInput }
-
-  DataFlow::Node getSubjectInput() { result = subjectInput }
-
-  DataFlow::Node getAnOptionsInput() { result = optionsInput }
 }
 
 /**
@@ -418,8 +396,8 @@ private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
   }
 
   predicate isSink(DataFlow::Node node) {
-    // use in a [potential] regex eval `options` argument
-    any(NSStringCompareOptionsPotentialRegexEval potentialEval).getAnOptionsInput() = node
+    // use in an input that controls conditional regex evaluation
+    Models::isSink(node, "regex-eval-condition")
   }
 
   predicate allowImplicitRead(DataFlow::Node node, ContentSet c) {
@@ -430,31 +408,3 @@ private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
 }
 
 module NSStringCompareOptionsFlagFlow = DataFlow::Global<NSStringCompareOptionsFlagConfig>;
-
-/**
- * A call to a function that evaluates a regular expression because
- * `NSString.CompareOptions.regularExpression` is set as an `options` argument.
- */
-private class NSStringCompareOptionsRegexEval extends RegexEval instanceof NSStringCompareOptionsPotentialRegexEval
-{
-  NSStringCompareOptionsRegexEval() {
-    // check there is flow from a `NSString.CompareOptions.regularExpression` value to an `options` argument;
-    // if there isn't, the input won't be interpretted as a regular expression.
-    NSStringCompareOptionsFlagFlow::flow(_,
-      this.(NSStringCompareOptionsPotentialRegexEval).getAnOptionsInput())
-  }
-
-  override DataFlow::Node getRegexInputNode() {
-    result = this.(NSStringCompareOptionsPotentialRegexEval).getRegexInput()
-  }
-
-  override DataFlow::Node getSubjectInputNode() {
-    result = this.(NSStringCompareOptionsPotentialRegexEval).getSubjectInput()
-  }
-
-  override DataFlow::Node getAnOptionsInput() {
-    result = this.(NSStringCompareOptionsPotentialRegexEval).getAnOptionsInput()
-  }
-
-  override predicate isUsedAsReplace() { this.getCalleeName().matches("replac%") }
-}

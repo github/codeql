@@ -68,7 +68,24 @@
         ["", "RangeReplaceableCollection", true, "replacing(_:with:subrange:maxReplacements?:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
         ["", "RangeReplaceableCollection", true, "replacing(_:with:subrange:maxReplacements?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
         ["", "RangeReplaceableCollection", true, "trimPrefix(_:)", "", "", "Argument[0]", "regex-eval-pattern", "manual"],
-        ["", "RangeReplaceableCollection", true, "trimPrefix(_:)", "", "", "Argument[self]", "regex-eval-subject", "manual"]
+        ["", "RangeReplaceableCollection", true, "trimPrefix(_:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+
+        ["", "StringProtocol", true, "range(of:options:range?:locale?:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "StringProtocol", true, "range(of:options:range?:locale?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "StringProtocol", true, "range(of:options:range?:locale?:)", "", "", "Argument[options:]", "regex-eval-options", "manual"],
+        ["", "StringProtocol", true, "range(of:options:range?:locale?:)", "", "", "Argument[options:]", "regex-eval-condition", "manual"],
+        ["", "StringProtocol", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "StringProtocol", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "StringProtocol", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[options:]", "regex-eval-options", "manual"],
+        ["", "StringProtocol", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[options:]", "regex-eval-condition", "manual"],
+        ["", "NSString", true, "range(of:options:range?:locale?:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "NSString", true, "range(of:options:range?:locale?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "NSString", true, "range(of:options:range?:locale?:)", "", "", "Argument[options:]", "regex-eval-options", "manual"],
+        ["", "NSString", true, "range(of:options:range?:locale?:)", "", "", "Argument[options:]", "regex-eval-condition", "manual"],
+        ["", "NSString", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[of:]", "regex-eval-pattern", "manual"],
+        ["", "NSString", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[self]", "regex-eval-subject", "manual"],
+        ["", "NSString", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[options:]", "regex-eval-options", "manual"],
+        ["", "NSString", true, "replacingOccurrences(of:with:options:range?:)", "", "", "Argument[options:]", "regex-eval-condition", "manual"]
       ]
     }
   ]

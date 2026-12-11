@@ -42,9 +42,9 @@
  * combines these with inline pattern flags for parsing and tree queries.
  *
  * Finally, `NSStringCompareOptionsFlagFlow` (in `Regex.qll`) tracks the
- * `NSString.CompareOptions.regularExpression` option to determine which
- * conditional string API calls actually perform regular expression
- * operations.
+ * `NSString.CompareOptions.regularExpression` option to `regex-eval-options`
+ * inputs, determining which conditional string API calls actually perform
+ * regular expression operations.
  */
 
 import unified
