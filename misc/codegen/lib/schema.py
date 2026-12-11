@@ -152,9 +152,15 @@ class Class(ClassBase):
 
 
 @dataclass
+class Include:
+    path: str
+    display_path: str | None = None
+
+
+@dataclass
 class Schema:
     classes: Dict[str, ClassBase] = field(default_factory=dict)
-    includes: List[str] = field(default_factory=list)
+    includes: List[Include] = field(default_factory=list)
     null: Optional[str] = None
 
     @property
