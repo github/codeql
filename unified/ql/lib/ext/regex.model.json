@@ -7,6 +7,11 @@
       },
       "data": [
         // namespace, type, subtypes, name, signature, ext, input, kind, provenance
+        ["", "Regex", true, "init(_:)", "", "", "Argument[0]", "regex-create-string", "manual"],
+        ["", "Regex", true, "init(_:as:)", "", "", "Argument[0]", "regex-create-string", "manual"],
+        ["", "NSRegularExpression", true, "init(pattern:options?:)", "", "", "Argument[pattern:]", "regex-create-string", "manual"],
+        ["", "NSRegularExpression", true, "init(pattern:options?:)", "", "", "Argument[options:]", "regex-create-options", "manual"],
+
         ["", "Regex", true, "firstMatch(in:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],
         ["", "Regex", true, "firstMatch(in:)", "", "", "Argument[in:]", "regex-eval-subject", "manual"],
         ["", "Regex", true, "prefixMatch(in:)", "", "", "Argument[self]", "regex-eval-pattern", "manual"],

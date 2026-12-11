@@ -39,6 +39,13 @@ private predicate isCallTo(CallExpr call, string type, string name) {
   )
 }
 
+/** Gets an explicit argument or implicit receiver argument to `call`. */
+private DataFlow::Node getACallInput(CallExpr call) {
+  result.asExpr() = call.getAnArgument().getValue()
+  or
+  result.isReceiverArgument(call)
+}
+
 /**
  * A data flow node whose value may flow to a position where it is interpreted
  * as a part of a regular expression. For example the string literal
@@ -107,40 +114,24 @@ abstract class RegexCreation extends DataFlow::Node {
 }
 
 /**
- * A data-flow node where a `Regex` object is created.
+ * A call that creates a regular expression object from a modeled string input.
+ * The `regex-create-string` sink is required; `regex-create-options` sinks are optional.
  */
-private class RegexRegexCreation extends RegexCreation {
+private class ModeledRegexCreation extends RegexCreation {
+  CallExpr call;
   DataFlow::Node input;
 
-  RegexRegexCreation() {
-    exists(CallExpr call |
-      isCallTo(call, "Regex", ["init(_:)", "init(_:as:)"]) and
-      input.asExpr() = call.getArgument(0).getValue() and
-      this.asExpr() = call
-    )
-  }
-
-  override DataFlow::Node getStringInput() { result = input }
-}
-
-/**
- * A data-flow node where an `NSRegularExpression` object is created.
- */
-private class NSRegularExpressionRegexCreation extends RegexCreation {
-  DataFlow::Node input;
-
-  NSRegularExpressionRegexCreation() {
-    exists(CallExpr call |
-      isCallTo(call, "NSRegularExpression", "init(pattern:options:)") and
-      input.asExpr() = call.getNamedArgument("pattern") and
-      this.asExpr() = call
-    )
+  ModeledRegexCreation() {
+    this.asExpr() = call and
+    input = getACallInput(call) and
+    Models::isSink(input, "regex-create-string")
   }
 
   override DataFlow::Node getStringInput() { result = input }
 
   override DataFlow::Node getAnOptionsInput() {
-    result.asExpr() = this.asExpr().(CallExpr).getNamedArgument("options")
+    result = getACallInput(call) and
+    Models::isSink(result, "regex-create-options")
   }
 }
 
@@ -355,13 +346,6 @@ abstract class RegexEval extends CallExpr {
       )
     )
   }
-}
-
-/** Gets an explicit argument or implicit receiver argument to `call`. */
-private DataFlow::Node getACallInput(CallExpr call) {
-  result.asExpr() = call.getAnArgument().getValue()
-  or
-  result.isReceiverArgument(call)
 }
 
 /**

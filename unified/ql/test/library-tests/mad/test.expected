@@ -4,8 +4,8 @@ isSink
 | test.swift:14:25:14:30 | string | path-injection |
 | test.swift:18:17:18:22 | string | path-injection |
 | test.swift:21:5:21:16 | [self arg] ... .md5(...) | weak-hash-input-MD5 |
-| test.swift:23:20:23:25 | string | regex-use |
-| test.swift:24:20:24:25 | string | regex-use |
+| test.swift:23:20:23:25 | string | regex-create-string |
+| test.swift:24:20:24:25 | string | regex-create-string |
 | test.swift:55:5:55:45 | ... .tlsMaximumSupportedProtocol | tls-protocol-version |
 | test.swift:56:5:56:45 | ... .tlsMinimumSupportedProtocol | tls-protocol-version |
 | test.swift:57:5:57:52 | ... .tlsMaximumSupportedProtocolVersion | tls-protocol-version |
