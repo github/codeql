@@ -212,6 +212,34 @@ edges
 | capture.swift:214:34:214:37 | self [x] | capture.swift:215:18:215:21 | self [x] | provenance |  |
 | capture.swift:214:34:214:37 | self [x] | capture.swift:216:18:216:18 | x | provenance |  |
 | capture.swift:215:18:215:21 | self [x] | capture.swift:215:18:215:23 | ... .x | provenance |  |
+| collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | collection-callbacks.swift:30:18:30:23 | values [ArrayElement] | provenance |  |
+| collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | collection-callbacks.swift:43:21:43:26 | values [ArrayElement] | provenance |  |
+| collection-callbacks.swift:29:18:29:42 | ArrayLiteral [ArrayElement] | collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | provenance |  |
+| collection-callbacks.swift:29:19:29:41 | source(...) | collection-callbacks.swift:29:18:29:42 | ArrayLiteral [ArrayElement] | provenance |  |
+| collection-callbacks.swift:30:9:30:14 | mapped [ArrayElement] | collection-callbacks.swift:34:18:34:23 | mapped [ArrayElement] | provenance |  |
+| collection-callbacks.swift:30:18:30:23 | values [ArrayElement] | collection-callbacks.swift:30:18:33:5 | ... .flatMap(...) [ArrayElement] | provenance |  |
+| collection-callbacks.swift:30:18:33:5 | ... .flatMap(...) [ArrayElement] | collection-callbacks.swift:30:9:30:14 | mapped [ArrayElement] | provenance |  |
+| collection-callbacks.swift:34:9:34:13 | value | collection-callbacks.swift:35:14:35:18 | value | provenance |  |
+| collection-callbacks.swift:34:18:34:23 | mapped [ArrayElement] | collection-callbacks.swift:34:9:34:13 | value | provenance |  |
+| collection-callbacks.swift:43:9:43:17 | sanitized [ArrayElement] | collection-callbacks.swift:45:18:45:26 | sanitized [ArrayElement] | provenance |  |
+| collection-callbacks.swift:43:21:43:26 | values [ArrayElement] | collection-callbacks.swift:43:21:43:52 | ... .flatMap(...) [ArrayElement] | provenance |  |
+| collection-callbacks.swift:43:21:43:52 | ... .flatMap(...) [ArrayElement] | collection-callbacks.swift:43:9:43:17 | sanitized [ArrayElement] | provenance |  |
+| collection-callbacks.swift:45:9:45:13 | value | collection-callbacks.swift:46:14:46:18 | value | provenance |  |
+| collection-callbacks.swift:45:18:45:26 | sanitized [ArrayElement] | collection-callbacks.swift:45:9:45:13 | value | provenance |  |
+| collection-callbacks.swift:73:9:73:12 | data | collection-callbacks.swift:74:18:74:21 | data | provenance |  |
+| collection-callbacks.swift:73:9:73:12 | data | collection-callbacks.swift:80:21:80:24 | data | provenance |  |
+| collection-callbacks.swift:73:9:73:12 | data | collection-callbacks.swift:86:21:86:24 | data | provenance |  |
+| collection-callbacks.swift:73:16:73:41 | Data(...) | collection-callbacks.swift:73:9:73:12 | data | provenance |  |
+| collection-callbacks.swift:73:21:73:40 | source(...) | collection-callbacks.swift:73:16:73:41 | Data(...) | provenance |  |
+| collection-callbacks.swift:74:9:74:14 | mapped | collection-callbacks.swift:78:10:78:15 | mapped | provenance |  |
+| collection-callbacks.swift:74:18:74:21 | data | collection-callbacks.swift:74:18:77:5 | ... .map(...) | provenance |  |
+| collection-callbacks.swift:74:18:77:5 | ... .map(...) | collection-callbacks.swift:74:9:74:14 | mapped | provenance |  |
+| collection-callbacks.swift:80:9:80:17 | flattened | collection-callbacks.swift:84:10:84:18 | flattened | provenance |  |
+| collection-callbacks.swift:80:21:80:24 | data | collection-callbacks.swift:80:21:83:5 | ... .flatMap(...) | provenance |  |
+| collection-callbacks.swift:80:21:83:5 | ... .flatMap(...) | collection-callbacks.swift:80:9:80:17 | flattened | provenance |  |
+| collection-callbacks.swift:86:9:86:17 | compacted | collection-callbacks.swift:90:10:90:18 | compacted | provenance |  |
+| collection-callbacks.swift:86:21:86:24 | data | collection-callbacks.swift:86:21:89:5 | ... .compactMap(...) | provenance |  |
+| collection-callbacks.swift:86:21:89:5 | ... .compactMap(...) | collection-callbacks.swift:86:9:86:17 | compacted | provenance |  |
 | enums.swift:12:9:12:9 | e [case1.0] | enums.swift:14:12:14:12 | e [case1.0] | provenance |  |
 | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | enums.swift:12:9:12:9 | e [case1.0] | provenance |  |
 | enums.swift:12:21:12:34 | source(...) | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | provenance |  |
@@ -1048,6 +1076,36 @@ nodes
 | capture.swift:215:18:215:21 | self [x] | semmle.label | self [x] |
 | capture.swift:215:18:215:23 | ... .x | semmle.label | ... .x |
 | capture.swift:216:18:216:18 | x | semmle.label | x |
+| collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | semmle.label | values [ArrayElement] |
+| collection-callbacks.swift:29:18:29:42 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
+| collection-callbacks.swift:29:19:29:41 | source(...) | semmle.label | source(...) |
+| collection-callbacks.swift:30:9:30:14 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
+| collection-callbacks.swift:30:18:30:23 | values [ArrayElement] | semmle.label | values [ArrayElement] |
+| collection-callbacks.swift:30:18:33:5 | ... .flatMap(...) [ArrayElement] | semmle.label | ... .flatMap(...) [ArrayElement] |
+| collection-callbacks.swift:34:9:34:13 | value | semmle.label | value |
+| collection-callbacks.swift:34:18:34:23 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
+| collection-callbacks.swift:35:14:35:18 | value | semmle.label | value |
+| collection-callbacks.swift:43:9:43:17 | sanitized [ArrayElement] | semmle.label | sanitized [ArrayElement] |
+| collection-callbacks.swift:43:21:43:26 | values [ArrayElement] | semmle.label | values [ArrayElement] |
+| collection-callbacks.swift:43:21:43:52 | ... .flatMap(...) [ArrayElement] | semmle.label | ... .flatMap(...) [ArrayElement] |
+| collection-callbacks.swift:45:9:45:13 | value | semmle.label | value |
+| collection-callbacks.swift:45:18:45:26 | sanitized [ArrayElement] | semmle.label | sanitized [ArrayElement] |
+| collection-callbacks.swift:46:14:46:18 | value | semmle.label | value |
+| collection-callbacks.swift:73:9:73:12 | data | semmle.label | data |
+| collection-callbacks.swift:73:16:73:41 | Data(...) | semmle.label | Data(...) |
+| collection-callbacks.swift:73:21:73:40 | source(...) | semmle.label | source(...) |
+| collection-callbacks.swift:74:9:74:14 | mapped | semmle.label | mapped |
+| collection-callbacks.swift:74:18:74:21 | data | semmle.label | data |
+| collection-callbacks.swift:74:18:77:5 | ... .map(...) | semmle.label | ... .map(...) |
+| collection-callbacks.swift:78:10:78:15 | mapped | semmle.label | mapped |
+| collection-callbacks.swift:80:9:80:17 | flattened | semmle.label | flattened |
+| collection-callbacks.swift:80:21:80:24 | data | semmle.label | data |
+| collection-callbacks.swift:80:21:83:5 | ... .flatMap(...) | semmle.label | ... .flatMap(...) |
+| collection-callbacks.swift:84:10:84:18 | flattened | semmle.label | flattened |
+| collection-callbacks.swift:86:9:86:17 | compacted | semmle.label | compacted |
+| collection-callbacks.swift:86:21:86:24 | data | semmle.label | data |
+| collection-callbacks.swift:86:21:89:5 | ... .compactMap(...) | semmle.label | ... .compactMap(...) |
+| collection-callbacks.swift:90:10:90:18 | compacted | semmle.label | compacted |
 | enums.swift:12:9:12:9 | e [case1.0] | semmle.label | e [case1.0] |
 | enums.swift:12:13:12:35 | ... .case1(...) [case1.0] | semmle.label | ... .case1(...) [case1.0] |
 | enums.swift:12:21:12:34 | source(...) | semmle.label | source(...) |
@@ -1839,6 +1897,11 @@ testFailures
 | capture.swift:207:18:207:18 | x | capture.swift:203:13:203:25 | source(...) | capture.swift:207:18:207:18 | x | $@ | capture.swift:203:13:203:25 | source(...) | source(...) |
 | capture.swift:215:18:215:23 | ... .x | capture.swift:213:13:213:25 | source(...) | capture.swift:215:18:215:23 | ... .x | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
 | capture.swift:216:18:216:18 | x | capture.swift:213:13:213:25 | source(...) | capture.swift:216:18:216:18 | x | $@ | capture.swift:213:13:213:25 | source(...) | source(...) |
+| collection-callbacks.swift:35:14:35:18 | value | collection-callbacks.swift:29:19:29:41 | source(...) | collection-callbacks.swift:35:14:35:18 | value | $@ | collection-callbacks.swift:29:19:29:41 | source(...) | source(...) |
+| collection-callbacks.swift:46:14:46:18 | value | collection-callbacks.swift:29:19:29:41 | source(...) | collection-callbacks.swift:46:14:46:18 | value | $@ | collection-callbacks.swift:29:19:29:41 | source(...) | source(...) |
+| collection-callbacks.swift:78:10:78:15 | mapped | collection-callbacks.swift:73:21:73:40 | source(...) | collection-callbacks.swift:78:10:78:15 | mapped | $@ | collection-callbacks.swift:73:21:73:40 | source(...) | source(...) |
+| collection-callbacks.swift:84:10:84:18 | flattened | collection-callbacks.swift:73:21:73:40 | source(...) | collection-callbacks.swift:84:10:84:18 | flattened | $@ | collection-callbacks.swift:73:21:73:40 | source(...) | source(...) |
+| collection-callbacks.swift:90:10:90:18 | compacted | collection-callbacks.swift:73:21:73:40 | source(...) | collection-callbacks.swift:90:10:90:18 | compacted | $@ | collection-callbacks.swift:73:21:73:40 | source(...) | source(...) |
 | enums.swift:16:14:16:14 | x | enums.swift:12:21:12:34 | source(...) | enums.swift:16:14:16:14 | x | $@ | enums.swift:12:21:12:34 | source(...) | source(...) |
 | enums.swift:27:14:27:14 | x | enums.swift:23:21:23:34 | source(...) | enums.swift:27:14:27:14 | x | $@ | enums.swift:23:21:23:34 | source(...) | source(...) |
 | enums.swift:36:10:36:10 | x | enums.swift:34:21:34:34 | source(...) | enums.swift:36:10:36:10 | x | $@ | enums.swift:34:21:34:34 | source(...) | source(...) |
