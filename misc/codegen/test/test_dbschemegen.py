@@ -39,19 +39,15 @@ def test_empty(generate):
 
 
 def test_includes(input, opts, generate):
-    includes = ["foo", "bar"]
-    input.includes = includes
-    for i in includes:
-        write(opts.schema.parent / i, i + " data")
+    input.includes = [schema.Include("foo"), schema.Include("bar", "old/bar")]
+    write(opts.schema.parent / "foo", "foo data")
+    write(opts.schema.parent / "bar", "bar data")
 
     assert generate([]) == dbscheme.Scheme(
         src=schema_file.name,
         includes=[
-            dbscheme.SchemeInclude(
-                src=pathlib.Path(i),
-                data=i + " data",
-            )
-            for i in includes
+            dbscheme.SchemeInclude(src=pathlib.Path("foo"), data="foo data"),
+            dbscheme.SchemeInclude(src="old/bar", data="bar data"),
         ],
         declarations=[],
     )

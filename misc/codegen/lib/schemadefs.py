@@ -65,9 +65,11 @@ class _DescModifier(_schema.PropertyModifier, metaclass=_DescModifierMetaclass):
         return _DescModifier(None)
 
 
-def include(source: str):
+def include(source: str, *, display_path: str | None = None):
     # add to `includes` variable in calling context
-    _inspect.currentframe().f_back.f_locals.setdefault("includes", []).append(source)
+    _inspect.currentframe().f_back.f_locals.setdefault("includes", []).append(
+        _schema.Include(source, display_path)
+    )
 
 
 imported = _schema.ImportedClass
