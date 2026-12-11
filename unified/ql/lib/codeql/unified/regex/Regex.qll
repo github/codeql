@@ -267,7 +267,7 @@ class RegexEval extends CallExpr {
    * Consider using `getARegex()` instead (which tracks the regular expression
    * input back to its source).
    */
-  DataFlow::Node getRegexInputNode() { result = regexInput }
+  DataFlow::Node getRegexPatternNode() { result = regexInput }
 
   /**
    * Gets the subject input to this call: the string the regular expression is applied to.
@@ -295,14 +295,14 @@ class RegexEval extends CallExpr {
   RegExp getARegex() {
     // string literal used directly as a regex
     exists(RegexPatternSource source |
-      source.asExpr() = result and source.getAParse() = this.getRegexInputNode()
+      source.asExpr() = result and source.getAParse() = this.getRegexPatternNode()
     )
     or
     // string literal -> regex object -> use
     exists(RegexCreation regexCreation, RegexPatternSource source |
       source.asExpr() = result and
       source.getAParse() = regexCreation.getStringInput() and
-      RegexUseFlow::flow(regexCreation, this.getRegexInputNode())
+      RegexUseFlow::flow(regexCreation, this.getRegexPatternNode())
     )
   }
 
@@ -316,7 +316,7 @@ class RegexEval extends CallExpr {
       any(RegexAdditionalFlowStep s).setsParseMode(setNode, result, true) and
       // reaches this eval
       (
-        RegexParseModeFlow::flow(setNode, this.getRegexInputNode()) or
+        RegexParseModeFlow::flow(setNode, this.getRegexPatternNode()) or
         RegexParseModeFlow::flow(setNode, this.getAnOptionsInput())
       )
     )

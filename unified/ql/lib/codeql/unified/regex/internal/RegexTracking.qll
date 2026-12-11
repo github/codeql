@@ -14,7 +14,7 @@
  *         |                                                 :
  *         | (StringLiteralUseFlow)                          : constructs
  *         v                                                 v
- *   RegexEval.getRegexInputNode() <-- (RegexUseFlow) -- RegexCreation
+ *   RegexEval.getRegexPatternNode() <-- (RegexUseFlow) -- RegexCreation
  * ```
  *
  * `RegexEval.getARegex()` follows either route above back to the `RegExp`
@@ -30,7 +30,7 @@
  *                         |
  *             +-----------+----------------------+
  *             v                                  v
- *   RegexEval.getRegexInputNode()     RegexEval.getAnOptionsInput()
+ *   RegexEval.getRegexPatternNode()     RegexEval.getAnOptionsInput()
  * ```
  *
  * `RegexParseModeFlow` propagates flags from constructor options into
@@ -62,7 +62,7 @@ private module StringLiteralUseConfig implements DataFlow::ConfigSig {
 
   predicate isSink(DataFlow::Node node) {
     // evaluated directly as a regular expression
-    node = any(RegexEval eval).getRegexInputNode()
+    node = any(RegexEval eval).getRegexPatternNode()
     or
     // used to create a regular expression object
     node = any(RegexCreation regexCreation).getStringInput()
@@ -85,7 +85,7 @@ private module RegexUseConfig implements DataFlow::ConfigSig {
 
   predicate isSink(DataFlow::Node node) {
     // evaluation of the regex
-    node = any(RegexEval eval).getRegexInputNode()
+    node = any(RegexEval eval).getRegexPatternNode()
   }
 
   predicate isAdditionalFlowStep(DataFlow::Node nodeFrom, DataFlow::Node nodeTo) {
@@ -113,7 +113,7 @@ private module RegexParseModeConfig implements DataFlow::StateConfigSig {
   predicate isSink(DataFlow::Node node, FlowState flowstate) {
     // evaluation of a regex
     (
-      node = any(RegexEval eval).getRegexInputNode() or
+      node = any(RegexEval eval).getRegexPatternNode() or
       node = any(RegexEval eval).getAnOptionsInput()
     ) and
     exists(flowstate)
