@@ -5,16 +5,16 @@ func source<T>(_ label: String, returning value: T) -> T { return value }
 func testOptionalCallbacks() {
     let optional = Optional.some(source("optional.input"))
     let mapped = optional.map { value in
-        sink(value)  // $ MISSING: hasValueFlow=optional.input SPURIOUS: hasTaintFlow=optional.input
+        sink(value)  // $ hasValueFlow=optional.input
         return value
     }
-    sink(mapped!)  // $ MISSING: hasValueFlow=optional.input
+    sink(mapped!)  // $ hasValueFlow=optional.input
 
     let flattened = optional.flatMap { value in
-        sink(value)  // $ MISSING: hasValueFlow=optional.input SPURIOUS: hasTaintFlow=optional.input
+        sink(value)  // $ hasValueFlow=optional.input
         return Optional.some(value)
     }
-    sink(flattened!)  // $ MISSING: hasValueFlow=optional.input
+    sink(flattened!)  // $ hasValueFlow=optional.input
 }
 
 func testDataCallbackConversions() {
@@ -33,9 +33,9 @@ func testDataCallbackConversions() {
     for byte in flattened {
         sink(byte)  // $ hasTaintFlow=data.conversion
     }
-    sink(Data(mapped))  // $ MISSING: hasTaintFlow=data.conversion
-    sink(Data(compacted))  // $ MISSING: hasTaintFlow=data.conversion
-    sink(Data(flattened))  // $ MISSING: hasTaintFlow=data.conversion
+    sink(Data(mapped))  // $ hasTaintFlow=data.conversion
+    sink(Data(compacted))  // $ hasTaintFlow=data.conversion
+    sink(Data(flattened))  // $ hasTaintFlow=data.conversion
 
     sink(Data(bytes.map { _ in UInt8(0) }))
 }
@@ -47,5 +47,13 @@ func testStringCallbackConversion() {
     for character in mapped {
         sink(character)  // $ hasTaintFlow=string.conversion
     }
-    sink(String(mapped))  // $ MISSING: hasTaintFlow=string.conversion
+    sink(String(mapped))  // $ hasTaintFlow=string.conversion
+    sink(String([source("string.element", returning: Character("a"))]))  // $ hasTaintFlow=string.element
+}
+
+func testOptionalModelOnArray() {
+    let mapped = ["safe"].map { _ in source("map.array.output") }
+    // Method models do not check receiver types, so Optional.map also treats
+    // the callback's return as the whole array instead of just an element.
+    sink(mapped)  // $ SPURIOUS: hasValueFlow=map.array.output
 }

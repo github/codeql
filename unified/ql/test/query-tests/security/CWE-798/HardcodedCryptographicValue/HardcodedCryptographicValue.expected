@@ -1,22 +1,40 @@
 #select
-| rncryptor.swift:67:57:67:71 | myConstantSalt1 | rncryptor.swift:63:29:63:42 | "abcdef123456" | rncryptor.swift:67:57:67:71 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:63:29:63:42 | "abcdef123456" | "abcdef123456" |
-| rncryptor.swift:69:55:69:69 | myConstantSalt2 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:69:55:69:69 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:64:29:64:29 | 0 | 0 |
-| rncryptor.swift:72:106:72:120 | myConstantSalt1 | rncryptor.swift:63:29:63:42 | "abcdef123456" | rncryptor.swift:72:106:72:120 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:63:29:63:42 | "abcdef123456" | "abcdef123456" |
-| rncryptor.swift:73:131:73:145 | myConstantSalt2 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:73:131:73:145 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:64:29:64:29 | 0 | 0 |
-| rncryptor.swift:75:106:75:120 | myConstantSalt1 | rncryptor.swift:63:29:63:42 | "abcdef123456" | rncryptor.swift:75:106:75:120 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:63:29:63:42 | "abcdef123456" | "abcdef123456" |
-| rncryptor.swift:76:131:76:145 | myConstantSalt2 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:76:131:76:145 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:64:29:64:29 | 0 | 0 |
-| rncryptor.swift:79:127:79:141 | myConstantSalt1 | rncryptor.swift:63:29:63:42 | "abcdef123456" | rncryptor.swift:79:127:79:141 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:63:29:63:42 | "abcdef123456" | "abcdef123456" |
-| rncryptor.swift:80:152:80:166 | myConstantSalt2 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:80:152:80:166 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:64:29:64:29 | 0 | 0 |
-| rncryptor.swift:82:135:82:149 | myConstantSalt1 | rncryptor.swift:63:29:63:42 | "abcdef123456" | rncryptor.swift:82:135:82:149 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:63:29:63:42 | "abcdef123456" | "abcdef123456" |
-| rncryptor.swift:83:160:83:174 | myConstantSalt2 | rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:83:160:83:174 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:64:29:64:29 | 0 | 0 |
-| rncryptor.swift:126:104:126:113 | myConstIV1 | rncryptor.swift:118:24:118:24 | 0 | rncryptor.swift:126:104:126:113 | myConstIV1 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:118:24:118:24 | 0 | 0 |
-| rncryptor.swift:128:104:128:113 | myConstIV2 | rncryptor.swift:119:24:119:26 | 123 | rncryptor.swift:128:104:128:113 | myConstIV2 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:119:24:119:26 | 123 | 123 |
-| rncryptor.swift:130:84:130:93 | myConstIV3 | rncryptor.swift:120:24:120:34 | ArrayLiteral | rncryptor.swift:130:84:130:93 | myConstIV3 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:120:24:120:34 | ArrayLiteral | ArrayLiteral |
-| rncryptor.swift:132:84:132:93 | myConstIV4 | rncryptor.swift:121:24:121:27 | "iv" | rncryptor.swift:132:84:132:93 | myConstIV4 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:121:24:121:27 | "iv" | "iv" |
-| rncryptor.swift:135:125:135:134 | myConstIV1 | rncryptor.swift:118:24:118:24 | 0 | rncryptor.swift:135:125:135:134 | myConstIV1 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:118:24:118:24 | 0 | 0 |
-| rncryptor.swift:137:133:137:142 | myConstIV2 | rncryptor.swift:119:24:119:26 | 123 | rncryptor.swift:137:133:137:142 | myConstIV2 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:119:24:119:26 | 123 | 123 |
-| rncryptor.swift:139:105:139:114 | myConstIV3 | rncryptor.swift:120:24:120:34 | ArrayLiteral | rncryptor.swift:139:105:139:114 | myConstIV3 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:120:24:120:34 | ArrayLiteral | ArrayLiteral |
-| rncryptor.swift:141:113:141:122 | myConstIV4 | rncryptor.swift:121:24:121:27 | "iv" | rncryptor.swift:141:113:141:122 | myConstIV4 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:121:24:121:27 | "iv" | "iv" |
+| rncryptor.swift:68:57:68:69 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:68:57:68:69 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:69:57:69:71 | myConstantSalt1 | rncryptor.swift:65:29:65:42 | "abcdef123456" | rncryptor.swift:69:57:69:71 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:65:29:65:42 | "abcdef123456" | "abcdef123456" |
+| rncryptor.swift:70:55:70:67 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:70:55:70:67 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:71:55:71:69 | myConstantSalt2 | rncryptor.swift:66:29:66:29 | 0 | rncryptor.swift:71:55:71:69 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:66:29:66:29 | 0 | 0 |
+| rncryptor.swift:73:106:73:118 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:73:106:73:118 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:73:131:73:143 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:73:131:73:143 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:75:19:75:33 | myConstantSalt1 | rncryptor.swift:65:29:65:42 | "abcdef123456" | rncryptor.swift:75:19:75:33 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:65:29:65:42 | "abcdef123456" | "abcdef123456" |
+| rncryptor.swift:76:13:76:25 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:76:13:76:25 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:78:19:78:31 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:78:19:78:31 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:79:13:79:27 | myConstantSalt2 | rncryptor.swift:66:29:66:29 | 0 | rncryptor.swift:79:13:79:27 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:66:29:66:29 | 0 | 0 |
+| rncryptor.swift:80:106:80:118 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:80:106:80:118 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:80:131:80:143 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:80:131:80:143 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:82:19:82:33 | myConstantSalt1 | rncryptor.swift:65:29:65:42 | "abcdef123456" | rncryptor.swift:82:19:82:33 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:65:29:65:42 | "abcdef123456" | "abcdef123456" |
+| rncryptor.swift:83:13:83:25 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:83:13:83:25 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:85:19:85:31 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:85:19:85:31 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:86:13:86:27 | myConstantSalt2 | rncryptor.swift:66:29:66:29 | 0 | rncryptor.swift:86:13:86:27 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:66:29:66:29 | 0 | 0 |
+| rncryptor.swift:88:127:88:139 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:88:127:88:139 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:88:152:88:164 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:88:152:88:164 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:90:19:90:33 | myConstantSalt1 | rncryptor.swift:65:29:65:42 | "abcdef123456" | rncryptor.swift:90:19:90:33 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:65:29:65:42 | "abcdef123456" | "abcdef123456" |
+| rncryptor.swift:91:13:91:25 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:91:13:91:25 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:93:19:93:31 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:93:19:93:31 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:94:13:94:27 | myConstantSalt2 | rncryptor.swift:66:29:66:29 | 0 | rncryptor.swift:94:13:94:27 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:66:29:66:29 | 0 | 0 |
+| rncryptor.swift:95:135:95:147 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:95:135:95:147 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:95:160:95:172 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:95:160:95:172 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:97:19:97:33 | myConstantSalt1 | rncryptor.swift:65:29:65:42 | "abcdef123456" | rncryptor.swift:97:19:97:33 | myConstantSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:65:29:65:42 | "abcdef123456" | "abcdef123456" |
+| rncryptor.swift:98:13:98:25 | myRandomSalt2 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:98:13:98:25 | myRandomSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:100:19:100:31 | myRandomSalt1 | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:100:19:100:31 | myRandomSalt1 | The hard-coded value $@ is used as a salt. | rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:101:13:101:27 | myConstantSalt2 | rncryptor.swift:66:29:66:29 | 0 | rncryptor.swift:101:13:101:27 | myConstantSalt2 | The hard-coded value $@ is used as a salt. | rncryptor.swift:66:29:66:29 | 0 | 0 |
+| rncryptor.swift:144:104:144:113 | myConstIV1 | rncryptor.swift:136:24:136:24 | 0 | rncryptor.swift:144:104:144:113 | myConstIV1 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:136:24:136:24 | 0 | 0 |
+| rncryptor.swift:146:104:146:113 | myConstIV2 | rncryptor.swift:137:24:137:26 | 123 | rncryptor.swift:146:104:146:113 | myConstIV2 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:137:24:137:26 | 123 | 123 |
+| rncryptor.swift:148:84:148:93 | myConstIV3 | rncryptor.swift:138:24:138:34 | ArrayLiteral | rncryptor.swift:148:84:148:93 | myConstIV3 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:138:24:138:34 | ArrayLiteral | ArrayLiteral |
+| rncryptor.swift:150:84:150:93 | myConstIV4 | rncryptor.swift:139:24:139:27 | "iv" | rncryptor.swift:150:84:150:93 | myConstIV4 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:139:24:139:27 | "iv" | "iv" |
+| rncryptor.swift:153:125:153:134 | myConstIV1 | rncryptor.swift:136:24:136:24 | 0 | rncryptor.swift:153:125:153:134 | myConstIV1 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:136:24:136:24 | 0 | 0 |
+| rncryptor.swift:155:133:155:142 | myConstIV2 | rncryptor.swift:137:24:137:26 | 123 | rncryptor.swift:155:133:155:142 | myConstIV2 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:137:24:137:26 | 123 | 123 |
+| rncryptor.swift:157:105:157:114 | myConstIV3 | rncryptor.swift:138:24:138:34 | ArrayLiteral | rncryptor.swift:157:105:157:114 | myConstIV3 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:138:24:138:34 | ArrayLiteral | ArrayLiteral |
+| rncryptor.swift:159:113:159:122 | myConstIV4 | rncryptor.swift:139:24:139:27 | "iv" | rncryptor.swift:159:113:159:122 | myConstIV4 | The hard-coded value $@ is used as an initialization vector. | rncryptor.swift:139:24:139:27 | "iv" | "iv" |
 | test.swift:125:49:125:60 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:125:49:125:60 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:130:59:130:70 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:130:59:130:70 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
 | test.swift:136:59:136:70 | constantSalt | test.swift:117:35:117:130 | ArrayLiteral | test.swift:136:59:136:70 | constantSalt | The hard-coded value $@ is used as a salt. | test.swift:117:35:117:130 | ArrayLiteral | ArrayLiteral |
@@ -44,36 +62,66 @@
 | test.swift:235:53:235:59 | badSalt | test.swift:226:30:226:53 | ArrayLiteral | test.swift:235:53:235:59 | badSalt | The hard-coded value $@ is used as a salt. | test.swift:226:30:226:53 | ArrayLiteral | ArrayLiteral |
 | test.swift:237:47:237:53 | badSalt | test.swift:226:30:226:53 | ArrayLiteral | test.swift:237:47:237:53 | badSalt | The hard-coded value $@ is used as a salt. | test.swift:226:30:226:53 | ArrayLiteral | ArrayLiteral |
 edges
-| rncryptor.swift:63:6:63:20 | myConstantSalt1 | rncryptor.swift:67:57:67:71 | myConstantSalt1 | provenance |  |
-| rncryptor.swift:63:6:63:20 | myConstantSalt1 | rncryptor.swift:72:106:72:120 | myConstantSalt1 | provenance |  |
-| rncryptor.swift:63:6:63:20 | myConstantSalt1 | rncryptor.swift:75:106:75:120 | myConstantSalt1 | provenance |  |
-| rncryptor.swift:63:6:63:20 | myConstantSalt1 | rncryptor.swift:79:127:79:141 | myConstantSalt1 | provenance |  |
-| rncryptor.swift:63:6:63:20 | myConstantSalt1 | rncryptor.swift:82:135:82:149 | myConstantSalt1 | provenance |  |
-| rncryptor.swift:63:24:63:43 | Data(...) | rncryptor.swift:63:6:63:20 | myConstantSalt1 | provenance |  |
-| rncryptor.swift:63:29:63:42 | "abcdef123456" | rncryptor.swift:63:24:63:43 | Data(...) | provenance |  |
-| rncryptor.swift:64:6:64:20 | myConstantSalt2 | rncryptor.swift:69:55:69:69 | myConstantSalt2 | provenance |  |
-| rncryptor.swift:64:6:64:20 | myConstantSalt2 | rncryptor.swift:73:131:73:145 | myConstantSalt2 | provenance |  |
-| rncryptor.swift:64:6:64:20 | myConstantSalt2 | rncryptor.swift:76:131:76:145 | myConstantSalt2 | provenance |  |
-| rncryptor.swift:64:6:64:20 | myConstantSalt2 | rncryptor.swift:80:152:80:166 | myConstantSalt2 | provenance |  |
-| rncryptor.swift:64:6:64:20 | myConstantSalt2 | rncryptor.swift:83:160:83:174 | myConstantSalt2 | provenance |  |
-| rncryptor.swift:64:24:64:30 | Data(...) | rncryptor.swift:64:6:64:20 | myConstantSalt2 | provenance |  |
-| rncryptor.swift:64:29:64:29 | 0 | rncryptor.swift:64:24:64:30 | Data(...) | provenance |  |
-| rncryptor.swift:118:6:118:15 | myConstIV1 | rncryptor.swift:126:104:126:113 | myConstIV1 | provenance |  |
-| rncryptor.swift:118:6:118:15 | myConstIV1 | rncryptor.swift:135:125:135:134 | myConstIV1 | provenance |  |
-| rncryptor.swift:118:19:118:25 | Data(...) | rncryptor.swift:118:6:118:15 | myConstIV1 | provenance |  |
-| rncryptor.swift:118:24:118:24 | 0 | rncryptor.swift:118:19:118:25 | Data(...) | provenance |  |
-| rncryptor.swift:119:6:119:15 | myConstIV2 | rncryptor.swift:128:104:128:113 | myConstIV2 | provenance |  |
-| rncryptor.swift:119:6:119:15 | myConstIV2 | rncryptor.swift:137:133:137:142 | myConstIV2 | provenance |  |
-| rncryptor.swift:119:19:119:27 | Data(...) | rncryptor.swift:119:6:119:15 | myConstIV2 | provenance |  |
-| rncryptor.swift:119:24:119:26 | 123 | rncryptor.swift:119:19:119:27 | Data(...) | provenance |  |
-| rncryptor.swift:120:6:120:15 | myConstIV3 | rncryptor.swift:130:84:130:93 | myConstIV3 | provenance |  |
-| rncryptor.swift:120:6:120:15 | myConstIV3 | rncryptor.swift:139:105:139:114 | myConstIV3 | provenance |  |
-| rncryptor.swift:120:19:120:35 | Data(...) | rncryptor.swift:120:6:120:15 | myConstIV3 | provenance |  |
-| rncryptor.swift:120:24:120:34 | ArrayLiteral | rncryptor.swift:120:19:120:35 | Data(...) | provenance |  |
-| rncryptor.swift:121:6:121:15 | myConstIV4 | rncryptor.swift:132:84:132:93 | myConstIV4 | provenance |  |
-| rncryptor.swift:121:6:121:15 | myConstIV4 | rncryptor.swift:141:113:141:122 | myConstIV4 | provenance |  |
-| rncryptor.swift:121:19:121:28 | Data(...) | rncryptor.swift:121:6:121:15 | myConstIV4 | provenance |  |
-| rncryptor.swift:121:24:121:27 | "iv" | rncryptor.swift:121:19:121:28 | Data(...) | provenance |  |
+| rncryptor.swift:52:6:52:12 | charset | rncryptor.swift:53:38:53:68 | FunctionExpr [charset] | provenance |  |
+| rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | rncryptor.swift:52:6:52:12 | charset | provenance |  |
+| rncryptor.swift:53:9:53:69 | String(...) | rncryptor.swift:63:27:63:44 | getARandomString(...) | provenance |  |
+| rncryptor.swift:53:9:53:69 | String(...) | rncryptor.swift:64:27:64:44 | getARandomString(...) | provenance |  |
+| rncryptor.swift:53:16:53:68 | ... .map(...) [ArrayElement] | rncryptor.swift:53:9:53:69 | String(...) | provenance |  |
+| rncryptor.swift:53:38:53:68 | FunctionExpr [charset] | rncryptor.swift:53:16:53:68 | ... .map(...) [ArrayElement] | provenance |  |
+| rncryptor.swift:53:38:53:68 | FunctionExpr [charset] | rncryptor.swift:53:44:53:50 | charset | provenance |  |
+| rncryptor.swift:53:44:53:50 | charset | rncryptor.swift:53:44:53:66 | ... .randomElement(...) | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:68:57:68:69 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:73:106:73:118 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:78:19:78:31 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:80:106:80:118 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:85:19:85:31 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:88:127:88:139 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:93:19:93:31 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:95:135:95:147 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | rncryptor.swift:100:19:100:31 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:22:63:45 | Data(...) | rncryptor.swift:63:6:63:18 | myRandomSalt1 | provenance |  |
+| rncryptor.swift:63:27:63:44 | getARandomString(...) | rncryptor.swift:63:22:63:45 | Data(...) | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:70:55:70:67 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:73:131:73:143 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:76:13:76:25 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:80:131:80:143 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:83:13:83:25 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:88:152:88:164 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:91:13:91:25 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:95:160:95:172 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | rncryptor.swift:98:13:98:25 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:22:64:45 | Data(...) | rncryptor.swift:64:6:64:18 | myRandomSalt2 | provenance |  |
+| rncryptor.swift:64:27:64:44 | getARandomString(...) | rncryptor.swift:64:22:64:45 | Data(...) | provenance |  |
+| rncryptor.swift:65:6:65:20 | myConstantSalt1 | rncryptor.swift:69:57:69:71 | myConstantSalt1 | provenance |  |
+| rncryptor.swift:65:6:65:20 | myConstantSalt1 | rncryptor.swift:75:19:75:33 | myConstantSalt1 | provenance |  |
+| rncryptor.swift:65:6:65:20 | myConstantSalt1 | rncryptor.swift:82:19:82:33 | myConstantSalt1 | provenance |  |
+| rncryptor.swift:65:6:65:20 | myConstantSalt1 | rncryptor.swift:90:19:90:33 | myConstantSalt1 | provenance |  |
+| rncryptor.swift:65:6:65:20 | myConstantSalt1 | rncryptor.swift:97:19:97:33 | myConstantSalt1 | provenance |  |
+| rncryptor.swift:65:24:65:43 | Data(...) | rncryptor.swift:65:6:65:20 | myConstantSalt1 | provenance |  |
+| rncryptor.swift:65:29:65:42 | "abcdef123456" | rncryptor.swift:65:24:65:43 | Data(...) | provenance |  |
+| rncryptor.swift:66:6:66:20 | myConstantSalt2 | rncryptor.swift:71:55:71:69 | myConstantSalt2 | provenance |  |
+| rncryptor.swift:66:6:66:20 | myConstantSalt2 | rncryptor.swift:79:13:79:27 | myConstantSalt2 | provenance |  |
+| rncryptor.swift:66:6:66:20 | myConstantSalt2 | rncryptor.swift:86:13:86:27 | myConstantSalt2 | provenance |  |
+| rncryptor.swift:66:6:66:20 | myConstantSalt2 | rncryptor.swift:94:13:94:27 | myConstantSalt2 | provenance |  |
+| rncryptor.swift:66:6:66:20 | myConstantSalt2 | rncryptor.swift:101:13:101:27 | myConstantSalt2 | provenance |  |
+| rncryptor.swift:66:24:66:30 | Data(...) | rncryptor.swift:66:6:66:20 | myConstantSalt2 | provenance |  |
+| rncryptor.swift:66:29:66:29 | 0 | rncryptor.swift:66:24:66:30 | Data(...) | provenance |  |
+| rncryptor.swift:136:6:136:15 | myConstIV1 | rncryptor.swift:144:104:144:113 | myConstIV1 | provenance |  |
+| rncryptor.swift:136:6:136:15 | myConstIV1 | rncryptor.swift:153:125:153:134 | myConstIV1 | provenance |  |
+| rncryptor.swift:136:19:136:25 | Data(...) | rncryptor.swift:136:6:136:15 | myConstIV1 | provenance |  |
+| rncryptor.swift:136:24:136:24 | 0 | rncryptor.swift:136:19:136:25 | Data(...) | provenance |  |
+| rncryptor.swift:137:6:137:15 | myConstIV2 | rncryptor.swift:146:104:146:113 | myConstIV2 | provenance |  |
+| rncryptor.swift:137:6:137:15 | myConstIV2 | rncryptor.swift:155:133:155:142 | myConstIV2 | provenance |  |
+| rncryptor.swift:137:19:137:27 | Data(...) | rncryptor.swift:137:6:137:15 | myConstIV2 | provenance |  |
+| rncryptor.swift:137:24:137:26 | 123 | rncryptor.swift:137:19:137:27 | Data(...) | provenance |  |
+| rncryptor.swift:138:6:138:15 | myConstIV3 | rncryptor.swift:148:84:148:93 | myConstIV3 | provenance |  |
+| rncryptor.swift:138:6:138:15 | myConstIV3 | rncryptor.swift:157:105:157:114 | myConstIV3 | provenance |  |
+| rncryptor.swift:138:19:138:35 | Data(...) | rncryptor.swift:138:6:138:15 | myConstIV3 | provenance |  |
+| rncryptor.swift:138:24:138:34 | ArrayLiteral | rncryptor.swift:138:19:138:35 | Data(...) | provenance |  |
+| rncryptor.swift:139:6:139:15 | myConstIV4 | rncryptor.swift:150:84:150:93 | myConstIV4 | provenance |  |
+| rncryptor.swift:139:6:139:15 | myConstIV4 | rncryptor.swift:159:113:159:122 | myConstIV4 | provenance |  |
+| rncryptor.swift:139:19:139:28 | Data(...) | rncryptor.swift:139:6:139:15 | myConstIV4 | provenance |  |
+| rncryptor.swift:139:24:139:27 | "iv" | rncryptor.swift:139:19:139:28 | Data(...) | provenance |  |
 | test.swift:103:3:103:27 | "this string is constant" | test.swift:149:22:149:40 | getConstantString(...) | provenance |  |
 | test.swift:117:6:117:17 | constantSalt | test.swift:125:49:125:60 | constantSalt | provenance |  |
 | test.swift:117:6:117:17 | constantSalt | test.swift:130:59:130:70 | constantSalt | provenance |  |
@@ -106,42 +154,73 @@ edges
 | test.swift:226:6:226:12 | badSalt | test.swift:237:47:237:53 | badSalt | provenance |  |
 | test.swift:226:30:226:53 | ArrayLiteral | test.swift:226:6:226:12 | badSalt | provenance |  |
 nodes
-| rncryptor.swift:63:6:63:20 | myConstantSalt1 | semmle.label | myConstantSalt1 |
-| rncryptor.swift:63:24:63:43 | Data(...) | semmle.label | Data(...) |
-| rncryptor.swift:63:29:63:42 | "abcdef123456" | semmle.label | "abcdef123456" |
-| rncryptor.swift:64:6:64:20 | myConstantSalt2 | semmle.label | myConstantSalt2 |
-| rncryptor.swift:64:24:64:30 | Data(...) | semmle.label | Data(...) |
-| rncryptor.swift:64:29:64:29 | 0 | semmle.label | 0 |
-| rncryptor.swift:67:57:67:71 | myConstantSalt1 | semmle.label | myConstantSalt1 |
-| rncryptor.swift:69:55:69:69 | myConstantSalt2 | semmle.label | myConstantSalt2 |
-| rncryptor.swift:72:106:72:120 | myConstantSalt1 | semmle.label | myConstantSalt1 |
-| rncryptor.swift:73:131:73:145 | myConstantSalt2 | semmle.label | myConstantSalt2 |
-| rncryptor.swift:75:106:75:120 | myConstantSalt1 | semmle.label | myConstantSalt1 |
-| rncryptor.swift:76:131:76:145 | myConstantSalt2 | semmle.label | myConstantSalt2 |
-| rncryptor.swift:79:127:79:141 | myConstantSalt1 | semmle.label | myConstantSalt1 |
-| rncryptor.swift:80:152:80:166 | myConstantSalt2 | semmle.label | myConstantSalt2 |
-| rncryptor.swift:82:135:82:149 | myConstantSalt1 | semmle.label | myConstantSalt1 |
-| rncryptor.swift:83:160:83:174 | myConstantSalt2 | semmle.label | myConstantSalt2 |
-| rncryptor.swift:118:6:118:15 | myConstIV1 | semmle.label | myConstIV1 |
-| rncryptor.swift:118:19:118:25 | Data(...) | semmle.label | Data(...) |
-| rncryptor.swift:118:24:118:24 | 0 | semmle.label | 0 |
-| rncryptor.swift:119:6:119:15 | myConstIV2 | semmle.label | myConstIV2 |
-| rncryptor.swift:119:19:119:27 | Data(...) | semmle.label | Data(...) |
-| rncryptor.swift:119:24:119:26 | 123 | semmle.label | 123 |
-| rncryptor.swift:120:6:120:15 | myConstIV3 | semmle.label | myConstIV3 |
-| rncryptor.swift:120:19:120:35 | Data(...) | semmle.label | Data(...) |
-| rncryptor.swift:120:24:120:34 | ArrayLiteral | semmle.label | ArrayLiteral |
-| rncryptor.swift:121:6:121:15 | myConstIV4 | semmle.label | myConstIV4 |
-| rncryptor.swift:121:19:121:28 | Data(...) | semmle.label | Data(...) |
-| rncryptor.swift:121:24:121:27 | "iv" | semmle.label | "iv" |
-| rncryptor.swift:126:104:126:113 | myConstIV1 | semmle.label | myConstIV1 |
-| rncryptor.swift:128:104:128:113 | myConstIV2 | semmle.label | myConstIV2 |
-| rncryptor.swift:130:84:130:93 | myConstIV3 | semmle.label | myConstIV3 |
-| rncryptor.swift:132:84:132:93 | myConstIV4 | semmle.label | myConstIV4 |
-| rncryptor.swift:135:125:135:134 | myConstIV1 | semmle.label | myConstIV1 |
-| rncryptor.swift:137:133:137:142 | myConstIV2 | semmle.label | myConstIV2 |
-| rncryptor.swift:139:105:139:114 | myConstIV3 | semmle.label | myConstIV3 |
-| rncryptor.swift:141:113:141:122 | myConstIV4 | semmle.label | myConstIV4 |
+| rncryptor.swift:52:6:52:12 | charset | semmle.label | charset |
+| rncryptor.swift:52:16:52:79 | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" | semmle.label | "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" |
+| rncryptor.swift:53:9:53:69 | String(...) | semmle.label | String(...) |
+| rncryptor.swift:53:16:53:68 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
+| rncryptor.swift:53:38:53:68 | FunctionExpr [charset] | semmle.label | FunctionExpr [charset] |
+| rncryptor.swift:53:44:53:50 | charset | semmle.label | charset |
+| rncryptor.swift:53:44:53:66 | ... .randomElement(...) | semmle.label | ... .randomElement(...) |
+| rncryptor.swift:63:6:63:18 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:63:22:63:45 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:63:27:63:44 | getARandomString(...) | semmle.label | getARandomString(...) |
+| rncryptor.swift:64:6:64:18 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:64:22:64:45 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:64:27:64:44 | getARandomString(...) | semmle.label | getARandomString(...) |
+| rncryptor.swift:65:6:65:20 | myConstantSalt1 | semmle.label | myConstantSalt1 |
+| rncryptor.swift:65:24:65:43 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:65:29:65:42 | "abcdef123456" | semmle.label | "abcdef123456" |
+| rncryptor.swift:66:6:66:20 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:66:24:66:30 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:66:29:66:29 | 0 | semmle.label | 0 |
+| rncryptor.swift:68:57:68:69 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:69:57:69:71 | myConstantSalt1 | semmle.label | myConstantSalt1 |
+| rncryptor.swift:70:55:70:67 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:71:55:71:69 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:73:106:73:118 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:73:131:73:143 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:75:19:75:33 | myConstantSalt1 | semmle.label | myConstantSalt1 |
+| rncryptor.swift:76:13:76:25 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:78:19:78:31 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:79:13:79:27 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:80:106:80:118 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:80:131:80:143 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:82:19:82:33 | myConstantSalt1 | semmle.label | myConstantSalt1 |
+| rncryptor.swift:83:13:83:25 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:85:19:85:31 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:86:13:86:27 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:88:127:88:139 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:88:152:88:164 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:90:19:90:33 | myConstantSalt1 | semmle.label | myConstantSalt1 |
+| rncryptor.swift:91:13:91:25 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:93:19:93:31 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:94:13:94:27 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:95:135:95:147 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:95:160:95:172 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:97:19:97:33 | myConstantSalt1 | semmle.label | myConstantSalt1 |
+| rncryptor.swift:98:13:98:25 | myRandomSalt2 | semmle.label | myRandomSalt2 |
+| rncryptor.swift:100:19:100:31 | myRandomSalt1 | semmle.label | myRandomSalt1 |
+| rncryptor.swift:101:13:101:27 | myConstantSalt2 | semmle.label | myConstantSalt2 |
+| rncryptor.swift:136:6:136:15 | myConstIV1 | semmle.label | myConstIV1 |
+| rncryptor.swift:136:19:136:25 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:136:24:136:24 | 0 | semmle.label | 0 |
+| rncryptor.swift:137:6:137:15 | myConstIV2 | semmle.label | myConstIV2 |
+| rncryptor.swift:137:19:137:27 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:137:24:137:26 | 123 | semmle.label | 123 |
+| rncryptor.swift:138:6:138:15 | myConstIV3 | semmle.label | myConstIV3 |
+| rncryptor.swift:138:19:138:35 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:138:24:138:34 | ArrayLiteral | semmle.label | ArrayLiteral |
+| rncryptor.swift:139:6:139:15 | myConstIV4 | semmle.label | myConstIV4 |
+| rncryptor.swift:139:19:139:28 | Data(...) | semmle.label | Data(...) |
+| rncryptor.swift:139:24:139:27 | "iv" | semmle.label | "iv" |
+| rncryptor.swift:144:104:144:113 | myConstIV1 | semmle.label | myConstIV1 |
+| rncryptor.swift:146:104:146:113 | myConstIV2 | semmle.label | myConstIV2 |
+| rncryptor.swift:148:84:148:93 | myConstIV3 | semmle.label | myConstIV3 |
+| rncryptor.swift:150:84:150:93 | myConstIV4 | semmle.label | myConstIV4 |
+| rncryptor.swift:153:125:153:134 | myConstIV1 | semmle.label | myConstIV1 |
+| rncryptor.swift:155:133:155:142 | myConstIV2 | semmle.label | myConstIV2 |
+| rncryptor.swift:157:105:157:114 | myConstIV3 | semmle.label | myConstIV3 |
+| rncryptor.swift:159:113:159:122 | myConstIV4 | semmle.label | myConstIV4 |
 | test.swift:103:3:103:27 | "this string is constant" | semmle.label | "this string is constant" |
 | test.swift:117:6:117:17 | constantSalt | semmle.label | constantSalt |
 | test.swift:117:35:117:130 | ArrayLiteral | semmle.label | ArrayLiteral |
@@ -178,3 +257,4 @@ nodes
 | test.swift:235:53:235:59 | badSalt | semmle.label | badSalt |
 | test.swift:237:47:237:53 | badSalt | semmle.label | badSalt |
 subpaths
+| rncryptor.swift:53:38:53:68 | FunctionExpr [charset] | rncryptor.swift:53:44:53:50 | charset | rncryptor.swift:53:44:53:66 | ... .randomElement(...) | rncryptor.swift:53:16:53:68 | ... .map(...) [ArrayElement] |
