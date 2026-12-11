@@ -45,3 +45,5 @@ by Apple's swift-syntax rather than by tree-sitter.
 - To update the expected output, pass `--learn` to the `codeql test run` command.
 
 - To run a specific test, pass the specific directory to the `codeql test run` command instead of `ql/test`.
+
+- To compare an isolated Unified QL baseline, copy root `codeql-workspace.yml`, `shared/`, `misc/suite-helpers/` and `unified/ql/{lib,src,test}/` into a snapshot, then test its own path without learning with `--additional-packs=<snapshot> --search-path=<extractor-pack>`.
