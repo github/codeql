@@ -1,0 +1,60 @@
+on:
+  push:
+    anchors: ${{ secrets.UNUSED_EVENT_SECRET }}
+
+anchors:
+  unused: ${{ secrets.UNUSED_WORKFLOW_SECRET }}
+
+x-not-a-step: &not-a-step "just-a-scalar"
+
+x-self-cycle: &self-cycle
+  <<: *self-cycle
+  run: echo "self-cycle-ok"
+
+x-nested-cycle: &nested-cycle
+  nested: &nested-inner
+    <<: *nested-cycle
+    run: echo "mutual-cycle-ok"
+  <<: *nested-inner
+
+x-forward-ref: &forward-ref
+  <<: *defined-later
+
+x-defined-later: &defined-later
+  run: echo "forward-ref-should-not-resolve"
+
+x-shared-out: &shared-out
+  value: ${{ steps.s1.outputs.val }}
+
+x-nested-block-scripts:
+  - - &nested-literal |
+      echo "line 1"
+      echo ${{ env.DUP }}
+    - &nested-folded >
+      echo ${{ env.DUP }}
+
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    env:
+      DUP: "x"
+    outputs:
+      out_a: *shared-out
+      out_b: *shared-out
+    steps:
+      - id: s1
+        run: echo "before-gap"
+      - *not-a-step
+      - run: echo "after-gap"
+      - *self-cycle
+      - *nested-cycle
+      - *forward-ref
+      - run: >
+          echo ${{ env.DUP }}
+          echo ${{ env.DUP }}
+      - run: "echo ${{ env.DUP }}
+          echo ${{ env.DUP }}"
+      - run: *nested-literal
+      - run: *nested-folded
+        anchors: ${{ secrets.UNUSED_STEP_SECRET }}
+    anchors: ${{ secrets.UNUSED_JOB_SECRET }}

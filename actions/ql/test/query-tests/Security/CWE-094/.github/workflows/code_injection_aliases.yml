@@ -1,0 +1,62 @@
+on:
+  pull_request_target:
+
+# Unreferenced anchor must not produce an alert.
+x-unused-vuln: &unused-vuln
+  run: echo ${{ github.event.pull_request.title }}
+
+# Guarded job template: Medium alert when used as-is (`safe-guarded-job`),
+# Critical alert when `if:` is overridden (`override-if-job`).
+x-guarded-job: &guarded-job
+  if: github.event.pull_request.head.repo.full_name == github.repository
+  runs-on: ubuntu-latest
+  steps:
+    - run: echo ${{ github.event.pull_request.title }}
+
+# Step using env var: Critical alert only in `tainted-env-job`, not `safe-env-job`.
+x-env-step: &env-step
+  run: echo ${{ env.TITLE }}
+
+# Shared step: Medium alert in `guarded-job`, Critical alert in `unguarded-job`.
+x-shared-vuln: &shared-vuln
+  run: echo ${{ github.event.pull_request.title }}
+
+# Shared steps sequence: Critical alert in `from-steps-alias`.
+x-vuln-steps: &vuln-steps
+  - run: echo ${{ github.event.pull_request.title }}
+
+jobs:
+  safe-guarded-job: *guarded-job
+
+  override-if-job:
+    <<: *guarded-job
+    if: "true"
+
+  tainted-env-job:
+    runs-on: ubuntu-latest
+    env:
+      TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - *env-step
+
+  safe-env-job:
+    runs-on: ubuntu-latest
+    env:
+      TITLE: "constant"
+    steps:
+      - *env-step
+
+  guarded-job:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - *shared-vuln
+
+  unguarded-job:
+    runs-on: ubuntu-latest
+    steps:
+      - *shared-vuln
+
+  from-steps-alias:
+    runs-on: ubuntu-latest
+    steps: *vuln-steps

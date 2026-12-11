@@ -32,72 +32,571 @@ string getADelimitedExpression(YamlString s, int offset) {
         .trim()
 }
 
-private newtype TAstNode =
-  TExpressionNode(YamlNode key, YamlScalar value, string raw, int exprOffset) {
-    raw = getADelimitedExpression(value, exprOffset) and
-    exists(YamlMapping m |
+private predicate yamlNodeLocationInfo(YamlNode n, File f, int sl, int sc, int el, int ec) {
+  exists(@location_default loc |
+    yaml_locations(n, loc) and
+    locations_default(loc, f, sl, sc, el, ec)
+  )
+}
+
+/**
+ * Holds if `target` is a preceding YAML anchor definition in the same document
+ * matching alias `a`, starting at `(sl, sc)`.
+ */
+private predicate precedingAnchor(YamlAliasNode a, YamlValue target, int sl, int sc) {
+  exists(int aliasSl, int aliasSc |
+    target.getAnchor() = a.getTarget() and
+    target.getDocument() = a.getDocument() and
+    yamlNodeLocationInfo(target, _, sl, sc, _, _) and
+    yamlNodeLocationInfo(a, _, aliasSl, aliasSc, _, _) and
+    (
+      sl < aliasSl
+      or
+      sl = aliasSl and sc < aliasSc
+    )
+  )
+}
+
+/**
+ * Resolves a YAML node to its underlying value by following YAML aliases
+ * to their most recent preceding anchor definition in the same document,
+ * without depending on `TLocation`.
+ */
+private YamlValue resolveYamlNode(YamlNode n) {
+  result = n
+  or
+  exists(YamlAliasNode a, int sl, int sc |
+    a = n and
+    precedingAnchor(a, result, sl, sc) and
+    not exists(int laterSl, int laterSc |
+      precedingAnchor(a, _, laterSl, laterSc) and
       (
-        exists(int i | value = m.getValueNode(i) and key = m.getKeyNode(i))
+        laterSl > sl
         or
-        exists(int i |
-          m.getValueNode(i).(YamlSequence).getElementNode(_) = value and key = m.getKeyNode(i)
-        )
+        laterSl = sl and laterSc > sc
       )
     )
-    or
-    // `if`'s conditions do not need to be delimted with ${{}}
-    exists(YamlMapping m |
-      m.maps(key, value) and
-      key.(YamlScalar).getValue() = ["if"] and
-      value.getValue() = raw and
-      exprOffset = 1
-    )
-  } or
-  TCompositeAction(YamlMapping n) {
-    n instanceof YamlDocument and
-    n.getFile().getBaseName() = ["action.yml", "action.yaml"] and
-    n.lookup("runs").(YamlMapping).lookup("using").(YamlScalar).getValue() = "composite"
-  } or
-  TWorkflowNode(YamlMapping n) {
-    n instanceof YamlDocument and
-    n.lookup("jobs") instanceof YamlMapping
-  } or
-  TRunsNode(YamlMapping n) { exists(CompositeActionImpl a | a.getNode().lookup("runs") = n) } or
-  TDefaultsNode(YamlMapping n) { exists(YamlMapping m | m.lookup("defaults") = n) } or
-  TInputsNode(YamlMapping n) { exists(YamlMapping m | m.lookup("inputs") = n) } or
-  TInputNode(YamlValue n) { exists(YamlMapping m | m.lookup("inputs").(YamlMapping).maps(n, _)) } or
-  TOutputsNode(YamlMapping n) { exists(YamlMapping m | m.lookup("outputs") = n) } or
-  TPermissionsNode(YamlMappingLikeNode n) { exists(YamlMapping m | m.lookup("permissions") = n) } or
-  TStrategyNode(YamlMapping n) { exists(YamlMapping m | m.lookup("strategy") = n) } or
-  TNeedsNode(YamlMappingLikeNode n) { exists(YamlMapping m | m.lookup("needs") = n) } or
-  TJobNode(YamlMapping n) { exists(YamlMapping w | w.lookup("jobs").(YamlMapping).lookup(_) = n) } or
-  TOnNode(YamlMappingLikeNode n) { exists(YamlMapping w | w.lookup("on") = n) } or
-  TEventNode(YamlScalar event, YamlMappingLikeNode n) {
-    exists(OnImpl o |
-      o.getNode().(YamlMapping).maps(event, n)
+  )
+}
+
+/**
+ * Holds if mapping `m` directly maps `keyNode` (with string value `key`)
+ * to `entryNode` (which resolves to `resolvedValue`), excluding merge keys (`<<`).
+ */
+private predicate directMappingEntry(
+  YamlMapping m, YamlScalar keyNode, string key, YamlNode entryNode, YamlValue resolvedValue
+) {
+  exists(int i |
+    keyNode = resolveYamlNode(m.getKeyNode(i)) and
+    not keyNode instanceof YamlMergeKey and
+    key = keyNode.getValue() and
+    entryNode = m.getValueNode(i) and
+    resolvedValue = resolveYamlNode(entryNode)
+  )
+}
+
+private predicate directMappingHasKey(YamlMapping m, string key) {
+  directMappingEntry(m, _, key, _, _)
+}
+
+private predicate directMergeTargetAt(YamlMapping m, int keyIdx, int seqIdx, YamlMapping target) {
+  exists(YamlValue v |
+    resolveYamlNode(m.getKeyNode(keyIdx)) instanceof YamlMergeKey and
+    v = resolveYamlNode(m.getValueNode(keyIdx)) and
+    (
+      target = v and seqIdx = 0
       or
-      o.getNode().(YamlSequence).getAChildNode() = event and event = n
-      or
-      o.getNode().(YamlScalar) = n and event = n
+      target = resolveYamlNode(v.(YamlSequence).getElementNode(seqIdx))
     )
+  )
+}
+
+/**
+ * Holds if mapping `m` merges `target` directly via a `<<` merge key
+ * (either `<<: *target` or `<<: [..., *target, ...]`).
+ */
+private predicate directMergeTarget(YamlMapping m, YamlMapping target) {
+  directMergeTargetAt(m, _, _, target)
+}
+
+private predicate mappingHasKey(YamlMapping m, string key) {
+  directMappingHasKey(m, key)
+  or
+  exists(YamlMapping target | directMergeTarget+(m, target) and directMappingHasKey(target, key))
+}
+
+private predicate mergePathWithoutEarlierSibling(YamlMapping m, YamlMapping target, string key) {
+  exists(int keyIdx, int seqIdx, YamlMapping next |
+    directMergeTargetAt(m, keyIdx, seqIdx, next) and
+    mappingHasKey(next, key) and
+    not exists(int earlierKeyIdx, int earlierSeqIdx, YamlMapping earlierTarget |
+      directMergeTargetAt(m, earlierKeyIdx, earlierSeqIdx, earlierTarget) and
+      (
+        earlierKeyIdx < keyIdx
+        or
+        earlierKeyIdx = keyIdx and earlierSeqIdx < seqIdx
+      ) and
+      mappingHasKey(earlierTarget, key)
+    ) and
+    (
+      target = next and directMappingHasKey(next, key)
+      or
+      not directMappingHasKey(next, key) and
+      mergePathWithoutEarlierSibling(next, target, key)
+    )
+  )
+}
+
+/**
+ * Holds if mapping `m` maps `keyNode` (with string value `key`) to `entryNode`
+ * (which resolves to `resolvedValue`), respecting YAML merge keys (`<<`) and
+ * overriding keys defined directly or in earlier merge targets.
+ */
+private predicate mappingLookupEntry(
+  YamlMapping m, YamlScalar keyNode, string key, YamlNode entryNode, YamlValue resolvedValue
+) {
+  directMappingEntry(m, keyNode, key, entryNode, resolvedValue)
+  or
+  not directMappingHasKey(m, key) and
+  exists(YamlMapping target |
+    mergePathWithoutEarlierSibling(m, target, key) and
+    directMappingEntry(target, keyNode, key, entryNode, resolvedValue)
+  )
+}
+
+private predicate mappingLookup(
+  YamlMapping m, string key, YamlNode entryNode, YamlValue resolvedValue
+) {
+  mappingLookupEntry(m, _, key, entryNode, resolvedValue)
+}
+
+private YamlValue mappingLookupValue(YamlMapping m, string key) { mappingLookup(m, key, _, result) }
+
+private predicate yamlChildValue(YamlCollection parent, YamlNode entryNode, YamlValue child) {
+  mappingLookup(parent, _, entryNode, child)
+  or
+  entryNode = parent.(YamlSequence).getElementNode(_) and
+  child = resolveYamlNode(entryNode)
+}
+
+/**
+ * Holds if `sub` is a collection reachable from `root` through YAML mappings
+ * (including merge keys), sequences, and aliases. Terminates on cyclic YAML
+ * because `YamlCollection` is finite.
+ */
+private predicate yamlReachableCollection(YamlCollection root, YamlCollection sub) {
+  sub = root
+  or
+  exists(YamlCollection mid |
+    yamlReachableCollection(root, mid) and
+    yamlChildValue(mid, _, sub)
+  )
+}
+
+/**
+ * Holds if `(entryNode, scalar)` is a leaf scalar inside collection `root`
+ * (following aliases, merge keys, and nested collections).
+ */
+private predicate yamlSubtreeScalar(YamlCollection root, YamlNode entryNode, YamlScalar scalar) {
+  exists(YamlCollection container |
+    yamlReachableCollection(root, container) and
+    yamlChildValue(container, entryNode, scalar)
+  )
+}
+
+/**
+ * Holds if `(entryNode, scalar)` is a leaf scalar belonging to `m` under key `key`.
+ */
+private predicate mappingKeyOwnedScalar(
+  YamlMapping m, string key, YamlNode entryNode, YamlScalar scalar
+) {
+  mappingLookup(m, key, entryNode, scalar)
+  or
+  exists(YamlCollection col |
+    mappingLookup(m, key, _, col) and
+    yamlSubtreeScalar(col, entryNode, scalar)
+  )
+}
+
+private YamlNode syntacticMappingKey(YamlScalar value) {
+  exists(YamlMapping m, int i |
+    (
+      value = m.getValueNode(i)
+      or
+      m.getValueNode(i).(YamlSequence).getElementNode(_) = value
+    ) and
+    result = m.getKeyNode(i)
+  )
+}
+
+bindingset[rawExpression, exprOffset]
+private predicate literalBlockExprLocation(
+  YamlString value, string rawExpression, int exprOffset, int sl, int sc, int el, int ec
+) {
+  exists(string text, int vsl, int ksc, int r |
+    text = value.getValue() and
+    yamlNodeLocationInfo(value, _, vsl, _, _, _) and
+    yamlNodeLocationInfo(syntacticMappingKey(value), _, _, ksc, _, _) and
+    (
+      r > 0 and
+      partialLineLengthSum(text, r - 1) < exprOffset and
+      partialLineLengthSum(text, r) >= exprOffset and
+      sl = vsl + r + 1 and
+      el = sl and
+      sc = ksc + exprOffset - partialLineLengthSum(text, r - 1) + 2 - 1 and
+      ec = sc + rawExpression.length() - 1
+      or
+      r = 0 and
+      partialLineLengthSum(text, r) >= exprOffset and
+      sl = vsl + r + 1 and
+      el = sl and
+      sc = ksc + 2 + exprOffset and
+      ec = sc + rawExpression.length() - 1
+    )
+  )
+}
+
+/**
+ * Holds if `resolved` is a member of `YamlMappingLikeNode` `node` under key/element name `name`.
+ */
+private YamlValue yamlMappingLikeGet(YamlMappingLikeNode node, string name) {
+  mappingLookup(node, name, _, result)
+  or
+  exists(YamlSequence seq, YamlValue elem |
+    seq = node and
+    elem = resolveYamlNode(seq.getElementNode(_)) and
+    elem.toString() = name and
+    result = elem
+  )
+  or
+  exists(YamlScalar scalar |
+    scalar = node and
+    scalar.getValue() = name and
+    result = scalar
+  )
+}
+
+private newtype TRootNode =
+  TWorkflowRoot(YamlMapping n) {
+    n instanceof YamlDocument and
+    mappingLookupValue(n, "jobs") instanceof YamlMapping
   } or
-  TStepNodeYamlMapping(YamlMapping n) {
-    exists(YamlMapping m | m.lookup("steps").(YamlSequence).getElementNode(_) = n)
-  } or
-  TStepNodeYamlAlias(YamlAliasNode n) {
-    exists(YamlMapping m | m.lookup("steps").(YamlSequence).getElementNode(_) = n)
-  } or
-  TIfNode(YamlValue n) { exists(YamlMapping m | m.lookup("if") = n) } or
-  TEnvironmentNode(YamlValue n) { exists(YamlMapping m | m.lookup("environment") = n) } or
-  TEnvNode(YamlMapping n) { exists(YamlMapping m | m.lookup("env") = n) } or
-  TScalarValueNode(YamlScalar n) {
-    exists(YamlMapping m | m.maps(_, n) or m.lookup(_).(YamlSequence).getElementNode(_) = n)
+  TCompositeActionRoot(YamlMapping n) {
+    n instanceof YamlDocument and
+    exists(File f |
+      yamlNodeLocationInfo(n, f, _, _, _, _) and
+      f.getBaseName() = ["action.yml", "action.yaml"]
+    ) and
+    mappingLookupValue(mappingLookupValue(n, "runs"), "using").(YamlScalar).getValue() = "composite"
   }
 
-private class TStepNode = TStepNodeYamlMapping or TStepNodeYamlAlias;
+private newtype TTopLevelNode =
+  TOnTop(TRootNode parent, YamlNode entry, YamlMappingLikeNode resolved) {
+    exists(YamlMapping w |
+      parent = TWorkflowRoot(w) and
+      mappingLookup(w, "on", entry, resolved)
+    )
+  } or
+  TRunsTop(TRootNode parent, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping a |
+      parent = TCompositeActionRoot(a) and
+      mappingLookup(a, "runs", entry, resolved)
+    )
+  } or
+  TJobTop(TRootNode parent, string jobId, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping w, YamlMapping jobs |
+      parent = TWorkflowRoot(w) and
+      mappingLookup(w, "jobs", _, jobs) and
+      mappingLookup(jobs, jobId, entry, resolved)
+    )
+  }
+
+private newtype TMidLevelNode =
+  TStepMid(TTopLevelNode parent, int index, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping containerMapping, YamlSequence stepsSeq |
+      (
+        parent = TJobTop(_, _, _, containerMapping)
+        or
+        parent = TRunsTop(_, _, containerMapping)
+      ) and
+      mappingLookup(containerMapping, "steps", _, stepsSeq) and
+      entry = stepsSeq.getElementNode(index) and
+      resolved = resolveYamlNode(entry)
+    )
+  } or
+  TEventMid(TTopLevelNode parent, YamlScalar event, YamlNode entry, YamlMappingLikeNode resolved) {
+    exists(YamlNode onEntry, YamlMappingLikeNode onResolved |
+      parent = TOnTop(_, onEntry, onResolved) and
+      (
+        mappingLookupEntry(onResolved, event, _, entry, resolved)
+        or
+        exists(int i |
+          entry = onResolved.(YamlSequence).getElementNode(i) and
+          resolved = resolveYamlNode(entry) and
+          event = resolved
+        )
+        or
+        onResolved instanceof YamlScalar and
+        entry = onEntry and
+        resolved = onResolved and
+        event = onResolved
+      )
+    )
+  }
+
+private newtype TSectionOwner =
+  TSectionOwnerRoot(TRootNode n) or
+  TSectionOwnerTop(TTopLevelNode n) or
+  TSectionOwnerMid(TMidLevelNode n)
+
+private newtype TSectionNode =
+  TEnvSection(TSectionOwner parent, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerRoot(TWorkflowRoot(m))
+        or
+        parent = TSectionOwnerTop(TJobTop(_, _, _, m))
+        or
+        parent = TSectionOwnerMid(TStepMid(_, _, _, m))
+      ) and
+      mappingLookup(m, "env", entry, resolved)
+    )
+  } or
+  TIfSection(TSectionOwner parent, YamlNode entry, YamlValue resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerTop(TJobTop(_, _, _, m))
+        or
+        parent = TSectionOwnerMid(TStepMid(_, _, _, m))
+      ) and
+      mappingLookup(m, "if", entry, resolved)
+    )
+  } or
+  TEnvironmentSection(TTopLevelNode parent, YamlNode entry, YamlValue resolved) {
+    exists(YamlMapping m |
+      parent = TJobTop(_, _, _, m) and
+      mappingLookup(m, "environment", entry, resolved)
+    )
+  } or
+  TPermissionsSection(TSectionOwner parent, YamlNode entry, YamlMappingLikeNode resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerRoot(TWorkflowRoot(m))
+        or
+        parent = TSectionOwnerTop(TJobTop(_, _, _, m))
+      ) and
+      mappingLookup(m, "permissions", entry, resolved)
+    )
+  } or
+  TDefaultsSection(TSectionOwner parent, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerRoot(TWorkflowRoot(m))
+        or
+        parent = TSectionOwnerTop(TJobTop(_, _, _, m))
+      ) and
+      mappingLookup(m, "defaults", entry, resolved)
+    )
+  } or
+  TStrategySection(TSectionOwner parent, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerRoot(TWorkflowRoot(m))
+        or
+        parent = TSectionOwnerTop(TJobTop(_, _, _, m))
+      ) and
+      mappingLookup(m, "strategy", entry, resolved)
+    )
+  } or
+  TNeedsSection(TTopLevelNode parent, YamlNode entry, YamlMappingLikeNode resolved) {
+    exists(YamlMapping m |
+      parent = TJobTop(_, _, _, m) and
+      mappingLookup(m, "needs", entry, resolved)
+    )
+  } or
+  TInputsSection(TSectionOwner parent, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerRoot(TCompositeActionRoot(m))
+        or
+        parent = TSectionOwnerMid(TEventMid(_, _, _, m))
+      ) and
+      mappingLookup(m, "inputs", entry, resolved)
+    )
+  } or
+  TOutputsSection(TSectionOwner parent, YamlNode entry, YamlMapping resolved) {
+    exists(YamlMapping m |
+      (
+        parent = TSectionOwnerRoot(TCompositeActionRoot(m))
+        or
+        parent = TSectionOwnerTop(TJobTop(_, _, _, m))
+        or
+        parent = TSectionOwnerMid(TEventMid(_, _, _, m))
+      ) and
+      mappingLookup(m, "outputs", entry, resolved)
+    )
+  }
+
+private newtype TInputItemNode =
+  TInputItem(TSectionNode parent, YamlScalar nameKey, YamlNode entry, YamlValue resolved) {
+    exists(YamlMapping inputsMap |
+      parent = TInputsSection(_, _, inputsMap) and
+      mappingLookupEntry(inputsMap, nameKey, _, entry, resolved)
+    )
+  }
+
+private newtype TScalarOwner =
+  TScalarOwnerRoot(TRootNode n) or
+  TScalarOwnerTop(TTopLevelNode n) or
+  TScalarOwnerMid(TMidLevelNode n) or
+  TScalarOwnerSection(TSectionNode n) or
+  TScalarOwnerInput(TInputItemNode n)
+
+private predicate scalarOwnerOwnedScalar(TScalarOwner owner, YamlNode entry, YamlScalar resolved) {
+  // Workflow: non-structural workflow keys
+  exists(YamlMapping w, string k |
+    owner = TScalarOwnerRoot(TWorkflowRoot(w)) and
+    k = ["name", "run-name", "concurrency"] and
+    mappingKeyOwnedScalar(w, k, entry, resolved)
+  )
+  or
+  // CompositeAction: non-structural action.yml keys
+  exists(YamlMapping a, string k |
+    owner = TScalarOwnerRoot(TCompositeActionRoot(a)) and
+    k = ["name", "author", "description", "branding"] and
+    mappingKeyOwnedScalar(a, k, entry, resolved)
+  )
+  or
+  // Runs: non-structural composite `runs` keys
+  exists(YamlMapping runs |
+    owner = TScalarOwnerTop(TRunsTop(_, _, runs)) and
+    mappingKeyOwnedScalar(runs, "using", entry, resolved)
+  )
+  or
+  // Job: non-structural job keys
+  exists(YamlMapping job, string k |
+    owner = TScalarOwnerTop(TJobTop(_, _, _, job)) and
+    k =
+      [
+        "name", "runs-on", "concurrency", "timeout-minutes", "continue-on-error", "container",
+        "services", "uses", "with", "secrets", "snapshot"
+      ] and
+    mappingKeyOwnedScalar(job, k, entry, resolved)
+  )
+  or
+  // Step: non-structural step keys
+  exists(YamlMapping step, string k |
+    owner = TScalarOwnerMid(TStepMid(_, _, _, step)) and
+    k =
+      [
+        "id", "name", "uses", "run", "working-directory", "shell", "with", "continue-on-error",
+        "timeout-minutes"
+      ] and
+    mappingKeyOwnedScalar(step, k, entry, resolved)
+  )
+  or
+  // Event: non-structural `on.<event>` keys
+  exists(YamlMapping ev, string k |
+    owner = TScalarOwnerMid(TEventMid(_, _, _, ev)) and
+    k =
+      [
+        "types", "branches", "branches-ignore", "tags", "tags-ignore", "paths", "paths-ignore",
+        "workflows", "secrets", "names", "versions"
+      ] and
+    mappingKeyOwnedScalar(ev, k, entry, resolved)
+  )
+  or
+  // Env, Defaults, Strategy, Outputs: all mapping values
+  exists(YamlMapping m |
+    (
+      owner = TScalarOwnerSection(TEnvSection(_, _, m))
+      or
+      owner = TScalarOwnerSection(TDefaultsSection(_, _, m))
+      or
+      owner = TScalarOwnerSection(TStrategySection(_, _, m))
+      or
+      owner = TScalarOwnerSection(TOutputsSection(_, _, m))
+    ) and
+    yamlSubtreeScalar(m, entry, resolved)
+  )
+  or
+  // If, Environment, Permissions, Needs: scalar directly or nested collection
+  exists(YamlNode secEntry, YamlValue secVal |
+    (
+      owner = TScalarOwnerSection(TIfSection(_, secEntry, secVal))
+      or
+      owner = TScalarOwnerSection(TEnvironmentSection(_, secEntry, secVal))
+      or
+      owner = TScalarOwnerSection(TPermissionsSection(_, secEntry, secVal))
+      or
+      owner = TScalarOwnerSection(TNeedsSection(_, secEntry, secVal))
+    ) and
+    (
+      secVal instanceof YamlScalar and entry = secEntry and resolved = secVal
+      or
+      secVal instanceof YamlCollection and yamlSubtreeScalar(secVal, entry, resolved)
+    )
+  )
+  or
+  // Input item: properties inside the input definition mapping (e.g. `default`, `description`)
+  exists(YamlValue inputVal |
+    owner = TScalarOwnerInput(TInputItem(_, _, _, inputVal)) and
+    inputVal instanceof YamlCollection and
+    yamlSubtreeScalar(inputVal, entry, resolved)
+  )
+}
+
+private newtype TScalarNode =
+  TScalarNodeMk(TScalarOwner parent, YamlNode entry, YamlScalar resolved) {
+    scalarOwnerOwnedScalar(parent, entry, resolved)
+  }
+
+private newtype TExpressionItemNode =
+  TExpressionItem(TScalarNode parent, string raw, int exprOffset) {
+    exists(YamlString value |
+      parent = TScalarNodeMk(_, _, value) and
+      raw = getADelimitedExpression(value, exprOffset)
+    )
+    or
+    // `if`'s conditions do not need to be delimited with ${{}}
+    exists(YamlString value |
+      parent = TScalarNodeMk(TScalarOwnerSection(TIfSection(_, _, _)), _, value) and
+      raw = value.getValue() and
+      exprOffset = 1
+    )
+  }
+
+private newtype TAstNode =
+  TAstRoot(TRootNode n) or
+  TAstTop(TTopLevelNode n) or
+  TAstMid(TMidLevelNode n) or
+  TAstSection(TSectionNode n) or
+  TAstInput(TInputItemNode n) or
+  TAstScalar(TScalarNode n) or
+  TAstExpression(TExpressionItemNode n)
+
+private AstNodeImpl sectionOwnerToAst(TSectionOwner owner) {
+  exists(TRootNode r | owner = TSectionOwnerRoot(r) and result = TAstRoot(r))
+  or
+  exists(TTopLevelNode t | owner = TSectionOwnerTop(t) and result = TAstTop(t))
+  or
+  exists(TMidLevelNode m | owner = TSectionOwnerMid(m) and result = TAstMid(m))
+}
+
+private AstNodeImpl scalarOwnerToAst(TScalarOwner owner) {
+  exists(TRootNode r | owner = TScalarOwnerRoot(r) and result = TAstRoot(r))
+  or
+  exists(TTopLevelNode t | owner = TScalarOwnerTop(t) and result = TAstTop(t))
+  or
+  exists(TMidLevelNode m | owner = TScalarOwnerMid(m) and result = TAstMid(m))
+  or
+  exists(TSectionNode s | owner = TScalarOwnerSection(s) and result = TAstSection(s))
+  or
+  exists(TInputItemNode i | owner = TScalarOwnerInput(i) and result = TAstInput(i))
+}
 
 abstract class AstNodeImpl extends TAstNode {
-  abstract AstNodeImpl getAChildNode();
+  AstNodeImpl getAChildNode() { result.getParentNode() = this }
 
   abstract AstNodeImpl getParentNode();
 
@@ -152,53 +651,59 @@ abstract class AstNodeImpl extends TAstNode {
    */
   ExpressionImpl getInScopeEnvVarExpr(string name) {
     exists(EnvImpl env |
-      env.getNode().maps(any(YamlScalar s | s.getValue() = name), result.getParentNode().getNode()) and
+      result = env.getEnvVarExpr(name) and
       env.getParentNode().getAChildNode*() = this
     )
   }
 
   ScalarValueImpl getInScopeDefaultValue(string name, string prop) {
     exists(DefaultsImpl dft |
-      this.getEnclosingJob().getNode().(YamlMapping).maps(_, dft.getNode()) and
+      this.getEnclosingJob() = dft.getParentNode() and
       result = dft.getValue(name, prop)
     )
     or
     not exists(DefaultsImpl dft | this.getEnclosingJob() = dft.getParentNode()) and
     exists(DefaultsImpl dft |
-      this.getEnclosingWorkflow().getNode().(YamlMapping).maps(_, dft.getNode()) and
+      this.getEnclosingWorkflow() = dft.getParentNode() and
       result = dft.getValue(name, prop)
     )
   }
 }
 
-class ScalarValueImpl extends AstNodeImpl, TScalarValueNode {
+class ScalarValueImpl extends AstNodeImpl, TAstScalar {
+  TScalarOwner owner;
+  YamlNode entry;
   YamlScalar value;
 
-  ScalarValueImpl() { this = TScalarValueNode(value) }
+  ScalarValueImpl() { this = TAstScalar(TScalarNodeMk(owner, entry, value)) }
 
   override string toString() { result = value.getValue() }
 
-  override ExpressionImpl getAChildNode() { result.getParentNode() = this }
-
-  override AstNodeImpl getParentNode() {
-    exists(AstNodeImpl n | n.getAChildNode() = this and result = n)
-  }
+  override AstNodeImpl getParentNode() { result = scalarOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "ScalarValueImpl" }
 
-  override Location getLocation() { result = value.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlScalar getNode() { result = value }
+
+  /** Gets the syntactic YAML node (possibly an alias) for this scalar occurrence. */
+  YamlNode getEntryNode() { result = entry }
 
   string getValue() { result = value.getValue() }
 }
 
 class ShellScriptImpl extends ScalarValueImpl {
-  ShellScriptImpl() { exists(YamlMapping run | run.lookup("run").(YamlScalar) = this.getNode()) }
+  ShellScriptImpl() {
+    exists(RunImpl r |
+      this.getParentNode() = r and
+      mappingLookup(r.getNode(), "run", entry, value)
+    )
+  }
 
   string getRawScript() { result = this.getValue().regexpReplaceAll("\\\\\\s*\n", "") }
 
-  RunImpl getEnclosingRun() { result.getNode().lookup("run") = this.getNode() }
+  RunImpl getEnclosingRun() { result = this.getParentNode() }
 
   abstract string getStmt(int i);
 
@@ -256,15 +761,16 @@ class ShellScriptImpl extends ScalarValueImpl {
   abstract predicate fileToGitHubPath(string path);
 }
 
-class ExpressionImpl extends AstNodeImpl, TExpressionNode {
-  YamlNode key;
+class ExpressionImpl extends AstNodeImpl, TAstExpression {
+  TScalarNode parentScalar;
   YamlString value;
   string rawExpression;
   string fullExpression;
   int exprOffset;
 
   ExpressionImpl() {
-    this = TExpressionNode(key, value, rawExpression, exprOffset - 1) and
+    this = TAstExpression(TExpressionItem(parentScalar, rawExpression, exprOffset - 1)) and
+    parentScalar = TScalarNodeMk(_, _, value) and
     if rawExpression.trim().regexpMatch("\\$\\{\\{.*\\}\\}")
     then
       fullExpression = rawExpression.trim().regexpCapture("\\$\\{\\{\\s*(.*)\\s*\\}\\}", 1).trim()
@@ -273,9 +779,7 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
 
   override string toString() { result = fullExpression }
 
-  override AstNodeImpl getAChildNode() { none() }
-
-  override ScalarValueImpl getParentNode() { result.getNode() = value }
+  override ScalarValueImpl getParentNode() { result = TAstScalar(parentScalar) }
 
   override string getAPrimaryQlClass() { result = "ExpressionImpl" }
 
@@ -287,14 +791,17 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
 
   string getRawExpression() { result = rawExpression }
 
+  /** Gets the 1-based character offset of this expression within its enclosing scalar. */
+  int getOffset() { result = exprOffset }
+
   /**
    * Gets the absolute coordinates of the expression.
    */
   predicate expressionLocation(int sl, int sc, int el, int ec) {
-    exists(int lineDiff, string text, string style, Location loc |
+    exists(int lineDiff, string text, string style, int vsl, int vsc, int vel, int vec |
       text = value.getValue() and
-      loc = value.getLocation() and
-      lineDiff = loc.getEndLine() - loc.getStartLine() and
+      yamlNodeLocationInfo(value, _, vsl, vsc, vel, vec) and
+      lineDiff = vel - vsl and
       style = value.getStyle()
     |
       // eg:
@@ -303,9 +810,9 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
       //  - run: "echo 'hello'"
       style = ["", "\"", "'"] and
       lineDiff = 0 and
-      sl = loc.getStartLine() and
+      sl = vsl and
       el = sl and
-      sc = loc.getStartColumn() + exprOffset and
+      sc = vsc + exprOffset and
       ec = sc + rawExpression.length() - 1
       or
       // eg:
@@ -316,10 +823,10 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
       //     echo 'hello'"
       style = ["", "\"", "'"] and
       lineDiff > 0 and
-      sl = loc.getStartLine() and
-      el = loc.getEndLine() and
-      sc = loc.getStartColumn() and
-      ec = loc.getEndColumn()
+      sl = vsl and
+      el = vel and
+      sc = vsc and
+      ec = vec
       or
       // eg:
       //  - run: |
@@ -328,25 +835,14 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
       //      echo "hello"
       //      echo "bye"
       style = "|" and
-      exists(int r |
-        (
-          r > 0 and
-          partialLineLengthSum(text, r - 1) < exprOffset and
-          partialLineLengthSum(text, r) >= exprOffset and
-          sl = loc.getStartLine() + r + 1 and
-          el = sl and
-          sc =
-            key.getLocation().getStartColumn() + exprOffset - partialLineLengthSum(text, r - 1) + 2 -
-              1 and
-          ec = sc + rawExpression.length() - 1
-          or
-          r = 0 and
-          partialLineLengthSum(text, r) > exprOffset and
-          sl = loc.getStartLine() + r + 1 and
-          el = sl and
-          sc = key.getLocation().getStartColumn() + 2 + exprOffset and
-          ec = sc + rawExpression.length() - 1
-        )
+      (
+        literalBlockExprLocation(value, rawExpression, exprOffset, sl, sc, el, ec)
+        or
+        not literalBlockExprLocation(value, rawExpression, exprOffset, _, _, _, _) and
+        sl = vsl and
+        el = vel and
+        sc = vsc and
+        ec = vec
       )
       or
       // eg:
@@ -356,10 +852,22 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
       //      echo "hello"
       //      echo "hello"
       style = ">" and
-      sl = loc.getStartLine() + 1 and
-      el = loc.getEndLine() and
-      sc = key.getLocation().getStartColumn() and
-      ec = loc.getEndColumn()
+      (
+        exists(int ksc |
+          yamlNodeLocationInfo(syntacticMappingKey(value), _, _, ksc, _, _) and
+          vsl < vel and
+          sl = vsl + 1 and
+          el = vel and
+          sc = ksc and
+          ec = vec
+        )
+        or
+        (not exists(syntacticMappingKey(value)) or vsl >= vel) and
+        sl = vsl and
+        el = vel and
+        sc = vsc and
+        ec = vec
+      )
     )
   }
 
@@ -372,19 +880,20 @@ class ExpressionImpl extends AstNodeImpl, TExpressionNode {
   }
 
   predicate hasLocationInfo(string path, int sl, int sc, int el, int ec) {
-    path = value.getFile().getAbsolutePath() and
-    this.expressionLocation(sl, sc, el, ec)
+    exists(File f |
+      yamlNodeLocationInfo(value, f, _, _, _, _) and
+      path = f.getAbsolutePath() and
+      this.expressionLocation(sl, sc, el, ec)
+    )
   }
 }
 
-class CompositeActionImpl extends AstNodeImpl, TCompositeAction {
+class CompositeActionImpl extends AstNodeImpl, TAstRoot {
   YamlMapping n;
 
-  CompositeActionImpl() { this = TCompositeAction(n) }
+  CompositeActionImpl() { this = TAstRoot(TCompositeActionRoot(n)) }
 
   override string toString() { result = n.toString() }
-
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
 
   override AstNodeImpl getParentNode() { none() }
 
@@ -394,22 +903,19 @@ class CompositeActionImpl extends AstNodeImpl, TCompositeAction {
 
   override YamlMapping getNode() { result = n }
 
-  RunsImpl getRuns() { result.getNode() = n.lookup("runs") }
+  RunsImpl getRuns() { result.getParentNode() = this }
 
-  OutputsImpl getOutputs() { result.getNode() = n.lookup("outputs") }
+  OutputsImpl getOutputs() { result.getParentNode() = this }
 
   ExpressionImpl getAnOutputExpr() { result = this.getOutputs().getAnOutputExpr() }
 
   ExpressionImpl getOutputExpr(string name) { result = this.getOutputs().getOutputExpr(name) }
 
-  InputsImpl getInputs() { result.getNode() = n.lookup("inputs") }
+  InputsImpl getInputs() { result.getParentNode() = this }
 
-  InputImpl getAnInput() { n.lookup("inputs").(YamlMapping).maps(result.getNode(), _) }
+  InputImpl getAnInput() { result = this.getInputs().getAnInput() }
 
-  InputImpl getInput(string name) {
-    n.lookup("inputs").(YamlMapping).maps(result.getNode(), _) and
-    result.getNode().getValue() = name
-  }
+  InputImpl getInput(string name) { result = this.getInputs().getInput(name) }
 
   LocalJobImpl getACallerJob() { result = this.getACallerStep().getEnclosingJob() }
 
@@ -464,14 +970,12 @@ class CompositeActionImpl extends AstNodeImpl, TCompositeAction {
   override EventImpl getATriggerEvent() { result = this.getACallerJob().getATriggerEvent() }
 }
 
-class WorkflowImpl extends AstNodeImpl, TWorkflowNode {
+class WorkflowImpl extends AstNodeImpl, TAstRoot {
   YamlMapping n;
 
-  WorkflowImpl() { this = TWorkflowNode(n) }
+  WorkflowImpl() { this = TAstRoot(TWorkflowRoot(n)) }
 
   override string toString() { result = n.toString() }
-
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
 
   override AstNodeImpl getParentNode() { none() }
 
@@ -482,38 +986,37 @@ class WorkflowImpl extends AstNodeImpl, TWorkflowNode {
   override YamlMapping getNode() { result = n }
 
   /** Gets the `on` trigger events for this workflow. */
-  OnImpl getOn() { result.getNode() = n.lookup("on") }
+  OnImpl getOn() { result.getParentNode() = this }
 
   /** Gets the 'global' `env` mapping in this workflow. */
-  EnvImpl getEnv() { result.getNode() = n.lookup("env") }
+  EnvImpl getEnv() { result.getParentNode() = this }
 
   /** Gets the name of the workflow. */
-  string getName() { result = n.lookup("name").(YamlString).getValue() }
+  string getName() { result = mappingLookupValue(n, "name").(YamlString).getValue() }
 
   /** Gets the job within this workflow with the given job ID. */
-  JobImpl getJob(string jobId) { result.getEnclosingWorkflow() = this and result.getId() = jobId }
+  JobImpl getJob(string jobId) { result.getParentNode() = this and result.getId() = jobId }
 
   /** Gets a job within this workflow */
-  JobImpl getAJob() { result.getEnclosingWorkflow() = this }
+  JobImpl getAJob() { result.getParentNode() = this }
 
   /** Gets the permissions granted to this workflow. */
-  PermissionsImpl getPermissions() { result.getNode() = n.lookup("permissions") }
+  PermissionsImpl getPermissions() { result.getParentNode() = this }
 
   /** Gets the trigger event that starts this workflow. */
   override EventImpl getATriggerEvent() { this.getOn().getAnEvent() = result }
 
   /** Gets the strategy for this workflow. */
-  StrategyImpl getStrategy() { result.getNode() = n.lookup("strategy") }
+  StrategyImpl getStrategy() { result.getParentNode() = this }
 }
 
-class ReusableWorkflowImpl extends AstNodeImpl, WorkflowImpl {
-  YamlValue workflow_call;
+class ReusableWorkflowImpl extends WorkflowImpl {
+  EventImpl workflowCallEvent;
 
   ReusableWorkflowImpl() {
-    n.lookup("on").(YamlMappingLikeNode).getNode("workflow_call") = workflow_call
+    workflowCallEvent = this.getOn().getAnEvent() and
+    workflowCallEvent.getName() = "workflow_call"
   }
-
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
 
   override EventImpl getATriggerEvent() {
     // The trigger event for a reusable workflow is the trigger event of the caller workflow
@@ -523,22 +1026,17 @@ class ReusableWorkflowImpl extends AstNodeImpl, WorkflowImpl {
     this.getOn().getAnEvent() = result and not result.getName() = "workflow_call"
   }
 
-  OutputsImpl getOutputs() { result.getNode() = workflow_call.(YamlMapping).lookup("outputs") }
+  OutputsImpl getOutputs() { result.getParentNode() = workflowCallEvent }
 
   ExpressionImpl getAnOutputExpr() { result = this.getOutputs().getAnOutputExpr() }
 
   ExpressionImpl getOutputExpr(string name) { result = this.getOutputs().getOutputExpr(name) }
 
-  InputsImpl getInputs() { result.getNode() = workflow_call.(YamlMapping).lookup("inputs") }
+  InputsImpl getInputs() { result.getParentNode() = workflowCallEvent }
 
-  InputImpl getAnInput() {
-    workflow_call.(YamlMapping).lookup("inputs").(YamlMapping).maps(result.getNode(), _)
-  }
+  InputImpl getAnInput() { result = this.getInputs().getAnInput() }
 
-  InputImpl getInput(string name) {
-    workflow_call.(YamlMapping).lookup("inputs").(YamlMapping).maps(result.getNode(), _) and
-    result.getNode().(YamlString).getValue() = name
-  }
+  InputImpl getInput(string name) { result = this.getInputs().getInput(name) }
 
   ExternalJobImpl getACaller() {
     exists(DataFlow::CallNode call |
@@ -558,86 +1056,90 @@ class ReusableWorkflowImpl extends AstNodeImpl, WorkflowImpl {
   }
 }
 
-class InputsImpl extends AstNodeImpl, TInputsNode {
+class InputsImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlMapping n;
 
-  InputsImpl() { this = TInputsNode(n) }
+  InputsImpl() { this = TAstSection(TInputsSection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  //override AstNodeImpl getAChildNode() { result = this.getAnInput() }
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "InputsImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
-  InputImpl getAnInput() { n.maps(result.getNode(), _) }
+  InputImpl getAnInput() { result.getParentNode() = this }
 
   InputImpl getInput(string name) {
-    n.maps(result.getNode(), _) and
+    result.getParentNode() = this and
     result.getNode().(YamlString).getValue() = name
   }
 }
 
-class DefaultsImpl extends AstNodeImpl, TDefaultsNode {
+class DefaultsImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlMapping n;
 
-  DefaultsImpl() { this = TDefaultsNode(n) }
+  DefaultsImpl() { this = TAstSection(TDefaultsSection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "DefaultsImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
   ScalarValueImpl getValue(string name, string prop) {
-    n.lookup(name).(YamlMapping).lookup(prop) = result.getNode()
+    result.getParentNode() = this and
+    exists(YamlMapping sub |
+      mappingLookup(n, name, _, sub) and
+      mappingLookup(sub, prop, result.getEntryNode(), result.getNode())
+    )
   }
 }
 
-class InputImpl extends AstNodeImpl, TInputNode {
-  YamlValue n;
+class InputImpl extends AstNodeImpl, TAstInput {
+  TSectionNode parentInputs;
+  YamlScalar nameKey;
+  YamlNode entry;
+  YamlValue resolved;
 
-  InputImpl() { this = TInputNode(n) }
+  InputImpl() { this = TAstInput(TInputItem(parentInputs, nameKey, entry, resolved)) }
 
-  override string toString() { result = n.toString() }
+  override string toString() { result = nameKey.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override InputsImpl getParentNode() { result.getAChildNode() = this }
+  override InputsImpl getParentNode() { result = TAstSection(parentInputs) }
 
   override string getAPrimaryQlClass() { result = "InputImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = nameKey.getLocation() }
 
-  override YamlScalar getNode() { result = n }
+  override YamlScalar getNode() { result = nameKey }
 }
 
-class OutputsImpl extends AstNodeImpl, TOutputsNode {
+class OutputsImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlMapping n;
 
-  OutputsImpl() { this = TOutputsNode(n) }
+  OutputsImpl() { this = TAstSection(TOutputsSection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "OutputsImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
@@ -646,32 +1148,37 @@ class OutputsImpl extends AstNodeImpl, TOutputsNode {
 
   /** Gets a specific output expression by name. */
   ExpressionImpl getOutputExpr(string name) {
-    exists(YamlScalar l |
-      l = result.getParentNode().getNode() and
+    exists(ScalarValueImpl v |
+      v.getParentNode() = this and
+      result.getParentNode() = v and
       (
-        n.lookup(name).(YamlMapping).lookup("value") = l or
-        n.lookup(name) = l
+        exists(YamlMapping outMap |
+          mappingLookup(n, name, _, outMap) and
+          mappingLookup(outMap, "value", v.getEntryNode(), v.getNode())
+        )
+        or
+        mappingLookup(n, name, v.getEntryNode(), v.getNode())
       )
     )
   }
 
-  string getAnOutputName() { n.maps(any(YamlString s | s.getValue() = result), _) }
+  string getAnOutputName() { mappingLookupEntry(n, any(YamlString s), result, _, _) }
 }
 
-class PermissionsImpl extends AstNodeImpl, TPermissionsNode {
+class PermissionsImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlMappingLikeNode n;
 
-  PermissionsImpl() { this = TPermissionsNode(n) }
+  PermissionsImpl() { this = TAstSection(TPermissionsSection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "PermissionsImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMappingLikeNode getNode() { result = n }
 
@@ -687,7 +1194,7 @@ class PermissionsImpl extends AstNodeImpl, TPermissionsNode {
   string getAPermission() {
     exists(YamlMapping mapping, string scope |
       mapping = n and
-      result = scope + ": " + mapping.lookup(scope).(YamlScalar).getValue()
+      result = scope + ": " + mappingLookupValue(mapping, scope).(YamlScalar).getValue()
     )
     or
     exists(YamlScalar scalar |
@@ -710,30 +1217,31 @@ class PermissionsImpl extends AstNodeImpl, TPermissionsNode {
   }
 }
 
-class StrategyImpl extends AstNodeImpl, TStrategyNode {
+class StrategyImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlMapping n;
 
-  StrategyImpl() { this = TStrategyNode(n) }
+  StrategyImpl() { this = TAstSection(TStrategySection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "StrategyImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
-  YamlMapping getMatrix() { result = n.lookup("matrix") }
+  YamlMapping getMatrix() { result = mappingLookupValue(n, "matrix") }
 
   /** Gets a specific matrix expression (YamlMapping) by name. */
   ExpressionImpl getMatrixVarExpr(string accessPath) {
     exists(MatrixAccessPathImpl p, ScalarValueImpl v |
+      v.getParentNode() = this and
       p.toString() = accessPath and
-      resolveMatrixAccessPath(n.lookup("matrix"), p).getNode(_) = v.getNode() and
+      yamlMappingLikeGet(resolveMatrixAccessPath(this.getMatrix(), p), _) = v.getNode() and
       result.getParentNode() = v
     )
   }
@@ -741,50 +1249,54 @@ class StrategyImpl extends AstNodeImpl, TStrategyNode {
   /** Gets an expression inside the matrix definition. */
   ExpressionImpl getAMatrixVarExpr() {
     exists(ScalarValueImpl v |
-      v.getNode() = n.lookup("matrix").getAChildNode*() and
+      v.getParentNode() = this and
+      mappingKeyOwnedScalar(n, "matrix", v.getEntryNode(), v.getNode()) and
       result.getParentNode() = v
     )
   }
 }
 
-class NeedsImpl extends AstNodeImpl, TNeedsNode {
+class NeedsImpl extends AstNodeImpl, TAstSection {
+  TTopLevelNode parentJob;
+  YamlNode entry;
   YamlMappingLikeNode n;
 
-  NeedsImpl() { this = TNeedsNode(n) }
+  NeedsImpl() { this = TAstSection(TNeedsSection(parentJob, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override JobImpl getParentNode() { result.getNode().lookup("needs") = n }
+  override JobImpl getParentNode() { result = TAstTop(parentJob) }
 
   override string getAPrimaryQlClass() { result = "NeedsImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMappingLikeNode getNode() { result = n }
 
   /** Gets a job that needs to be run before the job defining these needs. */
   JobImpl getANeededJob() {
-    result.getId() = n.getNode(_).(YamlString).getValue() and
-    result.getLocation().getFile() = n.getLocation().getFile()
+    exists(ScalarValueImpl s |
+      s.getParentNode() = this and
+      result.getId() = s.getValue() and
+      result.getWorkflow() = this.getParentNode().getWorkflow()
+    )
   }
 }
 
-class OnImpl extends AstNodeImpl, TOnNode {
+class OnImpl extends AstNodeImpl, TAstTop {
+  TRootNode parentWorkflow;
+  YamlNode entry;
   YamlMappingLikeNode n;
 
-  OnImpl() { this = TOnNode(n) }
+  OnImpl() { this = TAstTop(TOnTop(parentWorkflow, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override WorkflowImpl getParentNode() { result.getAChildNode() = this }
+  override WorkflowImpl getParentNode() { result = TAstRoot(parentWorkflow) }
 
   override string getAPrimaryQlClass() { result = "OnImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMappingLikeNode getNode() { result = n }
 
@@ -792,21 +1304,23 @@ class OnImpl extends AstNodeImpl, TOnNode {
   EventImpl getAnEvent() { result.getParentNode() = this }
 }
 
-class EventImpl extends AstNodeImpl, TEventNode {
+class EventImpl extends AstNodeImpl, TAstMid {
+  TTopLevelNode parentOn;
   YamlScalar e;
+  YamlNode entry;
   YamlMappingLikeNode n;
 
-  EventImpl() { this = TEventNode(e, n) }
+  EventImpl() { this = TAstMid(TEventMid(parentOn, e, entry, n)) }
 
   override string toString() { result = e.getValue() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override OnImpl getParentNode() { result.getAChildNode() = this }
+  override OnImpl getParentNode() { result = TAstTop(parentOn) }
 
   override string getAPrimaryQlClass() { result = "EventImpl" }
 
-  override Location getLocation() { result = e.getLocation() }
+  override Location getLocation() {
+    if e = n then result = entry.getLocation() else result = e.getLocation()
+  }
 
   override YamlScalar getNode() { result = e }
 
@@ -818,13 +1332,12 @@ class EventImpl extends AstNodeImpl, TEventNode {
 
   /** Gets an activity type */
   string getAnActivityType() {
-    result =
-      n.(YamlMapping).lookup("types").(YamlMappingLikeNode).getNode(_).(YamlScalar).getValue()
+    result = yamlMappingLikeGet(mappingLookupValue(n, "types"), _).(YamlScalar).getValue()
   }
 
   /** Gets a string value for any property (eg: branches, branches-ignore, etc.) */
   string getAPropertyValue(string prop) {
-    result = n.(YamlMapping).lookup(prop).(YamlMappingLikeNode).getNode(_).(YamlScalar).getValue()
+    result = yamlMappingLikeGet(mappingLookupValue(n, prop), _).(YamlScalar).getValue()
   }
 
   /** Holds if the event has a property with the given name */
@@ -875,25 +1388,26 @@ class EventImpl extends AstNodeImpl, TEventNode {
   }
 }
 
-class JobImpl extends AstNodeImpl, TJobNode {
+class JobImpl extends AstNodeImpl, TAstTop {
+  YamlNode entry;
   YamlMapping n;
   string jobId;
   WorkflowImpl workflow;
 
   JobImpl() {
-    this = TJobNode(n) and
-    workflow.getNode().lookup("jobs").(YamlMapping).lookup(jobId) = n
+    exists(TRootNode parentWorkflow |
+      this = TAstTop(TJobTop(parentWorkflow, jobId, entry, n)) and
+      workflow = TAstRoot(parentWorkflow)
+    )
   }
 
   override string toString() { result = "Job: " + jobId }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override WorkflowImpl getParentNode() { result.getAChildNode() = this }
+  override WorkflowImpl getParentNode() { result = workflow }
 
   override string getAPrimaryQlClass() { result = "JobImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
@@ -903,7 +1417,7 @@ class JobImpl extends AstNodeImpl, TJobNode {
   /** Gets the workflow this job belongs to. */
   WorkflowImpl getWorkflow() { result = workflow }
 
-  EnvImpl getEnv() { result.getNode() = n.lookup("env") }
+  EnvImpl getEnv() { result.getParentNode() = this }
 
   /** Gets a needed job. */
   JobImpl getANeededJob() {
@@ -914,7 +1428,7 @@ class JobImpl extends AstNodeImpl, TJobNode {
   }
 
   /** Gets the declaration of the outputs for the job. */
-  OutputsImpl getOutputs() { result.getNode() = n.lookup("outputs") }
+  OutputsImpl getOutputs() { result.getParentNode() = this }
 
   /** Gets a Job output expression. */
   ExpressionImpl getAnOutputExpr() { result = this.getOutputs().getAnOutputExpr() }
@@ -923,16 +1437,16 @@ class JobImpl extends AstNodeImpl, TJobNode {
   ExpressionImpl getOutputExpr(string name) { result = this.getOutputs().getOutputExpr(name) }
 
   /** Gets the condition that must be satisfied for this job to run. */
-  IfImpl getIf() { result.getNode() = n.lookup("if") }
+  IfImpl getIf() { result.getParentNode() = this }
 
   /** Gets the deployment environment to run the job on. */
-  EnvironmentImpl getEnvironment() { result.getNode() = n.lookup("environment") }
+  EnvironmentImpl getEnvironment() { result.getParentNode() = this }
 
   /** Gets the permissions for this job. */
-  PermissionsImpl getPermissions() { result.getNode() = n.lookup("permissions") }
+  PermissionsImpl getPermissions() { result.getParentNode() = this }
 
   /** Gets the strategy for this job. */
-  StrategyImpl getStrategy() { result.getNode() = n.lookup("strategy") }
+  StrategyImpl getStrategy() { result.getParentNode() = this }
 
   /** Gets the trigger event that starts this workflow. */
   override EventImpl getATriggerEvent() {
@@ -947,15 +1461,24 @@ class JobImpl extends AstNodeImpl, TJobNode {
 
   /** Gets the runs-on field of the job. */
   string getARunsOnLabel() {
-    exists(ScalarValueImpl lbl, YamlMappingLikeNode runson |
-      runson = n.lookup("runs-on").(YamlMappingLikeNode)
-    |
+    exists(ScalarValueImpl lbl, YamlValue runson |
+      lbl.getParentNode() = this and
+      mappingLookup(n, "runs-on", _, runson) and
       (
-        lbl.getNode() = runson.getNode(_) and
-        not lbl.getNode() = runson.getNode("group")
+        lbl.getNode() = runson
         or
-        lbl.getNode() = runson.getNode("labels").(YamlMappingLikeNode).getNode(_)
-      ) and
+        lbl.getNode() = resolveYamlNode(runson.(YamlSequence).getElementNode(_))
+        or
+        exists(YamlValue labels |
+          mappingLookup(runson, "labels", _, labels) and
+          (
+            lbl.getNode() = labels
+            or
+            lbl.getNode() = resolveYamlNode(labels.(YamlSequence).getElementNode(_))
+          )
+        )
+      )
+    |
       (
         not exists(MatrixExpressionImpl e | e.getParentNode() = lbl) and
         result =
@@ -1113,65 +1636,73 @@ class JobImpl extends AstNodeImpl, TJobNode {
 }
 
 abstract class StepsContainerImpl extends AstNodeImpl {
-  /** Gets any steps that are defined within this job. */
-  abstract StepImpl getAStep();
+  /** Gets any steps that are defined within this container. */
+  StepImpl getAStep() { result.getParentNode() = this }
 
-  /** Gets the step at the given index within this job. */
-  abstract StepImpl getStep(int i);
+  /** Gets the step at the given index within this container. */
+  StepImpl getStep(int i) { result.getParentNode() = this and result.getIndex() = i }
+
+  /** Gets the first step within this container, if any. */
+  StepImpl getFirstStep() { result = this.getStep(min(int i | exists(this.getStep(i)) | i)) }
+
+  /** Gets the last step within this container, if any. */
+  StepImpl getLastStep() { result = this.getStep(max(int i | exists(this.getStep(i)) | i)) }
+
+  /** Gets the step immediately following `step` within this container, if any. */
+  StepImpl getStepAfter(StepImpl step) {
+    step.getParentNode() = this and
+    exists(int nextIdx |
+      nextIdx = min(int j | exists(this.getStep(j)) and j > step.getIndex() | j) and
+      result = this.getStep(nextIdx)
+    )
+  }
 }
 
-class RunsImpl extends StepsContainerImpl, TRunsNode {
+class RunsImpl extends StepsContainerImpl, TAstTop {
+  TRootNode parentAction;
+  YamlNode entry;
   YamlMapping n;
 
-  RunsImpl() { this = TRunsNode(n) }
+  RunsImpl() { this = TAstTop(TRunsTop(parentAction, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override CompositeActionImpl getParentNode() { result.getAChildNode() = this }
+  override CompositeActionImpl getParentNode() { result = TAstRoot(parentAction) }
 
   override string getAPrimaryQlClass() { result = "RunsImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
   /** Gets the action that this `runs` mapping is in. */
   CompositeActionImpl getAction() { result = this.getParentNode() }
-
-  /** Gets any steps that are defined within this job. */
-  override StepImpl getAStep() {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(_)
-  }
-
-  /** Gets the step at the given index within this job. */
-  override StepImpl getStep(int i) {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(i)
-  }
 }
 
 class LocalJobImpl extends JobImpl, StepsContainerImpl {
-  LocalJobImpl() { n.maps(any(YamlString s | s.getValue() = "steps"), _) }
-
-  /** Gets any steps that are defined within this job. */
-  override StepImpl getAStep() {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(_)
-  }
-
-  /** Gets the step at the given index within this job. */
-  override StepImpl getStep(int i) {
-    result.getNode() = n.lookup("steps").(YamlSequence).getElementNode(i)
-  }
+  LocalJobImpl() { mappingLookup(n, "steps", _, _) }
 }
 
-abstract class StepImpl extends AstNodeImpl, TStepNode {
-  override AstNodeImpl getParentNode() {
-    result.getAChildNode() = this and
-    (result instanceof LocalJobImpl or result instanceof RunsImpl)
-  }
+class StepImpl extends AstNodeImpl, TAstMid {
+  TTopLevelNode parentContainer;
+  int stepIndex;
+  YamlNode entry;
+  YamlMapping n;
+
+  StepImpl() { this = TAstMid(TStepMid(parentContainer, stepIndex, entry, n)) }
+
+  override string toString() { result = n.toString() }
+
+  override StepsContainerImpl getParentNode() { result = TAstTop(parentContainer) }
 
   override string getAPrimaryQlClass() { result = "StepImpl" }
+
+  override Location getLocation() { result = entry.getLocation() }
+
+  override YamlMapping getNode() { result = n }
+
+  /** Gets the 0-based index of this step in its container's `steps` sequence. */
+  int getIndex() { result = stepIndex }
 
   override JobImpl getEnclosingJob() {
     // if a step is within a composite action, we should follow the caller job
@@ -1181,130 +1712,73 @@ abstract class StepImpl extends AstNodeImpl, TStepNode {
 
   override EventImpl getATriggerEvent() { result = this.getEnclosingJob().getATriggerEvent() }
 
-  abstract EnvImpl getEnv();
+  EnvImpl getEnv() { result.getParentNode() = this }
 
   /** Gets the ID of this step, if any. */
-  abstract string getId();
+  string getId() { result = mappingLookupValue(n, "id").(YamlString).getValue() }
 
   /** Gets the value of the `if` field in this step, if any. */
-  abstract IfImpl getIf();
+  IfImpl getIf() { result.getParentNode() = this }
 
   /** Gets the Runs or LocalJob that this step is in. */
-  StepsContainerImpl getContainer() {
-    result = this.getParentNode().(RunsImpl) or
-    result = this.getParentNode().(LocalJobImpl)
-  }
+  StepsContainerImpl getContainer() { result = this.getParentNode() }
 
   StepImpl getNextStep() {
     // if step is a uses step calling a local composite action, we should follow the called step
     this instanceof UsesStepImpl and
     exists(CompositeActionImpl a |
       a.getACallerStep() = this and
-      result = a.getRuns().getStep(0)
+      result = a.getRuns().getFirstStep()
     )
     or
     // if step is the last step in a composite action, we should follow the next step in the caller
-    exists(RunsImpl runs, StepsContainerImpl caller_container, StepImpl caller, int i |
+    exists(RunsImpl runs, StepsContainerImpl caller_container, StepImpl caller |
       this.getContainer() = runs and
-      runs.getStep(count(StepImpl s | runs.getAStep() = s | s) - 1) = this and
+      runs.getLastStep() = this and
       runs.getEnclosingCompositeAction().getACallerStep() = caller and
       caller.getContainer() = caller_container and
-      caller_container.getStep(i) = caller and
-      caller_container.getStep(i + 1) = result
+      result = caller_container.getStepAfter(caller)
     )
     or
     // next step in the same job/runs
-    exists(int i |
-      this.getContainer().getStep(i) = this and
-      result = this.getContainer().getStep(i + 1)
-    )
+    result = this.getContainer().getStepAfter(this)
   }
 
   /** Gets a step that follows this step. */
   StepImpl getAFollowingStep() {
     (
       // next steps in the same job/runs
-      exists(int i, int j |
-        this.getContainer().getStep(i) = this and
-        result = this.getContainer().getStep(j) and
-        i < j
-      )
+      this.getContainer() = result.getContainer() and
+      stepIndex < result.getIndex()
       or
       // next steps of the caller (in a composite action step)
       result = this.getEnclosingCompositeAction().getACallerStep().getAFollowingStep()
       or
       // if any of the next steps is a call to a local composite actions, we should follow it
-      exists(int i, int j, CompositeActionImpl a |
-        this.getContainer().getStep(i) = this and
-        this.getContainer().getStep(j) = a.getACallerStep() and
-        i < j and
+      exists(StepImpl nextStep, CompositeActionImpl a |
+        this.getContainer() = nextStep.getContainer() and
+        nextStep = a.getACallerStep() and
+        stepIndex < nextStep.getIndex() and
         result = a.getRuns().getAStep()
       )
     )
   }
 }
 
-/** A step defined by a YAML mapping in a `steps` sequence. */
-class StepYamlMappingImpl extends StepImpl, TStepNodeYamlMapping {
-  YamlMapping n;
-
-  StepYamlMappingImpl() { this = TStepNodeYamlMapping(n) }
-
-  override string toString() { result = n.toString() }
-
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override Location getLocation() { result = n.getLocation() }
-
-  override YamlMapping getNode() { result = n }
-
-  override EnvImpl getEnv() { result.getNode() = n.lookup("env") }
-
-  override string getId() { result = n.lookup("id").(YamlString).getValue() }
-
-  override IfImpl getIf() { result.getNode() = n.lookup("if") }
-}
-
-/**
- * A step defined by a YAML alias (for example `- *anchor`) in a `steps` sequence.
- *
- * The step is opaque: the alias is not followed, so the content of the aliased step
- * is not modeled. The step only takes part in the step ordering of its container.
- */
-class StepYamlAliasImpl extends StepImpl, TStepNodeYamlAlias {
-  YamlAliasNode n;
-
-  StepYamlAliasImpl() { this = TStepNodeYamlAlias(n) }
-
-  override string toString() { result = n.toString() }
-
-  override AstNodeImpl getAChildNode() { none() }
-
-  override Location getLocation() { result = n.getLocation() }
-
-  override YamlAliasNode getNode() { result = n }
-
-  override EnvImpl getEnv() { none() }
-
-  override string getId() { none() }
-
-  override IfImpl getIf() { none() }
-}
-
-class EnvironmentImpl extends AstNodeImpl, TEnvironmentNode {
+class EnvironmentImpl extends AstNodeImpl, TAstSection {
+  TTopLevelNode parentJob;
+  YamlNode entry;
   YamlValue n;
 
-  EnvironmentImpl() { this = TEnvironmentNode(n) }
+  EnvironmentImpl() { this = TAstSection(TEnvironmentSection(parentJob, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override JobImpl getParentNode() { result = TAstTop(parentJob) }
 
   override string getAPrimaryQlClass() { result = "EnvironmentImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlScalar getNode() { result = n }
 
@@ -1312,23 +1786,29 @@ class EnvironmentImpl extends AstNodeImpl, TEnvironmentNode {
   string getName() { result = n.(YamlScalar).getValue() }
 
   /** Gets the environmen name. */
-  ExpressionImpl getNameExpr() { result.getParentNode().getNode() = n }
+  ExpressionImpl getNameExpr() {
+    exists(ScalarValueImpl v |
+      v.getParentNode() = this and
+      v.getNode() = n and
+      result.getParentNode() = v
+    )
+  }
 }
 
-class IfImpl extends AstNodeImpl, TIfNode {
+class IfImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlValue n;
 
-  IfImpl() { this = TIfNode(n) }
+  IfImpl() { this = TAstSection(TIfSection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() { result.getAChildNode() = this }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "IfImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlScalar getNode() { result = n }
 
@@ -1336,44 +1816,52 @@ class IfImpl extends AstNodeImpl, TIfNode {
   string getCondition() { result = n.(YamlScalar).getValue() }
 
   /** Gets the condition that must be satisfied for this job to run. */
-  ExpressionImpl getConditionExpr() { result.getParentNode().getNode() = n }
+  ExpressionImpl getConditionExpr() {
+    exists(ScalarValueImpl v |
+      v.getParentNode() = this and
+      v.getNode() = n and
+      result.getParentNode() = v
+    )
+  }
 
   /** Get condition scalar style. */
   string getConditionStyle() { result = n.(YamlScalar).getStyle() }
 }
 
-class EnvImpl extends AstNodeImpl, TEnvNode {
+class EnvImpl extends AstNodeImpl, TAstSection {
+  TSectionOwner owner;
+  YamlNode entry;
   YamlMapping n;
 
-  EnvImpl() { this = TEnvNode(n) }
+  EnvImpl() { this = TAstSection(TEnvSection(owner, entry, n)) }
 
   override string toString() { result = n.toString() }
 
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
-  override AstNodeImpl getParentNode() {
-    result.(JobImpl).getEnv() = this or
-    result.(StepImpl).getEnv() = this or
-    result.(WorkflowImpl).getEnv() = this
-  }
+  override AstNodeImpl getParentNode() { result = sectionOwnerToAst(owner) }
 
   override string getAPrimaryQlClass() { result = "EnvImpl" }
 
-  override Location getLocation() { result = n.getLocation() }
+  override Location getLocation() { result = entry.getLocation() }
 
   override YamlMapping getNode() { result = n }
 
   /** Gets an environment variable value given its name. */
-  ScalarValueImpl getEnvVarValue(string name) { n.lookup(name) = result.getNode() }
+  ScalarValueImpl getEnvVarValue(string name) {
+    result.getParentNode() = this and
+    mappingLookup(n, name, result.getEntryNode(), result.getNode())
+  }
 
   /** Gets an environment variable value. */
-  ScalarValueImpl getAnEnvVarValue() { n.lookup(_) = result.getNode() }
+  ScalarValueImpl getAnEnvVarValue() {
+    result.getParentNode() = this and
+    mappingLookup(n, _, result.getEntryNode(), result.getNode())
+  }
 
   /** Gets an environment variable expressin given its name. */
-  ExpressionImpl getEnvVarExpr(string name) { n.lookup(name) = result.getParentNode().getNode() }
+  ExpressionImpl getEnvVarExpr(string name) { result.getParentNode() = this.getEnvVarValue(name) }
 
   /** Gets an environment variable expression. */
-  ExpressionImpl getAnEnvVarExpr() { n.lookup(_) = result.getParentNode().getNode() }
+  ExpressionImpl getAnEnvVarExpr() { result.getParentNode() = this.getAnEnvVarValue() }
 }
 
 abstract class UsesImpl extends AstNodeImpl {
@@ -1387,28 +1875,29 @@ abstract class UsesImpl extends AstNodeImpl {
     result = this.getVersion().regexpReplaceAll("^v", "").regexpReplaceAll("\\..*", "").toInt()
   }
 
-  /** Gets the argument expression for the given key. */
-  string getArgument(string key) {
-    exists(ScalarValueImpl scalar |
-      scalar.getNode() = this.getNode().(YamlMapping).lookup("with").(YamlMapping).lookup(key) and
-      result = scalar.getValue()
+  private ScalarValueImpl getArgumentScalar(string key) {
+    result.getParentNode() = this and
+    exists(YamlMapping withMap |
+      mappingLookup(this.getNode(), "with", _, withMap) and
+      mappingLookup(withMap, key, result.getEntryNode(), result.getNode())
     )
   }
 
+  /** Gets the argument expression for the given key. */
+  string getArgument(string key) { result = this.getArgumentScalar(key).getValue() }
+
   /** Gets the argument expression for the given key (if it exists). */
   ExpressionImpl getArgumentExpr(string key) {
-    result.getParentNode().getNode() =
-      this.getNode().(YamlMapping).lookup("with").(YamlMapping).lookup(key)
+    result.getParentNode() = this.getArgumentScalar(key)
   }
 }
 
 /** A Uses step represents a call to an action that is defined in a GitHub repository. */
-class UsesStepImpl extends StepYamlMappingImpl, UsesImpl {
+class UsesStepImpl extends StepImpl, UsesImpl {
+  YamlNode usesEntry;
   YamlScalar u;
 
-  UsesStepImpl() { this.getNode().lookup("uses") = u }
-
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
+  UsesStepImpl() { mappingLookup(this.getNode(), "uses", usesEntry, u) }
 
   /** Gets the owner and name of the repository where the Action comes from, e.g. `actions/checkout` in `actions/checkout@v2`. */
   override string getCallee() {
@@ -1417,7 +1906,11 @@ class UsesStepImpl extends StepYamlMappingImpl, UsesImpl {
     else result = u.getValue()
   }
 
-  override ScalarValueImpl getCalleeNode() { result.getNode() = u }
+  override ScalarValueImpl getCalleeNode() {
+    result.getParentNode() = this and
+    result.getEntryNode() = usesEntry and
+    result.getNode() = u
+  }
 
   /** Gets the version reference used when checking out the Action, e.g. `v2` in `actions/checkout@v2`. */
   override string getVersion() { result = u.getValue().suffix(u.getValue().indexOf("@") + 1) }
@@ -1438,9 +1931,10 @@ private string repoUsesParser() { result = "([^/]+)/([^/]+)/([^@]+)@(.+)" }
 private string pathUsesParser() { result = "\\./(.+)" }
 
 class ExternalJobImpl extends JobImpl, UsesImpl {
+  YamlNode usesEntry;
   YamlScalar u;
 
-  ExternalJobImpl() { n.lookup("uses") = u }
+  ExternalJobImpl() { mappingLookup(n, "uses", usesEntry, u) }
 
   override string getCallee() {
     if u.getValue().startsWith("./")
@@ -1452,25 +1946,32 @@ class ExternalJobImpl extends JobImpl, UsesImpl {
           u.getValue().regexpCapture(repoUsesParser(), 3)
   }
 
-  override ScalarValueImpl getCalleeNode() { result.getNode() = u }
+  override ScalarValueImpl getCalleeNode() {
+    result.getParentNode() = this and
+    result.getEntryNode() = usesEntry and
+    result.getNode() = u
+  }
 
   /** Gets the version reference used when checking out the Action, e.g. `v2` in `actions/checkout@v2`. */
   override string getVersion() {
     exists(YamlString name |
-      n.lookup("uses") = name and
+      name = u and
       not name.getValue().matches("\\.%") and
       result = name.getValue().regexpCapture(repoUsesParser(), 4)
     )
   }
 }
 
-class RunImpl extends StepYamlMappingImpl {
-  YamlScalar script;
+class RunImpl extends StepImpl {
   ScalarValueImpl scriptScalar;
 
   RunImpl() {
-    this.getNode().lookup("run") = script and
-    scriptScalar = TScalarValueNode(script)
+    exists(YamlNode scriptEntry, YamlScalar script |
+      mappingLookup(this.getNode(), "run", scriptEntry, script) and
+      scriptScalar.getParentNode() = this and
+      scriptScalar.getEntryNode() = scriptEntry and
+      scriptScalar.getNode() = script
+    )
   }
 
   override string toString() {
@@ -1479,10 +1980,10 @@ class RunImpl extends StepYamlMappingImpl {
 
   /** Gets the working directory for this `run` mapping. */
   string getWorkingDirectory() {
-    if exists(n.lookup("working-directory").(YamlString).getValue())
+    if exists(mappingLookupValue(n, "working-directory").(YamlString).getValue())
     then
       result =
-        n.lookup("working-directory")
+        mappingLookupValue(n, "working-directory")
             .(YamlString)
             .getValue()
             .regexpReplaceAll("^\\./", "GITHUB_WORKSPACE/")
@@ -1491,8 +1992,8 @@ class RunImpl extends StepYamlMappingImpl {
 
   /** Gets the shell for this `run` mapping. */
   string getShell() {
-    if exists(n.lookup("shell"))
-    then result = n.lookup("shell").(YamlString).getValue()
+    if exists(mappingLookupValue(n, "shell"))
+    then result = mappingLookupValue(n, "shell").(YamlString).getValue()
     else
       if exists(this.getInScopeDefaultValue("run", "shell"))
       then result = this.getInScopeDefaultValue("run", "shell").getValue()
@@ -1507,7 +2008,7 @@ class RunImpl extends StepYamlMappingImpl {
 
   ShellScriptImpl getScript() { result = scriptScalar }
 
-  ExpressionImpl getAnScriptExpr() { result.getParentNode().getNode() = script }
+  ExpressionImpl getAnScriptExpr() { result.getParentNode() = scriptScalar }
 }
 
 /**
@@ -1745,6 +2246,15 @@ class StepsExpressionImpl extends SimpleReferenceExpressionImpl {
   string getStepId() { result = stepId }
 }
 
+bindingset[a, b]
+pragma[inline_late]
+private predicate sameFile(AstNodeImpl a, AstNodeImpl b) {
+  exists(File f |
+    a.getLocation().getFile() = pragma[only_bind_into](f) and
+    b.getLocation().getFile() = pragma[only_bind_into](f)
+  )
+}
+
 /**
  * Holds for an expression accesing the `needs` context.
  * https://docs.github.com/en/actions/learn-github-actions/contexts#context-availability
@@ -1766,7 +2276,7 @@ class NeedsExpressionImpl extends SimpleReferenceExpressionImpl {
       expr.regexpMatch(needsCtxRegex()) and
       fieldName = expr.regexpCapture(needsCtxRegex(), 2) and
       neededJob.getId() = expr.regexpCapture(needsCtxRegex(), 1) and
-      neededJob.getLocation().getFile() = this.getLocation().getFile()
+      sameFile(neededJob, this)
     )
   }
 
@@ -1818,7 +2328,7 @@ class JobsExpressionImpl extends SimpleReferenceExpressionImpl {
   override AstNodeImpl getTarget() {
     exists(JobImpl job |
       job.getId() = jobId and
-      job.getLocation().getFile() = this.getLocation().getFile() and
+      sameFile(job, this) and
       job.getOutputs() = result
     )
   }
@@ -1840,7 +2350,7 @@ class InputsExpressionImpl extends SimpleReferenceExpressionImpl {
   override string getFieldName() { result = fieldName }
 
   override AstNodeImpl getTarget() {
-    result.getLocation().getFile() = this.getLocation().getFile() and
+    sameFile(result, this) and
     (
       exists(ReusableWorkflowImpl w | w.getInput(fieldName) = result)
       or
@@ -1916,8 +2426,9 @@ class MatrixExpressionImpl extends SimpleReferenceExpressionImpl {
   string getLiteralValues() {
     exists(StrategyImpl s, MatrixAccessPathImpl p, ScalarValueImpl v |
       (s = this.getEnclosingJob().getStrategy() or s = this.getEnclosingWorkflow().getStrategy()) and
+      v.getParentNode() = s and
       p.toString() = fieldAccess and
-      resolveMatrixAccessPath(s.getMatrix(), p).getNode(_) = v.getNode() and
+      yamlMappingLikeGet(resolveMatrixAccessPath(s.getMatrix(), p), _) = v.getNode() and
       // Exclude values containing matrix expressions to avoid recursion
       not exists(MatrixExpressionImpl e | e.getParentNode() = v) and
       result = v.getValue()
@@ -1951,15 +2462,17 @@ private YamlMappingLikeNode resolveMatrixAccessPath(
   YamlMappingLikeNode root, MatrixAccessPathImpl accessPath
 ) {
   // access path contains no dots. eg: "os"
-  result = root.getNode(accessPath.toString())
+  result = yamlMappingLikeGet(root, accessPath.toString())
   or
   // access path contains dots. eg: "plaform.os"
   exists(MatrixAccessPathImpl first, MatrixAccessPathImpl rest, YamlMappingLikeNode newRoot |
     first.toString() = accessPath.toString().splitAt(".", 0) and
     rest.toString() = accessPath.toString().suffix(first.toString().length() + 1) and
-    newRoot = root.getNode(first.toString()) and
+    newRoot = yamlMappingLikeGet(root, first.toString()) and
     if newRoot instanceof YamlSequence
-    then result = resolveMatrixAccessPath(newRoot.(YamlSequence).getElementNode(_), rest)
+    then
+      result =
+        resolveMatrixAccessPath(resolveYamlNode(newRoot.(YamlSequence).getElementNode(_)), rest)
     else result = resolveMatrixAccessPath(newRoot, rest)
   )
 }
