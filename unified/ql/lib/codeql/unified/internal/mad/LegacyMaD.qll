@@ -124,13 +124,10 @@ private predicate constructorCallSelector(
 
 /** Holds if `name` is called with an unlabeled trailing closure. */
 private predicate hasTrailingClosureCall(string name) {
-  exists(CallExpr call |
-    callArgLabel(call, _, "~") and
-    (
-      name = call.getCalleeName()
-      or
-      name = "init" and constructorCallTarget(call, _)
-    )
+  exists(CallExpr call | callArgLabel(call, _, "~") |
+    name = call.getCalleeName()
+    or
+    name = "init" and constructorCallTarget(call, _)
   )
 }
 
