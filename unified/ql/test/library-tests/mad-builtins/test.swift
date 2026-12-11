@@ -46,6 +46,6 @@ extension String {
 
 func testStandardStreams(process: Process, stream: Any) {
     process.standardInput = stream
-    process.standardOutput = stream  // $ SPURIOUS: isSink=command-injection
-    process.standardError = stream  // $ SPURIOUS: isSink=command-injection
+    process.standardOutput = stream
+    process.standardError = stream
 }

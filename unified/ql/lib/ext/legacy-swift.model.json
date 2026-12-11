@@ -191,8 +191,6 @@
         ["", "Process", true, "launchPath", "", "", "PostUpdate", "command-injection", "manual"],
         ["", "Process.Type", true, "launchedProcess(launchPath:arguments:)", "", "", "Argument[launchPath:,arguments:]", "command-injection", "manual"],
         ["", "Process.Type", true, "run(_:arguments:terminationHandler?:)", "", "", "Argument[0,arguments:]", "command-injection", "manual"],
-        ["", "Process", true, "standardError", "", "", "PostUpdate", "command-injection", "manual"],
-        ["", "Process", true, "standardOutput", "", "", "PostUpdate", "command-injection", "manual"],
         ["", "WKWebView", true, "evaluateJavaScript(_:)", "", "", "Argument[0]", "code-injection", "manual"],
         ["", "WKWebView", true, "evaluateJavaScript(_:completionHandler:)", "", "", "Argument[0]", "code-injection", "manual"],
         ["", "WKWebView", true, "evaluateJavaScript(_:in?:in:completionHandler?:)", "", "", "Argument[0]", "code-injection", "manual"],
