@@ -2481,6 +2481,92 @@
 | MultiImplementationB.cs:30:15:30:16 | this access | MultiImplementationB.cs:30:15:30:16 | this access |
 | MultiImplementationB.cs:30:15:30:16 | {...} | MultiImplementationB.cs:30:15:30:16 | {...} |
 | MultiImplementationB.cs:32:17:32:17 | 0 | MultiImplementationB.cs:32:17:32:17 | 0 |
+| Negations.cs:1:7:1:15 | call to constructor Object | Negations.cs:1:7:1:15 | call to constructor Object |
+| Negations.cs:1:7:1:15 | call to method <object initializer> | Negations.cs:1:7:1:15 | this access |
+| Negations.cs:1:7:1:15 | this access | Negations.cs:1:7:1:15 | this access |
+| Negations.cs:1:7:1:15 | {...} | Negations.cs:1:7:1:15 | {...} |
+| Negations.cs:3:29:3:33 | label | Negations.cs:3:29:3:33 | label |
+| Negations.cs:3:36:3:38 | {...} | Negations.cs:3:36:3:38 | {...} |
+| Negations.cs:5:31:5:35 | value | Negations.cs:5:31:5:35 | value |
+| Negations.cs:6:5:12:5 | {...} | Negations.cs:6:5:12:5 | {...} |
+| Negations.cs:7:9:10:37 | if (...) ... | Negations.cs:7:9:10:37 | if (...) ... |
+| Negations.cs:7:13:7:17 | access to parameter value | Negations.cs:7:13:7:17 | access to parameter value |
+| Negations.cs:7:13:7:38 | ... is ... | Negations.cs:7:13:7:38 | ... is ... |
+| Negations.cs:7:22:7:38 | not ... | Negations.cs:7:22:7:38 | not ... |
+| Negations.cs:7:27:7:37 | not ... | Negations.cs:7:27:7:37 | not ... |
+| Negations.cs:7:36:7:36 | _ | Negations.cs:7:36:7:36 | _ |
+| Negations.cs:8:13:8:32 | call to method Sink | Negations.cs:8:18:8:31 | "double-match" |
+| Negations.cs:8:13:8:33 | ...; | Negations.cs:8:13:8:33 | ...; |
+| Negations.cs:8:18:8:31 | "double-match" | Negations.cs:8:18:8:31 | "double-match" |
+| Negations.cs:11:9:11:28 | call to method Sink | Negations.cs:11:14:11:27 | "double-after" |
+| Negations.cs:11:9:11:29 | ...; | Negations.cs:11:9:11:29 | ...; |
+| Negations.cs:11:14:11:27 | "double-after" | Negations.cs:11:14:11:27 | "double-after" |
+| Negations.cs:14:38:14:42 | value | Negations.cs:14:38:14:42 | value |
+| Negations.cs:15:5:21:5 | {...} | Negations.cs:15:5:21:5 | {...} |
+| Negations.cs:16:9:19:45 | if (...) ... | Negations.cs:16:9:19:45 | if (...) ... |
+| Negations.cs:16:13:16:17 | access to parameter value | Negations.cs:16:13:16:17 | access to parameter value |
+| Negations.cs:16:13:16:34 | ... is ... | Negations.cs:16:13:16:34 | ... is ... |
+| Negations.cs:16:22:16:34 | not ... | Negations.cs:16:22:16:34 | not ... |
+| Negations.cs:16:27:16:33 | not ... | Negations.cs:16:27:16:33 | not ... |
+| Negations.cs:16:32:16:32 | _ | Negations.cs:16:32:16:32 | _ |
+| Negations.cs:17:13:17:40 | call to method Sink | Negations.cs:17:18:17:39 | "double-discard-match" |
+| Negations.cs:17:13:17:41 | ...; | Negations.cs:17:13:17:41 | ...; |
+| Negations.cs:17:18:17:39 | "double-discard-match" | Negations.cs:17:18:17:39 | "double-discard-match" |
+| Negations.cs:20:9:20:36 | call to method Sink | Negations.cs:20:14:20:35 | "double-discard-after" |
+| Negations.cs:20:9:20:37 | ...; | Negations.cs:20:9:20:37 | ...; |
+| Negations.cs:20:14:20:35 | "double-discard-after" | Negations.cs:20:14:20:35 | "double-discard-after" |
+| Negations.cs:23:34:23:38 | value | Negations.cs:23:34:23:38 | value |
+| Negations.cs:24:5:30:5 | {...} | Negations.cs:24:5:30:5 | {...} |
+| Negations.cs:25:9:28:40 | if (...) ... | Negations.cs:25:9:28:40 | if (...) ... |
+| Negations.cs:25:13:25:17 | access to parameter value | Negations.cs:25:13:25:17 | access to parameter value |
+| Negations.cs:25:13:25:50 | ... is ... | Negations.cs:25:13:25:50 | ... is ... |
+| Negations.cs:25:22:25:50 | not ... | Negations.cs:25:22:25:50 | not ... |
+| Negations.cs:25:27:25:49 | not ... | Negations.cs:25:27:25:49 | not ... |
+| Negations.cs:25:32:25:48 | not ... | Negations.cs:25:32:25:48 | not ... |
+| Negations.cs:25:37:25:47 | not ... | Negations.cs:25:37:25:47 | not ... |
+| Negations.cs:25:46:25:46 | _ | Negations.cs:25:46:25:46 | _ |
+| Negations.cs:26:13:26:35 | call to method Sink | Negations.cs:26:18:26:34 | "quadruple-match" |
+| Negations.cs:26:13:26:36 | ...; | Negations.cs:26:13:26:36 | ...; |
+| Negations.cs:26:18:26:34 | "quadruple-match" | Negations.cs:26:18:26:34 | "quadruple-match" |
+| Negations.cs:29:9:29:31 | call to method Sink | Negations.cs:29:14:29:30 | "quadruple-after" |
+| Negations.cs:29:9:29:32 | ...; | Negations.cs:29:9:29:32 | ...; |
+| Negations.cs:29:14:29:30 | "quadruple-after" | Negations.cs:29:14:29:30 | "quadruple-after" |
+| Negations.cs:32:40:32:44 | value | Negations.cs:32:40:32:44 | value |
+| Negations.cs:33:5:39:5 | {...} | Negations.cs:33:5:39:5 | {...} |
+| Negations.cs:34:9:37:40 | if (...) ... | Negations.cs:34:9:37:40 | if (...) ... |
+| Negations.cs:34:13:34:17 | access to parameter value | Negations.cs:34:13:34:17 | access to parameter value |
+| Negations.cs:34:13:34:36 | ... is ... | Negations.cs:34:13:34:36 | ... is ... |
+| Negations.cs:34:22:34:36 | not ... | Negations.cs:34:22:34:36 | not ... |
+| Negations.cs:34:27:34:35 | not ... | Negations.cs:34:27:34:35 | not ... |
+| Negations.cs:34:32:34:34 | access to type Int32 | Negations.cs:34:32:34:34 | access to type Int32 |
+| Negations.cs:35:13:35:35 | call to method Sink | Negations.cs:35:18:35:34 | "refutable-match" |
+| Negations.cs:35:13:35:36 | ...; | Negations.cs:35:13:35:36 | ...; |
+| Negations.cs:35:18:35:34 | "refutable-match" | Negations.cs:35:18:35:34 | "refutable-match" |
+| Negations.cs:37:13:37:39 | call to method Sink | Negations.cs:37:18:37:38 | "refutable-non-match" |
+| Negations.cs:37:13:37:40 | ...; | Negations.cs:37:13:37:40 | ...; |
+| Negations.cs:37:18:37:38 | "refutable-non-match" | Negations.cs:37:18:37:38 | "refutable-non-match" |
+| Negations.cs:38:9:38:31 | call to method Sink | Negations.cs:38:14:38:30 | "refutable-after" |
+| Negations.cs:38:9:38:32 | ...; | Negations.cs:38:9:38:32 | ...; |
+| Negations.cs:38:14:38:30 | "refutable-after" | Negations.cs:38:14:38:30 | "refutable-after" |
+| Negations.cs:41:42:41:46 | value | Negations.cs:41:42:41:46 | value |
+| Negations.cs:42:5:48:5 | {...} | Negations.cs:42:5:48:5 | {...} |
+| Negations.cs:43:9:46:42 | if (...) ... | Negations.cs:43:9:46:42 | if (...) ... |
+| Negations.cs:43:13:43:17 | access to parameter value | Negations.cs:43:13:43:17 | access to parameter value |
+| Negations.cs:43:13:43:46 | ... is ... | Negations.cs:43:13:43:46 | ... is ... |
+| Negations.cs:43:22:43:46 | not ... | Negations.cs:43:22:43:46 | not ... |
+| Negations.cs:43:27:43:45 | not ... | Negations.cs:43:27:43:45 | not ... |
+| Negations.cs:43:32:43:34 | access to type Int32 | Negations.cs:43:32:43:34 | access to type Int32 |
+| Negations.cs:43:32:43:44 | ... or ... | Negations.cs:43:32:43:44 | ... or ... |
+| Negations.cs:43:39:43:44 | access to type String | Negations.cs:43:39:43:44 | access to type String |
+| Negations.cs:44:13:44:37 | call to method Sink | Negations.cs:44:18:44:36 | "disjunction-match" |
+| Negations.cs:44:13:44:38 | ...; | Negations.cs:44:13:44:38 | ...; |
+| Negations.cs:44:18:44:36 | "disjunction-match" | Negations.cs:44:18:44:36 | "disjunction-match" |
+| Negations.cs:46:13:46:41 | call to method Sink | Negations.cs:46:18:46:40 | "disjunction-non-match" |
+| Negations.cs:46:13:46:42 | ...; | Negations.cs:46:13:46:42 | ...; |
+| Negations.cs:46:18:46:40 | "disjunction-non-match" | Negations.cs:46:18:46:40 | "disjunction-non-match" |
+| Negations.cs:47:9:47:33 | call to method Sink | Negations.cs:47:14:47:32 | "disjunction-after" |
+| Negations.cs:47:9:47:34 | ...; | Negations.cs:47:9:47:34 | ...; |
+| Negations.cs:47:14:47:32 | "disjunction-after" | Negations.cs:47:14:47:32 | "disjunction-after" |
 | NullCoalescing.cs:1:7:1:20 | call to constructor Object | NullCoalescing.cs:1:7:1:20 | call to constructor Object |
 | NullCoalescing.cs:1:7:1:20 | call to method <object initializer> | NullCoalescing.cs:1:7:1:20 | this access |
 | NullCoalescing.cs:1:7:1:20 | this access | NullCoalescing.cs:1:7:1:20 | this access |
@@ -2574,8 +2660,8 @@
 | Patterns.cs:7:20:7:23 | null | Patterns.cs:7:20:7:23 | null |
 | Patterns.cs:8:9:18:9 | if (...) ... | Patterns.cs:8:9:18:9 | if (...) ... |
 | Patterns.cs:8:13:8:13 | access to local variable o | Patterns.cs:8:13:8:13 | access to local variable o |
-| Patterns.cs:8:13:8:23 | ... is ... | Patterns.cs:8:13:8:13 | access to local variable o |
-| Patterns.cs:8:18:8:23 | Int32 i1 | Patterns.cs:8:22:8:23 | access to local variable i1 |
+| Patterns.cs:8:13:8:23 | ... is ... | Patterns.cs:8:13:8:23 | ... is ... |
+| Patterns.cs:8:18:8:23 | Int32 i1 | Patterns.cs:8:18:8:23 | Int32 i1 |
 | Patterns.cs:8:22:8:23 | access to local variable i1 | Patterns.cs:8:22:8:23 | access to local variable i1 |
 | Patterns.cs:9:9:11:9 | {...} | Patterns.cs:9:9:11:9 | {...} |
 | Patterns.cs:10:13:10:42 | call to method WriteLine | Patterns.cs:10:33:10:36 | "int " |
@@ -2586,8 +2672,8 @@
 | Patterns.cs:10:38:10:39 | access to local variable i1 | Patterns.cs:10:38:10:39 | access to local variable i1 |
 | Patterns.cs:12:14:18:9 | if (...) ... | Patterns.cs:12:14:18:9 | if (...) ... |
 | Patterns.cs:12:18:12:18 | access to local variable o | Patterns.cs:12:18:12:18 | access to local variable o |
-| Patterns.cs:12:18:12:31 | ... is ... | Patterns.cs:12:18:12:18 | access to local variable o |
-| Patterns.cs:12:23:12:31 | String s1 | Patterns.cs:12:30:12:31 | access to local variable s1 |
+| Patterns.cs:12:18:12:31 | ... is ... | Patterns.cs:12:18:12:31 | ... is ... |
+| Patterns.cs:12:23:12:31 | String s1 | Patterns.cs:12:23:12:31 | String s1 |
 | Patterns.cs:12:30:12:31 | access to local variable s1 | Patterns.cs:12:30:12:31 | access to local variable s1 |
 | Patterns.cs:13:9:15:9 | {...} | Patterns.cs:13:9:15:9 | {...} |
 | Patterns.cs:14:13:14:45 | call to method WriteLine | Patterns.cs:14:33:14:39 | "string " |
@@ -2598,8 +2684,8 @@
 | Patterns.cs:14:41:14:42 | access to local variable s1 | Patterns.cs:14:41:14:42 | access to local variable s1 |
 | Patterns.cs:16:14:18:9 | if (...) ... | Patterns.cs:16:14:18:9 | if (...) ... |
 | Patterns.cs:16:18:16:18 | access to local variable o | Patterns.cs:16:18:16:18 | access to local variable o |
-| Patterns.cs:16:18:16:28 | ... is ... | Patterns.cs:16:18:16:18 | access to local variable o |
-| Patterns.cs:16:23:16:28 | Object v1 | Patterns.cs:16:27:16:28 | access to local variable v1 |
+| Patterns.cs:16:18:16:28 | ... is ... | Patterns.cs:16:18:16:28 | ... is ... |
+| Patterns.cs:16:23:16:28 | Object v1 | Patterns.cs:16:23:16:28 | Object v1 |
 | Patterns.cs:16:27:16:28 | access to local variable v1 | Patterns.cs:16:27:16:28 | access to local variable v1 |
 | Patterns.cs:17:9:18:9 | {...} | Patterns.cs:17:9:18:9 | {...} |
 | Patterns.cs:20:9:38:9 | switch (...) {...} | Patterns.cs:20:9:38:9 | switch (...) {...} |
@@ -2608,7 +2694,7 @@
 | Patterns.cs:22:18:22:22 | "xyz" | Patterns.cs:22:18:22:22 | "xyz" |
 | Patterns.cs:23:17:23:22 | break; | Patterns.cs:23:17:23:22 | break; |
 | Patterns.cs:24:13:24:36 | case ...: | Patterns.cs:24:13:24:36 | case ...: |
-| Patterns.cs:24:18:24:23 | Int32 i2 | Patterns.cs:24:22:24:23 | access to local variable i2 |
+| Patterns.cs:24:18:24:23 | Int32 i2 | Patterns.cs:24:18:24:23 | Int32 i2 |
 | Patterns.cs:24:22:24:23 | access to local variable i2 | Patterns.cs:24:22:24:23 | access to local variable i2 |
 | Patterns.cs:24:30:24:31 | access to local variable i2 | Patterns.cs:24:30:24:31 | access to local variable i2 |
 | Patterns.cs:24:30:24:35 | ... > ... | Patterns.cs:24:30:24:31 | access to local variable i2 |
@@ -2621,7 +2707,7 @@
 | Patterns.cs:25:47:25:48 | access to local variable i2 | Patterns.cs:25:47:25:48 | access to local variable i2 |
 | Patterns.cs:26:17:26:22 | break; | Patterns.cs:26:17:26:22 | break; |
 | Patterns.cs:27:13:27:24 | case ...: | Patterns.cs:27:13:27:24 | case ...: |
-| Patterns.cs:27:18:27:23 | Int32 i3 | Patterns.cs:27:22:27:23 | access to local variable i3 |
+| Patterns.cs:27:18:27:23 | Int32 i3 | Patterns.cs:27:18:27:23 | Int32 i3 |
 | Patterns.cs:27:22:27:23 | access to local variable i3 | Patterns.cs:27:22:27:23 | access to local variable i3 |
 | Patterns.cs:28:17:28:46 | call to method WriteLine | Patterns.cs:28:37:28:40 | "int " |
 | Patterns.cs:28:17:28:47 | ...; | Patterns.cs:28:17:28:47 | ...; |
@@ -2631,7 +2717,7 @@
 | Patterns.cs:28:42:28:43 | access to local variable i3 | Patterns.cs:28:42:28:43 | access to local variable i3 |
 | Patterns.cs:29:17:29:22 | break; | Patterns.cs:29:17:29:22 | break; |
 | Patterns.cs:30:13:30:27 | case ...: | Patterns.cs:30:13:30:27 | case ...: |
-| Patterns.cs:30:18:30:26 | String s2 | Patterns.cs:30:25:30:26 | access to local variable s2 |
+| Patterns.cs:30:18:30:26 | String s2 | Patterns.cs:30:18:30:26 | String s2 |
 | Patterns.cs:30:25:30:26 | access to local variable s2 | Patterns.cs:30:25:30:26 | access to local variable s2 |
 | Patterns.cs:31:17:31:49 | call to method WriteLine | Patterns.cs:31:37:31:43 | "string " |
 | Patterns.cs:31:17:31:50 | ...; | Patterns.cs:31:17:31:50 | ...; |
@@ -2641,41 +2727,36 @@
 | Patterns.cs:31:45:31:46 | access to local variable s2 | Patterns.cs:31:45:31:46 | access to local variable s2 |
 | Patterns.cs:32:17:32:22 | break; | Patterns.cs:32:17:32:22 | break; |
 | Patterns.cs:33:13:33:24 | case ...: | Patterns.cs:33:13:33:24 | case ...: |
-| Patterns.cs:33:18:33:23 | Object v2 | Patterns.cs:33:22:33:23 | access to local variable v2 |
+| Patterns.cs:33:18:33:23 | Object v2 | Patterns.cs:33:18:33:23 | Object v2 |
 | Patterns.cs:33:22:33:23 | access to local variable v2 | Patterns.cs:33:22:33:23 | access to local variable v2 |
 | Patterns.cs:34:17:34:22 | break; | Patterns.cs:34:17:34:22 | break; |
-| Patterns.cs:35:13:35:20 | default: | Patterns.cs:35:13:35:20 | default: |
-| Patterns.cs:36:17:36:51 | call to method WriteLine | Patterns.cs:36:35:36:50 | "Something else" |
-| Patterns.cs:36:17:36:52 | ...; | Patterns.cs:36:17:36:52 | ...; |
-| Patterns.cs:36:35:36:50 | "Something else" | Patterns.cs:36:35:36:50 | "Something else" |
-| Patterns.cs:37:17:37:22 | break; | Patterns.cs:37:17:37:22 | break; |
 | Patterns.cs:40:9:42:9 | switch (...) {...} | Patterns.cs:40:9:42:9 | switch (...) {...} |
 | Patterns.cs:40:17:40:17 | access to local variable o | Patterns.cs:40:17:40:17 | access to local variable o |
 | Patterns.cs:47:32:47:32 | c | Patterns.cs:47:32:47:32 | c |
 | Patterns.cs:48:9:48:9 | access to parameter c | Patterns.cs:48:9:48:9 | access to parameter c |
-| Patterns.cs:48:9:48:20 | ... is ... | Patterns.cs:48:9:48:9 | access to parameter c |
-| Patterns.cs:48:14:48:20 | not ... | Patterns.cs:48:18:48:20 | a |
+| Patterns.cs:48:9:48:20 | ... is ... | Patterns.cs:48:9:48:20 | ... is ... |
+| Patterns.cs:48:14:48:20 | not ... | Patterns.cs:48:14:48:20 | not ... |
 | Patterns.cs:48:18:48:20 | a | Patterns.cs:48:18:48:20 | a |
 | Patterns.cs:50:34:50:34 | c | Patterns.cs:50:34:50:34 | c |
 | Patterns.cs:51:9:51:9 | access to parameter c | Patterns.cs:51:9:51:9 | access to parameter c |
-| Patterns.cs:51:9:51:21 | ... is ... | Patterns.cs:51:9:51:9 | access to parameter c |
+| Patterns.cs:51:9:51:21 | ... is ... | Patterns.cs:51:9:51:21 | ... is ... |
 | Patterns.cs:51:9:51:39 | ... ? ... : ... | Patterns.cs:51:9:51:39 | ... ? ... : ... |
-| Patterns.cs:51:14:51:21 | not ... | Patterns.cs:51:18:51:21 | null |
+| Patterns.cs:51:14:51:21 | not ... | Patterns.cs:51:14:51:21 | not ... |
 | Patterns.cs:51:18:51:21 | null | Patterns.cs:51:18:51:21 | null |
 | Patterns.cs:51:25:51:25 | access to parameter c | Patterns.cs:51:25:51:25 | access to parameter c |
-| Patterns.cs:51:25:51:30 | ... is ... | Patterns.cs:51:25:51:25 | access to parameter c |
+| Patterns.cs:51:25:51:30 | ... is ... | Patterns.cs:51:25:51:30 | ... is ... |
 | Patterns.cs:51:30:51:30 | 1 | Patterns.cs:51:30:51:30 | 1 |
 | Patterns.cs:51:34:51:34 | access to parameter c | Patterns.cs:51:34:51:34 | access to parameter c |
-| Patterns.cs:51:34:51:39 | ... is ... | Patterns.cs:51:34:51:34 | access to parameter c |
+| Patterns.cs:51:34:51:39 | ... is ... | Patterns.cs:51:34:51:39 | ... is ... |
 | Patterns.cs:51:39:51:39 | 2 | Patterns.cs:51:39:51:39 | 2 |
 | Patterns.cs:53:34:53:34 | c | Patterns.cs:53:34:53:34 | c |
 | Patterns.cs:54:9:54:9 | access to parameter c | Patterns.cs:54:9:54:9 | access to parameter c |
-| Patterns.cs:54:9:54:37 | ... is ... | Patterns.cs:54:9:54:9 | access to parameter c |
-| Patterns.cs:54:14:54:37 | not ... | Patterns.cs:54:37:54:37 | access to local variable u |
+| Patterns.cs:54:9:54:37 | ... is ... | Patterns.cs:54:9:54:37 | ... is ... |
+| Patterns.cs:54:14:54:37 | not ... | Patterns.cs:54:14:54:37 | not ... |
 | Patterns.cs:54:18:54:25 | access to type Patterns | Patterns.cs:54:18:54:25 | access to type Patterns |
-| Patterns.cs:54:18:54:37 | Patterns u | Patterns.cs:54:37:54:37 | access to local variable u |
-| Patterns.cs:54:18:54:37 | { ... } | Patterns.cs:54:37:54:37 | access to local variable u |
-| Patterns.cs:54:27:54:35 | { ... } | Patterns.cs:54:33:54:33 | 1 |
+| Patterns.cs:54:18:54:37 | Patterns u | Patterns.cs:54:18:54:37 | Patterns u |
+| Patterns.cs:54:18:54:37 | { ... } | Patterns.cs:54:18:54:37 | { ... } |
+| Patterns.cs:54:27:54:35 | { ... } | Patterns.cs:54:27:54:35 | { ... } |
 | Patterns.cs:54:33:54:33 | 1 | Patterns.cs:54:33:54:33 | 1 |
 | Patterns.cs:54:37:54:37 | access to local variable u | Patterns.cs:54:37:54:37 | access to local variable u |
 | Patterns.cs:56:33:56:33 | i | Patterns.cs:56:33:56:33 | i |
@@ -2683,7 +2764,7 @@
 | Patterns.cs:58:9:62:10 | return ...; | Patterns.cs:58:16:62:9 | ... switch { ... } |
 | Patterns.cs:58:16:58:16 | access to parameter i | Patterns.cs:58:16:58:16 | access to parameter i |
 | Patterns.cs:58:16:62:9 | ... switch { ... } | Patterns.cs:58:16:62:9 | ... switch { ... } |
-| Patterns.cs:60:13:60:17 | not ... | Patterns.cs:60:17:60:17 | 1 |
+| Patterns.cs:60:13:60:17 | not ... | Patterns.cs:60:13:60:17 | not ... |
 | Patterns.cs:60:13:60:28 | ... => ... | Patterns.cs:60:13:60:28 | ... => ... |
 | Patterns.cs:60:17:60:17 | 1 | Patterns.cs:60:17:60:17 | 1 |
 | Patterns.cs:60:22:60:28 | "not 1" | Patterns.cs:60:22:60:28 | "not 1" |
@@ -2694,7 +2775,7 @@
 | Patterns.cs:67:9:71:10 | return ...; | Patterns.cs:67:16:71:9 | ... switch { ... } |
 | Patterns.cs:67:16:67:16 | 2 | Patterns.cs:67:16:67:16 | 2 |
 | Patterns.cs:67:16:71:9 | ... switch { ... } | Patterns.cs:67:16:71:9 | ... switch { ... } |
-| Patterns.cs:69:13:69:17 | not ... | Patterns.cs:69:17:69:17 | 2 |
+| Patterns.cs:69:13:69:17 | not ... | Patterns.cs:69:13:69:17 | not ... |
 | Patterns.cs:69:13:69:33 | ... => ... | Patterns.cs:69:13:69:33 | ... => ... |
 | Patterns.cs:69:17:69:17 | 2 | Patterns.cs:69:17:69:17 | 2 |
 | Patterns.cs:69:22:69:33 | "impossible" | Patterns.cs:69:22:69:33 | "impossible" |
@@ -2722,32 +2803,32 @@
 | Patterns.cs:81:18:81:20 | "0" | Patterns.cs:81:18:81:20 | "0" |
 | Patterns.cs:85:33:85:33 | i | Patterns.cs:85:33:85:33 | i |
 | Patterns.cs:85:39:85:39 | access to parameter i | Patterns.cs:85:39:85:39 | access to parameter i |
-| Patterns.cs:85:39:85:53 | ... is ... | Patterns.cs:85:39:85:39 | access to parameter i |
+| Patterns.cs:85:39:85:53 | ... is ... | Patterns.cs:85:39:85:53 | ... is ... |
 | Patterns.cs:85:39:85:69 | ... ? ... : ... | Patterns.cs:85:39:85:69 | ... ? ... : ... |
 | Patterns.cs:85:44:85:44 | 1 | Patterns.cs:85:44:85:44 | 1 |
-| Patterns.cs:85:44:85:53 | ... or ... | Patterns.cs:85:44:85:44 | 1 |
-| Patterns.cs:85:49:85:53 | not ... | Patterns.cs:85:53:85:53 | 2 |
+| Patterns.cs:85:44:85:53 | ... or ... | Patterns.cs:85:44:85:53 | ... or ... |
+| Patterns.cs:85:49:85:53 | not ... | Patterns.cs:85:49:85:53 | not ... |
 | Patterns.cs:85:53:85:53 | 2 | Patterns.cs:85:53:85:53 | 2 |
 | Patterns.cs:85:57:85:63 | "not 2" | Patterns.cs:85:57:85:63 | "not 2" |
 | Patterns.cs:85:67:85:69 | "2" | Patterns.cs:85:67:85:69 | "2" |
 | Patterns.cs:87:33:87:33 | i | Patterns.cs:87:33:87:33 | i |
 | Patterns.cs:87:39:87:39 | access to parameter i | Patterns.cs:87:39:87:39 | access to parameter i |
-| Patterns.cs:87:39:87:54 | ... is ... | Patterns.cs:87:39:87:39 | access to parameter i |
+| Patterns.cs:87:39:87:54 | ... is ... | Patterns.cs:87:39:87:54 | ... is ... |
 | Patterns.cs:87:39:87:70 | ... ? ... : ... | Patterns.cs:87:39:87:70 | ... ? ... : ... |
 | Patterns.cs:87:44:87:44 | 1 | Patterns.cs:87:44:87:44 | 1 |
-| Patterns.cs:87:44:87:54 | ... and ... | Patterns.cs:87:44:87:44 | 1 |
-| Patterns.cs:87:50:87:54 | not ... | Patterns.cs:87:54:87:54 | 2 |
+| Patterns.cs:87:44:87:54 | ... and ... | Patterns.cs:87:44:87:54 | ... and ... |
+| Patterns.cs:87:50:87:54 | not ... | Patterns.cs:87:50:87:54 | not ... |
 | Patterns.cs:87:54:87:54 | 2 | Patterns.cs:87:54:87:54 | 2 |
 | Patterns.cs:87:58:87:60 | "1" | Patterns.cs:87:58:87:60 | "1" |
 | Patterns.cs:87:64:87:70 | "not 1" | Patterns.cs:87:64:87:70 | "not 1" |
 | Patterns.cs:94:5:99:5 | {...} | Patterns.cs:94:5:99:5 | {...} |
 | Patterns.cs:95:9:98:9 | if (...) ... | Patterns.cs:95:9:98:9 | if (...) ... |
 | Patterns.cs:95:13:95:16 | this access | Patterns.cs:95:13:95:16 | this access |
-| Patterns.cs:95:13:95:40 | ... is ... | Patterns.cs:95:13:95:16 | this access |
-| Patterns.cs:95:21:95:40 | { ... } | Patterns.cs:95:29:95:31 | access to constant A |
-| Patterns.cs:95:21:95:40 | { ... } | Patterns.cs:95:29:95:31 | access to constant A |
+| Patterns.cs:95:13:95:40 | ... is ... | Patterns.cs:95:13:95:40 | ... is ... |
+| Patterns.cs:95:21:95:40 | { ... } | Patterns.cs:95:21:95:40 | { ... } |
+| Patterns.cs:95:21:95:40 | { ... } | Patterns.cs:95:21:95:40 | { ... } |
 | Patterns.cs:95:29:95:31 | access to constant A | Patterns.cs:95:29:95:31 | access to constant A |
-| Patterns.cs:95:29:95:38 | ... or ... | Patterns.cs:95:29:95:31 | access to constant A |
+| Patterns.cs:95:29:95:38 | ... or ... | Patterns.cs:95:29:95:38 | ... or ... |
 | Patterns.cs:95:36:95:38 | access to constant B | Patterns.cs:95:36:95:38 | access to constant B |
 | Patterns.cs:96:9:98:9 | {...} | Patterns.cs:96:9:98:9 | {...} |
 | Patterns.cs:97:13:97:38 | call to method WriteLine | Patterns.cs:97:31:97:37 | "not C" |
@@ -2766,7 +2847,7 @@
 | PostDominance.cs:11:5:15:5 | {...} | PostDominance.cs:11:5:15:5 | {...} |
 | PostDominance.cs:12:9:13:19 | if (...) ... | PostDominance.cs:12:9:13:19 | if (...) ... |
 | PostDominance.cs:12:13:12:13 | access to parameter s | PostDominance.cs:12:13:12:13 | access to parameter s |
-| PostDominance.cs:12:13:12:21 | ... is ... | PostDominance.cs:12:13:12:13 | access to parameter s |
+| PostDominance.cs:12:13:12:21 | ... is ... | PostDominance.cs:12:13:12:21 | ... is ... |
 | PostDominance.cs:12:18:12:21 | null | PostDominance.cs:12:18:12:21 | null |
 | PostDominance.cs:13:13:13:19 | return ...; | PostDominance.cs:13:13:13:19 | return ...; |
 | PostDominance.cs:14:9:14:28 | call to method WriteLine | PostDominance.cs:14:27:14:27 | access to parameter s |
@@ -2776,7 +2857,7 @@
 | PostDominance.cs:18:5:22:5 | {...} | PostDominance.cs:18:5:22:5 | {...} |
 | PostDominance.cs:19:9:20:55 | if (...) ... | PostDominance.cs:19:9:20:55 | if (...) ... |
 | PostDominance.cs:19:13:19:13 | access to parameter s | PostDominance.cs:19:13:19:13 | access to parameter s |
-| PostDominance.cs:19:13:19:21 | ... is ... | PostDominance.cs:19:13:19:13 | access to parameter s |
+| PostDominance.cs:19:13:19:21 | ... is ... | PostDominance.cs:19:13:19:21 | ... is ... |
 | PostDominance.cs:19:18:19:21 | null | PostDominance.cs:19:18:19:21 | null |
 | PostDominance.cs:20:13:20:55 | throw ...; | PostDominance.cs:20:45:20:53 | nameof(...) |
 | PostDominance.cs:20:19:20:54 | object creation of type ArgumentNullException | PostDominance.cs:20:45:20:53 | nameof(...) |
@@ -2860,6 +2941,63 @@
 | Qualifiers.cs:30:9:30:47 | ...; | Qualifiers.cs:30:9:30:47 | ...; |
 | Qualifiers.cs:30:13:30:37 | call to method StaticMethod | Qualifiers.cs:30:13:30:37 | call to method StaticMethod |
 | Qualifiers.cs:30:13:30:46 | call to method Method | Qualifiers.cs:30:13:30:37 | call to method StaticMethod |
+| Slices.cs:1:7:1:12 | call to constructor Object | Slices.cs:1:7:1:12 | call to constructor Object |
+| Slices.cs:1:7:1:12 | call to method <object initializer> | Slices.cs:1:7:1:12 | this access |
+| Slices.cs:1:7:1:12 | this access | Slices.cs:1:7:1:12 | this access |
+| Slices.cs:1:7:1:12 | {...} | Slices.cs:1:7:1:12 | {...} |
+| Slices.cs:3:28:3:32 | value | Slices.cs:3:28:3:32 | value |
+| Slices.cs:3:38:3:42 | access to parameter value | Slices.cs:3:38:3:42 | access to parameter value |
+| Slices.cs:3:38:3:56 | ... is ... | Slices.cs:3:38:3:56 | ... is ... |
+| Slices.cs:3:47:3:56 | [ ... ] | Slices.cs:3:47:3:56 | [ ... ] |
+| Slices.cs:3:48:3:48 | 1 | Slices.cs:3:48:3:48 | 1 |
+| Slices.cs:3:51:3:52 | .. | Slices.cs:3:51:3:52 | .. |
+| Slices.cs:3:55:3:55 | 2 | Slices.cs:3:55:3:55 | 2 |
+| Slices.cs:5:31:5:35 | value | Slices.cs:5:31:5:35 | value |
+| Slices.cs:5:41:5:45 | access to parameter value | Slices.cs:5:41:5:45 | access to parameter value |
+| Slices.cs:5:41:5:68 | ... is ... | Slices.cs:5:41:5:68 | ... is ... |
+| Slices.cs:5:50:5:68 | [ ... ] | Slices.cs:5:50:5:68 | [ ... ] |
+| Slices.cs:5:51:5:51 | 1 | Slices.cs:5:51:5:51 | 1 |
+| Slices.cs:5:54:5:64 | .. | Slices.cs:5:54:5:64 | .. |
+| Slices.cs:5:57:5:64 | Int32[] tail | Slices.cs:5:57:5:64 | Int32[] tail |
+| Slices.cs:5:61:5:64 | access to local variable tail | Slices.cs:5:61:5:64 | access to local variable tail |
+| Slices.cs:5:67:5:67 | 2 | Slices.cs:5:67:5:67 | 2 |
+| Slices.cs:7:31:7:35 | value | Slices.cs:7:31:7:35 | value |
+| Slices.cs:7:41:7:45 | access to parameter value | Slices.cs:7:41:7:45 | access to parameter value |
+| Slices.cs:7:41:7:61 | ... is ... | Slices.cs:7:41:7:61 | ... is ... |
+| Slices.cs:7:50:7:61 | [ ... ] | Slices.cs:7:50:7:61 | [ ... ] |
+| Slices.cs:7:51:7:51 | 1 | Slices.cs:7:51:7:51 | 1 |
+| Slices.cs:7:54:7:57 | .. | Slices.cs:7:54:7:57 | .. |
+| Slices.cs:7:57:7:57 | _ | Slices.cs:7:57:7:57 | _ |
+| Slices.cs:7:60:7:60 | 2 | Slices.cs:7:60:7:60 | 2 |
+| Slices.cs:9:32:9:36 | value | Slices.cs:9:32:9:36 | value |
+| Slices.cs:9:42:9:46 | access to parameter value | Slices.cs:9:42:9:46 | access to parameter value |
+| Slices.cs:9:42:9:74 | ... is ... | Slices.cs:9:42:9:74 | ... is ... |
+| Slices.cs:9:51:9:74 | [ ... ] | Slices.cs:9:51:9:74 | [ ... ] |
+| Slices.cs:9:52:9:52 | 1 | Slices.cs:9:52:9:52 | 1 |
+| Slices.cs:9:55:9:70 | .. | Slices.cs:9:55:9:70 | .. |
+| Slices.cs:9:58:9:70 | { ... } | Slices.cs:9:58:9:70 | { ... } |
+| Slices.cs:9:58:9:70 | { ... } | Slices.cs:9:58:9:70 | { ... } |
+| Slices.cs:9:68:9:68 | 2 | Slices.cs:9:68:9:68 | 2 |
+| Slices.cs:9:73:9:73 | 2 | Slices.cs:9:73:9:73 | 2 |
+| Slices.cs:11:28:11:32 | value | Slices.cs:11:28:11:32 | value |
+| Slices.cs:11:38:11:42 | access to parameter value | Slices.cs:11:38:11:42 | access to parameter value |
+| Slices.cs:11:38:11:60 | ... is ... | Slices.cs:11:38:11:60 | ... is ... |
+| Slices.cs:11:47:11:60 | [ ... ] | Slices.cs:11:47:11:60 | [ ... ] |
+| Slices.cs:11:48:11:48 | 1 | Slices.cs:11:48:11:48 | 1 |
+| Slices.cs:11:51:11:56 | .. | Slices.cs:11:51:11:56 | .. |
+| Slices.cs:11:54:11:56 | [ ... ] | Slices.cs:11:54:11:56 | [ ... ] |
+| Slices.cs:11:55:11:55 | 3 | Slices.cs:11:55:11:55 | 3 |
+| Slices.cs:11:59:11:59 | 2 | Slices.cs:11:59:11:59 | 2 |
+| Slices.cs:13:35:13:39 | value | Slices.cs:13:35:13:39 | value |
+| Slices.cs:13:45:13:49 | access to parameter value | Slices.cs:13:45:13:49 | access to parameter value |
+| Slices.cs:13:45:13:71 | ... is ... | Slices.cs:13:45:13:71 | ... is ... |
+| Slices.cs:13:54:13:71 | [ ... ] | Slices.cs:13:54:13:71 | [ ... ] |
+| Slices.cs:13:55:13:55 | 1 | Slices.cs:13:55:13:55 | 1 |
+| Slices.cs:13:58:13:67 | .. | Slices.cs:13:58:13:67 | .. |
+| Slices.cs:13:61:13:67 | not ... | Slices.cs:13:61:13:67 | not ... |
+| Slices.cs:13:65:13:67 | [ ... ] | Slices.cs:13:65:13:67 | [ ... ] |
+| Slices.cs:13:66:13:66 | 3 | Slices.cs:13:66:13:66 | 3 |
+| Slices.cs:13:70:13:70 | 2 | Slices.cs:13:70:13:70 | 2 |
 | Switch.cs:3:7:3:12 | call to constructor Object | Switch.cs:3:7:3:12 | call to constructor Object |
 | Switch.cs:3:7:3:12 | call to method <object initializer> | Switch.cs:3:7:3:12 | this access |
 | Switch.cs:3:7:3:12 | this access | Switch.cs:3:7:3:12 | this access |
@@ -2883,7 +3021,7 @@
 | Switch.cs:18:18:18:21 | null | Switch.cs:18:18:18:21 | null |
 | Switch.cs:19:17:19:29 | goto default; | Switch.cs:19:17:19:29 | goto default; |
 | Switch.cs:20:13:20:23 | case ...: | Switch.cs:20:13:20:23 | case ...: |
-| Switch.cs:20:18:20:22 | Int32 i | Switch.cs:20:22:20:22 | access to local variable i |
+| Switch.cs:20:18:20:22 | Int32 i | Switch.cs:20:18:20:22 | Int32 i |
 | Switch.cs:20:22:20:22 | access to local variable i | Switch.cs:20:22:20:22 | access to local variable i |
 | Switch.cs:21:17:22:27 | if (...) ... | Switch.cs:21:17:22:27 | if (...) ... |
 | Switch.cs:21:21:21:21 | access to parameter o | Switch.cs:21:21:21:21 | access to parameter o |
@@ -2893,7 +3031,7 @@
 | Switch.cs:23:17:23:28 | goto case ...; | Switch.cs:23:27:23:27 | 0 |
 | Switch.cs:23:27:23:27 | 0 | Switch.cs:23:27:23:27 | 0 |
 | Switch.cs:24:13:24:56 | case ...: | Switch.cs:24:13:24:56 | case ...: |
-| Switch.cs:24:18:24:25 | String s | Switch.cs:24:25:24:25 | access to local variable s |
+| Switch.cs:24:18:24:25 | String s | Switch.cs:24:18:24:25 | String s |
 | Switch.cs:24:25:24:25 | access to local variable s | Switch.cs:24:25:24:25 | access to local variable s |
 | Switch.cs:24:32:24:32 | access to local variable s | Switch.cs:24:32:24:32 | access to local variable s |
 | Switch.cs:24:32:24:39 | access to property Length | Switch.cs:24:32:24:32 | access to local variable s |
@@ -2908,7 +3046,7 @@
 | Switch.cs:25:35:25:35 | access to local variable s | Switch.cs:25:35:25:35 | access to local variable s |
 | Switch.cs:26:17:26:23 | return ...; | Switch.cs:26:17:26:23 | return ...; |
 | Switch.cs:27:13:27:39 | case ...: | Switch.cs:27:13:27:39 | case ...: |
-| Switch.cs:27:18:27:25 | Double d | Switch.cs:27:25:27:25 | access to local variable d |
+| Switch.cs:27:18:27:25 | Double d | Switch.cs:27:18:27:25 | Double d |
 | Switch.cs:27:25:27:25 | access to local variable d | Switch.cs:27:25:27:25 | access to local variable d |
 | Switch.cs:27:32:27:38 | call to method Throw | Switch.cs:27:32:27:38 | call to method Throw |
 | Switch.cs:28:13:28:17 | Label: | Switch.cs:28:13:28:17 | Label: |
@@ -3028,7 +3166,7 @@
 | Switch.cs:125:9:126:19 | if (...) ... | Switch.cs:125:9:126:19 | if (...) ... |
 | Switch.cs:125:13:125:13 | access to parameter o | Switch.cs:125:13:125:13 | access to parameter o |
 | Switch.cs:125:13:125:48 | ... switch { ... } | Switch.cs:125:13:125:48 | ... switch { ... } |
-| Switch.cs:125:24:125:29 | Boolean b | Switch.cs:125:29:125:29 | access to local variable b |
+| Switch.cs:125:24:125:29 | Boolean b | Switch.cs:125:24:125:29 | Boolean b |
 | Switch.cs:125:24:125:34 | ... => ... | Switch.cs:125:24:125:34 | ... => ... |
 | Switch.cs:125:29:125:29 | access to local variable b | Switch.cs:125:29:125:29 | access to local variable b |
 | Switch.cs:125:34:125:34 | access to local variable b | Switch.cs:125:34:125:34 | access to local variable b |
@@ -3042,7 +3180,7 @@
 | Switch.cs:131:16:131:66 | call to method ToString | Switch.cs:131:17:131:53 | ... switch { ... } |
 | Switch.cs:131:17:131:17 | access to parameter o | Switch.cs:131:17:131:17 | access to parameter o |
 | Switch.cs:131:17:131:53 | ... switch { ... } | Switch.cs:131:17:131:53 | ... switch { ... } |
-| Switch.cs:131:28:131:35 | String s | Switch.cs:131:35:131:35 | access to local variable s |
+| Switch.cs:131:28:131:35 | String s | Switch.cs:131:28:131:35 | String s |
 | Switch.cs:131:28:131:40 | ... => ... | Switch.cs:131:28:131:40 | ... => ... |
 | Switch.cs:131:35:131:35 | access to local variable s | Switch.cs:131:35:131:35 | access to local variable s |
 | Switch.cs:131:40:131:40 | access to local variable s | Switch.cs:131:40:131:40 | access to local variable s |
@@ -3149,8 +3287,8 @@
 | TypeAccesses.cs:6:13:6:23 | ... as ... | TypeAccesses.cs:6:13:6:13 | access to parameter o |
 | TypeAccesses.cs:7:9:7:25 | if (...) ... | TypeAccesses.cs:7:9:7:25 | if (...) ... |
 | TypeAccesses.cs:7:13:7:13 | access to parameter o | TypeAccesses.cs:7:13:7:13 | access to parameter o |
-| TypeAccesses.cs:7:13:7:22 | ... is ... | TypeAccesses.cs:7:13:7:13 | access to parameter o |
-| TypeAccesses.cs:7:18:7:22 | Int32 j | TypeAccesses.cs:7:22:7:22 | access to local variable j |
+| TypeAccesses.cs:7:13:7:22 | ... is ... | TypeAccesses.cs:7:13:7:22 | ... is ... |
+| TypeAccesses.cs:7:18:7:22 | Int32 j | TypeAccesses.cs:7:18:7:22 | Int32 j |
 | TypeAccesses.cs:7:22:7:22 | access to local variable j | TypeAccesses.cs:7:22:7:22 | access to local variable j |
 | TypeAccesses.cs:7:25:7:25 | ; | TypeAccesses.cs:7:25:7:25 | ; |
 | TypeAccesses.cs:8:9:8:28 | ... ...; | TypeAccesses.cs:8:9:8:28 | ... ...; |

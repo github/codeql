@@ -30,6 +30,10 @@ private module GuardsInput implements
     node.isAfterValue(e, s)
   }
 
+  predicate isAdditionalOuterPatternMatch(CfgImpl::Cfg::ControlFlowNode node, AstNode n) {
+    node.isAdditionalOuterPatternMatch(n)
+  }
+
   private newtype TConstantValue = TStringValue(string s) { s = any(G::Expr e).getStringValue() }
 
   class ConstantValue extends TConstantValue {
@@ -102,6 +106,34 @@ private module GuardsInput implements
     Expr getSwitchExpr() { result = switch.getExpr() }
 
     AstNode getAPattern() { result = this.(G::CaseClause).getAnExpr() }
+  }
+
+  class Pattern extends AstNode {
+    Pattern() { none() }
+
+    Pattern getASubPattern() { none() }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class PatternMatchExpr extends Expr {
+    PatternMatchExpr() { none() }
+
+    Expr getExpr() { none() }
+
+    AstNode getPattern() { none() }
   }
 
   additional predicate caseExpressionBranch(

@@ -15,7 +15,6 @@ private import semmle.code.java.controlflow.Guards
 private import IntegerGuards
 private import NullGuards
 private import semmle.code.java.Collections
-private import semmle.code.java.controlflow.internal.Preconditions
 private import semmle.code.java.controlflow.ControlFlowReachability
 private import codeql.controlflow.SuccessorType
 
@@ -189,8 +188,7 @@ private Expr nonEmptyExpr() {
     or
     // ...or it is guarded by a condition proving its length to be non-zero.
     exists(ConditionBlock cond, boolean branch, FieldAccess length |
-      cond.controls(result.getBasicBlock(), branch) and
-      cond.getCondition() = nonZeroGuard(length, branch) and
+      cond.controls(nonZeroGuard(length, branch), result.getBasicBlock(), branch) and
       length.getField().hasName("length") and
       length.getQualifier() = v.getARead()
     )
@@ -202,16 +200,15 @@ private Expr nonEmptyExpr() {
     v.getSourceVariable().getType() instanceof CollectionType and
     exists(ConditionBlock cond, boolean branch, Expr c |
       // ...it is guarded by a condition...
-      cond.controls(result.getBasicBlock(), branch) and
+      cond.controls(c, result.getBasicBlock(), branch) and
       // ...and it isn't modified in the scope of the condition...
       forall(MethodCall ma, Method m |
         m = ma.getMethod() and
         ma.getQualifier() = v.getSourceVariable().getAnAccess() and
-        cond.controls(ma.getBasicBlock(), branch)
+        cond.controls(c, ma.getBasicBlock(), branch)
       |
         m instanceof CollectionQueryMethod
-      ) and
-      cond.getCondition() = c
+      )
     |
       // ...and the condition proves that it is non-empty, either by using the `isEmpty` method...
       c.(MethodCall).getMethod().hasName("isEmpty") and

@@ -90,6 +90,34 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     AstNode getAPattern() { result = super.getPattern() }
   }
 
+  class Pattern extends AstNode {
+    Pattern() { none() }
+
+    Pattern getASubPattern() { none() }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class PatternMatchExpr extends Expr {
+    PatternMatchExpr() { none() }
+
+    Expr getExpr() { none() }
+
+    AstNode getPattern() { none() }
+  }
+
   predicate nonDeconstructingSubPattern(AstNode pattern, AstNode subPattern) {
     pattern.(U::ConditionalPattern).getPattern() = subPattern or
     pattern.(U::ExprPattern).getExpr() = subPattern or

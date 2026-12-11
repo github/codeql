@@ -56,7 +56,6 @@
 | D.cs:38:13:38:21 | ... == ... | D.cs:38:13:38:13 | access to parameter x |
 | D.cs:39:16:39:24 | ... == ... | D.cs:39:16:39:16 | access to parameter x |
 | D.cs:45:13:45:22 | ... != ... | D.cs:45:13:45:14 | access to local variable o1 |
-| D.cs:48:13:48:24 | ... is ... | D.cs:48:13:48:14 | access to local variable o2 |
 | D.cs:48:19:48:24 | access to type String | D.cs:48:13:48:14 | access to local variable o2 |
 | D.cs:51:13:51:44 | ... != ... | D.cs:51:14:51:35 | ... = ... |
 | D.cs:55:23:55:32 | ... != ... | D.cs:55:23:55:24 | access to local variable o4 |
@@ -104,7 +103,6 @@
 | E.cs:175:19:175:29 | ... == ... | E.cs:175:19:175:21 | access to parameter obj |
 | E.cs:180:13:180:23 | ... == ... | E.cs:180:13:180:15 | access to parameter obj |
 | E.cs:193:17:193:17 | access to parameter o | E.cs:193:17:193:17 | access to parameter o |
-| E.cs:208:13:208:23 | ... is ... | E.cs:208:13:208:13 | access to parameter s |
 | E.cs:208:18:208:23 | access to type String | E.cs:208:13:208:13 | access to parameter s |
 | E.cs:245:13:245:22 | access to property HasValue | E.cs:245:13:245:13 | access to parameter i |
 | E.cs:252:13:252:21 | ... != ... | E.cs:252:13:252:13 | access to parameter i |
@@ -114,8 +112,8 @@
 | E.cs:293:13:293:13 | access to local variable s | E.cs:293:13:293:13 | access to local variable s |
 | E.cs:306:31:306:31 | access to field l | E.cs:306:31:306:31 | access to field l |
 | E.cs:309:13:309:22 | access to property HasValue | E.cs:309:13:309:13 | access to field l |
-| E.cs:321:13:321:30 | ... is ... | E.cs:321:14:321:21 | ... ?? ... |
 | E.cs:321:14:321:15 | access to parameter s1 | E.cs:321:14:321:15 | access to parameter s1 |
+| E.cs:321:27:321:30 | null | E.cs:321:14:321:21 | ... ?? ... |
 | E.cs:330:17:330:28 | (...) ... | E.cs:330:17:330:28 | (...) ... |
 | E.cs:336:17:336:17 | access to parameter s | E.cs:336:17:336:17 | access to parameter s |
 | E.cs:342:17:342:17 | access to parameter s | E.cs:342:17:342:17 | access to parameter s |
@@ -135,8 +133,10 @@
 | E.cs:404:9:404:9 | access to local variable i | E.cs:404:9:404:9 | access to local variable i |
 | E.cs:422:13:422:22 | access to property HasValue | E.cs:422:13:422:13 | access to parameter i |
 | E.cs:429:13:429:22 | access to property HasValue | E.cs:429:13:429:13 | access to parameter i |
-| E.cs:437:23:437:31 | ... is ... | E.cs:437:23:437:23 | access to parameter s |
-| E.cs:447:23:447:35 | ... is ... | E.cs:447:23:447:23 | access to parameter s |
+| E.cs:437:28:437:31 | null | E.cs:437:23:437:23 | access to parameter s |
+| E.cs:442:36:442:39 | null | E.cs:442:23:442:23 | access to parameter s |
+| E.cs:447:32:447:35 | null | E.cs:447:23:447:23 | access to parameter s |
+| E.cs:474:18:474:21 | null | E.cs:469:17:469:21 | access to parameter value |
 | Forwarding.cs:45:66:45:75 | call to method IsNull | Forwarding.cs:45:66:45:66 | access to parameter o |
 | Forwarding.cs:59:13:59:21 | ... == ... | Forwarding.cs:59:13:59:13 | access to parameter o |
 | Forwarding.cs:78:16:78:39 | call to method ReferenceEquals | Forwarding.cs:78:32:78:32 | access to parameter o |
@@ -150,3 +150,14 @@
 | NullAlwaysBad.cs:9:17:9:25 | ... != ... | NullAlwaysBad.cs:9:17:9:17 | access to parameter s |
 | NullAlwaysGood.cs:9:17:9:25 | ... != ... | NullAlwaysGood.cs:9:17:9:17 | access to parameter s |
 | NullMaybeGood.cs:7:13:7:21 | ... != ... | NullMaybeGood.cs:7:13:7:13 | access to parameter o |
+| Patterns.cs:17:22:17:25 | null | Patterns.cs:17:13:17:17 | access to parameter value |
+| Patterns.cs:22:32:22:35 | null | Patterns.cs:22:13:22:17 | access to parameter value |
+| Patterns.cs:25:23:25:26 | null | Patterns.cs:25:13:25:17 | access to parameter value |
+| Patterns.cs:46:27:46:30 | null | Patterns.cs:46:13:46:17 | access to parameter value |
+| Patterns.cs:66:22:66:36 | default(...) | Patterns.cs:66:13:66:17 | access to parameter value |
+| Patterns.cs:69:22:69:36 | default(...) | Patterns.cs:69:13:69:17 | access to parameter value |
+| Patterns.cs:75:31:75:45 | default(...) | Patterns.cs:75:13:75:17 | access to parameter value |
+| Patterns.cs:86:18:86:21 | null | Patterns.cs:81:17:81:21 | access to parameter value |
+| Patterns.cs:94:13:94:16 | null | Patterns.cs:91:13:91:17 | access to parameter value |
+| Patterns.cs:116:13:116:16 | null | Patterns.cs:114:13:114:17 | access to parameter value |
+| Patterns.cs:137:22:137:25 | null | Patterns.cs:137:13:137:17 | access to parameter value |

@@ -15,30 +15,49 @@ hasBranchEdge
 | Test.java:11:12:11:14 | "c" | Test.java:11:7:11:17 | case ... | Test.java:12:7:12:17 | case ... | no match |
 | Test.java:12:12:12:14 | "d" | Test.java:12:7:12:17 | case ... | Test.java:12:19:12:21 | { ... } | match |
 | Test.java:12:12:12:14 | "d" | Test.java:12:7:12:17 | case ... | Test.java:13:7:13:16 | default | no match |
-| Test.java:17:19:17:19 | <anonymous local variable> | Test.java:15:5:15:25 | var ...; | Test.java:17:19:17:19 | After <anonymous local variable> [no-match] | no match |
-| Test.java:17:19:17:19 | <anonymous local variable> | Test.java:15:5:15:25 | var ...; | Test.java:17:26:17:28 | len | match |
-| Test.java:17:26:17:33 | ... == ... | Test.java:17:26:17:28 | len | Test.java:17:26:17:33 | After ... == ... [false] | false |
-| Test.java:17:26:17:33 | ... == ... | Test.java:17:26:17:28 | len | Test.java:17:38:17:40 | { ... } | true |
+| Test.java:17:12:17:17 | String | Test.java:15:5:15:25 | var ...; | Test.java:17:12:17:17 | After String [no-match] | no match |
+| Test.java:17:26:17:33 | ... == ... | Test.java:17:19:17:19 | <anonymous local variable> | Test.java:17:26:17:33 | After ... == ... [false] | false |
+| Test.java:17:26:17:33 | ... == ... | Test.java:17:19:17:19 | <anonymous local variable> | Test.java:17:38:17:40 | { ... } | true |
 | Test.java:18:12:18:14 | "e" | Test.java:18:7:18:17 | case ... | Test.java:18:19:18:21 | { ... } | match |
 | Test.java:18:12:18:14 | "e" | Test.java:18:7:18:17 | case ... | Test.java:19:7:19:16 | default | no match |
 | Test.java:21:13:21:19 | unknown | Test.java:21:5:21:42 | switch (...) | Test.java:21:23:21:23 | s | true |
 | Test.java:21:13:21:19 | unknown | Test.java:21:5:21:42 | switch (...) | Test.java:21:27:21:27 | s | false |
 | Test.java:22:12:22:14 | "f" | Test.java:22:7:22:17 | case ... | Test.java:22:19:22:21 | { ... } | match |
 | Test.java:22:12:22:14 | "f" | Test.java:22:7:22:17 | case ... | Test.java:23:7:23:37 | case <Pattern> | no match |
-| Test.java:23:19:23:20 | s2 | Test.java:23:7:23:37 | case <Pattern> | Test.java:23:19:23:20 | After s2 [no-match] | no match |
-| Test.java:23:19:23:20 | s2 | Test.java:23:7:23:37 | case <Pattern> | Test.java:23:27:23:29 | len | match |
-| Test.java:23:27:23:34 | ... == ... | Test.java:23:27:23:29 | len | Test.java:23:27:23:34 | After ... == ... [false] | false |
-| Test.java:23:27:23:34 | ... == ... | Test.java:23:27:23:29 | len | Test.java:23:39:23:41 | { ... } | true |
+| Test.java:23:12:23:17 | String | Test.java:23:7:23:37 | case <Pattern> | Test.java:23:12:23:17 | After String [no-match] | no match |
+| Test.java:23:27:23:34 | ... == ... | Test.java:23:19:23:20 | s2 | Test.java:23:27:23:34 | After ... == ... [false] | false |
+| Test.java:23:27:23:34 | ... == ... | Test.java:23:19:23:20 | s2 | Test.java:23:39:23:41 | { ... } | true |
 | Test.java:24:12:24:14 | "g" | Test.java:24:7:24:17 | case ... | Test.java:24:19:24:21 | { ... } | match |
 | Test.java:24:12:24:14 | "g" | Test.java:24:7:24:17 | case ... | Test.java:25:7:25:16 | default | no match |
 | Test.java:28:12:28:14 | "h" | Test.java:27:5:27:14 | switch (...) | Test.java:28:12:28:14 | After "h" [match] | match |
 | Test.java:28:12:28:14 | "h" | Test.java:27:5:27:14 | switch (...) | Test.java:29:7:29:34 | case <Pattern> | no match |
-| Test.java:29:19:29:19 | <anonymous local variable> | Test.java:29:7:29:34 | case <Pattern> | Test.java:29:19:29:19 | After <anonymous local variable> [no-match] | no match |
-| Test.java:29:19:29:19 | <anonymous local variable> | Test.java:29:7:29:34 | case <Pattern> | Test.java:29:26:29:28 | len | match |
-| Test.java:29:26:29:33 | ... == ... | Test.java:29:26:29:28 | len | Test.java:29:26:29:33 | After ... == ... [false] | false |
-| Test.java:29:26:29:33 | ... == ... | Test.java:29:26:29:28 | len | Test.java:29:26:29:33 | After ... == ... [true] | true |
+| Test.java:29:12:29:17 | String | Test.java:29:7:29:34 | case <Pattern> | Test.java:29:12:29:17 | After String [no-match] | no match |
+| Test.java:29:26:29:33 | ... == ... | Test.java:29:19:29:19 | <anonymous local variable> | Test.java:29:26:29:33 | After ... == ... [false] | false |
+| Test.java:29:26:29:33 | ... == ... | Test.java:29:19:29:19 | <anonymous local variable> | Test.java:29:26:29:33 | After ... == ... [true] | true |
 | Test.java:30:12:30:14 | "i" | Test.java:30:7:30:15 | case ... | Test.java:30:12:30:14 | After "i" [match] | match |
 | Test.java:30:12:30:14 | "i" | Test.java:30:7:30:15 | case ... | Test.java:33:7:33:14 | default | no match |
+| Test.java:47:26:47:31 | String | Test.java:46:36:63:3 | { ... } | Test.java:49:12:51:5 | { ... } | no match |
+| Test.java:53:12:53:15 | null | Test.java:52:5:52:18 | switch (...) | Test.java:53:29:53:33 | value | match |
+| Test.java:53:12:53:15 | null | Test.java:52:5:52:18 | switch (...) | Test.java:54:7:54:22 | case <Pattern> | no match |
+| Test.java:54:12:54:17 | String | Test.java:54:7:54:22 | case <Pattern> | Test.java:55:7:55:25 | case <Pattern> | no match |
+| Test.java:55:12:55:22 | R(...) | Test.java:55:7:55:25 | case <Pattern> | Test.java:56:7:56:16 | default | no match |
+| Test.java:58:26:58:36 | R(...) | Test.java:58:5:58:37 | if (...) | Test.java:60:12:62:5 | { ... } | no match |
+| Test.java:68:26:68:36 | R(...) | Test.java:67:51:78:3 | { ... } | Test.java:70:12:72:5 | { ... } | no match |
+| Test.java:74:12:74:17 | String | Test.java:73:5:73:18 | switch (...) | Test.java:75:7:75:25 | case <Pattern> | no match |
+| Test.java:75:12:75:22 | R(...) | Test.java:75:7:75:25 | case <Pattern> | Test.java:76:7:76:16 | default | no match |
+| Test.java:83:26:83:36 | S(...) | Test.java:82:45:88:3 | { ... } | Test.java:85:12:87:5 | { ... } | no match |
+| Test.java:83:28:83:33 | String | Test.java:83:28:83:33 | String | Test.java:83:28:83:33 | After String [no-match] | no match |
+nullGuardMethodCall
+| Test.java:47:9:47:13 | value | not null | Test.java:48:7:48:20 | matched(...) |
+| Test.java:52:13:52:17 | value | not null | Test.java:54:24:54:40 | caseString(...) |
+| Test.java:52:13:52:17 | value | not null | Test.java:55:27:55:43 | caseRecord(...) |
+| Test.java:52:13:52:17 | value | not null | Test.java:56:18:56:33 | unmatched(...) |
+| Test.java:52:13:52:17 | value | null | Test.java:53:20:53:34 | caseNull(...) |
+| Test.java:58:9:58:13 | value | not null | Test.java:59:7:59:26 | matchedRecord(...) |
+| Test.java:68:9:68:13 | value | not null | Test.java:69:7:69:26 | matchedRecord(...) |
+| Test.java:73:13:73:17 | value | not null | Test.java:74:24:74:40 | caseString(...) |
+| Test.java:73:13:73:17 | value | not null | Test.java:75:27:75:43 | caseRecord(...) |
+| Test.java:83:9:83:13 | value | not null | Test.java:84:7:84:26 | matchedRecord(...) |
 #select
 | Test.java:4:12:4:14 | "a" | Test.java:3:20:3:20 | s | Test.java:4:12:4:14 | "a" | match | match | Test.java:4:12:4:14 | After "a" [match] |
 | Test.java:4:12:4:14 | "a" | Test.java:3:20:3:20 | s | Test.java:4:12:4:14 | "a" | match | no match | Test.java:4:17:4:19 | "b" |
@@ -80,33 +99,83 @@ hasBranchEdge
 | Test.java:11:12:11:14 | "c" | Test.java:9:13:9:13 | s | Test.java:11:12:11:14 | "c" | match | no match | Test.java:13:7:13:16 | default |
 | Test.java:12:12:12:14 | "d" | Test.java:9:13:9:13 | s | Test.java:12:12:12:14 | "d" | match | match | Test.java:12:19:12:21 | { ... } |
 | Test.java:12:12:12:14 | "d" | Test.java:9:13:9:13 | s | Test.java:12:12:12:14 | "d" | match | no match | Test.java:13:7:13:16 | default |
+| Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | Test.java:17:12:17:17 | String | match | match | Test.java:17:19:17:19 | <anonymous local variable> |
+| Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | Test.java:17:12:17:17 | String | match | match | Test.java:17:26:17:33 | After ... == ... [false] |
+| Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | Test.java:17:12:17:17 | String | match | match | Test.java:17:38:17:40 | { ... } |
+| Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | Test.java:17:12:17:17 | String | match | no match | Test.java:17:12:17:17 | After String [no-match] |
+| Test.java:17:12:17:17 | String | Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | match | match | Test.java:17:19:17:19 | <anonymous local variable> |
+| Test.java:17:12:17:17 | String | Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | match | match | Test.java:17:26:17:33 | After ... == ... [false] |
+| Test.java:17:12:17:17 | String | Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | match | match | Test.java:17:38:17:40 | { ... } |
+| Test.java:17:12:17:17 | String | Test.java:17:12:17:17 | String | Test.java:16:13:16:13 | s | match | no match | Test.java:17:12:17:17 | After String [no-match] |
 | Test.java:17:26:17:33 | ... == ... | Test.java:17:26:17:28 | len | Test.java:17:33:17:33 | 4 | true | false | Test.java:17:26:17:33 | After ... == ... [false] |
 | Test.java:17:26:17:33 | ... == ... | Test.java:17:26:17:28 | len | Test.java:17:33:17:33 | 4 | true | true | Test.java:17:38:17:40 | { ... } |
 | Test.java:18:12:18:14 | "e" | Test.java:16:13:16:13 | s | Test.java:18:12:18:14 | "e" | match | match | Test.java:18:19:18:21 | { ... } |
 | Test.java:18:12:18:14 | "e" | Test.java:16:13:16:13 | s | Test.java:18:12:18:14 | "e" | match | no match | Test.java:19:7:19:16 | default |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | match | Test.java:22:19:22:21 | { ... } |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:7:23:37 | case <Pattern> |
-| Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:19:23:20 | After s2 [no-match] |
-| Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:27:23:29 | len |
+| Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:12:23:17 | After String [no-match] |
+| Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:19:23:20 | s2 |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:27:23:34 | After ... == ... [false] |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:23:39:23:41 | { ... } |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:24:7:24:17 | case ... |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:24:19:24:21 | { ... } |
 | Test.java:22:12:22:14 | "f" | Test.java:21:13:21:41 | ...?...:... | Test.java:22:12:22:14 | "f" | match | no match | Test.java:25:7:25:16 | default |
+| Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | Test.java:23:12:23:17 | String | match | match | Test.java:23:19:23:20 | s2 |
+| Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | Test.java:23:12:23:17 | String | match | match | Test.java:23:27:23:34 | After ... == ... [false] |
+| Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | Test.java:23:12:23:17 | String | match | match | Test.java:23:39:23:41 | { ... } |
+| Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | Test.java:23:12:23:17 | String | match | no match | Test.java:23:12:23:17 | After String [no-match] |
+| Test.java:23:12:23:17 | String | Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | match | match | Test.java:23:19:23:20 | s2 |
+| Test.java:23:12:23:17 | String | Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | match | match | Test.java:23:27:23:34 | After ... == ... [false] |
+| Test.java:23:12:23:17 | String | Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | match | match | Test.java:23:39:23:41 | { ... } |
+| Test.java:23:12:23:17 | String | Test.java:23:12:23:17 | String | Test.java:21:13:21:41 | ...?...:... | match | no match | Test.java:23:12:23:17 | After String [no-match] |
 | Test.java:23:27:23:34 | ... == ... | Test.java:23:27:23:29 | len | Test.java:23:34:23:34 | 4 | true | false | Test.java:23:27:23:34 | After ... == ... [false] |
 | Test.java:23:27:23:34 | ... == ... | Test.java:23:27:23:29 | len | Test.java:23:34:23:34 | 4 | true | true | Test.java:23:39:23:41 | { ... } |
 | Test.java:24:12:24:14 | "g" | Test.java:21:13:21:41 | ...?...:... | Test.java:24:12:24:14 | "g" | match | match | Test.java:24:19:24:21 | { ... } |
 | Test.java:24:12:24:14 | "g" | Test.java:21:13:21:41 | ...?...:... | Test.java:24:12:24:14 | "g" | match | no match | Test.java:25:7:25:16 | default |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | match | Test.java:28:12:28:14 | After "h" [match] |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:7:29:34 | case <Pattern> |
-| Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:19:29:19 | After <anonymous local variable> [no-match] |
-| Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:26:29:28 | len |
+| Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:12:29:17 | After String [no-match] |
+| Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:19:29:19 | <anonymous local variable> |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:26:29:33 | After ... == ... [false] |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:29:26:29:33 | After ... == ... [true] |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:30:7:30:15 | case ... |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:30:12:30:14 | After "i" [match] |
 | Test.java:28:12:28:14 | "h" | Test.java:27:13:27:13 | s | Test.java:28:12:28:14 | "h" | match | no match | Test.java:33:7:33:14 | default |
+| Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | Test.java:29:12:29:17 | String | match | match | Test.java:29:19:29:19 | <anonymous local variable> |
+| Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | Test.java:29:12:29:17 | String | match | match | Test.java:29:26:29:33 | After ... == ... [false] |
+| Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | Test.java:29:12:29:17 | String | match | match | Test.java:29:26:29:33 | After ... == ... [true] |
+| Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | Test.java:29:12:29:17 | String | match | no match | Test.java:29:12:29:17 | After String [no-match] |
+| Test.java:29:12:29:17 | String | Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | match | match | Test.java:29:19:29:19 | <anonymous local variable> |
+| Test.java:29:12:29:17 | String | Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | match | match | Test.java:29:26:29:33 | After ... == ... [false] |
+| Test.java:29:12:29:17 | String | Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | match | match | Test.java:29:26:29:33 | After ... == ... [true] |
+| Test.java:29:12:29:17 | String | Test.java:29:12:29:17 | String | Test.java:27:13:27:13 | s | match | no match | Test.java:29:12:29:17 | After String [no-match] |
 | Test.java:29:26:29:33 | ... == ... | Test.java:29:26:29:28 | len | Test.java:29:33:29:33 | 4 | true | false | Test.java:29:26:29:33 | After ... == ... [false] |
 | Test.java:29:26:29:33 | ... == ... | Test.java:29:26:29:28 | len | Test.java:29:33:29:33 | 4 | true | true | Test.java:29:26:29:33 | After ... == ... [true] |
 | Test.java:30:12:30:14 | "i" | Test.java:27:13:27:13 | s | Test.java:30:12:30:14 | "i" | match | match | Test.java:30:12:30:14 | After "i" [match] |
 | Test.java:30:12:30:14 | "i" | Test.java:27:13:27:13 | s | Test.java:30:12:30:14 | "i" | match | no match | Test.java:33:7:33:14 | default |
+| Test.java:47:26:47:31 | String | Test.java:47:9:47:13 | value | Test.java:47:26:47:31 | String | match | match | Test.java:47:33:47:33 | s |
+| Test.java:47:26:47:31 | String | Test.java:47:9:47:13 | value | Test.java:47:26:47:31 | String | match | no match | Test.java:49:12:51:5 | { ... } |
+| Test.java:47:26:47:31 | String | Test.java:47:26:47:31 | String | Test.java:47:9:47:13 | value | match | match | Test.java:47:33:47:33 | s |
+| Test.java:47:26:47:31 | String | Test.java:47:26:47:31 | String | Test.java:47:9:47:13 | value | match | no match | Test.java:49:12:51:5 | { ... } |
+| Test.java:53:12:53:15 | null | Test.java:52:13:52:17 | value | Test.java:53:12:53:15 | null | match | match | Test.java:53:29:53:33 | value |
+| Test.java:53:12:53:15 | null | Test.java:52:13:52:17 | value | Test.java:53:12:53:15 | null | match | no match | Test.java:54:7:54:22 | case <Pattern> |
+| Test.java:53:12:53:15 | null | Test.java:52:13:52:17 | value | Test.java:53:12:53:15 | null | match | no match | Test.java:54:19:54:19 | s |
+| Test.java:53:12:53:15 | null | Test.java:52:13:52:17 | value | Test.java:53:12:53:15 | null | match | no match | Test.java:55:7:55:25 | case <Pattern> |
+| Test.java:53:12:53:15 | null | Test.java:52:13:52:17 | value | Test.java:53:12:53:15 | null | match | no match | Test.java:55:14:55:19 | String |
+| Test.java:53:12:53:15 | null | Test.java:52:13:52:17 | value | Test.java:53:12:53:15 | null | match | no match | Test.java:56:7:56:16 | default |
+| Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | Test.java:54:12:54:17 | String | match | match | Test.java:54:19:54:19 | s |
+| Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | Test.java:54:12:54:17 | String | match | no match | Test.java:55:7:55:25 | case <Pattern> |
+| Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | Test.java:54:12:54:17 | String | match | no match | Test.java:55:14:55:19 | String |
+| Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | Test.java:54:12:54:17 | String | match | no match | Test.java:56:7:56:16 | default |
+| Test.java:54:12:54:17 | String | Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | match | match | Test.java:54:19:54:19 | s |
+| Test.java:54:12:54:17 | String | Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | match | no match | Test.java:55:7:55:25 | case <Pattern> |
+| Test.java:54:12:54:17 | String | Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | match | no match | Test.java:55:14:55:19 | String |
+| Test.java:54:12:54:17 | String | Test.java:54:12:54:17 | String | Test.java:52:13:52:17 | value | match | no match | Test.java:56:7:56:16 | default |
+| Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | Test.java:74:12:74:17 | String | match | match | Test.java:74:19:74:19 | s |
+| Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | Test.java:74:12:74:17 | String | match | no match | Test.java:75:7:75:25 | case <Pattern> |
+| Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | Test.java:74:12:74:17 | String | match | no match | Test.java:75:14:75:19 | String |
+| Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | Test.java:74:12:74:17 | String | match | no match | Test.java:76:7:76:16 | default |
+| Test.java:74:12:74:17 | String | Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | match | match | Test.java:74:19:74:19 | s |
+| Test.java:74:12:74:17 | String | Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | match | no match | Test.java:75:7:75:25 | case <Pattern> |
+| Test.java:74:12:74:17 | String | Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | match | no match | Test.java:75:14:75:19 | String |
+| Test.java:74:12:74:17 | String | Test.java:74:12:74:17 | String | Test.java:73:13:73:17 | value | match | no match | Test.java:76:7:76:16 | default |
