@@ -376,6 +376,8 @@ private module NSStringCompareOptionsFlagConfig implements DataFlow::ConfigSig {
     isSink(node) and
     c.getAReadContent().isArrayElement()
   }
+
+  predicate observeDiffInformedIncrementalMode() { none() }
 }
 
 module NSStringCompareOptionsFlagFlow = DataFlow::Global<NSStringCompareOptionsFlagConfig>;
