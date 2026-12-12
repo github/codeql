@@ -9,7 +9,6 @@ private import codeql.dataflow.DataFlow
 private import codeql.dataflow.internal.DataFlowImpl
 private import rust
 private import SsaImpl as SsaImpl
-private import codeql.rust.controlflow.internal.Scope as Scope
 private import codeql.rust.elements.internal.CallExprImpl::Impl as CallExprImpl
 private import codeql.rust.elements.internal.VariableImpl::Impl as VariableImpl
 private import codeql.rust.internal.PathResolution
@@ -123,10 +122,10 @@ module SsaFlow {
   SsaFlow::Node asNode(Node n) {
     n = TSsaNode(result)
     or
-    result.(SsaFlow::ReadNode).getControlFlowNode() = n.asExpr().getACfgNode()
+    result.(SsaFlow::ReadNode).getControlFlowNode() = n.asExpr().getCfgNode()
     or
     result.(SsaFlow::PostUpdateReadNode).getControlFlowNode() =
-      n.(PostUpdateNode).getPreUpdateNode().asExpr().getACfgNode()
+      n.(PostUpdateNode).getPreUpdateNode().asExpr().getCfgNode()
   }
 
   predicate localFlowStep(
@@ -253,7 +252,7 @@ class LambdaCallKind = Unit;
 predicate lambdaCreationExpr(Expr creation) {
   creation instanceof ClosureExpr
   or
-  creation instanceof Scope::AsyncBlockScope
+  creation instanceof AsyncBlockExpr
 }
 
 /**
@@ -1076,7 +1075,7 @@ module VariableCapture {
     }
 
     class Expr extends AstNode {
-      predicate hasCfgNode(BasicBlocks::BasicBlock bb, int i) { this = bb.getNode(i).getAstNode() }
+      predicate hasCfgNode(BasicBlocks::BasicBlock bb, int i) { bb.getNode(i).injects(this) }
     }
 
     class VariableWrite extends Expr {
@@ -1092,7 +1091,7 @@ module VariableCapture {
         not this instanceof VariableWriteAccess and
         super.hasCfgNode(bb, i)
         or
-        this.(VariableWriteAccess).getAssignmentExpr() = bb.getNode(i).getAstNode()
+        bb.getNode(i).injects(this.(VariableWriteAccess).getAssignmentExpr())
       }
 
       CapturedVariable getVariable() { result = v }

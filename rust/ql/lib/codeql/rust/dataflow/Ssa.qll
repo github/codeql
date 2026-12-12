@@ -9,7 +9,6 @@ module Ssa {
   private import rust
   private import codeql.rust.controlflow.BasicBlocks
   private import codeql.rust.controlflow.ControlFlowGraph
-  private import codeql.rust.controlflow.internal.ControlFlowGraphImpl as CfgImpl
   private import internal.SsaImpl as SsaImpl
 
   class Variable = SsaImpl::SsaInput::SourceVariable;
@@ -21,7 +20,7 @@ module Ssa {
      * examples of SSA definitions without a control flow node, as they are
      * modeled at index `-1` in the relevant basic block.
      */
-    final CfgNode getControlFlowNode() {
+    final ControlFlowNode getControlFlowNode() {
       exists(BasicBlock bb, int i | this.definesAt(_, bb, i) | result = bb.getNode(i))
     }
 
@@ -172,7 +171,7 @@ module Ssa {
     WriteDefinition() {
       exists(BasicBlock bb, int i, Variable v, AstNode n |
         this.definesAt(v, bb, i) and
-        SsaImpl::variableWriteActual(bb, i, v, n.getACfgNode())
+        SsaImpl::variableWriteActual(bb, i, v, n.getCfgNode())
       |
         write.(VariableAccess).getVariable() = v and
         (
@@ -269,20 +268,7 @@ module Ssa {
       SsaImpl::Impl::phiHasInputFromBlock(this, inp, bb)
     }
 
-    private string getSplitString() {
-      result = this.getBasicBlock().getFirstNode().(CfgImpl::AstCfgNode).getSplitsString()
-    }
-
-    override string toString() {
-      exists(string prefix |
-        prefix = "[" + this.getSplitString() + "] "
-        or
-        not exists(this.getSplitString()) and
-        prefix = ""
-      |
-        result = prefix + SsaImpl::PhiDefinition.super.toString()
-      )
-    }
+    override string toString() { result = SsaImpl::PhiDefinition.super.toString() }
 
     /*
      * The location of a phi definition is the same as the location of the first node

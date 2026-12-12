@@ -127,10 +127,6 @@ abstract class AstNodeNode extends Node {
 /**
  * A node in the data flow graph that corresponds to an expression in the
  * AST.
- *
- * Note that because of control flow splitting, one `Expr` may correspond
- * to multiple `ExprNode`s, just like it may correspond to multiple
- * `ControlFlow::Node`s.
  */
 class ExprNode extends AstNodeNode, TExprNode {
   override Expr n;
@@ -474,11 +470,15 @@ abstract class ReturnNode extends Node {
 
 /** Holds if the value of `n` is returned from its enclosing callable. */
 predicate isReturnedValue(AstNode n) {
-  exists(SuccessorType t | n.getACfgNode().getASuccessor(t) instanceof AnnotatedExitCfgNode |
+  exists(SuccessorType t | n.getCfgNode().getASuccessor(t) instanceof AnnotatedExitCfgNode |
     // The early return of `x?` returns the `Err` or `None` held by `x`, which is
     // a different value from the one `x?` evaluates to
     not (n instanceof TryExpr and t instanceof ReturnSuccessor)
   )
+  or
+  n = any(Callable callable).getBody()
+  or
+  n = any(AsyncBlockExpr block).getStmtList().getTailExpr()
 }
 
 final class ExprReturnNode extends ExprNode, ReturnNode {

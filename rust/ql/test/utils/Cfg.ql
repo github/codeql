@@ -2,11 +2,11 @@ import rust
 import codeql.rust.controlflow.ControlFlowGraph
 import TestUtils
 
-class MyRelevantNode extends CfgNode {
-  MyRelevantNode() { toBeTested(this.getScope()) }
+class MyRelevantNode extends ControlFlowNode {
+  MyRelevantNode() { toBeTested(this.getEnclosingCallable()) }
 }
 
-import codeql.rust.controlflow.internal.ControlFlowGraphImpl::TestOutput<MyRelevantNode>
+import ControlFlow::TestOutput<MyRelevantNode>
 
 query predicate breakTarget(BreakExpr be, Expr target) { target = be.getTarget() }
 
