@@ -4,6 +4,7 @@ use std::path::Path;
 
 use std::collections::BTreeSet as Set;
 use std::fs;
+use yeast::schema::Cardinality;
 
 /// A lookup table from `TypeName` to `Entry`.
 pub type NodeTypeMap = BTreeMap<TypeName, Entry>;
@@ -261,13 +262,13 @@ fn add_field(
 ) {
     let parent_flattened_name = node_type_name(&parent_type_name.kind, parent_type_name.named);
     let column_name = escape_name(&name_for_field_or_child(field_name.as_ref()));
-    let storage = if !field_info.multiple && field_info.required {
+    let storage = if field_info.cardinality == Cardinality::SINGLE {
         // This field must appear exactly once, so we add it as
         // a column to the main table for the node type.
         Storage::Column { name: column_name }
     } else {
         // Put the field in an auxiliary table.
-        let has_index = field_info.multiple;
+        let has_index = field_info.cardinality.multiple;
         let field_table_name = escape_name(&format!(
             "{}_{}_{}",
             prefix,
@@ -322,6 +323,7 @@ fn add_field(
         _ => "A",
     };
     let any_getter_name = field_info
+        .cardinality
         .multiple
         .then(|| format!("get{article}{getter_suffix}"));
     fields.push(Field {
@@ -358,8 +360,8 @@ pub struct NodeType {
 
 #[derive(Deserialize)]
 pub struct FieldInfo {
-    pub multiple: bool,
-    pub required: bool,
+    #[serde(flatten)]
+    pub cardinality: Cardinality,
     pub types: Vec<NodeType>,
 }
 

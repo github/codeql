@@ -2,7 +2,7 @@
 //!
 //! This crate carries the parts of the YEAST framework that don't need
 //! `tree-sitter`: the [`schema::Schema`] type and its associated
-//! [`schema::NodeType`] / [`schema::FieldCardinality`] helpers, plus the
+//! [`schema::NodeType`] / [`cardinality::Cardinality`] helpers, plus the
 //! YAML and JSON conversion helpers in [`node_types_yaml`].
 //!
 //! It exists so that both the runtime crate (`yeast`) and the
@@ -14,6 +14,7 @@
 //! `tree_sitter::Language`, or loading a YAML schema on top of one —
 //! live in `yeast::schema` and `yeast::node_types_yaml` respectively.
 
+pub mod cardinality;
 pub mod node_types_yaml;
 pub mod schema;
 
