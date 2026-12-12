@@ -1,0 +1,36 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/threat-models",
+        "extensible": "threatModelConfiguration"
+      },
+      "data": [
+        ["remote", false, 0],
+        ["local", true, 1]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySourceModel"
+      },
+      "data": [
+        ["", "ThreatModelTestSources", true, "remoteSource()", "", "", "ReturnValue", "remote", "manual"],
+        ["", "ThreatModelTestSources", true, "localSource()", "", "", "ReturnValue", "local", "manual"],
+        ["", "ThreatModelTestSources", true, "customSource()", "", "", "ReturnValue", "custom", "manual"],
+        ["", "ThreatModelTestSources", true, "overlappingSource()", "", "", "ReturnValue", "remote", "manual"],
+        ["", "ThreatModelTestSources", true, "overlappingSource()", "", "", "ReturnValue", "local", "manual"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySinkModel"
+      },
+      "data": [
+        ["", "ThreatModelTestSources", true, "sink(_:)", "", "", "Argument[0]", "threat-model-test-sink", "manual"]
+      ]
+    }
+  ]
+}
