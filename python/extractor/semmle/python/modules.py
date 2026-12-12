@@ -138,7 +138,7 @@ class PythonSourceModule(object):
                     self._py_ast = None
                 if self._py_ast is not None:
                     self.logger.debug("Yeast parser successful on %s", self.path)
-                    self.diagnostics_writer.record_tree_sitter_parser()
+                    self.diagnostics_writer.record_yeast_parser()
                     return self._py_ast
         elif self._py_ast is None:
             self.logger.debug(
