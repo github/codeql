@@ -7,7 +7,12 @@ def codeql_rust_binary(
         target_compatible_with = None,
         visibility = None,
         symbols_test = True,
+        jemalloc = False,
         **kwargs):
+    """
+    `jemalloc` adds a `codeql_jemalloc` dependency and sets `--cfg=codeql_jemalloc`, under which the crate must use
+    `codeql_jemalloc::Jemalloc` as `#[global_allocator]`. Cargo builds keep the system allocator.
+    """
     rust_label_name = "single_arch/" + name
     universal_binary(
         name = name,
@@ -15,6 +20,10 @@ def codeql_rust_binary(
         target_compatible_with = target_compatible_with,
         visibility = visibility,
     )
+    if jemalloc:
+        kwargs["rustc_flags"] = kwargs.get("rustc_flags", []) + ["--cfg=codeql_jemalloc"]
+        kwargs["deps"] = kwargs.get("deps", []) + [Label("//misc/bazel/jemalloc")]
+        kwargs["allocator_libraries"] = Label("//misc/bazel/jemalloc:allocator_libraries")
     rust_binary(
         name = rust_label_name,
         **kwargs
