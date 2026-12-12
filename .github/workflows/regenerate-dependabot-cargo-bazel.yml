@@ -1,0 +1,46 @@
+name: Regenerate Bazel files for Dependabot Cargo updates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Cargo.lock
+      - '**/Cargo.toml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-cargo-bazel-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  regenerate:
+    if: >-
+      github.repository == 'github/codeql' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'dependabot/cargo/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Regenerate the workspace dependencies
+        run: |
+          rust/update_cargo_deps.sh
+          vendor_dir=misc/bazel/3rdparty/rust_workspace_deps
+          git diff --exit-code HEAD -- . ':(exclude)MODULE.bazel' ":(exclude,glob)$vendor_dir/**"
+          git add -A -- MODULE.bazel "$vendor_dir"
+          git diff --cached --binary --no-renames > "$RUNNER_TEMP/rust-workspace-deps.patch"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rust-workspace-deps-patch
+          path: ${{ runner.temp }}/rust-workspace-deps.patch
+          if-no-files-found: error
+          retention-days: 7
