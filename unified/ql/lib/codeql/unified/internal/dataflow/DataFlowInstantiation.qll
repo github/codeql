@@ -2,7 +2,7 @@ private import unified
 private import AllDataFlow
 private import AllDataFlow as D
 private import codeql.dataflow.DataFlow
-private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.ParameterEx as ParameterEx
 private import codeql.util.Void
 private import codeql.util.Unit
 
@@ -65,7 +65,10 @@ module DataFlowInput implements InputSig<Location> {
     predicate isStandardReturnValue() { any() }
   }
 
-  import ParameterPositions
+  import codeql.unified.internal.ParameterPositions
+
+  predicate parameterMatch = dataFlowParameterMatch/2;
+
   //
   // Calls and callables
   //
@@ -76,23 +79,11 @@ module DataFlowInput implements InputSig<Location> {
   DataFlowCallable nodeGetEnclosingCallable(Node node) { result = node.getEnclosingCallableEx() }
 
   private predicate isParameterNodeImpl(Node n, DataFlowCallable c, ParameterPosition pos) {
-    exists(ParameterEx p, Callable callable |
+    exists(ParameterEx::ParameterEx p |
       p = n.(BuilderNode).asParameterEx() and
-      callable = c.asSourceCallable()
-    |
-      exists(Parameter param |
-        param = p.asParameter() and
-        callable = param.getDeclaringCallable() and
-        pos = getParameterPosition(param)
-      )
-      or
-      p.isImplicitReceiverParameter(callable) and
-      pos.isReceiver()
-      or
-      p.isImplicitCalleeParameter(callable) and
-      pos.isCallee()
-      or
-      p.isImplicitFunctionExprParameter(callable, pos.asPositional())
+      c.asSourceCallable() = p.getCallable() and
+      not p.isDefaultConstructorParameter(_, _, _) and
+      pos = p.getPosition()
     )
     or
     FlowSummaryOutput::summaryParameterNode(getSummaryNode(n), pos) and
@@ -111,20 +102,17 @@ module DataFlowInput implements InputSig<Location> {
   private predicate isArgumentNodeImpl(Node n, DataFlowCall call, ArgumentPosition pos) {
     exists(Argument arg |
       n.asExpr() = arg.getValue() and
-      call.getCallExpr().getAnArgument() = arg and
-      pos = getArgumentPosition(arg)
+      pos = getArgumentPosition(call.getCallExpr(), arg)
     )
     or
     n.(BuilderNode).isImplicitArgument(call, pos, false)
     or
     n.(BuilderNode).isSetterValueArgument(call) and
-    if call.asSetterCall() instanceof CallExpr
-    then
-      // A setter method takes the new value as a named parameter, `#newValue`
-      pos.asNamed() = "#newValue"
-    else
-      // A property setter takes the new value as its only parameter
-      pos.asPositional() = 0
+    (
+      if call.asSetterCall() instanceof CallExpr
+      then pos = setterValueArgumentPosition(true)
+      else pos = setterValueArgumentPosition(false)
+    )
     or
     exists(FlowSummaryOutput::SummaryNode callee |
       FlowSummaryOutput::summaryArgumentNode(callee, getSummaryNode(n), pos) and

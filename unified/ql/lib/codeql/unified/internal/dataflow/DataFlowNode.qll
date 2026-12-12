@@ -2,7 +2,7 @@ private import unified
 private import AllDataFlow
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.LocalNameBinding
-private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.ParameterEx as ParameterEx
 private import codeql.util.Boolean
 
 private predicate hasIncomingValueAtCfgNode(Expr expr, ControlFlowNode cfgNode) {
@@ -123,7 +123,7 @@ newtype TDataFlowNode =
     not exists(callable.asSummarizedCallable()) // represented by TSummaryNode
   } or
   TCallableNode(DataFlowCallable callable) or
-  TParameterExNode(ParameterEx p) { exists(toDataFlowCallable(p.getCallable())) } or
+  TParameterExNode(ParameterEx::ParameterEx p) { exists(toDataFlowCallable(p.getCallable())) } or
   TImplicitArgumentNode(DataFlowCall call, ImplicitArgumentPosition pos, Boolean isPost) {
     not call.isSummaryCall(_, _) // represented by TSummaryNode
   } or
@@ -208,7 +208,7 @@ class BuilderNode extends TDataFlowNodeStage1 {
   predicate isReturnNodeEx(DataFlowCallable callable) { this = TReturnNode(callable) }
 
   /** Gets the `ParameterEx` associated with this node, if any. */
-  ParameterEx asParameterEx() { this = TParameterExNode(result) }
+  ParameterEx::ParameterEx asParameterEx() { this = TParameterExNode(result) }
 
   /** Holds if this node represents an implicit argument to `call` (or its post-update). */
   predicate isImplicitArgument(DataFlowCall call, ImplicitArgumentPosition pos, boolean isPost) {
@@ -299,7 +299,7 @@ class BuilderNode extends TDataFlowNodeStage1 {
       result = "[variable " + kind + "] " + v.toString()
     )
     or
-    exists(ParameterEx p |
+    exists(ParameterEx::ParameterEx p |
       this = TParameterExNode(p) and
       result = p.toString()
     )
@@ -316,10 +316,10 @@ class BuilderNode extends TDataFlowNodeStage1 {
     or
     exists(DataFlowCall call, ArgumentPosition pos |
       this.isImplicitArgument(call, pos, false) and
-      result = "[" + pos + " arg] " + call.toString()
+      result = "[" + pos.asModelOperand() + " arg] " + call.toString()
       or
       this.isImplicitArgument(call, pos, true) and
-      result = "[" + pos + " post] " + call.toString()
+      result = "[" + pos.asModelOperand() + " post] " + call.toString()
     )
   }
 
@@ -332,7 +332,7 @@ class BuilderNode extends TDataFlowNodeStage1 {
       result = repr.getLocation()
     )
     or
-    exists(ParameterEx p |
+    exists(ParameterEx::ParameterEx p |
       this = TParameterExNode(p) and
       result = p.getLocation()
     )

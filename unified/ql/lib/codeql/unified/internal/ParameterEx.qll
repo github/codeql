@@ -5,6 +5,7 @@
 private import unified
 private import AstPlugin
 private import NameBinding
+private import ParameterPositions
 
 private newtype TParameterEx =
   TAstParameter(Parameter p) or
@@ -87,6 +88,8 @@ abstract private class ParameterExImpl extends TParameterEx {
     this.isImplicitCalleeParameter(result)
   }
 
+  abstract ParameterPosition getPosition();
+
   /** Gets the external name of this parameter, if any. */
   abstract string getExternalName();
 
@@ -113,6 +116,8 @@ private class AstParameterEx extends ParameterExImpl, TAstParameter {
 
   AstParameterEx() { this = TAstParameter(p) }
 
+  override ParameterPosition getPosition() { result = getParameterPosition(p) }
+
   override string getExternalName() { result = p.getExternalName() }
 
   override predicate hasDefault() { exists(p.getDefault()) }
@@ -135,6 +140,8 @@ private class ImplicitReceiverParameterEx extends ParameterExImpl, TImplicitRece
   Callable c;
 
   ImplicitReceiverParameterEx() { this = TImplicitReceiverParameter(c) }
+
+  override ParameterPosition getPosition() { result.isReceiver() }
 
   override string getExternalName() { none() }
 
@@ -160,6 +167,8 @@ private class ImplicitCalleeParameter extends ParameterExImpl, TImplicitCalleePa
   Callable c;
 
   ImplicitCalleeParameter() { this = TImplicitCalleeParameter(c) }
+
+  override ParameterPosition getPosition() { result.isCallee() }
 
   override string getExternalName() { none() }
 
@@ -188,6 +197,10 @@ private class ImplicitFunctionExprParameterEx extends ParameterExImpl,
 
   ImplicitFunctionExprParameterEx() { this = TImplicitFunctionExprParameter(fe, i) }
 
+  override ParameterPosition getPosition() {
+    result.asPosition() = i and result.asPositionalIndex() = i
+  }
+
   override string getExternalName() { none() }
 
   override predicate hasDefault() { none() }
@@ -210,6 +223,8 @@ private class DefaultConstructorParameterEx extends ParameterExImpl, TDefaultCon
   boolean hasDefault;
 
   DefaultConstructorParameterEx() { this = TDefaultConstructorParameter(cd, i, name, hasDefault) }
+
+  override ParameterPosition getPosition() { result.asPosition() = i and result.asNamed(1) = name }
 
   override AstNode getType() { defaultConstructorParameterType(cd, i, result) }
 
