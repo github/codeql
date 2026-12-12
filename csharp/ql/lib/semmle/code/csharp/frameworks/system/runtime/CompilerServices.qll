@@ -96,3 +96,14 @@ class SystemRuntimeCompilerServicesOverloadResolutionPriorityAttribute extends A
    */
   int getPriority() { result = this.getConstructorArgument(0).getIntValue() }
 }
+
+/** An attribute of type `System.Runtime.CompilerServices.MethodImplAttribute`. */
+class SystemRuntimeCompilerServicesMethodImplAttribute extends Attribute {
+  SystemRuntimeCompilerServicesMethodImplAttribute() {
+    this.getNamespace() instanceof SystemRuntimeCompilerServicesNamespace and
+    this.getType().hasName("MethodImplAttribute")
+  }
+
+  /** Holds if this attribute includes the `MethodImplOptions.InternalCall` option. */
+  predicate isInternalCall() { this.getConstructorArgument(0).getIntValue().bitAnd(4096) != 0 }
+}
