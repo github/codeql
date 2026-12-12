@@ -92,7 +92,12 @@ class Type extends @type {
         hasNoMethods(i)
         or
         this.hasMethod(getExampleMethodName(i), _) and
-        forall(string m, SignatureType t | i.hasMethod(m, t) | this.hasMethod(m, t))
+        forall(string m, SignatureType t | i.hasMethod(m, t) | this.hasMethod(m, t)) and
+        forall(string m, string qname, SignatureType t |
+          i.hasPrivateMethodWithQualifiedName(m, qname, t)
+        |
+          typeHasPrivateMethod(this, m, qname, t)
+        )
       )
     )
   }
@@ -1081,4 +1086,50 @@ int numberOfTypesWithMethodName(string name) { result = count(Type t | t.hasMeth
  */
 private string getExampleMethodName(InterfaceType i) {
   result = min(string m | i.hasMethod(m, _) | m order by numberOfTypesWithMethodName(m))
+}
+
+/**
+ * Holds if `m` is the name of an unexported method of some interface type.
+ */
+private predicate isPrivateInterfaceMethodName(string m) {
+  exists(InterfaceType iface | iface.hasPrivateMethodWithQualifiedName(m, _, _))
+}
+
+/**
+ * Gets the package-qualified identifier (`<pkgPath>.<name>`) for unexported method `meth`.
+ */
+private string getMethodQualifiedId(Method meth) {
+  isPrivateInterfaceMethodName(meth.getName()) and
+  (
+    if meth.isInterfaceMethod()
+    then
+      meth.getReceiverType()
+          .getUnderlyingType()
+          .(InterfaceType)
+          .hasPrivateMethodWithQualifiedName(meth.getName(), result, meth.getType())
+    else
+      exists(string fullPath |
+        packages(meth.getPackage(), _, fullPath, _) and
+        result = fullPath + "." + meth.getName()
+      )
+  )
+}
+
+/**
+ * Holds if `tp`'s method set contains an unexported method named `m` with package-qualified
+ * identifier `qname` and signature `t`.
+ */
+private predicate typeHasPrivateMethod(Type tp, string m, string qname, SignatureType t) {
+  tp.getUnderlyingType().(InterfaceType).hasPrivateMethodWithQualifiedName(m, qname, t)
+  or
+  not tp.getUnderlyingType() instanceof InterfaceType and
+  exists(Method meth |
+    qname = getMethodQualifiedId(meth) and
+    m = meth.getName() and
+    t = meth.getType()
+  |
+    meth = tp.getMethod(m)
+    or
+    meth = tp.(StructType).getMethodAtDepth(m, _)
+  )
 }

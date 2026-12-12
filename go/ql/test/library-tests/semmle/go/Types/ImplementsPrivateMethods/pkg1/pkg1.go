@@ -25,10 +25,10 @@ func (*PtrValidImpl) Exported() {}
 func (*PtrValidImpl) secret()   {}
 
 func Use() {
-	var valid ValidImpl           // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
-	var ptrValid *PtrValidImpl    // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
+	var valid ValidImpl           // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
+	var ptrValid *PtrValidImpl    // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
 	var valPtrValid PtrValidImpl  // $
-	var anonIfacePkg1 interface { // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
+	var anonIfacePkg1 interface { // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
 		Exported()
 		secret()
 	}

@@ -31,19 +31,19 @@ type BothIfaces interface {
 }
 
 func Use() {
-	var impostor ImpostorImpl                     // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface SPURIOUS: implements=pkg1.SecretIface
-	var embedsConcrete EmbedsConcrete             // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
-	var embedsInterface EmbedsInterface           // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
-	var anonAlias pkg1.AnonSecretAlias            // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
-	var subIface SubIface                         // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
+	var impostor ImpostorImpl                     // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface
+	var embedsConcrete EmbedsConcrete             // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
+	var embedsInterface EmbedsInterface           // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
+	var anonAlias pkg1.AnonSecretAlias            // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
+	var subIface SubIface                         // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
 	var bothIfaces BothIfaces                     // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface implements=pkg2.SecretIface
-	var anonStructValid struct{ pkg1.ValidImpl }  // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
-	var anonStructImpostor struct{ ImpostorImpl } // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface SPURIOUS: implements=pkg1.SecretIface
-	var anonIfacePkg2 interface {                 // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface SPURIOUS: implements=pkg1.SecretIface
+	var anonStructValid struct{ pkg1.ValidImpl }  // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
+	var anonStructImpostor struct{ ImpostorImpl } // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface
+	var anonIfacePkg2 interface {                 // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface
 		Exported()
 		secret()
 	}
-	var ptrImpostor *ImpostorImpl         // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface SPURIOUS: implements=pkg1.SecretIface
-	var ptrEmbedsConcrete *EmbedsConcrete // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface SPURIOUS: implements=pkg2.SecretIface
+	var ptrImpostor *ImpostorImpl         // $ implements=pkg1.ExportedOnly implements=pkg2.SecretIface
+	var ptrEmbedsConcrete *EmbedsConcrete // $ implements=pkg1.ExportedOnly implements=pkg1.SecretIface
 	_, _, _, _, _, _, _, _, _, _, _ = impostor, embedsConcrete, embedsInterface, anonAlias, subIface, bothIfaces, anonStructValid, anonStructImpostor, anonIfacePkg2, ptrImpostor, ptrEmbedsConcrete
 }
