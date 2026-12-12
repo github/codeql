@@ -25,7 +25,7 @@ pub struct FieldCardinality {
 /// `register_field`/`register_kind`/`register_unnamed_kind` (and their
 /// `_with_id` siblings) use `Box::leak` to obtain `&'static str` names. This
 /// is intentional: the `&'static str` names appear pervasively in `Node`,
-/// `AstCursor`, query patterns, and the extractor's TRAP output, where
+/// `Ast::children`, query patterns, and the extractor's TRAP output, where
 /// adding a lifetime would propagate widely.
 ///
 /// The leak is bounded by the number of distinct kind/field names registered.

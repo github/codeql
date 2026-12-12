@@ -49,6 +49,11 @@ use test_input::query_match as schema_query_match;
 use test_input::query_match_with_context as schema_query_match_with_context;
 use test_output::query_match as schema_output_query_match;
 
+/// The first child of `id`, in `Ast::children` order.
+fn first_child<Id: TreeId>(ast: &Ast<Id>, id: Id) -> Id {
+    ast.children(id).next().expect("node has no children").1
+}
+
 macro_rules! match_forwarded_input_node {
     ($node:ident, $context:expr) => {{
         let builder = $context;
@@ -828,9 +833,7 @@ fn test_query_skips_extras_in_positional_match() {
     let ast = parse_input("[1, # comment\n2]");
 
     // Navigate to the `array` node: program -> array.
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let array_id = cursor.node_id();
+    let array_id = first_child(&ast, ast.get_root());
     assert_eq!(ast.get_node(array_id).unwrap().kind_name(), "array");
 
     // Two positional wildcards should bind to the two integers, skipping
@@ -888,9 +891,7 @@ fn test_query_repeated_capture() {
     );
 
     // Match against the assignment node (first named child of program)
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let assignment_id = cursor.node_id();
+    let assignment_id = first_child(&ast, ast.get_root());
 
     let mut captures = yeast::captures::Captures::new();
     let matched = query.do_match(&ast, assignment_id, &mut captures);
@@ -911,9 +912,7 @@ fn test_capture_unnamed_node_parenthesized() {
         )
     );
 
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let assignment_id = cursor.node_id();
+    let assignment_id = first_child(&ast, ast.get_root());
 
     let mut captures = yeast::captures::Captures::new();
     let matched = query.do_match(&ast, assignment_id, &mut captures);
@@ -932,9 +931,7 @@ fn test_capture_bare_underscore_repeated() {
 
     let query = yeast::query!((assignment _* @all));
 
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let assignment_id = cursor.node_id();
+    let assignment_id = first_child(&ast, ast.get_root());
 
     let mut captures = yeast::captures::Captures::new();
     let matched = query.do_match(&ast, assignment_id, &mut captures);
@@ -959,9 +956,7 @@ fn test_capture_unnamed_node_bare_literal() {
         )
     );
 
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let assignment_id = cursor.node_id();
+    let assignment_id = first_child(&ast, ast.get_root());
 
     let mut captures = yeast::captures::Captures::new();
     let matched = query.do_match(&ast, assignment_id, &mut captures);
@@ -979,9 +974,7 @@ fn test_bare_underscore_matches_unnamed() {
     // token in the implicit `child` field of an `assignment`.
     let ast = parse_input("x = 1");
 
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let assignment_id = cursor.node_id();
+    let assignment_id = first_child(&ast, ast.get_root());
 
     // `(_)` skips unnamed children, so a query containing a single `(_)`
     // bare pattern fails to match the assignment (whose only unfielded
@@ -1013,9 +1006,7 @@ fn test_bare_forms_in_field_position() {
     // code paths.
     let ast = parse_input("x = 1");
 
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    let assignment_id = cursor.node_id();
+    let assignment_id = first_child(&ast, ast.get_root());
 
     // Bare `_` in field position. Captures the named `identifier "x"`
     // child of the `left` field — bare `_` admits unnamed too, but the
@@ -1052,13 +1043,14 @@ fn test_forward_scan_finds_unnamed_token_late() {
     let ast = parse_input("for x in list do\n  y\nend");
 
     // Navigate: program > for > do (the body wrapper).
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child(); // for
-    cursor.goto_first_child(); // do (the body)
-    while cursor.node().kind_name() != "do" || !cursor.node().is_named() {
-        assert!(cursor.goto_next_sibling(), "expected to find named `do`");
-    }
-    let do_id = cursor.node_id();
+    let for_id = first_child(&ast, ast.get_root());
+    let (_, do_id) = ast
+        .children(for_id)
+        .find(|&(_, id)| {
+            let node = ast.get_node(id).unwrap();
+            node.kind_name() == "do" && node.is_named()
+        })
+        .expect("expected to find named `do`");
 
     let query = yeast::query!((do ("end") @kw));
     let mut captures = yeast::captures::Captures::new();
@@ -1077,13 +1069,14 @@ fn test_forward_scan_preserves_order() {
     // consumed `end`, the iterator is exhausted.
     let ast = parse_input("for x in list do\n  y\nend");
 
-    let mut cursor = AstCursor::new(&ast);
-    cursor.goto_first_child();
-    cursor.goto_first_child();
-    while cursor.node().kind_name() != "do" || !cursor.node().is_named() {
-        assert!(cursor.goto_next_sibling(), "expected to find named `do`");
-    }
-    let do_id = cursor.node_id();
+    let for_id = first_child(&ast, ast.get_root());
+    let (_, do_id) = ast
+        .children(for_id)
+        .find(|&(_, id)| {
+            let node = ast.get_node(id).unwrap();
+            node.kind_name() == "do" && node.is_named()
+        })
+        .expect("expected to find named `do`");
 
     let query = yeast::query!((do ("end") @first ("do") @second));
     let mut captures = yeast::captures::Captures::new();
@@ -1282,9 +1275,7 @@ fn test_choice_is_set_when_the_value_is_present() {
     let mut ast = empty_output_ast(input);
 
     // Any node will do as the interpolated value; `#{…}` renders its source text.
-    let mut cursor = AstCursor::new(&input_ast);
-    cursor.goto_first_child();
-    let some = cursor.node_id();
+    let some = first_child(&input_ast, input_ast.get_root());
 
     let (root, _) = build_choice_right(&input_ast, &mut ast, Some(some));
     assert_dump_eq(
@@ -2289,36 +2280,25 @@ fn test_capture_can_be_translated_explicitly() {
     );
 }
 
-// ---- Cursor tests ----
+// ---- Children tests ----
 
 #[test]
-fn test_cursor_navigation() {
+fn test_children_yields_field_names() {
     let ast = parse_input("x = 1");
-    let mut cursor = AstCursor::new(&ast);
+    let program = ast.get_root();
 
-    // Start at root
-    assert_eq!(cursor.node().kind_name(), "program");
+    let program_children: Vec<_> = ast.children(program).collect();
+    assert_eq!(program_children.len(), 1);
+    let (field, assignment) = program_children[0];
+    assert_eq!(field, None);
+    assert_eq!(ast.get_node(assignment).unwrap().kind_name(), "assignment");
 
-    // Go to first child (assignment)
-    assert!(cursor.goto_first_child());
-    assert_eq!(cursor.node().kind_name(), "assignment");
-
-    // No sibling
-    assert!(!cursor.goto_next_sibling());
-
-    // Go to first child of assignment
-    assert!(cursor.goto_first_child());
-    assert!(cursor.node().is_named());
-
-    // Go back up
-    assert!(cursor.goto_parent());
-    assert_eq!(cursor.node().kind_name(), "assignment");
-
-    assert!(cursor.goto_parent());
-    assert_eq!(cursor.node().kind_name(), "program");
-
-    // Can't go further up
-    assert!(!cursor.goto_parent());
+    let fields: Vec<_> = ast
+        .children(assignment)
+        .filter(|&(_, id)| ast.get_node(id).unwrap().is_named())
+        .map(|(field, _)| field)
+        .collect();
+    assert_eq!(fields, [Some("left"), Some("right")]);
 }
 
 /// Regression test: `#{capture}` in a template must render the *source text*
