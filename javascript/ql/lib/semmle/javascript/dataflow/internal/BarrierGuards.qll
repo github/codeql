@@ -335,7 +335,8 @@ module MakeStateBarrierGuard<
     Ssa2::SsaDataflowInput::Guard guard, Ssa2::Definition def, Boolean branch, FlowState state
   ) {
     exists(BarrierGuard g |
-      g.asExpr() = guard and
+      barrierGuardIsRelevant(g) and
+      g.getEnclosingExpr() = guard and
       g.blocksExpr(branch, Ssa2::getARead(def), state)
     )
   }
