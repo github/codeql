@@ -2,20 +2,25 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import semmle.go.dataflow.FunctionInputsAndOutputs
 private import semmle.go.dataflow.FlowSummary
 private import semmle.go.dataflow.SsaImpl as SsaImpl
 private import DataFlowPrivate
 private import FlowSummaryImpl as FlowSummaryImpl
 private import semmle.go.dataflow.ExternalFlow
+private import VariableCapture as VariableCapture
 
 private module SsaFlow = SsaImpl::DataFlowIntegration;
+
+private module TempSsaFlow = SsaImpl::TempDataFlowIntegration;
 
 cached
 private newtype TNode =
   MkInstructionNode(IR::Instruction insn) or
   MkSsaNode(SsaDefinition ssa) or
   MkSsaSynthReadNode(SsaFlow::SsaSynthReadNode ssa) or
+  MkTempSsaNode(TempSsaFlow::SsaNode ssa) or
   MkGlobalFunctionNode(Function f) or
   MkImplicitVarargsSlice(IR::EvalInstruction ins) {
     // We only use CallExprs with an EvalInstruction to guarantee reachability.
@@ -23,7 +28,11 @@ private newtype TNode =
   } or
   MkSliceElementNode(SliceExpr se) or
   MkFlowSummaryNode(FlowSummaryImpl::Private::SummaryNode sn) or
-  MkDefaultPostUpdateNode(IR::Instruction insn) { insnHasPostUpdateNode(insn) }
+  MkDefaultPostUpdateNode(IR::Instruction insn) { insnHasPostUpdateNode(insn) } or
+  MkCaptureNode(VariableCapture::Flow::SynthesizedCaptureNode capture) or
+  MkCapturedVariablesParameterNode(FuncLit function) {
+    exists(VariableCapture::Flow::ThisParameterNode parameter | parameter.getCallable() = function)
+  }
 
 /** Nodes intended for only use inside the data-flow libraries. */
 module Private {
@@ -37,7 +46,9 @@ module Private {
 
     SsaFlow::SsaSynthReadNode getSsaNode() { result = ssa }
 
-    override ControlFlow::Root getRoot() { result = ssa.getBasicBlock().getScope() }
+    override ControlFlow::Root getRoot() {
+      result = SsaImpl::getBasicBlockRoot(ssa.getBasicBlock())
+    }
 
     override BasicBlock getBasicBlock() { result = ssa.getBasicBlock() }
 
@@ -65,11 +76,56 @@ module Private {
     exists(IR::Instruction insn, SsaSourceVariable v |
       n.(SsaFlow::PostUpdateReadNode).readsAt(insn, v) and
       insn.reads(v) and
+      not insnHasOnlyDeferredPostUpdateNode(insn) and
       result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
     )
     or
     result.asInstruction() =
       n.(SsaFlow::WriteDefSourceNode).getDefinition().(SsaExplicitWrite).getDefinition().getRhs()
+  }
+
+  /** An SSA node for a synthetic temporary variable (such as a phi merge). */
+  class TempSsaNode extends Node, MkTempSsaNode {
+    private TempSsaFlow::SsaNode ssa;
+
+    TempSsaNode() { this = MkTempSsaNode(ssa) }
+
+    TempSsaFlow::SsaNode getSsaNode() { result = ssa }
+
+    override ControlFlow::Root getRoot() {
+      result = SsaImpl::getBasicBlockRoot(ssa.getBasicBlock())
+    }
+
+    override BasicBlock getBasicBlock() { result = ssa.getBasicBlock() }
+
+    override Type getType() { result = ssa.getSourceVariable().getType() }
+
+    override string getNodeKind() { result = "temp SSA node" }
+
+    override string toString() { result = ssa.toString() }
+
+    override Location getLocation() { result = ssa.getLocation() }
+  }
+
+  /** Gets the Go data-flow node corresponding to temporary SSA node `n`. */
+  Node getNodeFromTempSsaNode(TempSsaFlow::Node n) {
+    result.(TempSsaNode).getSsaNode() = n
+    or
+    exists(ControlFlow::Node insn |
+      n.(TempSsaFlow::ReadNode).readsAt(insn, _) and
+      result.asInstruction() = insn
+    )
+    or
+    exists(ControlFlow::Node insn |
+      n.(TempSsaFlow::PostUpdateReadNode).readsAt(insn, _) and
+      result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
+    )
+    or
+    exists(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs |
+      n.(TempSsaFlow::WriteDefSourceNode).getDefinition().definesAt(v, bb, i) and
+      SsaImpl::tempDefAt(bb, i, v, rhs) and
+      result.asInstruction() = rhs
+    )
   }
 
   /** Gets the callable in which this node occurs. */
@@ -153,6 +209,69 @@ module Private {
       none()
     }
   }
+
+  /** A synthesized access to captured storage. */
+  class CaptureNode extends Node, MkCaptureNode {
+    VariableCapture::Flow::SynthesizedCaptureNode getSynthesizedCaptureNode() {
+      this = MkCaptureNode(result)
+    }
+
+    override ControlFlow::Root getRoot() {
+      result = this.getSynthesizedCaptureNode().getEnclosingCallable()
+    }
+
+    override BasicBlock getBasicBlock() {
+      result = this.getSynthesizedCaptureNode().getBasicBlock()
+    }
+
+    override Type getType() {
+      exists(VariableCapture::CapturedVariable v |
+        this.getSynthesizedCaptureNode().isVariableAccess(v) and
+        result = v.getType()
+      )
+      or
+      this.getSynthesizedCaptureNode().isInstanceAccess() and
+      result = this.getRoot().(FuncLit).getType()
+    }
+
+    override string getNodeKind() { result = "captured variable" }
+
+    override string toString() { result = this.getSynthesizedCaptureNode().toString() }
+
+    override Location getLocation() { result = this.getSynthesizedCaptureNode().getLocation() }
+  }
+
+  /** The closure object passed implicitly when invoking a function literal that captures variables. */
+  class CapturedVariablesParameterNode extends ParameterNode, MkCapturedVariablesParameterNode {
+    FuncLit getFunction() { this = MkCapturedVariablesParameterNode(result) }
+
+    override predicate isParameterOf(DataFlowCallable c, int i) {
+      c.asCallable().getFuncDef() = this.getFunction() and i = -2
+    }
+
+    override ControlFlow::Root getRoot() { result = this.getFunction() }
+
+    override Type getType() { result = this.getFunction().getType() }
+
+    override string getNodeKind() { result = "captured variables parameter" }
+
+    override string toString() { result = "captured variables" }
+
+    override Location getLocation() { result = this.getFunction().getLocation() }
+  }
+
+  private class CapturePostUpdateNode extends CaptureNode, PostUpdateNode {
+    CaptureNode pre;
+
+    CapturePostUpdateNode() {
+      VariableCapture::Flow::capturePostUpdateNode(this.getSynthesizedCaptureNode(),
+        pre.getSynthesizedCaptureNode())
+    }
+
+    override Node getPreUpdateNode() { result = pre }
+
+    override string toString() { result = pre.toString() + " [postupdate]" }
+  }
 }
 
 /** Nodes intended for use outside the data-flow libraries. */
@@ -216,7 +335,7 @@ module Public {
     Type getTypeBound() { result = this.getType() }
 
     /** Gets the floating-point value this data-flow node contains, if any. */
-    float getFloatValue() { result = this.asExpr().getFloatValue() }
+    float getFloatValue() { result = this.asInstruction().getFloatValue() }
 
     /**
      * Gets the integer value this data-flow node contains, if any.
@@ -290,9 +409,19 @@ module Public {
 
     override string getNodeKind() { result = insn.getInsnKind() }
 
-    override string toString() { result = insn.toString() }
+    override string toString() {
+      result = insn.(IR::DeferReadInstruction).getSavedInstruction().toString()
+      or
+      not insn instanceof IR::DeferReadInstruction and
+      result = insn.toString()
+    }
 
-    override Location getLocation() { result = insn.getLocation() }
+    override Location getLocation() {
+      result = insn.(IR::DeferReadInstruction).getSavedInstruction().getLocation()
+      or
+      not insn instanceof IR::DeferReadInstruction and
+      result = insn.getLocation()
+    }
   }
 
   /**
@@ -505,10 +634,13 @@ module Public {
    * pointless recomputation of `getACallee()` each recursive iteration.
    */
   private DataFlow::Node getACalleeSource(DataFlow::CallNode cn) {
-    result = cn.getCalleeNode() or
-    basicLocalFlowStep(result, getACalleeSource(cn)) or
-    jumpStep(result, getACalleeSource(cn)) or
-    result.asExpr() = getACalleeSource(cn).asExpr().(GenericFunctionInstantiationExpr).getBase()
+    result = cn.getCalleeNode()
+    or
+    basicLocalFlowStep(result, getACalleeSource(cn))
+    or
+    jumpStep(result, getACalleeSource(cn))
+    or
+    additionalLambdaFlowStep(result, getACalleeSource(cn), _)
   }
 
   /** A data flow node that represents a call. */
@@ -578,7 +710,14 @@ module Public {
     string getCalleeName() { result = expr.getCalleeName() }
 
     /** Gets the data flow node specifying the function to be called. */
-    Node getCalleeNode() { result = DataFlow::exprNode(expr.getCalleeExpr()) }
+    Node getCalleeNode() {
+      exists(DeferStmt d | d.getCall() = expr |
+        result = DataFlow::instructionNode(IR::deferReadCalleeInstruction(d))
+      )
+      or
+      not exists(DeferStmt d | d.getCall() = expr and exists(IR::deferReadCalleeInstruction(d))) and
+      result = DataFlow::exprNode(CfgImpl::unwrapCallee(expr.getCalleeExpr()))
+    }
 
     /** Gets the underlying call. */
     CallExpr getCall() { result = this.getExpr() }
@@ -589,6 +728,11 @@ module Public {
      * considered separate.
      */
     Node getSyntacticArgument(int i) {
+      exists(DeferStmt d | d.getCall() = expr |
+        result = DataFlow::instructionNode(IR::deferReadArgInstruction(d, i))
+      )
+      or
+      not exists(DeferStmt d | d.getCall() = expr) and
       if expr.getArgument(0).getType() instanceof TupleType
       then result = DataFlow::extractTupleElement(DataFlow::exprNode(expr.getArgument(0)), i)
       else
@@ -694,7 +838,14 @@ module Public {
      * In this case we use local flow to try to find the receiver (`file` in
      * the  above example).
      */
-    Node getReceiver() { result = this.getACalleeSource().(MethodReadNode).getReceiver() }
+    Node getReceiver() {
+      exists(DeferStmt d | d.getCall() = expr |
+        result = DataFlow::instructionNode(IR::deferReadReceiverInstruction(d))
+      )
+      or
+      not exists(DeferStmt d | d.getCall() = expr and exists(IR::deferReadReceiverInstruction(d))) and
+      result = this.getACalleeSource().(MethodReadNode).getReceiver()
+    }
 
     /** Holds if this call has an ellipsis after its last argument. */
     predicate hasEllipsis() { expr.hasEllipsis() }
@@ -767,41 +918,47 @@ module Public {
     }
   }
 
-  /** A representation of a parameter initialization, defined in source via an SSA node. */
-  class UnusedParameterNode extends ParameterNode, InstructionNode {
+  /** A parameter initialization defined in source, via either an SSA node or an instruction. */
+  private class SourceParameterNode extends ParameterNode {
+    Parameter parm;
+
+    SourceParameterNode() {
+      exists(IR::InitParameterInstruction insn |
+        insn = this.(InstructionNode).asInstruction() and
+        insn = IR::initParamInstruction(parm) and
+        not exists(SsaExplicitWrite ssa | ssa.getDefinition() = insn)
+      )
+      or
+      this.(SsaNode).getDefinition().(SsaParameterInit).getParameter() = parm
+    }
+
+    /** Gets the parameter this node initializes. */
+    override Parameter asParameter() { result = parm }
+
+    override predicate isParameterOf(DataFlowCallable c, int i) {
+      parm.isParameterOf(c.asCallable().getFuncDef(), i)
+    }
+  }
+
+  /**
+   * A parameter initialization without a live SSA definition.
+   *
+   * This includes unused parameters and parameters whose only reads are inside closures.
+   */
+  class UnusedParameterNode extends SourceParameterNode, InstructionNode {
     override IR::InitParameterInstruction insn;
-    Parameter parm;
-
-    UnusedParameterNode() {
-      insn = IR::initParamInstruction(parm) and
-      not exists(SsaExplicitWrite ssa | ssa.getDefinition() = insn)
-    }
-
-    /** Gets the parameter this node initializes. */
-    override Parameter asParameter() { result = parm }
-
-    override predicate isParameterOf(DataFlowCallable c, int i) {
-      parm.isParameterOf(c.asCallable().getFuncDef(), i)
-    }
   }
 
   /** A representation of a parameter initialization, defined in source via an SSA node. */
-  class SsaParameterNode extends ParameterNode, SsaNode {
+  class SsaParameterNode extends SourceParameterNode, SsaNode {
     override SsaParameterInit ssa;
-    Parameter parm;
-
-    SsaParameterNode() { ssa.getParameter() = parm }
-
-    /** Gets the parameter this node initializes. */
-    override Parameter asParameter() { result = parm }
-
-    override predicate isParameterOf(DataFlowCallable c, int i) {
-      parm.isParameterOf(c.asCallable().getFuncDef(), i)
-    }
   }
 
-  /** A representation of a receiver initialization. */
-  class ReceiverNode extends SsaParameterNode {
+  /**
+   * A receiver initialization, represented by either an SSA node or a parameter
+   * initialization instruction.
+   */
+  class ReceiverNode extends SourceParameterNode {
     override ReceiverVariable parm;
 
     /** Gets the receiver variable this node initializes. */
@@ -829,6 +986,38 @@ module Public {
     )
     or
     result = insn.(IR::ComponentReadInstruction).getBase()
+  }
+
+  /**
+   * Holds if `insn` is the instruction saved at `defer` registration for an
+   * argument or receiver of `d`.
+   */
+  predicate isDeferSavedArgOrReceiver(DeferStmt d, IR::Instruction insn) {
+    exists(IR::DeferReadInstruction invInsn |
+      (
+        invInsn instanceof IR::DeferReadArgInstruction or
+        invInsn instanceof IR::DeferReadReceiverInstruction
+      ) and
+      invInsn.getDeferStmt() = d and
+      insn = invInsn.getSavedInstruction()
+    )
+  }
+
+  /**
+   * Holds if `insn` lies on the access path of an instruction saved at `defer`
+   * registration for an argument or receiver of `d`.
+   */
+  predicate isOnDeferSavedAccessPath(DeferStmt d, IR::Instruction insn) {
+    isDeferSavedArgOrReceiver(d, insn)
+    or
+    exists(IR::Instruction succ | isOnDeferSavedAccessPath(d, succ) |
+      insn = getAccessPathPredecessorInsn(succ)
+      or
+      exists(AddressExpr ae |
+        succ = IR::evalExprInstruction(ae) and
+        insn = IR::evalExprInstruction(ae.getOperand().stripParens())
+      )
+    )
   }
 
   /**
@@ -865,14 +1054,23 @@ module Public {
     abstract Node getPreUpdateNode();
   }
 
-  private predicate insnDirectlyHasPostUpdateNode(IR::Instruction insn) {
-    exists(Expr e | insn = IR::evalExprInstruction(e.stripParens()) |
-      e instanceof AddressExpr or
-      e = any(AddressExpr ae).getOperand()
+  private predicate insnDirectlyHasSyncPostUpdateNode(IR::Instruction insn) {
+    exists(CallExpr call |
+      not exists(DeferStmt d | d.getCall() = call) and
+      isLambdaCall(call) and
+      insn = IR::evalExprInstruction(CfgImpl::unwrapCallee(call.getCalleeExpr()))
+    )
+    or
+    exists(AddressExpr ae |
+      not isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
+      (
+        insn = IR::evalExprInstruction(ae) or
+        insn = IR::evalExprInstruction(ae.getOperand().stripParens())
+      )
     )
     or
     (
-      exists(CallExpr ce |
+      exists(CallExpr ce | not exists(DeferStmt d | d.getCall() = ce) |
         ce.getArgument(0).stripParens().getType() instanceof TupleType and
         insn = IR::extractTupleElement(IR::evalExprInstruction(ce.getArgument(0).stripParens()), _)
         or
@@ -880,8 +1078,9 @@ module Public {
         insn = IR::evalExprInstruction(ce.getAnArgument().stripParens())
       )
       or
-      // Receiver of a method call
+      // Receiver of a non-deferred method call
       exists(CallExpr call, IR::MethodReadInstruction methodRead |
+        not exists(DeferStmt d | d.getCall() = call) and
         methodRead = IR::evalExprInstruction(call.getCalleeExpr().stripParens()) and
         insn = methodRead.getReceiver()
       )
@@ -895,15 +1094,70 @@ module Public {
     insn = IR::evalExprInstruction(any(SendStmt s).getChannel().stripParens())
   }
 
-  /** Holds if the node corresponding to `insn` has a post-update node. */
-  predicate insnHasPostUpdateNode(IR::Instruction insn) {
-    insnDirectlyHasPostUpdateNode(insn)
+  private predicate insnDirectlyHasDeferredPostUpdateNode(IR::Instruction insn) {
+    exists(DeferStmt d |
+      isLambdaCall(d.getCall()) and
+      insn = IR::deferReadCalleeInstruction(d)
+    )
+    or
+    exists(AddressExpr ae |
+      isOnDeferSavedAccessPath(_, IR::evalExprInstruction(ae)) and
+      (
+        insn = IR::evalExprInstruction(ae) or
+        insn = IR::evalExprInstruction(ae.getOperand().stripParens())
+      )
+    )
+    or
+    (
+      insn = IR::deferReadArgInstruction(_, _)
+      or
+      insn = IR::deferReadReceiverInstruction(_)
+      or
+      isDeferSavedArgOrReceiver(_, insn)
+    ) and
+    mutableType(insn.getResultType())
+  }
+
+  /**
+   * Holds if `insn` has a post-update node for a state update that occurs
+   * synchronously when `insn` is evaluated.
+   */
+  private predicate insnHasSyncPostUpdateNode(IR::Instruction insn) {
+    insnDirectlyHasSyncPostUpdateNode(insn)
     or
     exists(IR::Instruction succ |
-      insnHasPostUpdateNode(succ) and
+      insnHasSyncPostUpdateNode(succ) and
       insn = getAccessPathPredecessorInsn(succ)
     )
   }
+
+  cached
+  private module PostUpdateCached {
+    /** Holds if the node corresponding to `insn` has a post-update node. */
+    cached
+    predicate insnHasPostUpdateNode(IR::Instruction insn) {
+      insnHasSyncPostUpdateNode(insn)
+      or
+      insnDirectlyHasDeferredPostUpdateNode(insn)
+      or
+      exists(IR::Instruction succ |
+        insnHasPostUpdateNode(succ) and
+        insn = getAccessPathPredecessorInsn(succ)
+      )
+    }
+
+    /**
+     * Holds if `insn` has a post-update node only for a deferred call, and not
+     * for a synchronous state update when `insn` is evaluated.
+     */
+    cached
+    predicate insnHasOnlyDeferredPostUpdateNode(IR::Instruction insn) {
+      insnHasPostUpdateNode(insn) and
+      not insnHasSyncPostUpdateNode(insn)
+    }
+  }
+
+  import PostUpdateCached
 
   private class DefaultPostUpdateNode extends PostUpdateNode, MkDefaultPostUpdateNode {
     Node preupd;
@@ -924,7 +1178,7 @@ module Public {
   }
 
   /**
-   * A data-flow node that occurs as an argument in a call, including receiver arguments.
+   * A data-flow node that occurs as an argument in a call, including receiver and closure arguments.
    */
   class ArgumentNode extends Node {
     CallNode c;
@@ -935,7 +1189,8 @@ module Public {
     /**
      * Holds if this argument occurs at the given position in the given call.
      *
-     * The receiver argument is considered to have index `-1`.
+     * The receiver argument has index `-1`. The closure object of a call through
+     * a function value has index `-2`.
      *
      * Note that we currently do not track receiver arguments into calls to interface methods.
      */
@@ -973,23 +1228,30 @@ module Public {
   /**
    * A node whose value is returned as a result from a function.
    *
-   * If the function declares named result variables, this is a node representing
-   * the current value of one of those variables at function exit. Otherwise, this
-   * is a node corresponding to an expression in a return statement.
+   * If the function declares named result variables or contains `defer`
+   * statements, this is a synthetic instruction node reading the result at
+   * function exit after deferred calls have run. Otherwise, this is a node
+   * corresponding to an expression in a `return` statement.
    */
   class ResultNode extends InstructionNode {
     int i;
 
     ResultNode() {
       exists(FuncDef fd |
-        // If the function has named result variables, then the
-        // `IR::ReadResultInstruction` nodes at the end of the function are
-        // the correct result nodes. Otherwise, the returned expressions are
-        // the result nodes.
+        // If the function has named result variables or `defer` statements,
+        // the result-read instructions at function exit are the result nodes.
+        // Otherwise, the returned expressions are the result nodes.
         not exists(fd.getAResultVar()) and
+        not CfgImpl::funcHasDefer(fd) and
         exists(IR::ReturnInstruction ret | ret.getRoot() = fd | insn = ret.getResult(i))
         or
         insn.(IR::ReadResultInstruction).reads(fd.getResultVar(i))
+        or
+        exists(IR::ReadUnnamedResultInstruction rr |
+          insn = rr and
+          rr.getFunction() = fd and
+          rr.getIndex() = i
+        )
       )
     }
 

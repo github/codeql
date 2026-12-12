@@ -13,7 +13,10 @@
 import go
 
 module Config implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node source) { source.getIntValue() < 2048 }
+  predicate isSource(DataFlow::Node source) {
+    source.getIntValue() < 2048 and
+    not source.asInstruction() instanceof IR::DeferReadInstruction
+  }
 
   predicate isSink(DataFlow::Node sink) {
     exists(DataFlow::CallNode c |
