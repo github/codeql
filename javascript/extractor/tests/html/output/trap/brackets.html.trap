@@ -1,0 +1,64 @@
+#10000=@"/brackets.html;sourcefile"
+files(#10000,"/brackets.html")
+#10001=@"/;folder"
+folders(#10001,"/")
+containerparent(#10001,#10000)
+#10002=@"loc,{#10000},0,0,0,0"
+locations_default(#10002,#10000,0,0,0,0)
+hasLocation(#10000,#10002)
+#20000=@"global_scope"
+scopes(#20000,0)
+#20001=*
+#20002=@"script;{#10000},1,9"
+toplevels(#20002,1)
+#20003=@"loc,{#10000},1,9,1,9"
+locations_default(#20003,#10000,1,9,1,9)
+hasLocation(#20002,#20003)
+#20004=*
+js_parse_errors(#20004,#20002,"Error: Unexpected token","  xs[xs[0   0;
+")
+#20005=@"loc,{#10000},3,13,3,13"
+locations_default(#20005,#10000,3,13,3,13)
+hasLocation(#20004,#20005)
+#20006=*
+lines(#20006,#20002,"","
+")
+#20007=@"loc,{#10000},1,9,1,8"
+locations_default(#20007,#10000,1,9,1,8)
+hasLocation(#20006,#20007)
+#20008=*
+lines(#20008,#20002,"  const xs = [0];","
+")
+#20009=@"loc,{#10000},2,1,2,17"
+locations_default(#20009,#10000,2,1,2,17)
+hasLocation(#20008,#20009)
+indentation(#10000,2," ",2)
+#20010=*
+lines(#20010,#20002,"  xs[xs[0   0;","
+")
+#20011=@"loc,{#10000},3,1,3,14"
+locations_default(#20011,#10000,3,1,3,14)
+hasLocation(#20010,#20011)
+indentation(#10000,3," ",2)
+#20012=*
+lines(#20012,#20002,"            xs[0] < 1;    ","
+")
+#20013=@"loc,{#10000},4,1,4,26"
+locations_default(#20013,#10000,4,1,4,26)
+hasLocation(#20012,#20013)
+indentation(#10000,4," ",12)
+#20014=*
+lines(#20014,#20002,"  xs[xs[0   1;","
+")
+#20015=@"loc,{#10000},5,1,5,14"
+locations_default(#20015,#10000,5,1,5,14)
+hasLocation(#20014,#20015)
+indentation(#10000,5," ",2)
+numlines(#20002,5,0,0)
+toplevel_parent_xml_node(#20002,#20001)
+xmlElements(#20001,"script",#10000,0,#10000)
+#20016=@"loc,{#10000},1,1,6,9"
+locations_default(#20016,#10000,1,1,6,9)
+xmllocations(#20001,#20016)
+numlines(#10000,6,0,0)
+filetype(#10000,"html")
