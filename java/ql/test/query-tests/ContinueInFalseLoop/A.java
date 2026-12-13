@@ -81,4 +81,26 @@ public class A {
       // do [3]
     } while (false);
   }
+
+  void testConstant(boolean flag) {
+    final boolean never = false;
+    do {
+      if (flag)
+        continue; // $ MISSING: Alert
+    } while (never);
+
+    final boolean always = true;
+    do {
+      if (flag)
+        continue;
+      break;
+    } while (always);
+
+    boolean again = false;
+    do {
+      again = !again;
+      if (flag)
+        continue;
+    } while (again);
+  }
 }
