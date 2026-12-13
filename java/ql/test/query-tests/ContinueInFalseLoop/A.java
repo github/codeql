@@ -86,7 +86,7 @@ public class A {
     final boolean never = false;
     do {
       if (flag)
-        continue; // $ MISSING: Alert
+        continue; // $ Alert
     } while (never);
 
     final boolean always = true;
