@@ -8,7 +8,7 @@ class Test {
 
 	void append(String s, int[] xs, int n) {
 		s = s + xs; // $ Alert
-		s += xs; // $ MISSING: Alert
+		s += xs; // $ Alert
 		s += java.util.Arrays.toString(xs);
 		s += xs[0];
 		n += xs.length;
