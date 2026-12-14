@@ -811,7 +811,7 @@ unified_string_interpolation_expr_def(
 
 unified_string_literal_def(
   unique int id: @unified_string_literal,
-  string semantic_value: string ref,
+  string raw_text: string ref,
   string value: string ref
 );
 

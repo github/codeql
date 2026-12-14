@@ -20,6 +20,6 @@ top_level source="⟨body⟩"
   body:
     block source="⟨stmt⟩"
       stmt:
-        string_literal source="⟨value⟩"
-          value: String "\"hello\"" source="\"hello\""
-          semantic_value: String "hello" source=""
+        string_literal source="⟨raw_text⟩"
+          raw_text: String "\"hello\"" source="\"hello\""
+          value: String "hello" source=""

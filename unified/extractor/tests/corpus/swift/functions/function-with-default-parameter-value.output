@@ -73,9 +73,9 @@ top_level source="⟨body⟩"
               type: identifier "String" source="String"
               pattern: identifier "name" source="name"
               default:
-                string_literal source="⟨value⟩"
-                  value: String "\"world\"" source="\"world\""
-                  semantic_value: String "world" source=""
+                string_literal source="⟨raw_text⟩"
+                  raw_text: String "\"world\"" source="\"world\""
+                  value: String "world" source=""
           body:
             block source="{\n  ⟨stmt⟩\n}"
               stmt:

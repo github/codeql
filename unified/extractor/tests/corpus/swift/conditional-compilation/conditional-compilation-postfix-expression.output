@@ -670,9 +670,9 @@ top_level source="⟨body⟩"
                           argument:
                             argument source="⟨value⟩"
                               value:
-                                string_literal source="⟨value⟩"
-                                  value: String "\"hi\"" source="\"hi\""
-                                  semantic_value: String "hi" source=""
+                                string_literal source="⟨raw_text⟩"
+                                  raw_text: String "\"hi\"" source="\"hi\""
+                                  value: String "hi" source=""
         variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
           modifier: modifier "let" source="let"
           pattern: identifier "branches" source="branches"

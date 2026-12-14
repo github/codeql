@@ -1278,8 +1278,8 @@ module Unified {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "StringLiteral" }
 
-    /** Gets the string value of the field `semantic_value`. */
-    final string getSemanticValue() { unified_string_literal_def(this, result, _) }
+    /** Gets the string value of the field `raw_text`. */
+    final string getRawText() { unified_string_literal_def(this, result, _) }
 
     /** Gets the string value of the field `value`. */
     final string getValue() { unified_string_literal_def(this, _, result) }

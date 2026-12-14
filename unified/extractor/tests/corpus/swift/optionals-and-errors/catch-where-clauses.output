@@ -184,9 +184,9 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"retry\"" source="\"retry\""
-                              semantic_value: String "retry" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"retry\"" source="\"retry\""
+                              value: String "retry" source=""
             catch_clause source="catch ⟨body⟩"
               body:
                 block source="{\n  ⟨stmt⟩\n}"
@@ -196,6 +196,6 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"fallback\"" source="\"fallback\""
-                              semantic_value: String "fallback" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"fallback\"" source="\"fallback\""
+                              value: String "fallback" source=""

@@ -57,6 +57,6 @@ top_level source="⟨body⟩"
               argument:
                 argument source="⟨value⟩"
                   value:
-                    string_literal source="⟨value⟩"
-                      value: String "\"key\"" source="\"key\""
-                      semantic_value: String "key" source=""
+                    string_literal source="⟨raw_text⟩"
+                      raw_text: String "\"key\"" source="\"key\""
+                      value: String "key" source=""

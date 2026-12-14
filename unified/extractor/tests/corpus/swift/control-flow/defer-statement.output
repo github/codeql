@@ -93,14 +93,14 @@ top_level source="⟨body⟩"
                           argument:
                             argument source="⟨value⟩"
                               value:
-                                string_literal source="⟨value⟩"
-                                  value: String "\"cleanup\"" source="\"cleanup\""
-                                  semantic_value: String "cleanup" source=""
+                                string_literal source="⟨raw_text⟩"
+                                  raw_text: String "\"cleanup\"" source="\"cleanup\""
+                                  value: String "cleanup" source=""
                 call_expr source="⟨callee⟩(⟨argument⟩)"
                   callee: identifier "print" source="print"
                   argument:
                     argument source="⟨value⟩"
                       value:
-                        string_literal source="⟨value⟩"
-                          value: String "\"work\"" source="\"work\""
-                          semantic_value: String "work" source=""
+                        string_literal source="⟨raw_text⟩"
+                          raw_text: String "\"work\"" source="\"work\""
+                          value: String "work" source=""

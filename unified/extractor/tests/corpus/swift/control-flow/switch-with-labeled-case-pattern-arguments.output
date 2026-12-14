@@ -149,9 +149,9 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"yes\"" source="\"yes\""
-                              semantic_value: String "yes" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"yes\"" source="\"yes\""
+                              value: String "yes" source=""
             switch_case source="case ⟨pattern⟩:\n  ⟨body⟩"
               pattern:
                 call_expr source="⟨callee⟩(⟨argument⟩, ⟨argument⟩)"

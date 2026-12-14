@@ -105,9 +105,9 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"matched\"" source="\"matched\""
-                              semantic_value: String "matched" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"matched\"" source="\"matched\""
+                              value: String "matched" source=""
             switch_case source="default:\n  ⟨body⟩"
               body:
                 block source="⟨stmt⟩"

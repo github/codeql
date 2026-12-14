@@ -146,15 +146,15 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"a\"" source="\"a\""
-                              semantic_value: String "a" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"a\"" source="\"a\""
+                              value: String "a" source=""
                   member_name_node: identifier "subscript" source="["
               argument:
                 argument source="⟨value⟩"
                   value:
-                    string_literal source="⟨value⟩"
-                      value: String "\"b\"" source="\"b\""
-                      semantic_value: String "b" source=""
+                    string_literal source="⟨raw_text⟩"
+                      raw_text: String "\"b\"" source="\"b\""
+                      value: String "b" source=""
           operator: infix_operator "=" source="="
           right: identifier "c" source="c"

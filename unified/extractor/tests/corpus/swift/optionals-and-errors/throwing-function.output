@@ -63,6 +63,6 @@ top_level source="⟨body⟩"
               stmt:
                 return_expr source="return ⟨value⟩"
                   value:
-                    string_literal source="⟨value⟩"
-                      value: String "\"\"" source="\"\""
-                      semantic_value: String source=""
+                    string_literal source="⟨raw_text⟩"
+                      raw_text: String "\"\"" source="\"\""
+                      value: String source=""

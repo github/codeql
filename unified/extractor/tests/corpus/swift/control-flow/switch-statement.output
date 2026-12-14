@@ -137,9 +137,9 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"one\"" source="\"one\""
-                              semantic_value: String "one" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"one\"" source="\"one\""
+                              value: String "one" source=""
             switch_case source="case ⟨pattern⟩:\n  ⟨body⟩"
               pattern:
                 or_pattern source="⟨pattern⟩, ⟨pattern⟩"
@@ -154,9 +154,9 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"two or three\"" source="\"two or three\""
-                              semantic_value: String "two or three" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"two or three\"" source="\"two or three\""
+                              value: String "two or three" source=""
             switch_case source="default:\n  ⟨body⟩"
               body:
                 block source="⟨stmt⟩"
@@ -166,6 +166,6 @@ top_level source="⟨body⟩"
                       argument:
                         argument source="⟨value⟩"
                           value:
-                            string_literal source="⟨value⟩"
-                              value: String "\"other\"" source="\"other\""
-                              semantic_value: String "other" source=""
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"other\"" source="\"other\""
+                              value: String "other" source=""
