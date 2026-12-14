@@ -25,13 +25,21 @@ final class AnnotatedExitBasicBlock extends BasicBlock {
   predicate isNormal() { this.getANode() instanceof CfgImpl::ControlFlow::NormalExitNode }
 }
 
-/** A basic block whose last node is a condition. */
-final class ConditionBasicBlock extends BasicBlock {
+/**
+ * DEPRECATED: Use guards instead.
+ *
+ * A basic block whose last node is a condition.
+ */
+deprecated final class ConditionBasicBlock extends BasicBlock {
   ConditionBasicBlock() { exists(this.getLastNode().getASuccessor(any(ConditionalSuccessor t))) }
 }
 
-/** A basic block whose first node joins multiple predecessors. */
-final class JoinBasicBlock extends BasicBlock {
+/**
+ * DEPRECATED.
+ *
+ * A basic block whose first node joins multiple predecessors.
+ */
+deprecated final class JoinBasicBlock extends BasicBlock {
   JoinBasicBlock() { strictcount(this.getFirstNode().getAPredecessor()) > 1 }
 
   /** Gets the `i`th predecessor of this join block in a stable arbitrary order. */
@@ -47,8 +55,12 @@ final class JoinBasicBlock extends BasicBlock {
   }
 }
 
-/** A predecessor basic block of a join block. */
-final class JoinPredecessorBasicBlock extends BasicBlock {
+/**
+ * DEPRECATED.
+ *
+ * A predecessor basic block of a join block.
+ */
+deprecated final class JoinPredecessorBasicBlock extends BasicBlock {
   JoinPredecessorBasicBlock() { this.getASuccessor() instanceof JoinBasicBlock }
 }
 

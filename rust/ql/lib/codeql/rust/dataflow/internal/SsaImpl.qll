@@ -379,7 +379,7 @@ private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInpu
 
   /** Holds if the guard `guard` controls block `bb` upon evaluating to `branch`. */
   predicate guardDirectlyControlsBlock(Guard guard, BasicBlock bb, GuardValue branch) {
-    exists(ConditionBasicBlock conditionBlock, ConditionalSuccessor s |
+    exists(BasicBlock conditionBlock, ConditionalSuccessor s |
       guard = conditionBlock.getLastNode().getAstNode() and
       s.getValue() = branch and
       conditionBlock.edgeDominates(bb, s)
