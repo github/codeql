@@ -1,0 +1,27 @@
+<!DOCTYPE qhelp PUBLIC
+  "-//Semmle//qhelp//EN"
+  "qhelp.dtd">
+<qhelp>
+
+<overview>
+<p>
+<code>Promise.race</code> settles when the first input settles. If another input is a promise
+that waits for an abort event, its listener can stay attached to the signal after the race ends.
+A one-time listener remains registered until the abort event fires. Repeated races with the same
+signal can accumulate listeners.
+</p>
+</overview>
+
+<recommendation>
+<p>
+Keep a reference to the abort listener and remove it in a <code>finally</code> block around the
+awaited race. Check whether the signal has already aborted before registering the listener.
+</p>
+</recommendation>
+
+<references>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal">MDN Web Docs: AbortSignal</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/race">MDN Web Docs: Promise.race()</a></li>
+</references>
+
+</qhelp>
