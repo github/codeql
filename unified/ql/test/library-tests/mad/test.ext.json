@@ -26,6 +26,7 @@
         ["", "ShorthandTest", true, "sinkArgs(_:)", "", "", "Argument[self,0]", "shorthand-sink", "manual"],
         ["", "SubscriptTest", true, "subscript(_:)", "", "", "Argument[0]", "subscript-getter-sink", "manual"],
         ["", "SubscriptTest", true, "subscript(_:#newValue:)", "", "", "Argument[#newValue:]", "subscript-setter-sink", "manual"],
+        ["", "SubscriptTest", true, "subscript(_:transform:)", "", "", "Argument[0]", "trailing-subscript-getter-sink", "manual"],
         ["", "OptionalTest", true, "named(a:b?:)", "", "", "Argument[a:]", "optional-named-sink", "manual"],
         ["", "OptionalTest", true, "named(x:b:)", "", "", "Argument[x:]", "required-named-sink", "manual"],
         ["", "OptionalTest", true, "positional(_:_?:)", "", "", "Argument[0]", "optional-positional-sink", "manual"],
@@ -33,7 +34,14 @@
         ["", "OptionalInit", true, "init(value:flag?:)", "", "", "Argument[value:]", "optional-init-sink", "manual"],
         ["", "StaticTest", true, "instanceSink(_:)", "", "", "Argument[0]", "instance-sink", "manual"],
         ["", "StaticTest.Type", true, "staticSink(_:)", "", "", "Argument[0]", "static-sink", "manual"],
-        ["", "ModelOnlyInit", true, "init(value:)", "", "", "Argument[value:]", "model-only-init-sink", "manual"]
+        ["", "ModelOnlyInit", true, "init(value:)", "", "", "Argument[value:]", "model-only-init-sink", "manual"],
+        ["", "TrailingClosureTest", true, "required(value:completion:)", "", "", "Argument[value:]", "trailing-required-sink", "manual"],
+        ["", "TrailingClosureTest", true, "optional(value:flag?:completion:)", "", "", "Argument[value:]", "trailing-optional-sink", "manual"],
+        ["", "TrailingClosureTest", true, "optionalClosure(value:completion?:)", "", "", "Argument[value:]", "trailing-optional-closure-sink", "manual"],
+        ["", "TrailingClosureTest", true, "defaultedTail(value:completion:flag?:)", "", "", "Argument[value:]", "trailing-defaulted-tail-sink", "manual"],
+        ["", "TrailingClosureTest", true, "positional(value:_:)", "", "", "Argument[value:]", "trailing-positional-sink", "manual"],
+        ["", "TrailingClosureTest", true, "multiple(value:first:second:)", "", "", "Argument[value:]", "trailing-multiple-sink", "manual"],
+        ["", "TrailingClosureInit", true, "init(value:completion:)", "", "", "Argument[value:]", "trailing-init-sink", "manual"]
       ]
     }
   ]

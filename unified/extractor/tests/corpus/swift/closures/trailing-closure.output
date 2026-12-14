@@ -1,4 +1,9 @@
 xs.map { $0 * 2 }
+xs.map({ $0 * 2 })
+foo(value: 1) { 2 } completion: { 3 }
+#foo(value: 1) { 2 } completion: { 3 }
+xs[0] { 2 } completion: { 3 }
+[Box<Int>](value: 1) { 2 } completion: { 3 }
 
 ---
 
@@ -36,14 +41,227 @@ sourceFile
                       rightOperand:
                         integerLiteralExpr
                           literal: integerLiteral "2"
+    codeBlockItem
+      item:
+        functionCallExpr
+          leftParen: (
+          rightParen: )
+          arguments:
+            labeledExpr
+              expression:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        infixOperatorExpr
+                          operator:
+                            binaryOperatorExpr
+                              operator: binaryOperator "*"
+                          leftOperand:
+                            declReferenceExpr
+                              baseName: dollarIdentifier "$0"
+                          rightOperand:
+                            integerLiteralExpr
+                              literal: integerLiteral "2"
+          additionalTrailingClosures:
+          calledExpression:
+            memberAccessExpr
+              period: .
+              declName:
+                declReferenceExpr
+                  baseName: identifier "map"
+              base:
+                declReferenceExpr
+                  baseName: identifier "xs"
+    codeBlockItem
+      item:
+        functionCallExpr
+          leftParen: (
+          rightParen: )
+          arguments:
+            labeledExpr
+              colon: :
+              label: identifier "value"
+              expression:
+                integerLiteralExpr
+                  literal: integerLiteral "1"
+          additionalTrailingClosures:
+            multipleTrailingClosureElement
+              colon: :
+              label: identifier "completion"
+              closure:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        integerLiteralExpr
+                          literal: integerLiteral "3"
+          calledExpression:
+            declReferenceExpr
+              baseName: identifier "foo"
+          trailingClosure:
+            closureExpr
+              leftBrace: {
+              rightBrace: }
+              statements:
+                codeBlockItem
+                  item:
+                    integerLiteralExpr
+                      literal: integerLiteral "2"
+    codeBlockItem
+      item:
+        macroExpansionExpr
+          leftParen: (
+          rightParen: )
+          arguments:
+            labeledExpr
+              colon: :
+              label: identifier "value"
+              expression:
+                integerLiteralExpr
+                  literal: integerLiteral "1"
+          additionalTrailingClosures:
+            multipleTrailingClosureElement
+              colon: :
+              label: identifier "completion"
+              closure:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        integerLiteralExpr
+                          literal: integerLiteral "3"
+          trailingClosure:
+            closureExpr
+              leftBrace: {
+              rightBrace: }
+              statements:
+                codeBlockItem
+                  item:
+                    integerLiteralExpr
+                      literal: integerLiteral "2"
+          macroName: identifier "foo"
+          pound: #
+    codeBlockItem
+      item:
+        subscriptCallExpr
+          leftSquare: [
+          rightSquare: ]
+          arguments:
+            labeledExpr
+              expression:
+                integerLiteralExpr
+                  literal: integerLiteral "0"
+          additionalTrailingClosures:
+            multipleTrailingClosureElement
+              colon: :
+              label: identifier "completion"
+              closure:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        integerLiteralExpr
+                          literal: integerLiteral "3"
+          calledExpression:
+            declReferenceExpr
+              baseName: identifier "xs"
+          trailingClosure:
+            closureExpr
+              leftBrace: {
+              rightBrace: }
+              statements:
+                codeBlockItem
+                  item:
+                    integerLiteralExpr
+                      literal: integerLiteral "2"
+    codeBlockItem
+      item:
+        functionCallExpr
+          leftParen: (
+          rightParen: )
+          arguments:
+            labeledExpr
+              colon: :
+              label: identifier "value"
+              expression:
+                integerLiteralExpr
+                  literal: integerLiteral "1"
+          additionalTrailingClosures:
+            multipleTrailingClosureElement
+              colon: :
+              label: identifier "completion"
+              closure:
+                closureExpr
+                  leftBrace: {
+                  rightBrace: }
+                  statements:
+                    codeBlockItem
+                      item:
+                        integerLiteralExpr
+                          literal: integerLiteral "3"
+          calledExpression:
+            arrayExpr
+              elements:
+                arrayElement
+                  expression:
+                    genericSpecializationExpr
+                      expression:
+                        declReferenceExpr
+                          baseName: identifier "Box"
+                      genericArgumentClause:
+                        genericArgumentClause
+                          arguments:
+                            genericArgument
+                              argument:
+                                identifierType
+                                  name: identifier "Int"
+                          leftAngle: <
+                          rightAngle: >
+              leftSquare: [
+              rightSquare: ]
+          trailingClosure:
+            closureExpr
+              leftBrace: {
+              rightBrace: }
+              statements:
+                codeBlockItem
+                  item:
+                    integerLiteralExpr
+                      literal: integerLiteral "2"
 
 ---
 
 top_level source="⟨body⟩"
   body:
-    block source="⟨stmt⟩"
+    block source="⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩"
       stmt:
         call_expr source="⟨callee⟩ ⟨argument⟩"
+          callee:
+            member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+              base: identifier "xs" source="xs"
+              member_name_node: identifier "map" source="map"
+          argument:
+            argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt:
+                        binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                          left: identifier "$0" source="$0"
+                          operator: infix_operator "*" source="*"
+                          right: int_literal "2" source="2"
+        call_expr source="⟨callee⟩(⟨argument⟩)"
           callee:
             member_access_expr source="⟨base⟩.⟨member_name_node⟩"
               base: identifier "xs" source="xs"
@@ -59,3 +277,95 @@ top_level source="⟨body⟩"
                           left: identifier "$0" source="$0"
                           operator: infix_operator "*" source="*"
                           right: int_literal "2" source="2"
+        call_expr source="⟨callee⟩(⟨argument⟩) ⟨argument⟩ ⟨argument⟩"
+          callee: identifier "foo" source="foo"
+          argument:
+            argument source="⟨name_node⟩: ⟨value⟩"
+              name_node: identifier "value" source="value"
+              value: int_literal "1" source="1"
+            argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "2" source="2"
+            argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              name_node: identifier "completion" source="completion"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "3" source="3"
+        macro_call_expr source="#⟨macro_name_node⟩(⟨argument⟩) ⟨argument⟩ ⟨argument⟩"
+          macro_name_node: identifier "foo" source="foo"
+          argument:
+            argument source="⟨name_node⟩: ⟨value⟩"
+              name_node: identifier "value" source="value"
+              value: int_literal "1" source="1"
+            argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "2" source="2"
+            argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              name_node: identifier "completion" source="completion"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "3" source="3"
+        call_expr source="⟨callee⟩⟨argument⟩] ⟨argument⟩ ⟨argument⟩"
+          callee:
+            member_access_expr source="⟨base⟩⟨member_name_node⟩"
+              base: identifier "xs" source="xs"
+              member_name_node: identifier "subscript" source="["
+          argument:
+            argument source="⟨value⟩"
+              value: int_literal "0" source="0"
+            argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "2" source="2"
+            argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              name_node: identifier "completion" source="completion"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "3" source="3"
+        call_expr source="⟨callee⟩(⟨argument⟩) ⟨argument⟩ ⟨argument⟩"
+          callee:
+            generic_type_expr source="[⟨type_argument⟩]"
+              base: identifier "Array" source=""
+              type_argument:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base: identifier "Box" source="Box"
+                  type_argument: identifier "Int" source="Int"
+          argument:
+            argument source="⟨name_node⟩: ⟨value⟩"
+              name_node: identifier "value" source="value"
+              value: int_literal "1" source="1"
+            argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "2" source="2"
+            argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
+              name_node: identifier "completion" source="completion"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt: int_literal "3" source="3"

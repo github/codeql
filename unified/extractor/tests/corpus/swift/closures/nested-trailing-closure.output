@@ -65,6 +65,7 @@ top_level source="⟨body⟩"
                       member_name_node: identifier "map" source="map"
                   argument:
                     argument source="⟨value⟩"
+                      modifier: modifier "trailing_closure" source=""
                       value:
                         function_expr source="{ ⟨body⟩ }"
                           body:

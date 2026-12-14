@@ -177,6 +177,7 @@ top_level source="⟨body⟩"
                   name_node: identifier "unsafeUninitializedCapacity" source="unsafeUninitializedCapacity"
                   value: int_literal "1" source="1"
                 argument source="⟨value⟩"
+                  modifier: modifier "trailing_closure" source=""
                   value:
                     function_expr source="{ ⟨parameter⟩, ⟨parameter⟩ in\n\t⟨body⟩\n}"
                       parameter:
@@ -192,6 +193,7 @@ top_level source="⟨body⟩"
                               operator: infix_operator "=" source="="
                               right: int_literal "0" source="0"
                 argument source="⟨name_node⟩: ⟨value⟩"
+                  modifier: modifier "trailing_closure" source=""
                   name_node: identifier "completion" source="completion"
                   value:
                     function_expr source="{\n\t⟨body⟩\n}"
