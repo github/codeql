@@ -18,7 +18,10 @@ codeql_rust_binary(
         "src/parser.rs",
     ],
     aliases = aliases(),
-    compile_data = ["//python/extractor/tsg-python/tsp:src/node-types.json"],
+    compile_data = [
+        "legacy_ast_types.yml",
+        "//python/extractor/tsg-python/tsp:src/node-types.json",
+    ],
     proc_macro_deps = all_crate_deps(
         proc_macro = True,
     ),
@@ -31,4 +34,7 @@ codeql_rust_binary(
     ],
 )
 
-exports_files(["Cargo.toml"])
+exports_files([
+    "Cargo.toml",
+    "legacy_ast_types.yml",
+])

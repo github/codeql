@@ -368,11 +368,14 @@ def extractor_telemetry_message(extractor_flags):
             .telemetry()
     )
 
-def parser_statistics_telemetry_message(old_parser_file_count, tree_sitter_parser_file_count):
+def parser_statistics_telemetry_message(
+    old_parser_file_count, tree_sitter_parser_file_count, yeast_parser_file_count
+):
     return (DiagnosticMessage(Source("py/extractor/parser-statistics", "Python parser statistics"), Severity.NOTE)
             .markdown("Internal parser telemetry for the Python extractor.\n\nNo action needed.")
             .attribute("old_parser_file_count", old_parser_file_count)
             .attribute("tree_sitter_parser_file_count", tree_sitter_parser_file_count)
+            .attribute("yeast_parser_file_count", yeast_parser_file_count)
             .telemetry()
     )
 
