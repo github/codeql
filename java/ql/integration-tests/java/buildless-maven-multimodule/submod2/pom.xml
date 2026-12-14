@@ -41,11 +41,11 @@
       <version>1.0-SNAPSHOT</version>
     </dependency>
 
-    <!-- Add a module-specific dependency -->
+    <!-- Avoid an artifact also present in the bundled Maven plugin repository. -->
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
-      <version>3.14.0</version>
+      <version>3.19.0</version>
     </dependency>
 
   </dependencies>

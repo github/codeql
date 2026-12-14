@@ -2,17 +2,17 @@
 <settings>
     <profiles>
         <profile>
-            <id>codeql-depgraph-plugin-repo</id>
+            <id>codeql-dependency-plugin-repo</id>
             <pluginRepositories>
                 <pluginRepository>
-                    <id>codeql-depgraph-plugin-repo</id>
-                    <name>CodeQL Dependency Graph Plugin Repository</name>
-                    <url>file://[dist-root]/java/tools/ferstl-depgraph-dependencies/</url>
+                    <id>codeql-dependency-plugin-repo</id>
+                    <name>CodeQL Maven Dependency Plugin Repository</name>
+                    <url>file://[dist-root]/java/tools/maven-dependency-plugin/</url>
                 </pluginRepository>
             </pluginRepositories>
         </profile>
     </profiles>
     <activeProfiles>
-        <activeProfile>codeql-depgraph-plugin-repo</activeProfile>
+        <activeProfile>codeql-dependency-plugin-repo</activeProfile>
     </activeProfiles>
 </settings>
