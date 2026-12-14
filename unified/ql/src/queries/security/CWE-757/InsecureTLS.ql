@@ -12,8 +12,19 @@
 
 import unified
 
+// TODO: Use property source models once they match static enum case reads.
+private predicate isInsecureVersion(MemberAccessExpr access) {
+  exists(string type | type = access.getBase().(Identifier).getValue() |
+    type = "tls_protocol_version_t" and access.getMemberName() = ["TLSv10", "TLSv11"]
+    or
+    type = "SSLProtocol" and access.getMemberName() = ["tlsProtocol10", "tlsProtocol11"]
+  )
+}
+
 module InsecureTlsConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node node) { Models::isSource(node, "insecure-tls-version") }
+  predicate isSource(DataFlow::Node node) {
+    node.isResultValue(any(MemberAccessExpr e | isInsecureVersion(e)))
+  }
 
   predicate isSink(DataFlow::Node node) { Models::isSink(node, "tls-protocol-version") }
 }

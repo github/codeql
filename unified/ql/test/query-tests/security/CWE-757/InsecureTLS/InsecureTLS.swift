@@ -37,12 +37,12 @@ func case_1() {
 
 func case_2() {
   let config = URLSessionConfiguration()
-  config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ MISSING: Source $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ Alert
 }
 
 func case_3() {
   let config = URLSessionConfiguration()
-  config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv11 // $ MISSING: Source $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv11 // $ Alert
 }
 
 /// tlsMaximumSupportedProtocolVersion
@@ -54,14 +54,14 @@ func case_4() {
 
 func case_5() {
   let config = URLSessionConfiguration()
-  config.tlsMaximumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ MISSING: Source $ MISSING: Alert
+  config.tlsMaximumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ Alert
 }
 
 /// tlsMinimumSupportedProtocol
 
 func case_6() {
   let config = URLSessionConfiguration()
-  config.tlsMinimumSupportedProtocol = SSLProtocol.tlsProtocol10 // $ MISSING: Source $ MISSING: Alert
+  config.tlsMinimumSupportedProtocol = SSLProtocol.tlsProtocol10 // $ Alert
 }
 
 func case_7() {
@@ -73,7 +73,7 @@ func case_7() {
 
 func case_8() {
   let config = URLSessionConfiguration()
-  config.tlsMaximumSupportedProtocol = SSLProtocol.tlsProtocol10 // $ MISSING: Source $ MISSING: Alert
+  config.tlsMaximumSupportedProtocol = SSLProtocol.tlsProtocol10 // $ Alert
 }
 
 func case_9() {
@@ -99,7 +99,7 @@ func case_11() {
 /// Indirect assignment (function calls)
 
 func getBadTLSVersion() -> tls_protocol_version_t {
-  return tls_protocol_version_t.TLSv10 // $ MISSING: Source
+  return tls_protocol_version_t.TLSv10 // $ Source
 }
 
 func getGoodTLSVersion() -> tls_protocol_version_t {
@@ -108,7 +108,7 @@ func getGoodTLSVersion() -> tls_protocol_version_t {
 
 func case_12() {
   let config = URLSessionConfiguration()
-  config.tlsMinimumSupportedProtocolVersion = getBadTLSVersion() // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = getBadTLSVersion() // $ Alert
 }
 
 func case_13() {
@@ -119,12 +119,12 @@ func case_13() {
 /// Indirect assignment (via call arguments)
 
 func setTLSVersion(_ config: URLSessionConfiguration, _ version: tls_protocol_version_t) {
-  config.tlsMinimumSupportedProtocolVersion = version // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = version // $ Alert
 }
 
 func case_14() {
   let config = URLSessionConfiguration()
-  setTLSVersion(config, tls_protocol_version_t.TLSv11) // $ MISSING: Source
+  setTLSVersion(config, tls_protocol_version_t.TLSv11) // $ Source
 }
 
 func case_15() {
@@ -160,9 +160,9 @@ struct VarDefault {
 
 func case_18() {
   var def = VarDefault()
-  def.TLSVersion = tls_protocol_version_t.TLSv10 // $ MISSING: Source
+  def.TLSVersion = tls_protocol_version_t.TLSv10 // $ Source
   let config = URLSessionConfiguration()
-  config.tlsMinimumSupportedProtocolVersion = def.TLSVersion // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = def.TLSVersion // $ Alert
 }
 
 func case_19() {
@@ -178,19 +178,19 @@ class MyClass {
 
 func case_20(myObj: MyClass) {
   myObj.config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv13 // GOOD
-  myObj.config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ MISSING: Source $ MISSING: Alert
+  myObj.config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ MISSING: Alert
 }
 
 extension URLSessionConfiguration {
   convenience init(withMinVersion: tls_protocol_version_t) {
     self.init()
-    tlsMinimumSupportedProtocolVersion = withMinVersion // $ MISSING: Alert
+    tlsMinimumSupportedProtocolVersion = withMinVersion // $ Alert
   }
 }
 
 func case_21() {
   let _ = URLSessionConfiguration(withMinVersion: tls_protocol_version_t.TLSv13) // GOOD
-  let _ = URLSessionConfiguration(withMinVersion: tls_protocol_version_t.TLSv10) // $ MISSING: Source
+  let _ = URLSessionConfiguration(withMinVersion: tls_protocol_version_t.TLSv10) // $ Source
 }
 
 func setVersion(version: inout tls_protocol_version_t, value: tls_protocol_version_t) {
@@ -199,5 +199,5 @@ func setVersion(version: inout tls_protocol_version_t, value: tls_protocol_versi
 
 func case_22(config: URLSessionConfiguration) {
   setVersion(version: &config.tlsMinimumSupportedProtocolVersion, value: tls_protocol_version_t.TLSv13) // GOOD
-  setVersion(version: &config.tlsMinimumSupportedProtocolVersion, value: tls_protocol_version_t.TLSv10) // $ MISSING: Source $ MISSING: Alert
+  setVersion(version: &config.tlsMinimumSupportedProtocolVersion, value: tls_protocol_version_t.TLSv10) // $ MISSING: Alert
 }
