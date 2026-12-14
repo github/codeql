@@ -11,9 +11,8 @@
  */
 
 import csharp
+import semmle.code.csharp.frameworks.system.runtime.InteropServices
 
-from Class c, Method m
-where
-  m.isExtern() and
-  m.getDeclaringType() = c
+from Class c, UnmanagedMethod m
+where m.getDeclaringType() = c
 select m, "Minimise the use of unmanaged code."
