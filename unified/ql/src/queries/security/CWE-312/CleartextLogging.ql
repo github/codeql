@@ -38,18 +38,34 @@ predicate heuristicSink(DataFlow::Node node) {
 }
 
 /**
+ * TEMPORARY (DCA demo, do not merge): a hard-coded result in `automazeio/vibeproxy`.
+ */
+predicate hardCodedResult(DataFlow::Node node) {
+  exists(CallExpr call |
+    node.isResultValue(call) and
+    call.getCalleeName() = "NSLog" and
+    call.getLocation().getFile().getRelativePath() = "src/Sources/AuthStatus.swift" and
+    call.getLocation().getStartLine() = 177
+  )
+}
+
+/**
  * A taint-tracking configuration for cleartext logging vulnerabilities.
  */
 module CleartextLoggingConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node node) {
     // Exclude the "ID" category until it is more accurately scoped to sensitive IDs
     node.(SensitiveData).getClassification() != SensitiveDataClassification::id()
+    or
+    hardCodedResult(node)
   }
 
   predicate isSink(DataFlow::Node node) {
     Models::isSink(node, "log-injection")
     or
     heuristicSink(node)
+    or
+    hardCodedResult(node)
   }
 
   predicate isBarrier(DataFlow::Node node) {
