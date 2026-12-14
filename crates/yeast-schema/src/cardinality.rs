@@ -27,13 +27,14 @@ impl Cardinality {
         required: true,
     };
 
-    /// Parse an explicit cardinality suffix. No suffix means [`Self::SINGLE`].
-    pub fn from_suffix(suffix: char) -> Option<Self> {
+    /// No suffix means [`Self::SINGLE`]; an unrecognized suffix returns `None`.
+    pub fn from_suffix(suffix: Option<char>) -> Option<Self> {
         match suffix {
-            '?' => Some(Self::OPTIONAL),
-            '*' => Some(Self::ZERO_OR_MORE),
-            '+' => Some(Self::ONE_OR_MORE),
-            _ => None,
+            None => Some(Self::SINGLE),
+            Some('?') => Some(Self::OPTIONAL),
+            Some('*') => Some(Self::ZERO_OR_MORE),
+            Some('+') => Some(Self::ONE_OR_MORE),
+            Some(_) => None,
         }
     }
 
@@ -63,15 +64,18 @@ mod tests {
     #[test]
     fn parses_suffixes() {
         for (suffix, cardinality) in [
-            ('?', Cardinality::OPTIONAL),
-            ('*', Cardinality::ZERO_OR_MORE),
-            ('+', Cardinality::ONE_OR_MORE),
+            ("", Cardinality::SINGLE),
+            ("?", Cardinality::OPTIONAL),
+            ("*", Cardinality::ZERO_OR_MORE),
+            ("+", Cardinality::ONE_OR_MORE),
         ] {
-            assert_eq!(Cardinality::from_suffix(suffix), Some(cardinality));
-            assert_eq!(cardinality.suffix(), suffix.to_string());
+            assert_eq!(
+                Cardinality::from_suffix(suffix.chars().next()),
+                Some(cardinality)
+            );
+            assert_eq!(cardinality.suffix(), suffix);
         }
-        assert_eq!(Cardinality::from_suffix('!'), None);
-        assert_eq!(Cardinality::from_suffix(' '), None);
-        assert_eq!(Cardinality::SINGLE.suffix(), "");
+        assert_eq!(Cardinality::from_suffix(Some('!')), None);
+        assert_eq!(Cardinality::from_suffix(Some(' ')), None);
     }
 }

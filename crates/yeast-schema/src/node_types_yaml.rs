@@ -129,16 +129,13 @@ struct FieldSpec {
 }
 
 fn parse_field_name(raw: &str) -> FieldSpec {
-    let cardinality = raw
-        .chars()
-        .last()
-        .and_then(Cardinality::from_suffix)
-        .unwrap_or(Cardinality::SINGLE);
+    let cardinality =
+        Cardinality::from_suffix(raw.chars().next_back()).unwrap_or(Cardinality::SINGLE);
 
     let name = if raw.strip_prefix("$children") == Some(cardinality.suffix()) {
         None
     } else {
-        let base = raw.trim_end_matches(|c| Cardinality::from_suffix(c).is_some());
+        let base = raw.trim_end_matches(|c| Cardinality::from_suffix(Some(c)).is_some());
         Some(base.to_string())
     };
 

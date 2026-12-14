@@ -253,7 +253,7 @@ fn maybe_capture(
 }
 
 fn maybe_repeat(tokens: &mut Tokens, pattern: Pattern) -> Result<Pattern> {
-    let cardinality = consume_cardinality(tokens).unwrap_or(Cardinality::SINGLE);
+    let cardinality = consume_cardinality(tokens);
     maybe_capture(tokens, pattern, cardinality)
 }
 
@@ -291,18 +291,15 @@ fn parse_replacement(input: TokenStream) -> Result<Replacement> {
 
 fn try_consume_return_annotation(tokens: &mut Tokens) -> Result<Option<ReturnAnnotation>> {
     let mut lookahead = tokens.clone();
-    let Some(TokenTree::Ident(_)) = lookahead.next() else {
+    let Some(TokenTree::Ident(kind)) = lookahead.next() else {
         return Ok(None);
     };
-    let cardinality = consume_cardinality(&mut lookahead).unwrap_or(Cardinality::SINGLE);
-    if cardinality == Cardinality::ONE_OR_MORE
-        || !matches!(lookahead.peek(), Some(TokenTree::Group(group)) if group.delimiter() == Delimiter::Brace)
-    {
+    let cardinality = consume_cardinality(&mut lookahead);
+    if cardinality == Cardinality::ONE_OR_MORE || !peek_is_group(&mut lookahead, Delimiter::Brace) {
         return Ok(None);
     }
 
-    let kind = expect_ident(tokens, "expected output-kind name in annotation")?;
-    consume_cardinality(tokens);
+    *tokens = lookahead;
     Ok(Some(ReturnAnnotation { kind, cardinality }))
 }
 
@@ -353,13 +350,16 @@ fn consume_capture(tokens: &mut Tokens) -> Result<Ident> {
     expect_ident(tokens, "expected capture name after `@`")
 }
 
-fn consume_cardinality(tokens: &mut Tokens) -> Option<Cardinality> {
-    let TokenTree::Punct(punctuation) = tokens.peek()? else {
-        return None;
+fn consume_cardinality(tokens: &mut Tokens) -> Cardinality {
+    let suffix = match tokens.peek() {
+        Some(TokenTree::Punct(punctuation)) => Some(punctuation.as_char()),
+        _ => None,
     };
-    let cardinality = Cardinality::from_suffix(punctuation.as_char())?;
-    tokens.next();
-    Some(cardinality)
+    let cardinality = Cardinality::from_suffix(suffix);
+    if suffix.is_some() && cardinality.is_some() {
+        tokens.next();
+    }
+    cardinality.unwrap_or(Cardinality::SINGLE)
 }
 
 fn peek_is_at(tokens: &mut Tokens) -> bool {
