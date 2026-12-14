@@ -75,7 +75,7 @@ async function raceWithSameSignalOption(task: Promise<void>, signal: AbortSignal
   const aborted = new Promise<void>((resolve) => {
     signal.addEventListener("abort", () => resolve(), { once: true, signal });
   });
-  await Promise.race([task, aborted]); // $ MISSING: Alert
+  await Promise.race([task, aborted]); // $ Alert
 }
 
 async function raceWithUndefinedSignalOption(task: Promise<void>, signal: AbortSignal) {
@@ -83,7 +83,7 @@ async function raceWithUndefinedSignalOption(task: Promise<void>, signal: AbortS
   const aborted = new Promise<void>((resolve) => {
     signal.addEventListener("abort", () => resolve(), { once: true, signal: undefined });
   });
-  await Promise.race([task, aborted]); // $ MISSING: Alert
+  await Promise.race([task, aborted]); // $ Alert
 }
 
 async function raceWithFulfillmentCleanup(task: Promise<void>, signal: AbortSignal) {
@@ -93,7 +93,7 @@ async function raceWithFulfillmentCleanup(task: Promise<void>, signal: AbortSign
     onAbort = () => resolve();
     signal.addEventListener("abort", onAbort, { once: true });
   });
-  await Promise.race([task, aborted]); // $ MISSING: Alert
+  await Promise.race([task, aborted]); // $ Alert
   signal.removeEventListener("abort", onAbort);
 }
 
@@ -106,7 +106,7 @@ async function raceWithAbortOnlyCleanup(task: Promise<void>, signal: AbortSignal
     };
     signal.addEventListener("abort", onAbort);
   });
-  await Promise.race([task, aborted]); // $ MISSING: Alert
+  await Promise.race([task, aborted]); // $ Alert
 }
 
 async function raceWithSignalCleanup(task: Promise<void>, signal: AbortSignal) {

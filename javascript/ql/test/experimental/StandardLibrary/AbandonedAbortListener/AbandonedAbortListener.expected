@@ -2,3 +2,7 @@
 | test.ts:29:5:29:57 | waitFor ... efined) | Remove the abort listener when the race settles, even if this promise is still pending. |
 | test.ts:37:5:39:6 | new Pro ... \\n    }) | Remove the abort listener when the race settles, even if this promise is still pending. |
 | test.ts:47:5:47:11 | aborted | Remove the abort listener when the race settles, even if this promise is still pending. |
+| test.ts:78:29:78:35 | aborted | Remove the abort listener when the race settles, even if this promise is still pending. |
+| test.ts:86:29:86:35 | aborted | Remove the abort listener when the race settles, even if this promise is still pending. |
+| test.ts:96:29:96:35 | aborted | Remove the abort listener when the race settles, even if this promise is still pending. |
+| test.ts:109:29:109:35 | aborted | Remove the abort listener when the race settles, even if this promise is still pending. |
