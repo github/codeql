@@ -1,1 +1,3 @@
-queries/Security/CWE-757/InsecureTLS.ql
+query: queries/security/CWE-757/InsecureTLS.ql
+postprocess:
+  - utils/test/InlineExpectationsTestQuery.ql
