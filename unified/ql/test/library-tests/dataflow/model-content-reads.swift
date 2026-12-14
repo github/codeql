@@ -98,3 +98,8 @@ func testContiguousBytesContentRead() {
         sink(buffer[0])  // $ hasTaintFlow=contiguousBytes
     }
 }
+
+func testStringInitializerOptionalContent() {
+    sink(String(source("stringInit")))  // $ hasTaintFlow=stringInit
+    sink(String(from: source("stringDecoder")))  // $ hasTaintFlow=stringDecoder
+}
