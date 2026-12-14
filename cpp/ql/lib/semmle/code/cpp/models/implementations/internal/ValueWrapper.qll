@@ -24,22 +24,19 @@ predicate noUserDefinedConversion(Type source, Type target) {
   source instanceof PointerType and target instanceof BoolType
 }
 
-/** Gets a supported indirection suffix for the contents of a value wrapper. */
-string getContentStars() { result = ["", "*", "**", "***", "****"] }
-
 /**
  * Gets whether a conversion preserves values at the given indirection.
  * A derived-to-base pointer conversion may adjust the address, so only its
  * pointee contents are value-preserving. Numeric conversions propagate taint.
  */
-bindingset[stars]
-boolean preservesConvertedValue(Type source, Type target, string stars) {
-  (target instanceof BoolType implies stars = "") and
+bindingset[depth]
+boolean preservesConvertedValue(Type source, Type target, int depth) {
+  (target instanceof BoolType implies depth = 1) and
   (
     if
       source = target
       or
-      isPointerConversion(source, target) and stars != ""
+      isPointerConversion(source, target) and depth > 1
     then result = true
     else result = false
   )
