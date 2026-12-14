@@ -15,11 +15,11 @@ libssl-dev pkg-config`.
 > Prefer using the script.
 
 1. Update rust-analyzer dependencies.
-   1. From the root of the `codeql` repo checkout, run
-      `cargo upgrade --incompatible --pinned`, passing `--package <name>` for
-      each `ra_ap_` dependency in `rust/extractor/Cargo.toml`. Without these
-      package filters, Cargo upgrades unrelated dependencies throughout the
-      workspace, even if `--manifest-path` points at the extractor.
+   1. From the root of the `codeql` repo checkout, run `cargo upgrade
+      --compatible ignore --incompatible --pinned`, passing `--package <name>`
+      for each `ra_ap_` dependency in `rust/extractor/Cargo.toml`. Without
+      these package filters, Cargo upgrades unrelated dependencies throughout
+      the workspace, even if `--manifest-path` points at the extractor.
    2. Look at the diff of `rust/extractor/Cargo.toml`: if all `ra_ap_` prefixed
       dependencies have been updated to the same number, go on to the next
       step. Otherwise, it means the latest `rust-analyzer` update has not been

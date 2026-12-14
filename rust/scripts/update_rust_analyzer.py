@@ -264,7 +264,17 @@ def main() -> None:
         if name.startswith("ra_ap_")
         for argument in ("--package", name)
     ]
-    run("cargo", "upgrade", "--incompatible", "--pinned", *packages)
+    # The rust-analyzer update we want is not compatible and cargo-edit's
+    # compatible upgrade pass also considers unrelated Git dependencies.
+    run(
+        "cargo",
+        "upgrade",
+        "--compatible",
+        "ignore",
+        "--incompatible",
+        "--pinned",
+        *packages,
+    )
     # Re-read the (potentially) changed manifest
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
     new_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
