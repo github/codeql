@@ -12,21 +12,34 @@ private import semmle.code.java.controlflow.internal.SwitchCases
 private import codeql.controlflow.Guards as SharedGuards
 private import codeql.controlflow.SuccessorType
 
-/**
- * A basic block that terminates in a condition, splitting the subsequent control flow.
- */
+/** A basic block that contains a condition. */
 class ConditionBlock extends BasicBlock {
-  ConditionBlock() { this.getLastNode() instanceof ConditionNode }
+  private ConditionNode cn;
 
-  /** Gets the last node of this basic block. */
-  ConditionNode getConditionNode() { result = this.getLastNode() }
+  ConditionBlock() {
+    if cn.injects(cn.getCondition()) then cn = this.getLastNode() else cn = this.getANode()
+  }
 
-  /** Gets the condition of the last node of this basic block. */
+  /** Gets a condition node in this basic block. */
+  ConditionNode getConditionNode() { result = cn }
+
+  /** Gets a condition in this basic block. */
   ExprParent getCondition() { result = this.getConditionNode().getCondition() }
 
-  /** Gets a `true`- or `false`-successor of the last node of this basic block. */
-  BasicBlock getTestSuccessor(boolean testIsTrue) {
-    result.getFirstNode() = this.getConditionNode().getABranchSuccessor(testIsTrue)
+  /** Gets a `true`- or `false`-successor for `cond` inside this block. */
+  BasicBlock getTestSuccessor(ExprParent cond, boolean testIsTrue) {
+    cond = cn.getCondition() and
+    result.getANode() = cn.getABranchSuccessor(testIsTrue)
+  }
+
+  /**
+   * DEPRECATED: Use `getTestSuccessor(cond, testIsTrue)` instead.
+   *
+   * Gets a `true`- or `false`-successor of the last node of this basic block.
+   */
+  deprecated BasicBlock getTestSuccessor(boolean testIsTrue) {
+    cn = this.getLastNode() and
+    result.getFirstNode() = cn.getABranchSuccessor(testIsTrue)
   }
 
   /*
@@ -64,13 +77,28 @@ class ConditionBlock extends BasicBlock {
    */
 
   /**
-   * Holds if `controlled` is a basic block controlled by this condition, that
+   * Holds if `controlled` is a basic block controlled by condition `cond`, that
    * is, a basic blocks for which the condition is `testIsTrue`.
    */
-  predicate controls(BasicBlock controlled, boolean testIsTrue) {
+  predicate controls(ExprParent cond, BasicBlock controlled, boolean testIsTrue) {
+    cond = cn.getCondition() and
+    exists(BasicBlock succ |
+      succ = this.getTestSuccessor(cond, testIsTrue) and
+      (ControlFlow::dominatingEdge(this, succ) or this = succ) and
+      succ.dominates(controlled)
+    )
+  }
+
+  /**
+   * DEPRECATED: Use `controls(cond, controlled, testIsTrue)` instead.
+   *
+   * Holds if `controlled` is a basic block controlled by the condition at the
+   * end of this block, which evaluates to `testIsTrue`.
+   */
+  deprecated predicate controls(BasicBlock controlled, boolean testIsTrue) {
     exists(BasicBlock succ |
       succ = this.getTestSuccessor(testIsTrue) and
-      dominatingEdge(this, succ) and
+      ControlFlow::dominatingEdge(this, succ) and
       succ.dominates(controlled)
     )
   }
@@ -86,6 +114,14 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
   class AstNode = ExprParent;
 
   class Expr = J::Expr;
+
+  predicate nodeIsAfterValue(ControlFlowNode node, Expr e, ConditionalSuccessor s) {
+    node.isAfterValue(e, s)
+  }
+
+  predicate isAdditionalOuterPatternMatch(ControlFlowNode node, AstNode n) {
+    node.isAdditionalOuterPatternMatch(n)
+  }
 
   private newtype TConstantValue =
     TCharValue(string c) { any(CharacterLiteral lit).getValue() = c } or
@@ -153,36 +189,50 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
         decl = v.getDefiningExpr() and
         this = v.getARead()
       )
+      or
+      (
+        this instanceof TypeAccess or
+        this instanceof ArrayTypeAccess or
+        this instanceof RecordPatternExpr
+      ) and
+      (
+        this = any(Case c).getAPattern()
+        or
+        this = any(PatternMatchExpr pm).getPattern()
+      )
     }
   }
 
   class Case extends ExprParent instanceof J::SwitchCase {
     Expr getSwitchExpr() { result = super.getSelectorExpr() }
 
-    predicate isDefaultCase() { this instanceof DefaultCase }
+    AstNode getAPattern() { result = getSwitchCasePattern(this, _) }
+  }
 
-    ConstantExpr asConstantCase() {
-      exists(ConstCase cc | this = cc |
-        cc.getValue() = result and
-        strictcount(cc.getValue(_)) = 1
-      )
-    }
+  class Pattern extends AstNode {
+    Pattern() { none() }
 
-    private ControlFlowNode getPatternNode() {
-      result = this.(J::PatternCase).getUniquePattern().getControlFlowNode()
-      or
-      result = unique(Expr e | this.(J::ConstCase).getValue(_) = e).getControlFlowNode()
-    }
+    Pattern getASubPattern() { none() }
+  }
 
-    predicate matchEdge(BasicBlock bb1, BasicBlock bb2) {
-      bb1.getASuccessor(any(MatchingSuccessor s | s.getValue() = true)) = bb2 and
-      bb1.getLastNode() = this.getPatternNode()
-    }
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
 
-    predicate nonMatchEdge(BasicBlock bb1, BasicBlock bb2) {
-      bb1.getASuccessor(any(MatchingSuccessor s | s.getValue() = false)) = bb2 and
-      bb1.getLastNode() = this.getPatternNode()
-    }
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  final private class FinalInstanceOfExpr = J::InstanceOfExpr;
+
+  class PatternMatchExpr extends FinalInstanceOfExpr {
+    AstNode getPattern() { result = getInstanceOfExprPattern(this) }
   }
 
   class AndExpr extends BinaryExpr {
@@ -297,8 +347,6 @@ private module LogicInputCommon {
   predicate additionalNullCheck(
     GuardsImpl::PreGuard guard, GuardValue val, GuardsInput::Expr e, boolean isNull
   ) {
-    guard.(InstanceOfExpr).getExpr() = e and val.asBooleanValue() = true and isNull = false
-    or
     exists(MethodCall call |
       call = guard and
       call.getAnArgument() = e and
@@ -342,6 +390,18 @@ private module LogicInput_v3 implements GuardsImpl::LogicInputSig {
   private import semmle.code.java.dataflow.IntegerGuards as IntegerGuards
   import LogicInput_v2
 
+  predicate implicitReturnDefinition(GuardsInput::NonOverridableMethod method, SsaDefinition def) {
+    none()
+  }
+
+  predicate additionalSsaDefinitionValue(SsaDefinition def, GuardValue value) { none() }
+
+  predicate relevantImplicitReturnSsaDefinition(
+    GuardsInput::NonOverridableMethod method, SsaDefinition def
+  ) {
+    none()
+  }
+
   predicate rangeGuard(GuardsImpl::PreGuard guard, GuardValue val, Expr e, int k, boolean upper) {
     IntegerGuards::rangeGuard(guard, val.asBooleanValue(), e, k, upper)
   }
@@ -375,7 +435,7 @@ final class Guard extends Guards_v3::Guard {
   }
 
   /**
-   * Holds if this guard tests whether `testedExpr` has type `testedType`.
+   * Holds if this guard tests whether `testedExpr` has type `testedType` upon evaluating to `val`.
    *
    * `restricted` is true if the test applies additional restrictions on top of just `testedType`, and so
    * this guard failing does not guarantee `testedExpr` is *not* a `testedType`-- for example,
@@ -383,37 +443,32 @@ final class Guard extends Guards_v3::Guard {
    * type of field `o`, so the guard passing guarantees `testedExpr` is an `R`, but it failing does not
    * guarantee `testedExpr` is not an `R`.
    */
-  predicate appliesTypeTest(Expr testedExpr, Type testedType, boolean restricted) {
+  predicate appliesTypeTest(Expr testedExpr, Type testedType, boolean restricted, GuardValue val) {
     (
-      exists(InstanceOfExpr ioe | this = ioe |
-        testedExpr = ioe.getExpr() and
-        testedType = ioe.getSyntacticCheckedType()
+      exists(InstanceOfExpr ioe |
+        this = getInstanceOfExprPattern(ioe) and
+        testedExpr = ioe.getExpr()
       )
       or
-      exists(PatternCase pc | this = pc |
-        pc.getSelectorExpr() = testedExpr and
-        testedType = pc.getUniquePattern().getType()
+      exists(PatternCase pc |
+        this = getSwitchCasePattern(pc, _) and
+        pc.getSelectorExpr() = testedExpr
       )
     ) and
-    (
-      if
-        exists(RecordPatternExpr rpe |
-          rpe = [this.(InstanceOfExpr).getPattern(), this.(PatternCase).getAPattern()]
-        |
-          not rpe.isUnrestricted()
-        )
-      then restricted = true
-      else restricted = false
-    )
+    testedType = this.(Expr).getType() and
+    val.isMatch() and
+    if this = any(RecordPatternExpr rpe | not rpe.isUnrestricted())
+    then restricted = true
+    else restricted = false
   }
 }
 
 /**
- * INTERNAL: Use `Guard.controls` instead.
+ * INTERNAL: Use `Guard.valueControls` instead.
  *
- * Holds if `guard.controls(controlled, branch)`, except this only relies on
+ * Holds if `guard.valueControls(controlled, v)`, except this only relies on
  * BaseSSA-based reasoning.
  */
-predicate guardControls_v1(Guards_v1::Guard guard, BasicBlock controlled, boolean branch) {
-  guard.controls(controlled, branch)
+predicate guardControls_v1(Guards_v1::Guard guard, BasicBlock controlled, GuardValue v) {
+  guard.valueControls(controlled, v)
 }

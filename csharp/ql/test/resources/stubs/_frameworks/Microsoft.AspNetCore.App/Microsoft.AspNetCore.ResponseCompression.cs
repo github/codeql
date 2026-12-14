@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.ResponseCompression, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.ResponseCompression, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -86,6 +86,19 @@ namespace Microsoft
                 public ResponseCompressionProvider(System.IServiceProvider services, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.ResponseCompression.ResponseCompressionOptions> options) => throw null;
                 public virtual Microsoft.AspNetCore.ResponseCompression.ICompressionProvider GetCompressionProvider(Microsoft.AspNetCore.Http.HttpContext context) => throw null;
                 public virtual bool ShouldCompressResponse(Microsoft.AspNetCore.Http.HttpContext context) => throw null;
+            }
+            public class ZstandardCompressionProvider : Microsoft.AspNetCore.ResponseCompression.ICompressionProvider
+            {
+                public System.IO.Stream CreateStream(System.IO.Stream outputStream) => throw null;
+                public ZstandardCompressionProvider(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.ResponseCompression.ZstandardCompressionProviderOptions> options) => throw null;
+                public string EncodingName { get => throw null; }
+                public bool SupportsFlush { get => throw null; }
+            }
+            public class ZstandardCompressionProviderOptions : Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.ResponseCompression.ZstandardCompressionProviderOptions>
+            {
+                public System.IO.Compression.ZstandardCompressionOptions CompressionOptions { get => throw null; set { } }
+                public ZstandardCompressionProviderOptions() => throw null;
+                Microsoft.AspNetCore.ResponseCompression.ZstandardCompressionProviderOptions Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.ResponseCompression.ZstandardCompressionProviderOptions>.Value { get => throw null; }
             }
         }
     }

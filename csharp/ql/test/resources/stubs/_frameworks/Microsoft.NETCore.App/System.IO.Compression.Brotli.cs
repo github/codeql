@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.IO.Compression.Brotli, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089`.
+// Generated from `System.IO.Compression.Brotli, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089`.
 namespace System
 {
     namespace IO
@@ -10,6 +10,7 @@ namespace System
             {
                 public BrotliCompressionOptions() => throw null;
                 public int Quality { get => throw null; set { } }
+                public int WindowLog2 { get => throw null; set { } }
             }
             public struct BrotliDecoder : System.IDisposable
             {

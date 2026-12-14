@@ -308,6 +308,16 @@ private module Ast implements AstSig<Location> {
 
   class ContinueStmt extends Stmt instanceof R::Ast::NextStmt { }
 
+  class FallthroughStmt extends Stmt {
+    FallthroughStmt() { none() }
+  }
+
+  class LabeledStmt extends Stmt {
+    LabeledStmt() { none() }
+
+    Stmt getStmt() { none() }
+  }
+
   class GotoStmt extends Stmt {
     GotoStmt() { none() }
   }
@@ -430,6 +440,28 @@ private module Ast implements AstSig<Location> {
 
   class BooleanLiteral extends Expr instanceof R::Ast::BooleanLiteral {
     boolean getValue() { result = super.getValue() }
+  }
+
+  class Pattern extends AstNode {
+    Pattern() { none() }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class BindingPattern extends Pattern {
+    BindingPattern() { none() }
   }
 
   class PatternMatchExpr extends Expr {

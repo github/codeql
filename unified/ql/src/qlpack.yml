@@ -9,3 +9,4 @@ dependencies:
   codeql/suite-helpers: ${workspace}
   codeql/util: ${workspace}
 warnOnImplicitThis: true
+defaultSuiteFile: codeql-suites/unified-code-scanning.qls

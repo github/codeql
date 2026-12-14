@@ -44,9 +44,8 @@ predicate loopExit(LoopStmt loop, Stmt exit) {
  */
 predicate loopExitGuard(LoopStmt loop, Expr cond) {
   exists(ConditionBlock cb, boolean branch |
-    cond = cb.getCondition() and
     cond.getEnclosingStmt().getEnclosingStmt*() = loop.getBody() and
-    forex(Stmt exit | loopExit(loop, exit) | cb.controls(exit.getBasicBlock(), branch))
+    forex(Stmt exit | loopExit(loop, exit) | cb.controls(cond, exit.getBasicBlock(), branch))
   )
 }
 

@@ -1,0 +1,10 @@
+{
+    "integrity": "sha256-wZb1E4CPgdyerYM9kmmE0geItTT3T7N8Zq12KVosfZo=",
+    "url": "https://github.com/bazelbuild/rules_swift/releases/download/4.3.0/rules_swift.4.3.0.tar.gz",
+    "patches": {
+        "external_static_runtime.patch": "sha256-+Coche5M0G55uTKNY0GNOPR2rKt34XaZ0abV+1LdDj0=",
+        "module_dot_bazel_version.patch": "sha256-nIM6WgxraGldItP49+rfJVJZy0UoFh4CWxk+6vijOvA=",
+        "register_downloaded_macos_toolchain.patch": "sha256-zTJcMl4Md8vIECoNYR+DYeDaK6GdF2AgpG8umJOo4RA="
+    },
+    "patch_strip": 1
+}

@@ -8,7 +8,7 @@ module BaseSsa {
 
   class SimpleLocalScopeVariable = BaseSsaImpl::SimpleLocalScopeVariable;
 
-  module Ssa = SsaImpl::MakeSsa<SsaInput>;
+  module Ssa = SsaImpl2::Ssa;
 
   import Ssa
 }
@@ -45,7 +45,7 @@ private module BaseSsaImpl {
   }
 
   private predicate entryDef(Callable c, BasicBlock bb, SsaImplInput::SourceVariable v) {
-    exists(EntryBasicBlock entry |
+    exists(ControlFlow::EntryBasicBlock entry |
       c = entry.getEnclosingCallable() and
       // In case `c` has multiple bodies, we want each body to get its own implicit
       // entry definition. In case `c` doesn't have multiple bodies, the line below
@@ -121,9 +121,13 @@ private module BaseSsaImpl {
         certain = true
       )
     }
+
+    predicate ssaCachedStageRevRef() { SsaImpl2::ssaCachedStageRevRef1() }
   }
 
   module SsaImpl = SsaImplCommon::Make<Location, Cfg, SsaImplInput>;
+
+  module SsaImpl2 = SsaImpl::MakeSsa<SsaInput>;
 
   module SsaInput implements SsaImpl::SsaInputSig {
     class Expr = CS::Expr;
@@ -146,6 +150,10 @@ private module BaseSsaImpl {
       entryDef(_, bb, v) and
       i = -1 and
       w.isParameterInit(v)
+    }
+
+    predicate explicitRead(Expr e, SsaImplInput::SourceVariable v) {
+      e.(AssignableRead).getTarget() = v
     }
   }
 }

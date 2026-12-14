@@ -63,7 +63,7 @@ public class Test {
         i.take(source()); // Must be either C1.take or C2.take (but we don't currently notice, because neither dominates)
         break;
       default: 
-        i.take(source()); // Can't call C1.take or C2.take (but we don't currently notice, because a multi-pattern case isn't understood as a type test)
+        i.take(source()); // Can't call C1.take or C2.take
     }
 
     switch(i) {
@@ -71,7 +71,7 @@ public class Test {
         i.take(source()); // Must be either C1.take or C2.take (but we don't currently notice, because neither dominates)
         break;
       default: 
-        i.take(source()); // Can't call C1.take or C2.take (but we don't currently notice, because a multi-pattern case isn't understood as a type test)
+        i.take(source()); // Could call any implementation, because of the guard
     }
 
     switch(i) {

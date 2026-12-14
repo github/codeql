@@ -7,6 +7,7 @@ to handle additional features like stub and template files.
 import sys
 import imp
 import os.path
+import sysconfig
 from semmle.util import FileExtractable, FolderExtractable, BuiltinModuleExtractable, PY_EXTENSIONS, get_analysis_major_version
 from semmle.python.modules import PythonSourceModule, is_script
 
@@ -228,6 +229,9 @@ def _relative_subpath(subpath, root):
         return None
     return relpath
 
+def _canonical_path(path):
+    return os.path.normcase(os.path.realpath(path))
+
 class BuiltinFinder(AbstractFinder):
     '''Finder for builtin modules that are already present in the VM
     or can be guaranteed to load successfully'''
@@ -236,12 +240,16 @@ class BuiltinFinder(AbstractFinder):
         self.modules = {}
         for name, module in sys.modules.items():
             self.modules[name] = module
-        try:
-            self.dynload_path = os.path.dirname(imp.find_module("_json")[1])
-        except Exception:
-            if os.name != "nt":
-                logger.warning("Failed to find dynload path")
-            self.dynload_path = None
+        self.dynload_path = sysconfig.get_config_var("DESTSHARED")
+        if not self.dynload_path or not os.path.isdir(self.dynload_path):
+            try:
+                self.dynload_path = os.path.dirname(imp.find_module("_json")[1])
+            except Exception:
+                if os.name != "nt":
+                    logger.warning("Failed to find dynload path")
+                self.dynload_path = None
+        if self.dynload_path is not None:
+            self.dynload_path = _canonical_path(self.dynload_path)
 
     def builtin_module(self, name):
         if "." in name:
@@ -259,7 +267,7 @@ class BuiltinFinder(AbstractFinder):
         except ImportError:
             return None
         #Accept builtin dynamically loaded modules like _ctypes or _json
-        if filepath and os.path.dirname(filepath) == self.dynload_path:
+        if filepath and _canonical_path(os.path.dirname(filepath)) == self.dynload_path:
             return BuiltinModule(mod_name, None)
         return None
 

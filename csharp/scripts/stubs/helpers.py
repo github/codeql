@@ -3,7 +3,6 @@ import os
 import subprocess
 import json
 import shutil
-import re
 
 def run_cmd(cmd, msg="Failed to run command"):
     print('Running ' + ' '.join(cmd))
@@ -56,7 +55,7 @@ def remove_files(path, ext):
 def write_csproj_prefix(ioWrapper):
     ioWrapper.write('<Project Sdk="Microsoft.NET.Sdk">\n')
     ioWrapper.write('  <PropertyGroup>\n')
-    ioWrapper.write('    <TargetFramework>net10.0</TargetFramework>\n')
+    ioWrapper.write('    <TargetFramework>net11.0</TargetFramework>\n')
     ioWrapper.write('    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>\n')
     ioWrapper.write('    <OutputPath>bin\</OutputPath>\n')
     ioWrapper.write(
@@ -73,7 +72,7 @@ class Generator:
         self.projectDirIn = os.path.join(self.workDir, self.projectNameIn)
         self.template = template
         print("\n* Creating new input project")
-        self.run_cmd(['dotnet', 'new', self.template, "-f", "net10.0", "--language", "C#", '--name',
+        self.run_cmd(['dotnet', 'new', self.template, "-f", "net11.0", "--language", "C#", '--name',
                          self.projectNameIn, '--output', self.projectDirIn])
         remove_files(self.projectDirIn, '.cs')
 
@@ -118,7 +117,7 @@ class Generator:
         bqrsFile = os.path.join(rawOutputDir, outputName + '.bqrs')
         jsonFile = os.path.join(rawOutputDir, outputName + '.json')
 
-        sdk_version = '10.0.100'
+        sdk_version = '11.0.100'
         print("\n* Creating new global.json file and setting SDK to " + sdk_version)
         self.run_cmd(['dotnet', 'new', 'globaljson', '--force', '--sdk-version', sdk_version, '--output', self.workDir])
 
@@ -162,6 +161,17 @@ class Generator:
         frameworks = set()
         copiedFiles = set()
 
+        # Map from (lower case) DLL file name to the framework whose stubs contain it.
+        frameworkDlls = {}
+        for pathInfo in pathInfos:
+            segments = pathInfo.split('/')
+            for segment in segments[:-1]:
+                if segment.lower().endswith('.ref'):
+                    framework = segment[:-len('.ref')]
+                    if framework.lower() != 'microsoft.netcore.app':
+                        frameworkDlls[segments[-1].lower()] = framework
+                    break
+
         assetsJsonFile = os.path.join(self.projectDirIn, 'obj', 'project.assets.json')
         with open(assetsJsonFile) as json_data:
             data = json.load(json_data)
@@ -170,10 +180,27 @@ class Generator:
                 exit(1)
             target = list(data['targets'].keys())[0]
             print("Found target: " + target)
+
+            # Map from lower case framework name to its correctly cased name.
+            frameworkNames = {}
+            for framework in data['project']['frameworks'].values():
+                for name in framework.get('frameworkReferences', {}).keys():
+                    frameworkNames[name.lower()] = name
+            for packageInfo in data['targets'][target].values():
+                for name in packageInfo.get('frameworkReferences', []):
+                    frameworkNames[name.lower()] = name
+
+            # Map from package name to the version that was actually restored.
+            resolvedVersions = {}
+            for package in data['targets'][target].keys():
+                name, version = package.split('/')
+                resolvedVersions[name.lower()] = version
+
             for package in data['targets'][target].keys():
                 parts = package.split('/')
                 name = parts[0]
                 version = parts[1]
+                packageInfo = data['targets'][target][package]
                 packageDir = os.path.join(stubsDir, name, version)
                 if not os.path.exists(packageDir):
                     os.makedirs(packageDir)
@@ -184,31 +211,47 @@ class Generator:
                     pf.write('  <ItemGroup>\n')
 
                     dlls = set()
-                    if 'compile' in data['targets'][target][package]:
-                        for dll in data['targets'][target][package]['compile']:
+                    if 'compile' in packageInfo:
+                        for dll in packageInfo['compile']:
                             dlls.add(
                                 (name + '/' + version + '/' + dll).lower())
-                    if 'runtime' in data['targets'][target][package]:
-                        for dll in data['targets'][target][package]['runtime']:
+                    if 'runtime' in packageInfo:
+                        for dll in packageInfo['runtime']:
                             dlls.add((name + '/' + version + '/' + dll).lower())
 
+                    stubbedDlls = set()
                     for pathInfo in pathInfos:
                         for dll in dlls:
                             if pathInfo.lower().endswith(dll):
+                                stubbedDlls.add(dll)
                                 copiedFiles.add(pathInfo)
                                 shutil.copy2(pathInfos[pathInfo], packageDir)
 
-                    if 'dependencies' in data['targets'][target][package]:
-                        for dependency in data['targets'][target][package]['dependencies'].keys():
-                            depString = data['targets'][target][package]['dependencies'][dependency]
-                            depVersion = re.search("(\d+\.\d+\.\d+(-[a-z]+)?)", depString).group(0)
+                    if 'dependencies' in packageInfo:
+                        for dependency in packageInfo['dependencies'].keys():
+                            depVersion = resolvedVersions[dependency.lower()]
                             pf.write('    <ProjectReference Include="../../' +
                                      dependency + '/' + depVersion + '/' + dependency + '.csproj" />\n')
 
-                    if 'frameworkReferences' in data['targets'][target][package]:
+                    packageFrameworks = set()
+                    if 'frameworkReferences' in packageInfo:
+                        packageFrameworks.update(packageInfo['frameworkReferences'])
+
+                    # The DLLs of a package may be superseded by a newer version of the same
+                    # assembly in a framework (e.g. Microsoft.Extensions.* in Microsoft.AspNetCore.App).
+                    # The dependency manager used by the stub generator resolves such conflicts by
+                    # keeping only the highest version of each assembly, so stubs are only
+                    # generated for the framework's copy. The package then needs to reference
+                    # the framework to get those stubs.
+                    for dll in dlls - stubbedDlls:
+                        framework = frameworkDlls.get(dll.split('/')[-1])
+                        if framework is not None:
+                            packageFrameworks.add(frameworkNames.get(framework.lower(), framework))
+
+                    if packageFrameworks:
                         if not os.path.exists(frameworksDir):
                             os.makedirs(frameworksDir)
-                        for framework in data['targets'][target][package]['frameworkReferences']:
+                        for framework in sorted(packageFrameworks):
                             frameworks.add(framework)
                             frameworkDir = os.path.join(
                                 frameworksDir, framework)

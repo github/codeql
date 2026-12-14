@@ -12,9 +12,19 @@ query predicate hasBranchEdge(
   )
 }
 
-from Guard g, BasicBlock bb, boolean branch, Expr e1, Expr e2, boolean pol
+query predicate nullGuardMethodCall(Guard g, GuardValue branch, MethodCall call) {
+  exists(BasicBlock bb |
+    g.valueControls(bb, branch) and
+    bb.getANode() = call.getControlFlowNode() and
+    branch.isNullness(_)
+  )
+}
+
+from Guard g, BasicBlock bb, GuardValue branch, Expr e1, Expr e2, GuardValue eqval
 where
-  g.controls(bb, branch) and
-  g.isEquality(e1, e2, pol) and
-  not e1 instanceof Literal
-select g, e1, e2, pol, branch, getFirstAstNodeOrSynth(bb)
+  g.valueControls(bb, branch) and
+  g.isEquality(e1, e2, eqval) and
+  not e1 instanceof Literal and
+  not e1 instanceof PatternExpr and
+  not e2 instanceof PatternExpr
+select g, e1, e2, eqval, branch, getFirstAstNodeOrSynth(bb)

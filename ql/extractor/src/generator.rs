@@ -15,7 +15,7 @@ pub struct Options {
 }
 
 pub fn run(options: Options) -> std::io::Result<()> {
-    codeql_extractor::extractor::set_tracing_level("ql");
+    extractor_common::extractor::set_tracing_level("ql");
 
     let languages = vec![
         Language {

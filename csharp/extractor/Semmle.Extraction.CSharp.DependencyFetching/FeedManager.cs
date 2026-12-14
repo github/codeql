@@ -33,6 +33,9 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
         /// </summary>
         public bool CheckNugetFeedResponsiveness { get; } = EnvironmentVariables.GetBooleanOptOut(EnvironmentVariableNames.CheckNugetFeedResponsiveness);
 
+        private readonly Lazy<ImmutableHashSet<Uri>> lazyPrivateRegistryUris;
+        private ImmutableHashSet<Uri> PrivateRegistryUris => lazyPrivateRegistryUris.Value;
+
         private readonly Lazy<ImmutableHashSet<string>> lazyExplicitFeeds;
 
         /// <summary>
@@ -89,15 +92,16 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
         /// </summary>
         public ImmutableHashSet<string> ReachableDefaultFeeds => lazyReachableDefaultFeeds.Value;
 
-        public FeedManager(ILogger logger, IDotNet dotnet, IDependabotProxy? dependabotProxy, IFileProvider fileProvider, IFeedManagerIO feedManagerIo)
+        public FeedManager(ILogger logger, IDotNet dotnet, IRegistryProxy? registryProxy, IFileProvider fileProvider, IFeedManagerIO feedManagerIo)
         {
             this.logger = logger;
             this.dotnet = dotnet;
             this.fileProvider = fileProvider;
             this.feedManagerIo = feedManagerIo;
-            privateRegistryFeeds = dependabotProxy?.RegistryURLs ?? [];
+            privateRegistryFeeds = registryProxy?.RegistryURLs ?? [];
+            lazyPrivateRegistryUris = MakePrivateRegistryUris();
             HasPrivateRegistryFeeds = privateRegistryFeeds.Count > 0;
-            privateRegistryBaseFeeds = dependabotProxy?.RegistryBaseURLs ?? [];
+            privateRegistryBaseFeeds = registryProxy?.RegistryBaseURLs ?? [];
             hasPrivateRegistryBaseFeeds = privateRegistryBaseFeeds.Count > 0;
 
             DefaultFeeds = hasPrivateRegistryBaseFeeds
@@ -107,25 +111,35 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
 
             lazyExplicitFeeds = new Lazy<ImmutableHashSet<string>>(GetExplicitFeeds);
             lazyAllFeeds = new Lazy<ImmutableHashSet<string>>(GetAllFeeds);
-            lazyReachableExplicitFeeds = new Lazy<ImmutableHashSet<string>>(() => CheckSpecifiedFeeds(ExplicitFeeds));
+            lazyReachableExplicitFeeds = new Lazy<ImmutableHashSet<string>>(() => CheckSpecifiedFeeds(ExplicitFeeds, "explicit"));
             lazyReachableFeeds = new Lazy<ImmutableHashSet<string>>(() =>
             {
                 // Inherited feeds should only be used, if they are indeed reachable (as they may be environment specific).
-                var reachableInheritedFeeds = CheckSpecifiedFeeds(InheritedFeeds);
+                var reachableInheritedFeeds = CheckSpecifiedFeeds(InheritedFeeds, "inherited");
                 return ReachableExplicitFeeds.Union(reachableInheritedFeeds).ToImmutableHashSet();
             });
-            lazyReachableFallbackFeeds = new Lazy<ImmutableHashSet<string>>(() =>
-            {
-                var reachableFallbackFeeds = GetReachableFallbackNugetFeeds();
-                return reachableFallbackFeeds.ToImmutableHashSet();
-            });
-            lazyReachableDefaultFeeds = new Lazy<ImmutableHashSet<string>>(() => CheckSpecifiedFeeds(DefaultFeeds));
+            lazyReachableFallbackFeeds = new Lazy<ImmutableHashSet<string>>(GetReachableFallbackNugetFeeds);
+            lazyReachableDefaultFeeds = new Lazy<ImmutableHashSet<string>>(() => CheckSpecifiedFeeds(DefaultFeeds, "default"));
         }
 
-        public FeedManager(ILogger logger, IDotNet dotnet, IDependabotProxy? dependabotProxy, IFileProvider fileProvider)
-            : this(logger, dotnet, dependabotProxy, fileProvider, new FeedManagerIO(logger, dependabotProxy))
+        public FeedManager(ILogger logger, IDotNet dotnet, IRegistryProxy? registryProxy, IFileProvider fileProvider)
+            : this(logger, dotnet, registryProxy, fileProvider, new FeedManagerIO(logger, registryProxy))
         {
         }
+
+        private Lazy<ImmutableHashSet<Uri>> MakePrivateRegistryUris() =>
+            new Lazy<ImmutableHashSet<Uri>>(() =>
+            {
+                var uris = ImmutableHashSet.CreateBuilder<Uri>();
+                foreach (var registry in privateRegistryFeeds)
+                {
+                    if (Uri.TryCreate(registry, UriKind.Absolute, out var uri))
+                    {
+                        uris.Add(uri);
+                    }
+                }
+                return uris.ToImmutable();
+            });
 
         private bool IsNugetOrgFeed(string url)
         {
@@ -250,6 +264,34 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
             return RestoreFeeds(feedsToUse);
         }
 
+        private bool IsPrivateRegistryFeed(string feed) =>
+            privateRegistryFeeds.Contains(feed) ||
+            (Uri.TryCreate(feed, UriKind.Absolute, out var uri) && PrivateRegistryUris.Contains(uri));
+
+        /// <summary>
+        /// Constructs the NuGet CLI restore sources, excluding private registries that require the registry proxy.
+        /// An empty list leaves source selection to NuGet only when no filtering or default feeds are needed.
+        /// </summary>
+        public List<string> MakeNugetExeRestoreFeeds(string path)
+        {
+            var feedsToUse = FeedsToUse(path).Where(feed => !IsPrivateRegistryFeed(feed)).ToList();
+            var defaultFeeds = (CheckNugetFeedResponsiveness ? ReachableDefaultFeeds : DefaultFeeds)
+                .Where(feed => !IsPrivateRegistryFeed(feed)).ToList();
+            var useDefaultFeeds = feedsToUse.Count == 0 && defaultFeeds.Count > 0;
+
+            if (!CheckNugetFeedResponsiveness && !HasPrivateRegistryFeeds && !useDefaultFeeds)
+            {
+                return [];
+            }
+
+            if (useDefaultFeeds)
+            {
+                feedsToUse.AddRange(defaultFeeds);
+            }
+
+            return RestoreFeeds(feedsToUse);
+        }
+
         private (int initialTimeout, int tryCount) GetFeedRequestSettings(bool isFallback)
         {
             int timeoutMilliSeconds = isFallback && int.TryParse(Environment.GetEnvironmentVariable(EnvironmentVariableNames.NugetFeedResponsivenessInitialTimeoutForFallback), out timeoutMilliSeconds)
@@ -290,8 +332,15 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
         /// </summary>
         /// <param name="feeds">The set of package feeds to check.</param>
         /// <returns>The list of feeds that were reachable.</returns>
-        private ImmutableHashSet<string> CheckSpecifiedFeeds(ImmutableHashSet<string> feeds)
+        private ImmutableHashSet<string> CheckSpecifiedFeeds(ImmutableHashSet<string> feeds, string kind)
         {
+            if (feeds.Count == 0)
+            {
+                return [];
+            }
+
+            logger.LogInfo($"Discovering reachable {kind} NuGet feeds.");
+
             // Exclude any feeds from the feed check that are configured by the corresponding environment variable.
             // These feeds are always assumed to be reachable.
             var excludedFeeds = GetExcludedFeeds();
@@ -306,7 +355,7 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
                 return true;
             }).ToHashSet();
 
-            var reachable = GetReachableNuGetFeeds(feedsToCheck, isFallback: false);
+            var reachable = feedsToCheck.Count > 0 ? GetReachableNuGetFeeds(feedsToCheck, kind, isFallback: false) : [];
 
             // Always consider feeds excluded for the reachability check as reachable.
             return reachable.Union(feeds.Where(feed => excludedFeeds.Contains(feed))).ToImmutableHashSet();
@@ -318,10 +367,9 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
         /// <param name="feedsToCheck">The feeds to check.</param>
         /// <param name="isFallback">Whether the feeds are fallback feeds or not.</param>
         /// <returns>The list of feeds that could be reached.</returns>
-        private List<string> GetReachableNuGetFeeds(HashSet<string> feedsToCheck, bool isFallback)
+        private List<string> GetReachableNuGetFeeds(HashSet<string> feedsToCheck, string kind, bool isFallback)
         {
-            var fallbackStr = isFallback ? "fallback " : "";
-            logger.LogInfo($"Checking {fallbackStr}NuGet feed reachability on feeds: {string.Join(", ", feedsToCheck.OrderBy(f => f))}");
+            logger.LogInfo($"Checking {kind} NuGet feed reachability on feeds: {string.Join(", ", feedsToCheck.OrderBy(f => f))}");
 
             var (initialTimeout, tryCount) = GetFeedRequestSettings(isFallback);
             var reachableFeeds = feedsToCheck
@@ -330,17 +378,17 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
 
             if (reachableFeeds.Count == 0)
             {
-                logger.LogWarning($"No {fallbackStr}NuGet feeds are reachable.");
+                logger.LogWarning($"No {kind} NuGet feeds are reachable.");
             }
             else
             {
-                logger.LogInfo($"Reachable {fallbackStr}NuGet feeds: {string.Join(", ", reachableFeeds.OrderBy(f => f))}");
+                logger.LogInfo($"Reachable {kind} NuGet feeds: {string.Join(", ", reachableFeeds.OrderBy(f => f))}");
             }
 
             return reachableFeeds;
         }
 
-        private List<string> GetReachableFallbackNugetFeeds()
+        private ImmutableHashSet<string> GetReachableFallbackNugetFeeds()
         {
             var fallbackFeeds = EnvironmentVariables.GetURLs(EnvironmentVariableNames.FallbackNugetFeeds).ToHashSet();
             if (fallbackFeeds.Count == 0)
@@ -364,11 +412,12 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
                 logger.LogInfo($"Using fallback NuGet feeds from environment variable '{EnvironmentVariableNames.FallbackNugetFeeds}'.");
             }
 
-            return GetReachableNuGetFeeds(fallbackFeeds, isFallback: true);
+            return GetReachableNuGetFeeds(fallbackFeeds, "fallback", isFallback: true).ToImmutableHashSet();
         }
 
         private ImmutableHashSet<string> GetExplicitFeeds()
         {
+            logger.LogInfo("Discovering explicit NuGet feeds from nuget.config files and private registries.");
             var nugetConfigs = fileProvider.NugetConfigs;
 
             // Find feeds that are explicitly configured in the NuGet configuration files that we found.
@@ -398,6 +447,8 @@ namespace Semmle.Extraction.CSharp.DependencyFetching
 
         private ImmutableHashSet<string> GetAllFeeds()
         {
+            logger.LogInfo("Discovering all NuGet feeds.");
+
             var nugetConfigs = fileProvider.NugetConfigs;
 
             HashSet<string> allFeeds = [];

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Text.RegularExpressions, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Text.RegularExpressions, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Text
@@ -288,6 +288,7 @@ namespace System
                 ECMAScript = 256,
                 CultureInvariant = 512,
                 NonBacktracking = 1024,
+                AnyNewLine = 2048,
             }
             public enum RegexParseError
             {

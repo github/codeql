@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.Mail, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
+// Generated from `System.Net.Mail, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
 namespace System
 {
     namespace Net
@@ -296,6 +296,13 @@ namespace System
                 public const string Attachment = default;
                 public const string Inline = default;
             }
+            public static class MediaTypeMap
+            {
+                public static string GetExtension(System.ReadOnlySpan<char> mediaType) => throw null;
+                public static string GetExtension(string mediaType) => throw null;
+                public static string GetMediaType(System.ReadOnlySpan<char> pathOrExtension) => throw null;
+                public static string GetMediaType(string pathOrExtension) => throw null;
+            }
             public static class MediaTypeNames
             {
                 public static class Application
@@ -359,6 +366,14 @@ namespace System
                     public const string RichText = default;
                     public const string Rtf = default;
                     public const string Xml = default;
+                }
+                public static class Video
+                {
+                    public const string Mp4 = default;
+                    public const string Mpeg = default;
+                    public const string Ogg = default;
+                    public const string QuickTime = default;
+                    public const string WebM = default;
                 }
             }
             public enum TransferEncoding

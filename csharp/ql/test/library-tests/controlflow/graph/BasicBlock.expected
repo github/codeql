@@ -177,11 +177,11 @@
 | Assignments.cs:17:40:17:40 | Entry | Assignments.cs:17:40:17:40 | Exit | 9 |
 | Assignments.cs:27:10:27:23 | Entry | Assignments.cs:27:10:27:23 | Exit | 13 |
 | Assignments.cs:32:10:32:22 | Entry | Assignments.cs:32:10:32:22 | Exit | 22 |
-| Assignments.cs:38:10:38:11 | Entry | Assignments.cs:38:10:38:11 | Exit | 52 |
+| Assignments.cs:38:10:38:11 | Entry | Assignments.cs:38:10:38:11 | Exit | 55 |
 | BreakInTry.cs:1:7:1:16 | Entry | BreakInTry.cs:1:7:1:16 | Exit | 11 |
 | BreakInTry.cs:3:10:3:11 | Entry | BreakInTry.cs:7:33:7:36 | access to parameter args | 7 |
 | BreakInTry.cs:7:13:11:13 | After foreach (... ... in ...) ... | BreakInTry.cs:15:17:15:28 | ... == ... | 8 |
-| BreakInTry.cs:7:26:7:28 | String arg | BreakInTry.cs:9:21:9:31 | ... == ... | 7 |
+| BreakInTry.cs:7:26:7:28 | Before String arg | BreakInTry.cs:9:21:9:31 | ... == ... | 10 |
 | BreakInTry.cs:7:33:7:36 | After access to parameter args [empty] | BreakInTry.cs:7:33:7:36 | After access to parameter args [empty] | 1 |
 | BreakInTry.cs:7:33:7:36 | After access to parameter args [non-empty] | BreakInTry.cs:7:33:7:36 | After access to parameter args [non-empty] | 1 |
 | BreakInTry.cs:9:21:9:31 | After ... == ... [false] | BreakInTry.cs:7:13:11:13 | [LoopHeader] foreach (... ... in ...) ... | 4 |
@@ -191,7 +191,7 @@
 | BreakInTry.cs:15:17:15:28 | After ... == ... [true] | BreakInTry.cs:16:17:16:17 | ; | 2 |
 | BreakInTry.cs:20:10:20:11 | Entry | BreakInTry.cs:22:29:22:32 | access to parameter args | 5 |
 | BreakInTry.cs:22:9:34:9 | After foreach (... ... in ...) ... | BreakInTry.cs:20:10:20:11 | Exit | 5 |
-| BreakInTry.cs:22:22:22:24 | String arg | BreakInTry.cs:26:21:26:31 | ... == ... | 9 |
+| BreakInTry.cs:22:22:22:24 | Before String arg | BreakInTry.cs:26:21:26:31 | ... == ... | 12 |
 | BreakInTry.cs:22:29:22:32 | After access to parameter args [empty] | BreakInTry.cs:22:29:22:32 | After access to parameter args [empty] | 1 |
 | BreakInTry.cs:22:29:22:32 | After access to parameter args [non-empty] | BreakInTry.cs:22:29:22:32 | After access to parameter args [non-empty] | 1 |
 | BreakInTry.cs:24:13:33:13 | After try {...} ... | BreakInTry.cs:22:9:34:9 | [LoopHeader] foreach (... ... in ...) ... | 3 |
@@ -208,7 +208,7 @@
 | BreakInTry.cs:42:17:42:28 | After ... == ... [true] | BreakInTry.cs:43:17:43:23 | return ...; | 3 |
 | BreakInTry.cs:46:9:52:9 | {...} | BreakInTry.cs:47:33:47:36 | access to parameter args | 3 |
 | BreakInTry.cs:47:13:51:13 | After foreach (... ... in ...) ... | BreakInTry.cs:46:9:52:9 | After {...} | 2 |
-| BreakInTry.cs:47:26:47:28 | String arg | BreakInTry.cs:49:21:49:31 | ... == ... | 7 |
+| BreakInTry.cs:47:26:47:28 | Before String arg | BreakInTry.cs:49:21:49:31 | ... == ... | 10 |
 | BreakInTry.cs:47:33:47:36 | After access to parameter args [empty] | BreakInTry.cs:47:33:47:36 | After access to parameter args [empty] | 1 |
 | BreakInTry.cs:47:33:47:36 | After access to parameter args [non-empty] | BreakInTry.cs:47:33:47:36 | After access to parameter args [non-empty] | 1 |
 | BreakInTry.cs:49:21:49:31 | After ... == ... [false] | BreakInTry.cs:47:13:51:13 | [LoopHeader] foreach (... ... in ...) ... | 4 |
@@ -220,7 +220,7 @@
 | BreakInTry.cs:60:17:60:28 | After ... == ... [true] | BreakInTry.cs:61:17:61:23 | return ...; | 3 |
 | BreakInTry.cs:64:9:70:9 | {...} | BreakInTry.cs:65:33:65:36 | access to parameter args | 3 |
 | BreakInTry.cs:65:13:69:13 | After foreach (... ... in ...) ... | BreakInTry.cs:64:9:70:9 | After {...} | 2 |
-| BreakInTry.cs:65:26:65:28 | String arg | BreakInTry.cs:67:21:67:31 | ... == ... | 7 |
+| BreakInTry.cs:65:26:65:28 | Before String arg | BreakInTry.cs:67:21:67:31 | ... == ... | 10 |
 | BreakInTry.cs:65:33:65:36 | After access to parameter args [empty] | BreakInTry.cs:65:33:65:36 | After access to parameter args [empty] | 1 |
 | BreakInTry.cs:65:33:65:36 | After access to parameter args [non-empty] | BreakInTry.cs:65:33:65:36 | After access to parameter args [non-empty] | 1 |
 | BreakInTry.cs:67:21:67:31 | After ... == ... [false] | BreakInTry.cs:65:13:69:13 | [LoopHeader] foreach (... ... in ...) ... | 4 |
@@ -372,7 +372,7 @@
 | Conditions.cs:65:13:65:13 | After access to parameter b [true] | Conditions.cs:66:13:66:16 | After ...; | 7 |
 | Conditions.cs:70:9:70:10 | Entry | Conditions.cs:74:27:74:28 | access to parameter ss | 26 |
 | Conditions.cs:74:9:80:9 | After foreach (... ... in ...) ... | Conditions.cs:81:13:81:13 | access to local variable b | 3 |
-| Conditions.cs:74:22:74:22 | String _ | Conditions.cs:76:17:76:17 | access to local variable b | 4 |
+| Conditions.cs:74:22:74:22 | Before String _ | Conditions.cs:76:17:76:17 | access to local variable b | 7 |
 | Conditions.cs:74:27:74:28 | After access to parameter ss [empty] | Conditions.cs:74:27:74:28 | After access to parameter ss [empty] | 1 |
 | Conditions.cs:74:27:74:28 | After access to parameter ss [non-empty] | Conditions.cs:74:27:74:28 | After access to parameter ss [non-empty] | 1 |
 | Conditions.cs:76:13:77:20 | After if (...) ... | Conditions.cs:78:17:78:21 | ... > ... | 6 |
@@ -386,7 +386,7 @@
 | Conditions.cs:81:13:81:13 | After access to local variable b [true] | Conditions.cs:82:13:82:16 | After ...; | 7 |
 | Conditions.cs:86:9:86:10 | Entry | Conditions.cs:90:27:90:28 | access to parameter ss | 26 |
 | Conditions.cs:90:9:98:9 | After foreach (... ... in ...) ... | Conditions.cs:86:9:86:10 | Exit | 6 |
-| Conditions.cs:90:22:90:22 | String _ | Conditions.cs:92:17:92:17 | access to local variable b | 4 |
+| Conditions.cs:90:22:90:22 | Before String _ | Conditions.cs:92:17:92:17 | access to local variable b | 7 |
 | Conditions.cs:90:27:90:28 | After access to parameter ss [empty] | Conditions.cs:90:27:90:28 | After access to parameter ss [empty] | 1 |
 | Conditions.cs:90:27:90:28 | After access to parameter ss [non-empty] | Conditions.cs:90:27:90:28 | After access to parameter ss [non-empty] | 1 |
 | Conditions.cs:92:13:93:20 | After if (...) ... | Conditions.cs:94:17:94:21 | ... > ... | 6 |
@@ -508,9 +508,9 @@
 | Finally.cs:19:10:19:11 | Normal Exit | Finally.cs:19:10:19:11 | Normal Exit | 1 |
 | Finally.cs:21:9:51:9 | After try {...} ... | Finally.cs:20:5:52:5 | After {...} | 2 |
 | Finally.cs:23:13:23:37 | After call to method WriteLine | Finally.cs:24:13:24:19 | return ...; | 4 |
-| Finally.cs:26:9:29:9 | catch (...) {...} | Finally.cs:26:38:26:39 | IOException ex | 2 |
+| Finally.cs:26:9:29:9 | catch (...) {...} | Finally.cs:26:38:26:39 | IOException ex | 4 |
 | Finally.cs:26:38:26:39 | After IOException ex [match] | Finally.cs:28:13:28:18 | throw ...; | 6 |
-| Finally.cs:26:38:26:39 | After IOException ex [no-match] | Finally.cs:30:41:30:42 | ArgumentException ex | 4 |
+| Finally.cs:26:38:26:39 | After IOException ex [no-match] | Finally.cs:30:41:30:42 | ArgumentException ex | 6 |
 | Finally.cs:30:41:30:42 | After ArgumentException ex [match] | Finally.cs:38:17:38:44 | throw ...; | 16 |
 | Finally.cs:30:41:30:42 | After ArgumentException ex [no-match] | Finally.cs:41:16:41:24 | access to type Exception | 4 |
 | Finally.cs:41:16:41:24 | After access to type Exception [match] | Finally.cs:42:9:43:9 | {...} | 2 |
@@ -522,9 +522,9 @@
 | Finally.cs:54:10:54:11 | Normal Exit | Finally.cs:54:10:54:11 | Normal Exit | 1 |
 | Finally.cs:56:9:71:9 | After try {...} ... | Finally.cs:55:5:72:5 | After {...} | 2 |
 | Finally.cs:58:13:58:37 | After call to method WriteLine | Finally.cs:59:13:59:19 | return ...; | 4 |
-| Finally.cs:61:9:64:9 | catch (...) {...} | Finally.cs:61:38:61:39 | IOException ex | 2 |
+| Finally.cs:61:9:64:9 | catch (...) {...} | Finally.cs:61:38:61:39 | IOException ex | 4 |
 | Finally.cs:61:38:61:39 | After IOException ex [match] | Finally.cs:63:13:63:18 | throw ...; | 6 |
-| Finally.cs:61:38:61:39 | After IOException ex [no-match] | Finally.cs:65:26:65:26 | Exception e | 4 |
+| Finally.cs:61:38:61:39 | After IOException ex [no-match] | Finally.cs:65:26:65:26 | Exception e | 6 |
 | Finally.cs:65:9:67:9 | After catch (...) {...} [no-match] | Finally.cs:65:9:67:9 | After catch (...) {...} [no-match] | 1 |
 | Finally.cs:65:26:65:26 | After Exception e [match] | Finally.cs:65:35:65:51 | ... != ... | 8 |
 | Finally.cs:65:26:65:26 | After Exception e [no-match] | Finally.cs:65:26:65:26 | After Exception e [no-match] | 1 |
@@ -591,7 +591,7 @@
 | Finally.cs:158:21:158:36 | After ... == ... [true] | Finally.cs:159:27:159:44 | object creation of type Exception | 5 |
 | Finally.cs:159:27:159:44 | After object creation of type Exception | Finally.cs:159:21:159:45 | throw ...; | 2 |
 | Finally.cs:161:13:164:13 | After catch (...) {...} [no-match] | Finally.cs:166:13:168:13 | After {...} | 10 |
-| Finally.cs:161:13:164:13 | catch (...) {...} | Finally.cs:161:30:161:30 | Exception e | 2 |
+| Finally.cs:161:13:164:13 | catch (...) {...} | Finally.cs:161:30:161:30 | Exception e | 4 |
 | Finally.cs:161:30:161:30 | After Exception e [match] | Finally.cs:161:39:161:54 | ... == ... | 8 |
 | Finally.cs:161:30:161:30 | After Exception e [no-match] | Finally.cs:161:30:161:30 | After Exception e [no-match] | 1 |
 | Finally.cs:161:39:161:54 | After ... == ... [false] | Finally.cs:161:39:161:54 | After ... == ... [false] | 1 |
@@ -663,17 +663,17 @@
 | Foreach.cs:4:7:4:13 | Entry | Foreach.cs:4:7:4:13 | Exit | 11 |
 | Foreach.cs:6:10:6:11 | Entry | Foreach.cs:8:29:8:32 | access to parameter args | 5 |
 | Foreach.cs:8:9:9:13 | After foreach (... ... in ...) ... | Foreach.cs:6:10:6:11 | Exit | 4 |
-| Foreach.cs:8:22:8:24 | String arg | Foreach.cs:8:9:9:13 | [LoopHeader] foreach (... ... in ...) ... | 3 |
+| Foreach.cs:8:22:8:24 | Before String arg | Foreach.cs:8:9:9:13 | [LoopHeader] foreach (... ... in ...) ... | 6 |
 | Foreach.cs:8:29:8:32 | After access to parameter args [empty] | Foreach.cs:8:29:8:32 | After access to parameter args [empty] | 1 |
 | Foreach.cs:8:29:8:32 | After access to parameter args [non-empty] | Foreach.cs:8:29:8:32 | After access to parameter args [non-empty] | 1 |
 | Foreach.cs:12:10:12:11 | Entry | Foreach.cs:14:27:14:30 | access to parameter args | 5 |
 | Foreach.cs:14:9:15:13 | After foreach (... ... in ...) ... | Foreach.cs:12:10:12:11 | Exit | 4 |
-| Foreach.cs:14:22:14:22 | String _ | Foreach.cs:14:9:15:13 | [LoopHeader] foreach (... ... in ...) ... | 3 |
+| Foreach.cs:14:22:14:22 | Before String _ | Foreach.cs:14:9:15:13 | [LoopHeader] foreach (... ... in ...) ... | 6 |
 | Foreach.cs:14:27:14:30 | After access to parameter args [empty] | Foreach.cs:14:27:14:30 | After access to parameter args [empty] | 1 |
 | Foreach.cs:14:27:14:30 | After access to parameter args [non-empty] | Foreach.cs:14:27:14:30 | After access to parameter args [non-empty] | 1 |
 | Foreach.cs:18:10:18:11 | Entry | Foreach.cs:20:27:20:27 | access to parameter e | 7 |
 | Foreach.cs:20:9:21:11 | After foreach (... ... in ...) ... | Foreach.cs:18:10:18:11 | Exit | 4 |
-| Foreach.cs:20:22:20:22 | String x | Foreach.cs:20:9:21:11 | [LoopHeader] foreach (... ... in ...) ... | 3 |
+| Foreach.cs:20:22:20:22 | Before String x | Foreach.cs:20:9:21:11 | [LoopHeader] foreach (... ... in ...) ... | 6 |
 | Foreach.cs:20:27:20:27 | After access to parameter e [non-null] | Foreach.cs:20:27:20:38 | call to method ToArray<String> | 2 |
 | Foreach.cs:20:27:20:27 | After access to parameter e [null] | Foreach.cs:20:27:20:27 | After access to parameter e [null] | 1 |
 | Foreach.cs:20:27:20:38 | After call to method ToArray<String> [non-null] | Foreach.cs:20:27:20:38 | After call to method ToArray<String> [non-null] | 1 |
@@ -684,17 +684,17 @@
 | Foreach.cs:20:43:20:68 | After call to method Empty<String> [non-empty] | Foreach.cs:20:43:20:68 | After call to method Empty<String> [non-empty] | 1 |
 | Foreach.cs:24:10:24:11 | Entry | Foreach.cs:26:36:26:39 | access to parameter args | 5 |
 | Foreach.cs:26:9:27:11 | After foreach (... ... in ...) ... | Foreach.cs:24:10:24:11 | Exit | 4 |
-| Foreach.cs:26:18:26:31 | Before (..., ...) | Foreach.cs:26:9:27:11 | [LoopHeader] foreach (... ... in ...) ... | 7 |
+| Foreach.cs:26:18:26:31 | Before (..., ...) | Foreach.cs:26:9:27:11 | [LoopHeader] foreach (... ... in ...) ... | 13 |
 | Foreach.cs:26:36:26:39 | After access to parameter args [empty] | Foreach.cs:26:36:26:39 | After access to parameter args [empty] | 1 |
 | Foreach.cs:26:36:26:39 | After access to parameter args [non-empty] | Foreach.cs:26:36:26:39 | After access to parameter args [non-empty] | 1 |
 | Foreach.cs:30:10:30:11 | Entry | Foreach.cs:32:32:32:35 | access to parameter args | 5 |
 | Foreach.cs:32:9:33:11 | After foreach (... ... in ...) ... | Foreach.cs:30:10:30:11 | Exit | 4 |
-| Foreach.cs:32:18:32:27 | Before (..., ...) | Foreach.cs:32:9:33:11 | [LoopHeader] foreach (... ... in ...) ... | 7 |
+| Foreach.cs:32:18:32:27 | Before (..., ...) | Foreach.cs:32:9:33:11 | [LoopHeader] foreach (... ... in ...) ... | 13 |
 | Foreach.cs:32:32:32:35 | After access to parameter args [empty] | Foreach.cs:32:32:32:35 | After access to parameter args [empty] | 1 |
 | Foreach.cs:32:32:32:35 | After access to parameter args [non-empty] | Foreach.cs:32:32:32:35 | After access to parameter args [non-empty] | 1 |
 | Foreach.cs:36:10:36:11 | Entry | Foreach.cs:38:39:38:42 | access to parameter args | 5 |
 | Foreach.cs:38:9:39:11 | After foreach (... ... in ...) ... | Foreach.cs:36:10:36:11 | Exit | 4 |
-| Foreach.cs:38:18:38:34 | Before (..., ...) | Foreach.cs:38:9:39:11 | [LoopHeader] foreach (... ... in ...) ... | 7 |
+| Foreach.cs:38:18:38:34 | Before (..., ...) | Foreach.cs:38:9:39:11 | [LoopHeader] foreach (... ... in ...) ... | 13 |
 | Foreach.cs:38:39:38:42 | After access to parameter args [empty] | Foreach.cs:38:39:38:42 | After access to parameter args [empty] | 1 |
 | Foreach.cs:38:39:38:42 | After access to parameter args [non-empty] | Foreach.cs:38:39:38:42 | After access to parameter args [non-empty] | 1 |
 | Initializers.cs:3:7:3:18 | Entry | Initializers.cs:3:7:3:18 | Exit | 9 |
@@ -717,44 +717,44 @@
 | LoopUnrolling.cs:9:13:9:28 | After ... == ... [false] | LoopUnrolling.cs:11:29:11:32 | access to parameter args | 4 |
 | LoopUnrolling.cs:9:13:9:28 | After ... == ... [true] | LoopUnrolling.cs:10:13:10:19 | return ...; | 3 |
 | LoopUnrolling.cs:11:9:12:35 | After foreach (... ... in ...) ... | LoopUnrolling.cs:8:5:13:5 | After {...} | 2 |
-| LoopUnrolling.cs:11:22:11:24 | String arg | LoopUnrolling.cs:11:9:12:35 | [LoopHeader] foreach (... ... in ...) ... | 8 |
+| LoopUnrolling.cs:11:22:11:24 | Before String arg | LoopUnrolling.cs:11:9:12:35 | [LoopHeader] foreach (... ... in ...) ... | 11 |
 | LoopUnrolling.cs:11:29:11:32 | After access to parameter args [empty] | LoopUnrolling.cs:11:29:11:32 | After access to parameter args [empty] | 1 |
 | LoopUnrolling.cs:11:29:11:32 | After access to parameter args [non-empty] | LoopUnrolling.cs:11:29:11:32 | After access to parameter args [non-empty] | 1 |
 | LoopUnrolling.cs:15:10:15:11 | Entry | LoopUnrolling.cs:18:27:18:28 | access to local variable xs | 20 |
 | LoopUnrolling.cs:18:9:19:33 | After foreach (... ... in ...) ... | LoopUnrolling.cs:15:10:15:11 | Exit | 4 |
-| LoopUnrolling.cs:18:22:18:22 | String x | LoopUnrolling.cs:18:9:19:33 | [LoopHeader] foreach (... ... in ...) ... | 8 |
+| LoopUnrolling.cs:18:22:18:22 | Before String x | LoopUnrolling.cs:18:9:19:33 | [LoopHeader] foreach (... ... in ...) ... | 11 |
 | LoopUnrolling.cs:18:27:18:28 | After access to local variable xs [empty] | LoopUnrolling.cs:18:27:18:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:18:27:18:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:18:27:18:28 | After access to local variable xs [non-empty] | 1 |
 | LoopUnrolling.cs:22:10:22:11 | Entry | LoopUnrolling.cs:24:29:24:32 | access to parameter args | 5 |
 | LoopUnrolling.cs:24:9:26:40 | After foreach (... ... in ...) ... | LoopUnrolling.cs:22:10:22:11 | Exit | 4 |
-| LoopUnrolling.cs:24:22:24:24 | Char arg | LoopUnrolling.cs:25:34:25:37 | access to parameter args | 3 |
+| LoopUnrolling.cs:24:22:24:24 | Before Char arg | LoopUnrolling.cs:25:34:25:37 | access to parameter args | 6 |
 | LoopUnrolling.cs:24:29:24:32 | After access to parameter args [empty] | LoopUnrolling.cs:24:29:24:32 | After access to parameter args [empty] | 1 |
 | LoopUnrolling.cs:24:29:24:32 | After access to parameter args [non-empty] | LoopUnrolling.cs:24:29:24:32 | After access to parameter args [non-empty] | 1 |
 | LoopUnrolling.cs:25:13:26:40 | After foreach (... ... in ...) ... | LoopUnrolling.cs:24:9:26:40 | [LoopHeader] foreach (... ... in ...) ... | 2 |
-| LoopUnrolling.cs:25:26:25:29 | Char arg0 | LoopUnrolling.cs:25:13:26:40 | [LoopHeader] foreach (... ... in ...) ... | 8 |
+| LoopUnrolling.cs:25:26:25:29 | Before Char arg0 | LoopUnrolling.cs:25:13:26:40 | [LoopHeader] foreach (... ... in ...) ... | 11 |
 | LoopUnrolling.cs:25:34:25:37 | After access to parameter args [empty] | LoopUnrolling.cs:25:34:25:37 | After access to parameter args [empty] | 1 |
 | LoopUnrolling.cs:25:34:25:37 | After access to parameter args [non-empty] | LoopUnrolling.cs:25:34:25:37 | After access to parameter args [non-empty] | 1 |
 | LoopUnrolling.cs:29:10:29:11 | Entry | LoopUnrolling.cs:32:27:32:28 | access to local variable xs | 14 |
 | LoopUnrolling.cs:32:9:33:33 | After foreach (... ... in ...) ... | LoopUnrolling.cs:29:10:29:11 | Exit | 4 |
-| LoopUnrolling.cs:32:22:32:22 | String x | LoopUnrolling.cs:32:9:33:33 | [LoopHeader] foreach (... ... in ...) ... | 8 |
+| LoopUnrolling.cs:32:22:32:22 | Before String x | LoopUnrolling.cs:32:9:33:33 | [LoopHeader] foreach (... ... in ...) ... | 11 |
 | LoopUnrolling.cs:32:27:32:28 | After access to local variable xs [empty] | LoopUnrolling.cs:32:27:32:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:32:27:32:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:32:27:32:28 | After access to local variable xs [non-empty] | 1 |
 | LoopUnrolling.cs:36:10:36:11 | Entry | LoopUnrolling.cs:40:27:40:28 | access to local variable xs | 36 |
 | LoopUnrolling.cs:40:9:42:41 | After foreach (... ... in ...) ... | LoopUnrolling.cs:36:10:36:11 | Exit | 4 |
-| LoopUnrolling.cs:40:22:40:22 | String x | LoopUnrolling.cs:41:31:41:32 | access to local variable ys | 3 |
+| LoopUnrolling.cs:40:22:40:22 | Before String x | LoopUnrolling.cs:41:31:41:32 | access to local variable ys | 6 |
 | LoopUnrolling.cs:40:27:40:28 | After access to local variable xs [empty] | LoopUnrolling.cs:40:27:40:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:40:27:40:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:40:27:40:28 | After access to local variable xs [non-empty] | 1 |
 | LoopUnrolling.cs:41:13:42:41 | After foreach (... ... in ...) ... | LoopUnrolling.cs:40:9:42:41 | [LoopHeader] foreach (... ... in ...) ... | 2 |
-| LoopUnrolling.cs:41:26:41:26 | String y | LoopUnrolling.cs:41:13:42:41 | [LoopHeader] foreach (... ... in ...) ... | 12 |
+| LoopUnrolling.cs:41:26:41:26 | Before String y | LoopUnrolling.cs:41:13:42:41 | [LoopHeader] foreach (... ... in ...) ... | 15 |
 | LoopUnrolling.cs:41:31:41:32 | After access to local variable ys [empty] | LoopUnrolling.cs:41:31:41:32 | After access to local variable ys [empty] | 1 |
 | LoopUnrolling.cs:41:31:41:32 | After access to local variable ys [non-empty] | LoopUnrolling.cs:41:31:41:32 | After access to local variable ys [non-empty] | 1 |
 | LoopUnrolling.cs:45:10:45:11 | Entry | LoopUnrolling.cs:48:27:48:28 | access to local variable xs | 20 |
 | LoopUnrolling.cs:48:27:48:28 | After access to local variable xs [empty] | LoopUnrolling.cs:45:10:45:11 | Exit | 5 |
-| LoopUnrolling.cs:48:27:48:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:49:9:52:9 | {...} | 3 |
+| LoopUnrolling.cs:48:27:48:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:49:9:52:9 | {...} | 6 |
 | LoopUnrolling.cs:50:9:50:13 | Label: | LoopUnrolling.cs:51:13:51:23 | goto ...; | 9 |
 | LoopUnrolling.cs:55:10:55:11 | Entry | LoopUnrolling.cs:58:27:58:28 | access to local variable xs | 21 |
 | LoopUnrolling.cs:58:9:64:9 | After foreach (... ... in ...) ... | LoopUnrolling.cs:55:10:55:11 | Exit | 4 |
-| LoopUnrolling.cs:58:22:58:22 | String x | LoopUnrolling.cs:60:17:60:17 | access to parameter b | 4 |
+| LoopUnrolling.cs:58:22:58:22 | Before String x | LoopUnrolling.cs:60:17:60:17 | access to parameter b | 7 |
 | LoopUnrolling.cs:58:27:58:28 | After access to local variable xs [empty] | LoopUnrolling.cs:58:27:58:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:58:27:58:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:58:27:58:28 | After access to local variable xs [non-empty] | 1 |
 | LoopUnrolling.cs:60:13:61:37 | After if (...) ... | LoopUnrolling.cs:62:17:62:17 | access to parameter b | 3 |
@@ -768,22 +768,22 @@
 | LoopUnrolling.cs:69:14:69:23 | After call to method Any<String> [false] | LoopUnrolling.cs:70:13:70:19 | return ...; | 4 |
 | LoopUnrolling.cs:69:14:69:23 | After call to method Any<String> [true] | LoopUnrolling.cs:72:29:72:32 | access to parameter args | 11 |
 | LoopUnrolling.cs:72:9:73:35 | After foreach (... ... in ...) ... | LoopUnrolling.cs:68:5:74:5 | After {...} | 2 |
-| LoopUnrolling.cs:72:22:72:24 | String arg | LoopUnrolling.cs:72:9:73:35 | [LoopHeader] foreach (... ... in ...) ... | 8 |
+| LoopUnrolling.cs:72:22:72:24 | Before String arg | LoopUnrolling.cs:72:9:73:35 | [LoopHeader] foreach (... ... in ...) ... | 11 |
 | LoopUnrolling.cs:72:29:72:32 | After access to parameter args [empty] | LoopUnrolling.cs:72:29:72:32 | After access to parameter args [empty] | 1 |
 | LoopUnrolling.cs:72:29:72:32 | After access to parameter args [non-empty] | LoopUnrolling.cs:72:29:72:32 | After access to parameter args [non-empty] | 1 |
 | LoopUnrolling.cs:76:10:76:11 | Entry | LoopUnrolling.cs:79:27:79:28 | access to local variable xs | 15 |
 | LoopUnrolling.cs:79:9:82:9 | After foreach (... ... in ...) ... | LoopUnrolling.cs:76:10:76:11 | Exit | 4 |
-| LoopUnrolling.cs:79:22:79:22 | String x | LoopUnrolling.cs:79:9:82:9 | [LoopHeader] foreach (... ... in ...) ... | 10 |
+| LoopUnrolling.cs:79:22:79:22 | Before String x | LoopUnrolling.cs:79:9:82:9 | [LoopHeader] foreach (... ... in ...) ... | 13 |
 | LoopUnrolling.cs:79:27:79:28 | After access to local variable xs [empty] | LoopUnrolling.cs:79:27:79:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:79:27:79:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:79:27:79:28 | After access to local variable xs [non-empty] | 1 |
 | LoopUnrolling.cs:85:10:85:12 | Entry | LoopUnrolling.cs:88:27:88:28 | access to local variable xs | 15 |
 | LoopUnrolling.cs:88:9:91:9 | After foreach (... ... in ...) ... | LoopUnrolling.cs:85:10:85:12 | Exit | 4 |
-| LoopUnrolling.cs:88:22:88:22 | String x | LoopUnrolling.cs:88:9:91:9 | [LoopHeader] foreach (... ... in ...) ... | 10 |
+| LoopUnrolling.cs:88:22:88:22 | Before String x | LoopUnrolling.cs:88:9:91:9 | [LoopHeader] foreach (... ... in ...) ... | 13 |
 | LoopUnrolling.cs:88:27:88:28 | After access to local variable xs [empty] | LoopUnrolling.cs:88:27:88:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:88:27:88:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:88:27:88:28 | After access to local variable xs [non-empty] | 1 |
 | LoopUnrolling.cs:94:10:94:12 | Entry | LoopUnrolling.cs:97:27:97:28 | access to local variable xs | 15 |
 | LoopUnrolling.cs:97:9:100:9 | After foreach (... ... in ...) ... | LoopUnrolling.cs:94:10:94:12 | Exit | 4 |
-| LoopUnrolling.cs:97:22:97:22 | String x | LoopUnrolling.cs:97:9:100:9 | [LoopHeader] foreach (... ... in ...) ... | 10 |
+| LoopUnrolling.cs:97:22:97:22 | Before String x | LoopUnrolling.cs:97:9:100:9 | [LoopHeader] foreach (... ... in ...) ... | 13 |
 | LoopUnrolling.cs:97:27:97:28 | After access to local variable xs [empty] | LoopUnrolling.cs:97:27:97:28 | After access to local variable xs [empty] | 1 |
 | LoopUnrolling.cs:97:27:97:28 | After access to local variable xs [non-empty] | LoopUnrolling.cs:97:27:97:28 | After access to local variable xs [non-empty] | 1 |
 | MultiImplementationA.cs:4:7:4:8 | Before call to method <object initializer> | MultiImplementationA.cs:4:7:4:8 | {...} | 8 |
@@ -858,6 +858,22 @@
 | MultiImplementationB.cs:25:7:25:8 | Before call to method <object initializer> | MultiImplementationB.cs:25:7:25:8 | {...} | 8 |
 | MultiImplementationB.cs:30:15:30:16 | Before call to method <object initializer> | MultiImplementationB.cs:30:15:30:16 | {...} | 8 |
 | MultiImplementationB.cs:32:17:32:17 | 0 | MultiImplementationA.cs:36:9:36:10 | Normal Exit | 2 |
+| Negations.cs:1:7:1:15 | Entry | Negations.cs:1:7:1:15 | Exit | 11 |
+| Negations.cs:3:17:3:20 | Entry | Negations.cs:3:17:3:20 | Exit | 5 |
+| Negations.cs:5:17:5:22 | Entry | Negations.cs:5:17:5:22 | Exit | 29 |
+| Negations.cs:14:17:14:29 | Entry | Negations.cs:14:17:14:29 | Exit | 29 |
+| Negations.cs:23:17:23:25 | Entry | Negations.cs:23:17:23:25 | Exit | 33 |
+| Negations.cs:32:17:32:31 | Entry | Negations.cs:34:32:34:34 | access to type Int32 | 9 |
+| Negations.cs:34:9:37:40 | After if (...) ... | Negations.cs:32:17:32:31 | Exit | 10 |
+| Negations.cs:34:32:34:34 | After access to type Int32 [match] | Negations.cs:35:13:35:36 | After ...; | 10 |
+| Negations.cs:34:32:34:34 | After access to type Int32 [no-match] | Negations.cs:37:13:37:40 | After ...; | 10 |
+| Negations.cs:41:17:41:33 | Entry | Negations.cs:43:32:43:34 | access to type Int32 | 10 |
+| Negations.cs:43:9:46:42 | After if (...) ... | Negations.cs:41:17:41:33 | Exit | 10 |
+| Negations.cs:43:32:43:34 | After access to type Int32 [match] | Negations.cs:43:32:43:34 | After access to type Int32 [match] | 1 |
+| Negations.cs:43:32:43:34 | After access to type Int32 [no-match] | Negations.cs:43:39:43:44 | access to type String | 2 |
+| Negations.cs:43:32:43:44 | After ... or ... [match] | Negations.cs:44:13:44:38 | After ...; | 10 |
+| Negations.cs:43:39:43:44 | After access to type String [match] | Negations.cs:43:39:43:44 | After access to type String [match] | 1 |
+| Negations.cs:43:39:43:44 | After access to type String [no-match] | Negations.cs:46:13:46:42 | After ...; | 11 |
 | NullCoalescing.cs:1:7:1:20 | Entry | NullCoalescing.cs:1:7:1:20 | Exit | 11 |
 | NullCoalescing.cs:3:9:3:10 | Entry | NullCoalescing.cs:3:23:3:23 | access to parameter i | 4 |
 | NullCoalescing.cs:3:23:3:23 | After access to parameter i [non-null] | NullCoalescing.cs:3:23:3:23 | After access to parameter i [non-null] | 1 |
@@ -914,52 +930,56 @@
 | PartialImplementationA.cs:3:12:3:18 | Entry | PartialImplementationA.cs:3:12:3:18 | Exit | 12 |
 | PartialImplementationB.cs:4:12:4:18 | Entry | PartialImplementationB.cs:4:12:4:18 | Exit | 11 |
 | Patterns.cs:3:7:3:14 | Entry | Patterns.cs:3:7:3:14 | Exit | 11 |
-| Patterns.cs:5:10:5:11 | Entry | Patterns.cs:8:13:8:23 | ... is ... | 13 |
+| Patterns.cs:5:10:5:11 | Entry | Patterns.cs:8:18:8:23 | Int32 i1 | 13 |
 | Patterns.cs:8:9:18:9 | After if (...) ... | Patterns.cs:22:18:22:22 | "xyz" | 5 |
-| Patterns.cs:8:13:8:23 | After ... is ... [false] | Patterns.cs:12:18:12:31 | ... is ... | 5 |
-| Patterns.cs:8:13:8:23 | [MatchTrue] ... is ... | Patterns.cs:9:9:11:9 | After {...} | 18 |
+| Patterns.cs:8:18:8:23 | After Int32 i1 [no-match] | Patterns.cs:12:23:12:31 | String s1 | 6 |
+| Patterns.cs:8:18:8:23 | [OuterPatternMatch] Int32 i1 | Patterns.cs:9:9:11:9 | After {...} | 20 |
 | Patterns.cs:12:14:18:9 | After if (...) ... | Patterns.cs:12:14:18:9 | After if (...) ... | 1 |
-| Patterns.cs:12:18:12:31 | After ... is ... [false] | Patterns.cs:16:18:16:28 | ... is ... | 5 |
-| Patterns.cs:12:18:12:31 | [MatchTrue] ... is ... | Patterns.cs:13:9:15:9 | After {...} | 18 |
-| Patterns.cs:16:14:18:9 | After if (...) ... | Patterns.cs:16:14:18:9 | After if (...) ... | 1 |
-| Patterns.cs:16:18:16:28 | After ... is ... [false] | Patterns.cs:16:18:16:28 | After ... is ... [false] | 1 |
-| Patterns.cs:16:18:16:28 | [MatchTrue] ... is ... | Patterns.cs:17:9:18:9 | {...} | 4 |
+| Patterns.cs:12:23:12:31 | After String s1 [no-match] | Patterns.cs:16:14:18:9 | After if (...) ... | 13 |
+| Patterns.cs:12:23:12:31 | [OuterPatternMatch] String s1 | Patterns.cs:13:9:15:9 | After {...} | 20 |
 | Patterns.cs:20:9:38:9 | After switch (...) {...} | Patterns.cs:5:10:5:11 | Exit | 7 |
 | Patterns.cs:22:18:22:22 | After "xyz" [match] | Patterns.cs:23:17:23:22 | break; | 4 |
 | Patterns.cs:22:18:22:22 | After "xyz" [no-match] | Patterns.cs:24:18:24:23 | Int32 i2 | 4 |
-| Patterns.cs:24:18:24:23 | After Int32 i2 [match] | Patterns.cs:24:30:24:35 | ... > ... | 6 |
 | Patterns.cs:24:18:24:23 | After Int32 i2 [no-match] | Patterns.cs:24:13:24:36 | After case ...: [no-match] | 2 |
+| Patterns.cs:24:18:24:23 | [OuterPatternMatch] Int32 i2 | Patterns.cs:24:30:24:35 | ... > ... | 9 |
 | Patterns.cs:24:30:24:35 | After ... > ... [false] | Patterns.cs:24:30:24:35 | After ... > ... [false] | 1 |
 | Patterns.cs:24:30:24:35 | After ... > ... [true] | Patterns.cs:26:17:26:22 | break; | 16 |
 | Patterns.cs:27:13:27:24 | case ...: | Patterns.cs:27:18:27:23 | Int32 i3 | 2 |
-| Patterns.cs:27:18:27:23 | After Int32 i3 [match] | Patterns.cs:29:17:29:22 | break; | 17 |
 | Patterns.cs:27:18:27:23 | After Int32 i3 [no-match] | Patterns.cs:30:18:30:26 | String s2 | 4 |
-| Patterns.cs:30:18:30:26 | After String s2 [match] | Patterns.cs:32:17:32:22 | break; | 17 |
-| Patterns.cs:30:18:30:26 | After String s2 [no-match] | Patterns.cs:33:18:33:23 | Object v2 | 4 |
-| Patterns.cs:33:18:33:23 | After Object v2 [match] | Patterns.cs:34:17:34:22 | break; | 4 |
-| Patterns.cs:33:18:33:23 | After Object v2 [no-match] | Patterns.cs:37:17:37:22 | break; | 12 |
-| Patterns.cs:47:24:47:25 | Entry | Patterns.cs:48:9:48:20 | ... is ... | 5 |
+| Patterns.cs:27:18:27:23 | [OuterPatternMatch] Int32 i3 | Patterns.cs:29:17:29:22 | break; | 20 |
+| Patterns.cs:30:18:30:26 | After String s2 [no-match] | Patterns.cs:34:17:34:22 | break; | 11 |
+| Patterns.cs:30:18:30:26 | [OuterPatternMatch] String s2 | Patterns.cs:32:17:32:22 | break; | 20 |
+| Patterns.cs:47:24:47:25 | Entry | Patterns.cs:48:18:48:20 | a | 6 |
 | Patterns.cs:48:9:48:20 | After ... is ... | Patterns.cs:47:24:47:25 | Exit | 3 |
-| Patterns.cs:48:9:48:20 | [MatchTrue] ... is ... | Patterns.cs:48:14:48:20 | After not ... | 5 |
-| Patterns.cs:50:24:50:25 | Entry | Patterns.cs:51:9:51:21 | ... is ... | 6 |
-| Patterns.cs:51:9:51:21 | After ... is ... [false] | Patterns.cs:51:34:51:39 | ... is ... | 4 |
-| Patterns.cs:51:9:51:21 | [MatchTrue] ... is ... | Patterns.cs:51:25:51:30 | ... is ... | 9 |
+| Patterns.cs:48:18:48:20 | After a [match] | Patterns.cs:48:14:48:20 | After not ... [no-match] | 2 |
+| Patterns.cs:48:18:48:20 | After a [no-match] | Patterns.cs:48:14:48:20 | After not ... [match] | 2 |
+| Patterns.cs:50:24:50:25 | Entry | Patterns.cs:51:18:51:21 | null | 7 |
 | Patterns.cs:51:9:51:39 | After ... ? ... : ... | Patterns.cs:50:24:50:25 | Exit | 3 |
+| Patterns.cs:51:18:51:21 | After null [match] | Patterns.cs:51:39:51:39 | 2 | 6 |
+| Patterns.cs:51:18:51:21 | After null [no-match] | Patterns.cs:51:30:51:30 | 1 | 6 |
 | Patterns.cs:51:25:51:30 | After ... is ... | Patterns.cs:51:25:51:30 | After ... is ... | 1 |
-| Patterns.cs:51:25:51:30 | [MatchTrue] ... is ... | Patterns.cs:51:30:51:30 | 1 | 2 |
+| Patterns.cs:51:30:51:30 | After 1 [match] | Patterns.cs:51:30:51:30 | After 1 [match] | 1 |
+| Patterns.cs:51:30:51:30 | After 1 [no-match] | Patterns.cs:51:30:51:30 | After 1 [no-match] | 1 |
 | Patterns.cs:51:34:51:39 | After ... is ... | Patterns.cs:51:34:51:39 | After ... is ... | 1 |
-| Patterns.cs:51:34:51:39 | [MatchTrue] ... is ... | Patterns.cs:51:39:51:39 | 2 | 2 |
-| Patterns.cs:53:24:53:25 | Entry | Patterns.cs:54:9:54:37 | ... is ... | 5 |
+| Patterns.cs:51:39:51:39 | After 2 [match] | Patterns.cs:51:39:51:39 | After 2 [match] | 1 |
+| Patterns.cs:51:39:51:39 | After 2 [no-match] | Patterns.cs:51:39:51:39 | After 2 [no-match] | 1 |
+| Patterns.cs:53:24:53:25 | Entry | Patterns.cs:54:18:54:25 | access to type Patterns | 7 |
 | Patterns.cs:54:9:54:37 | After ... is ... | Patterns.cs:53:24:53:25 | Exit | 3 |
-| Patterns.cs:54:9:54:37 | [MatchTrue] ... is ... | Patterns.cs:54:14:54:37 | After not ... | 13 |
-| Patterns.cs:56:26:56:27 | Entry | Patterns.cs:60:13:60:17 | not ... | 10 |
+| Patterns.cs:54:18:54:25 | After access to type Patterns [match] | Patterns.cs:54:27:54:35 | { ... } | 2 |
+| Patterns.cs:54:18:54:25 | After access to type Patterns [no-match] | Patterns.cs:54:18:54:25 | After access to type Patterns [no-match] | 1 |
+| Patterns.cs:54:18:54:37 | After { ... } [no-match] | Patterns.cs:54:14:54:37 | After not ... [match] | 2 |
+| Patterns.cs:54:27:54:35 | After { ... } [no-match] | Patterns.cs:54:27:54:35 | After { ... } [no-match] | 1 |
+| Patterns.cs:54:27:54:35 | [OuterPatternMatch] { ... } | Patterns.cs:54:33:54:33 | 1 | 2 |
+| Patterns.cs:54:33:54:33 | After 1 [match] | Patterns.cs:54:14:54:37 | After not ... [no-match] | 9 |
+| Patterns.cs:54:33:54:33 | After 1 [no-match] | Patterns.cs:54:33:54:33 | After 1 [no-match] | 1 |
+| Patterns.cs:56:26:56:27 | Entry | Patterns.cs:60:17:60:17 | 1 | 9 |
 | Patterns.cs:58:16:62:9 | After ... switch { ... } | Patterns.cs:56:26:56:27 | Exit | 4 |
-| Patterns.cs:60:13:60:17 | After not ... [match] | Patterns.cs:60:22:60:28 | "not 1" | 3 |
-| Patterns.cs:60:13:60:17 | After not ... [no-match] | Patterns.cs:61:18:61:24 | "other" | 7 |
-| Patterns.cs:65:26:65:27 | Entry | Patterns.cs:69:13:69:17 | not ... | 9 |
+| Patterns.cs:60:17:60:17 | After 1 [match] | Patterns.cs:61:18:61:24 | "other" | 8 |
+| Patterns.cs:60:17:60:17 | After 1 [no-match] | Patterns.cs:60:22:60:28 | "not 1" | 4 |
+| Patterns.cs:65:26:65:27 | Entry | Patterns.cs:69:17:69:17 | 2 | 8 |
 | Patterns.cs:67:16:71:9 | After ... switch { ... } | Patterns.cs:65:26:65:27 | Exit | 4 |
-| Patterns.cs:69:13:69:17 | After not ... [match] | Patterns.cs:69:22:69:33 | "impossible" | 3 |
-| Patterns.cs:69:13:69:17 | After not ... [no-match] | Patterns.cs:70:13:70:13 | 2 | 4 |
+| Patterns.cs:69:17:69:17 | After 2 [match] | Patterns.cs:70:13:70:13 | 2 | 5 |
+| Patterns.cs:69:17:69:17 | After 2 [no-match] | Patterns.cs:69:22:69:33 | "impossible" | 4 |
 | Patterns.cs:70:13:70:13 | After 2 [match] | Patterns.cs:70:18:70:27 | "possible" | 3 |
 | Patterns.cs:70:13:70:13 | After 2 [no-match] | Patterns.cs:70:13:70:27 | After ... => ... [no-match] | 2 |
 | Patterns.cs:74:26:74:27 | Entry | Patterns.cs:78:13:78:15 | > ... | 10 |
@@ -970,32 +990,104 @@
 | Patterns.cs:79:13:79:15 | After < ... [no-match] | Patterns.cs:80:13:80:13 | 1 | 4 |
 | Patterns.cs:80:13:80:13 | After 1 [match] | Patterns.cs:80:18:80:20 | "1" | 3 |
 | Patterns.cs:80:13:80:13 | After 1 [no-match] | Patterns.cs:81:18:81:20 | "0" | 7 |
-| Patterns.cs:85:26:85:27 | Entry | Patterns.cs:85:39:85:53 | ... is ... | 6 |
-| Patterns.cs:85:39:85:53 | After ... is ... [false] | Patterns.cs:85:67:85:69 | "2" | 2 |
-| Patterns.cs:85:39:85:53 | [MatchTrue] ... is ... | Patterns.cs:85:57:85:63 | "not 2" | 11 |
+| Patterns.cs:85:26:85:27 | Entry | Patterns.cs:85:44:85:44 | 1 | 7 |
 | Patterns.cs:85:39:85:69 | After ... ? ... : ... | Patterns.cs:85:26:85:27 | Exit | 3 |
-| Patterns.cs:87:26:87:27 | Entry | Patterns.cs:87:39:87:54 | ... is ... | 6 |
-| Patterns.cs:87:39:87:54 | After ... is ... [false] | Patterns.cs:87:64:87:70 | "not 1" | 2 |
-| Patterns.cs:87:39:87:54 | [MatchTrue] ... is ... | Patterns.cs:87:58:87:60 | "1" | 11 |
+| Patterns.cs:85:44:85:44 | After 1 [match] | Patterns.cs:85:44:85:44 | After 1 [match] | 1 |
+| Patterns.cs:85:44:85:44 | After 1 [no-match] | Patterns.cs:85:53:85:53 | 2 | 3 |
+| Patterns.cs:85:44:85:53 | After ... or ... [match] | Patterns.cs:85:57:85:63 | "not 2" | 3 |
+| Patterns.cs:85:53:85:53 | After 2 [match] | Patterns.cs:85:67:85:69 | "2" | 5 |
+| Patterns.cs:85:53:85:53 | After 2 [no-match] | Patterns.cs:85:49:85:53 | After not ... [match] | 2 |
+| Patterns.cs:87:26:87:27 | Entry | Patterns.cs:87:44:87:44 | 1 | 7 |
 | Patterns.cs:87:39:87:70 | After ... ? ... : ... | Patterns.cs:87:26:87:27 | Exit | 3 |
-| Patterns.cs:93:17:93:19 | Entry | Patterns.cs:95:13:95:40 | ... is ... | 6 |
+| Patterns.cs:87:44:87:44 | After 1 [match] | Patterns.cs:87:54:87:54 | 2 | 3 |
+| Patterns.cs:87:44:87:44 | After 1 [no-match] | Patterns.cs:87:44:87:44 | After 1 [no-match] | 1 |
+| Patterns.cs:87:44:87:54 | After ... and ... [no-match] | Patterns.cs:87:64:87:70 | "not 1" | 3 |
+| Patterns.cs:87:54:87:54 | After 2 [match] | Patterns.cs:87:50:87:54 | After not ... [no-match] | 2 |
+| Patterns.cs:87:54:87:54 | After 2 [no-match] | Patterns.cs:87:58:87:60 | "1" | 5 |
+| Patterns.cs:93:17:93:19 | Entry | Patterns.cs:95:21:95:40 | { ... } | 7 |
 | Patterns.cs:95:9:98:9 | After if (...) ... | Patterns.cs:93:17:93:19 | Exit | 4 |
-| Patterns.cs:95:13:95:40 | After ... is ... [false] | Patterns.cs:95:13:95:40 | After ... is ... [false] | 1 |
-| Patterns.cs:95:13:95:40 | [MatchTrue] ... is ... | Patterns.cs:96:9:98:9 | After {...} | 21 |
+| Patterns.cs:95:21:95:40 | After { ... } [no-match] | Patterns.cs:95:13:95:40 | After ... is ... [false] | 3 |
+| Patterns.cs:95:21:95:40 | [OuterPatternMatch] { ... } | Patterns.cs:95:29:95:31 | access to constant A | 3 |
+| Patterns.cs:95:29:95:31 | After access to constant A [match] | Patterns.cs:95:29:95:31 | After access to constant A [match] | 1 |
+| Patterns.cs:95:29:95:31 | After access to constant A [no-match] | Patterns.cs:95:36:95:38 | access to constant B | 2 |
+| Patterns.cs:95:29:95:38 | After ... or ... [match] | Patterns.cs:96:9:98:9 | After {...} | 12 |
+| Patterns.cs:95:36:95:38 | After access to constant B [match] | Patterns.cs:95:36:95:38 | After access to constant B [match] | 1 |
+| Patterns.cs:95:36:95:38 | After access to constant B [no-match] | Patterns.cs:95:29:95:38 | After ... or ... [no-match] | 2 |
 | PostDominance.cs:3:7:3:19 | Entry | PostDominance.cs:3:7:3:19 | Exit | 11 |
 | PostDominance.cs:5:10:5:11 | Entry | PostDominance.cs:5:10:5:11 | Exit | 12 |
-| PostDominance.cs:10:10:10:11 | Entry | PostDominance.cs:12:13:12:21 | ... is ... | 7 |
+| PostDominance.cs:10:10:10:11 | Entry | PostDominance.cs:12:18:12:21 | null | 7 |
 | PostDominance.cs:10:10:10:11 | Normal Exit | PostDominance.cs:10:10:10:11 | Exit | 2 |
-| PostDominance.cs:12:13:12:21 | After ... is ... [false] | PostDominance.cs:11:5:15:5 | After {...} | 9 |
-| PostDominance.cs:12:13:12:21 | [MatchTrue] ... is ... | PostDominance.cs:13:13:13:19 | return ...; | 5 |
-| PostDominance.cs:17:10:17:11 | Entry | PostDominance.cs:19:13:19:21 | ... is ... | 7 |
+| PostDominance.cs:12:18:12:21 | After null [match] | PostDominance.cs:13:13:13:19 | return ...; | 4 |
+| PostDominance.cs:12:18:12:21 | After null [no-match] | PostDominance.cs:11:5:15:5 | After {...} | 10 |
+| PostDominance.cs:17:10:17:11 | Entry | PostDominance.cs:19:18:19:21 | null | 7 |
 | PostDominance.cs:17:10:17:11 | Exit | PostDominance.cs:17:10:17:11 | Exit | 1 |
-| PostDominance.cs:19:13:19:21 | After ... is ... [false] | PostDominance.cs:17:10:17:11 | Normal Exit | 10 |
-| PostDominance.cs:19:13:19:21 | [MatchTrue] ... is ... | PostDominance.cs:17:10:17:11 | Exceptional Exit | 10 |
+| PostDominance.cs:19:18:19:21 | After null [match] | PostDominance.cs:17:10:17:11 | Exceptional Exit | 9 |
+| PostDominance.cs:19:18:19:21 | After null [no-match] | PostDominance.cs:17:10:17:11 | Normal Exit | 11 |
 | Qualifiers.cs:1:7:1:16 | Entry | Qualifiers.cs:1:7:1:16 | Exit | 11 |
 | Qualifiers.cs:7:16:7:21 | Entry | Qualifiers.cs:7:16:7:21 | Exit | 4 |
 | Qualifiers.cs:8:23:8:34 | Entry | Qualifiers.cs:8:23:8:34 | Exit | 4 |
 | Qualifiers.cs:10:10:10:10 | Entry | Qualifiers.cs:10:10:10:10 | Exit | 149 |
+| Slices.cs:1:7:1:12 | Entry | Slices.cs:1:7:1:12 | Exit | 11 |
+| Slices.cs:3:17:3:20 | Entry | Slices.cs:3:47:3:56 | [ ... ] | 5 |
+| Slices.cs:3:38:3:56 | After ... is ... | Slices.cs:3:17:3:20 | Exit | 3 |
+| Slices.cs:3:47:3:56 | After [ ... ] [no-match] | Slices.cs:3:47:3:56 | After [ ... ] [no-match] | 1 |
+| Slices.cs:3:47:3:56 | [OuterPatternMatch] [ ... ] | Slices.cs:3:48:3:48 | 1 | 2 |
+| Slices.cs:3:48:3:48 | After 1 [match] | Slices.cs:3:55:3:55 | 2 | 4 |
+| Slices.cs:3:48:3:48 | After 1 [no-match] | Slices.cs:3:48:3:48 | After 1 [no-match] | 1 |
+| Slices.cs:3:55:3:55 | After 2 [match] | Slices.cs:3:47:3:56 | After [ ... ] [match] | 2 |
+| Slices.cs:3:55:3:55 | After 2 [no-match] | Slices.cs:3:55:3:55 | After 2 [no-match] | 1 |
+| Slices.cs:5:17:5:23 | Entry | Slices.cs:5:50:5:68 | [ ... ] | 5 |
+| Slices.cs:5:41:5:68 | After ... is ... | Slices.cs:5:17:5:23 | Exit | 3 |
+| Slices.cs:5:50:5:68 | After [ ... ] [no-match] | Slices.cs:5:50:5:68 | After [ ... ] [no-match] | 1 |
+| Slices.cs:5:50:5:68 | [OuterPatternMatch] [ ... ] | Slices.cs:5:51:5:51 | 1 | 2 |
+| Slices.cs:5:51:5:51 | After 1 [match] | Slices.cs:5:67:5:67 | 2 | 9 |
+| Slices.cs:5:51:5:51 | After 1 [no-match] | Slices.cs:5:51:5:51 | After 1 [no-match] | 1 |
+| Slices.cs:5:67:5:67 | After 2 [match] | Slices.cs:5:50:5:68 | After [ ... ] [match] | 2 |
+| Slices.cs:5:67:5:67 | After 2 [no-match] | Slices.cs:5:67:5:67 | After 2 [no-match] | 1 |
+| Slices.cs:7:17:7:23 | Entry | Slices.cs:7:50:7:61 | [ ... ] | 5 |
+| Slices.cs:7:41:7:61 | After ... is ... | Slices.cs:7:17:7:23 | Exit | 3 |
+| Slices.cs:7:50:7:61 | After [ ... ] [no-match] | Slices.cs:7:50:7:61 | After [ ... ] [no-match] | 1 |
+| Slices.cs:7:50:7:61 | [OuterPatternMatch] [ ... ] | Slices.cs:7:51:7:51 | 1 | 2 |
+| Slices.cs:7:51:7:51 | After 1 [match] | Slices.cs:7:60:7:60 | 2 | 6 |
+| Slices.cs:7:51:7:51 | After 1 [no-match] | Slices.cs:7:51:7:51 | After 1 [no-match] | 1 |
+| Slices.cs:7:60:7:60 | After 2 [match] | Slices.cs:7:50:7:61 | After [ ... ] [match] | 2 |
+| Slices.cs:7:60:7:60 | After 2 [no-match] | Slices.cs:7:60:7:60 | After 2 [no-match] | 1 |
+| Slices.cs:9:17:9:24 | Entry | Slices.cs:9:51:9:74 | [ ... ] | 5 |
+| Slices.cs:9:42:9:74 | After ... is ... | Slices.cs:9:17:9:24 | Exit | 3 |
+| Slices.cs:9:51:9:74 | After [ ... ] [no-match] | Slices.cs:9:51:9:74 | After [ ... ] [no-match] | 1 |
+| Slices.cs:9:51:9:74 | [OuterPatternMatch] [ ... ] | Slices.cs:9:52:9:52 | 1 | 2 |
+| Slices.cs:9:52:9:52 | After 1 [match] | Slices.cs:9:58:9:70 | { ... } | 4 |
+| Slices.cs:9:52:9:52 | After 1 [no-match] | Slices.cs:9:52:9:52 | After 1 [no-match] | 1 |
+| Slices.cs:9:58:9:70 | After { ... } [no-match] | Slices.cs:9:55:9:70 | After .. [no-match] | 3 |
+| Slices.cs:9:58:9:70 | [OuterPatternMatch] { ... } | Slices.cs:9:68:9:68 | 2 | 2 |
+| Slices.cs:9:68:9:68 | After 2 [match] | Slices.cs:9:73:9:73 | 2 | 5 |
+| Slices.cs:9:68:9:68 | After 2 [no-match] | Slices.cs:9:68:9:68 | After 2 [no-match] | 1 |
+| Slices.cs:9:73:9:73 | After 2 [match] | Slices.cs:9:51:9:74 | After [ ... ] [match] | 2 |
+| Slices.cs:9:73:9:73 | After 2 [no-match] | Slices.cs:9:73:9:73 | After 2 [no-match] | 1 |
+| Slices.cs:11:17:11:20 | Entry | Slices.cs:11:47:11:60 | [ ... ] | 5 |
+| Slices.cs:11:38:11:60 | After ... is ... | Slices.cs:11:17:11:20 | Exit | 3 |
+| Slices.cs:11:47:11:60 | After [ ... ] [no-match] | Slices.cs:11:47:11:60 | After [ ... ] [no-match] | 1 |
+| Slices.cs:11:47:11:60 | [OuterPatternMatch] [ ... ] | Slices.cs:11:48:11:48 | 1 | 2 |
+| Slices.cs:11:48:11:48 | After 1 [match] | Slices.cs:11:54:11:56 | [ ... ] | 3 |
+| Slices.cs:11:48:11:48 | After 1 [no-match] | Slices.cs:11:48:11:48 | After 1 [no-match] | 1 |
+| Slices.cs:11:54:11:56 | After [ ... ] [no-match] | Slices.cs:11:51:11:56 | After .. [no-match] | 2 |
+| Slices.cs:11:54:11:56 | [OuterPatternMatch] [ ... ] | Slices.cs:11:55:11:55 | 3 | 2 |
+| Slices.cs:11:55:11:55 | After 3 [match] | Slices.cs:11:59:11:59 | 2 | 4 |
+| Slices.cs:11:55:11:55 | After 3 [no-match] | Slices.cs:11:55:11:55 | After 3 [no-match] | 1 |
+| Slices.cs:11:59:11:59 | After 2 [match] | Slices.cs:11:47:11:60 | After [ ... ] [match] | 2 |
+| Slices.cs:11:59:11:59 | After 2 [no-match] | Slices.cs:11:59:11:59 | After 2 [no-match] | 1 |
+| Slices.cs:13:17:13:27 | Entry | Slices.cs:13:54:13:71 | [ ... ] | 5 |
+| Slices.cs:13:45:13:71 | After ... is ... | Slices.cs:13:17:13:27 | Exit | 3 |
+| Slices.cs:13:54:13:71 | After [ ... ] [no-match] | Slices.cs:13:54:13:71 | After [ ... ] [no-match] | 1 |
+| Slices.cs:13:54:13:71 | [OuterPatternMatch] [ ... ] | Slices.cs:13:55:13:55 | 1 | 2 |
+| Slices.cs:13:55:13:55 | After 1 [match] | Slices.cs:13:65:13:67 | [ ... ] | 4 |
+| Slices.cs:13:55:13:55 | After 1 [no-match] | Slices.cs:13:55:13:55 | After 1 [no-match] | 1 |
+| Slices.cs:13:65:13:67 | After [ ... ] [no-match] | Slices.cs:13:70:13:70 | 2 | 4 |
+| Slices.cs:13:65:13:67 | [OuterPatternMatch] [ ... ] | Slices.cs:13:66:13:66 | 3 | 2 |
+| Slices.cs:13:66:13:66 | After 3 [match] | Slices.cs:13:58:13:67 | After .. [no-match] | 4 |
+| Slices.cs:13:66:13:66 | After 3 [no-match] | Slices.cs:13:66:13:66 | After 3 [no-match] | 1 |
+| Slices.cs:13:70:13:70 | After 2 [match] | Slices.cs:13:54:13:71 | After [ ... ] [match] | 2 |
+| Slices.cs:13:70:13:70 | After 2 [no-match] | Slices.cs:13:70:13:70 | After 2 [no-match] | 1 |
 | Switch.cs:3:7:3:12 | Entry | Switch.cs:3:7:3:12 | Exit | 11 |
 | Switch.cs:5:10:5:11 | Entry | Switch.cs:5:10:5:11 | Exit | 9 |
 | Switch.cs:10:10:10:11 | Entry | Switch.cs:14:18:14:20 | "a" | 7 |
@@ -1009,20 +1101,20 @@
 | Switch.cs:16:18:16:18 | After 0 [no-match] | Switch.cs:18:18:18:21 | null | 4 |
 | Switch.cs:18:18:18:21 | After null [match] | Switch.cs:19:17:19:29 | goto default; | 4 |
 | Switch.cs:18:18:18:21 | After null [no-match] | Switch.cs:20:18:20:22 | Int32 i | 4 |
-| Switch.cs:20:18:20:22 | After Int32 i [match] | Switch.cs:21:21:21:29 | ... == ... | 7 |
 | Switch.cs:20:18:20:22 | After Int32 i [no-match] | Switch.cs:24:18:24:25 | String s | 4 |
+| Switch.cs:20:18:20:22 | [OuterPatternMatch] Int32 i | Switch.cs:21:21:21:29 | ... == ... | 10 |
 | Switch.cs:21:21:21:29 | After ... == ... [false] | Switch.cs:23:17:23:28 | goto case ...; | 5 |
 | Switch.cs:21:21:21:29 | After ... == ... [true] | Switch.cs:22:21:22:27 | return ...; | 3 |
-| Switch.cs:24:18:24:25 | After String s [match] | Switch.cs:24:32:24:43 | ... > ... | 10 |
 | Switch.cs:24:18:24:25 | After String s [no-match] | Switch.cs:24:13:24:56 | After case ...: [no-match] | 2 |
+| Switch.cs:24:18:24:25 | [OuterPatternMatch] String s | Switch.cs:24:32:24:43 | ... > ... | 13 |
 | Switch.cs:24:32:24:43 | After ... > ... [false] | Switch.cs:24:32:24:43 | After ... > ... [false] | 1 |
 | Switch.cs:24:32:24:43 | After ... > ... [true] | Switch.cs:24:48:24:55 | ... != ... | 5 |
 | Switch.cs:24:32:24:55 | After ... && ... [false] | Switch.cs:24:32:24:55 | After ... && ... [false] | 1 |
 | Switch.cs:24:48:24:55 | After ... != ... [false] | Switch.cs:24:48:24:55 | After ... != ... [false] | 1 |
 | Switch.cs:24:48:24:55 | After ... != ... [true] | Switch.cs:26:17:26:23 | return ...; | 10 |
 | Switch.cs:27:13:27:39 | case ...: | Switch.cs:27:18:27:25 | Double d | 2 |
-| Switch.cs:27:18:27:25 | After Double d [match] | Switch.cs:27:32:27:38 | call to method Throw | 4 |
 | Switch.cs:27:18:27:25 | After Double d [no-match] | Switch.cs:30:13:30:20 | default: | 3 |
+| Switch.cs:27:18:27:25 | [OuterPatternMatch] Double d | Switch.cs:27:32:27:38 | call to method Throw | 7 |
 | Switch.cs:30:13:30:20 | After default: [match] | Switch.cs:29:17:29:23 | return ...; | 6 |
 | Switch.cs:35:10:35:11 | Entry | Switch.cs:35:10:35:11 | Exit | 7 |
 | Switch.cs:44:10:44:11 | Entry | Switch.cs:48:18:48:20 | access to type Int32 | 7 |
@@ -1083,15 +1175,20 @@
 | Switch.cs:123:10:123:12 | Entry | Switch.cs:125:24:125:29 | Boolean b | 8 |
 | Switch.cs:123:10:123:12 | Normal Exit | Switch.cs:123:10:123:12 | Exit | 2 |
 | Switch.cs:125:13:125:48 | After ... switch { ... } [false] | Switch.cs:124:5:127:5 | After {...} | 3 |
-| Switch.cs:125:13:125:48 | After ... switch { ... } [true] | Switch.cs:126:13:126:19 | return ...; | 3 |
-| Switch.cs:125:24:125:29 | After Boolean b [match] | Switch.cs:125:34:125:34 | access to local variable b | 3 |
-| Switch.cs:125:24:125:29 | After Boolean b [no-match] | Switch.cs:125:42:125:46 | false | 7 |
+| Switch.cs:125:24:125:29 | After Boolean b [no-match] | Switch.cs:125:42:125:46 | After false [false] | 8 |
+| Switch.cs:125:24:125:29 | [OuterPatternMatch] Boolean b | Switch.cs:125:34:125:34 | access to local variable b | 6 |
+| Switch.cs:125:34:125:34 | After access to local variable b [false] | Switch.cs:125:34:125:34 | After access to local variable b [false] | 1 |
+| Switch.cs:125:34:125:34 | After access to local variable b [true] | Switch.cs:126:13:126:19 | return ...; | 4 |
 | Switch.cs:129:12:129:14 | Entry | Switch.cs:131:28:131:35 | String s | 9 |
 | Switch.cs:131:16:131:66 | After call to method ToString | Switch.cs:129:12:129:14 | Exit | 4 |
 | Switch.cs:131:17:131:53 | After ... switch { ... } [non-null] | Switch.cs:131:16:131:66 | call to method ToString | 2 |
 | Switch.cs:131:17:131:53 | After ... switch { ... } [null] | Switch.cs:131:17:131:53 | After ... switch { ... } [null] | 1 |
-| Switch.cs:131:28:131:35 | After String s [match] | Switch.cs:131:40:131:40 | access to local variable s | 3 |
 | Switch.cs:131:28:131:35 | After String s [no-match] | Switch.cs:131:48:131:51 | null | 7 |
+| Switch.cs:131:28:131:35 | [OuterPatternMatch] String s | Switch.cs:131:40:131:40 | access to local variable s | 6 |
+| Switch.cs:131:40:131:40 | After access to local variable s [non-null] | Switch.cs:131:40:131:40 | After access to local variable s [non-null] | 1 |
+| Switch.cs:131:40:131:40 | After access to local variable s [null] | Switch.cs:131:40:131:40 | After access to local variable s [null] | 1 |
+| Switch.cs:131:48:131:51 | After null [non-null] | Switch.cs:131:48:131:51 | After null [non-null] | 1 |
+| Switch.cs:131:48:131:51 | After null [null] | Switch.cs:131:48:131:51 | After null [null] | 1 |
 | Switch.cs:134:9:134:11 | Entry | Switch.cs:139:18:139:18 | 1 | 7 |
 | Switch.cs:134:9:134:11 | Normal Exit | Switch.cs:134:9:134:11 | Exit | 2 |
 | Switch.cs:139:18:139:18 | After 1 [match] | Switch.cs:139:21:139:29 | return ...; | 5 |
@@ -1123,10 +1220,10 @@
 | Switch.cs:171:18:171:18 | After 3 [match] | Switch.cs:173:17:173:22 | break; | 10 |
 | Switch.cs:171:18:171:18 | After 3 [no-match] | Switch.cs:176:17:176:22 | break; | 12 |
 | TypeAccesses.cs:1:7:1:18 | Entry | TypeAccesses.cs:1:7:1:18 | Exit | 11 |
-| TypeAccesses.cs:3:10:3:10 | Entry | TypeAccesses.cs:7:13:7:22 | ... is ... | 27 |
+| TypeAccesses.cs:3:10:3:10 | Entry | TypeAccesses.cs:7:18:7:22 | Int32 j | 27 |
 | TypeAccesses.cs:7:9:7:25 | After if (...) ... | TypeAccesses.cs:3:10:3:10 | Exit | 11 |
-| TypeAccesses.cs:7:13:7:22 | After ... is ... [false] | TypeAccesses.cs:7:13:7:22 | After ... is ... [false] | 1 |
-| TypeAccesses.cs:7:13:7:22 | [MatchTrue] ... is ... | TypeAccesses.cs:7:25:7:25 | ; | 4 |
+| TypeAccesses.cs:7:18:7:22 | After Int32 j [no-match] | TypeAccesses.cs:7:13:7:22 | After ... is ... [false] | 2 |
+| TypeAccesses.cs:7:18:7:22 | [OuterPatternMatch] Int32 j | TypeAccesses.cs:7:25:7:25 | ; | 6 |
 | VarDecls.cs:3:7:3:14 | Entry | VarDecls.cs:3:7:3:14 | Exit | 11 |
 | VarDecls.cs:5:18:5:19 | Entry | VarDecls.cs:5:18:5:19 | Exit | 37 |
 | VarDecls.cs:13:12:13:13 | Entry | VarDecls.cs:13:12:13:13 | Exit | 24 |
@@ -1287,7 +1384,7 @@
 | cflow.cs:224:10:224:16 | Entry | cflow.cs:226:27:226:64 | call to method Repeat<String> | 7 |
 | cflow.cs:226:9:237:9 | After foreach (... ... in ...) ... | cflow.cs:224:10:224:16 | Exit | 4 |
 | cflow.cs:226:9:237:9 | [LoopHeader] foreach (... ... in ...) ... | cflow.cs:226:9:237:9 | [LoopHeader] foreach (... ... in ...) ... | 1 |
-| cflow.cs:226:22:226:22 | String x | cflow.cs:229:17:229:32 | ... > ... | 23 |
+| cflow.cs:226:22:226:22 | Before String x | cflow.cs:229:17:229:32 | ... > ... | 26 |
 | cflow.cs:226:27:226:64 | After call to method Repeat<String> [empty] | cflow.cs:226:27:226:64 | After call to method Repeat<String> [empty] | 1 |
 | cflow.cs:226:27:226:64 | After call to method Repeat<String> [non-empty] | cflow.cs:226:27:226:64 | After call to method Repeat<String> [non-empty] | 1 |
 | cflow.cs:229:17:229:32 | After ... > ... [false] | cflow.cs:233:17:233:32 | ... < ... | 13 |

@@ -45,8 +45,7 @@ class RightShiftOp extends Expr {
 private predicate boundedRead(VarRead read) {
   exists(SsaDefinition v, ConditionBlock cb, ComparisonExpr comp, boolean testIsTrue |
     read = v.getARead() and
-    cb.controls(read.getBasicBlock(), testIsTrue) and
-    cb.getCondition() = comp
+    cb.controls(comp, read.getBasicBlock(), testIsTrue)
   |
     comp.getLesserOperand() = v.getARead() and testIsTrue = true
     or

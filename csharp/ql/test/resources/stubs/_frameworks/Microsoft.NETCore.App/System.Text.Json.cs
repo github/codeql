@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Text.Json, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
+// Generated from `System.Text.Json, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51`.
 namespace System
 {
     namespace Runtime
@@ -159,6 +159,7 @@ namespace System
                 protected JsonNamingPolicy() => throw null;
                 public static System.Text.Json.JsonNamingPolicy KebabCaseLower { get => throw null; }
                 public static System.Text.Json.JsonNamingPolicy KebabCaseUpper { get => throw null; }
+                public static System.Text.Json.JsonNamingPolicy PascalCase { get => throw null; }
                 public static System.Text.Json.JsonNamingPolicy SnakeCaseLower { get => throw null; }
                 public static System.Text.Json.JsonNamingPolicy SnakeCaseUpper { get => throw null; }
             }
@@ -270,6 +271,10 @@ namespace System
                 public static System.Threading.Tasks.Task SerializeAsync(System.IO.Pipelines.PipeWriter utf8Json, object value, System.Text.Json.Serialization.Metadata.JsonTypeInfo jsonTypeInfo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Threading.Tasks.Task SerializeAsync(System.IO.Pipelines.PipeWriter utf8Json, object value, System.Type inputType, System.Text.Json.JsonSerializerOptions options = default(System.Text.Json.JsonSerializerOptions), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Threading.Tasks.Task SerializeAsync(System.IO.Pipelines.PipeWriter utf8Json, object value, System.Type inputType, System.Text.Json.Serialization.JsonSerializerContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.Task SerializeAsyncEnumerable<TValue>(System.IO.Stream utf8Json, System.Collections.Generic.IAsyncEnumerable<TValue> value, bool topLevelValues = default(bool), System.Text.Json.JsonSerializerOptions options = default(System.Text.Json.JsonSerializerOptions), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.Task SerializeAsyncEnumerable<TValue>(System.IO.Stream utf8Json, System.Collections.Generic.IAsyncEnumerable<TValue> value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TValue> jsonTypeInfo, bool topLevelValues = default(bool), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.Task SerializeAsyncEnumerable<TValue>(System.IO.Pipelines.PipeWriter utf8Json, System.Collections.Generic.IAsyncEnumerable<TValue> value, bool topLevelValues = default(bool), System.Text.Json.JsonSerializerOptions options = default(System.Text.Json.JsonSerializerOptions), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.Task SerializeAsyncEnumerable<TValue>(System.IO.Pipelines.PipeWriter utf8Json, System.Collections.Generic.IAsyncEnumerable<TValue> value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TValue> jsonTypeInfo, bool topLevelValues = default(bool), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Text.Json.JsonDocument SerializeToDocument(object value, System.Text.Json.Serialization.Metadata.JsonTypeInfo jsonTypeInfo) => throw null;
                 public static System.Text.Json.JsonDocument SerializeToDocument(object value, System.Type inputType, System.Text.Json.JsonSerializerOptions options = default(System.Text.Json.JsonSerializerOptions)) => throw null;
                 public static System.Text.Json.JsonDocument SerializeToDocument(object value, System.Type inputType, System.Text.Json.Serialization.JsonSerializerContext context) => throw null;
@@ -314,12 +319,14 @@ namespace System
                 public System.Text.Encodings.Web.JavaScriptEncoder Encoder { get => throw null; set { } }
                 public System.Text.Json.Serialization.JsonConverter GetConverter(System.Type typeToConvert) => throw null;
                 public System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfo(System.Type type) => throw null;
+                public System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> GetTypeInfo<T>() => throw null;
                 public bool IgnoreNullValues { get => throw null; set { } }
                 public bool IgnoreReadOnlyFields { get => throw null; set { } }
                 public bool IgnoreReadOnlyProperties { get => throw null; set { } }
                 public bool IncludeFields { get => throw null; set { } }
                 public char IndentCharacter { get => throw null; set { } }
                 public int IndentSize { get => throw null; set { } }
+                public bool InferClosedTypePolymorphism { get => throw null; set { } }
                 public bool IsReadOnly { get => throw null; }
                 public void MakeReadOnly() => throw null;
                 public void MakeReadOnly(bool populateMissingResolver) => throw null;
@@ -335,6 +342,8 @@ namespace System
                 public bool RespectRequiredConstructorParameters { get => throw null; set { } }
                 public static System.Text.Json.JsonSerializerOptions Strict { get => throw null; }
                 public bool TryGetTypeInfo(System.Type type, out System.Text.Json.Serialization.Metadata.JsonTypeInfo typeInfo) => throw null;
+                public bool TryGetTypeInfo<T>(out System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo) => throw null;
+                public System.Collections.Generic.IList<System.Text.Json.Serialization.JsonTypeClassifierFactory> TypeClassifiers { get => throw null; }
                 public System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver TypeInfoResolver { get => throw null; set { } }
                 public System.Collections.Generic.IList<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver> TypeInfoResolverChain { get => throw null; }
                 public System.Text.Json.Serialization.JsonUnknownTypeHandling UnknownTypeHandling { get => throw null; set { } }
@@ -674,7 +683,7 @@ namespace System
                 {
                     public JsonExtensionDataAttribute() => throw null;
                 }
-                [System.AttributeUsage((System.AttributeTargets)384, AllowMultiple = false)]
+                [System.AttributeUsage((System.AttributeTargets)1420, AllowMultiple = false)]
                 public sealed class JsonIgnoreAttribute : System.Text.Json.Serialization.JsonAttribute
                 {
                     public System.Text.Json.Serialization.JsonIgnoreCondition Condition { get => throw null; set { } }
@@ -702,12 +711,20 @@ namespace System
                     SnakeCaseUpper = 3,
                     KebabCaseLower = 4,
                     KebabCaseUpper = 5,
+                    PascalCase = 6,
                 }
                 public enum JsonKnownReferenceHandler
                 {
                     Unspecified = 0,
                     Preserve = 1,
                     IgnoreCycles = 2,
+                }
+                [System.AttributeUsage((System.AttributeTargets)1420, AllowMultiple = false)]
+                public class JsonNamingPolicyAttribute : System.Text.Json.Serialization.JsonAttribute
+                {
+                    public JsonNamingPolicyAttribute(System.Text.Json.Serialization.JsonKnownNamingPolicy namingPolicy) => throw null;
+                    protected JsonNamingPolicyAttribute(System.Text.Json.JsonNamingPolicy namingPolicy) => throw null;
+                    public System.Text.Json.JsonNamingPolicy NamingPolicy { get => throw null; }
                 }
                 public sealed class JsonNumberEnumConverter<TEnum> : System.Text.Json.Serialization.JsonConverterFactory where TEnum : System.Enum
                 {
@@ -745,6 +762,8 @@ namespace System
                 {
                     public JsonPolymorphicAttribute() => throw null;
                     public bool IgnoreUnrecognizedTypeDiscriminators { get => throw null; set { } }
+                    public bool InferClosedTypePolymorphism { get => throw null; set { } }
+                    public System.Type TypeClassifier { get => throw null; set { } }
                     public string TypeDiscriminatorPropertyName { get => throw null; set { } }
                     public System.Text.Json.Serialization.JsonUnknownDerivedTypeHandling UnknownDerivedTypeHandling { get => throw null; set { } }
                 }
@@ -805,6 +824,7 @@ namespace System
                     public bool IncludeFields { get => throw null; set { } }
                     public char IndentCharacter { get => throw null; set { } }
                     public int IndentSize { get => throw null; set { } }
+                    public bool InferClosedTypePolymorphism { get => throw null; set { } }
                     public int MaxDepth { get => throw null; set { } }
                     public string NewLine { get => throw null; set { } }
                     public System.Text.Json.Serialization.JsonNumberHandling NumberHandling { get => throw null; set { } }
@@ -815,6 +835,7 @@ namespace System
                     public System.Text.Json.Serialization.JsonKnownReferenceHandler ReferenceHandler { get => throw null; set { } }
                     public bool RespectNullableAnnotations { get => throw null; set { } }
                     public bool RespectRequiredConstructorParameters { get => throw null; set { } }
+                    public System.Type[] TypeClassifiers { get => throw null; set { } }
                     public System.Text.Json.Serialization.JsonUnknownTypeHandling UnknownTypeHandling { get => throw null; set { } }
                     public System.Text.Json.Serialization.JsonUnmappedMemberHandling UnmappedMemberHandling { get => throw null; set { } }
                     public bool UseStringEnumConverter { get => throw null; set { } }
@@ -839,6 +860,44 @@ namespace System
                 {
                     public JsonStringEnumMemberNameAttribute(string name) => throw null;
                     public string Name { get => throw null; }
+                }
+                public delegate System.Type JsonTypeClassifier(ref System.Text.Json.Utf8JsonReader reader);
+                public sealed class JsonTypeClassifierContext
+                {
+                    public System.Type DeclaringType { get => throw null; }
+                    public System.Collections.Generic.IReadOnlyList<System.Text.Json.Serialization.Metadata.JsonDerivedType> DerivedTypes { get => throw null; }
+                    public System.Text.Json.Serialization.JsonTypeClassifierKind Kind { get => throw null; }
+                    public string TypeDiscriminatorPropertyName { get => throw null; }
+                    public System.Collections.Generic.IReadOnlyList<System.Text.Json.Serialization.Metadata.JsonUnionCaseInfo> UnionCases { get => throw null; }
+                }
+                public abstract class JsonTypeClassifierFactory
+                {
+                    public abstract bool CanClassify(System.Text.Json.Serialization.JsonTypeClassifierContext context);
+                    public abstract System.Text.Json.Serialization.JsonTypeClassifier CreateJsonClassifier(System.Text.Json.Serialization.JsonTypeClassifierContext context, System.Text.Json.JsonSerializerOptions options);
+                    protected JsonTypeClassifierFactory() => throw null;
+                }
+                public abstract class JsonTypeClassifierFactory<T> : System.Text.Json.Serialization.JsonTypeClassifierFactory
+                {
+                    public override sealed bool CanClassify(System.Text.Json.Serialization.JsonTypeClassifierContext context) => throw null;
+                    protected JsonTypeClassifierFactory() => throw null;
+                }
+                public enum JsonTypeClassifierKind
+                {
+                    None = 0,
+                    Union = 1,
+                    PolymorphicType = 2,
+                }
+                [System.AttributeUsage((System.AttributeTargets)12, AllowMultiple = false, Inherited = false)]
+                public sealed class JsonUnionAttribute : System.Text.Json.Serialization.JsonAttribute
+                {
+                    public JsonUnionAttribute() => throw null;
+                    public System.Type TypeClassifier { get => throw null; set { } }
+                }
+                public class JsonUnionTypeStructuralClassifier : System.Text.Json.Serialization.JsonTypeClassifierFactory
+                {
+                    public override bool CanClassify(System.Text.Json.Serialization.JsonTypeClassifierContext context) => throw null;
+                    public override System.Text.Json.Serialization.JsonTypeClassifier CreateJsonClassifier(System.Text.Json.Serialization.JsonTypeClassifierContext context, System.Text.Json.JsonSerializerOptions options) => throw null;
+                    public JsonUnionTypeStructuralClassifier() => throw null;
                 }
                 public enum JsonUnknownDerivedTypeHandling
                 {
@@ -881,7 +940,9 @@ namespace System
                         public System.Text.Json.Serialization.Metadata.JsonTypeInfo KeyInfo { get => throw null; set { } }
                         public System.Text.Json.Serialization.JsonNumberHandling NumberHandling { get => throw null; set { } }
                         public System.Func<TCollection> ObjectCreator { get => throw null; set { } }
+                        public System.Text.Json.Serialization.Metadata.JsonPolymorphismOptions PolymorphismOptions { get => throw null; set { } }
                         public System.Action<System.Text.Json.Utf8JsonWriter, TCollection> SerializeHandler { get => throw null; set { } }
+                        public System.Text.Json.Serialization.JsonTypeClassifierFactory TypeClassifierFactory { get => throw null; set { } }
                     }
                     public struct JsonDerivedType
                     {
@@ -893,6 +954,7 @@ namespace System
                     }
                     public static class JsonMetadataServices
                     {
+                        public static System.Text.Json.Serialization.JsonConverter<System.Numerics.BFloat16> BFloat16Converter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<bool> BooleanConverter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<byte[]> ByteArrayConverter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<byte> ByteConverter { get => throw null; }
@@ -912,6 +974,7 @@ namespace System
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateImmutableDictionaryInfo<TCollection, TKey, TValue>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo, System.Func<System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey, TValue>>, TCollection> createRangeFunc) where TCollection : System.Collections.Generic.IReadOnlyDictionary<TKey, TValue> => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateImmutableEnumerableInfo<TCollection, TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo, System.Func<System.Collections.Generic.IEnumerable<TElement>, TCollection> createRangeFunc) where TCollection : System.Collections.Generic.IEnumerable<TElement> => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateIReadOnlyDictionaryInfo<TCollection, TKey, TValue>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo) where TCollection : System.Collections.Generic.IReadOnlyDictionary<TKey, TValue> => throw null;
+                        public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateIReadOnlySetInfo<TCollection, TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo) where TCollection : System.Collections.Generic.IReadOnlySet<TElement> => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateISetInfo<TCollection, TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo) where TCollection : System.Collections.Generic.ISet<TElement> => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateListInfo<TCollection, TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo) where TCollection : System.Collections.Generic.List<TElement> => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Memory<TElement>> CreateMemoryInfo<TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<System.Memory<TElement>> collectionInfo) => throw null;
@@ -922,10 +985,14 @@ namespace System
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.ReadOnlyMemory<TElement>> CreateReadOnlyMemoryInfo<TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<System.ReadOnlyMemory<TElement>> collectionInfo) => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateStackInfo<TCollection>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo, System.Action<TCollection, object> addFunc) where TCollection : System.Collections.IEnumerable => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<TCollection> CreateStackInfo<TCollection, TElement>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection> collectionInfo) where TCollection : System.Collections.Generic.Stack<TElement> => throw null;
+                        public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> CreateUnionInfo<T>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.Metadata.JsonUnionInfoValues<T> unionInfo) => throw null;
                         public static System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> CreateValueInfo<T>(System.Text.Json.JsonSerializerOptions options, System.Text.Json.Serialization.JsonConverter converter) => throw null;
                         public static System.Text.Json.Serialization.JsonConverter<System.DateOnly> DateOnlyConverter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<System.DateTime> DateTimeConverter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<System.DateTimeOffset> DateTimeOffsetConverter { get => throw null; }
+                        public static System.Text.Json.Serialization.JsonConverter<System.Numerics.Decimal128> Decimal128Converter { get => throw null; }
+                        public static System.Text.Json.Serialization.JsonConverter<System.Numerics.Decimal32> Decimal32Converter { get => throw null; }
+                        public static System.Text.Json.Serialization.JsonConverter<System.Numerics.Decimal64> Decimal64Converter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<decimal> DecimalConverter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<double> DoubleConverter { get => throw null; }
                         public static System.Text.Json.Serialization.JsonConverter<T> GetEnumConverter<T>(System.Text.Json.JsonSerializerOptions options) where T : System.Enum => throw null;
@@ -967,8 +1034,10 @@ namespace System
                         public System.Text.Json.Serialization.JsonNumberHandling NumberHandling { get => throw null; set { } }
                         public System.Func<T> ObjectCreator { get => throw null; set { } }
                         public System.Func<object[], T> ObjectWithParameterizedConstructorCreator { get => throw null; set { } }
+                        public System.Text.Json.Serialization.Metadata.JsonPolymorphismOptions PolymorphismOptions { get => throw null; set { } }
                         public System.Func<System.Text.Json.Serialization.JsonSerializerContext, System.Text.Json.Serialization.Metadata.JsonPropertyInfo[]> PropertyMetadataInitializer { get => throw null; set { } }
                         public System.Action<System.Text.Json.Utf8JsonWriter, T> SerializeHandler { get => throw null; set { } }
+                        public System.Text.Json.Serialization.JsonTypeClassifierFactory TypeClassifierFactory { get => throw null; set { } }
                     }
                     public abstract class JsonParameterInfo
                     {
@@ -1064,12 +1133,18 @@ namespace System
                         public System.Text.Json.Serialization.JsonObjectCreationHandling? PreferredPropertyObjectCreationHandling { get => throw null; set { } }
                         public System.Collections.Generic.IList<System.Text.Json.Serialization.Metadata.JsonPropertyInfo> Properties { get => throw null; }
                         public System.Type Type { get => throw null; }
+                        public System.Text.Json.Serialization.JsonTypeClassifier TypeClassifier { get => throw null; set { } }
+                        public System.Collections.Generic.IList<System.Text.Json.Serialization.Metadata.JsonUnionCaseInfo> UnionCases { get => throw null; }
+                        public System.Func<System.Type, object, object> UnionConstructor { get => throw null; set { } }
+                        public System.Func<object, (System.Type CaseType, object CaseValue)> UnionDeconstructor { get => throw null; set { } }
                         public System.Text.Json.Serialization.JsonUnmappedMemberHandling? UnmappedMemberHandling { get => throw null; set { } }
                     }
                     public sealed class JsonTypeInfo<T> : System.Text.Json.Serialization.Metadata.JsonTypeInfo
                     {
                         public System.Func<T> CreateObject { get => throw null; set { } }
                         public System.Action<System.Text.Json.Utf8JsonWriter, T> SerializeHandler { get => throw null; }
+                        public System.Func<System.Type, object, T> UnionConstructor { get => throw null; set { } }
+                        public System.Func<T, (System.Type CaseType, object CaseValue)> UnionDeconstructor { get => throw null; set { } }
                     }
                     public enum JsonTypeInfoKind
                     {
@@ -1077,12 +1152,28 @@ namespace System
                         Object = 1,
                         Enumerable = 2,
                         Dictionary = 3,
+                        Union = 4,
                     }
                     public static class JsonTypeInfoResolver
                     {
                         public static System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver Combine(params System.ReadOnlySpan<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver> resolvers) => throw null;
                         public static System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver Combine(params System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver[] resolvers) => throw null;
                         public static System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver WithAddedModifier(this System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver, System.Action<System.Text.Json.Serialization.Metadata.JsonTypeInfo> modifier) => throw null;
+                    }
+                    public sealed class JsonUnionCaseInfo
+                    {
+                        public System.Type CaseType { get => throw null; }
+                        public JsonUnionCaseInfo(System.Type caseType) => throw null;
+                        public bool IsNullable { get => throw null; set { } }
+                    }
+                    public sealed class JsonUnionInfoValues<T>
+                    {
+                        public JsonUnionInfoValues() => throw null;
+                        public System.Text.Json.Serialization.JsonTypeClassifier TypeClassifier { get => throw null; set { } }
+                        public System.Text.Json.Serialization.JsonTypeClassifierFactory TypeClassifierFactory { get => throw null; set { } }
+                        public System.Collections.Generic.IList<System.Text.Json.Serialization.Metadata.JsonUnionCaseInfo> UnionCases { get => throw null; set { } }
+                        public System.Func<System.Type, object, T> UnionConstructor { get => throw null; set { } }
+                        public System.Func<T, (System.Type CaseType, object CaseValue)> UnionDeconstructor { get => throw null; set { } }
                     }
                 }
                 public abstract class ReferenceHandler
@@ -1178,7 +1269,9 @@ namespace System
                 public System.Text.Json.JsonWriterOptions Options { get => throw null; }
                 public void Reset() => throw null;
                 public void Reset(System.Buffers.IBufferWriter<byte> bufferWriter) => throw null;
+                public void Reset(System.Buffers.IBufferWriter<byte> bufferWriter, System.Text.Json.JsonWriterOptions options) => throw null;
                 public void Reset(System.IO.Stream utf8Json) => throw null;
+                public void Reset(System.IO.Stream utf8Json, System.Text.Json.JsonWriterOptions options) => throw null;
                 public void WriteBase64String(System.ReadOnlySpan<byte> utf8PropertyName, System.ReadOnlySpan<byte> bytes) => throw null;
                 public void WriteBase64String(System.ReadOnlySpan<char> propertyName, System.ReadOnlySpan<byte> bytes) => throw null;
                 public void WriteBase64String(string propertyName, System.ReadOnlySpan<byte> bytes) => throw null;

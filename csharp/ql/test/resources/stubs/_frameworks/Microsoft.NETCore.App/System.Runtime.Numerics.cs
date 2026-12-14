@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Runtime.Numerics, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Runtime.Numerics, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Numerics
@@ -68,6 +68,7 @@ namespace System
             public static double Log(System.Numerics.BigInteger value) => throw null;
             public static double Log(System.Numerics.BigInteger value, double baseValue) => throw null;
             public static double Log10(System.Numerics.BigInteger value) => throw null;
+            static System.Numerics.BigInteger System.Numerics.IBinaryInteger<System.Numerics.BigInteger>.Log10(System.Numerics.BigInteger value) => throw null;
             static System.Numerics.BigInteger System.Numerics.IBinaryNumber<System.Numerics.BigInteger>.Log2(System.Numerics.BigInteger value) => throw null;
             static System.Numerics.BigInteger System.Numerics.INumber<System.Numerics.BigInteger>.Max(System.Numerics.BigInteger left, System.Numerics.BigInteger right) => throw null;
             static System.Numerics.BigInteger System.Numerics.INumberBase<System.Numerics.BigInteger>.MaxMagnitude(System.Numerics.BigInteger x, System.Numerics.BigInteger y) => throw null;
@@ -99,12 +100,14 @@ namespace System
             public static explicit operator System.Numerics.BigInteger(decimal value) => throw null;
             public static explicit operator System.Numerics.BigInteger(double value) => throw null;
             public static explicit operator System.Numerics.BigInteger(System.Half value) => throw null;
+            public static explicit operator System.Numerics.BigInteger(System.Numerics.BFloat16 value) => throw null;
             public static explicit operator byte(System.Numerics.BigInteger value) => throw null;
             public static explicit operator char(System.Numerics.BigInteger value) => throw null;
             public static explicit operator decimal(System.Numerics.BigInteger value) => throw null;
             public static explicit operator double(System.Numerics.BigInteger value) => throw null;
             public static explicit operator System.Half(System.Numerics.BigInteger value) => throw null;
             public static explicit operator System.Int128(System.Numerics.BigInteger value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(System.Numerics.BigInteger value) => throw null;
             public static explicit operator short(System.Numerics.BigInteger value) => throw null;
             public static explicit operator int(System.Numerics.BigInteger value) => throw null;
             public static explicit operator long(System.Numerics.BigInteger value) => throw null;
@@ -166,6 +169,8 @@ namespace System
             static System.Numerics.BigInteger System.Numerics.IUnaryNegationOperators<System.Numerics.BigInteger, System.Numerics.BigInteger>.operator -(System.Numerics.BigInteger value) => throw null;
             static System.Numerics.BigInteger System.Numerics.IUnaryPlusOperators<System.Numerics.BigInteger, System.Numerics.BigInteger>.operator +(System.Numerics.BigInteger value) => throw null;
             static System.Numerics.BigInteger System.Numerics.IShiftOperators<System.Numerics.BigInteger, int, System.Numerics.BigInteger>.operator >>>(System.Numerics.BigInteger value, int shiftAmount) => throw null;
+            static System.Numerics.BigInteger System.Numerics.INumberBase<System.Numerics.BigInteger>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.BigInteger System.IUtf8SpanParsable<System.Numerics.BigInteger>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
             static System.Numerics.BigInteger System.Numerics.INumberBase<System.Numerics.BigInteger>.Parse(System.ReadOnlySpan<char> value, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
             static System.Numerics.BigInteger System.ISpanParsable<System.Numerics.BigInteger>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
             public static System.Numerics.BigInteger Parse(string value) => throw null;
@@ -194,13 +199,20 @@ namespace System
             static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryConvertToChecked<TOther>(System.Numerics.BigInteger value, out TOther result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryConvertToSaturating<TOther>(System.Numerics.BigInteger value, out TOther result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryConvertToTruncating<TOther>(System.Numerics.BigInteger value, out TOther result) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
             public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BigInteger result) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.BigInteger>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.BigInteger result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<byte> utf8Text, out System.Numerics.BigInteger result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryParse(System.ReadOnlySpan<char> value, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BigInteger result) => throw null;
             static bool System.ISpanParsable<System.Numerics.BigInteger>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.BigInteger result) => throw null;
             public static bool TryParse(System.ReadOnlySpan<char> value, out System.Numerics.BigInteger result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryParse(string value, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BigInteger result) => throw null;
             static bool System.IParsable<System.Numerics.BigInteger>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.BigInteger result) => throw null;
             public static bool TryParse(string value, out System.Numerics.BigInteger result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BigInteger result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BigInteger result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BigInteger>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BigInteger result, out int charsConsumed) => throw null;
             static bool System.Numerics.IBinaryInteger<System.Numerics.BigInteger>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out System.Numerics.BigInteger value) => throw null;
             static bool System.Numerics.IBinaryInteger<System.Numerics.BigInteger>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out System.Numerics.BigInteger value) => throw null;
             bool System.Numerics.IBinaryInteger<System.Numerics.BigInteger>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -288,6 +300,7 @@ namespace System
             public static implicit operator System.Numerics.Complex(char value) => throw null;
             public static implicit operator System.Numerics.Complex(double value) => throw null;
             public static implicit operator System.Numerics.Complex(System.Half value) => throw null;
+            public static implicit operator System.Numerics.Complex(System.Numerics.BFloat16 value) => throw null;
             public static implicit operator System.Numerics.Complex(short value) => throw null;
             public static implicit operator System.Numerics.Complex(int value) => throw null;
             public static implicit operator System.Numerics.Complex(long value) => throw null;
@@ -308,6 +321,8 @@ namespace System
             static System.Numerics.Complex System.Numerics.ISubtractionOperators<System.Numerics.Complex, System.Numerics.Complex, System.Numerics.Complex>.operator -(System.Numerics.Complex left, System.Numerics.Complex right) => throw null;
             static System.Numerics.Complex System.Numerics.IUnaryNegationOperators<System.Numerics.Complex, System.Numerics.Complex>.operator -(System.Numerics.Complex value) => throw null;
             static System.Numerics.Complex System.Numerics.IUnaryPlusOperators<System.Numerics.Complex, System.Numerics.Complex>.operator +(System.Numerics.Complex value) => throw null;
+            static System.Numerics.Complex System.Numerics.INumberBase<System.Numerics.Complex>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Complex System.IUtf8SpanParsable<System.Numerics.Complex>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
             static System.Numerics.Complex System.Numerics.INumberBase<System.Numerics.Complex>.Parse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
             static System.Numerics.Complex System.ISpanParsable<System.Numerics.Complex>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
             static System.Numerics.Complex System.Numerics.INumberBase<System.Numerics.Complex>.Parse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
@@ -336,14 +351,144 @@ namespace System
             static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryConvertToChecked<TOther>(System.Numerics.Complex value, out TOther result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryConvertToSaturating<TOther>(System.Numerics.Complex value, out TOther result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryConvertToTruncating<TOther>(System.Numerics.Complex value, out TOther result) => throw null;
-            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
             public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex result) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.Complex>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.Complex result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex result) => throw null;
             static bool System.ISpanParsable<System.Numerics.Complex>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.Complex result) => throw null;
             static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex result) => throw null;
             static bool System.IParsable<System.Numerics.Complex>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.Complex result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex result, out int charsConsumed) => throw null;
             public static readonly System.Numerics.Complex Zero;
             static System.Numerics.Complex System.Numerics.INumberBase<System.Numerics.Complex>.Zero { get => throw null; }
+        }
+        public struct Complex<T> : System.Numerics.IAdditionOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.IAdditiveIdentity<System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.IDecrementOperators<System.Numerics.Complex<T>>, System.Numerics.IDivisionOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.IEqualityOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, bool>, System.IEquatable<System.Numerics.Complex<T>>, System.IFormattable, System.Numerics.IIncrementOperators<System.Numerics.Complex<T>>, System.Numerics.IMultiplicativeIdentity<System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.IMultiplyOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.INumberBase<System.Numerics.Complex<T>>, System.IParsable<System.Numerics.Complex<T>>, System.Numerics.ISignedNumber<System.Numerics.Complex<T>>, System.ISpanFormattable, System.ISpanParsable<System.Numerics.Complex<T>>, System.Numerics.ISubtractionOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.IUnaryNegationOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.Numerics.IUnaryPlusOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Numerics.Complex<T>> where T : System.Numerics.IFloatingPointIeee754<T>, System.Numerics.IMinMaxValue<T>
+        {
+            public static T Abs(System.Numerics.Complex<T> value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.Abs(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Acos(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Add(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> Add(System.Numerics.Complex<T> left, T right) => throw null;
+            public static System.Numerics.Complex<T> Add(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IAdditiveIdentity<System.Numerics.Complex<T>, System.Numerics.Complex<T>>.AdditiveIdentity { get => throw null; }
+            public static System.Numerics.Complex<T> Asin(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Atan(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Conjugate(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Cos(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Cosh(System.Numerics.Complex<T> value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.CreateChecked<TOther>(TOther value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.CreateSaturating<TOther>(TOther value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.CreateTruncating<TOther>(TOther value) => throw null;
+            public Complex(T real, T imaginary) => throw null;
+            public static System.Numerics.Complex<T> Divide(T dividend, System.Numerics.Complex<T> divisor) => throw null;
+            public static System.Numerics.Complex<T> Divide(System.Numerics.Complex<T> dividend, T divisor) => throw null;
+            public static System.Numerics.Complex<T> Divide(System.Numerics.Complex<T> dividend, System.Numerics.Complex<T> divisor) => throw null;
+            public bool Equals(System.Numerics.Complex<T> value) => throw null;
+            public override bool Equals(object obj) => throw null;
+            public static System.Numerics.Complex<T> Exp(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> FromPolarCoordinates(T magnitude, T phase) => throw null;
+            public override int GetHashCode() => throw null;
+            public T GetMagnitude() => throw null;
+            public T GetPhase() => throw null;
+            public T Imaginary { get => throw null; }
+            public static System.Numerics.Complex<T> ImaginaryOne { get => throw null; }
+            public static System.Numerics.Complex<T> Infinity { get => throw null; }
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsCanonical(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsComplexNumber(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsEvenInteger(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsFinite(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsImaginaryNumber(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsInfinity(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsInteger(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsNaN(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsNegative(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsNegativeInfinity(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsNormal(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsOddInteger(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsPositive(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsPositiveInfinity(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsRealNumber(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsSubnormal(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.IsZero(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Log(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Log(System.Numerics.Complex<T> value, T baseValue) => throw null;
+            public static System.Numerics.Complex<T> Log10(System.Numerics.Complex<T> value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.MaxMagnitude(System.Numerics.Complex<T> x, System.Numerics.Complex<T> y) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.MaxMagnitudeNumber(System.Numerics.Complex<T> x, System.Numerics.Complex<T> y) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.MinMagnitude(System.Numerics.Complex<T> x, System.Numerics.Complex<T> y) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.MinMagnitudeNumber(System.Numerics.Complex<T> x, System.Numerics.Complex<T> y) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IMultiplicativeIdentity<System.Numerics.Complex<T>, System.Numerics.Complex<T>>.MultiplicativeIdentity { get => throw null; }
+            public static System.Numerics.Complex<T> Multiply(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> Multiply(System.Numerics.Complex<T> left, T right) => throw null;
+            public static System.Numerics.Complex<T> Multiply(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.MultiplyAddEstimate(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right, System.Numerics.Complex<T> addend) => throw null;
+            public static System.Numerics.Complex<T> NaN { get => throw null; }
+            public static System.Numerics.Complex<T> Negate(System.Numerics.Complex<T> value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.ISignedNumber<System.Numerics.Complex<T>>.NegativeOne { get => throw null; }
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.One { get => throw null; }
+            public static System.Numerics.Complex<T> operator +(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> operator +(System.Numerics.Complex<T> left, T right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IAdditionOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>.operator +(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IDecrementOperators<System.Numerics.Complex<T>>.operator --(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> operator /(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> operator /(System.Numerics.Complex<T> left, T right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IDivisionOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>.operator /(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, bool>.operator ==(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            public static implicit operator System.Numerics.Complex<T>(T value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IIncrementOperators<System.Numerics.Complex<T>>.operator ++(System.Numerics.Complex<T> value) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, bool>.operator !=(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> operator *(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> operator *(System.Numerics.Complex<T> left, T right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IMultiplyOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>.operator *(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> operator -(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> operator -(System.Numerics.Complex<T> left, T right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.ISubtractionOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>, System.Numerics.Complex<T>>.operator -(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IUnaryNegationOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>>.operator -(System.Numerics.Complex<T> value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.IUnaryPlusOperators<System.Numerics.Complex<T>, System.Numerics.Complex<T>>.operator +(System.Numerics.Complex<T> value) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Complex<T> System.IUtf8SpanParsable<System.Numerics.Complex<T>>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.Parse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Complex<T> System.ISpanParsable<System.Numerics.Complex<T>>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.Parse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Complex<T> System.IParsable<System.Numerics.Complex<T>>.Parse(string s, System.IFormatProvider provider) => throw null;
+            public static System.Numerics.Complex<T> Pow(System.Numerics.Complex<T> value, T power) => throw null;
+            public static System.Numerics.Complex<T> Pow(System.Numerics.Complex<T> value, System.Numerics.Complex<T> power) => throw null;
+            static int System.Numerics.INumberBase<System.Numerics.Complex<T>>.Radix { get => throw null; }
+            public T Real { get => throw null; }
+            public static System.Numerics.Complex<T> Reciprocal(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Sin(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Sinh(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Sqrt(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Subtract(T left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> Subtract(System.Numerics.Complex<T> left, T right) => throw null;
+            public static System.Numerics.Complex<T> Subtract(System.Numerics.Complex<T> left, System.Numerics.Complex<T> right) => throw null;
+            public static System.Numerics.Complex<T> Tan(System.Numerics.Complex<T> value) => throw null;
+            public static System.Numerics.Complex<T> Tanh(System.Numerics.Complex<T> value) => throw null;
+            public override string ToString() => throw null;
+            public string ToString(string format) => throw null;
+            public string ToString(System.IFormatProvider provider) => throw null;
+            public string ToString(string format, System.IFormatProvider provider) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryConvertFromChecked<TOther>(TOther value, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryConvertFromSaturating<TOther>(TOther value, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryConvertFromTruncating<TOther>(TOther value, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryConvertToChecked<TOther>(System.Numerics.Complex<T> value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryConvertToSaturating<TOther>(System.Numerics.Complex<T> value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryConvertToTruncating<TOther>(System.Numerics.Complex<T> value, out TOther result) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.Complex<T>>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.ISpanParsable<System.Numerics.Complex<T>>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.IParsable<System.Numerics.Complex<T>>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.Complex<T> result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex<T> result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex<T> result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Complex<T>>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Complex<T> result, out int charsConsumed) => throw null;
+            static System.Numerics.Complex<T> System.Numerics.INumberBase<System.Numerics.Complex<T>>.Zero { get => throw null; }
         }
     }
 }

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.StaticAssets, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.StaticAssets, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -25,6 +25,7 @@ namespace Microsoft
             {
                 public string AssetPath { get => throw null; set { } }
                 public StaticAssetDescriptor() => throw null;
+                public string Order { get => throw null; set { } }
                 public System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.StaticAssets.StaticAssetProperty> Properties { get => throw null; set { } }
                 public System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.StaticAssets.StaticAssetResponseHeader> ResponseHeaders { get => throw null; set { } }
                 public string Route { get => throw null; set { } }

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Components.Endpoints, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Components.Endpoints, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -14,6 +14,7 @@ namespace Microsoft
             public static partial class RazorComponentsEndpointConventionBuilderExtensions
             {
                 public static Microsoft.AspNetCore.Builder.RazorComponentsEndpointConventionBuilder AddAdditionalAssemblies(this Microsoft.AspNetCore.Builder.RazorComponentsEndpointConventionBuilder builder, params System.Reflection.Assembly[] assemblies) => throw null;
+                public static Microsoft.AspNetCore.Builder.RazorComponentsEndpointConventionBuilder WithBrowserOptions(this Microsoft.AspNetCore.Builder.RazorComponentsEndpointConventionBuilder builder, System.Action<Microsoft.AspNetCore.Components.BrowserOptions> configureOptions) => throw null;
                 public static Microsoft.AspNetCore.Builder.RazorComponentsEndpointConventionBuilder WithStaticAssets(this Microsoft.AspNetCore.Builder.RazorComponentsEndpointConventionBuilder builder, string manifestPath = default(string)) => throw null;
             }
             public static partial class RazorComponentsEndpointRouteBuilderExtensions
@@ -23,6 +24,48 @@ namespace Microsoft
         }
         namespace Components
         {
+            public sealed class BasePath : Microsoft.AspNetCore.Components.IComponent
+            {
+                void Microsoft.AspNetCore.Components.IComponent.Attach(Microsoft.AspNetCore.Components.RenderHandle renderHandle) => throw null;
+                public BasePath() => throw null;
+                System.Threading.Tasks.Task Microsoft.AspNetCore.Components.IComponent.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
+            }
+            public sealed class BrowserOptions
+            {
+                public BrowserOptions() => throw null;
+                public static Microsoft.AspNetCore.Components.BrowserOptions GetBrowserOptions(Microsoft.AspNetCore.Http.HttpContext context) => throw null;
+                public Microsoft.AspNetCore.Components.InteractiveServerBrowserOptions InteractiveServer { get => throw null; }
+                public Microsoft.AspNetCore.Components.InteractiveWebAssemblyBrowserOptions InteractiveWebAssembly { get => throw null; }
+                public Microsoft.Extensions.Logging.LogLevel? LogLevel { get => throw null; set { } }
+                public Microsoft.AspNetCore.Components.StaticServerBrowserOptions StaticServer { get => throw null; }
+            }
+            public sealed class CacheView : Microsoft.AspNetCore.Components.IComponent, System.IDisposable
+            {
+                void Microsoft.AspNetCore.Components.IComponent.Attach(Microsoft.AspNetCore.Components.RenderHandle renderHandle) => throw null;
+                public string CacheKey { get => throw null; set { } }
+                public Microsoft.AspNetCore.Components.RenderFragment ChildContent { get => throw null; set { } }
+                public CacheView() => throw null;
+                public void Dispose() => throw null;
+                public bool Enabled { get => throw null; set { } }
+                public System.TimeSpan? ExpiresAfter { get => throw null; set { } }
+                public System.DateTimeOffset? ExpiresOn { get => throw null; set { } }
+                public System.TimeSpan? ExpiresSliding { get => throw null; set { } }
+                System.Threading.Tasks.Task Microsoft.AspNetCore.Components.IComponent.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
+                public string VaryBy { get => throw null; set { } }
+                public string VaryByCookie { get => throw null; set { } }
+                public bool VaryByCulture { get => throw null; set { } }
+                public string VaryByHeader { get => throw null; set { } }
+                public string VaryByQuery { get => throw null; set { } }
+                public string VaryByRoute { get => throw null; set { } }
+                public bool VaryByUser { get => throw null; set { } }
+            }
+            public sealed class ConfigureBrowser : Microsoft.AspNetCore.Components.IComponent
+            {
+                void Microsoft.AspNetCore.Components.IComponent.Attach(Microsoft.AspNetCore.Components.RenderHandle renderHandle) => throw null;
+                public ConfigureBrowser() => throw null;
+                public Microsoft.AspNetCore.Components.BrowserOptions Options { get => throw null; set { } }
+                System.Threading.Tasks.Task Microsoft.AspNetCore.Components.IComponent.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
+            }
             namespace Endpoints
             {
                 public sealed class ComponentTypeMetadata
@@ -56,18 +99,41 @@ namespace Microsoft
                 }
                 public sealed class RazorComponentsServiceOptions
                 {
+                    public Microsoft.Extensions.Caching.Hybrid.HybridCache CacheViewHybridCache { get => throw null; set { } }
+                    public long CacheViewSizeLimit { get => throw null; set { } }
                     public RazorComponentsServiceOptions() => throw null;
                     public bool DetailedErrors { get => throw null; set { } }
+                    public bool DisableClientValidation { get => throw null; set { } }
                     public int MaxFormMappingCollectionSize { get => throw null; set { } }
                     public int MaxFormMappingErrorCount { get => throw null; set { } }
                     public int MaxFormMappingKeySize { get => throw null; set { } }
                     public int MaxFormMappingRecursionDepth { get => throw null; set { } }
+                    public Microsoft.AspNetCore.Http.CookieBuilder TempDataCookie { get => throw null; set { } }
+                    public Microsoft.AspNetCore.Components.Endpoints.TempDataProviderType TempDataProviderType { get => throw null; set { } }
                     public System.TimeSpan TemporaryRedirectionUrlValidityDuration { get => throw null; set { } }
                 }
                 public sealed class RootComponentMetadata
                 {
                     public RootComponentMetadata(System.Type rootComponentType) => throw null;
                     public System.Type Type { get => throw null; }
+                }
+                public enum TempDataProviderType
+                {
+                    Cookie = 0,
+                    SessionStorage = 1,
+                }
+            }
+            namespace Forms
+            {
+                public sealed class ClientValidationRule
+                {
+                    public ClientValidationRule(string name, System.Collections.Generic.IReadOnlyDictionary<string, string> parameters = default(System.Collections.Generic.IReadOnlyDictionary<string, string>)) => throw null;
+                    public string Name { get => throw null; }
+                    public System.Collections.Generic.IReadOnlyDictionary<string, string> Parameters { get => throw null; }
+                }
+                public interface IClientValidationRuleProvider
+                {
+                    System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Components.Forms.ClientValidationRule> GetClientValidationRules();
                 }
             }
             public sealed class ImportMap : Microsoft.AspNetCore.Components.IComponent
@@ -88,6 +154,28 @@ namespace Microsoft
                 public System.Collections.Generic.IReadOnlyDictionary<string, string> Integrity { get => throw null; }
                 public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IReadOnlyDictionary<string, string>> Scopes { get => throw null; }
                 public override string ToString() => throw null;
+            }
+            public sealed class InteractiveServerBrowserOptions
+            {
+                public InteractiveServerBrowserOptions() => throw null;
+                public System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement> Extensions { get => throw null; }
+                public string ReconnectionDialogId { get => throw null; set { } }
+                public int? ReconnectionMaxRetries { get => throw null; set { } }
+                public System.TimeSpan? ReconnectionRetryInterval { get => throw null; set { } }
+            }
+            public sealed class InteractiveWebAssemblyBrowserOptions
+            {
+                public string ApplicationCulture { get => throw null; set { } }
+                public InteractiveWebAssemblyBrowserOptions() => throw null;
+                public string EnvironmentName { get => throw null; set { } }
+                public System.Collections.Generic.IDictionary<string, string> EnvironmentVariables { get => throw null; }
+            }
+            public interface ITempData : System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<string, object>>, System.Collections.Generic.IDictionary<string, object>, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, object>>, System.Collections.IEnumerable
+            {
+                object Get(string key);
+                void Keep();
+                void Keep(string key);
+                object Peek(string key);
             }
             public enum PersistedStateSerializationMode
             {
@@ -116,6 +204,12 @@ namespace Microsoft
                     public override System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> GetAuthenticationStateAsync() => throw null;
                     public void SetAuthenticationState(System.Threading.Tasks.Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> authenticationStateTask) => throw null;
                 }
+            }
+            public sealed class StaticServerBrowserOptions
+            {
+                public System.TimeSpan? CircuitInactivityTimeout { get => throw null; set { } }
+                public StaticServerBrowserOptions() => throw null;
+                public bool? PreserveDom { get => throw null; set { } }
             }
         }
         namespace Http

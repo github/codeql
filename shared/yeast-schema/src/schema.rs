@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{FieldId, KindId, CHILD_FIELD};
+use crate::{CHILD_FIELD, FieldId, KindId};
 
 #[derive(Clone, Debug)]
 pub struct NodeType {
@@ -25,7 +25,7 @@ pub struct FieldCardinality {
 /// `register_field`/`register_kind`/`register_unnamed_kind` (and their
 /// `_with_id` siblings) use `Box::leak` to obtain `&'static str` names. This
 /// is intentional: the `&'static str` names appear pervasively in `Node`,
-/// `AstCursor`, query patterns, and the extractor's TRAP output, where
+/// `Ast::children`, query patterns, and the extractor's TRAP output, where
 /// adding a lifetime would propagate widely.
 ///
 /// The leak is bounded by the number of distinct kind/field names registered.
@@ -77,19 +77,7 @@ impl Schema {
     /// Register a field name, returning its ID.
     /// If already registered, returns the existing ID.
     pub fn register_field(&mut self, name: &str) -> FieldId {
-        if name == "child" {
-            return CHILD_FIELD;
-        }
-        if let Some(&id) = self.field_ids.get(name) {
-            return id;
-        }
-        let id = self.next_field_id;
-        assert!(id < CHILD_FIELD, "too many fields");
-        self.next_field_id += 1;
-        let leaked: &'static str = Box::leak(name.to_string().into_boxed_str());
-        self.field_ids.insert(name.to_string(), id);
-        self.field_names.insert(id, leaked);
-        id
+        self.register_field_with_id(name, self.next_field_id)
     }
 
     /// Register a field name with a specific ID, e.g. when importing IDs
@@ -277,13 +265,8 @@ impl Schema {
             .insert((parent_kind.to_string(), field_id), node_types);
     }
 
-    pub fn field_types(
-        &self,
-        parent_kind: &str,
-        field_id: FieldId,
-    ) -> Option<&Vec<NodeType>> {
-        self.field_types
-            .get(&(parent_kind.to_string(), field_id))
+    pub fn field_types(&self, parent_kind: &str, field_id: FieldId) -> Option<&Vec<NodeType>> {
+        self.field_types.get(&(parent_kind.to_string(), field_id))
     }
 
     /// Record the declared (named) field order for a node kind, as authored in

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Diagnostics.Tracing, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Diagnostics.Tracing, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Diagnostics
@@ -170,6 +170,8 @@ namespace System
                 public EventSource(string eventSourceName) => throw null;
                 public EventSource(string eventSourceName, System.Diagnostics.Tracing.EventSourceSettings config) => throw null;
                 public EventSource(string eventSourceName, System.Diagnostics.Tracing.EventSourceSettings config, params string[] traits) => throw null;
+                public EventSource(string eventSourceName, System.Guid eventSourceGuid) => throw null;
+                public EventSource(string eventSourceName, System.Guid eventSourceGuid, System.Diagnostics.Tracing.EventSourceSettings settings, string[] traits = default(string[])) => throw null;
                 public static System.Guid CurrentThreadActivityId { get => throw null; }
                 public void Dispose() => throw null;
                 protected virtual void Dispose(bool disposing) => throw null;

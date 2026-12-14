@@ -8,6 +8,7 @@ import java
 private import codeql.controlflow.ControlFlowGraph
 private import codeql.controlflow.SuccessorType
 private import controlflow.internal.Preconditions
+private import controlflow.internal.SwitchCases
 
 private module Cfg0 = Make0<Location, Ast>;
 
@@ -41,11 +42,17 @@ private module Ast implements AstSig<Location> {
   AstNode getChild(AstNode n, int index) {
     not skipControlFlow(result) and
     not skipControlFlow(n) and
+    not isBindingTypeTest(n, _, _, result) and
     result.(Expr).isNthChildOf(n, index)
     or
     result.(Stmt).isNthChildOf(n, index)
     or
     result = n.(SwitchCase).getRuleExpression() and index = -1
+    or
+    isBindingTypeTest(_, n, _, result) and
+    index = 0
+    or
+    isBindingTypeTest(n, result, index, _)
   }
 
   Callable getEnclosingCallable(AstNode node) {
@@ -69,6 +76,8 @@ private module Ast implements AstSig<Location> {
   Parameter callableGetParameter(Callable c, int i) { result = c.getParameter(i) }
 
   class Stmt = J::Stmt;
+
+  class LabeledStmt = J::LabeledStmt;
 
   class Expr = J::Expr;
 
@@ -111,6 +120,10 @@ private module Ast implements AstSig<Location> {
   }
 
   class ContinueStmt = J::ContinueStmt;
+
+  class FallthroughStmt extends Stmt {
+    FallthroughStmt() { none() }
+  }
 
   class GotoStmt extends Stmt {
     GotoStmt() { none() }
@@ -171,10 +184,7 @@ private module Ast implements AstSig<Location> {
 
   class Case extends AstNode instanceof J::SwitchCase {
     /** Gets the pattern being matched by this case at the specified (zero-based) `index`. */
-    AstNode getPattern(int index) {
-      result = this.(PatternCase).getPattern(index) or
-      result = this.(ConstCase).getValue(index)
-    }
+    AstNode getPattern(int index) { result = getSwitchCasePattern(this, index) }
 
     /** Gets the guard expression of this case, if any. */
     Expr getGuard() { result = this.(PatternCase).getGuard() }
@@ -235,12 +245,45 @@ private module Ast implements AstSig<Location> {
     boolean getValue() { result = this.getBooleanValue() }
   }
 
+  final class Pattern = PatternImpl;
+
+  abstract private class PatternImpl extends AstNode { }
+
+  private class NonBindingPattern extends PatternImpl {
+    NonBindingPattern() {
+      isBindingTypeTest(_, this, _, _)
+      or
+      this instanceof RecordPatternExpr
+    }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class BindingPattern extends PatternImpl {
+    BindingPattern() {
+      isBindingTypeTest(_, _, _, this)
+      or
+      // needed for cases like `A(var x)` where there is no type test
+      this = any(RecordPatternExpr rpe).getSubPattern(_).(LocalVariableDeclExpr)
+    }
+  }
+
   final private class FinalInstanceOfExpr = J::InstanceOfExpr;
 
   class PatternMatchExpr extends FinalInstanceOfExpr {
-    PatternMatchExpr() { this.isPattern() }
-
-    AstNode getPattern() { result = super.getPattern() }
+    AstNode getPattern() { result = getInstanceOfExprPattern(this) }
   }
 }
 
@@ -511,24 +554,37 @@ private module Input implements InputSig1, InputSig2 {
     )
   }
 
+  /** Holds if this switch must be exhaustive. */
+  predicate isExhaustive(Ast::Switch switch) {
+    // Switch expressions and enhanced switch blocks (those that use pattern
+    // cases or match null) must be exhaustive.
+    // See https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.2
+    switch instanceof SwitchExpr or
+    exists(switch.(SwitchStmt).getAPatternCase()) or
+    switch.(SwitchStmt).hasNullCase()
+  }
+
   /** Holds if this case matches all possible values. */
   predicate matchAll(Ast::Case c) {
-    c instanceof DefaultCase
-    or
-    // Switch expressions and enhanced switch blocks (those that use pattern
-    // cases or match null) must be exhaustive, so the last case matches all
-    // remaining values.
-    // See https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.2
-    exists(Ast::Switch switch, int last |
-      switch instanceof SwitchExpr or
-      exists(switch.(SwitchStmt).getAPatternCase()) or
-      switch.(SwitchStmt).hasNullCase()
-    |
-      switch.getCase(last) = c and
-      not exists(switch.getCase(last + 1))
+    c.(J::PatternCase).getAPattern().getType() instanceof TypeObject and
+    // A later null case must remain reachable without matching this pattern or
+    // evaluating its guard. Combined null/default cases are ordered last.
+    not exists(Ast::Switch switch, int i, int j |
+      switch.getCase(i) = c and
+      (
+        switch.getCase(j) instanceof J::NullDefaultCase
+        or
+        j > i and switch.getCase(j).(J::ConstCase).getValue(_) instanceof NullLiteral
+      )
     )
-    or
-    c.(J::PatternCase).getAPattern().getType() instanceof TypeObject
+  }
+
+  predicate patternIsExhaustive(Ast::Pattern pattern) {
+    exists(RecordPatternExpr rpe, PatternExpr sub, int i | rpe.subPatternIsUnrestricted(sub, i) |
+      isBindingTypeTest(rpe, pattern, i, sub)
+      or
+      pattern = sub
+    )
   }
 
   private newtype TLabel =
@@ -543,15 +599,8 @@ private module Input implements InputSig1, InputSig2 {
     }
   }
 
-  private Label getLabelOfLoop(Stmt s) {
-    exists(LabeledStmt l | s = l.getStmt() |
-      result = TJavaLabel(l.getLabel()) or
-      result = getLabelOfLoop(l)
-    )
-  }
-
   predicate hasLabel(Ast::AstNode n, Label l) {
-    l = getLabelOfLoop(n)
+    l = TJavaLabel(n.(LabeledStmt).getLabel())
     or
     l = TJavaLabel(n.(BreakStmt).getLabel())
     or
@@ -616,12 +665,7 @@ private module Input implements InputSig1, InputSig2 {
    * flow continuing at `n`.
    */
   predicate endAbruptCompletion(Ast::AstNode ast, PreControlFlowNode n, AbruptCompletion c) {
-    exists(LabeledStmt lbl |
-      ast = lbl.getStmt() and
-      n.isAfter(lbl) and
-      c.getSuccessorType() instanceof BreakSuccessor and
-      c.hasLabel(TJavaLabel(lbl.getLabel()))
-    )
+    none()
   }
 
   /** Holds if there is a local non-abrupt step from `n1` to `n2`. */
@@ -630,10 +674,10 @@ private module Input implements InputSig1, InputSig2 {
       n1.isBefore(assertstmt) and
       n2.isBefore(assertstmt.getExpr())
       or
-      n1.isAfterValue(assertstmt.getExpr(), any(BooleanSuccessor s | s.getValue() = true)) and
+      n1.isAfterTrue(assertstmt.getExpr()) and
       n2.isAfter(assertstmt)
       or
-      n1.isAfterValue(assertstmt.getExpr(), any(BooleanSuccessor s | s.getValue() = false)) and
+      n1.isAfterFalse(assertstmt.getExpr()) and
       (
         n2.isBefore(assertstmt.getMessage())
         or
@@ -687,13 +731,36 @@ private module Input implements InputSig1, InputSig2 {
   }
 }
 
+private predicate conditionNode(
+  ControlFlowNode n, BooleanSuccessor b, SuccessorType underlying, ExprParent condition
+) {
+  exists(n.getASuccessor(underlying)) and
+  (
+    b = underlying and
+    (condition = n.asExpr() or condition = n.asStmt())
+    or
+    condition =
+      any(Ast::PatternMatchExpr pme |
+        underlying.(MatchingSuccessor).getValue() = b.getValue() and
+        n.injects(pme.getPattern())
+      )
+    or
+    n.isAfterValue(condition, b) and
+    underlying instanceof DirectSuccessor
+  )
+}
+
 /** A control-flow node that branches based on a boolean condition. */
 class ConditionNode extends ControlFlowNode {
-  ConditionNode() { exists(this.getASuccessor(any(BooleanSuccessor t))) }
+  ConditionNode() { conditionNode(this, _, _, _) }
 
   /** Gets a true- or false-successor of the `ConditionNode`. */
   ControlFlowNode getABranchSuccessor(boolean branch) {
-    result = this.getASuccessor(any(BooleanSuccessor t | t.getValue() = branch))
+    exists(BooleanSuccessor b, SuccessorType underlying |
+      conditionNode(this, b, underlying, _) and
+      result = this.getASuccessor(underlying) and
+      branch = b.getValue()
+    )
   }
 
   /** Gets a true-successor of the `ConditionNode`. */
@@ -703,5 +770,5 @@ class ConditionNode extends ControlFlowNode {
   ControlFlowNode getAFalseSuccessor() { result = this.getABranchSuccessor(false) }
 
   /** Gets the condition of this `ConditionNode`. */
-  ExprParent getCondition() { result = this.asExpr() or result = this.asStmt() }
+  ExprParent getCondition() { conditionNode(this, _, _, result) }
 }

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Server.HttpSys, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Server.HttpSys, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -52,6 +52,12 @@ namespace Microsoft
                     Limited = 1,
                     Full = 2,
                 }
+                public enum HttpAuthenticationHardeningLevel
+                {
+                    Legacy = 0,
+                    Medium = 1,
+                    Strict = 2,
+                }
                 public static class HttpSysDefaults
                 {
                     public const string AuthenticationScheme = default;
@@ -69,6 +75,7 @@ namespace Microsoft
                     public bool EnableKernelResponseBuffering { get => throw null; set { } }
                     public bool EnableResponseCaching { get => throw null; set { } }
                     public Microsoft.AspNetCore.Server.HttpSys.Http503VerbosityLevel Http503Verbosity { get => throw null; set { } }
+                    public Microsoft.AspNetCore.Server.HttpSys.HttpAuthenticationHardeningLevel HttpAuthenticationHardeningLevel { get => throw null; set { } }
                     public int MaxAccepts { get => throw null; set { } }
                     public long? MaxConnections { get => throw null; set { } }
                     public long? MaxRequestBodySize { get => throw null; set { } }
@@ -126,6 +133,7 @@ namespace Microsoft
                 }
                 public interface IHttpSysRequestPropertyFeature
                 {
+                    virtual bool TryGetRequestProperty(int propertyId, System.ReadOnlySpan<byte> qualifier, System.Span<byte> output, out int bytesReturned) => throw null;
                     bool TryGetTlsClientHello(System.Span<byte> tlsClientHelloBytesDestination, out int bytesReturned);
                 }
                 public interface IHttpSysRequestTimingFeature

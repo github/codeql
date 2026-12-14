@@ -189,7 +189,8 @@ bindingset[algorithmString]
 private string algorithmRegex(string algorithmString) {
   // Algorithms usually appear in names surrounded by characters that are not
   // alphabetical characters in the same case. This handles the upper and lower
-  // case cases.
+  // case cases, plus mixed-case algorithm strings bounded by non-alphabetic
+  // characters (such as `AES/cbc/Pkcs5Padding`).
   result =
     "((^|.*[^A-Z])(" + algorithmString + ")([^A-Z].*|$))" +
       // or...
@@ -197,7 +198,9 @@ private string algorithmRegex(string algorithmString) {
       // For lowercase, we want to be careful to avoid being confused by camelCase
       // hence we require two preceding uppercase letters to be sure of a case switch,
       // or a preceding non-alphabetic character
-      "((^|.*[A-Z]{2}|.*[^a-zA-Z])(" + algorithmString.toLowerCase() + ")([^a-z].*|$))"
+      "((^|.*[A-Z]{2}|.*[^a-zA-Z])(" + algorithmString.toLowerCase() + ")([^a-z].*|$))" +
+      // or...
+      "|" + "((^|.*[^a-zA-Z])(?i)(" + algorithmString + ")([^a-zA-Z].*|$))"
 }
 
 /**
@@ -205,9 +208,24 @@ private string algorithmRegex(string algorithmString) {
  * `reason` explains why it is insecure.
  */
 predicate insecureAlgorithm(string name, string reason) {
-  name = "DES" and
+  // Exclude 3DES variants (such as TripleDES, 3DES, and DESede), which are handled separately below.
+  name = "(?<!(?i)triple)(?<!(?i)triple[-_])(?<!3)(?<!3[-_])DES(?!(?i)[-_]?ede|[-_]?3)" and
   reason =
     "It has a short key length of 56 bits, making it vulnerable to brute-force attacks. Consider using AES instead."
+  or
+  // 3TDEA (Triple DES) has different names across JCA, JSSE, and Bouncy Castle.
+  name =
+    [
+      "DES[-_]?ede(3|(RFC321[17])?Wrap)?",
+      "(?i:PBEWith(MD5|SHA1?)And([23]-?Key)?(TripleDES|DESede)(-CBC)?)", "Triple[-_]?DES",
+      "3[-_]?DES", "DES[-_]?3"
+    ] and
+  reason =
+    "It uses a 64-bit block size, making it vulnerable to birthday attacks, and has been disallowed by NIST for encryption and key wrapping. Consider using AES instead."
+  or
+  name = ["SKIPJACK", "Skipjack"] and
+  reason =
+    "It has a short key length of 80 bits, making it vulnerable to brute-force attacks, and has been disallowed by NIST for encryption. Consider using AES instead."
   or
   name = "RC2" and
   reason = "It is vulnerable to related-key attacks. Consider using AES instead."
@@ -258,32 +276,30 @@ string getInsecureAlgorithmReason(string input) {
 string getASecureAlgorithmName() {
   result =
     [
-      "RSA", "SHA-?(256|384|512)", "CCM", "GCM", "AES(?![^a-zA-Z](ECB|CBC/PKCS[57]Padding))",
+      "RSA", "SHA-?(256|384|512)", "CCM", "GCM", "AES(?![^a-zA-Z](?i)(ECB|CBC/PKCS[57]Padding))",
       "Blowfish", "ECIES", "SHA3-(256|384|512)",
       // Elliptic Curve algorithms: EC (key generation), ECDSA (signatures), ECDH (key agreement),
       // EdDSA/Ed25519/Ed448 (Edwards-curve signatures), XDH/X25519/X448 (key agreement).
       // These are modern, secure algorithms recommended by NIST and other standards bodies.
       "EC", "ECDSA", "ECDH", "EdDSA", "Ed25519", "Ed448", "XDH", "X25519", "X448",
       // HMAC-based algorithms and key derivation functions.
-      "HMACSHA(1|256|384|512)", "HmacSHA(1|256|384|512)", "PBKDF2"
+      "HMACSHA(1|256|384|512)", "HmacSHA(1|256|384|512)", "PBKDF2",
+      // Stream cipher and AEAD construction (RFC 8439 / JEP 329).
+      "ChaCha20", "ChaCha20Poly1305"
     ]
 }
 
 private string rankedSecureAlgorithm(int i) { result = rank[i](getASecureAlgorithmName()) }
 
-private string secureAlgorithmString(int i) {
-  i = 1 and result = rankedSecureAlgorithm(i)
-  or
-  result = rankedSecureAlgorithm(i) + "|" + secureAlgorithmString(i - 1)
+private string secureAlgorithmString() {
+  result = concat(int i | | rankedSecureAlgorithm(i), "|" order by i desc)
 }
 
 /**
  * Gets a regular expression for matching strings that look like they
  * contain an algorithm that is known to be secure.
  */
-string getSecureAlgorithmRegex() {
-  result = algorithmRegex(secureAlgorithmString(max(int i | exists(rankedSecureAlgorithm(i)))))
-}
+string getSecureAlgorithmRegex() { result = algorithmRegex(secureAlgorithmString()) }
 
 /**
  * Any use of a cryptographic element that specifies an encryption

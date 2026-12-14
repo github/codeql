@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.Extensions.Identity.Core, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.Extensions.Identity.Core, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -631,6 +631,7 @@ namespace Microsoft
             }
             public sealed class UserPasskeyInfo
             {
+                public byte[] Aaguid { get => throw null; set { } }
                 public byte[] AttestationObject { get => throw null; }
                 public byte[] ClientDataJson { get => throw null; }
                 public System.DateTimeOffset CreatedAt { get => throw null; }

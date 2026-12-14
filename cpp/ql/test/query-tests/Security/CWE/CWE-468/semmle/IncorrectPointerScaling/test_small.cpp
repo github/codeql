@@ -7,7 +7,7 @@ struct MyStruct
 	int x, y;
 };
 
-void test(MyStruct *ptr)
+void test_small(MyStruct *ptr)
 {
 	MyStruct *new_ptr = ptr + 1; // GOOD
 }

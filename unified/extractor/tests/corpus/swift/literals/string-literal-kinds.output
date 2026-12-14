@@ -1,0 +1,225 @@
+// Escape sequences
+"tab\there \"quoted\" \\ \u{1F600} \0 \'"
+
+// Raw string
+#"raw \n "quoted" \#n \#(x)"#
+
+// Multi-line string
+let s = """
+    first line
+      indented "quote"
+    continued \
+    line \(x) end
+    escaped \"""
+    """
+
+// Raw multi-line string
+##"""
+  raw \(x) \##(y)
+  done
+  """##
+
+// Multi-line string without interpolation
+"""
+  one
+    two \t
+  three \
+  four
+  """
+
+// Raw string without interpolation
+#"no \(interpolation) here \#t"#
+
+// Empty strings
+""
+"""
+"""
+
+---
+
+sourceFile
+  endOfFileToken: endOfFile
+  statements:
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingQuote: "
+          openingQuote: "
+          segments:
+            stringSegment
+              content: stringSegment "tab\\there \\\"quoted\\\" \\\\ \\u{1F600} \\0 \\'"
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingPounds: rawStringPoundDelimiter "#"
+          openingPounds: rawStringPoundDelimiter "#"
+          closingQuote: "
+          openingQuote: "
+          segments:
+            stringSegment
+              content: stringSegment "raw \\n \"quoted\" \\#n"
+            stringSegment
+              content: stringSegment " "
+            expressionSegment
+              leftParen: (
+              rightParen: )
+              backslash: \
+              expressions:
+                labeledExpr
+                  expression:
+                    declReferenceExpr
+                      baseName: identifier "x"
+              pounds: rawStringPoundDelimiter "#"
+            stringSegment
+              content: stringSegment
+    codeBlockItem
+      item:
+        variableDecl
+          attributes:
+          modifiers:
+          bindingSpecifier: let
+          bindings:
+            patternBinding
+              initializer:
+                initializerClause
+                  equal: =
+                  value:
+                    stringLiteralExpr
+                      closingQuote: """
+                      openingQuote: """
+                      segments:
+                        stringSegment
+                          content: stringSegment "first line\n"
+                        stringSegment
+                          content: stringSegment "  indented \"quote\"\n"
+                        stringSegment
+                          content: stringSegment "continued "
+                        stringSegment
+                          content: stringSegment "line "
+                        expressionSegment
+                          leftParen: (
+                          rightParen: )
+                          backslash: \
+                          expressions:
+                            labeledExpr
+                              expression:
+                                declReferenceExpr
+                                  baseName: identifier "x"
+                        stringSegment
+                          content: stringSegment " end\n"
+                        stringSegment
+                          content: stringSegment "escaped \\\"\"\""
+              pattern:
+                identifierPattern
+                  identifier: identifier "s"
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingPounds: rawStringPoundDelimiter "##"
+          openingPounds: rawStringPoundDelimiter "##"
+          closingQuote: """
+          openingQuote: """
+          segments:
+            stringSegment
+              content: stringSegment "raw \\(x) "
+            expressionSegment
+              leftParen: (
+              rightParen: )
+              backslash: \
+              expressions:
+                labeledExpr
+                  expression:
+                    declReferenceExpr
+                      baseName: identifier "y"
+              pounds: rawStringPoundDelimiter "##"
+            stringSegment
+              content: stringSegment "\n"
+            stringSegment
+              content: stringSegment "done"
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingQuote: """
+          openingQuote: """
+          segments:
+            stringSegment
+              content: stringSegment "one\n"
+            stringSegment
+              content: stringSegment "  two \\t\n"
+            stringSegment
+              content: stringSegment "three "
+            stringSegment
+              content: stringSegment "four"
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingPounds: rawStringPoundDelimiter "#"
+          openingPounds: rawStringPoundDelimiter "#"
+          closingQuote: "
+          openingQuote: "
+          segments:
+            stringSegment
+              content: stringSegment "no \\(interpolation) here \\#t"
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingQuote: "
+          openingQuote: "
+          segments:
+            stringSegment
+              content: stringSegment
+    codeBlockItem
+      item:
+        stringLiteralExpr
+          closingQuote: """
+          openingQuote: """
+          segments:
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n\n// Raw string\n⟨stmt⟩\n\n// Multi-line string\n⟨stmt⟩\n\n// Raw multi-line string\n⟨stmt⟩\n\n// Multi-line string without interpolation\n⟨stmt⟩\n\n// Raw string without interpolation\n⟨stmt⟩\n\n// Empty strings\n⟨stmt⟩\n⟨stmt⟩"
+      stmt:
+        string_literal "\"tab\\there \\\"quoted\\\" \\\\ \\u{1F600} \\0 \\'\"" source="\"tab\\there \\\"quoted\\\" \\\\ \\u{1F600} \\0 \\'\""
+        string_interpolation_expr source="#\"⟨element⟩⟨element⟩⟨element⟩\"#"
+          element:
+            string_literal "raw \\n \"quoted\" \\#n" source="raw \\n \"quoted\" \\#n"
+            string_literal " " source=" "
+            call_expr source="\\#(⟨argument⟩)"
+              callee: builtin_expr "interpolation" source=""
+              argument:
+                argument source="⟨value⟩"
+                  value: identifier "x" source="x"
+            string_literal source=""
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "s" source="s"
+          value:
+            string_interpolation_expr source="\"\"\"\n    ⟨element⟩    ⟨element⟩    ⟨element⟩\\\n    ⟨element⟩⟨element⟩⟨element⟩    ⟨element⟩\n    \"\"\""
+              element:
+                string_literal "first line\n" source="first line\n"
+                string_literal "  indented \"quote\"\n" source="  indented \"quote\"\n"
+                string_literal "continued " source="continued "
+                string_literal "line " source="line "
+                call_expr source="\\(⟨argument⟩)"
+                  callee: builtin_expr "interpolation" source=""
+                  argument:
+                    argument source="⟨value⟩"
+                      value: identifier "x" source="x"
+                string_literal " end\n" source=" end\n"
+                string_literal "escaped \\\"\"\"" source="escaped \\\"\"\""
+        string_interpolation_expr source="##\"\"\"\n  ⟨element⟩⟨element⟩⟨element⟩  ⟨element⟩\n  \"\"\"##"
+          element:
+            string_literal "raw \\(x) " source="raw \\(x) "
+            call_expr source="\\##(⟨argument⟩)"
+              callee: builtin_expr "interpolation" source=""
+              argument:
+                argument source="⟨value⟩"
+                  value: identifier "y" source="y"
+            string_literal "\n" source="\n"
+            string_literal "done" source="done"
+        string_literal "\"\"\"\n  one\n    two \\t\n  three \\\n  four\n  \"\"\"" source="\"\"\"\n  one\n    two \\t\n  three \\\n  four\n  \"\"\""
+        string_literal "#\"no \\(interpolation) here \\#t\"#" source="#\"no \\(interpolation) here \\#t\"#"
+        string_literal "\"\"" source="\"\""
+        string_literal "\"\"\"\n\"\"\"" source="\"\"\"\n\"\"\""

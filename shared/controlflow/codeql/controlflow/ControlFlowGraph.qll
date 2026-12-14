@@ -71,6 +71,12 @@ signature module AstSig<LocationSig Location> {
   /** A statement. */
   class Stmt extends AstNode;
 
+  /** A labeled statement. */
+  class LabeledStmt extends Stmt {
+    /** Gets the statement carrying the label. */
+    Stmt getStmt();
+  }
+
   /** An expression. */
   class Expr extends AstNode;
 
@@ -155,6 +161,9 @@ signature module AstSig<LocationSig Location> {
     Expr getCollection();
   }
 
+  /** Gets the loop guard of the given `loop`, if any. */
+  default AstNode getLoopGuard(ForEachStmt loop) { none() }
+
   /**
    * A `break` statement.
    *
@@ -169,6 +178,14 @@ signature module AstSig<LocationSig Location> {
    * of a loop.
    */
   class ContinueStmt extends Stmt;
+
+  /**
+   * A `fallthrough` statement.
+   *
+   * Fallthrough statements complete abruptly and continue at the next switch
+   * case's body, without evaluating its pattern or guard.
+   */
+  class FallthroughStmt extends Stmt;
 
   /**
    * A `goto` statement.
@@ -284,6 +301,14 @@ signature module AstSig<LocationSig Location> {
     Stmt getStmt(int index);
   }
 
+  /**
+   * Gets the initializer of `switch` statement `switch`, if any.
+   *
+   * Only some languages (e.g. Go) support an initializer that is evaluated
+   * before the switch expression.
+   */
+  default AstNode getSwitchInit(Switch switch) { none() }
+
   /** A case in a switch. */
   class Case extends AstNode {
     /** Gets the pattern being matched by this case at the specified (zero-based) `index`. */
@@ -383,6 +408,43 @@ signature module AstSig<LocationSig Location> {
   }
 
   /**
+   * A pattern that can match or fail to match a value.
+   *
+   * Sub patterns, if any, are treated conjunctively, which means they all must
+   * match in order for the whole pattern to match (unless this pattern is an
+   * `OrPattern` or a `NotPattern`).
+   */
+  class Pattern extends AstNode;
+
+  /**
+   * A pattern that matches when all of its nested patterns match, but does not
+   * by itself perform any test.
+   */
+  class AndPattern extends Pattern;
+
+  /**
+   * A pattern that matches when any of its nested patterns match, but does not
+   * by itself perform any test.
+   */
+  class OrPattern extends Pattern;
+
+  /**
+   * A pattern that matches when its nested pattern does not match, but does not
+   * by itself perform any test.
+   */
+  class NotPattern extends Pattern {
+    /** Gets the nested pattern that this pattern negates. */
+    Pattern getNegatedPattern();
+  }
+
+  /**
+   * A pattern that binds a value to a variable. Such a pattern does not by itself
+   * perform a test, but it may be a sub pattern of a pattern that performs for
+   * example a constructor test, `Some(x)`, or a type test, `int x`.
+   */
+  class BindingPattern extends Pattern;
+
+  /**
    * A pattern matching expression.
    *
    * In Java this is `x instanceof Pattern`, and in C# this is `x is Pattern`.
@@ -426,15 +488,14 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
      * A label used for matching jump sources and targets, for example in goto
      * statements.
      */
+    bindingset[this]
     class Label {
       /** Gets a textual representation of this label. */
+      bindingset[this]
       string toString();
     }
 
-    /**
-     * Holds if the node `n` has the label `l`. For example, a label in a goto
-     * statement or a goto target.
-     */
+    /** Holds if the node `n` directly has the label `l`. */
     default predicate hasLabel(AstNode n, Label l) { none() }
 
     /**
@@ -524,14 +585,36 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
     /** Holds if catch clause `catch` catches all exceptions. */
     default predicate catchAll(CatchClause catch) { not exists(catch.getPattern()) }
 
+    /** Holds if `switch` is exhaustive, so one of its cases must match. */
+    default predicate isExhaustive(Switch switch) { none() }
+
     /**
      * Holds if case `c` matches all possible values, for example, if it is a
-     * `default` case or a match-all pattern like `Object o` or if it is the
-     * final case in a switch that is known to be exhaustive.
+     * match-all pattern like `Object o`.
      *
      * A match-all case can still ultimately fail to match if it has a guard.
+     *
+     * Default cases are handled automatically. The final case in an exhaustive
+     * switch should not be handled here but through `isExhaustive`.
      */
-    default predicate matchAll(Case c) { c instanceof DefaultCase }
+    default predicate matchAll(Case c) { none() }
+
+    /**
+     * Holds if `pattern` performs a test that may fail. For example, in Rust
+     * the pattern `Some(x)` may fail while a tuple pattern cannot by itself
+     * fail (but its subpatterns may).
+     *
+     * `AndPattern`s, `OrPattern`s, and `NotPattern`s never perform a test by themselves.
+     */
+    default predicate patternPerformsTest(Pattern pattern) { any() }
+
+    /**
+     * Holds if `pattern` is exhaustive, meaning it is guaranteed to match.
+     *
+     * For example, in Rust patterns inside parameters and `for` loops must be
+     * exhaustive.
+     */
+    default predicate patternIsExhaustive(Pattern pattern) { none() }
   }
 
   /**
@@ -541,6 +624,16 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
   module Make1<InputSig1 Input1> {
     private import codeql.util.DenseRank
     private import codeql.util.Option
+
+    final private class PatternFinal = Pattern;
+
+    /**
+     * A leaf pattern, that is, a pattern without sub patterns (but possibly
+     * with non-pattern children). For example `None` and `Some(42)` in Rust.
+     */
+    private class LeafPattern extends PatternFinal {
+      LeafPattern() { not getChild(this, _) instanceof Pattern }
+    }
 
     /**
      * Holds if `n` is executed in post-order or in-order. This means that an
@@ -560,11 +653,14 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       or
       n instanceof ContinueStmt
       or
+      n instanceof FallthroughStmt
+      or
       n instanceof GotoStmt
       or
       n instanceof Expr and
       exists(getChild(n, _)) and
       not Input1::preOrderExpr(n) and
+      (n instanceof Pattern implies n instanceof LeafPattern) and
       not n instanceof LogicalAndExpr and
       not n instanceof LogicalOrExpr and
       not n instanceof NullCoalescingExpr and
@@ -573,7 +669,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       not n instanceof Switch and
       not n instanceof Case and
       not n instanceof BlockStmt and
-      not n instanceof TryStmt
+      not n instanceof TryStmt and
+      not n instanceof PatternMatchExpr
     }
 
     /**
@@ -589,6 +686,87 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       or
       (expr instanceof NullCoalescingExpr or expr instanceof AssignNullCoalescingExpr) and
       shortcircuitValue.(NullnessSuccessor).getValue() = false
+    }
+
+    /**
+     * Gets an integer indicating the control flow order of a case within a
+     * switch. This is equal to the AST order, except that default cases are
+     * always last in control flow order, even if some languages allow them
+     * to appear before other cases in the AST.
+     */
+    private int getCaseControlFlowOrder(Switch s, Case c) {
+      exists(int pos | s.getCase(pos) = c |
+        // if a default case is not last in the AST, move it last in the CFG order
+        if c instanceof DefaultCase and exists(s.getCase(pos + 1))
+        then result = strictcount(s.getCase(_))
+        else result = pos
+      )
+    }
+
+    private module CaseDenseRankInput implements DenseRankInputSig1 {
+      class C = Switch;
+
+      class Ranked = Case;
+
+      predicate getRank = getCaseControlFlowOrder/2;
+    }
+
+    private predicate getRankedCaseCfgOrder = DenseRank1<CaseDenseRankInput>::denseRank/2;
+
+    private int numberOfStmts(Switch s) { result = strictcount(s.getStmt(_)) }
+
+    private predicate caseIndex(Switch s, Case c, int caseIdx, int caseStmtPos) {
+      c = s.getCase(caseIdx) and
+      c = s.getStmt(caseStmtPos)
+    }
+
+    /**
+     * Gets the body element of `case` at the specified (zero-based) `index`.
+     *
+     * This is either unique when the case has a single right-hand side, or it
+     * is the sequence of statements between this case and the next case.
+     */
+    private AstNode getCaseBodyElement(Case case, int index) {
+      result = case.getBody() and index = 0
+      or
+      not exists(case.getBody()) and
+      exists(Switch s, int caseIdx, int caseStmtPos, int nextCaseStmtPos |
+        caseIndex(pragma[only_bind_into](s), case, caseIdx, caseStmtPos) and
+        (
+          caseIndex(pragma[only_bind_into](s), _, caseIdx + 1, nextCaseStmtPos)
+          or
+          not exists(s.getCase(caseIdx + 1)) and
+          nextCaseStmtPos = numberOfStmts(s)
+        ) and
+        index = [0 .. nextCaseStmtPos - caseStmtPos - 2] and
+        result = pragma[only_bind_into](s).getStmt(caseStmtPos + 1 + index)
+      )
+    }
+
+    private AstNode getFirstCaseBodyElement(Case case) {
+      result = getCaseBodyElement(case, 0)
+      or
+      not exists(getCaseBodyElement(case, 0)) and
+      exists(Switch s, int i |
+        fallsThrough(case) and
+        // fall-through follows AST order, not case control flow order:
+        s.getCase(i) = case and
+        result = getFirstCaseBodyElement(s.getCase(i + 1))
+      )
+    }
+
+    private AstNode getNextCaseBodyElement(AstNode bodyElement) {
+      exists(Case case, int i | getCaseBodyElement(case, i) = bodyElement |
+        result = getCaseBodyElement(case, i + 1)
+        or
+        not exists(getCaseBodyElement(case, i + 1)) and
+        exists(Switch s, int j |
+          fallsThrough(case) and
+          // fall-through follows AST order, not case control flow order:
+          s.getCase(j) = case and
+          result = getFirstCaseBodyElement(s.getCase(j + 1))
+        )
+      )
     }
 
     /**
@@ -611,6 +789,9 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       parent.(BlockStmt).getLastStmt() = child
       or
       parent.(ExprStmt).getExpr() = child
+      or
+      getCaseBodyElement(parent.(Switch).getCase(_), _) = child and
+      not exists(getNextCaseBodyElement(child))
     }
 
     /**
@@ -645,6 +826,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         any(DoStmt dostmt).getCondition() = n or
         any(UntilStmt untilstmt).getCondition() = n or
         any(ForStmt forstmt).getCondition() = n or
+        getLoopGuard(_) = n or
         any(ConditionalExpr condexpr).getCondition() = n or
         any(CatchClause catch).getCondition() = n or
         any(Case case).getGuard() = n
@@ -654,6 +836,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       or
       kind.isMatching() and
       (
+        n instanceof Pattern
+        or
         n instanceof CatchClause
         or
         n = any(CatchClause catch).getPattern()
@@ -663,6 +847,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         n = any(Case case).getPattern(_)
         or
         exists(Parameter p | exists(p.getDefaultValue()) and n = p.getPattern())
+        or
+        n = any(PatternMatchExpr pme).getPattern()
       )
     }
 
@@ -684,7 +870,14 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
 
     private string loopHeaderTag() { result = "[LoopHeader]" }
 
-    private string patternMatchTrueTag() { result = "[MatchTrue]" }
+    private string outerPatternMatchTag() { result = "[OuterPatternMatch]" }
+
+    private predicate patternPerformsTest(Pattern pattern) {
+      Input1::patternPerformsTest(pattern) and
+      not pattern instanceof AndPattern and
+      not pattern instanceof OrPattern and
+      not pattern instanceof NotPattern
+    }
 
     /**
      * Holds if an additional node tagged with `tag` should be created for
@@ -705,9 +898,10 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       tag = loopHeaderTag() and
       t instanceof DirectSuccessor
       or
-      n instanceof PatternMatchExpr and
-      tag = patternMatchTrueTag() and
-      t.(BooleanSuccessor).getValue() = true
+      patternPerformsTest(n) and
+      not n instanceof LeafPattern and
+      tag = outerPatternMatchTag() and
+      t.(MatchingSuccessor).getValue() = true
     }
 
     /**
@@ -722,6 +916,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       n instanceof BreakStmt
       or
       n instanceof ContinueStmt
+      or
+      n instanceof FallthroughStmt
       or
       n instanceof GotoStmt
       or
@@ -832,21 +1028,62 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       result = DenseRank2<ParameterCtxDenseRankInput>::denseRank(c, ctx.asSome(), rnk)
     }
 
-    private predicate constantCondition(AstNode n, ConditionalSuccessor t) {
-      n.(BooleanLiteral).getValue() = t.(BooleanSuccessor).getValue()
+    private predicate matchAll(Case c) {
+      c instanceof DefaultCase
+      or
+      Input1::matchAll(c)
+      or
+      exists(Switch switch, int last |
+        Input1::isExhaustive(switch) and
+        // Default cases are always considered last in control flow order, so
+        // exhaustiveness does not apply to the last case if a default case
+        // exists.
+        not switch.getCase(_) instanceof DefaultCase and
+        switch.getCase(last) = c and
+        not exists(switch.getCase(last + 1))
+      )
+    }
+
+    private predicate patternIsExhaustive(Pattern pattern) {
+      Input1::patternIsExhaustive(pattern)
+      or
+      pattern instanceof BindingPattern
+    }
+
+    private predicate constantPattern(AstNode pattern, boolean value) {
+      patternIsExhaustive(pattern) and
+      value = true
+      or
+      exists(Pattern parent, int i |
+        pattern = getChild(parent, i) and
+        constantPattern(parent, true) and
+        not parent instanceof NotPattern and
+        if parent instanceof OrPattern
+        then not getChild(parent, any(int j | j > i)) instanceof Pattern
+        else any()
+      ) and
+      value = true
       or
       exists(Case c, int i |
-        Input1::matchAll(c) and
-        c.getPattern(i) = n and
-        not exists(c.getPattern(i + 1)) and
-        t.(MatchingSuccessor).getValue() = true
-      )
+        matchAll(c) and
+        c.getPattern(i) = pattern and
+        not exists(c.getPattern(i + 1))
+      ) and
+      value = true
       or
       exists(CatchClause catch |
         Input1::catchAll(catch) and
-        catch.getPattern() = n and
-        t.(MatchingSuccessor).getValue() = true
-      )
+        catch.getPattern() = pattern
+      ) and
+      value = true
+      or
+      constantPattern(pattern.(NotPattern).getNegatedPattern(), value.booleanNot())
+    }
+
+    private predicate constantCondition(AstNode n, ConditionalSuccessor t) {
+      constantPattern(n, t.(MatchingSuccessor).getValue())
+      or
+      n.(BooleanLiteral).getValue() = t.(BooleanSuccessor).getValue()
     }
 
     private predicate hasCfg(AstNode n) {
@@ -908,6 +1145,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * appropriate `SuccessorType` for `n`.
        */
       bindingset[n, t]
+      pragma[inline_late]
       predicate isAfterValue(AstNode n, ConditionalSuccessor t) {
         this = TAfterNode(n) and exists(t)
         or
@@ -937,10 +1175,13 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * value `true`.
        *
        * Note that if this predicate is used to identify the starting point of
-       * a step, then `inConditionalContext(n, BooleanCondition())` must hold.
+       * a step, then `inConditionalContext(n, any(ConditionKind k | k.isBoolean()))`
+       * must hold.
        * On the other hand, if this is used to identify the end point of a
        * step, then there is no such requirement.
        */
+      bindingset[n]
+      pragma[inline_late]
       predicate isAfterTrue(AstNode n) {
         this.isAfterValue(n, any(BooleanSuccessor b | b.getValue() = true))
       }
@@ -950,12 +1191,47 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * value `false`.
        *
        * Note that if this predicate is used to identify the starting point of
-       * a step, then `inConditionalContext(n, BooleanCondition())` must hold.
+       * a step, then `inConditionalContext(n, any(ConditionKind k | k.isBoolean()))`
+       * must hold.
        * On the other hand, if this is used to identify the end point of a
        * step, then there is no such requirement.
        */
+      bindingset[n]
+      pragma[inline_late]
       predicate isAfterFalse(AstNode n) {
         this.isAfterValue(n, any(BooleanSuccessor b | b.getValue() = false))
+      }
+
+      /**
+       * Holds if this is the node representing the matching of the pattern
+       * `n`.
+       *
+       * Note that if this predicate is used to identify the starting point of
+       * a step, then `inConditionalContext(n, any(ConditionKind k | k.isMatching()))`
+       * must hold.
+       * On the other hand, if this is used to identify the end point of a
+       * step, then there is no such requirement.
+       */
+      bindingset[n]
+      pragma[inline_late]
+      predicate isAfterMatch(AstNode n) {
+        this.isAfterValue(n, any(MatchingSuccessor m | m.getValue() = true))
+      }
+
+      /**
+       * Holds if this is the node representing the non-matching of the pattern
+       * `n`.
+       *
+       * Note that if this predicate is used to identify the starting point of
+       * a step, then `inConditionalContext(n, any(ConditionKind k | k.isMatching()))`
+       * must hold.
+       * On the other hand, if this is used to identify the end point of a
+       * step, then there is no such requirement.
+       */
+      bindingset[n]
+      pragma[inline_late]
+      predicate isAfterNonMatch(AstNode n) {
+        this.isAfterValue(n, any(MatchingSuccessor m | m.getValue() = false))
       }
 
       /**
@@ -969,6 +1245,14 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        * for the given AST node.
        */
       predicate isAdditional(AstNode n, string tag) { this = TAdditionalNode(n, tag) }
+
+      /**
+       * Holds if this node indicates that the outer pattern of `n` matches,
+       * but a nested pattern may still fail.
+       */
+      predicate isAdditionalOuterPatternMatch(AstNode n) {
+        this.isAdditional(n, outerPatternMatchTag())
+      }
 
       /**
        * Holds if this is the unique control flow node that represents the
@@ -1088,7 +1372,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
     }
 
     /** The `PreControlFlowNode` at the entry point of a callable. */
-    final private class EntryNodeImpl extends NodeImpl, TEntryNode {
+    final class EntryNodeImpl extends NodeImpl, TEntryNode {
       private Callable c;
 
       EntryNodeImpl() { this = TEntryNode(c) }
@@ -1132,7 +1416,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
     }
 
     /** A control flow node indicating exceptional termination of a callable. */
-    final private class ExceptionalExitNodeImpl extends AnnotatedExitNodeImpl {
+    final class ExceptionalExitNodeImpl extends AnnotatedExitNodeImpl {
       ExceptionalExitNodeImpl() { this = TAnnotatedExitNode(_, false) }
     }
 
@@ -1153,7 +1437,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
 
     private newtype TAbruptCompletion =
       TSimpleAbruptCompletion(AbruptSuccessor t) or
-      TLabeledAbruptCompletion(JumpSuccessor t, Input1::Label l)
+      TLabeledAbruptCompletion(JumpSuccessor t, Input1::Label l) { Input1::hasLabel(_, l) }
 
     /**
      * A value indicating an abrupt completion of an AST node in the control
@@ -1188,8 +1472,16 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
 
     signature module InputSig2 {
       /**
+       * Holds if control flow is constructed and reachability starts at the
+       * entry of `callable` in this stage.
+       * By default, all callable entries are included. Restricting this is useful
+       * for auxiliary CFG stages that are only needed for selected callables.
+       */
+      default predicate includeCallableEntry(Callable callable) { any() }
+
+      /**
        * Holds if `ast` may result in an abrupt completion `c` originating at
-       * `n`. The boolean `always`  indicates whether the abrupt completion
+       * `n`. The boolean `always` indicates whether the abrupt completion
        * always occurs or whether `n` may also terminate normally.
        *
        * This predicate is only relevant for AST constructs that are not already
@@ -1231,28 +1523,31 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         or
         n.isIn(ast) and
         always = true and
-        (
+        exists(SuccessorType st |
           ast instanceof ReturnStmt and
-          c.getSuccessorType() instanceof ReturnSuccessor
+          st instanceof ReturnSuccessor
           or
           ast instanceof Throw and
-          c.getSuccessorType() instanceof ExceptionSuccessor
+          st instanceof ExceptionSuccessor
           or
           ast instanceof BreakStmt and
-          c.getSuccessorType() instanceof BreakSuccessor
+          st instanceof BreakSuccessor
           or
           ast instanceof ContinueStmt and
-          c.getSuccessorType() instanceof ContinueSuccessor
+          st instanceof ContinueSuccessor
+          or
+          ast instanceof FallthroughStmt and
+          st instanceof FallthroughSuccessor
           or
           ast instanceof GotoStmt and
-          c.getSuccessorType() instanceof GotoSuccessor
-        ) and
-        (
-          not Input1::hasLabel(ast, _) and not c.hasLabel(_)
+          st instanceof GotoSuccessor
+        |
+          not Input1::hasLabel(ast, _) and
+          c = TSimpleAbruptCompletion(st)
           or
           exists(Input1::Label l |
             Input1::hasLabel(ast, l) and
-            c.hasLabel(l)
+            c = TLabeledAbruptCompletion(st, l)
           )
         )
         or
@@ -1260,15 +1555,15 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           trystmt.getCatch(i) = catchclause and
           not exists(trystmt.getCatch(i + 1)) and
           ast = catchclause and
-          n.isAfterValue(catchclause, any(MatchingSuccessor t | t.getValue() = false)) and
+          n.isAfterNonMatch(catchclause) and
           c.getSuccessorType() instanceof ExceptionSuccessor and
           always = true
         )
       }
 
-      private Stmt getAStmtInBlock(AstNode block) {
-        result = block.(BlockStmt).getStmt(_) or
-        result = block.(Switch).getStmt(_)
+      /** Holds if `n` is marked with a `LabeledStmt` with label `l`. */
+      private predicate hasEnclosingLabel(AstNode n, Input1::Label l) {
+        exists(LabeledStmt labeled | labeled.getStmt+() = n and Input1::hasLabel(labeled, l))
       }
 
       private predicate callableHasParamDefault(Callable c, Expr defaultValue) {
@@ -1283,7 +1578,8 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         Input2::endAbruptCompletion(ast, n, c)
         or
         exists(Callable callable |
-          callableHasBodyPart(callable, ast) or callableHasParamDefault(callable, ast)
+          not Input2::endAbruptCompletion(ast, _, c) and
+          (callableHasBodyPart(callable, ast) or callableHasParamDefault(callable, ast))
         |
           c.getSuccessorType() instanceof ReturnSuccessor and
           n.(NormalExitNodeImpl).getEnclosingCallable() = callable
@@ -1295,20 +1591,19 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n.(ExceptionalExitNodeImpl).getEnclosingCallable() = callable
         )
         or
-        exists(LoopStmt loop | ast = pragma[only_bind_into](loop).getBody() |
+        exists(LoopStmt loop, SuccessorType st | ast = pragma[only_bind_into](loop).getBody() |
           (
-            c.getSuccessorType() instanceof BreakSuccessor and
+            st instanceof BreakSuccessor and
             n.isAfter(loop)
             or
-            c.getSuccessorType() instanceof ContinueSuccessor and
+            st instanceof ContinueSuccessor and
             n.isAdditional(loop, loopHeaderTag())
           ) and
           (
-            not c.hasLabel(_)
+            c = TSimpleAbruptCompletion(st)
             or
-            exists(Input1::Label l |
-              c.hasLabel(l) and
-              Input1::hasLabel(loop, l)
+            exists(Input1::Label l | c = TLabeledAbruptCompletion(st, l) |
+              Input1::hasLabel(loop, l) or hasEnclosingLabel(loop, l)
             )
           )
         )
@@ -1348,99 +1643,37 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           or
           exists(Input1::Label l |
             c.hasLabel(l) and
-            Input1::hasLabel(switch, l)
+            (Input1::hasLabel(switch, l) or hasEnclosingLabel(switch, l))
           )
         )
         or
-        exists(AstNode block, Input1::Label l, Stmt lblstmt |
-          ast = getAStmtInBlock(block) and
-          lblstmt = getAStmtInBlock(block) and
-          not lblstmt instanceof GotoStmt and
-          Input1::hasLabel(pragma[only_bind_into](lblstmt), l) and
-          n.isBefore(lblstmt) and
-          c.getSuccessorType() instanceof GotoSuccessor and
+        exists(Switch switch, int index, Case nextCase |
+          ast = getCaseBodyElement(switch.getCase(index), _) and
+          nextCase = switch.getCase(index + 1) and
+          c.asSimpleAbruptCompletion() instanceof FallthroughSuccessor
+        |
+          n.isBefore(getFirstCaseBodyElement(nextCase))
+          or
+          not exists(getFirstCaseBodyElement(nextCase)) and
+          n.isAfter(switch)
+        )
+        or
+        exists(LabeledStmt target, Input1::Label l |
+          ast = target.getStmt() and
+          Input1::hasLabel(target, l) and
+          n.isAfter(target) and
+          c.getSuccessorType() instanceof BreakSuccessor and
           c.hasLabel(l)
         )
-      }
-
-      /**
-       * Gets an integer indicating the control flow order of a case within a
-       * switch. This is equal to the AST order, except that default cases are
-       * always last in control flow order, even if some languages allow them
-       * to appear before other cases in the AST.
-       */
-      private int getCaseControlFlowOrder(Switch s, Case c) {
-        exists(int pos | s.getCase(pos) = c |
-          // if a default case is not last in the AST, move it last in the CFG order
-          if c instanceof DefaultCase and exists(s.getCase(pos + 1))
-          then result = strictcount(s.getCase(_))
-          else result = pos
-        )
-      }
-
-      private module CaseDenseRankInput implements DenseRankInputSig1 {
-        class C = Switch;
-
-        class Ranked = Case;
-
-        predicate getRank = getCaseControlFlowOrder/2;
-      }
-
-      private predicate getRankedCaseCfgOrder = DenseRank1<CaseDenseRankInput>::denseRank/2;
-
-      private int numberOfStmts(Switch s) { result = strictcount(s.getStmt(_)) }
-
-      private predicate caseIndex(Switch s, Case c, int caseIdx, int caseStmtPos) {
-        c = s.getCase(caseIdx) and
-        c = s.getStmt(caseStmtPos)
-      }
-
-      /**
-       * Gets the body element of `case` at the specified (zero-based) `index`.
-       *
-       * This is either unique when the case has a single right-hand side, or it
-       * is the sequence of statements between this case and the next case.
-       */
-      private AstNode getCaseBodyElement(Case case, int index) {
-        result = case.getBody() and index = 0
         or
-        not exists(case.getBody()) and
-        exists(Switch s, int caseIdx, int caseStmtPos, int nextCaseStmtPos |
-          caseIndex(pragma[only_bind_into](s), case, caseIdx, caseStmtPos) and
-          (
-            caseIndex(pragma[only_bind_into](s), _, caseIdx + 1, nextCaseStmtPos)
-            or
-            not exists(s.getCase(caseIdx + 1)) and
-            nextCaseStmtPos = numberOfStmts(s)
-          ) and
-          index = [0 .. nextCaseStmtPos - caseStmtPos - 2] and
-          result = pragma[only_bind_into](s).getStmt(caseStmtPos + 1 + index)
-        )
-      }
-
-      private AstNode getFirstCaseBodyElement(Case case) {
-        result = getCaseBodyElement(case, 0)
-        or
-        not exists(getCaseBodyElement(case, 0)) and
-        exists(Switch s, int i |
-          fallsThrough(case) and
-          // fall-through follows AST order, not case control flow order:
-          s.getCase(i) = case and
-          result = getFirstCaseBodyElement(s.getCase(i + 1))
-        )
-      }
-
-      private AstNode getNextCaseBodyElement(AstNode bodyElement) {
-        exists(Case case, int i | getCaseBodyElement(case, i) = bodyElement |
-          result = getCaseBodyElement(case, i + 1)
-          or
-          not exists(getCaseBodyElement(case, i + 1)) and
-          exists(Switch s, int j |
-            fallsThrough(case) and
-            // fall-through follows AST order, not case control flow order:
-            s.getCase(j) = case and
-            result = getFirstCaseBodyElement(s.getCase(j + 1))
-          )
+        exists(AstNode parent, LabeledStmt root, LabeledStmt target, Input1::Label l |
+          ast = getChild(parent, _) and
+          root = getChild(parent, _) and
+          root.getStmt*() = target and
+          Input1::hasLabel(pragma[only_bind_into](target), l) and
+          n.isBefore(target) and
+          c.getSuccessorType() instanceof GotoSuccessor and
+          c.hasLabel(l)
         )
       }
 
@@ -1568,19 +1801,13 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n2.isBefore(pme.getExpr())
           or
           n1.isAfter(pme.getExpr()) and
-          n2.isIn(pme)
-          or
-          n1.isIn(pme) and
-          n2.isAfterValue(pme, any(BooleanSuccessor s | s.getValue() = false))
-          or
-          n1.isIn(pme) and
-          n2.isAdditional(pme, patternMatchTrueTag())
-          or
-          n1.isAdditional(pme, patternMatchTrueTag()) and
           n2.isBefore(pme.getPattern())
           or
-          n1.isAfter(pme.getPattern()) and
-          n2.isAfterValue(pme, any(BooleanSuccessor s | s.getValue() = true))
+          n1.isAfterNonMatch(pme.getPattern()) and
+          n2.isAfterFalse(pme)
+          or
+          n1.isAfterMatch(pme.getPattern()) and
+          n2.isAfterTrue(pme)
         )
         or
         exists(IfStmt ifstmt |
@@ -1646,14 +1873,19 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
             or
             not exists(getLoopElse(loopstmt)) and n2.isAfter(loopstmt)
           )
-          or
-          n1.isAfter(loopstmt.getBody()) and
-          n2.isAdditional(loopstmt, loopHeaderTag())
         )
         or
         exists(LoopStmt loopstmt |
+          n1.isAfter(loopstmt.getBody()) and
+          n2.isAdditional(loopstmt, loopHeaderTag())
+          or
           n1.isAfter(getLoopElse(loopstmt)) and
           n2.isAfter(loopstmt)
+          or
+          // a do-loop without a condition behaves like an infinite loop
+          loopstmt = any(DoStmt do | not exists(do.getCondition())) and
+          n1.isAdditional(loopstmt, loopHeaderTag()) and
+          n2.isBefore(loopstmt.getBody())
         )
         or
         exists(ForEachStmt foreachstmt |
@@ -1673,7 +1905,18 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n2.isBefore(foreachstmt.getVariable())
           or
           n1.isAfter(foreachstmt.getVariable()) and
+          (
+            n2.isBefore(getLoopGuard(foreachstmt))
+            or
+            not exists(getLoopGuard(foreachstmt)) and
+            n2.isBefore(foreachstmt.getBody())
+          )
+          or
+          n1.isAfterTrue(getLoopGuard(foreachstmt)) and
           n2.isBefore(foreachstmt.getBody())
+          or
+          n1.isAfterFalse(getLoopGuard(foreachstmt)) and
+          n2.isAdditional(foreachstmt, loopHeaderTag())
           or
           n1.isAfter(foreachstmt.getBody()) and
           n2.isAdditional(foreachstmt, loopHeaderTag())
@@ -1774,7 +2017,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n2.isAfter(trystmt)
           or
           exists(int i |
-            n1.isAfterValue(trystmt.getCatch(i), any(MatchingSuccessor t | t.getValue() = false)) and
+            n1.isAfterNonMatch(trystmt.getCatch(i)) and
             n2.isBefore(trystmt.getCatch(i + 1))
           )
         )
@@ -1809,7 +2052,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
               if t.isMatch() then n2 = beforeVar else n2.isAfterValue(catchclause, t)
             )
             or
-            n1.isAfterValue(catchclause, any(MatchingSuccessor t | t.getValue() = true)) and
+            n1.isAfterMatch(catchclause) and
             n2 = beforeVar
             or
             n1.isAfter(catchclause.getVariable()) and
@@ -1820,27 +2063,42 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n2 = getBeforeCatchBody(catchclause)
           or
           n1.isAfterFalse(catchclause.getCondition()) and
-          n2.isAfterValue(catchclause, any(MatchingSuccessor t | t.getValue() = false))
+          n2.isAfterNonMatch(catchclause)
         )
         or
         exists(Switch switch, PreControlFlowNode firstCase |
           firstCase.isBefore(getRankedCaseCfgOrder(switch, 1))
           or
-          not exists(getRankedCaseCfgOrder(switch, _)) and firstCase.isAfter(switch)
+          not exists(getRankedCaseCfgOrder(switch, _)) and
+          not simpleLeafNode(switch) and
+          firstCase.isAfter(switch)
         |
           n1.isBefore(switch) and
-          n2.isBefore(switch.getExpr())
+          (
+            n2.isBefore(getSwitchInit(switch))
+            or
+            not exists(getSwitchInit(switch)) and
+            (
+              n2.isBefore(switch.getExpr())
+              or
+              not exists(switch.getExpr()) and
+              n2 = firstCase
+            )
+          )
           or
-          n1.isBefore(switch) and
-          not exists(switch.getExpr()) and
-          n2 = firstCase
+          n1.isAfter(getSwitchInit(switch)) and
+          (
+            n2.isBefore(switch.getExpr())
+            or
+            not exists(switch.getExpr()) and
+            n2 = firstCase
+          )
           or
           n1.isAfter(switch.getExpr()) and
           n2 = firstCase
           or
           exists(int i |
-            n1.isAfterValue(getRankedCaseCfgOrder(switch, i),
-              any(MatchingSuccessor t | t.getValue() = false))
+            n1.isAfterNonMatch(getRankedCaseCfgOrder(switch, i))
             or
             n1.isAfterFalse(getRankedCaseCfgOrder(switch, i).getGuard())
           |
@@ -1856,7 +2114,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           (
             if exists(case.getPattern(_))
             then n2.isBefore(case.getPattern(0))
-            else n2.isAfterValue(case, any(MatchingSuccessor t | t.getValue() = true))
+            else n2.isAfterMatch(case)
           )
           or
           exists(int i, MatchingSuccessor ms | n1.isAfterValue(case.getPattern(i), ms) |
@@ -1880,7 +2138,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
               beforeBody.isAfter(any(Switch s | s.getCase(_) = case))
             )
           |
-            n1.isAfterValue(case, any(MatchingSuccessor t | t.getValue() = true)) and
+            n1.isAfterMatch(case) and
             n2 = beforeGuard
             or
             n1.isAfterTrue(case.getGuard()) and
@@ -1891,10 +2149,17 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         exists(AstNode caseBodyElement |
           n1.isAfter(caseBodyElement) and
           n2.isBefore(getNextCaseBodyElement(caseBodyElement))
+        )
+        or
+        exists(NotPattern pattern |
+          n1.isBefore(pattern) and
+          n2.isBefore(pattern.getNegatedPattern())
           or
-          n1.isAfter(caseBodyElement) and
-          not exists(getNextCaseBodyElement(caseBodyElement)) and
-          n2.isAfter(any(Switch s | getCaseBodyElement(s.getCase(_), _) = caseBodyElement))
+          n1.isAfterMatch(pattern.getNegatedPattern()) and
+          n2.isAfterNonMatch(pattern)
+          or
+          n1.isAfterNonMatch(pattern.getNegatedPattern()) and
+          n2.isAfterMatch(pattern)
         )
       }
 
@@ -1904,6 +2169,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
        */
       private predicate defaultCfg(AstNode ast) {
         hasCfg(ast) and
+        Input2::includeCallableEntry(getEnclosingCallable(ast)) and
         not explicitStep(any(PreControlFlowNode n | n.isBefore(ast)), _)
       }
 
@@ -1920,13 +2186,86 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
 
       private predicate getRankedChild = DenseRank1<ChildDenseRankInput>::denseRank/2;
 
+      private PreControlFlowNode getFirstPatternChild(Pattern pattern) {
+        result.isBefore(getRankedChild(pattern, 1))
+        or
+        not exists(getRankedChild(pattern, _)) and
+        result.isAfterMatch(pattern)
+      }
+
+      private predicate conjunctivePatternStep(PreControlFlowNode n1, PreControlFlowNode n2) {
+        exists(Pattern pattern |
+          defaultCfg(pattern) and
+          not pattern instanceof OrPattern and
+          not pattern instanceof LeafPattern
+        |
+          n1.isBefore(pattern) and
+          (
+            // outer pattern matches
+            n2.isAdditionalOuterPatternMatch(pattern)
+            or
+            // outer pattern fails
+            patternPerformsTest(pattern) and
+            n2.isAfterNonMatch(pattern)
+            or
+            // outer pattern does not perform a test, proceed directly to first child
+            not patternPerformsTest(pattern) and
+            n2 = getFirstPatternChild(pattern)
+          )
+          or
+          // outer pattern matched, proceed to first child
+          n1.isAdditionalOuterPatternMatch(pattern) and
+          n2 = getFirstPatternChild(pattern)
+          or
+          exists(int i, AstNode child | child = getRankedChild(pattern, i) |
+            n1.isAfterMatch(child) and
+            (
+              n2.isBefore(getRankedChild(pattern, i + 1))
+              or
+              not exists(getRankedChild(pattern, i + 1)) and
+              n2.isAfterMatch(pattern)
+            )
+            or
+            // child pattern fails, which means whole pattern fails
+            inConditionalContext(child, any(ConditionKind k | k.isMatching())) and
+            n1.isAfterNonMatch(child) and
+            n2.isAfterNonMatch(pattern)
+          )
+        )
+      }
+
+      private predicate disjunctivePatternStep(PreControlFlowNode n1, PreControlFlowNode n2) {
+        exists(OrPattern pattern | defaultCfg(pattern) |
+          n1.isBefore(pattern) and
+          n2.isBefore(getRankedChild(pattern, 1))
+          or
+          exists(int i, AstNode child | child = getRankedChild(pattern, i) |
+            // child pattern succeeds, which means whole pattern succeeds
+            inConditionalContext(child, any(ConditionKind k | k.isMatching())) and
+            n1.isAfterMatch(child) and
+            n2.isAfterMatch(pattern)
+            or
+            n1.isAfterNonMatch(child) and
+            (
+              n2.isBefore(getRankedChild(pattern, i + 1))
+              or
+              not exists(getRankedChild(pattern, i + 1)) and
+              n2.isAfterNonMatch(pattern)
+            )
+          )
+        )
+      }
+
       /**
        * Holds if `n1` to `n2` is a default left-to-right evaluation step for
        * an `AstNode` that does not otherwise have explicitly defined control
        * flow.
        */
       private predicate defaultStep(PreControlFlowNode n1, PreControlFlowNode n2) {
-        exists(AstNode ast | defaultCfg(ast) |
+        exists(AstNode ast |
+          defaultCfg(ast) and
+          (ast instanceof Pattern implies ast instanceof LeafPattern)
+        |
           n1.isBefore(ast) and
           n2.isBefore(getRankedChild(ast, 1))
           or
@@ -1951,11 +2290,16 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           n2.isAfter(ast) and
           not beginAbruptCompletion(ast, n1, _, true)
         )
+        or
+        conjunctivePatternStep(n1, n2)
+        or
+        disjunctivePatternStep(n1, n2)
       }
 
       /** Holds if there is a local non-abrupt step from `n1` to `n2`. */
       private predicate step(PreControlFlowNode n1, PreControlFlowNode n2) {
-        explicitStep(n1, n2) or defaultStep(n1, n2)
+        Input2::includeCallableEntry(n1.getEnclosingCallable()) and
+        (explicitStep(n1, n2) or defaultStep(n1, n2))
       }
 
       /**
@@ -1966,8 +2310,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         // Require a predecessor as a coarse approximation of reachability.
         // In particular, this prevents a catch-all catch clause preceding a
         // finally block from adding exception edges out of the finally.
-        step(_, last) and
-        beginAbruptCompletion(ast, last, c, _)
+        step(_, last) and beginAbruptCompletion(ast, last, c, _)
         or
         exists(AstNode child |
           getChild(ast, _) = child and
@@ -1990,17 +2333,20 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       }
 
       private predicate preSucc(PreControlFlowNode n1, PreControlFlowNode n2, SuccessorType t) {
-        step(n1, n2) and n2 = TAfterValueNode(_, t)
-        or
-        step(n1, n2) and n2.(AdditionalNode).getSuccessorType() = t
-        or
-        step(n1, n2) and
-        not n2 instanceof AfterValueNode and
-        not n2 instanceof AdditionalNode and
-        t instanceof DirectSuccessor
-        or
-        exists(AstNode ast, AbruptCompletion c |
-          last(ast, n1, c) and endAbruptCompletion(ast, n2, c) and t = c.getSuccessorType()
+        Input2::includeCallableEntry(n1.getEnclosingCallable()) and
+        (
+          step(n1, n2) and n2 = TAfterValueNode(_, t)
+          or
+          step(n1, n2) and n2.(AdditionalNode).getSuccessorType() = t
+          or
+          step(n1, n2) and
+          not n2 instanceof AfterValueNode and
+          not n2 instanceof AdditionalNode and
+          t instanceof DirectSuccessor
+          or
+          exists(AstNode ast, AbruptCompletion c |
+            last(ast, n1, c) and endAbruptCompletion(ast, n2, c) and t = c.getSuccessorType()
+          )
         )
       }
 
@@ -2008,7 +2354,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       cached
       private predicate reachable(PreControlFlowNode n) {
         Input1::cfgCachedStageRef() and
-        n instanceof EntryNodeImpl
+        Input2::includeCallableEntry(n.(EntryNodeImpl).getEnclosingCallable())
         or
         exists(PreControlFlowNode mid | reachable(mid) and preSucc(mid, n, _))
       }
@@ -2184,6 +2530,10 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           /** A control flow node indicating the termination of a callable. */
           final class ExitNode extends ControlFlowNode, ExitNodeImpl { }
 
+          class EntryBasicBlock = Cfg_::EntryBasicBlock;
+
+          predicate dominatingEdge = Cfg_::dominatingEdge/2;
+
           import SuccessorType
           import Additional
         }
@@ -2208,12 +2558,21 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           }
         }
 
-        module Cfg = BB::Make<Location, BbInput>;
+        private module Cfg_ = BB::Make<Location, BbInput>;
 
-        private module CfgAlias = Cfg;
+        /** Provides the control flow graph interfaces used by basic-block and inline CFG tests. */
+        module Cfg implements BB::CfgSig<Location>, TestCfg::CfgSig<Location> {
+          import Cfg_
 
-        import CfgAlias
+          class AstNode = Ast::AstNode;
+
+          class Callable = Ast::Callable;
+        }
+
+        class BasicBlock = Cfg_::BasicBlock;
       }
+
+      private import test.TestCfg as TestCfg
 
       private module Additional {
         /*
@@ -2235,6 +2594,18 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         }
 
         import Pp::PrintGraph<Location, PrintGraphInput>
+
+        /*
+         * CFG testing
+         */
+
+        private module TestInput implements TestCfg::InputSig<AstNode, Callable> {
+          AstNode getParent(AstNode node) { node = getChild(result, _) }
+
+          predicate getEnclosingCallable = Ast::getEnclosingCallable/1;
+        }
+
+        module TestCfgInline = TestCfg::Make<Location, Cfg, TestInput>;
 
         /** Provides a set of consistency queries. */
         module Consistency {
@@ -2308,6 +2679,9 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
             query = "multipleDefaultCases" and
             results =
               strictcount(Switch s, int defaultCases | multipleDefaultCases(s, defaultCases))
+            or
+            query = "nonLeafBindingPattern" and
+            results = strictcount(BindingPattern bp | nonLeafBindingPattern(bp))
           }
 
           /**
@@ -2467,10 +2841,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
             ControlFlowNode succ1, ControlFlowNode succ2
           ) {
             succ1 = node.getASuccessor(t1) and
-            succ2 = node.getASuccessor(t2) and
-            // allow for the pattern match true edge when a pattern match
-            // expression is not in a conditional context
-            not succ1.isAdditional(_, patternMatchTrueTag())
+            succ2 = node.getASuccessor(t2)
           }
 
           /**
@@ -2518,6 +2889,11 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
             defaultCases = strictcount(DefaultCase c | s.getCase(_) = c) and
             defaultCases > 1
           }
+
+          /**
+           * Holds if binding pattern is not a leaf node.
+           */
+          query predicate nonLeafBindingPattern(BindingPattern bp) { exists(getChild(bp, _)) }
         }
       }
     }

@@ -1,14 +1,23 @@
 identifier
 | name_expr.swift:1:5:1:5 | x | x |
 | name_expr.swift:1:9:1:9 | y | y |
-| strings.swift:1:5:1:5 | x | x |
+| strings.swift:1:5:1:6 | x1 | x1 |
+| strings.swift:2:5:2:6 | x2 | x2 |
+| strings.swift:3:5:3:6 | x3 | x3 |
+| strings.swift:3:19:3:21 | arg | arg |
+| strings.swift:4:5:4:6 | x4 | x4 |
+| strings.swift:5:5:5:6 | x5 | x5 |
+| strings.swift:6:5:6:6 | x6 | x6 |
+| strings.swift:7:5:7:6 | x7 | x7 |
+| strings.swift:12:5:12:6 | x8 | x8 |
+| strings.swift:13:16:13:16 | x | x |
 | test.swift:1:8:1:17 | Foundation | Foundation |
 | test.swift:1:8:1:17 | Foundation | Foundation |
 | test.swift:4:8:4:16 | Container | Container |
 | test.swift:4:18:4:18 | T | T |
 | test.swift:4:21:4:29 | Equatable | Equatable |
 | test.swift:5:9:5:13 | items | items |
-| test.swift:5:16:5:18 | Array | Array |
+| test.swift:5:16:5:15 | Array | Array |
 | test.swift:5:17:5:17 | T | T |
 | test.swift:7:19:7:21 | add | add |
 | test.swift:7:23:7:23 | _ | _ |
@@ -33,8 +42,8 @@ identifier
 | test.swift:20:15:20:16 | at | at |
 | test.swift:20:18:20:22 | index | index |
 | test.swift:20:25:20:27 | Int | Int |
+| test.swift:20:33:20:32 | Optional | Optional |
 | test.swift:20:33:20:39 | Element | Element |
-| test.swift:20:33:20:40 | Optional | Optional |
 | test.swift:24:6:24:10 | merge | merge |
 | test.swift:24:12:24:12 | T | T |
 | test.swift:24:15:24:24 | Collection | Collection |
@@ -44,7 +53,7 @@ identifier
 | test.swift:24:39:24:39 | _ | _ |
 | test.swift:24:41:24:46 | second | second |
 | test.swift:24:49:24:49 | T | T |
-| test.swift:24:55:24:65 | Array | Array |
+| test.swift:24:55:24:54 | Array | Array |
 | test.swift:24:56:24:56 | T | T |
 | test.swift:24:58:24:64 | Element | Element |
 | test.swift:25:9:25:14 | result | result |
@@ -65,7 +74,7 @@ identifier
 | test.swift:36:15:36:21 | Element | Element |
 | test.swift:36:25:36:25 | T | T |
 | test.swift:37:17:37:20 | data | data |
-| test.swift:37:23:37:25 | Array | Array |
+| test.swift:37:23:37:22 | Array | Array |
 | test.swift:37:24:37:24 | T | T |
 | test.swift:39:9:39:13 | count | count |
 | test.swift:39:16:39:18 | Int | Int |
@@ -79,13 +88,14 @@ identifier
 | test.swift:47:15:47:16 | at | at |
 | test.swift:47:18:47:22 | index | index |
 | test.swift:47:25:47:27 | Int | Int |
+| test.swift:47:33:47:32 | Optional | Optional |
 | test.swift:47:33:47:33 | T | T |
-| test.swift:47:33:47:34 | Optional | Optional |
 | test.swift:48:15:48:19 | index | index |
 | test.swift:48:29:48:33 | index | index |
 | test.swift:48:37:48:40 | data | data |
 | test.swift:48:42:48:46 | count | count |
 | test.swift:49:16:49:19 | data | data |
+| test.swift:49:20:49:20 | subscript | subscript |
 | test.swift:49:21:49:25 | index | index |
 | test.swift:52:10:52:12 | add | add |
 | test.swift:52:14:52:14 | _ | _ |
@@ -125,31 +135,72 @@ identifier
 | test.swift:74:10:74:17 | isSorted | isSorted |
 | test.swift:74:24:74:27 | Bool | Bool |
 | test.swift:75:13:75:13 | i | i |
+| test.swift:75:23:75:27 | count | count |
 | test.swift:76:16:76:19 | self | self |
+| test.swift:76:20:76:20 | subscript | subscript |
 | test.swift:76:21:76:21 | i | i |
 | test.swift:76:26:76:29 | self | self |
+| test.swift:76:30:76:30 | subscript | subscript |
 | test.swift:76:31:76:31 | i | i |
 | test.swift:85:6:85:12 | combine | combine |
 | test.swift:85:14:85:14 | T | T |
 | test.swift:85:17:85:17 | _ | _ |
 | test.swift:85:19:85:24 | values | values |
-| test.swift:85:27:85:29 | Array | Array |
+| test.swift:85:27:85:26 | Array | Array |
 | test.swift:85:28:85:28 | T | T |
+| test.swift:85:32:85:40 | transform | transform |
 | test.swift:85:32:85:40 | transform | transform |
 | test.swift:85:44:85:44 | T | T |
 | test.swift:85:47:85:47 | T | T |
 | test.swift:85:53:85:53 | T | T |
+| test.swift:85:59:85:58 | Optional | Optional |
 | test.swift:85:59:85:59 | T | T |
-| test.swift:85:59:85:60 | Optional | Optional |
 | test.swift:86:12:86:17 | values | values |
 | test.swift:86:19:86:25 | isEmpty | isEmpty |
 | test.swift:87:12:87:17 | values | values |
 | test.swift:87:19:87:27 | dropFirst | dropFirst |
 | test.swift:87:31:87:36 | reduce | reduce |
 | test.swift:87:38:87:43 | values | values |
+| test.swift:87:44:87:44 | subscript | subscript |
 | test.swift:87:49:87:57 | transform | transform |
+| test.swift:90:5:90:9 | tuple | tuple |
+| test.swift:91:5:91:10 | unary1 | unary1 |
+| test.swift:92:5:92:10 | unary2 | unary2 |
 namedPattern
 | test.swift:1:1:1:17 | NamedPattern | Foundation |
 unsupported
-stringValue
-| strings.swift:1:9:1:15 | "hello" | "hello" |
+rawStringValue
+| strings.swift:1:10:1:16 | "hello" | "hello" |
+| strings.swift:2:11:2:16 | hello  | hello  |
+| strings.swift:2:23:2:28 |  world |  world |
+| strings.swift:3:11:3:16 | hello  | hello  |
+| strings.swift:3:28:3:33 |  world |  world |
+| strings.swift:4:11:4:16 | hello  | hello  |
+| strings.swift:4:27:4:32 |  world |  world |
+| strings.swift:5:10:5:49 | "tab\\t \\"quoted\\" \\\\ \\u{41}\\u{1F600} \\0" | "tab\\t \\"quoted\\" \\\\ \\u{41}\\u{1F600} \\0" |
+| strings.swift:6:10:6:32 | #"raw \\n "quoted" \\#t"# | #"raw \\n "quoted" \\#t"# |
+| strings.swift:7:10:11:7 | """\n    first\n      second \\\n    third\n    """ | """\n    first\n      second \\\n    third\n    """ |
+| strings.swift:13:3:13:11 | raw \\(x)  | raw \\(x)  |
+| strings.swift:13:18:13:26 |  \\#n \\##n |  \\#n \\##n |
+| strings.swift:13:27:13:26 |  |  |
+| test.swift:90:17:90:23 | "hello" | "hello" |
+| test.swift:91:15:91:29 | "parenthesized" | "parenthesized" |
+| test.swift:92:16:92:37 | "double-parenthesized" | "double-parenthesized" |
+exprStringValue
+| strings.swift:1:10:1:16 | "hello" | hello |
+| strings.swift:2:11:2:16 | hello  | hello  |
+| strings.swift:2:23:2:28 |  world |  world |
+| strings.swift:3:11:3:16 | hello  | hello  |
+| strings.swift:3:28:3:33 |  world |  world |
+| strings.swift:4:11:4:16 | hello  | hello  |
+| strings.swift:4:27:4:32 |  world |  world |
+| strings.swift:5:10:5:49 | "tab\\t \\"quoted\\" \\\\ \\u{41}\\u{1F600} \\0" | tab\t "quoted" \\ A\ud83d\ude00 \u0000 |
+| strings.swift:6:10:6:32 | #"raw \\n "quoted" \\#t"# | raw \\n "quoted" \t |
+| strings.swift:7:10:11:7 | """\n    first\n      second \\\n    third\n    """ | first\n  second third |
+| strings.swift:13:3:13:11 | raw \\(x)  | raw \\(x)  |
+| strings.swift:13:18:13:26 |  \\#n \\##n |  \\#n \n |
+| strings.swift:13:27:13:26 |  |  |
+| test.swift:90:17:90:23 | "hello" | hello |
+| test.swift:91:15:91:29 | "parenthesized" | parenthesized |
+| test.swift:92:16:92:37 | "double-parenthesized" | double-parenthesized |
+unexpectedUnaryTuple

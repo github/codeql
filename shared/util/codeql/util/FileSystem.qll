@@ -171,7 +171,7 @@ module Make<InputSig Input> {
         absPath = pref and result = ""
         or
         absPath = pref.regexpReplaceAll("/$", "") + "/" + result and
-        not result.matches("/%")
+        not result.startsWith("/")
       )
     }
 
@@ -296,14 +296,27 @@ module Make<InputSig Input> {
       private string getPathSegmentAsGlobRegexp(string segment) {
         allowGlobs() and
         segment = getPathSegment(_, _) and
-        segment.matches("%*%") and
+        segment.contains("*") and
         not segment = ["*", "**"] and // these are special-cased
         result = segment.regexpReplaceAll("[^a-zA-Z0-9*]", "\\\\$0").replaceAll("*", ".*")
       }
 
-      pragma[nomagic]
+      bindingset[path]
       private int getNumPathSegment(string path) {
-        result = strictcount(int n | exists(getPathSegment(path, n)))
+        // Same as
+        //
+        // ```
+        // result = strictcount(int n | exists(getPathSegment(path, n)))
+        // ```
+        //
+        // but avoids an aggregate and hence potential non-monotonic recursion.
+        result =
+          (path.replaceAll("\\", "/") + "/")
+              // remove trailing slashes, as per the semantics of `splitAt`, where
+              // trailing empty substrings are omitted
+              .regexpReplaceAll("//+$", "/")
+              .regexpReplaceAll("[^/]", "")
+              .length()
       }
 
       private Container getChild(Container base, string name) {

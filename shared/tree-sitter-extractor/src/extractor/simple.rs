@@ -1,12 +1,13 @@
-use crate::trap;
-use std::path::PathBuf;
+use extractor_common::trap;
 
 use crate::diagnostics;
-use crate::extractor::driver::{self, LanguageExtractor};
+use crate::extractor::LanguageExtractor;
 use crate::node_types::{self, NodeTypeMap};
 
 /// A tree-sitter language extracted directly from its parse tree, with no
-/// desugaring. Comments and other `extra` nodes are emitted inline as tokens.
+/// desugaring.
+///
+/// Comments and other `extra` nodes are emitted inline as tokens.
 /// Languages that rewrite their syntax tree use
 /// [`crate::extractor::desugaring`] instead.
 pub struct LanguageSpec {
@@ -32,7 +33,7 @@ impl LanguageExtractor for LanguageSpec {
         trap_writer: &mut trap::Writer,
         path: &std::path::Path,
         source: &[u8],
-    ) {
+    ) -> Result<(), String> {
         crate::extractor::extract(
             &self.ts_language,
             self.prefix,
@@ -44,30 +45,6 @@ impl LanguageExtractor for LanguageSpec {
             source,
             &[],
         );
-    }
-}
-
-pub struct Extractor {
-    pub prefix: String,
-    pub languages: Vec<LanguageSpec>,
-    pub trap_dir: PathBuf,
-    pub source_archive_dir: PathBuf,
-    pub file_lists: Vec<PathBuf>,
-    // Typically constructed via `trap::Compression::from_env`.
-    // This allow us to report the error using our diagnostics system
-    // without exposing it to consumers.
-    pub trap_compression: Result<trap::Compression, String>,
-}
-
-impl Extractor {
-    pub fn run(&self) -> std::io::Result<()> {
-        driver::run_extractor(
-            &self.prefix,
-            &self.languages,
-            &self.trap_dir,
-            &self.source_archive_dir,
-            &self.file_lists,
-            &self.trap_compression,
-        )
+        Ok(())
     }
 }

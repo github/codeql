@@ -1,13 +1,17 @@
 /**
  * Provides classes for reasoning about static references to the members of classes and top-levels.
  */
+overlay[local?]
+module;
 
 private import unified
 private import codeql.unified.internal.LocalNameBinding
 private import codeql.unified.internal.NameBindingPlugin
+private import codeql.unified.internal.mad.LegacyMaD as MaD
 
+cached
 private newtype TNameBindingNode =
-  TIdentifier(Identifier n) or
+  TIdentifier(Identifier n) { CachedStage::ref() } or
   TBulkImport(BulkImportingPattern p) or
   TLocalName(LocalName local) or
   TStaticMemberNamespace(ClassLikeDeclaration cls) or
@@ -18,7 +22,9 @@ private newtype TNameBindingNode =
   } or
   TModuleScope(ModuleScopeRepr repr) or
   TFolderScope(Folder folder) or
-  TModuleRoot()
+  TModuleRoot() or
+  TTypeSelector(MaD::TypeSelector type) or
+  TMemberSelector(MaD::MemberSelector member)
 
 /**
  * A node in a graph, in which name-binding rules are represented as edges between nodes.
@@ -27,6 +33,8 @@ class NameBindingNode extends TNameBindingNode {
   predicate isIdentifier(Identifier n) { this = TIdentifier(n) }
 
   Identifier asIdentifier() { this.isIdentifier(result) }
+
+  predicate isMember(Member m) { this.asIdentifier() = m.getNameNode() }
 
   predicate isBulkImport(BulkImportingPattern p) { this = TBulkImport(p) }
 
@@ -40,6 +48,10 @@ class NameBindingNode extends TNameBindingNode {
     this = TInstanceMemberNamespace(cls)
   }
 
+  predicate isInstanceOrStaticMemberNamespace(ClassLikeDeclaration cls) {
+    this.isInstanceMemberNamespace(cls) or this.isStaticMemberNamespace(cls)
+  }
+
   /** Holds if this represents the set of members that can be accessed unqualified within the given scope. */
   predicate isLocalNamespace(AstNode n) { this = TLocalNamespace(n) }
 
@@ -51,6 +63,17 @@ class NameBindingNode extends TNameBindingNode {
 
   /** Holds if this represents the root namespace in which all named modules are members. */
   predicate isModuleRoot() { this = TModuleRoot() }
+
+  /**
+   * Holds if this represents the members of the given type from a model.
+   *
+   * Static members are members of the meta type, such as `Foo.Type`, whose node also
+   * represents references to the type `Foo` itself.
+   */
+  predicate isTypeSelector(MaD::TypeSelector type) { this = TTypeSelector(type) }
+
+  /** Holds if this represents the member identified by `member` from a model. */
+  predicate isMemberSelector(MaD::MemberSelector member) { this = TMemberSelector(member) }
 
   /**
    * Gets an AST node wrapped by this name-binding node, if such a node exists.
@@ -95,6 +118,14 @@ class NameBindingNode extends TNameBindingNode {
     exists(Folder folder | this.isFolderScope(folder) and result = "FolderScope(" + folder + ")")
     or
     this.isModuleRoot() and result = "ModuleRoot"
+    or
+    exists(MaD::TypeSelector type |
+      this.isTypeSelector(type) and result = "TypeSelector(" + type + ")"
+    )
+    or
+    exists(MaD::MemberSelector member |
+      this.isMemberSelector(member) and result = "MemberSelector(" + member + ")"
+    )
   }
 
   Location getLocation() {
@@ -121,6 +152,8 @@ class NameBindingNode extends TNameBindingNode {
 Identifier getIdentifierFromRef(AstNode n) {
   result = n.(PotentialLocalNameAccess)
   or
+  result = getIdentifierFromRef(n.(GenericTypeExpr).getBase())
+  or
   result = n.(MemberAccessExpr).getMemberNameNode()
 }
 
@@ -139,7 +172,7 @@ private predicate isPrivateToLocalScope(AstNode binding) {
       member = any(ClassLikeDeclaration cls).getAMember() or
       member = any(TopLevel t).getBody().getAStmt()
     ) and
-    (binding instanceof NameDeclaration or binding instanceof BulkImportingPattern) and
+    (binding instanceof NameBinding or binding instanceof BulkImportingPattern) and
     any(NameBindingPlugin p).isPrivateToLocalScope(member, binding)
   )
 }
@@ -168,7 +201,7 @@ predicate readStep(NameBindingNode node1, string name, NameBindingNode node2) {
   )
   or
   exists(PotentialLocalNameAccess access |
-    not access.isDeclarationSite() and
+    not access.isBindingSite() and
     name = access.getName() and
     node1 = getNodeFromUncertainScope(LocalNameBindingOutput::getAnUncertainScope(access, name)) and
     node2.isIdentifier(access)
@@ -183,18 +216,21 @@ predicate readStep(NameBindingNode node1, string name, NameBindingNode node2) {
 }
 
 predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
-  exists(ClassLikeDeclaration cls, Member member, NameDeclaration nameDecl |
+  exists(ClassLikeDeclaration cls, Member member, NameBinding nameDecl |
     member = cls.getAMember() and
     not isPrivateToLocalScope(nameDecl) and
     nameDecl.getDeclaration() = member and
     node1.isIdentifier(nameDecl) and
-    name = nameDecl.getName() and
-    if isInstanceMember(member)
-    then node2.isInstanceMemberNamespace(cls)
-    else node2.isStaticMemberNamespace(cls)
+    name = nameDecl.getName()
+  |
+    isInstanceMember(member) and
+    node2.isInstanceMemberNamespace(cls)
+    or
+    isStaticMember(member) and
+    node2.isStaticMemberNamespace(cls)
   )
   or
-  exists(TopLevel top, Stmt stmt, NameDeclaration nameDecl |
+  exists(TopLevel top, Stmt stmt, NameBinding nameDecl |
     stmt = top.getBody().getAStmt() and
     not isPrivateToLocalScope(nameDecl) and
     nameDecl.getDeclaration() = stmt and
@@ -210,15 +246,85 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
   )
   or
   FolderHeuristic::storeStep(node1, name, node2)
+  or
+  // A nested type is a static member of its enclosing type, and a reference to it is a value
+  // of its meta type
+  exists(MaD::TypeSelector type, MaD::TypeSelector nested |
+    nested = type.append(name) and
+    not nested.isMetaType() and
+    node1.isTypeSelector(nested.getMetaType())
+  |
+    node2.isTypeSelector(getMetaTypeOrRoot(type))
+    or
+    // If the enclosing type is also declared in the database, expose the nested type in the
+    // static namespace of the declaration as well
+    exists(ClassLikeDeclaration cls |
+      isDeclarationOfTypeSelector(cls, type) and
+      node2.isStaticMemberNamespace(cls)
+    )
+  )
+  or
+  exists(MaD::MemberSelector member |
+    node1.isMemberSelector(member) and
+    name = member.getName()
+  |
+    node2.isTypeSelector(member.getTypeString())
+    or
+    // If the type is also declared in the database, such as a builtin type, expose the
+    // members from the model in the namespaces of the declaration as well
+    exists(MaD::TypeSelector type, ClassLikeDeclaration cls |
+      isDeclarationOfTypeSelector(cls, type)
+    |
+      member.getTypeString() = type and
+      node2.isInstanceMemberNamespace(cls)
+      or
+      member.getTypeString() = type.getMetaType() and
+      node2.isStaticMemberNamespace(cls)
+    )
+  )
+}
+
+/**
+ * Gets the qualified name of `cls` based on its syntactic nesting, provided that `cls` is not an
+ * extension and is only nested in other non-extension declarations.
+ *
+ * Unlike `getQualifiedName()`, this does not depend on name binding.
+ */
+private string getSyntacticQualifiedName(ClassLikeDeclaration cls) {
+  not exists(cls.getExtensionTarget()) and
+  (
+    not cls = any(ClassLikeDeclaration parent).getAMember() and
+    result = cls.getName()
+    or
+    exists(ClassLikeDeclaration parent | cls = parent.getAMember() |
+      result = getSyntacticQualifiedName(parent) + "." + cls.getName()
+    )
+  )
+}
+
+/** Holds if `cls` is a declaration of the type named by `type` in a model. */
+pragma[nomagic]
+private predicate isDeclarationOfTypeSelector(ClassLikeDeclaration cls, MaD::TypeSelector type) {
+  getSyntacticQualifiedName(cls) = type
+}
+
+/**
+ * Gets the meta type of `type`, whose members are accessible through a reference to `type`,
+ * or the root type selector itself if `type` is the root.
+ */
+private MaD::TypeSelector getMetaTypeOrRoot(MaD::TypeSelector type) {
+  result = type.getMetaType()
+  or
+  type = "" and result = ""
 }
 
 predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
   exists(PotentialLocalNameAccess access |
-    access.isDeclarationSite() and
+    access.isBindingSite() and
     node1.isIdentifier(access) and
     node2.isLocalName(access.getLocalName())
     or
-    not access.isDeclarationSite() and
+    not access.isBindingSite() and
     node1.isLocalName(access.getLocalName()) and
     node2.isIdentifier(access)
   )
@@ -262,7 +368,25 @@ predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
     node2 = getNodeFromRef(p.getSubPattern())
   )
   or
+  // Extensions have access to the members of the entity they extend.
+  // TODO: The type parameters of the target type should also be in the local scope (for Swift).
+  exists(ClassLikeDeclaration extension |
+    node1 = getNodeFromRef(extension.getExtensionTarget()) and
+    node2.isLocalNamespace(extension)
+  )
+  or
   FolderHeuristic::valueStep(node1, node2)
+  or
+  exists(ClassLikeDeclaration cls, LocalNameBindingOutput::ImplicitLocal self |
+    node1.isIdentifier(cls.getNameNode()) and
+    node2.isLocalName(self) and
+    self.hasNameAndScope(any(NameBindingPlugin p).getStaticSelfName(cls), cls)
+  )
+  or
+  exists(TopLevel top |
+    node1.isTypeSelector("") and
+    node2.isLocalNamespace(top.getBody())
+  )
 }
 
 private predicate isImportPrefix(Expr e) {
@@ -282,9 +406,20 @@ predicate inheritanceStep(NameBindingNode supertype, NameBindingNode subtype) {
   )
 }
 
+predicate extensionStep(NameBindingNode extension, NameBindingNode targetClass) {
+  exists(ClassLikeDeclaration cls |
+    targetClass = getNodeFromRef(cls.getExtensionTarget()) and
+    extension.isStaticMemberNamespace(cls)
+  )
+}
+
 signature module TrackInputSig {
   /** Holds if the forward-flow of `node` should be tracked. */
   predicate shouldTrack(NameBindingNode node);
+
+  default NameBindingNode getMember(NamespaceNode namespace, string name) {
+    result = namespace.getMember(name)
+  }
 
   default predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) { none() }
 }
@@ -301,6 +436,25 @@ module Track<TrackInputSig Input> {
     exists(NameBindingNode prev | prev = track(node) | valueStepEx(prev, result))
   }
 
+  pragma[nomagic]
+  private predicate derivedStoreReadStep0(
+    NamespaceNode namespace, string name, NameBindingNode node2
+  ) {
+    readStep(namespace.ref(), name, node2)
+  }
+
+  /**
+   * Holds if `node1 -> node2` is derived by combining a store and a read step, with zero or more value steps and inheritance steps in-between.
+   */
+  pragma[nomagic]
+  private predicate derivedStoreReadStep(NameBindingNode node1, NameBindingNode node2) {
+    exists(NamespaceNode namespace, string name |
+      node1 = getMember(namespace, name) and // getMember() combines a store step with subsequent inheritance steps
+      derivedStoreReadStep0(namespace, name, node2) and
+      node1 != node2
+    )
+  }
+
   /** Holds if there is an effective value step `node1 -> node2`. */
   pragma[inline]
   private predicate valueStepEx(NameBindingNode node1, NameBindingNode node2) {
@@ -312,55 +466,78 @@ module Track<TrackInputSig Input> {
   }
 }
 
-/**
- * Holds if `node1 -> node2` is derived by combining a store and a read step, with zero or more value steps and inheritance steps in-between.
- */
-pragma[nomagic]
-private predicate derivedStoreReadStep(NameBindingNode node1, NameBindingNode node2) {
-  exists(NamespaceNode namespace, string name |
-    node1 = namespace.getMember(name) and // getMember() combines a store step with subsequent inheritance steps
-    readStep(namespace.ref(), name, node2) and
-    node1 != node2
-  )
-}
-
 /** Holds if the member represented by `node` can be inherited. */
 pragma[nomagic]
 private predicate isInheritableMemberNode(NameBindingNode node) {
-  exists(NameDeclaration decl |
+  exists(NameBinding decl |
     node.isIdentifier(decl) and
     isInheritableMember(decl.getDeclaration())
   )
+  or
+  // Members from a model are inherited if the model applies to subtypes
+  exists(MaD::MemberSelector member |
+    node.isMemberSelector(member) and
+    member.getSubtypesFlag() = true
+  )
+  or
+  // Nested types from a model are inherited
+  node.isTypeSelector(_)
 }
 
 /** A name-binding node that can have members. */
 class NamespaceNode extends NameBindingNode {
+  cached
   NamespaceNode() {
-    storeStep(_, _, this) or
-    inheritanceStep(_, this) or
-    this.isInstanceMemberNamespace(_) or
+    CachedStage::ref() and
+    storeStep(_, _, this)
+    or
+    inheritanceStep(_, this)
+    or
+    this.isInstanceMemberNamespace(_)
+    or
     this.isStaticMemberNamespace(_)
+    or
+    this.isTypeSelector(_)
   }
 
   /** Gets a name-binding node that may refer to this namespace. */
   NameBindingNode ref() { result = TrackNamespace::track(this) }
 
   /** Gets an own (non-inherited) member of this namespace of the given name. */
-  NameBindingNode getOwnMember(string name) { storeStep(result, name, this) }
+  NameBindingNode getOwnMember(string name, ShadowingKeyOpt shadowingKey) {
+    storeStep(result, name, this) and
+    shadowingKey = getShadowingKey(result)
+  }
 
-  /** Holds if this namespace has an own-member of the given name */
-  predicate hasOwnMember(string name) { exists(this.getOwnMember(name)) }
+  /** Gets an own (non-inherited) member of this namespace of the given name. */
+  NameBindingNode getOwnMember(string name) { result = this.getOwnMember(name, _) }
 
-  /** If this is the static namespace for a class, gets the corresponding instance namespace. */
+  /** If this is the static namespace for a class or model type, gets the corresponding instance namespace. */
   NamespaceNode toInstanceNamespace() {
     exists(ClassLikeDeclaration cls |
       this.isStaticMemberNamespace(cls) and
       result.isInstanceMemberNamespace(cls)
     )
+    or
+    exists(MaD::TypeSelector type |
+      this.isTypeSelector(type.getMetaType()) and
+      result.isTypeSelector(type)
+    )
   }
 
-  /** If this is the instance namespace for a class, gets the corresponding static namespace. */
+  /** If this is the instance namespace for a class or model type, gets the corresponding static namespace. */
   NamespaceNode toStaticNamespace() { result.toInstanceNamespace() = this }
+
+  private NamespaceNode getAnExtension1() { extensionStep(result, this.ref()) }
+
+  /** Gets a namespace that is an extension (i.e. containing extension methods) of this node. */
+  NamespaceNode getAnExtension() {
+    result = this.getAnExtension1()
+    or
+    // `extensionStep` connects the static namespaces of classes.
+    // Add the corresponding extension relation between the instance namespaces.
+    result = this.toStaticNamespace().getAnExtension1().toInstanceNamespace()
+  }
 
   private NamespaceNode getAnInheritanceParent1() { inheritanceStep(result.ref(), this) }
 
@@ -376,26 +553,67 @@ class NamespaceNode extends NameBindingNode {
   /** Gets a namespace that directly inherits from this one. */
   NamespaceNode getAnInheritanceChild() { result.getAnInheritanceParent() = this }
 
-  /** Gets a member of this namespace of the given name. */
   pragma[nomagic]
-  NameBindingNode getMember(string name) {
-    result = this.getOwnMember(name)
-    or
-    not this.hasOwnMember(name) and
-    result = this.getAnInheritanceParent().getMember(name) and
-    isInheritableMemberNode(result)
+  private predicate hasOwnMemberWithShadowingKey(string name, string shadowingKey) {
+    exists(this.getOwnMember(name, any(ShadowingKeyOpt opt | opt.asSome() = shadowingKey)))
   }
+
+  /**
+   * Gets a potential member of this namespace of the given name.
+   *
+   * Unlike `getMember`, this predicate does not filter away invalid members.
+   */
+  pragma[nomagic]
+  NameBindingNode getMemberFull(string name, ShadowingKeyOpt shadowingKey) {
+    result = this.getOwnMember(name) and
+    shadowingKey = getShadowingKey(result)
+    or
+    not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome()) and
+    result = this.getAnInheritanceParent().getMemberFull(name, shadowingKey) and
+    isInheritableMemberNode(result)
+    or
+    result = this.getAnExtension().getMemberFull(name, shadowingKey)
+  }
+
+  private NameBindingNode getMember(string name, ShadowingKeyOpt shadowingKey) {
+    CachedStage::ref() and
+    not exists(Member m | result.isMember(m) | isInvalidMember(this, m)) and
+    (
+      result = this.getOwnMember(name) and
+      shadowingKey = getShadowingKey(result)
+      or
+      result = this.getAnExtension().getMember(name, shadowingKey)
+      or
+      exists(NamespaceNode parent |
+        parent = this.getAnInheritanceParent() and
+        not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome()) and
+        result = parent.getMember(name, shadowingKey) and
+        isInheritableMemberNode(result)
+      )
+    )
+  }
+
+  /** Gets a member of this namespace of the given name. */
+  cached
+  NameBindingNode getMember(string name) { result = this.getMember(name, _) }
+}
+
+private predicate typeAliasValueStep(NameBindingNode node1, NameBindingNode node2) {
+  exists(TypeAliasDeclaration decl |
+    node1 = getNodeFromRef(decl.getType()) and
+    node2.isIdentifier(decl.getNameNode())
+  )
 }
 
 private module TrackNamespaceInput implements TrackInputSig {
   predicate shouldTrack(NameBindingNode node) { node instanceof NamespaceNode }
 
+  NameBindingNode getMember(NamespaceNode namespace, string name) {
+    result = namespace.getMemberFull(name, _)
+  }
+
   predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
-    // Namespace-tracking goes through aliases, but declaration-tracking does not
-    exists(TypeAliasDeclaration decl |
-      node1 = getNodeFromRef(decl.getType()) and
-      node2.isIdentifier(decl.getNameNode())
-    )
+    typeAliasValueStep(node1, node2)
   }
 }
 
@@ -414,29 +632,71 @@ private predicate sameName(Identifier node1, Identifier node2) {
  * will be passed through.
  */
 pragma[nomagic]
-predicate isTrivialNameAlias(NameDeclaration decl) {
+predicate isTrivialNameAlias(NameBinding decl) {
   exists(ImportDeclaration imprt |
     decl = getImportBindingIdentifier(imprt) and
     sameName(decl, getIdentifierFromRef(imprt.getImportedExpr()))
   )
 }
 
-private module TrackNameDeclarationInput implements TrackInputSig {
+private module TrackNameBindingInput implements TrackInputSig {
   predicate shouldTrack(NameBindingNode node) {
-    exists(NameDeclaration decl |
+    exists(NameBinding decl |
       node.isIdentifier(decl) and
       not isTrivialNameAlias(decl)
     )
+    or
+    node.isTypeSelector(_)
+    or
+    node.isMemberSelector(_)
   }
 }
 
-private module TrackNameDeclaration = Track<TrackNameDeclarationInput>;
+private module TrackNameBinding = Track<TrackNameBindingInput>;
+
+private module TrackTypeSelectorThroughAliasesInput implements TrackInputSig {
+  predicate shouldTrack(NameBindingNode node) { node.isTypeSelector(_) }
+
+  predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
+    typeAliasValueStep(node1, node2)
+  }
+}
+
+private module TrackTypeSelectorThroughAliases = Track<TrackTypeSelectorThroughAliasesInput>;
 
 /** Gets a name-binding node that may refer to the given declaration. */
-NameBindingNode trackNameDeclaration(NameDeclaration decl) {
+private NameBindingNode trackNameBinding(NameBinding decl) {
   exists(NameBindingNode start |
     start.isIdentifier(decl) and
-    result = TrackNameDeclaration::track(start)
+    result = TrackNameBinding::track(start)
+  )
+}
+
+/**
+ * Gets a name-binding node that may refer to the given type from a model.
+ *
+ * A reference to a type is a value of its meta type, so this tracks the node of the meta type.
+ */
+NameBindingNode trackTypeSelector(MaD::TypeSelector type) {
+  exists(NameBindingNode start |
+    start.isTypeSelector(getMetaTypeOrRoot(type)) and
+    result = TrackNameBinding::track(start)
+  )
+}
+
+/** Gets a name-binding node that may refer to the given member from a model. */
+NameBindingNode trackMemberSelector(MaD::MemberSelector member) {
+  exists(NameBindingNode start |
+    start.isMemberSelector(member) and
+    result = TrackNameBinding::track(start)
+  )
+}
+
+/** Gets a name-binding node that may refer to the given model type through type aliases. */
+NameBindingNode trackTypeSelectorThroughAliases(MaD::TypeSelector type) {
+  exists(NameBindingNode start |
+    start.isTypeSelector(getMetaTypeOrRoot(type)) and
+    result = TrackTypeSelectorThroughAliases::track(start)
   )
 }
 
@@ -480,6 +740,9 @@ module DebugGraph<relevantNodeSig/1 relevantNode> {
       or
       inheritanceStep(node1, node2) and
       value = "inheritedBy"
+      or
+      extensionStep(node1, node2) and
+      value = "extensionOf"
     )
   }
 }
@@ -490,7 +753,7 @@ module DebugGraph<relevantNodeSig/1 relevantNode> {
  */
 private module FolderHeuristic {
   private predicate topLevelNameDef(File file, string name, NameBindingNode node) {
-    exists(TopLevel top, Stmt stmt, NameDeclaration nameDecl |
+    exists(TopLevel top, Stmt stmt, NameBinding nameDecl |
       top.getFile() = file and
       stmt = top.getBody().getAStmt() and
       not isPrivateToLocalScope(nameDecl) and
@@ -577,42 +840,104 @@ private module FolderHeuristic {
 }
 
 /**
+ * Gets the non-extension class-like declaration extended by the extension `ext`.
+ *
+ * Consider using `ClassLikeElement` instead of this predicate.
+ */
+cached
+ClassLikeDeclaration getExtendedDeclaration(ClassLikeDeclaration ext) {
+  CachedStage::ref() and
+  not exists(result.getExtensionTarget()) and
+  exists(NamespaceNode ns |
+    ns.isStaticMemberNamespace(result) and
+    ns.getAnExtension().isStaticMemberNamespace(ext)
+  )
+}
+
+/**
+ * Gets the class in whose namespace unqualified member accesses in `scope` should be resolved:
+ * the extended declaration if `scope` is a resolvable extension, otherwise `scope` itself.
+ */
+private ClassLikeDeclaration getMemberLookupClass(ClassLikeDeclaration scope) {
+  result = getExtendedDeclaration(scope)
+  or
+  not exists(getExtendedDeclaration(scope)) and
+  result = scope
+}
+
+/**
+ * A name-binding node that can be the target of an unqualified member access, that is,
+ * a member declaration, or a type or member from a model.
+ */
+final class MemberTargetNode extends NameBindingNode {
+  MemberTargetNode() {
+    this.asIdentifier() instanceof NameBinding
+    or
+    this.isTypeSelector(_)
+    or
+    this.isMemberSelector(_)
+  }
+}
+
+/**
+ * Gets a namespace in which unqualified member accesses in `scope` should be looked up.
+ *
+ * `instanceAccess` indicates whether this is the namespace of instance members or static members.
+ */
+private NamespaceNode getMemberLookupNamespace(ClassLikeDeclaration scope, boolean instanceAccess) {
+  exists(ClassLikeDeclaration cls | cls = getMemberLookupClass(scope) |
+    instanceAccess = true and
+    result.isInstanceMemberNamespace(cls)
+    or
+    instanceAccess = false and
+    result.isStaticMemberNamespace(cls)
+  )
+  or
+  // An extension of a type that is only known from a model
+  exists(MaD::TypeSelector type |
+    not exists(getExtendedDeclaration(scope)) and
+    trackTypeSelectorThroughAliases(type) = getNodeFromRef(scope.getExtensionTarget())
+  |
+    instanceAccess = true and
+    result.isTypeSelector(type)
+    or
+    instanceAccess = false and
+    result.isTypeSelector(type.getMetaType())
+  )
+}
+
+/**
  * Holds if `access` may resolve to `target` through the enclosing `accessingClass`.
  *
  * `instanceAccess` indicates whether this member should be accessed as an instance of `accessingClass`
  * or as a static member.
  */
 private predicate unqualifiedMemberAccessCand(
-  PotentialLocalNameAccess access, boolean instanceAccess, NameDeclaration target,
+  PotentialLocalNameAccess access, boolean instanceAccess, MemberTargetNode target,
   ClassLikeDeclaration accessingClass
 ) {
-  not access instanceof NameDeclaration and
+  not access instanceof NameBinding and
   (
     // Resolved by local scoping
-    exists(LocalName local |
-      target.getLocalName() = local and
+    exists(LocalName local, NameBinding binding |
+      target.isIdentifier(binding) and
+      binding.getLocalName() = local and
       access.getLocalName() = local and
-      target.getDeclaration() = accessingClass.getAMember()
+      binding.getDeclaration() = accessingClass.getAMember()
     |
       instanceAccess = true and
-      isInstanceMember(target.getDeclaration())
+      isInstanceMember(binding.getDeclaration())
       or
       instanceAccess = false and
-      isStaticMember(target.getDeclaration())
+      isStaticMember(binding.getDeclaration())
     )
     or
     // Resolved in an uncertain scope
-    exists(NamespaceNode namespace, string name |
+    exists(string name, ClassLikeDeclaration scope |
       name = access.getName() and
-      accessingClass = LocalNameBindingOutput::getAnUncertainScope(access, name)
-    |
-      instanceAccess = true and
-      namespace.isInstanceMemberNamespace(accessingClass) and
-      namespace.getMember(name).isIdentifier(target)
-      or
-      instanceAccess = false and
-      namespace.isStaticMemberNamespace(accessingClass) and
-      namespace.getMember(name).isIdentifier(target)
+      scope = LocalNameBindingOutput::getAnUncertainScope(access, name) and
+      accessingClass = getMemberLookupClass(scope) and
+      getMemberLookupNamespace(scope, instanceAccess).getMember(name) = target
     )
   )
 }
@@ -627,42 +952,180 @@ private int unqualifiedMemberAccessDepth(PotentialLocalNameAccess access) {
  * `accessingClass` is the enclosing class in which the member was found, and
  * `instanceAccess` indicates if it is an instance member or static member.
  */
+cached
 predicate unqualifiedMemberAccess(
-  PotentialLocalNameAccess access, boolean instanceAccess, NameDeclaration target,
+  PotentialLocalNameAccess access, boolean instanceAccess, MemberTargetNode target,
   ClassLikeDeclaration accessingClass
 ) {
-  unqualifiedMemberAccessCand(access, instanceAccess, target, accessingClass) and
+  CachedStage::ref() and
+  unqualifiedMemberAccessCand(pragma[only_bind_into](access), instanceAccess, target,
+    pragma[only_bind_into](accessingClass)) and
   accessingClass.getDepth() = unqualifiedMemberAccessDepth(access)
 }
 
-/**
- * A name node appearing in an unqualified position, referring to a member of an enclosing class.
- */
-class UnqualifiedMemberAccess extends Identifier {
-  private boolean instanceAccess;
-  private NameDeclaration target;
-  private ClassLikeDeclaration accessingClass;
-
-  UnqualifiedMemberAccess() {
-    unqualifiedMemberAccess(this, instanceAccess, target, accessingClass)
+module Public {
+  /**
+   * An expression that accesses a named member, either with an explicit base (`MemberAccessExpr`)
+   * or with an implicit base (`UnqualifiedMemberAccess`).
+   */
+  abstract private class MemberAccessImpl extends Expr {
+    /** Gets the name of the member being accessed. */
+    abstract string getMemberName();
   }
 
-  /** Gets the name declaration of the member being accessed. */
-  NameDeclaration getTarget() { result = target }
+  final class MemberAccess = MemberAccessImpl;
 
-  /** Gets the enclosing class whose (possibly inherited) member is being accessed. */
-  ClassLikeDeclaration getAccessingClass() { result = accessingClass }
+  private class MemberAccessExprImpl extends MemberAccessImpl instanceof MemberAccessExpr {
+    override string getMemberName() { result = MemberAccessExpr.super.getMemberName() }
+  }
 
-  /** Holds if this is an instance access on the accessing class. */
-  predicate isInstanceAccess() { instanceAccess = true }
+  /**
+   * A name node appearing in an unqualified position, referring to a member of an enclosing class.
+   */
+  class UnqualifiedMemberAccess extends Identifier, MemberAccessImpl {
+    private boolean instanceAccess;
+    private ClassLikeDeclaration accessingClass;
+
+    UnqualifiedMemberAccess() { unqualifiedMemberAccess(this, instanceAccess, _, accessingClass) }
+
+    /** Gets the name binding of the member being accessed, if it is declared in the database. */
+    NameBinding getTarget() { getUnqualifiedMemberAccessTarget(this).isIdentifier(result) }
+
+    /** Gets the enclosing class whose (possibly inherited) member is being accessed. */
+    ClassLikeDeclaration getAccessingClass() { result = accessingClass }
+
+    /** Holds if this is an instance access on the accessing class. */
+    predicate isInstanceAccess() { instanceAccess = true }
+
+    /** Gets the local variable implicitly referenced as the base of this access. */
+    cached
+    LocalVariable getImplicitQualifierVariable() {
+      ResolveImplicitReceiverAccess::access(this, result)
+    }
+
+    /** Gets the simple name of this identifier, that is, the name of the member being accessed. */
+    override string getMemberName() { result = this.getValue() }
+  }
 }
 
-/** Gets the declaration being accessed by `access`, as determined by static name binding. */
-NameDeclaration getStaticBindingTarget(Identifier access) {
+/**
+ * Gets the name-binding node of the member accessed by the unqualified member access `access`,
+ * which is either a member declaration, or a type or member from a model.
+ */
+MemberTargetNode getUnqualifiedMemberAccessTarget(UnqualifiedMemberAccess access) {
+  unqualifiedMemberAccess(access, _, result, _)
+}
+
+/** Gets the declaration being accessed by identifier `i`, as determined by static name binding. */
+cached
+NameBinding getStaticBindingTargetFromIdentifier(Identifier i) {
+  CachedStage::ref() and
   // For unqualified accesses, use the shadowing-aware lookup
-  result = access.(UnqualifiedMemberAccess).getTarget()
+  result = i.(UnqualifiedMemberAccess).getTarget()
   or
   // For others, just follow the name binding graph
-  not access instanceof UnqualifiedMemberAccess and
-  trackNameDeclaration(result).asIdentifier() = access
+  not i instanceof UnqualifiedMemberAccess and
+  trackNameBinding(result).asIdentifier() = i
+}
+
+/**
+ * Gets the declaration being accessed by `access`, as determined by static name binding.
+ *
+ * Unlike `getStaticBindingTargetFromIdentifier`, this works with any AST node that contains
+ * a reference to an identifier, for example `x.foo` and `foo<Int>` resolve to whatever the
+ * identifiers `foo` resolve to.
+ */
+NameBinding getStaticBindingTargetFromRef(AstNode access) {
+  result = getStaticBindingTargetFromIdentifier(getIdentifierFromRef(access))
+}
+
+/**
+ * Gets the type being accessed by `access`, if any.
+ */
+Identifier getTypeFromRef(AstNode access) {
+  result = getStaticBindingTargetFromRef(access) and
+  (
+    result = any(ClassLikeDeclaration c).getNameNode()
+    or
+    result = any(TypeAliasDeclaration t).getNameNode()
+    or
+    result = any(TypeParameter t).getNameNode()
+    or
+    result = any(AssociatedTypeDeclaration t).getNameNode()
+  )
+}
+
+/** Holds if `access` is a reference to a type. */
+predicate isTypeRef(AstNode access) {
+  exists(getTypeFromRef(access))
+  or
+  not exists(getStaticBindingTargetFromRef(access)) and
+  trackTypeSelector(_) = getNodeFromRef(access)
+}
+
+/**
+ * Gets the alias-expanded type being accessed by `access`, if any.
+ */
+Identifier getExpandedTypeFromRef(AstNode access) {
+  result = getTypeFromRef(access) and
+  not result = any(TypeAliasDeclaration t).getNameNode()
+  or
+  exists(TypeAliasDeclaration t, Identifier rhs |
+    t.getNameNode() = getTypeFromRef(access) and
+    rhs = getExpandedTypeFromRef(t.getType())
+  |
+    not rhs = t.getATypeParameter().getNameNode() and
+    result = rhs
+    or
+    exists(int pos |
+      rhs = t.getTypeParameter(pos).getNameNode() and
+      result = getExpandedTypeFromRef(access.(GenericTypeExpr).getTypeArgument(pos))
+    )
+  )
+}
+
+/**
+ * Gets the name of the implicit receiver parameter in scope at `callable` (possibly declared by an outer callable).
+ *
+ * Note that we only propagate the name, not the LocalVariable, since capture-declarations and Swift's `guard let self` statements
+ * may re-introduce a new binding for `self`, which becomes the one referenced by subsequent unqualified member accesses.
+ */
+private string getEnclosingReceiverParameterName(Callable callable) {
+  result = any(NameBindingPlugin p).getImplicitReceiverParameterName(callable)
+  or
+  not exists(any(NameBindingPlugin p).getImplicitReceiverParameterName(callable)) and
+  result = getEnclosingReceiverParameterName(callable.getEnclosingCallable())
+}
+
+/** Holds if `access` contains a reference to the implicit receiver parameter `name`. */
+private predicate implicitReceiverAccess(AstNode access, string name) {
+  name = getEnclosingReceiverParameterName(access.(UnqualifiedMemberAccess).getEnclosingCallable())
+}
+
+private module ResolveImplicitReceiverAccess =
+  LocalNameBindingOutput::ResolveAccesses<implicitReceiverAccess/2>;
+
+cached
+private module CachedStage {
+  /** Reference to the cached stage of this module. */
+  cached
+  predicate ref() { any() }
+
+  /** Reverse references to the predicates that reference `ref()`. */
+  cached
+  predicate revRef() {
+    any()
+    or
+    (exists(NameBindingNode n) implies any())
+    or
+    (exists(any(NamespaceNode n).getMember(_)) implies any())
+    or
+    (unqualifiedMemberAccess(_, _, _, _) implies any())
+    or
+    (exists(any(UnqualifiedMemberAccess u).getImplicitQualifierVariable()) implies any())
+    or
+    (exists(getStaticBindingTargetFromIdentifier(_)) implies any())
+    or
+    (exists(getExtendedDeclaration(_)) implies any())
+  }
 }

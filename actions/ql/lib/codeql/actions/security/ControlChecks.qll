@@ -330,7 +330,7 @@ class ActorIfCheck extends ActorCheck instanceof If {
       normalizeExpr(this.getCondition())
           .regexpFind(["\\bgithub\\.actor\\b", "\\bgithub\\.triggering_actor\\b",], _, _)
     ) and
-    not normalizeExpr(this.getCondition()).matches("%[bot]%")
+    not normalizeExpr(this.getCondition()).contains("[bot]")
   }
 }
 
@@ -384,13 +384,10 @@ class PullRequestTargetRepositoryIfCheck extends RepositoryCheck instanceof If {
     // eg: github.event.pull_request.head.repo.full_name == github.repository
     exists(
       normalizeExpr(this.getCondition())
-          // github.repository in a workflow_run event triggered by a pull request is the base repository
+          // github.repository and github.repository_owner in a pull_request_target event always refer to the base repository
           .regexpFind([
-              "\\bgithub\\.repository\\b", "\\bgithub\\.repository_owner\\b",
               "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.full_name\\b",
-              "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.owner\\.name\\b",
-              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.full_name\\b",
-              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.owner\\.name\\b"
+              "\\bgithub\\.event\\.pull_request\\.head\\.repo\\.owner\\.login\\b"
             ], _, _)
     )
   }
@@ -408,7 +405,7 @@ class WorkflowRunRepositoryIfCheck extends RepositoryCheck instanceof If {
           // github.repository in a workflow_run event triggered by a pull request is the base repository
           .regexpFind([
               "\\bgithub\\.event\\.workflow_run\\.head_repository\\.full_name\\b",
-              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.owner\\.name\\b"
+              "\\bgithub\\.event\\.workflow_run\\.head_repository\\.owner\\.login\\b"
             ], _, _)
     )
   }
@@ -462,7 +459,7 @@ class AssociationActionCheck extends AssociationCheck instanceof UsesStep {
     )
     or
     this.getCallee() = "actions/github-script" and
-    this.getArgument("script").splitAt("\n").matches("%getMembershipForUserInOrg%")
+    this.getArgument("script").splitAt("\n").contains("getMembershipForUserInOrg")
     or
     this.getCallee() = "octokit/request-action" and
     this.getArgument("route").regexpMatch("GET.*(memberships).*")
@@ -495,7 +492,7 @@ class PermissionActionCheck extends PermissionCheck instanceof UsesStep {
     )
     or
     this.getCallee() = "actions/github-script" and
-    this.getArgument("script").splitAt("\n").matches("%getCollaboratorPermissionLevel%")
+    this.getArgument("script").splitAt("\n").contains("getCollaboratorPermissionLevel")
     or
     this.getCallee() = "octokit/request-action" and
     this.getArgument("route").regexpMatch("GET.*(collaborators|permission).*")

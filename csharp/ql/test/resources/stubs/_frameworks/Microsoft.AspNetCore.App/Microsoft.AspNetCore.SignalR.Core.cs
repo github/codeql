@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.SignalR.Core, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.SignalR.Core, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -85,6 +85,7 @@ namespace Microsoft
                 protected virtual void Dispose(bool disposing) => throw null;
                 public void Dispose() => throw null;
                 public Microsoft.AspNetCore.SignalR.IGroupManager Groups { get => throw null; set { } }
+                public virtual System.Threading.Tasks.Task OnAuthenticationRefreshedAsync() => throw null;
                 public virtual System.Threading.Tasks.Task OnConnectedAsync() => throw null;
                 public virtual System.Threading.Tasks.Task OnDisconnectedAsync(System.Exception exception) => throw null;
             }

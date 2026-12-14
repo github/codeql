@@ -2,6 +2,7 @@ using Xunit;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
@@ -9,7 +10,7 @@ using Semmle.Extraction.CSharp.DependencyFetching;
 
 namespace Semmle.Extraction.Tests
 {
-    public class DependabotProxyStub : IDependabotProxy
+    public class RegistryProxyStub : IRegistryProxy
     {
         public string Address { get; } = "";
         public ImmutableHashSet<string> RegistryURLs { get; } = ["https://example.com/registry1", "https://example.com/registry2"];
@@ -17,10 +18,12 @@ namespace Semmle.Extraction.Tests
         public string? CertificatePath { get; } = null;
         public X509Certificate2? Certificate { get; } = null;
 
+        public void SetProcessEnvironment(ProcessStartInfo pi) { }
+
         public void Dispose() { }
     }
 
-    public class DependabotProxyStubWithBaseUrls : IDependabotProxy
+    public class RegistryProxyStubWithBaseUrls : IRegistryProxy
     {
         public string Address { get; } = "";
         public ImmutableHashSet<string> RegistryURLs { get; } = ["https://example.com/registry1", "https://example.com/registry2", "https://example.com/base1", "https://example.com/base2"];
@@ -28,6 +31,7 @@ namespace Semmle.Extraction.Tests
         public string? CertificatePath { get; } = null;
         public X509Certificate2? Certificate { get; } = null;
 
+        public void SetProcessEnvironment(ProcessStartInfo pi) { }
         public void Dispose() { }
     }
 
@@ -79,16 +83,16 @@ namespace Semmle.Extraction.Tests
         {
             var logger = new LoggerStub();
             var dotnet = new DotNetStub([], [], ["E https://feed.from/config"], ["E https://feed.from/folder1", "E https://feed.from/folder2", "D https://feed.from/folder3"]);
-            var dependabotProxy = new DependabotProxyStub();
+            var registryProxy = new RegistryProxyStub();
             var fileProvider = new FileProviderStub();
             var feedManagerIo = new FeedManagerIOStub(["https://example.com/registry1", "https://feed.from/folder2"]);
-            return new FeedManager(logger, dotnet, dependabotProxy, fileProvider, feedManagerIo);
+            return new FeedManager(logger, dotnet, registryProxy, fileProvider, feedManagerIo);
         }
 
         /// <summary>
         /// Verify that `FeedManager` correctly computes the explicit feeds using feeds discovered in nuget.config files and
         /// private registries.
-        /// See the initialization of `DotNetStub` and `DependabotProxyStub` in `MakeFeedManager` for the feeds configured
+        /// See the initialization of `DotNetStub` and `RegistryProxyStub` in `MakeFeedManager` for the feeds configured
         /// to be returned and classified as explicit feeds.
         /// </summary>
         [Fact]
@@ -132,7 +136,7 @@ namespace Semmle.Extraction.Tests
         /// <summary>
         /// Verify that `FeedManager` correctly computes all feeds using feeds discovered in nuget.config files, private registries,
         /// and the environment.
-        /// See the initialization of `DotNetStub` and `DependabotProxyStub` in `MakeFeedManager` for the feeds configured
+        /// See the initialization of `DotNetStub` and `RegistryProxyStub` in `MakeFeedManager` for the feeds configured
         /// to be returned and included in all feeds.
         /// </summary>
         [Fact]
@@ -245,6 +249,159 @@ namespace Semmle.Extraction.Tests
         }
 
         /// <summary>
+        /// Verify that NuGet CLI restore excludes private registries and unreachable feeds,
+        /// while leaving private registries available to dotnet restore.
+        /// </summary>
+        [Fact]
+        public void TestNugetExeRestoreFeedsExcludePrivateRegistries()
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var dotnet = new DotNetStub([], [], [],
+                ["E https://example.com/registry2", "E https://feed.from/folder1", "E https://feed.from/folder2"]);
+            using var feedManager = new FeedManager(logger, dotnet, new RegistryProxyStub(),
+                new FileProviderStub(), new FeedManagerIOStub(["https://feed.from/folder2"]));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+            var dotnetFeeds = feedManager.MakeRestoreFeeds("/path/to/project.csproj");
+
+            // Verify
+            Assert.Equal(["https://feed.from/folder1"], feeds);
+            Assert.Contains("https://example.com/registry2", dotnetFeeds);
+        }
+
+        /// <summary>
+        /// Verify that NuGet CLI restore excludes private registries that replace NuGet.org,
+        /// retaining other configured feeds.
+        /// </summary>
+        [Fact]
+        public void TestNugetExeRestoreFeedsExcludePrivateBaseRegistries()
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var dotnet = new DotNetStub([], [], [],
+                ["E https://api.nuget.org/v3/index.json", "E https://feed.from/folder1"]);
+            using var feedManager = new FeedManager(logger, dotnet, new RegistryProxyStubWithBaseUrls(),
+                new FileProviderStub(), new FeedManagerIOStub([]));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+
+            // Verify
+            Assert.Equal(["https://feed.from/folder1"], feeds);
+        }
+
+        /// <summary>
+        /// Verify that NuGet CLI restore uses an empty local source when private registries replace the default feeds,
+        /// regardless of their reachability.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TestNugetExeRestoreFeedsWithOnlyPrivateRegistries(bool unreachable)
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var registryProxy = new RegistryProxyStubWithBaseUrls();
+            var dotnet = new DotNetStub([], [], [], ["E https://api.nuget.org/v3/index.json"]);
+            using var feedManager = new FeedManager(logger, dotnet, registryProxy,
+                new FileProviderStub(), new FeedManagerIOStub(unreachable ? registryProxy.RegistryURLs.ToList() : []));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+
+            // Verify
+            var source = Assert.Single(feeds);
+            Assert.True(Path.IsPathFullyQualified(source));
+            Assert.True(Directory.Exists(source));
+        }
+
+        /// <summary>
+        /// Verify that NuGet CLI restore explicitly selects reachable feeds when no private registries are configured.
+        /// </summary>
+        [Fact]
+        public void TestNugetExeRestoreFeedsWithoutPrivateRegistries()
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var dotnet = new DotNetStub([], [], [], ["E https://feed.from/folder1"]);
+            using var feedManager = new FeedManager(logger, dotnet, null,
+                new FileProviderStub(), new FeedManagerIOStub([]));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+
+            // Verify
+            Assert.Equal(["https://feed.from/folder1"], feeds);
+        }
+
+        /// <summary>
+        /// Verify that NuGet CLI restore falls back to the default NuGet.org feed when no feeds are configured.
+        /// </summary>
+        [Fact]
+        public void TestNugetExeRestoreFeedsUseDefaults()
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var dotnet = new DotNetStub([], [], [], []);
+            using var feedManager = new FeedManager(logger, dotnet, null,
+                new FileProviderStub(), new FeedManagerIOStub([]));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+
+            // Verify
+            Assert.Equal(["https://api.nuget.org/v3/index.json"], feeds);
+        }
+
+        /// <summary>
+        /// Verify that non-base private registries do not prevent NuGet CLI restore from falling back to NuGet.org
+        /// when no usable folder feeds remain.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TestNugetExeRestoreFeedsUseDefaultsWithPrivateRegistries(bool unreachableFolderFeed)
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var dotnet = new DotNetStub([], [], [],
+                unreachableFolderFeed ? ["E https://feed.from/folder1"] : []);
+            using var feedManager = new FeedManager(logger, dotnet, new RegistryProxyStub(),
+                new FileProviderStub(), new FeedManagerIOStub(["https://feed.from/folder1"]));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+
+            // Verify
+            Assert.Equal(["https://api.nuget.org/v3/index.json"], feeds);
+        }
+
+        /// <summary>
+        /// Verify that NuGet CLI restore identifies equivalent private registry URLs regardless of host case
+        /// or explicit default ports, while preserving case-sensitive registry paths.
+        /// </summary>
+        [Theory]
+        [InlineData("https://EXAMPLE.COM/registry2")]
+        [InlineData("https://example.com:443/registry2")]
+        [InlineData("https://EXAMPLE.COM:443/registry2")]
+        public void TestNugetExeRestoreFeedsCompareRegistryUris(string folderFeed)
+        {
+            // Setup
+            var logger = new LoggerStub();
+            var dotnet = new DotNetStub([], [], [], [$"E {folderFeed}"]);
+            using var feedManager = new FeedManager(logger, dotnet, new RegistryProxyStub(),
+                new FileProviderStub(), new FeedManagerIOStub([]));
+
+            // Execute
+            var feeds = feedManager.MakeNugetExeRestoreFeeds("/path/to/packages.config");
+
+            // Verify
+            Assert.Equal(["https://api.nuget.org/v3/index.json"], feeds);
+        }
+
+        /// <summary>
         /// Verify that `FeedManager` correctly computes the default feeds and reachable default feeds
         /// when no private registries are configured.
         /// </summary>
@@ -270,7 +427,7 @@ namespace Semmle.Extraction.Tests
         /// <summary>
         /// Verify that `FeedManager` correctly computes the default feeds and reachable default feeds
         /// when private registries are configured to replace the default feeds.
-        /// See the initialization of `DependabotProxyStubWithBaseUrls` for the feeds configured to replace the default feeds.
+        /// See the initialization of `RegistryProxyStubWithBaseUrls` for the feeds configured to replace the default feeds.
         /// </summary>
         [Fact]
         public void TestDefaultFeedsPrivateRegistries()
@@ -278,10 +435,10 @@ namespace Semmle.Extraction.Tests
             // Setup
             var logger = new LoggerStub();
             var dotnet = new DotNetStub([], [], [], []);
-            var dependabotProxy = new DependabotProxyStubWithBaseUrls();
+            var registryProxy = new RegistryProxyStubWithBaseUrls();
             var fileProvider = new FileProviderStub();
             var feedManagerIo = new FeedManagerIOStub(["https://example.com/registry2", "https://example.com/base1"]);
-            var feedManager = new FeedManager(logger, dotnet, dependabotProxy, fileProvider, feedManagerIo);
+            var feedManager = new FeedManager(logger, dotnet, registryProxy, fileProvider, feedManagerIo);
 
             // Execute
             var defaultFeeds = feedManager.DefaultFeeds;
@@ -312,10 +469,10 @@ namespace Semmle.Extraction.Tests
             // Setup
             var logger = new LoggerStub();
             var dotnet = new DotNetStub([], [], [], ["E https://api.nuget.org/v3/index.json"]);
-            var dependabotProxy = new DependabotProxyStub();
+            var registryProxy = new RegistryProxyStub();
             var fileProvider = new FileProviderStub();
             var feedManagerIo = new FeedManagerIOStub(["https://example.com/registry2", "https://example.com/base1"]);
-            var feedManager = new FeedManager(logger, dotnet, dependabotProxy, fileProvider, feedManagerIo);
+            var feedManager = new FeedManager(logger, dotnet, registryProxy, fileProvider, feedManagerIo);
 
             // Execute
             var explicitFeeds = feedManager.ExplicitFeeds;
@@ -337,7 +494,7 @@ namespace Semmle.Extraction.Tests
         /// <summary>
         /// Verify that `FeedManager` correctly computes the explicit and all feeds when https://api.nuget.org/v3/index.json and
         /// related NuGet.org URLs are replaced by private registries configured to replace the base feeds.
-        /// See the initialization of `DependabotProxyStubWithBaseUrls` for the feeds configured as default replacements.
+        /// See the initialization of `RegistryProxyStubWithBaseUrls` for the feeds configured as default replacements.
         /// </summary>
         [Fact]
         public void TestNugetOrgReplacement()
@@ -345,10 +502,10 @@ namespace Semmle.Extraction.Tests
             // Setup
             var logger = new LoggerStub();
             var dotnet = new DotNetStub([], [], ["E https://www.nuget.org/api/v2/"], ["E https://api.nuget.org/v3/index.json"]);
-            var dependabotProxy = new DependabotProxyStubWithBaseUrls();
+            var registryProxy = new RegistryProxyStubWithBaseUrls();
             var fileProvider = new FileProviderStub();
             var feedManagerIo = new FeedManagerIOStub(["https://example.com/registry2", "https://example.com/base1"]);
-            var feedManager = new FeedManager(logger, dotnet, dependabotProxy, fileProvider, feedManagerIo);
+            var feedManager = new FeedManager(logger, dotnet, registryProxy, fileProvider, feedManagerIo);
 
             // Execute
             var explicitFeeds = feedManager.ExplicitFeeds;

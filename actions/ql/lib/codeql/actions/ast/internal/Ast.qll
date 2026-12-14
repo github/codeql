@@ -81,7 +81,10 @@ private newtype TAstNode =
       o.getNode().(YamlScalar) = n and event = n
     )
   } or
-  TStepNode(YamlMapping n) {
+  TStepNodeYamlMapping(YamlMapping n) {
+    exists(YamlMapping m | m.lookup("steps").(YamlSequence).getElementNode(_) = n)
+  } or
+  TStepNodeYamlAlias(YamlAliasNode n) {
     exists(YamlMapping m | m.lookup("steps").(YamlSequence).getElementNode(_) = n)
   } or
   TIfNode(YamlValue n) { exists(YamlMapping m | m.lookup("if") = n) } or
@@ -90,6 +93,8 @@ private newtype TAstNode =
   TScalarValueNode(YamlScalar n) {
     exists(YamlMapping m | m.maps(_, n) or m.lookup(_).(YamlSequence).getElementNode(_) = n)
   }
+
+private class TStepNode = TStepNodeYamlMapping or TStepNodeYamlAlias;
 
 abstract class AstNodeImpl extends TAstNode {
   abstract AstNodeImpl getAChildNode();
@@ -202,10 +207,10 @@ class ShellScriptImpl extends ScalarValueImpl {
   abstract string getCommand(int i);
 
   string getACommand() {
-    if this.getEnclosingRun().getShell().matches("bash%")
+    if this.getEnclosingRun().getShell().startsWith("bash")
     then result = this.(BashShellScript).getACommand()
     else
-      if this.getEnclosingRun().getShell().matches("pwsh%")
+      if this.getEnclosingRun().getShell().startsWith("pwsh")
       then result = this.(PowerShellScript).getACommand()
       else result = "NOT IMPLEMENTED"
   }
@@ -436,7 +441,7 @@ class CompositeActionImpl extends AstNodeImpl, TCompositeAction {
 
   private predicate hasExplicitWritePermission() {
     // a calling job has an explicit write permission
-    this.getACallerJob().getPermissions().getAPermission().matches("%write")
+    this.getACallerJob().getPermissions().getAPermission().endsWith("write")
   }
 
   /** Holds if the action is privileged. */
@@ -733,9 +738,12 @@ class StrategyImpl extends AstNodeImpl, TStrategyNode {
     )
   }
 
-  /** Gets a specific matric expression (YamlMapping) by name. */
+  /** Gets an expression inside the matrix definition. */
   ExpressionImpl getAMatrixVarExpr() {
-    n.lookup("matrix").(YamlMapping).lookup(_) = result.getNode()
+    exists(ScalarValueImpl v |
+      v.getNode() = n.lookup("matrix").getAChildNode*() and
+      result.getParentNode() = v
+    )
   }
 }
 
@@ -981,12 +989,12 @@ class JobImpl extends AstNodeImpl, TJobNode {
   private predicate hasExplicitReadPermission() {
     // the job has not an explicit write permission
     exists(this.getPermissions().getAPermission()) and
-    not this.getPermissions().getAPermission().matches("%write")
+    not this.getPermissions().getAPermission().endsWith("write")
   }
 
   private predicate hasExplicitWritePermission() {
     // the job has an explicit write permission
-    this.getPermissions().getAPermission().matches("%write")
+    this.getPermissions().getAPermission().endsWith("write")
   }
 
   private predicate hasImplicitNonePermission() {
@@ -1010,7 +1018,7 @@ class JobImpl extends AstNodeImpl, TJobNode {
     // the job has not an explicit write permission
     not exists(this.getPermissions()) and
     exists(this.getEnclosingWorkflow().getPermissions().getAPermission()) and
-    not this.getEnclosingWorkflow().getPermissions().getAPermission().matches("%write")
+    not this.getEnclosingWorkflow().getPermissions().getAPermission().endsWith("write")
     or
     not exists(this.getPermissions()) and
     not exists(this.getEnclosingWorkflow().getPermissions()) and
@@ -1019,13 +1027,13 @@ class JobImpl extends AstNodeImpl, TJobNode {
         .getACaller()
         .getPermissions()
         .getAPermission()
-        .matches("%read")
+        .endsWith("read")
   }
 
   private predicate hasImplicitWritePermission() {
     // the job has an explicit write permission
     not exists(this.getPermissions()) and
-    this.getEnclosingWorkflow().getPermissions().getAPermission().matches("%write")
+    this.getEnclosingWorkflow().getPermissions().getAPermission().endsWith("write")
     or
     not exists(this.getPermissions()) and
     not exists(this.getEnclosingWorkflow().getPermissions()) and
@@ -1034,7 +1042,7 @@ class JobImpl extends AstNodeImpl, TJobNode {
         .getACaller()
         .getPermissions()
         .getAPermission()
-        .matches("%write")
+        .endsWith("write")
   }
 
   private predicate hasRuntimeData() {
@@ -1054,7 +1062,7 @@ class JobImpl extends AstNodeImpl, TJobNode {
       // We cannot trust the permissions for pull_request events since they depend on the
       // provenance of the head branch (local vs fork)
       not trigger.trim() = "pull_request" and
-      perms.toLowerCase().matches("%write%")
+      perms.toLowerCase().contains("write")
     )
   }
 
@@ -1157,25 +1165,13 @@ class LocalJobImpl extends JobImpl, StepsContainerImpl {
   }
 }
 
-class StepImpl extends AstNodeImpl, TStepNode {
-  YamlMapping n;
-
-  StepImpl() { this = TStepNode(n) }
-
-  override string toString() { result = n.toString() }
-
-  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
-
+abstract class StepImpl extends AstNodeImpl, TStepNode {
   override AstNodeImpl getParentNode() {
     result.getAChildNode() = this and
     (result instanceof LocalJobImpl or result instanceof RunsImpl)
   }
 
   override string getAPrimaryQlClass() { result = "StepImpl" }
-
-  override Location getLocation() { result = n.getLocation() }
-
-  override YamlMapping getNode() { result = n }
 
   override JobImpl getEnclosingJob() {
     // if a step is within a composite action, we should follow the caller job
@@ -1185,13 +1181,13 @@ class StepImpl extends AstNodeImpl, TStepNode {
 
   override EventImpl getATriggerEvent() { result = this.getEnclosingJob().getATriggerEvent() }
 
-  EnvImpl getEnv() { result.getNode() = n.lookup("env") }
+  abstract EnvImpl getEnv();
 
   /** Gets the ID of this step, if any. */
-  string getId() { result = n.lookup("id").(YamlString).getValue() }
+  abstract string getId();
 
   /** Gets the value of the `if` field in this step, if any. */
-  IfImpl getIf() { result.getNode() = n.lookup("if") }
+  abstract IfImpl getIf();
 
   /** Gets the Runs or LocalJob that this step is in. */
   StepsContainerImpl getContainer() {
@@ -1246,6 +1242,53 @@ class StepImpl extends AstNodeImpl, TStepNode {
       )
     )
   }
+}
+
+/** A step defined by a YAML mapping in a `steps` sequence. */
+class StepYamlMappingImpl extends StepImpl, TStepNodeYamlMapping {
+  YamlMapping n;
+
+  StepYamlMappingImpl() { this = TStepNodeYamlMapping(n) }
+
+  override string toString() { result = n.toString() }
+
+  override AstNodeImpl getAChildNode() { result.getNode() = n.getAChildNode*() }
+
+  override Location getLocation() { result = n.getLocation() }
+
+  override YamlMapping getNode() { result = n }
+
+  override EnvImpl getEnv() { result.getNode() = n.lookup("env") }
+
+  override string getId() { result = n.lookup("id").(YamlString).getValue() }
+
+  override IfImpl getIf() { result.getNode() = n.lookup("if") }
+}
+
+/**
+ * A step defined by a YAML alias (for example `- *anchor`) in a `steps` sequence.
+ *
+ * The step is opaque: the alias is not followed, so the content of the aliased step
+ * is not modeled. The step only takes part in the step ordering of its container.
+ */
+class StepYamlAliasImpl extends StepImpl, TStepNodeYamlAlias {
+  YamlAliasNode n;
+
+  StepYamlAliasImpl() { this = TStepNodeYamlAlias(n) }
+
+  override string toString() { result = n.toString() }
+
+  override AstNodeImpl getAChildNode() { none() }
+
+  override Location getLocation() { result = n.getLocation() }
+
+  override YamlAliasNode getNode() { result = n }
+
+  override EnvImpl getEnv() { none() }
+
+  override string getId() { none() }
+
+  override IfImpl getIf() { none() }
 }
 
 class EnvironmentImpl extends AstNodeImpl, TEnvironmentNode {
@@ -1360,7 +1403,7 @@ abstract class UsesImpl extends AstNodeImpl {
 }
 
 /** A Uses step represents a call to an action that is defined in a GitHub repository. */
-class UsesStepImpl extends StepImpl, UsesImpl {
+class UsesStepImpl extends StepYamlMappingImpl, UsesImpl {
   YamlScalar u;
 
   UsesStepImpl() { this.getNode().lookup("uses") = u }
@@ -1400,7 +1443,7 @@ class ExternalJobImpl extends JobImpl, UsesImpl {
   ExternalJobImpl() { n.lookup("uses") = u }
 
   override string getCallee() {
-    if u.getValue().matches("./%")
+    if u.getValue().startsWith("./")
     then result = u.getValue().regexpCapture(pathUsesParser(), 1)
     else
       result =
@@ -1421,7 +1464,7 @@ class ExternalJobImpl extends JobImpl, UsesImpl {
   }
 }
 
-class RunImpl extends StepImpl {
+class RunImpl extends StepYamlMappingImpl {
   YamlScalar script;
   ScalarValueImpl scriptScalar;
 
@@ -1457,7 +1500,7 @@ class RunImpl extends StepImpl {
         if this.getEnclosingJob().getARunsOnLabel().matches(["ubuntu%", "macos%"])
         then result = "bash"
         else
-          if this.getEnclosingJob().getARunsOnLabel().matches("windows%")
+          if this.getEnclosingJob().getARunsOnLabel().startsWith("windows")
           then result = "pwsh"
           else result = "bash"
   }

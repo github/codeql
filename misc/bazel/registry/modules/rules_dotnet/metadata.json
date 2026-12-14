@@ -13,8 +13,8 @@
         "github:bazel-contrib/rules_dotnet"
     ],
     "versions": [
-        "0.21.5-codeql.1",
-        "0.21.5-codeql.2"
+        "0.21.5-codeql.2",
+        "0.23.0-codeql.1"
     ],
     "yanked_versions": {}
 }

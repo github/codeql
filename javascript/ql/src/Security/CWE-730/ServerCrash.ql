@@ -9,7 +9,6 @@
  * @id js/server-crash
  * @tags security
  *       external/cwe/cwe-248
- *       external/cwe/cwe-730
  */
 
 import javascript
@@ -104,7 +103,7 @@ class AsyncSentinelCall extends DataFlow::CallNode {
     exists(DataFlow::FunctionNode node | node.getAstNode() = asyncCallee |
       // manual models
       exists(string memberName |
-        not memberName.matches("%Sync") and
+        not memberName.endsWith("Sync") and
         this = NodeJSLib::FS::moduleMember(memberName).getACall() and
         node = this.getCallback([1 .. 2])
       )

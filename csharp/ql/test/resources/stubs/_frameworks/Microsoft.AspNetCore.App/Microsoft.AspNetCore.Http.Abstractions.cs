@@ -1,14 +1,24 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Http.Abstractions, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Http.Abstractions, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
     {
         namespace Antiforgery
         {
+            public sealed class CsrfProtectionResult
+            {
+                public static Microsoft.AspNetCore.Antiforgery.CsrfProtectionResult Allowed() => throw null;
+                public static Microsoft.AspNetCore.Antiforgery.CsrfProtectionResult Denied() => throw null;
+                public bool IsAllowed { get => throw null; }
+            }
             public interface IAntiforgeryMetadata
             {
                 bool RequiresValidation { get; }
+            }
+            public interface ICsrfProtection
+            {
+                System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Antiforgery.CsrfProtectionResult> ValidateAsync(Microsoft.AspNetCore.Http.HttpContext context);
             }
         }
         namespace Builder
@@ -99,6 +109,26 @@ namespace Microsoft
             public static partial class UseWhenExtensions
             {
                 public static Microsoft.AspNetCore.Builder.IApplicationBuilder UseWhen(this Microsoft.AspNetCore.Builder.IApplicationBuilder app, System.Func<Microsoft.AspNetCore.Http.HttpContext, bool> predicate, System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> configuration) => throw null;
+            }
+        }
+        namespace Connections
+        {
+            namespace Features
+            {
+                public sealed class AuthenticationRefreshContext
+                {
+                    public string ConnectionId { get => throw null; set { } }
+                    public AuthenticationRefreshContext() => throw null;
+                    public Microsoft.AspNetCore.Http.HttpContext HttpContext { get => throw null; set { } }
+                    public System.DateTimeOffset? NewExpiration { get => throw null; set { } }
+                    public System.Security.Claims.ClaimsPrincipal NewUser { get => throw null; set { } }
+                    public System.Security.Claims.ClaimsPrincipal PreviousUser { get => throw null; set { } }
+                }
+                public interface IConnectionAuthenticationRefreshFeature
+                {
+                    System.Func<Microsoft.AspNetCore.Connections.Features.AuthenticationRefreshContext, System.Threading.Tasks.Task<bool>> OnAuthenticationRefresh { get; set; }
+                    System.IDisposable OnAuthenticationRefreshed(System.Action<Microsoft.AspNetCore.Connections.Features.AuthenticationRefreshContext, object> callback, object state);
+                }
             }
         }
         namespace Cors

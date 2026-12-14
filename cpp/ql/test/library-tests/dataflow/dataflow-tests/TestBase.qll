@@ -25,7 +25,7 @@ module AstTest {
     predicate isSource(DataFlow::Node source) {
       source.asExpr().(FunctionCall).getTarget().getName() = "source"
       or
-      source.asParameter().getName().matches("source%")
+      source.asParameter().getName().startsWith("source")
       or
       source.asExpr().(FunctionCall).getTarget().getName() = "indirect_source"
       or
@@ -141,7 +141,7 @@ module IRTest {
         source.asIndirectExpr(n).(StringLiteral).getValue() = s
       )
       or
-      source.asParameter().getName().matches("source%")
+      source.asParameter().getName().startsWith("source")
       or
       source.(DataFlow::DefinitionByReferenceNode).getParameter().getName().matches("ref_source%")
       or
@@ -151,13 +151,10 @@ module IRTest {
     predicate isSink(DataFlow::Node sink) {
       exists(FunctionCall call, Expr e | e = call.getAnArgument() |
         call.getTarget().getName() = "sink" and
-        sink.asExpr() = e
+        sink.asConvertedExpr() = e.getFullyConverted()
         or
-        call.getTarget().getName() = "indirect_sink" and
-        sink.asIndirectExpr() = e
-        or
-        call.getTarget().getName() = "indirect_sink_const_ref" and
-        sink.asIndirectExpr() = e
+        call.getTarget().getName() = ["indirect_sink", "indirect_sink_const_ref"] and
+        sink.asIndirectConvertedExpr() = e.getFullyConverted()
       )
     }
 

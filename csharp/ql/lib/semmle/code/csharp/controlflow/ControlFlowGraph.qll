@@ -135,7 +135,23 @@ private module Input implements InputSig1, InputSig2 {
 
   predicate catchAll(Ast::CatchClause catch) { catch instanceof GeneralCatchClause }
 
-  predicate matchAll(Ast::Case c) { c instanceof DefaultCase or c.(SwitchCaseExpr).matchesAll() }
+  predicate matchAll(Ast::Case c) { c.(SwitchCaseExpr).matchesAll() }
+
+  predicate patternPerformsTest(Ast::Pattern pattern) {
+    not pattern instanceof RecursivePatternExpr and
+    not pattern instanceof SlicePatternExpr
+  }
+
+  predicate patternIsExhaustive(Ast::Pattern pattern) {
+    pattern instanceof DiscardPatternExpr
+    or
+    pattern = any(SlicePatternExpr slice | not exists(slice.getPattern()))
+    or
+    pattern = any(RecursivePatternExpr rpe).getVariableDeclExpr()
+    or
+    // `var x` always matches, also when the value is `null`
+    pattern.(VariablePatternExpr).isImplicitlyTyped()
+  }
 
   private newtype TLabel =
     TLblGoto(string label) { any(GotoLabelStmt goto).getLabel() = label } or

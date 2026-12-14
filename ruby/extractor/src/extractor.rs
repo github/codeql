@@ -1,15 +1,16 @@
 use clap::Args;
-use codeql_extractor::file_paths::PathTransformer;
-use lazy_static::lazy_static;
+use extractor_common::file_paths::{self, PathTransformer};
+use extractor_common::trap;
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::fs;
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 use tree_sitter::{Language, Parser, Range};
 
-use codeql_extractor::{diagnostics, extractor, file_paths, node_types, trap};
+use codeql_extractor::{diagnostics, extractor, node_types};
 
 #[derive(Args)]
 pub struct Options {
@@ -26,8 +27,9 @@ pub struct Options {
     file_list: String,
 }
 
-pub fn run(options: Options) -> std::io::Result<()> {
-    extractor::set_tracing_level("ruby");
+#[allow(clippy::too_many_lines)]
+pub fn run(options: &Options) -> std::io::Result<()> {
+    extractor_common::extractor::set_tracing_level("ruby");
     tracing::info!("Extraction started");
     let diagnostics = diagnostics::DiagnosticLoggers::new("ruby");
     let mut main_thread_logger = diagnostics.logger();
@@ -55,19 +57,19 @@ pub fn run(options: Options) -> std::io::Result<()> {
             "threads"
         }
     );
-    let trap_compression =
-        match trap::Compression::from_env("CODEQL_EXTRACTOR_RUBY_OPTION_TRAP_COMPRESSION") {
-            Ok(x) => x,
-            Err(e) => {
-                main_thread_logger.write(
-                    main_thread_logger
-                        .new_entry("configuration-error", "Configuration error")
-                        .message("{}; using gzip.", &[diagnostics::MessageArg::Code(&e)])
-                        .severity(diagnostics::Severity::Warning),
-                );
-                trap::Compression::Gzip
-            }
-        };
+    let trap_compression = trap::Compression::from_env(
+        "CODEQL_EXTRACTOR_RUBY_OPTION_TRAP_COMPRESSION",
+        trap::Compression::Zstd,
+    )
+    .unwrap_or_else(|e| {
+        main_thread_logger.write(
+            main_thread_logger
+                .new_entry("configuration-error", "Configuration error")
+                .message("{}; using zstd.", &[diagnostics::MessageArg::Code(&e)])
+                .severity(diagnostics::Severity::Warning),
+        );
+        trap::Compression::Zstd
+    });
     drop(main_thread_logger);
     rayon::ThreadPoolBuilder::new()
         .num_threads(num_threads)
@@ -114,9 +116,8 @@ pub fn run(options: Options) -> std::io::Result<()> {
             let src_archive_file = file_paths::path_for(&src_archive_dir, &path, "", path_transformer.as_ref());
             let mut source = std::fs::read(&path)?;
             let mut needs_conversion = false;
-            let code_ranges;
             let mut trap_writer = trap::Writer::new();
-            if path.extension().is_some_and(|x| x == "erb") {
+            let code_ranges = if path.extension().is_some_and(|x| x == "erb") {
                 tracing::info!("scanning: {}", path.display());
                 extractor::extract(
                     &erb,
@@ -142,7 +143,7 @@ pub fn run(options: Options) -> std::io::Result<()> {
                         source[i] = b'\n';
                     }
                 }
-                code_ranges = ranges;
+                ranges
             } else {
                 if let Some(encoding_name) = scan_coding_comment(&source) {
                     // If the input is already UTF-8 then there is no need to recode the source
@@ -160,7 +161,7 @@ pub fn run(options: Options) -> std::io::Result<()> {
                                 match encoding
                                     .decode(&source, encoding::types::DecoderTrap::Replace)
                                 {
-                                    Ok(str) => source = str.as_bytes().to_owned(),
+                                    Ok(str) => str.as_bytes().clone_into(&mut source),
                                     Err(msg) => {
                                         needs_conversion = false;
                                         diagnostics_writer.write(
@@ -204,8 +205,8 @@ pub fn run(options: Options) -> std::io::Result<()> {
                         }
                     }
                 }
-                code_ranges = vec![];
-            }
+                vec![]
+            };
             extractor::extract(
                 &language,
                 "ruby",
@@ -223,16 +224,16 @@ pub fn run(options: Options) -> std::io::Result<()> {
             } else {
                 std::fs::copy(&path, &src_archive_file)?;
             }
-            write_trap(&trap_dir, path, &trap_writer, trap_compression, path_transformer.as_ref())
+            write_trap(&trap_dir, &path, &trap_writer, trap_compression, path_transformer.as_ref())
         })
         .expect("failed to extract files");
 
     let path = PathBuf::from("extras");
     let mut trap_writer = trap::Writer::new();
-    extractor::populate_empty_location(&mut trap_writer);
+    extractor_common::extractor::populate_empty_location(&mut trap_writer);
     let res = write_trap(
         &trap_dir,
-        path,
+        &path,
         &trap_writer,
         trap_compression,
         path_transformer.as_ref(),
@@ -247,9 +248,8 @@ pub fn run(options: Options) -> std::io::Result<()> {
     res
 }
 
-lazy_static! {
-    static ref CP_NUMBER: regex::Regex = regex::Regex::new("cp([0-9]+)").unwrap();
-}
+static CP_NUMBER: LazyLock<regex::Regex> =
+    LazyLock::new(|| regex::Regex::new("cp([0-9]+)").unwrap());
 
 /// Returns the `encoding::Encoding` corresponding to the given encoding name, if one exists.
 fn encoding_from_name(encoding_name: &str) -> Option<&(dyn encoding::Encoding + Send + Sync)> {
@@ -265,14 +265,14 @@ fn encoding_from_name(encoding_name: &str) -> Option<&(dyn encoding::Encoding + 
 
 fn write_trap(
     trap_dir: &Path,
-    path: PathBuf,
+    path: &Path,
     trap_writer: &trap::Writer,
     trap_compression: trap::Compression,
     path_transformer: Option<&PathTransformer>,
 ) -> std::io::Result<()> {
     let trap_file = file_paths::path_for(
         trap_dir,
-        &path,
+        path,
         trap_compression.extension(),
         path_transformer,
     );
@@ -341,13 +341,13 @@ fn skip_space(content: &[u8], index: usize) -> usize {
 }
 
 /**
-* If the relevant environment variable has been set by the CLI, indicating that we are extracting
-* an overlay, this function reads the JSON file at the path given by its value, and returns a set
-* of canonicalized paths of source files that have changed and should therefore be extracted.
-*
-* If the environment variable is not set (i.e. we're not extracting an overlay), or if the file
-* cannot be read, this function returns `None`. In that case, all files should be extracted.
-*/
+ * If the relevant environment variable has been set by the CLI, indicating that we are extracting
+ * an overlay, this function reads the JSON file at the path given by its value, and returns a set
+ * of canonicalized paths of source files that have changed and should therefore be extracted.
+ *
+ * If the environment variable is not set (i.e. we're not extracting an overlay), or if the file
+ * cannot be read, this function returns `None`. In that case, all files should be extracted.
+ */
 fn get_overlay_changed_files() -> Option<HashSet<PathBuf>> {
     let path = std::env::var("CODEQL_EXTRACTOR_RUBY_OVERLAY_CHANGES").ok()?;
     let file_content = fs::read_to_string(path).ok()?;
@@ -372,7 +372,24 @@ fn get_overlay_changed_files() -> Option<HashSet<PathBuf>> {
     )
 }
 
-fn scan_coding_comment(content: &[u8]) -> std::option::Option<Cow<str>> {
+fn find_coding_word(content: &[u8], mut index: usize) -> Option<usize> {
+    const CODING: [char; 12] = ['C', 'c', 'O', 'o', 'D', 'd', 'I', 'i', 'N', 'n', 'G', 'g'];
+
+    let mut word_index = 0;
+    while index < content.len() && word_index < CODING.len() && content[index] as char != '\n' {
+        if content[index] as char == CODING[word_index]
+            || content[index] as char == CODING[word_index + 1]
+        {
+            word_index += 2;
+        } else {
+            word_index = 0;
+        }
+        index += 1;
+    }
+    (word_index >= CODING.len()).then_some(index)
+}
+
+fn scan_coding_comment(content: &[u8]) -> std::option::Option<Cow<'_, str>> {
     let mut index = 0;
     // skip UTF-8 BOM marker if there is one
     if content.len() >= 3 && content[0] == 0xef && content[1] == 0xbb && content[2] == 0xbf {
@@ -385,9 +402,9 @@ fn scan_coding_comment(content: &[u8]) -> std::option::Option<Cow<str>> {
     {
         index += 2;
         while index < content.len() && content[index] as char != '\n' {
-            index += 1
+            index += 1;
         }
-        index += 1
+        index += 1;
     }
     index = skip_space(content, index);
 
@@ -396,21 +413,7 @@ fn scan_coding_comment(content: &[u8]) -> std::option::Option<Cow<str>> {
     }
     index += 1;
 
-    const CODING: [char; 12] = ['C', 'c', 'O', 'o', 'D', 'd', 'I', 'i', 'N', 'n', 'G', 'g'];
-    let mut word_index = 0;
-    while index < content.len() && word_index < CODING.len() && content[index] as char != '\n' {
-        if content[index] as char == CODING[word_index]
-            || content[index] as char == CODING[word_index + 1]
-        {
-            word_index += 2
-        } else {
-            word_index = 0;
-        }
-        index += 1;
-    }
-    if word_index < CODING.len() {
-        return None;
-    }
+    index = find_coding_word(content, index)?;
     index = skip_space(content, index);
 
     if index < content.len() && content[index] as char != ':' && content[index] as char != '=' {

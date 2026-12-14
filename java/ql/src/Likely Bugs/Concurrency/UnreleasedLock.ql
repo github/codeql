@@ -71,10 +71,8 @@ predicate failedLock(LockType t, BasicBlock lockblock, BasicBlock exblock) {
  */
 predicate heldByCurrentThreadCheck(LockType t, BasicBlock checkblock, BasicBlock falsesucc) {
   exists(ConditionBlock conditionBlock |
-    conditionBlock.getCondition() = t.getIsHeldByCurrentThreadAccess()
-  |
     conditionBlock = checkblock and
-    conditionBlock.getTestSuccessor(false) = falsesucc
+    conditionBlock.getTestSuccessor(t.getIsHeldByCurrentThreadAccess(), false) = falsesucc
   )
 }
 
@@ -90,11 +88,10 @@ predicate variableLockStateCheck(LockType t, BasicBlock checkblock, BasicBlock f
     // Ensure that a lock access is assigned to the variable
     v.getVariable().getAnAssignedValue() = t.getLockAccess() and
     // Ensure that the `true` successor of the condition block contains an unlock access
-    conditionBlock.getTestSuccessor(true) = t.getUnlockAccess().getBasicBlock() and
-    conditionBlock.getCondition() = v
+    conditionBlock.getTestSuccessor(v, true) = t.getUnlockAccess().getBasicBlock()
   |
     conditionBlock = checkblock and
-    conditionBlock.getTestSuccessor(false) = falsesucc
+    conditionBlock.getTestSuccessor(v, false) = falsesucc
   )
 }
 

@@ -1,0 +1,5 @@
+uniqueParameterNodeAtPosition
+| basics.swift:67:1:69:1 | func swap | a: | basics.swift:67:19:67:26 | Parameter | Parameters with overlapping positions. |
+| basics.swift:67:1:69:1 | func swap | a: | basics.swift:67:29:67:36 | Parameter | Parameters with overlapping positions. |
+| basics.swift:73:1:73:61 | func f | a: | basics.swift:73:8:73:29 | Parameter | Parameters with overlapping positions. |
+| basics.swift:73:1:73:61 | func f | a: | basics.swift:73:32:73:57 | Parameter | Parameters with overlapping positions. |

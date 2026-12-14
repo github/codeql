@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.NetworkInformation, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Net.NetworkInformation, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Net
@@ -277,6 +277,7 @@ namespace System
             public class NetworkChange
             {
                 public NetworkChange() => throw null;
+                public static bool IsSupported { get => throw null; }
                 public static event System.Net.NetworkInformation.NetworkAddressChangedEventHandler NetworkAddressChanged;
                 public static event System.Net.NetworkInformation.NetworkAvailabilityChangedEventHandler NetworkAvailabilityChanged;
                 public static void RegisterNetworkChange(System.Net.NetworkInformation.NetworkChange nc) => throw null;

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.Extensions.Identity.Stores, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.Extensions.Identity.Stores, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -8,6 +8,7 @@ namespace Microsoft
         {
             public class IdentityPasskeyData
             {
+                public virtual byte[] Aaguid { get => throw null; set { } }
                 public virtual byte[] AttestationObject { get => throw null; set { } }
                 public virtual byte[] ClientDataJson { get => throw null; set { } }
                 public virtual System.DateTimeOffset CreatedAt { get => throw null; set { } }

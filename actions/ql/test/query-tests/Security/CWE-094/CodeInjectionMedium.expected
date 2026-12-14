@@ -91,6 +91,10 @@ edges
 | .github/workflows/issues.yaml:4:16:4:46 | github.event.issue.title | .github/workflows/issues.yaml:15:19:15:39 | env.global_env | provenance |  |
 | .github/workflows/issues.yaml:10:17:10:47 | github.event.issue.title | .github/workflows/issues.yaml:17:19:17:36 | env.job_env | provenance |  |
 | .github/workflows/issues.yaml:20:20:20:50 | github.event.issue.title | .github/workflows/issues.yaml:18:19:18:37 | env.step_env | provenance |  |
+| .github/workflows/matrix.yml:15:7:16:4 | Job outputs node [matrix] | .github/workflows/matrix.yml:34:20:34:70 | fromJSON(needs.create-matrix.outputs.matrix) | provenance |  |
+| .github/workflows/matrix.yml:15:16:15:64 | steps.set-matrix.outputs.all_changed_files | .github/workflows/matrix.yml:15:7:16:4 | Job outputs node [matrix] | provenance |  |
+| .github/workflows/matrix.yml:17:9:21:2 | Uses Step: set-matrix | .github/workflows/matrix.yml:15:16:15:64 | steps.set-matrix.outputs.all_changed_files | provenance |  |
+| .github/workflows/matrix.yml:34:20:34:70 | fromJSON(needs.create-matrix.outputs.matrix) | .github/workflows/matrix.yml:42:10:42:31 | matrix.language | provenance |  |
 | .github/workflows/reusable-workflow-1.yml:6:7:6:11 | input taint | .github/workflows/reusable-workflow-1.yml:36:21:36:39 | inputs.taint | provenance |  |
 | .github/workflows/reusable-workflow-1.yml:44:19:44:56 | github.event.pull_request.title | .github/workflows/reusable-workflow-1.yml:53:26:53:39 | env.log | provenance |  |
 | .github/workflows/reusable-workflow-1.yml:45:24:45:61 | github.event.changes.title.from | .github/workflows/reusable-workflow-1.yml:66:34:66:52 | env.prev_log | provenance |  |
@@ -409,6 +413,11 @@ nodes
 | .github/workflows/level0.yml:44:20:44:49 | github.event.issue.body | semmle.label | github.event.issue.body |
 | .github/workflows/level0.yml:69:35:69:66 | github.event.comment.body | semmle.label | github.event.comment.body |
 | .github/workflows/level1.yml:37:38:37:81 | github.event.workflow_run.head_branch | semmle.label | github.event.workflow_run.head_branch |
+| .github/workflows/matrix.yml:15:7:16:4 | Job outputs node [matrix] | semmle.label | Job outputs node [matrix] |
+| .github/workflows/matrix.yml:15:16:15:64 | steps.set-matrix.outputs.all_changed_files | semmle.label | steps.set-matrix.outputs.all_changed_files |
+| .github/workflows/matrix.yml:17:9:21:2 | Uses Step: set-matrix | semmle.label | Uses Step: set-matrix |
+| .github/workflows/matrix.yml:34:20:34:70 | fromJSON(needs.create-matrix.outputs.matrix) | semmle.label | fromJSON(needs.create-matrix.outputs.matrix) |
+| .github/workflows/matrix.yml:42:10:42:31 | matrix.language | semmle.label | matrix.language |
 | .github/workflows/merge_group_code_injection.yml:10:21:10:47 | toJSON(github.event) | semmle.label | toJSON(github.event) |
 | .github/workflows/merge_group_code_injection.yml:12:21:12:60 | github.event.merge_group.head_ref | semmle.label | github.event.merge_group.head_ref |
 | .github/workflows/priv_pull_request.yml:14:21:14:57 | github.event.pull_request.body | semmle.label | github.event.pull_request.body |
@@ -456,6 +465,17 @@ nodes
 | .github/workflows/push_and_workflow_dispatch.yml:16:19:16:64 | github.event.head_commit.committer.name | semmle.label | github.event.head_commit.committer.name |
 | .github/workflows/push_and_workflow_dispatch.yml:17:19:17:65 | github.event.commits[11].committer.email | semmle.label | github.event.commits[11].committer.email |
 | .github/workflows/push_and_workflow_dispatch.yml:18:19:18:64 | github.event.commits[11].committer.name | semmle.label | github.event.commits[11].committer.name |
+| .github/workflows/repository_check.yml:15:21:15:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:22:21:22:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:30:21:30:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:38:21:38:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:46:21:46:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:54:21:54:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:62:21:62:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:70:21:70:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:79:21:79:58 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
+| .github/workflows/repository_check.yml:86:21:86:64 | github.event.workflow_run.head_branch | semmle.label | github.event.workflow_run.head_branch |
+| .github/workflows/repository_check.yml:93:21:93:64 | github.event.workflow_run.head_branch | semmle.label | github.event.workflow_run.head_branch |
 | .github/workflows/reusable-workflow-1.yml:6:7:6:11 | input taint | semmle.label | input taint |
 | .github/workflows/reusable-workflow-1.yml:36:21:36:39 | inputs.taint | semmle.label | inputs.taint |
 | .github/workflows/reusable-workflow-1.yml:44:19:44:56 | github.event.pull_request.title | semmle.label | github.event.pull_request.title |
@@ -758,6 +778,10 @@ subpaths
 | .github/workflows/push_and_workflow_dispatch.yml:16:19:16:64 | github.event.head_commit.committer.name | .github/workflows/push_and_workflow_dispatch.yml:16:19:16:64 | github.event.head_commit.committer.name | .github/workflows/push_and_workflow_dispatch.yml:16:19:16:64 | github.event.head_commit.committer.name | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/push_and_workflow_dispatch.yml:16:19:16:64 | github.event.head_commit.committer.name | ${{ github.event.head_commit.committer.name }} |
 | .github/workflows/push_and_workflow_dispatch.yml:17:19:17:65 | github.event.commits[11].committer.email | .github/workflows/push_and_workflow_dispatch.yml:17:19:17:65 | github.event.commits[11].committer.email | .github/workflows/push_and_workflow_dispatch.yml:17:19:17:65 | github.event.commits[11].committer.email | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/push_and_workflow_dispatch.yml:17:19:17:65 | github.event.commits[11].committer.email | ${{ github.event.commits[11].committer.email }} |
 | .github/workflows/push_and_workflow_dispatch.yml:18:19:18:64 | github.event.commits[11].committer.name | .github/workflows/push_and_workflow_dispatch.yml:18:19:18:64 | github.event.commits[11].committer.name | .github/workflows/push_and_workflow_dispatch.yml:18:19:18:64 | github.event.commits[11].committer.name | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/push_and_workflow_dispatch.yml:18:19:18:64 | github.event.commits[11].committer.name | ${{ github.event.commits[11].committer.name }} |
+| .github/workflows/repository_check.yml:15:21:15:58 | github.event.pull_request.title | .github/workflows/repository_check.yml:15:21:15:58 | github.event.pull_request.title | .github/workflows/repository_check.yml:15:21:15:58 | github.event.pull_request.title | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/repository_check.yml:15:21:15:58 | github.event.pull_request.title | ${{ github.event.pull_request.title }} |
+| .github/workflows/repository_check.yml:22:21:22:58 | github.event.pull_request.title | .github/workflows/repository_check.yml:22:21:22:58 | github.event.pull_request.title | .github/workflows/repository_check.yml:22:21:22:58 | github.event.pull_request.title | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/repository_check.yml:22:21:22:58 | github.event.pull_request.title | ${{ github.event.pull_request.title }} |
+| .github/workflows/repository_check.yml:30:21:30:58 | github.event.pull_request.title | .github/workflows/repository_check.yml:30:21:30:58 | github.event.pull_request.title | .github/workflows/repository_check.yml:30:21:30:58 | github.event.pull_request.title | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/repository_check.yml:30:21:30:58 | github.event.pull_request.title | ${{ github.event.pull_request.title }} |
+| .github/workflows/repository_check.yml:86:21:86:64 | github.event.workflow_run.head_branch | .github/workflows/repository_check.yml:86:21:86:64 | github.event.workflow_run.head_branch | .github/workflows/repository_check.yml:86:21:86:64 | github.event.workflow_run.head_branch | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/repository_check.yml:86:21:86:64 | github.event.workflow_run.head_branch | ${{ github.event.workflow_run.head_branch }} |
 | .github/workflows/reusable-workflow-1.yml:36:21:36:39 | inputs.taint | .github/workflows/reusable-workflow-caller-1.yml:11:15:11:52 | github.event.pull_request.title | .github/workflows/reusable-workflow-1.yml:36:21:36:39 | inputs.taint | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/reusable-workflow-1.yml:36:21:36:39 | inputs.taint | ${{ inputs.taint }} |
 | .github/workflows/reusable-workflow-1.yml:53:26:53:39 | env.log | .github/workflows/reusable-workflow-1.yml:44:19:44:56 | github.event.pull_request.title | .github/workflows/reusable-workflow-1.yml:53:26:53:39 | env.log | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/reusable-workflow-1.yml:53:26:53:39 | env.log | ${{ env.log }} |
 | .github/workflows/reusable-workflow-1.yml:66:34:66:52 | env.prev_log | .github/workflows/reusable-workflow-1.yml:45:24:45:61 | github.event.changes.title.from | .github/workflows/reusable-workflow-1.yml:66:34:66:52 | env.prev_log | Potential code injection in $@, which may be controlled by an external user. | .github/workflows/reusable-workflow-1.yml:66:34:66:52 | env.prev_log | ${{ env.prev_log }} |

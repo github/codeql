@@ -29,21 +29,26 @@ module Logrus {
       )
     }
 
-    override predicate mayReturnNormally() {
-      not exists(string level, string suffix | level = ["Fatal", "Panic"] |
-        this.getName() = level + suffix
-      )
-    }
+    override predicate mustNotReturnNormally() { this.getName().startsWith("Fatal") }
+
+    override predicate mustPanic() { this.getName().startsWith("Panic") }
   }
 
   private class StringFormatters extends StringOps::Formatting::Range instanceof LogFunction {
     int argOffset;
 
     StringFormatters() {
-      this.getName().matches("%f") and
+      this.getName().endsWith("f") and
       if this.getName() = "Logf" then argOffset = 1 else argOffset = 0
     }
 
     override int getFormatStringIndex() { result = argOffset }
+  }
+
+  /** The `Exit` function, which ends the process. */
+  private class Exit extends Function {
+    Exit() { this.hasQualifiedName(packagePath(), "Exit") }
+
+    override predicate mustNotReturnNormally() { any() }
   }
 }

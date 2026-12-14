@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.Extensions.Caching.Memory, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.Extensions.Caching.Memory, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace Extensions
@@ -32,6 +32,7 @@ namespace Microsoft
                     public Microsoft.Extensions.Caching.Memory.ICacheEntry CreateEntry(object key) => throw null;
                     public MemoryCache(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions> optionsAccessor) => throw null;
                     public MemoryCache(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions> optionsAccessor, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) => throw null;
+                    public MemoryCache(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions> optionsAccessor, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory, System.Diagnostics.Metrics.IMeterFactory meterFactory) => throw null;
                     public void Dispose() => throw null;
                     protected virtual void Dispose(bool disposing) => throw null;
                     public Microsoft.Extensions.Caching.Memory.MemoryCacheStatistics GetCurrentStatistics() => throw null;
@@ -48,6 +49,7 @@ namespace Microsoft
                     public bool CompactOnMemoryPressure { get => throw null; set { } }
                     public MemoryCacheOptions() => throw null;
                     public System.TimeSpan ExpirationScanFrequency { get => throw null; set { } }
+                    public string Name { get => throw null; set { } }
                     public long? SizeLimit { get => throw null; set { } }
                     public bool TrackLinkedCacheEntries { get => throw null; set { } }
                     public bool TrackStatistics { get => throw null; set { } }

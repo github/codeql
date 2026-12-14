@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Security.Cryptography, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Security.Cryptography, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace Microsoft
 {
     namespace Win32
@@ -49,15 +49,25 @@ namespace System
                 public static System.Security.Cryptography.Aes Create() => throw null;
                 public static System.Security.Cryptography.Aes Create(string algorithmName) => throw null;
                 protected Aes() => throw null;
+                public byte[] DecryptKeyWrap(byte[] ciphertext) => throw null;
+                public byte[] DecryptKeyWrap(System.ReadOnlySpan<byte> ciphertext) => throw null;
+                public int DecryptKeyWrap(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> destination) => throw null;
+                protected virtual int DecryptKeyWrapCore(System.ReadOnlySpan<byte> source, System.Span<byte> destination) => throw null;
                 public byte[] DecryptKeyWrapPadded(byte[] ciphertext) => throw null;
                 public byte[] DecryptKeyWrapPadded(System.ReadOnlySpan<byte> ciphertext) => throw null;
                 public int DecryptKeyWrapPadded(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> destination) => throw null;
                 protected virtual int DecryptKeyWrapPaddedCore(System.ReadOnlySpan<byte> source, System.Span<byte> destination) => throw null;
+                public byte[] EncryptKeyWrap(byte[] plaintext) => throw null;
+                public byte[] EncryptKeyWrap(System.ReadOnlySpan<byte> plaintext) => throw null;
+                public void EncryptKeyWrap(System.ReadOnlySpan<byte> plaintext, System.Span<byte> destination) => throw null;
+                protected virtual void EncryptKeyWrapCore(System.ReadOnlySpan<byte> source, System.Span<byte> destination) => throw null;
                 public byte[] EncryptKeyWrapPadded(byte[] plaintext) => throw null;
                 public byte[] EncryptKeyWrapPadded(System.ReadOnlySpan<byte> plaintext) => throw null;
                 public void EncryptKeyWrapPadded(System.ReadOnlySpan<byte> plaintext, System.Span<byte> destination) => throw null;
                 protected virtual void EncryptKeyWrapPaddedCore(System.ReadOnlySpan<byte> source, System.Span<byte> destination) => throw null;
+                public static int GetKeyWrapLength(int plaintextLengthInBytes) => throw null;
                 public static int GetKeyWrapPaddedLength(int plaintextLengthInBytes) => throw null;
+                public bool TryDecryptKeyWrap(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> destination, out int bytesWritten) => throw null;
                 public bool TryDecryptKeyWrapPadded(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> destination, out int bytesWritten) => throw null;
             }
             public sealed class AesCcm : System.IDisposable
@@ -70,6 +80,7 @@ namespace System
                 public void Encrypt(byte[] nonce, byte[] plaintext, byte[] ciphertext, byte[] tag, byte[] associatedData = default(byte[])) => throw null;
                 public void Encrypt(System.ReadOnlySpan<byte> nonce, System.ReadOnlySpan<byte> plaintext, System.Span<byte> ciphertext, System.Span<byte> tag, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>)) => throw null;
                 public static bool IsSupported { get => throw null; }
+                public int KeySizeInBytes { get => throw null; }
                 public static System.Security.Cryptography.KeySizes NonceByteSizes { get => throw null; }
                 public static System.Security.Cryptography.KeySizes TagByteSizes { get => throw null; }
             }
@@ -128,6 +139,7 @@ namespace System
                 public void Encrypt(byte[] nonce, byte[] plaintext, byte[] ciphertext, byte[] tag, byte[] associatedData = default(byte[])) => throw null;
                 public void Encrypt(System.ReadOnlySpan<byte> nonce, System.ReadOnlySpan<byte> plaintext, System.Span<byte> ciphertext, System.Span<byte> tag, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>)) => throw null;
                 public static bool IsSupported { get => throw null; }
+                public int KeySizeInBytes { get => throw null; }
                 public static System.Security.Cryptography.KeySizes NonceByteSizes { get => throw null; }
                 public static System.Security.Cryptography.KeySizes TagByteSizes { get => throw null; }
                 public int? TagSizeInBytes { get => throw null; }
@@ -288,6 +300,8 @@ namespace System
             public sealed class CngAlgorithm : System.IEquatable<System.Security.Cryptography.CngAlgorithm>
             {
                 public string Algorithm { get => throw null; }
+                public static System.Security.Cryptography.CngAlgorithm CompositeMLDsa { get => throw null; }
+                public static System.Security.Cryptography.CngAlgorithm CompositeMLKem { get => throw null; }
                 public CngAlgorithm(string algorithm) => throw null;
                 public static System.Security.Cryptography.CngAlgorithm ECDiffieHellman { get => throw null; }
                 public static System.Security.Cryptography.CngAlgorithm ECDiffieHellmanP256 { get => throw null; }
@@ -316,6 +330,8 @@ namespace System
             public sealed class CngAlgorithmGroup : System.IEquatable<System.Security.Cryptography.CngAlgorithmGroup>
             {
                 public string AlgorithmGroup { get => throw null; }
+                public static System.Security.Cryptography.CngAlgorithmGroup CompositeMLDsa { get => throw null; }
+                public static System.Security.Cryptography.CngAlgorithmGroup CompositeMLKem { get => throw null; }
                 public CngAlgorithmGroup(string algorithmGroup) => throw null;
                 public static System.Security.Cryptography.CngAlgorithmGroup DiffieHellman { get => throw null; }
                 public static System.Security.Cryptography.CngAlgorithmGroup Dsa { get => throw null; }
@@ -448,6 +464,7 @@ namespace System
             public struct CngProperty : System.IEquatable<System.Security.Cryptography.CngProperty>
             {
                 public CngProperty(string name, byte[] value, System.Security.Cryptography.CngPropertyOptions options) => throw null;
+                public CngProperty(string name, System.ReadOnlySpan<byte> value, System.Security.Cryptography.CngPropertyOptions options) => throw null;
                 public override bool Equals(object obj) => throw null;
                 public bool Equals(System.Security.Cryptography.CngProperty other) => throw null;
                 public override int GetHashCode() => throw null;
@@ -598,6 +615,96 @@ namespace System
                 protected override bool TryExportPkcs8PrivateKeyCore(System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool VerifyDataCore(System.ReadOnlySpan<byte> data, System.ReadOnlySpan<byte> context, System.ReadOnlySpan<byte> signature) => throw null;
             }
+            public abstract class CompositeMLKem : System.IDisposable
+            {
+                public System.Security.Cryptography.CompositeMLKemAlgorithm Algorithm { get => throw null; }
+                protected CompositeMLKem(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm) => throw null;
+                public byte[] Decapsulate(byte[] ciphertext) => throw null;
+                public void Decapsulate(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> sharedSecret) => throw null;
+                protected abstract void DecapsulateCore(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> sharedSecret);
+                public void Dispose() => throw null;
+                protected virtual void Dispose(bool disposing) => throw null;
+                public void Encapsulate(out byte[] ciphertext, out byte[] sharedSecret) => throw null;
+                public void Encapsulate(System.Span<byte> ciphertext, System.Span<byte> sharedSecret) => throw null;
+                protected abstract void EncapsulateCore(System.Span<byte> ciphertext, System.Span<byte> sharedSecret);
+                public byte[] ExportDecapsulationKey() => throw null;
+                public int ExportDecapsulationKey(System.Span<byte> destination) => throw null;
+                protected abstract int ExportDecapsulationKeyCore(System.Span<byte> destination);
+                public byte[] ExportEncapsulationKey() => throw null;
+                public int ExportEncapsulationKey(System.Span<byte> destination) => throw null;
+                protected abstract int ExportEncapsulationKeyCore(System.Span<byte> destination);
+                public byte[] ExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte> passwordBytes, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public byte[] ExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char> password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public byte[] ExportEncryptedPkcs8PrivateKey(string password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public string ExportEncryptedPkcs8PrivateKeyPem(System.ReadOnlySpan<byte> passwordBytes, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public string ExportEncryptedPkcs8PrivateKeyPem(System.ReadOnlySpan<char> password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public string ExportEncryptedPkcs8PrivateKeyPem(string password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public byte[] ExportPkcs8PrivateKey() => throw null;
+                public string ExportPkcs8PrivateKeyPem() => throw null;
+                public byte[] ExportSubjectPublicKeyInfo() => throw null;
+                public string ExportSubjectPublicKeyInfoPem() => throw null;
+                public static System.Security.Cryptography.CompositeMLKem GenerateKey(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportDecapsulationKey(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm, byte[] source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportDecapsulationKey(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportEncapsulationKey(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm, byte[] source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportEncapsulationKey(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte> passwordBytes, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char> password, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportEncryptedPkcs8PrivateKey(string password, byte[] source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportFromEncryptedPem(System.ReadOnlySpan<char> source, System.ReadOnlySpan<byte> passwordBytes) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportFromEncryptedPem(System.ReadOnlySpan<char> source, System.ReadOnlySpan<char> password) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportFromEncryptedPem(string source, byte[] passwordBytes) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportFromEncryptedPem(string source, string password) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportFromPem(System.ReadOnlySpan<char> source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportFromPem(string source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportPkcs8PrivateKey(byte[] source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportPkcs8PrivateKey(System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportSubjectPublicKeyInfo(byte[] source) => throw null;
+                public static System.Security.Cryptography.CompositeMLKem ImportSubjectPublicKeyInfo(System.ReadOnlySpan<byte> source) => throw null;
+                public static bool IsAlgorithmSupported(System.Security.Cryptography.CompositeMLKemAlgorithm algorithm) => throw null;
+                public bool TryExportDecapsulationKey(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportEncapsulationKey(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte> passwordBytes, System.Security.Cryptography.PbeParameters pbeParameters, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char> password, System.Security.Cryptography.PbeParameters pbeParameters, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportEncryptedPkcs8PrivateKey(string password, System.Security.Cryptography.PbeParameters pbeParameters, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportPkcs8PrivateKey(System.Span<byte> destination, out int bytesWritten) => throw null;
+                protected abstract bool TryExportPkcs8PrivateKeyCore(System.Span<byte> destination, out int bytesWritten);
+                public bool TryExportSubjectPublicKeyInfo(System.Span<byte> destination, out int bytesWritten) => throw null;
+            }
+            public sealed class CompositeMLKemAlgorithm : System.IEquatable<System.Security.Cryptography.CompositeMLKemAlgorithm>
+            {
+                public int CiphertextSizeInBytes { get => throw null; }
+                public override bool Equals(object obj) => throw null;
+                public bool Equals(System.Security.Cryptography.CompositeMLKemAlgorithm other) => throw null;
+                public override int GetHashCode() => throw null;
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem1024WithECDiffieHellmanBrainpoolP384r1 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem1024WithECDiffieHellmanP384 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem1024WithECDiffieHellmanP521 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem1024WithRsaOaep3072 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem1024WithX448 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithECDiffieHellmanBrainpoolP256r1 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithECDiffieHellmanP256 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithECDiffieHellmanP384 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithRsaOaep2048 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithRsaOaep3072 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithRsaOaep4096 { get => throw null; }
+                public static System.Security.Cryptography.CompositeMLKemAlgorithm MLKem768WithX25519 { get => throw null; }
+                public string Name { get => throw null; }
+                public static bool operator ==(System.Security.Cryptography.CompositeMLKemAlgorithm left, System.Security.Cryptography.CompositeMLKemAlgorithm right) => throw null;
+                public static bool operator !=(System.Security.Cryptography.CompositeMLKemAlgorithm left, System.Security.Cryptography.CompositeMLKemAlgorithm right) => throw null;
+                public int SharedSecretSizeInBytes { get => throw null; }
+                public override string ToString() => throw null;
+            }
+            public sealed class CompositeMLKemCng : System.Security.Cryptography.CompositeMLKem
+            {
+                public CompositeMLKemCng(System.Security.Cryptography.CngKey key) : base(default(System.Security.Cryptography.CompositeMLKemAlgorithm)) => throw null;
+                protected override void DecapsulateCore(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> sharedSecret) => throw null;
+                protected override void EncapsulateCore(System.Span<byte> ciphertext, System.Span<byte> sharedSecret) => throw null;
+                protected override int ExportDecapsulationKeyCore(System.Span<byte> destination) => throw null;
+                protected override int ExportEncapsulationKeyCore(System.Span<byte> destination) => throw null;
+                public System.Security.Cryptography.CngKey GetKey() => throw null;
+                protected override bool TryExportPkcs8PrivateKeyCore(System.Span<byte> destination, out int bytesWritten) => throw null;
+            }
             public class CryptoConfig
             {
                 public static void AddAlgorithm(System.Type algorithm, params string[] names) => throw null;
@@ -611,6 +718,7 @@ namespace System
             }
             public static class CryptographicOperations
             {
+                public static bool FixedTimeEquals(System.ReadOnlySpan<byte> source, byte value) => throw null;
                 public static bool FixedTimeEquals(System.ReadOnlySpan<byte> left, System.ReadOnlySpan<byte> right) => throw null;
                 public static byte[] HashData(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, byte[] source) => throw null;
                 public static byte[] HashData(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.IO.Stream source) => throw null;
@@ -630,6 +738,12 @@ namespace System
                 public static System.Threading.Tasks.ValueTask<byte[]> HmacDataAsync(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool TryHashData(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 public static bool TryHmacData(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool VerifyHmac(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool VerifyHmac(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool VerifyHmac(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool VerifyHmac(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyHmacAsync(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyHmacAsync(System.Security.Cryptography.HashAlgorithmName hashAlgorithm, System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static void ZeroMemory(System.Span<byte> buffer) => throw null;
             }
             public class CryptographicUnexpectedOperationException : System.Security.Cryptography.CryptographicException
@@ -1325,6 +1439,12 @@ namespace System
                 public override byte[] Key { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA1 : System.Security.Cryptography.HMAC
             {
@@ -1350,6 +1470,12 @@ namespace System
                 public override byte[] Key { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA256 : System.Security.Cryptography.HMAC
             {
@@ -1374,6 +1500,12 @@ namespace System
                 public override byte[] Key { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA3_256 : System.Security.Cryptography.HMAC
             {
@@ -1399,6 +1531,12 @@ namespace System
                 public override byte[] Key { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA3_384 : System.Security.Cryptography.HMAC
             {
@@ -1424,6 +1562,12 @@ namespace System
                 public override byte[] Key { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA3_512 : System.Security.Cryptography.HMAC
             {
@@ -1449,6 +1593,12 @@ namespace System
                 public override byte[] Key { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA384 : System.Security.Cryptography.HMAC
             {
@@ -1474,6 +1624,12 @@ namespace System
                 public bool ProduceLegacyHmacValues { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             }
             public class HMACSHA512 : System.Security.Cryptography.HMAC
             {
@@ -1499,6 +1655,129 @@ namespace System
                 public bool ProduceLegacyHmacValues { get => throw null; set { } }
                 public static bool TryHashData(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
                 protected override bool TryHashFinal(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool Verify(byte[] key, byte[] source, byte[] hash) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            }
+            public abstract class Hpke : System.IDisposable
+            {
+                public System.Security.Cryptography.HpkeRecipient CreatePskRecipient(byte[] encapsulatedSecret, byte[] psk, byte[] pskId, byte[] info = default(byte[])) => throw null;
+                public System.Security.Cryptography.HpkeRecipient CreatePskRecipient(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> psk, System.ReadOnlySpan<byte> pskId, System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract System.Security.Cryptography.HpkeRecipient CreatePskRecipientCore(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info, System.ReadOnlySpan<byte> psk, System.ReadOnlySpan<byte> pskId);
+                public System.Security.Cryptography.HpkeSender CreatePskSender(byte[] psk, byte[] pskId, out byte[] encapsulatedSecret, byte[] info = default(byte[])) => throw null;
+                public System.Security.Cryptography.HpkeSender CreatePskSender(System.ReadOnlySpan<byte> psk, System.ReadOnlySpan<byte> pskId, out byte[] encapsulatedSecret, System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                public System.Security.Cryptography.HpkeSender CreatePskSender(System.ReadOnlySpan<byte> psk, System.ReadOnlySpan<byte> pskId, System.Span<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract System.Security.Cryptography.HpkeSender CreatePskSenderCore(System.Span<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info, System.ReadOnlySpan<byte> psk, System.ReadOnlySpan<byte> pskId);
+                public System.Security.Cryptography.HpkeRecipient CreateRecipient(byte[] encapsulatedSecret, byte[] info = default(byte[])) => throw null;
+                public System.Security.Cryptography.HpkeRecipient CreateRecipient(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract System.Security.Cryptography.HpkeRecipient CreateRecipientCore(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info);
+                public System.Security.Cryptography.HpkeSender CreateSender(out byte[] encapsulatedSecret, System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                public System.Security.Cryptography.HpkeSender CreateSender(System.Span<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract System.Security.Cryptography.HpkeSender CreateSenderCore(System.Span<byte> encapsulatedSecret, System.ReadOnlySpan<byte> info);
+                protected Hpke(System.Security.Cryptography.HpkeSuite suite) => throw null;
+                public static System.Security.Cryptography.Hpke DeriveKey(System.Security.Cryptography.HpkeSuite suite, byte[] ikm) => throw null;
+                public static System.Security.Cryptography.Hpke DeriveKey(System.Security.Cryptography.HpkeSuite suite, System.ReadOnlySpan<byte> ikm) => throw null;
+                public void Dispose() => throw null;
+                protected virtual void Dispose(bool disposing) => throw null;
+                public byte[] ExportDecapsulationKey() => throw null;
+                public void ExportDecapsulationKey(System.Span<byte> destination) => throw null;
+                protected abstract void ExportDecapsulationKeyCore(System.Span<byte> destination);
+                public byte[] ExportEncapsulationKey() => throw null;
+                public void ExportEncapsulationKey(System.Span<byte> destination) => throw null;
+                protected abstract void ExportEncapsulationKeyCore(System.Span<byte> destination);
+                public static System.Security.Cryptography.Hpke GenerateKey(System.Security.Cryptography.HpkeSuite suite) => throw null;
+                public static System.Security.Cryptography.Hpke ImportDecapsulationKey(System.Security.Cryptography.HpkeSuite suite, byte[] source) => throw null;
+                public static System.Security.Cryptography.Hpke ImportDecapsulationKey(System.Security.Cryptography.HpkeSuite suite, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.Hpke ImportEncapsulationKey(System.Security.Cryptography.HpkeSuite suite, byte[] source) => throw null;
+                public static System.Security.Cryptography.Hpke ImportEncapsulationKey(System.Security.Cryptography.HpkeSuite suite, System.ReadOnlySpan<byte> source) => throw null;
+                public static bool IsSupported(System.Security.Cryptography.HpkeSuite suite) => throw null;
+                public byte[] Open(byte[] encapsulatedSecret, byte[] ciphertext, byte[] associatedData = default(byte[]), byte[] info = default(byte[])) => throw null;
+                public byte[] Open(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> ciphertext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>), System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                public void Open(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> ciphertext, System.Span<byte> plaintext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>), System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract void OpenCore(System.ReadOnlySpan<byte> encapsulatedSecret, System.ReadOnlySpan<byte> ciphertext, System.Span<byte> plaintext, System.ReadOnlySpan<byte> associatedData, System.ReadOnlySpan<byte> info);
+                public void Seal(byte[] plaintext, out byte[] encapsulatedSecret, out byte[] ciphertext, byte[] associatedData = default(byte[]), byte[] info = default(byte[])) => throw null;
+                public void Seal(System.ReadOnlySpan<byte> plaintext, out byte[] encapsulatedSecret, out byte[] ciphertext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>), System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                public void Seal(System.ReadOnlySpan<byte> plaintext, System.Span<byte> encapsulatedSecret, System.Span<byte> ciphertext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>), System.ReadOnlySpan<byte> info = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract void SealCore(System.ReadOnlySpan<byte> plaintext, System.Span<byte> encapsulatedSecret, System.Span<byte> ciphertext, System.ReadOnlySpan<byte> associatedData, System.ReadOnlySpan<byte> info);
+                public System.Security.Cryptography.HpkeSuite Suite { get => throw null; }
+            }
+            public enum HpkeAead
+            {
+                AES_128_GCM = 1,
+                AES_256_GCM = 2,
+                ChaCha20Poly1305 = 3,
+            }
+            public enum HpkeKdf
+            {
+                HKDF_SHA256 = 1,
+                HKDF_SHA384 = 2,
+                HKDF_SHA512 = 3,
+                SHAKE128 = 16,
+                SHAKE256 = 17,
+            }
+            public enum HpkeKem
+            {
+                DHKEM_P256_HKDF_SHA256 = 16,
+                DHKEM_P384_HKDF_SHA384 = 17,
+                DHKEM_P521_HKDF_SHA512 = 18,
+                DHKEM_X25519_HKDF_SHA256 = 32,
+                MLKEM_512 = 64,
+                MLKEM_768 = 65,
+                MLKEM_1024 = 66,
+                MLKEM768_P256 = 80,
+                MLKEM1024_P384 = 81,
+            }
+            public abstract class HpkeRecipient : System.IDisposable
+            {
+                protected HpkeRecipient(System.Security.Cryptography.HpkeSuite suite) => throw null;
+                public void Dispose() => throw null;
+                protected virtual void Dispose(bool disposing) => throw null;
+                public byte[] Export(byte[] exporterContext, int length) => throw null;
+                public byte[] Export(System.ReadOnlySpan<byte> exporterContext, int length) => throw null;
+                public void Export(System.ReadOnlySpan<byte> exporterContext, System.Span<byte> destination) => throw null;
+                protected abstract void ExportCore(System.ReadOnlySpan<byte> exporterContext, System.Span<byte> destination);
+                public byte[] Open(byte[] ciphertext, byte[] associatedData = default(byte[])) => throw null;
+                public byte[] Open(System.ReadOnlySpan<byte> ciphertext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>)) => throw null;
+                public void Open(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> plaintext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract void OpenCore(System.ReadOnlySpan<byte> ciphertext, System.Span<byte> plaintext, System.ReadOnlySpan<byte> associatedData);
+                public System.Security.Cryptography.HpkeSuite Suite { get => throw null; }
+            }
+            public abstract class HpkeSender : System.IDisposable
+            {
+                protected HpkeSender(System.Security.Cryptography.HpkeSuite suite) => throw null;
+                public void Dispose() => throw null;
+                protected virtual void Dispose(bool disposing) => throw null;
+                public byte[] Export(byte[] exporterContext, int length) => throw null;
+                public byte[] Export(System.ReadOnlySpan<byte> exporterContext, int length) => throw null;
+                public void Export(System.ReadOnlySpan<byte> exporterContext, System.Span<byte> destination) => throw null;
+                protected abstract void ExportCore(System.ReadOnlySpan<byte> exporterContext, System.Span<byte> destination);
+                public byte[] Seal(byte[] plaintext, byte[] associatedData = default(byte[])) => throw null;
+                public byte[] Seal(System.ReadOnlySpan<byte> plaintext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>)) => throw null;
+                public void Seal(System.ReadOnlySpan<byte> plaintext, System.Span<byte> ciphertext, System.ReadOnlySpan<byte> associatedData = default(System.ReadOnlySpan<byte>)) => throw null;
+                protected abstract void SealCore(System.ReadOnlySpan<byte> plaintext, System.Span<byte> ciphertext, System.ReadOnlySpan<byte> associatedData);
+                public System.Security.Cryptography.HpkeSuite Suite { get => throw null; }
+            }
+            public sealed class HpkeSuite : System.IEquatable<System.Security.Cryptography.HpkeSuite>
+            {
+                public System.Security.Cryptography.HpkeAead AeadAlgorithm { get => throw null; }
+                public int AeadTagSizeInBytes { get => throw null; }
+                public HpkeSuite(System.Security.Cryptography.HpkeKem kem, System.Security.Cryptography.HpkeKdf kdf, System.Security.Cryptography.HpkeAead aead) => throw null;
+                public int DecapsulationKeySizeInBytes { get => throw null; }
+                public int EncapsulatedSecretSizeInBytes { get => throw null; }
+                public int EncapsulationKeySizeInBytes { get => throw null; }
+                public override bool Equals(object obj) => throw null;
+                public bool Equals(System.Security.Cryptography.HpkeSuite other) => throw null;
+                public int GetCiphertextLength(int plaintextLength) => throw null;
+                public override int GetHashCode() => throw null;
+                public System.Security.Cryptography.HpkeKdf KdfAlgorithm { get => throw null; }
+                public System.Security.Cryptography.HpkeKem KemAlgorithm { get => throw null; }
+                public string Name { get => throw null; }
+                public static bool operator ==(System.Security.Cryptography.HpkeSuite left, System.Security.Cryptography.HpkeSuite right) => throw null;
+                public static bool operator !=(System.Security.Cryptography.HpkeSuite left, System.Security.Cryptography.HpkeSuite right) => throw null;
+                public override string ToString() => throw null;
             }
             public interface ICryptoTransform : System.IDisposable
             {
@@ -1533,6 +1812,10 @@ namespace System
                 public int HashLengthInBytes { get => throw null; }
                 public bool TryGetCurrentHash(System.Span<byte> destination, out int bytesWritten) => throw null;
                 public bool TryGetHashAndReset(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool VerifyCurrentHash(byte[] hash) => throw null;
+                public bool VerifyCurrentHash(System.ReadOnlySpan<byte> hash) => throw null;
+                public bool VerifyHashAndReset(byte[] hash) => throw null;
+                public bool VerifyHashAndReset(System.ReadOnlySpan<byte> hash) => throw null;
             }
             public abstract class KeyedHashAlgorithm : System.Security.Cryptography.HashAlgorithm
             {
@@ -1577,6 +1860,16 @@ namespace System
                 public static System.Threading.Tasks.ValueTask<byte[]> HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, int outputLength, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Threading.Tasks.ValueTask HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.Memory<byte> destination, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool IsSupported { get => throw null; }
+                public static bool Verify(byte[] key, byte[] source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[]), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public bool VerifyCurrentHash(byte[] hash) => throw null;
+                public bool VerifyCurrentHash(System.ReadOnlySpan<byte> hash) => throw null;
+                public bool VerifyHashAndReset(byte[] hash) => throw null;
+                public bool VerifyHashAndReset(System.ReadOnlySpan<byte> hash) => throw null;
             }
             public sealed class Kmac256 : System.IDisposable
             {
@@ -1600,6 +1893,16 @@ namespace System
                 public static System.Threading.Tasks.ValueTask<byte[]> HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, int outputLength, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Threading.Tasks.ValueTask HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.Memory<byte> destination, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool IsSupported { get => throw null; }
+                public static bool Verify(byte[] key, byte[] source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[]), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public bool VerifyCurrentHash(byte[] hash) => throw null;
+                public bool VerifyCurrentHash(System.ReadOnlySpan<byte> hash) => throw null;
+                public bool VerifyHashAndReset(byte[] hash) => throw null;
+                public bool VerifyHashAndReset(System.ReadOnlySpan<byte> hash) => throw null;
             }
             public sealed class KmacXof128 : System.IDisposable
             {
@@ -1623,6 +1926,16 @@ namespace System
                 public static System.Threading.Tasks.ValueTask<byte[]> HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, int outputLength, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Threading.Tasks.ValueTask HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.Memory<byte> destination, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool IsSupported { get => throw null; }
+                public static bool Verify(byte[] key, byte[] source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[]), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public bool VerifyCurrentHash(byte[] hash) => throw null;
+                public bool VerifyCurrentHash(System.ReadOnlySpan<byte> hash) => throw null;
+                public bool VerifyHashAndReset(byte[] hash) => throw null;
+                public bool VerifyHashAndReset(System.ReadOnlySpan<byte> hash) => throw null;
             }
             public sealed class KmacXof256 : System.IDisposable
             {
@@ -1646,6 +1959,16 @@ namespace System
                 public static System.Threading.Tasks.ValueTask<byte[]> HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, int outputLength, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static System.Threading.Tasks.ValueTask HashDataAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.Memory<byte> destination, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
                 public static bool IsSupported { get => throw null; }
+                public static bool Verify(byte[] key, byte[] source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[])) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.IO.Stream source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static bool Verify(System.ReadOnlySpan<byte> key, System.ReadOnlySpan<byte> source, System.ReadOnlySpan<byte> hash, System.ReadOnlySpan<byte> customizationString = default(System.ReadOnlySpan<byte>)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(byte[] key, System.IO.Stream source, byte[] hash, byte[] customizationString = default(byte[]), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public static System.Threading.Tasks.ValueTask<bool> VerifyAsync(System.ReadOnlyMemory<byte> key, System.IO.Stream source, System.ReadOnlyMemory<byte> hash, System.ReadOnlyMemory<byte> customizationString = default(System.ReadOnlyMemory<byte>), System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+                public bool VerifyCurrentHash(byte[] hash) => throw null;
+                public bool VerifyCurrentHash(System.ReadOnlySpan<byte> hash) => throw null;
+                public bool VerifyHashAndReset(byte[] hash) => throw null;
+                public bool VerifyHashAndReset(System.ReadOnlySpan<byte> hash) => throw null;
             }
             public abstract class MaskGenerationMethod
             {
@@ -2371,6 +2694,7 @@ namespace System
                 public System.Security.Cryptography.SafeEvpPKeyHandle DuplicateHandle() => throw null;
                 public override bool IsInvalid { get => throw null; }
                 public static System.Security.Cryptography.SafeEvpPKeyHandle OpenKeyFromProvider(string providerName, string keyUri) => throw null;
+                public static System.Security.Cryptography.SafeEvpPKeyHandle OpenKeyFromProvider(System.Collections.Generic.IEnumerable<string> providerNames, string keyUri, string propertyQuery = default(string)) => throw null;
                 public static System.Security.Cryptography.SafeEvpPKeyHandle OpenPrivateKeyFromEngine(string engineName, string keyId) => throw null;
                 public static System.Security.Cryptography.SafeEvpPKeyHandle OpenPublicKeyFromEngine(string engineName, string keyId) => throw null;
                 public static long OpenSslVersion { get => throw null; }
@@ -2886,6 +3210,84 @@ namespace System
                 public override System.Security.Cryptography.CipherMode Mode { get => throw null; set { } }
                 public override System.Security.Cryptography.PaddingMode Padding { get => throw null; set { } }
             }
+            public abstract class X25519DiffieHellman : System.IDisposable
+            {
+                protected X25519DiffieHellman() => throw null;
+                public byte[] DeriveRawSecretAgreement(System.Security.Cryptography.X25519DiffieHellman otherParty) => throw null;
+                public byte[] DeriveRawSecretAgreement(byte[] otherPartyPublicKey) => throw null;
+                public void DeriveRawSecretAgreement(System.Security.Cryptography.X25519DiffieHellman otherParty, System.Span<byte> destination) => throw null;
+                public void DeriveRawSecretAgreement(System.ReadOnlySpan<byte> otherPartyPublicKey, System.Span<byte> destination) => throw null;
+                protected abstract void DeriveRawSecretAgreementCore(System.Security.Cryptography.X25519DiffieHellman otherParty, System.Span<byte> destination);
+                protected abstract void DeriveRawSecretAgreementCore(System.ReadOnlySpan<byte> otherPartyPublicKey, System.Span<byte> destination);
+                public void Dispose() => throw null;
+                protected virtual void Dispose(bool disposing) => throw null;
+                public byte[] ExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte> passwordBytes, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public byte[] ExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char> password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public byte[] ExportEncryptedPkcs8PrivateKey(string password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public string ExportEncryptedPkcs8PrivateKeyPem(System.ReadOnlySpan<byte> passwordBytes, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public string ExportEncryptedPkcs8PrivateKeyPem(System.ReadOnlySpan<char> password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public string ExportEncryptedPkcs8PrivateKeyPem(string password, System.Security.Cryptography.PbeParameters pbeParameters) => throw null;
+                public byte[] ExportPkcs8PrivateKey() => throw null;
+                public string ExportPkcs8PrivateKeyPem() => throw null;
+                public byte[] ExportPrivateKey() => throw null;
+                public void ExportPrivateKey(System.Span<byte> destination) => throw null;
+                protected abstract void ExportPrivateKeyCore(System.Span<byte> destination);
+                public byte[] ExportPublicKey() => throw null;
+                public void ExportPublicKey(System.Span<byte> destination) => throw null;
+                protected abstract void ExportPublicKeyCore(System.Span<byte> destination);
+                public byte[] ExportSubjectPublicKeyInfo() => throw null;
+                public string ExportSubjectPublicKeyInfoPem() => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman GenerateKey() => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte> passwordBytes, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char> password, System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportEncryptedPkcs8PrivateKey(string password, byte[] source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportFromEncryptedPem(System.ReadOnlySpan<char> source, System.ReadOnlySpan<byte> passwordBytes) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportFromEncryptedPem(System.ReadOnlySpan<char> source, System.ReadOnlySpan<char> password) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportFromEncryptedPem(string source, byte[] passwordBytes) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportFromEncryptedPem(string source, string password) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportFromPem(System.ReadOnlySpan<char> source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportFromPem(string source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportPkcs8PrivateKey(byte[] source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportPkcs8PrivateKey(System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportPrivateKey(byte[] source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportPrivateKey(System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportPublicKey(byte[] source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportPublicKey(System.ReadOnlySpan<byte> source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportSubjectPublicKeyInfo(byte[] source) => throw null;
+                public static System.Security.Cryptography.X25519DiffieHellman ImportSubjectPublicKeyInfo(System.ReadOnlySpan<byte> source) => throw null;
+                public static bool IsSupported { get => throw null; }
+                public const int PrivateKeySizeInBytes = 32;
+                public const int PublicKeySizeInBytes = 32;
+                public const int SecretAgreementSizeInBytes = 32;
+                public bool TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte> passwordBytes, System.Security.Cryptography.PbeParameters pbeParameters, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char> password, System.Security.Cryptography.PbeParameters pbeParameters, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportEncryptedPkcs8PrivateKey(string password, System.Security.Cryptography.PbeParameters pbeParameters, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public bool TryExportPkcs8PrivateKey(System.Span<byte> destination, out int bytesWritten) => throw null;
+                protected abstract bool TryExportPkcs8PrivateKeyCore(System.Span<byte> destination, out int bytesWritten);
+                public bool TryExportSubjectPublicKeyInfo(System.Span<byte> destination, out int bytesWritten) => throw null;
+            }
+            public sealed class X25519DiffieHellmanCng : System.Security.Cryptography.X25519DiffieHellman
+            {
+                public X25519DiffieHellmanCng(System.Security.Cryptography.CngKey key) => throw null;
+                protected override void DeriveRawSecretAgreementCore(System.Security.Cryptography.X25519DiffieHellman otherParty, System.Span<byte> destination) => throw null;
+                protected override void DeriveRawSecretAgreementCore(System.ReadOnlySpan<byte> otherPartyPublicKey, System.Span<byte> destination) => throw null;
+                protected override void Dispose(bool disposing) => throw null;
+                protected override void ExportPrivateKeyCore(System.Span<byte> destination) => throw null;
+                protected override void ExportPublicKeyCore(System.Span<byte> destination) => throw null;
+                public System.Security.Cryptography.CngKey GetKey() => throw null;
+                protected override bool TryExportPkcs8PrivateKeyCore(System.Span<byte> destination, out int bytesWritten) => throw null;
+            }
+            public sealed class X25519DiffieHellmanOpenSsl : System.Security.Cryptography.X25519DiffieHellman
+            {
+                public X25519DiffieHellmanOpenSsl(System.Security.Cryptography.SafeEvpPKeyHandle pkeyHandle) => throw null;
+                protected override void DeriveRawSecretAgreementCore(System.Security.Cryptography.X25519DiffieHellman otherParty, System.Span<byte> destination) => throw null;
+                protected override void DeriveRawSecretAgreementCore(System.ReadOnlySpan<byte> otherPartyPublicKey, System.Span<byte> destination) => throw null;
+                protected override void Dispose(bool disposing) => throw null;
+                public System.Security.Cryptography.SafeEvpPKeyHandle DuplicateKeyHandle() => throw null;
+                protected override void ExportPrivateKeyCore(System.Span<byte> destination) => throw null;
+                protected override void ExportPublicKeyCore(System.Span<byte> destination) => throw null;
+                protected override bool TryExportPkcs8PrivateKeyCore(System.Span<byte> destination, out int bytesWritten) => throw null;
+            }
             namespace X509Certificates
             {
                 public sealed class CertificateRequest
@@ -3047,6 +3449,7 @@ namespace System
                     public void AddDnsName(string dnsName) => throw null;
                     public void AddEmailAddress(string emailAddress) => throw null;
                     public void AddIpAddress(System.Net.IPAddress ipAddress) => throw null;
+                    public void AddRegisteredId(string registeredId) => throw null;
                     public void AddUri(System.Uri uri) => throw null;
                     public void AddUserPrincipalName(string upn) => throw null;
                     public System.Security.Cryptography.X509Certificates.X509Extension Build(bool critical = default(bool)) => throw null;
@@ -3212,6 +3615,7 @@ namespace System
                 {
                     public bool Archived { get => throw null; set { } }
                     public System.Security.Cryptography.X509Certificates.X509Certificate2 CopyWithPrivateKey(System.Security.Cryptography.CompositeMLDsa privateKey) => throw null;
+                    public System.Security.Cryptography.X509Certificates.X509Certificate2 CopyWithPrivateKey(System.Security.Cryptography.CompositeMLKem privateKey) => throw null;
                     public System.Security.Cryptography.X509Certificates.X509Certificate2 CopyWithPrivateKey(System.Security.Cryptography.ECDiffieHellman privateKey) => throw null;
                     public System.Security.Cryptography.X509Certificates.X509Certificate2 CopyWithPrivateKey(System.Security.Cryptography.MLDsa privateKey) => throw null;
                     public System.Security.Cryptography.X509Certificates.X509Certificate2 CopyWithPrivateKey(System.Security.Cryptography.MLKem privateKey) => throw null;
@@ -3246,6 +3650,8 @@ namespace System
                     public static System.Security.Cryptography.X509Certificates.X509ContentType GetCertContentType(string fileName) => throw null;
                     public System.Security.Cryptography.CompositeMLDsa GetCompositeMLDsaPrivateKey() => throw null;
                     public System.Security.Cryptography.CompositeMLDsa GetCompositeMLDsaPublicKey() => throw null;
+                    public System.Security.Cryptography.CompositeMLKem GetCompositeMLKemPrivateKey() => throw null;
+                    public System.Security.Cryptography.CompositeMLKem GetCompositeMLKemPublicKey() => throw null;
                     public System.Security.Cryptography.ECDiffieHellman GetECDiffieHellmanPrivateKey() => throw null;
                     public System.Security.Cryptography.ECDiffieHellman GetECDiffieHellmanPublicKey() => throw null;
                     public System.Security.Cryptography.MLDsa GetMLDsaPrivateKey() => throw null;

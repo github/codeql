@@ -10,14 +10,48 @@ Note that the CodeQL for Visual Studio Code documentation has been migrated to h
 
 Any nontrivial user-visible change to a query pack or library pack should have a change note. For details on how to add a change note for your change, see [this guide](docs/change-notes.md).
 
+## Commit message conventions
+
+Follow these requirements when writing commit messages:
+
+- Use `<Area>: <action>`, for example `Python: Fix captured variable liveness`. Areas include `C++`, `JS`, `Rust`, `Shared`, etc. Omit the prefix when it adds little context.
+- Use a short, imperative summary: "Add", "Fix", "Remove", "Update", or "Simplify", followed by the specific change.
+- Use area prefixes rather than Conventional Commits prefixes such as `feat:` and `fix:`.
+
+## Structuring pull requests with regression tests
+
+When adding test cases to demonstrate a problem your PR solves, separate the tests from the implementation changes in the commit history. This lets reviewers see both the baseline behavior and the improvement attributable to each change.
+
+1. **Add the tests first, in one or more separate commits.** Run the new tests against the baseline implementation, without the fix, and generate any expected output from those runs. These commits should pass while documenting the existing problem, not assume the behavior of the eventual fix.
+2. **Make the implementation changes in subsequent commits.** In each commit, rerun the affected tests and regenerate expected output to reflect the improvement made by that commit. Keep these expectation updates together with the implementation change that causes them, rather than in a separate cleanup commit.
+
+Use inline test expectations whenever possible. In the initial test commits, mark desired results that the baseline does not produce with `MISSING`, and unwanted results that the baseline does produce with `SPURIOUS`, using the test suite's expectation syntax. The fix commits should remove the corresponding markers as they address those problems. Do not remove markers for problems that remain unfixed.
+
+For example, [PR #23010](https://github.com/github/codeql/pull/23010) first adds a flow test with:
+
+```swift
+sink(c2.getX())  // $ MISSING: hasValueFlow=t13.1
+```
+
+The subsequent fix commit implements the missing flow, removes `MISSING:`, and updates the generated expected output:
+
+```swift
+sink(c2.getX())  // $ hasValueFlow=t13.1
+```
+
+For a spurious result, use the same progression: record it with `SPURIOUS` in the baseline test commit, then remove that expectation when the fix eliminates the result, retaining any other expectations on the line.
+
+Generate `.expected` files by running the tests; do not edit them by hand. For tests without inline expectations, the same commit structure applies: the test commits record the actual baseline output, and each implementation commit updates it to show that commit's effect. Before submitting, check that the commit history preserves this separation, including after any rebasing or squashing.
+
 ## Submitting a new experimental query
 
 If you have an idea for a query that you would like to share with other CodeQL users, please open a pull request to add it to this repository. New queries start out in a `<language>/ql/src/experimental` directory, to which they can be merged when they meet the following requirements.
 
 1. **Directory structure**
 
-    There are eight language-specific query directories in this repository:
+    There are ten language-specific query directories in this repository:
 
+      * Actions: `actions/ql/src`
       * C/C++: `cpp/ql/src`
       * C#: `csharp/ql/src`
       * Go: `go/ql/src`
@@ -25,6 +59,7 @@ If you have an idea for a query that you would like to share with other CodeQL u
       * JavaScript: `javascript/ql/src`
       * Python: `python/ql/src`
       * Ruby: `ruby/ql/src`
+      * Rust: `rust/ql/src`
       * Swift: `swift/ql/src`
 
     Each language-specific directory contains further subdirectories that group queries based on their `@tags` or purpose.
@@ -75,7 +110,3 @@ After the experimental query is merged, we welcome pull requests to improve it. 
 If you contribute to this project, we will record your name and email address (as provided by you with your contributions) as part of the code repositories, which are public. We might also use this information to contact you in relation to your contributions, as well as in the normal course of software development. We also store records of CLA agreements signed in the past, but no longer require contributors to sign a CLA. Under GDPR legislation, we do this on the basis of our legitimate interest in creating the CodeQL product.
 
 Please do get in touch (privacy@github.com) if you have any questions about this or our data protection policies.
-
-## Bazel
-Please notice that any bazel targets and definitions in this repository are currently experimental
-and for internal use only.
