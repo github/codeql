@@ -135,8 +135,8 @@ fn make_string_literal(
         .map(|&segment| interpret_string_segment(&ctx.source_text(segment), pounds))
         .collect();
     tree!((string_literal
-        value: (String #{location})
-        semantic_value: (String #{interpreted})))
+        raw_text: (String #{location})
+        value: (String #{interpreted})))
 }
 
 /// Gets the number of `#` characters in a raw string delimiter.
