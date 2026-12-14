@@ -61,7 +61,15 @@ class MemberFunction extends Function {
 
   /** Holds if this function overrides that function. */
   predicate overrides(MemberFunction that) {
-    overrides(underlyingElement(this), unresolveElement(that))
+    exists(@function f |
+      overrides(f, unresolveElement(that)) and
+      f = unresolveElement(this) and
+      // `resolveFunction` may merge a declaration-only function into a definition with
+      // the same mangled name, for example when they spell a parameter type differently.
+      // Only use the override relation of such a function if it is a member of the
+      // same class entity, not of an unrelated class with the same name.
+      exists(@usertype c | member(c, _, f) and member(c, _, underlyingElement(this)))
+    )
   }
 
   /** Gets a directly overridden function. */
