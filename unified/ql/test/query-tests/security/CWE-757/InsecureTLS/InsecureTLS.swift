@@ -201,3 +201,22 @@ func case_22(config: URLSessionConfiguration) {
   setVersion(version: &config.tlsMinimumSupportedProtocolVersion, value: tls_protocol_version_t.TLSv13) // GOOD
   setVersion(version: &config.tlsMinimumSupportedProtocolVersion, value: tls_protocol_version_t.TLSv10) // $ MISSING: Alert
 }
+
+func testLeadingDotVersions(config: URLSessionConfiguration) {
+  config.tlsMinimumSupportedProtocolVersion = .TLSv10 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocol = .tlsProtocol11 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = .TLSv12 // GOOD
+  config.tlsMinimumSupportedProtocol = .tlsProtocol12 // GOOD
+}
+
+func testModuleQualifiedVersions(config: URLSessionConfiguration) {
+  config.tlsMinimumSupportedProtocolVersion = InsecureTLS.tls_protocol_version_t.TLSv11 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocol = InsecureTLS.SSLProtocol.tlsProtocol10 // $ MISSING: Alert
+}
+
+func testAliasedVersions(config: URLSessionConfiguration) {
+  typealias Version = tls_protocol_version_t
+  typealias LegacyVersion = SSLProtocol
+  config.tlsMinimumSupportedProtocolVersion = Version.TLSv10 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocol = LegacyVersion.tlsProtocol11 // $ MISSING: Alert
+}
