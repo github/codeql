@@ -466,9 +466,9 @@ module Input3 implements InputSig3 {
   }
 
   private newtype TParameterPosition =
-    TReceiverParameter() or
-    TCalleeParameter() or
-    MkParameterPosition(int i, string name, int rnk) {
+    TReceiverParameterPosition() or
+    TCalleeParameterPosition() or
+    TNormalParameterPosition(int i, string name, int rnk) {
       parameterPosition(_, _, i, name, rnk)
       or
       implicitFunctionExprParameterPosition(_, i, name, rnk)
@@ -477,13 +477,13 @@ module Input3 implements InputSig3 {
     }
 
   class ParameterPosition extends TParameterPosition {
-    predicate isReceiver() { this = TReceiverParameter() }
+    predicate isReceiver() { this = TReceiverParameterPosition() }
 
-    predicate isCallee() { this = TCalleeParameter() }
+    predicate isCallee() { this = TCalleeParameterPosition() }
 
-    int asPosition() { this = MkParameterPosition(result, _, _) }
-
-    string asNamed(int rnk) { this = MkParameterPosition(_, result, rnk) }
+    predicate isNormal(int i, string name, int rnk) {
+      this = TNormalParameterPosition(i, name, rnk)
+    }
 
     string toString() {
       this.isReceiver() and
@@ -492,14 +492,15 @@ module Input3 implements InputSig3 {
       this.isCallee() and
       result = "callee"
       or
-      exists(int rnk |
-        result = "pos: " + this.asPosition() + ", name: " + this.asNamed(rnk) + ", rnk: " + rnk
+      exists(int i, string name, int rnk |
+        this.isNormal(i, name, rnk) and
+        result = "pos: " + i + ", name: " + name + ", rnk: " + rnk
       )
     }
   }
 
   private ParameterPosition getParameterPosition(ParameterEx param) {
-    exists(int i, string name, int rnk | result = MkParameterPosition(i, name, rnk) |
+    exists(int i, string name, int rnk | result.isNormal(i, name, rnk) |
       exists(Unified::Parameter p |
         param.asParameter() = p and
         parameterPosition(_, p, i, name, rnk)
@@ -650,9 +651,9 @@ module Input3 implements InputSig3 {
     ppos.isCallee() and
     apos.isCallee()
     or
-    ppos.asPosition() = apos.asPosition()
+    ppos.isNormal(apos.asPosition(), _, _)
     or
-    exists(int rnk | ppos.asNamed(rnk) = apos.asNamed(rnk))
+    exists(int rnk | ppos.isNormal(_, apos.asNamed(rnk), rnk))
   }
 
   class InvocationResolutionContext = Unit;
