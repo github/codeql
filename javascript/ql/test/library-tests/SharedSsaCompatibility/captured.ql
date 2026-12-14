@@ -7,6 +7,12 @@ import utils.test.InlineExpectationsTest
 module CapturedConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node source) {
     source.(DataFlow::InvokeNode).getCalleeName() = "SOURCE"
+    or
+    exists(DataFlow::NewNode call |
+      call.getCalleeName() = "ArrowSuperDerived" and
+      source.(DataFlow::NewCallThisArgumentNode) =
+        call.(DataFlow::PostUpdateNode).getPreUpdateNode()
+    )
   }
 
   predicate isSink(DataFlow::Node sink) {
@@ -111,11 +117,23 @@ module InlineTest implements TestSig {
         value = read.getVariable().getName()
       )
       or
-      exists(DataFlow::InvokeNode source, DataFlow::InvokeNode sink |
-        source.getFile().getBaseName() = "captured.js" and
-        source.getCalleeName() = "SOURCE" and
+      exists(DataFlow::Node source, DataFlow::InvokeNode sink |
+        source.getContainer().getFile().getBaseName() = "captured.js" and
+        (
+          exists(DataFlow::InvokeNode sourceCall |
+            source = sourceCall and
+            sourceCall.getCalleeName() = "SOURCE" and
+            value = sourceCall.getArgument(0).getStringValue()
+          )
+          or
+          exists(DataFlow::NewNode call |
+            call.getCalleeName() = "ArrowSuperDerived" and
+            source.(DataFlow::NewCallThisArgumentNode) =
+              call.(DataFlow::PostUpdateNode).getPreUpdateNode() and
+            value = "arrow-super"
+          )
+        ) and
         sink.getCalleeName() = "SINK" and
-        value = source.getArgument(0).getStringValue() and
         location = sink.getLocation() and
         (
           tag = "capturedFlow" and CapturedFlow::flow(source, sink.getArgument(0))

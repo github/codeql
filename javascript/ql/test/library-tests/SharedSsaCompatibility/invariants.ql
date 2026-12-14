@@ -2,6 +2,7 @@ import javascript
 import semmle.javascript.dataflow.internal.DataFlowNode
 import semmle.javascript.dataflow.internal.DataFlowPrivate as DataFlowPrivate
 import semmle.javascript.dataflow.internal.DataFlowImplConsistency as DataFlowImplConsistency
+import semmle.javascript.dataflow.internal.VariableOrThis
 import semmle.javascript.dataflow.internal.sharedlib.Ssa as Ssa2
 import Ssa2::Consistency
 import Ssa2::DfConsistency
@@ -18,18 +19,24 @@ query predicate nonUniqueSsaVariable(DataFlow::SsaDefinitionNode node, int varia
   variables != 1
 }
 
-query predicate missingSsaNodeMetadata(DataFlow::Node node) {
+query predicate missingSsaNodeMetadata(DataFlow::Node node, string kind) {
   (
     node instanceof TSsaDefNode or
     node instanceof TSsaUseNode or
     node instanceof TSsaSynthReadNode
   ) and
-  not (
-    exists(node.toString()) and
-    (exists(node.getBasicBlock()) or node instanceof TSsaUseNode) and
-    exists(node.getContainer()) and
-    exists(node.getLocation()) and
-    exists(node.getFile())
+  (
+    not exists(node.toString()) and kind = "toString"
+    or
+    not exists(node.getBasicBlock()) and
+    not node instanceof TSsaUseNode and
+    kind = "getBasicBlock"
+    or
+    not exists(node.getContainer()) and kind = "getContainer"
+    or
+    not exists(node.getLocation()) and kind = "getLocation"
+    or
+    not exists(node.getFile()) and kind = "getFile"
   )
 }
 
@@ -52,9 +59,15 @@ query predicate nonUniqueSharedSsaNodeMapping(Ssa2::Node node, int mapped) {
   mapped > 1
 }
 
+private DataFlow::Node getReadValueNode(Ssa2::ReadNode read) {
+  not read.getControlFlowNode() instanceof ImplicitThisUse and
+  result = TValueNode(read.getControlFlowNode())
+  or
+  result = TImplicitThisUse(read.getControlFlowNode(), false)
+}
+
 query predicate sharedReadContainerMismatch(Ssa2::ReadNode read) {
-  TSsaUseNode(read.getControlFlowNode()).(DataFlow::Node).getContainer() !=
-    DataFlowPrivate::getNodeFromSsa2(read).(DataFlow::Node).getContainer()
+  DataFlowPrivate::getNodeFromSsa2(read).getContainer() != getReadValueNode(read).getContainer()
 }
 
 query predicate postUpdateMustFlow(DataFlow::PostUpdateNode update, DataFlow::Node node) {

@@ -317,9 +317,9 @@ function barrierGuardInsideLoopWithReassignment() {
   }
 }
 
-function barrierGuardInsideWithStatement(scopeObject) {
+function barrierGuardInsideWithStatement() {
   let value = SOURCE("barrier-in-with");
-  with (scopeObject) {
+  with (Object.create(null)) {
     if (BARRIER(value)) {
       use(value);
     } else {

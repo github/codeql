@@ -129,4 +129,4 @@ class ArrowSuperDerived extends ArrowSuperBase {
     return () => super.toString();
   }
 }
-ArrowSuperDerived.call(SOURCE("arrow-super"));
+new ArrowSuperDerived();
