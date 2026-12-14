@@ -9,11 +9,14 @@
       "data": [
         ["System.Net.Quic", "QuicConnection", false, "ConnectAsync", "(System.Net.Quic.QuicClientConnectionOptions,System.Threading.CancellationToken)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.Net.Quic", "QuicConnection", false, "OpenOutboundStreamAsync", "(System.Net.Quic.QuicStreamType,System.Threading.CancellationToken)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Net.Quic", "QuicConnection", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Net.Quic", "QuicConnection", false, "get_LocalEndPoint", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Net.Quic", "QuicConnection", false, "get_NegotiatedApplicationProtocol", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Net.Quic", "QuicConnection", false, "get_RemoteCertificate", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Net.Quic", "QuicConnection", false, "get_RemoteEndPoint", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
-        ["System.Net.Quic", "QuicConnection", false, "get_TargetHostName", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+        ["System.Net.Quic", "QuicConnection", false, "get_TargetHostName", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Net.Quic", "QuicListener", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Net.Quic", "QuicStream", false, "ToString", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
       ]
     },
     {
@@ -24,7 +27,6 @@
       "data": [
         ["System.Net.Quic", "QuicConnection", "AcceptInboundStreamAsync", "(System.Threading.CancellationToken)", "summary", "df-generated"],
         ["System.Net.Quic", "QuicConnection", "CloseAsync", "(System.Int64,System.Threading.CancellationToken)", "summary", "df-generated"],
-        ["System.Net.Quic", "QuicConnection", "ToString", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicConnection", "get_IsSupported", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicConnection", "get_NegotiatedCipherSuite", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicConnection", "get_SslProtocol", "()", "summary", "df-generated"],
@@ -34,7 +36,6 @@
         ["System.Net.Quic", "QuicException", "get_TransportErrorCode", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicListener", "AcceptConnectionAsync", "(System.Threading.CancellationToken)", "summary", "df-generated"],
         ["System.Net.Quic", "QuicListener", "ListenAsync", "(System.Net.Quic.QuicListenerOptions,System.Threading.CancellationToken)", "summary", "df-generated"],
-        ["System.Net.Quic", "QuicListener", "ToString", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicListener", "get_IsSupported", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicListener", "get_LocalEndPoint", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicStream", "Abort", "(System.Net.Quic.QuicAbortDirection,System.Int64)", "summary", "df-generated"],
@@ -46,7 +47,6 @@
         ["System.Net.Quic", "QuicStream", "ReadByte", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicStream", "Seek", "(System.Int64,System.IO.SeekOrigin)", "summary", "df-generated"],
         ["System.Net.Quic", "QuicStream", "SetLength", "(System.Int64)", "summary", "df-generated"],
-        ["System.Net.Quic", "QuicStream", "ToString", "()", "summary", "df-generated"],
         ["System.Net.Quic", "QuicStream", "WriteAsync", "(System.ReadOnlyMemory<System.Byte>,System.Boolean,System.Threading.CancellationToken)", "summary", "df-generated"],
         ["System.Net.Quic", "QuicStream", "WriteByte", "(System.Byte)", "summary", "df-generated"],
         ["System.Net.Quic", "QuicStream", "get_CanRead", "()", "summary", "df-generated"],
