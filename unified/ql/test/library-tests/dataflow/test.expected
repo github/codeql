@@ -663,6 +663,79 @@ edges
 | implicit-self.swift:85:9:85:14 | [incoming] ... .x | implicit-self.swift:85:9:85:12 | [post] self [x] | provenance |  |
 | implicit-self.swift:85:29:85:43 | source(...) | implicit-self.swift:85:9:85:14 | [incoming] ... .x | provenance |  |
 | implicit-self.swift:87:14:87:17 | self [x] | implicit-self.swift:87:14:87:19 | ... .x | provenance |  |
+| model-content-reads.swift:11:10:11:69 | ... .decodeCString(...) [0] | model-content-reads.swift:11:10:11:71 | ... .0 | provenance |  |
+| model-content-reads.swift:11:31:11:53 | source(...) | model-content-reads.swift:11:10:11:69 | ... .decodeCString(...) [0] | provenance |  |
+| model-content-reads.swift:12:33:12:56 | source(...) | model-content-reads.swift:12:10:12:57 | String(...) | provenance |  |
+| model-content-reads.swift:13:33:13:56 | source(...) | model-content-reads.swift:13:10:13:57 | String(...) | provenance |  |
+| model-content-reads.swift:14:26:14:50 | source(...) | model-content-reads.swift:14:10:14:68 | String(...) | provenance |  |
+| model-content-reads.swift:15:29:15:48 | source(...) | model-content-reads.swift:15:10:15:49 | String(...) | provenance |  |
+| model-content-reads.swift:16:43:16:76 | source(...) | model-content-reads.swift:16:10:16:77 | String(...) | provenance |  |
+| model-content-reads.swift:17:34:17:50 | source(...) | model-content-reads.swift:17:10:17:51 | StringProtocol(...) | provenance |  |
+| model-content-reads.swift:19:33:19:65 | ArrayLiteral [ArrayElement] | model-content-reads.swift:19:10:19:66 | String(...) | provenance |  |
+| model-content-reads.swift:19:34:19:64 | source(...) | model-content-reads.swift:19:33:19:65 | ArrayLiteral [ArrayElement] | provenance |  |
+| model-content-reads.swift:24:9:24:16 | sequence | model-content-reads.swift:25:10:25:17 | sequence | provenance |  |
+| model-content-reads.swift:24:20:24:35 | source(...) | model-content-reads.swift:24:9:24:16 | sequence | provenance |  |
+| model-content-reads.swift:25:10:25:17 | sequence | model-content-reads.swift:25:10:25:26 | ... .joined(...) | provenance |  |
+| model-content-reads.swift:27:9:27:17 | separated | model-content-reads.swift:28:10:28:18 | separated | provenance |  |
+| model-content-reads.swift:27:21:27:44 | source(...) | model-content-reads.swift:27:9:27:17 | separated | provenance |  |
+| model-content-reads.swift:28:10:28:18 | separated | model-content-reads.swift:28:10:28:44 | ... .joined(...) | provenance |  |
+| model-content-reads.swift:30:33:30:57 | source(...) | model-content-reads.swift:30:10:30:58 | ... .joined(...) | provenance |  |
+| model-content-reads.swift:33:9:33:21 | bidirectional | model-content-reads.swift:34:10:34:22 | bidirectional | provenance |  |
+| model-content-reads.swift:33:25:33:53 | source(...) | model-content-reads.swift:33:9:33:21 | bidirectional | provenance |  |
+| model-content-reads.swift:34:10:34:22 | bidirectional | model-content-reads.swift:34:10:34:31 | ... .joined(...) | provenance |  |
+| model-content-reads.swift:36:46:36:77 | source(...) | model-content-reads.swift:36:10:36:78 | ... .joined(...) | provenance |  |
+| model-content-reads.swift:40:9:40:18 | collection [ArrayElement] | model-content-reads.swift:41:10:41:19 | collection [ArrayElement] | provenance |  |
+| model-content-reads.swift:40:22:40:73 | RangeReplaceableCollection(...) [ArrayElement] | model-content-reads.swift:40:9:40:18 | collection [ArrayElement] | provenance |  |
+| model-content-reads.swift:40:49:40:72 | source(...) | model-content-reads.swift:40:22:40:73 | RangeReplaceableCollection(...) [ArrayElement] | provenance |  |
+| model-content-reads.swift:41:10:41:19 | collection [ArrayElement] | model-content-reads.swift:41:10:41:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:42:9:42:16 | elements [ArrayElement] | model-content-reads.swift:43:10:43:17 | elements [ArrayElement] | provenance |  |
+| model-content-reads.swift:42:20:42:80 | RangeReplaceableCollection(...) [ArrayElement] | model-content-reads.swift:42:9:42:16 | elements [ArrayElement] | provenance |  |
+| model-content-reads.swift:42:47:42:79 | ArrayLiteral [ArrayElement] | model-content-reads.swift:42:20:42:80 | RangeReplaceableCollection(...) [ArrayElement] | provenance |  |
+| model-content-reads.swift:42:48:42:78 | source(...) | model-content-reads.swift:42:47:42:79 | ArrayLiteral [ArrayElement] | provenance |  |
+| model-content-reads.swift:43:10:43:17 | elements [ArrayElement] | model-content-reads.swift:43:10:43:20 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:47:9:47:16 | sequence | model-content-reads.swift:48:5:48:12 | sequence | provenance |  |
+| model-content-reads.swift:47:20:47:43 | source(...) | model-content-reads.swift:47:9:47:16 | sequence | provenance |  |
+| model-content-reads.swift:48:5:48:12 | sequence | model-content-reads.swift:48:50:48:55 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:48:50:48:55 | buffer [ArrayElement] | model-content-reads.swift:49:14:49:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:49:14:49:19 | buffer [ArrayElement] | model-content-reads.swift:49:14:49:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:54:9:54:13 | array | model-content-reads.swift:55:5:55:9 | array | provenance |  |
+| model-content-reads.swift:54:9:54:13 | array | model-content-reads.swift:58:5:58:9 | array | provenance |  |
+| model-content-reads.swift:54:17:54:41 | source(...) | model-content-reads.swift:54:9:54:13 | array | provenance |  |
+| model-content-reads.swift:55:5:55:9 | array | model-content-reads.swift:55:45:55:50 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:55:5:55:9 | array | model-content-reads.swift:58:5:58:9 | array [ArrayElement] | provenance |  |
+| model-content-reads.swift:55:45:55:50 | buffer [ArrayElement] | model-content-reads.swift:56:14:56:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:56:14:56:19 | buffer [ArrayElement] | model-content-reads.swift:56:14:56:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:58:5:58:9 | array | model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:58:5:58:9 | array [ArrayElement] | model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | model-content-reads.swift:59:14:59:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:59:14:59:19 | buffer [ArrayElement] | model-content-reads.swift:59:14:59:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:67:9:67:13 | array | model-content-reads.swift:68:5:68:9 | array | provenance |  |
+| model-content-reads.swift:67:9:67:13 | array | model-content-reads.swift:71:5:71:9 | array | provenance |  |
+| model-content-reads.swift:67:9:67:13 | array | model-content-reads.swift:74:5:74:9 | array | provenance |  |
+| model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:67:9:67:13 | array | provenance |  |
+| model-content-reads.swift:68:5:68:9 | array | model-content-reads.swift:68:45:68:50 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:68:5:68:9 | array | model-content-reads.swift:71:5:71:9 | array [ArrayElement] | provenance |  |
+| model-content-reads.swift:68:5:68:9 | array | model-content-reads.swift:74:5:74:9 | array [ArrayElement] | provenance |  |
+| model-content-reads.swift:68:45:68:50 | buffer [ArrayElement] | model-content-reads.swift:69:14:69:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:69:14:69:19 | buffer [ArrayElement] | model-content-reads.swift:69:14:69:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:71:5:71:9 | array | model-content-reads.swift:71:38:71:43 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:71:5:71:9 | array [ArrayElement] | model-content-reads.swift:71:38:71:43 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:71:38:71:43 | buffer [ArrayElement] | model-content-reads.swift:72:14:72:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:72:14:72:19 | buffer [ArrayElement] | model-content-reads.swift:72:14:72:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:74:5:74:9 | array | model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:74:5:74:9 | array [ArrayElement] | model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | model-content-reads.swift:75:14:75:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:75:14:75:19 | buffer [ArrayElement] | model-content-reads.swift:75:14:75:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:83:9:83:18 | collection | model-content-reads.swift:84:5:84:14 | collection | provenance |  |
+| model-content-reads.swift:83:22:83:48 | source(...) | model-content-reads.swift:83:9:83:18 | collection | provenance |  |
+| model-content-reads.swift:84:5:84:14 | collection | model-content-reads.swift:84:59:84:64 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:84:59:84:64 | buffer [ArrayElement] | model-content-reads.swift:85:14:85:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:85:14:85:19 | buffer [ArrayElement] | model-content-reads.swift:85:14:85:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:96:9:96:12 | data | model-content-reads.swift:97:5:97:8 | data | provenance |  |
+| model-content-reads.swift:96:16:96:40 | source(...) | model-content-reads.swift:96:9:96:12 | data | provenance |  |
+| model-content-reads.swift:97:5:97:8 | data | model-content-reads.swift:97:29:97:34 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:97:29:97:34 | buffer [ArrayElement] | model-content-reads.swift:98:14:98:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:98:14:98:19 | buffer [ArrayElement] | model-content-reads.swift:98:14:98:22 | ... .subscript(...) | provenance |  |
 | modified-expressions.swift:2:9:2:16 | original | modified-expressions.swift:3:27:3:34 | original | provenance |  |
 | modified-expressions.swift:2:20:2:35 | source(...) | modified-expressions.swift:2:9:2:16 | original | provenance |  |
 | modified-expressions.swift:3:9:3:16 | borrowed | modified-expressions.swift:4:10:4:17 | borrowed | provenance |  |
@@ -1694,6 +1767,96 @@ nodes
 | implicit-self.swift:86:14:86:14 | x | semmle.label | x |
 | implicit-self.swift:87:14:87:17 | self [x] | semmle.label | self [x] |
 | implicit-self.swift:87:14:87:19 | ... .x | semmle.label | ... .x |
+| model-content-reads.swift:11:10:11:69 | ... .decodeCString(...) [0] | semmle.label | ... .decodeCString(...) [0] |
+| model-content-reads.swift:11:10:11:71 | ... .0 | semmle.label | ... .0 |
+| model-content-reads.swift:11:31:11:53 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:12:10:12:57 | String(...) | semmle.label | String(...) |
+| model-content-reads.swift:12:33:12:56 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:13:10:13:57 | String(...) | semmle.label | String(...) |
+| model-content-reads.swift:13:33:13:56 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:14:10:14:68 | String(...) | semmle.label | String(...) |
+| model-content-reads.swift:14:26:14:50 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:15:10:15:49 | String(...) | semmle.label | String(...) |
+| model-content-reads.swift:15:29:15:48 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:16:10:16:77 | String(...) | semmle.label | String(...) |
+| model-content-reads.swift:16:43:16:76 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:17:10:17:51 | StringProtocol(...) | semmle.label | StringProtocol(...) |
+| model-content-reads.swift:17:34:17:50 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:19:10:19:66 | String(...) | semmle.label | String(...) |
+| model-content-reads.swift:19:33:19:65 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
+| model-content-reads.swift:19:34:19:64 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:24:9:24:16 | sequence | semmle.label | sequence |
+| model-content-reads.swift:24:20:24:35 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:25:10:25:17 | sequence | semmle.label | sequence |
+| model-content-reads.swift:25:10:25:26 | ... .joined(...) | semmle.label | ... .joined(...) |
+| model-content-reads.swift:27:9:27:17 | separated | semmle.label | separated |
+| model-content-reads.swift:27:21:27:44 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:28:10:28:18 | separated | semmle.label | separated |
+| model-content-reads.swift:28:10:28:44 | ... .joined(...) | semmle.label | ... .joined(...) |
+| model-content-reads.swift:30:10:30:58 | ... .joined(...) | semmle.label | ... .joined(...) |
+| model-content-reads.swift:30:33:30:57 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:33:9:33:21 | bidirectional | semmle.label | bidirectional |
+| model-content-reads.swift:33:25:33:53 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:34:10:34:22 | bidirectional | semmle.label | bidirectional |
+| model-content-reads.swift:34:10:34:31 | ... .joined(...) | semmle.label | ... .joined(...) |
+| model-content-reads.swift:36:10:36:78 | ... .joined(...) | semmle.label | ... .joined(...) |
+| model-content-reads.swift:36:46:36:77 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:40:9:40:18 | collection [ArrayElement] | semmle.label | collection [ArrayElement] |
+| model-content-reads.swift:40:22:40:73 | RangeReplaceableCollection(...) [ArrayElement] | semmle.label | RangeReplaceableCollection(...) [ArrayElement] |
+| model-content-reads.swift:40:49:40:72 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:41:10:41:19 | collection [ArrayElement] | semmle.label | collection [ArrayElement] |
+| model-content-reads.swift:41:10:41:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:42:9:42:16 | elements [ArrayElement] | semmle.label | elements [ArrayElement] |
+| model-content-reads.swift:42:20:42:80 | RangeReplaceableCollection(...) [ArrayElement] | semmle.label | RangeReplaceableCollection(...) [ArrayElement] |
+| model-content-reads.swift:42:47:42:79 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
+| model-content-reads.swift:42:48:42:78 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:43:10:43:17 | elements [ArrayElement] | semmle.label | elements [ArrayElement] |
+| model-content-reads.swift:43:10:43:20 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:47:9:47:16 | sequence | semmle.label | sequence |
+| model-content-reads.swift:47:20:47:43 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:48:5:48:12 | sequence | semmle.label | sequence |
+| model-content-reads.swift:48:50:48:55 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:49:14:49:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:49:14:49:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:54:9:54:13 | array | semmle.label | array |
+| model-content-reads.swift:54:17:54:41 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:55:5:55:9 | array | semmle.label | array |
+| model-content-reads.swift:55:45:55:50 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:56:14:56:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:56:14:56:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:58:5:58:9 | array | semmle.label | array |
+| model-content-reads.swift:58:5:58:9 | array [ArrayElement] | semmle.label | array [ArrayElement] |
+| model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:59:14:59:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:59:14:59:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:67:9:67:13 | array | semmle.label | array |
+| model-content-reads.swift:67:17:67:31 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:68:5:68:9 | array | semmle.label | array |
+| model-content-reads.swift:68:45:68:50 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:69:14:69:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:69:14:69:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:71:5:71:9 | array | semmle.label | array |
+| model-content-reads.swift:71:5:71:9 | array [ArrayElement] | semmle.label | array [ArrayElement] |
+| model-content-reads.swift:71:38:71:43 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:72:14:72:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:72:14:72:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:74:5:74:9 | array | semmle.label | array |
+| model-content-reads.swift:74:5:74:9 | array [ArrayElement] | semmle.label | array [ArrayElement] |
+| model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:75:14:75:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:75:14:75:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:83:9:83:18 | collection | semmle.label | collection |
+| model-content-reads.swift:83:22:83:48 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:84:5:84:14 | collection | semmle.label | collection |
+| model-content-reads.swift:84:59:84:64 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:85:14:85:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:85:14:85:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:96:9:96:12 | data | semmle.label | data |
+| model-content-reads.swift:96:16:96:40 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:97:5:97:8 | data | semmle.label | data |
+| model-content-reads.swift:97:29:97:34 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:98:14:98:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:98:14:98:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
 | modified-expressions.swift:2:9:2:16 | original | semmle.label | original |
 | modified-expressions.swift:2:20:2:35 | source(...) | semmle.label | source(...) |
 | modified-expressions.swift:3:9:3:16 | borrowed | semmle.label | borrowed |
@@ -2266,6 +2429,29 @@ testFailures
 | implicit-self.swift:80:14:80:19 | ... .x | implicit-self.swift:78:24:78:38 | source(...) | implicit-self.swift:80:14:80:19 | ... .x | $@ | implicit-self.swift:78:24:78:38 | source(...) | source(...) |
 | implicit-self.swift:86:14:86:14 | x | implicit-self.swift:85:29:85:43 | source(...) | implicit-self.swift:86:14:86:14 | x | $@ | implicit-self.swift:85:29:85:43 | source(...) | source(...) |
 | implicit-self.swift:87:14:87:19 | ... .x | implicit-self.swift:85:29:85:43 | source(...) | implicit-self.swift:87:14:87:19 | ... .x | $@ | implicit-self.swift:85:29:85:43 | source(...) | source(...) |
+| model-content-reads.swift:11:10:11:71 | ... .0 | model-content-reads.swift:11:31:11:53 | source(...) | model-content-reads.swift:11:10:11:71 | ... .0 | $@ | model-content-reads.swift:11:31:11:53 | source(...) | source(...) |
+| model-content-reads.swift:12:10:12:57 | String(...) | model-content-reads.swift:12:33:12:56 | source(...) | model-content-reads.swift:12:10:12:57 | String(...) | $@ | model-content-reads.swift:12:33:12:56 | source(...) | source(...) |
+| model-content-reads.swift:13:10:13:57 | String(...) | model-content-reads.swift:13:33:13:56 | source(...) | model-content-reads.swift:13:10:13:57 | String(...) | $@ | model-content-reads.swift:13:33:13:56 | source(...) | source(...) |
+| model-content-reads.swift:14:10:14:68 | String(...) | model-content-reads.swift:14:26:14:50 | source(...) | model-content-reads.swift:14:10:14:68 | String(...) | $@ | model-content-reads.swift:14:26:14:50 | source(...) | source(...) |
+| model-content-reads.swift:15:10:15:49 | String(...) | model-content-reads.swift:15:29:15:48 | source(...) | model-content-reads.swift:15:10:15:49 | String(...) | $@ | model-content-reads.swift:15:29:15:48 | source(...) | source(...) |
+| model-content-reads.swift:16:10:16:77 | String(...) | model-content-reads.swift:16:43:16:76 | source(...) | model-content-reads.swift:16:10:16:77 | String(...) | $@ | model-content-reads.swift:16:43:16:76 | source(...) | source(...) |
+| model-content-reads.swift:17:10:17:51 | StringProtocol(...) | model-content-reads.swift:17:34:17:50 | source(...) | model-content-reads.swift:17:10:17:51 | StringProtocol(...) | $@ | model-content-reads.swift:17:34:17:50 | source(...) | source(...) |
+| model-content-reads.swift:19:10:19:66 | String(...) | model-content-reads.swift:19:34:19:64 | source(...) | model-content-reads.swift:19:10:19:66 | String(...) | $@ | model-content-reads.swift:19:34:19:64 | source(...) | source(...) |
+| model-content-reads.swift:25:10:25:26 | ... .joined(...) | model-content-reads.swift:24:20:24:35 | source(...) | model-content-reads.swift:25:10:25:26 | ... .joined(...) | $@ | model-content-reads.swift:24:20:24:35 | source(...) | source(...) |
+| model-content-reads.swift:28:10:28:44 | ... .joined(...) | model-content-reads.swift:27:21:27:44 | source(...) | model-content-reads.swift:28:10:28:44 | ... .joined(...) | $@ | model-content-reads.swift:27:21:27:44 | source(...) | source(...) |
+| model-content-reads.swift:30:10:30:58 | ... .joined(...) | model-content-reads.swift:30:33:30:57 | source(...) | model-content-reads.swift:30:10:30:58 | ... .joined(...) | $@ | model-content-reads.swift:30:33:30:57 | source(...) | source(...) |
+| model-content-reads.swift:34:10:34:31 | ... .joined(...) | model-content-reads.swift:33:25:33:53 | source(...) | model-content-reads.swift:34:10:34:31 | ... .joined(...) | $@ | model-content-reads.swift:33:25:33:53 | source(...) | source(...) |
+| model-content-reads.swift:36:10:36:78 | ... .joined(...) | model-content-reads.swift:36:46:36:77 | source(...) | model-content-reads.swift:36:10:36:78 | ... .joined(...) | $@ | model-content-reads.swift:36:46:36:77 | source(...) | source(...) |
+| model-content-reads.swift:41:10:41:22 | ... .subscript(...) | model-content-reads.swift:40:49:40:72 | source(...) | model-content-reads.swift:41:10:41:22 | ... .subscript(...) | $@ | model-content-reads.swift:40:49:40:72 | source(...) | source(...) |
+| model-content-reads.swift:43:10:43:20 | ... .subscript(...) | model-content-reads.swift:42:48:42:78 | source(...) | model-content-reads.swift:43:10:43:20 | ... .subscript(...) | $@ | model-content-reads.swift:42:48:42:78 | source(...) | source(...) |
+| model-content-reads.swift:49:14:49:22 | ... .subscript(...) | model-content-reads.swift:47:20:47:43 | source(...) | model-content-reads.swift:49:14:49:22 | ... .subscript(...) | $@ | model-content-reads.swift:47:20:47:43 | source(...) | source(...) |
+| model-content-reads.swift:56:14:56:22 | ... .subscript(...) | model-content-reads.swift:54:17:54:41 | source(...) | model-content-reads.swift:56:14:56:22 | ... .subscript(...) | $@ | model-content-reads.swift:54:17:54:41 | source(...) | source(...) |
+| model-content-reads.swift:59:14:59:22 | ... .subscript(...) | model-content-reads.swift:54:17:54:41 | source(...) | model-content-reads.swift:59:14:59:22 | ... .subscript(...) | $@ | model-content-reads.swift:54:17:54:41 | source(...) | source(...) |
+| model-content-reads.swift:69:14:69:22 | ... .subscript(...) | model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:69:14:69:22 | ... .subscript(...) | $@ | model-content-reads.swift:67:17:67:31 | source(...) | source(...) |
+| model-content-reads.swift:72:14:72:22 | ... .subscript(...) | model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:72:14:72:22 | ... .subscript(...) | $@ | model-content-reads.swift:67:17:67:31 | source(...) | source(...) |
+| model-content-reads.swift:75:14:75:22 | ... .subscript(...) | model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:75:14:75:22 | ... .subscript(...) | $@ | model-content-reads.swift:67:17:67:31 | source(...) | source(...) |
+| model-content-reads.swift:85:14:85:22 | ... .subscript(...) | model-content-reads.swift:83:22:83:48 | source(...) | model-content-reads.swift:85:14:85:22 | ... .subscript(...) | $@ | model-content-reads.swift:83:22:83:48 | source(...) | source(...) |
+| model-content-reads.swift:98:14:98:22 | ... .subscript(...) | model-content-reads.swift:96:16:96:40 | source(...) | model-content-reads.swift:98:14:98:22 | ... .subscript(...) | $@ | model-content-reads.swift:96:16:96:40 | source(...) | source(...) |
 | modified-expressions.swift:4:10:4:17 | borrowed | modified-expressions.swift:2:20:2:35 | source(...) | modified-expressions.swift:4:10:4:17 | borrowed | $@ | modified-expressions.swift:2:20:2:35 | source(...) | source(...) |
 | modified-expressions.swift:10:10:10:17 | consumed | modified-expressions.swift:8:20:8:36 | source(...) | modified-expressions.swift:10:10:10:17 | consumed | $@ | modified-expressions.swift:8:20:8:36 | source(...) | source(...) |
 | modified-expressions.swift:16:10:16:15 | copied | modified-expressions.swift:14:20:14:33 | source(...) | modified-expressions.swift:16:10:16:15 | copied | $@ | modified-expressions.swift:14:20:14:33 | source(...) | source(...) |
