@@ -1,10 +1,6 @@
 from misc.codegen.lib.schemadefs import *
 
-# Keep the generated schema's fingerprint unchanged by the crate move.
-include(
-    "../crates/tree-sitter-extractor/src/generator/prefix.dbscheme",
-    display_path="../shared/tree-sitter-extractor/src/generator/prefix.dbscheme",
-)
+include("../crates/tree-sitter-extractor/src/generator/prefix.dbscheme")
 include("prefix.dbscheme")
 
 File = imported("File", "codeql.files.FileSystem")
