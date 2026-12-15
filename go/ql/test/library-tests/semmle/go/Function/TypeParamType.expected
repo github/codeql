@@ -19,12 +19,15 @@ numberOfTypeParameters
 | genericFunctions.go:150:6:150:36 | multipleAnonymousTypeParamsFunc | 3 |
 | genericFunctions.go:152:6:152:36 | multipleAnonymousTypeParamsType | 3 |
 | genericFunctions.go:154:51:154:51 | f | 3 |
+| genericFunctions.go:156:6:156:6 | _ | 1 |
+| genericFunctions.go:158:6:158:6 | _ | 1 |
 | genericMethods.go:5:33:5:46 | GenericMethod1 | 1 |
 | genericMethods.go:7:6:7:28 | StructForGenericMethod2 | 1 |
 | genericMethods.go:9:37:9:50 | GenericMethod2 | 2 |
 | genericMethods.go:21:6:21:29 | StructWithDependentBound | 1 |
 | genericMethods.go:23:38:23:68 | GenericMethodWithDependentBound | 2 |
 #select
+| _ | 0 |  | T | interface { } |
 | codeql-go-tests/function.EdgeConstraint | 0 |  | Node | interface { } |
 | codeql-go-tests/function.Element | 0 |  | S | interface { } |
 | codeql-go-tests/function.GenericFunctionInAnotherFile | 0 |  | T | interface { } |
