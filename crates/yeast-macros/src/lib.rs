@@ -5,8 +5,10 @@ mod ast;
 mod lower;
 mod parse;
 mod rule_parse;
+mod structs;
 mod template_parse;
 mod tokens;
+mod view;
 
 fn expand(input: TokenStream, parse: fn(TokenStream2) -> syn::Result<TokenStream2>) -> TokenStream {
     parse(input.into())
@@ -85,6 +87,25 @@ pub fn query_match_with_schema_and_context(input: TokenStream) -> TokenStream {
 #[proc_macro]
 pub fn query_match_schema(input: TokenStream) -> TokenStream {
     expand(input, parse::parse_query_match_schema_top)
+}
+
+/// Generate a borrowed, pattern-matchable view of an existing YEAST arena.
+///
+/// Single-child fields are optional even for required slots: parser recovery
+/// can omit them. Repeated fields borrow slices without copying their IDs.
+#[proc_macro]
+pub fn node_views(input: TokenStream) -> TokenStream {
+    expand(input, view::expand)
+}
+
+/// Generate one constructible Rust struct per concrete named node in a YAML schema.
+///
+/// Child fields use `I`, `Option<I>` and `Vec<I>`; `I` defaults to `yeast::OutputId`.
+/// Use `.map(f)` to change child IDs, and `yeast::build::BuildNode::build` to
+/// insert a completed struct into an output arena.
+#[proc_macro]
+pub fn node_structs(input: TokenStream) -> TokenStream {
+    expand(input, structs::expand)
 }
 
 /// Build a single AST node from a template, returning its `OutputId`.

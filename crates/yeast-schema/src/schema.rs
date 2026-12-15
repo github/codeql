@@ -232,6 +232,13 @@ impl Schema {
         self.id_for_node_kind(kind).is_some()
     }
 
+    pub fn concrete_named_kinds(&self) -> impl Iterator<Item = &str> {
+        self.kind_ids
+            .keys()
+            .map(String::as_str)
+            .filter(|kind| !self.is_supertype(kind))
+    }
+
     /// Has `kind` been registered as an unnamed token kind?
     pub fn has_unnamed_kind(&self, kind: &str) -> bool {
         self.id_for_unnamed_node_kind(kind).is_some()

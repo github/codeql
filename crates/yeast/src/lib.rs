@@ -23,7 +23,9 @@ pub use yeast_macros::query_match_with_schema_and_context as __query_match_with_
 pub use yeast_macros::tree_with_schema as __tree_with_schema;
 #[doc(hidden)]
 pub use yeast_macros::trees_with_schema as __trees_with_schema;
-pub use yeast_macros::{query, query_match_schema, rule, rules, tree_schema};
+pub use yeast_macros::{
+    node_structs, node_views, query, query_match_schema, rule, rules, tree_schema,
+};
 
 use captures::Captures;
 use query::QueryNode;
@@ -187,16 +189,18 @@ where
     }
 }
 
-/// Trait for values that can be appended to a structural field inside a
-/// `tree!`/`trees!`/`rule!` template.
+/// A value that produces zero or more output IDs in the current translation.
 ///
-/// Output IDs are appended directly. Input IDs are recursively translated
-/// under the current [`build::BuildCtx`] before being appended.
-pub trait IntoFieldIds<C: Clone> {
+/// Output IDs pass through, input IDs recurse, and iterables concatenate
+/// their elements' results. Generated output nodes translate their children
+/// according to each field's cardinality and then emit one parent.
+pub trait Translatable<C: Clone> {
     fn extend_into(self, ctx: &mut build::BuildCtx<'_, C>, out: &mut Vec<OutputId>);
 }
 
-impl<C: Clone, I, T> IntoFieldIds<C> for I
+pub use Translatable as IntoFieldIds;
+
+impl<C: Clone, I, T> Translatable<C> for I
 where
     I: IntoIterator<Item = T>,
     T: IntoFieldId<C>,
@@ -1043,20 +1047,39 @@ pub type Transform<C = ()> = Box<
 /// access to the shared user context.
 pub type Guard<C = ()> = Box<dyn Fn(&Ast, &Captures, &C) -> bool + Send + Sync>;
 
+type TranslateFn<C> = fn(&mut build::BuildCtx<'_, C>, Id) -> Vec<OutputId>;
+
+enum RuleBody<C> {
+    Query {
+        query: QueryNode,
+        guard: Option<Guard<C>>,
+        transform: Transform<C>,
+    },
+    Rust(TranslateFn<C>),
+}
+
 pub struct Rule<C = ()> {
-    query: QueryNode,
-    guard: Option<Guard<C>>,
-    transform: Transform<C>,
+    body: RuleBody<C>,
     ignored_location_fields: Vec<&'static str>,
 }
 
 impl<C> Rule<C> {
+    /// Handle any node not claimed by an earlier rule using ordinary Rust.
+    pub fn otherwise(translate: TranslateFn<C>) -> Self {
+        Self {
+            body: RuleBody::Rust(translate),
+            ignored_location_fields: Vec::new(),
+        }
+    }
+
     /// Construct an unguarded rule from its query and transform.
     pub fn new(query: QueryNode, transform: Transform<C>) -> Self {
         Self {
-            query,
-            guard: None,
-            transform,
+            body: RuleBody::Query {
+                query,
+                guard: None,
+                transform,
+            },
             ignored_location_fields: Vec::new(),
         }
     }
@@ -1065,9 +1088,11 @@ impl<C> Rule<C> {
     /// access to the user context.
     pub fn guarded(query: QueryNode, guard: Guard<C>, transform: Transform<C>) -> Self {
         Self {
-            query,
-            guard: Some(guard),
-            transform,
+            body: RuleBody::Query {
+                query,
+                guard: Some(guard),
+                transform,
+            },
             ignored_location_fields: Vec::new(),
         }
     }
@@ -1076,37 +1101,49 @@ impl<C> Rule<C> {
         self.ignored_location_fields = fields.to_vec();
     }
 
-    /// Attempt to match this rule's query against `node`, returning the raw
-    /// captures on success. Does not evaluate the guard or invoke the
-    /// transform.
-    fn match_query(&self, ast: &Ast, node: Id) -> Option<Captures> {
-        let mut captures = Captures::new();
-        self.query
-            .do_match(ast, node, &mut captures)
-            .then_some(captures)
-    }
-
-    /// Evaluate this rule's guard against a successful query match. An
-    /// unguarded rule always succeeds.
-    fn guard_matches(&self, ast: &Ast, captures: &Captures, user_ctx: &C) -> bool {
-        self.guard
-            .as_ref()
-            .is_none_or(|guard| guard(ast, captures, user_ctx))
-    }
-
-    /// Run this rule's transform with the given captures, making `node`'s
-    /// source range available to the transform.
-    fn run_transform(
+    fn try_translate(
         &self,
         ast: &Ast,
         output: &mut OutputAst,
-        captures: Captures,
         node: Id,
-        user_ctx: &mut C,
+        user_ctx: &C,
         translator: TranslatorHandle<'_, C>,
-    ) -> Vec<OutputId> {
-        let source_range = ast.source_range_ignoring_fields(node, &self.ignored_location_fields);
-        (self.transform)(ast, output, captures, source_range, user_ctx, translator)
+    ) -> Option<Vec<OutputId>>
+    where
+        C: Clone,
+    {
+        let range = || ast.source_range_ignoring_fields(node, &self.ignored_location_fields);
+        match &self.body {
+            RuleBody::Rust(f) => {
+                let mut local = user_ctx.clone();
+                let mut ctx =
+                    build::BuildCtx::with_translator(ast, output, range(), &mut local, translator);
+                let results = f(&mut ctx, node);
+                Some(ctx.finish_rule(results))
+            }
+            RuleBody::Query {
+                query,
+                guard,
+                transform,
+            } => {
+                let mut captures = Captures::new();
+                if !query.do_match(ast, node, &mut captures)
+                    || guard
+                        .as_ref()
+                        .is_some_and(|guard| !guard(ast, &captures, user_ctx))
+                {
+                    return None;
+                }
+                Some(transform(
+                    ast,
+                    output,
+                    captures,
+                    range(),
+                    &mut user_ctx.clone(),
+                    translator,
+                ))
+            }
+        }
     }
 }
 
@@ -1125,7 +1162,11 @@ impl<'a, C> RuleIndex<'a, C> {
         let mut by_kind: BTreeMap<&'static str, Vec<&'a Rule<C>>> = BTreeMap::new();
         let mut wildcard = Vec::new();
         for rule in rules {
-            match rule.query.root_kind() {
+            let root_kind = match &rule.body {
+                RuleBody::Query { query, .. } => query.root_kind(),
+                RuleBody::Rust(_) => None,
+            };
+            match root_kind {
                 Some(kind) => by_kind.entry(kind).or_default().push(rule),
                 None => wildcard.push(rule),
             }
@@ -1174,27 +1215,14 @@ fn apply_rules_inner<C: Clone>(
     let node_kind = ast.get_node(id).map_or("", |n| n.kind_name());
 
     for rule in index.rules_for_kind(node_kind) {
-        let Some(captures) = rule.match_query(ast, id) else {
-            continue;
-        };
-
-        if !rule.guard_matches(ast, &captures, user_ctx) {
-            continue;
-        }
-
-        // The transform gets a private context clone. Its mutations are visible
-        // to recursive translations it performs, but not to sibling rule attempts.
-        let mut local = user_ctx.clone();
-
-        // Build the translator handle the transform will use to recursively
-        // translate captured input nodes when they are consumed.
         let translator = TranslatorHandle {
             index,
             rewrite_depth,
             matched_root: id,
         };
-        let result = rule.run_transform(ast, output, captures, id, &mut local, translator);
-        return result;
+        if let Some(result) = rule.try_translate(ast, output, id, user_ctx, translator) {
+            return result;
+        }
     }
 
     translation_failure(format!("no rule matched node of kind '{node_kind}'"))
@@ -1264,6 +1292,14 @@ impl<C> DesugaringConfig<C> {
     /// optional output schema via [`with_output_node_types_yaml`].
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Translate an AST with a Rust function, recursing via `ctx.translate`.
+    ///
+    /// The function may emit zero or more nodes per invocation. Its root
+    /// invocation must emit exactly one, as for a rule-based translation.
+    pub fn from_fn(translate: TranslateFn<C>) -> Self {
+        Self::new().add_phase("translate", vec![Rule::otherwise(translate)])
     }
 
     /// Add a translation phase with the given name and exhaustive rules.

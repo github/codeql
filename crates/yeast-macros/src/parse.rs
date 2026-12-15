@@ -289,11 +289,11 @@ struct NamedString {
     literal_span: Span,
 }
 
-fn parse_schema_declaration(
+pub(crate) fn parse_schema_declaration(
     input: TokenStream,
     macro_name: &str,
     description: &str,
-) -> Result<(Ident, proc_macro2::Literal)> {
+) -> Result<(Ident, syn::LitStr)> {
     let mut tokens = input.into_iter().peekable();
     let module = expect_ident(&mut tokens, "expected schema module name")?;
     expect_punct(&mut tokens, ',', "expected `,` after schema module name")?;
@@ -310,7 +310,7 @@ fn parse_schema_declaration(
     let path = resolve_manifest_path(&path, macro_name)?;
     Ok((
         module,
-        proc_macro2::Literal::string(&path.to_string_lossy()),
+        syn::LitStr::new(&path.to_string_lossy(), Span::call_site()),
     ))
 }
 

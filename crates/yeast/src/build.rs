@@ -2,8 +2,43 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     Ast, ContextNodeId, FieldId, Id, IntoFieldIds, KindId, LocationSource, NodeContent, OutputAst,
-    OutputId, Range, TranslatorHandle, captures::single_id, translation_failure,
+    OutputId, Range, TranslatorHandle, YeastDisplay, YeastSourceRange, captures::single_id,
+    translation_failure,
 };
+
+/// Text and optional source location of a leaf in a generated output node.
+#[derive(Debug, Default)]
+pub struct Leaf {
+    pub text: String,
+    pub range: Option<Range>,
+}
+
+impl From<&str> for Leaf {
+    fn from(text: &str) -> Self {
+        text.to_owned().into()
+    }
+}
+
+impl From<String> for Leaf {
+    fn from(text: String) -> Self {
+        Self { text, range: None }
+    }
+}
+
+/// Insert a generated node into the output arena after evaluating its fields.
+pub trait BuildNode: Sized {
+    fn build<C>(self, ctx: &mut BuildCtx<'_, C>) -> OutputId;
+
+    fn build_at<C>(self, range: Option<Range>, ctx: &mut BuildCtx<'_, C>) -> OutputId {
+        let id = self.build(ctx);
+        ctx.set_node_source_range(id, range)
+    }
+
+    fn build_locationless<C>(self, ctx: &mut BuildCtx<'_, C>) -> OutputId {
+        let id = self.build(ctx);
+        ctx.set_node_locationless(id)
+    }
+}
 
 /// Context for building new AST nodes during a transformation.
 ///
@@ -177,12 +212,29 @@ impl<'a, C> BuildCtx<'a, C> {
     }
 
     /// Return the immutable input AST. Available inside rule transforms.
-    pub fn ast(&self) -> &Ast {
+    pub fn ast(&self) -> &'a Ast {
         self.ast
     }
 
     pub fn source_text<I: ContextNodeId>(&self, id: I) -> String {
         id.source_text(self)
+    }
+
+    /// Copy the text and location of an interpolation into a leaf payload.
+    pub fn leaf(&self, value: impl YeastDisplay + YeastSourceRange) -> Leaf {
+        Leaf {
+            text: value.yeast_to_string(self),
+            range: value.yeast_source_range(self),
+        }
+    }
+
+    /// Construct a typed output token, copying the spelling and range of `value`.
+    pub fn token<N: BuildNode>(
+        &mut self,
+        kind: impl FnOnce(Leaf) -> N,
+        value: impl YeastDisplay + YeastSourceRange,
+    ) -> OutputId {
+        kind(self.leaf(value)).build(self)
     }
 
     /// Return the source range of a parsed or synthetic node.
@@ -228,6 +280,12 @@ impl<'a, C> BuildCtx<'a, C> {
     /// Create a leaf whose value is inherited from the current rule's match.
     #[doc(hidden)]
     pub fn inherited_literal(&mut self, kind: &'static str) -> OutputId {
+        let leaf = self.inherited_leaf();
+        self.create_named_token_with_range(kind, leaf.text, leaf.range)
+    }
+
+    /// Inherit the matched node's spelling, but use the default result location.
+    pub fn inherited_leaf(&self) -> Leaf {
         let source = self
             .translator
             .as_ref()
@@ -243,7 +301,7 @@ impl<'a, C> BuildCtx<'a, C> {
             Some(value) if !value.is_empty() || !has_children => value,
             _ => self.ast.source_text(source),
         };
-        self.create_named_token_with_range(kind, content, None)
+        content.into()
     }
 
     /// Create a leaf node with a fixed string content.
@@ -281,42 +339,40 @@ impl<C: Clone> BuildCtx<'_, C> {
 
     #[doc(hidden)]
     pub fn translate_into(&mut self, id: Id, out: &mut Vec<OutputId>) {
-        out.extend(self.translate(id));
-    }
-
-    /// Recursively translate every id in the given iterable via the
-    /// framework's rule machinery and return the accumulated resulting node
-    /// ids in order.
-    ///
-    /// The single-`Id` case works too, because `Id: IntoIterator<Item
-    /// = Id>` is a singleton iterator — so `ctx.translate(some_id)`
-    /// returns a `Vec<OutputId>` containing whatever `some_id` translated to.
-    ///
-    /// Panics if this `BuildCtx` was constructed by hand (without a
-    /// translator handle) — for example, in unit tests that don't go
-    /// through the rule driver.
-    pub fn translate(&mut self, ids: impl IntoIterator<Item = Id>) -> Vec<OutputId> {
         let translator = self
             .translator
-            .as_ref()
-            .expect("translate() called on a BuildCtx without a translator handle");
+            .expect("input ID requires an active translator");
+        out.extend(translator.translate(self.ast, self.output, self.user_ctx, id));
+    }
+
+    /// Translate a single value or a sequence, preserving result order.
+    pub fn translate(&mut self, value: impl crate::Translatable<C>) -> Vec<OutputId> {
         let mut out = Vec::new();
-        for id in ids {
-            let translated = translator.translate(self.ast, self.output, self.user_ctx, id);
-            out.extend(translated);
-        }
+        value.extend_into(self, &mut out);
         out
     }
 
     /// Recursively translate `id`, requiring exactly one resulting node.
-    pub fn translate_one(&mut self, id: Id) -> OutputId {
-        let translated = self.translate(id);
+    pub fn translate_one(&mut self, value: impl crate::Translatable<C>) -> OutputId {
+        let translated = self.translate(value);
         single_id(&translated).unwrap_or_else(|| {
             translation_failure(format!(
                 "expected translation to produce one node, got {}",
                 translated.len()
             ))
         })
+    }
+
+    /// Translate the contents of an optional output field, rejecting multiple results.
+    pub fn translate_optional(&mut self, value: impl crate::Translatable<C>) -> Option<OutputId> {
+        match self.translate(value).as_slice() {
+            [] => None,
+            [only] => Some(*only),
+            many => translation_failure(format!(
+                "expected translation to produce at most one node, got {}",
+                many.len()
+            )),
+        }
     }
 
     /// Run `f` with a temporary child [`BuildCtx`] whose `user_ctx` is

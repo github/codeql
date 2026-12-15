@@ -66,6 +66,52 @@ again. This allows rule queries to describe the input schema while transforms
 build nodes from a different output schema. Use another named phase when the
 output of one exhaustive translation must become the input to another.
 
+### Translating with Rust patterns
+
+Instead of a list of rules, `DesugaringConfig::from_fn` accepts a function
+that translates one input ID into zero or more output IDs. The Unified Swift
+extractor matches views of its input arena and constructs output nodes with
+Rust structs, both generated from the respective schemas:
+
+```rust
+yeast::node_views!(syntax, "swift_node_types.yml");
+yeast::node_structs!(out, "ast_types.yml");
+use yeast::build::BuildNode;
+
+// Inside the translation function:
+match syntax::view(ctx.ast(), id) {
+    syntax::Node::IntegerLiteralExpr(_) => out::IntLiteral(ctx.leaf(id)).build(ctx),
+    syntax::Node::DictionaryElement(pair) if let (Some(key), Some(value)) = (pair.key, pair.value) =>
+        ctx.translate_one(out::KeyValuePair { key, value }),
+    // ...
+}
+```
+
+In a view, lists borrow slices and single-child fields return `Option` because
+parser recovery can omit even required syntax. Each enum variant wraps a named
+struct. When looking for just one kind, `view.as_dictionary_element()` returns
+the same struct as an `Option`, so you can use `?` instead of a nested match.
+
+To match a parent and its immediate children together, use
+`view(id).map(|child| (child, view(child)))`, where `view` looks up an ID in the
+arena. For example, `accessor_block: Some((id, AccessorBlock(block)))` binds both
+the child's ID and its typed fields. Mapping is shallow: it visits each present
+child and collects repeated fields into vectors. If only one field needs a
+lookup, map just that field instead, e.g. `decl.body.map(|id| (id, view(id)))`.
+
+Output structs instead enforce
+the declared shape: a required child is an ID, an optional child is `Option<I>`,
+and a list is `Vec<I>`. A struct with children also has a shallow `.map(f)` for
+remapping its IDs before building. It does not recursively translate them.
+
+Use `.build(ctx)` when all children are already output IDs. Alternatively,
+pass the struct to `ctx.translate_one`: the `Translatable` trait recurses on
+input IDs and nested output structs, and reuses existing output IDs unchanged.
+List fields splice all child results in order; required and optional fields
+check for exactly one or at most one result, respectively. Use `out::UnifiedNode<I>`
+when a value can be any of the generated structs, for example a list of
+different kinds of pending output nodes.
+
 ## Query language
 
 Queries use a syntax inspired by

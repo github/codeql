@@ -102,6 +102,33 @@ fn parse_input(input: &str) -> Ast {
     )
 }
 
+#[test]
+fn match_borrowed_schema_views_across_arena_edges() {
+    yeast::node_views!(ruby, "tests/input-types.yml");
+    use ruby::Node::{Assignment, Identifier, Integer, Program};
+
+    let ast = parse_input("x = 42");
+    let view = |id| ruby::view(&ast, id);
+    let child_view = |id| (id, view(id));
+    let Program(program) = view(ast.get_root()).map(child_view) else {
+        panic!("expected a program");
+    };
+    let [(assignment, Assignment(_))] = program.child.as_slice() else {
+        panic!("expected one assignment");
+    };
+    let Assignment(ruby::Assignment {
+        left: Some((left, Identifier(_))),
+        right: Some((right, Integer(_))),
+    }) = view(*assignment).map(child_view)
+    else {
+        panic!("expected an identifier assigned an integer");
+    };
+    assert_eq!(
+        (ast.source_text(left), ast.source_text(right)),
+        ("x".into(), "42".into())
+    );
+}
+
 fn empty_output_ast(input: &str) -> OutputAst {
     let lang: tree_sitter::Language = tree_sitter_ruby::LANGUAGE.into();
     let schema =
@@ -109,6 +136,110 @@ fn empty_output_ast(input: &str) -> OutputAst {
     let mut ast = OutputAst::with_schema(schema);
     ast.set_source(input.as_bytes().to_vec());
     ast
+}
+
+#[test]
+fn build_generated_structs_from_input_ids() {
+    yeast::node_structs!(out, "tests/node-types.yml");
+    yeast::node_views!(view, "tests/node-types.yml");
+    use yeast::build::{BuildCtx, BuildNode};
+
+    let input = parse_input("x = 42");
+    let mut output = empty_output_ast("x = 42");
+    let mut user = ();
+    let mut ctx = BuildCtx::new(&input, &mut output, &mut user);
+    let assignment = first_child(&input, input.get_root());
+    let left = first_child(&input, assignment);
+    let parent = out::Program {
+        stmt: vec![left, left],
+    }
+    .map(|id| out::Identifier(ctx.leaf(id)).build(&mut ctx))
+    .build(&mut ctx);
+
+    let view::Node::Program(view::Program {
+        stmt: [first, second],
+    }) = view::view(&output, parent)
+    else {
+        panic!("expected both mapped children");
+    };
+    assert_ne!(first, second);
+    assert_eq!(output.source_text(*first), "x");
+    assert_eq!(
+        output.get_node(*second).unwrap().source_range(),
+        input.get_node(left).unwrap().source_range()
+    );
+}
+
+#[test]
+fn translate_nested_nodes_splices_children_and_preserves_output_ids() {
+    yeast::node_structs!(out, "tests/node-types.yml");
+    yeast::node_views!(view, "tests/node-types.yml");
+    let rule = Rule::<()>::otherwise(|ctx, id| {
+        let ast = ctx.ast();
+        if id == ast.get_root() {
+            let child = first_child(ast, id);
+            let left = out::LeftAssignmentList { item: vec![child] }.into();
+            let right = out::Integer("42".into()).into();
+            ctx.translate(out::Assignment::<out::UnifiedNode<Id>> { left, right })
+        } else {
+            let name = ctx.token(out::Identifier, id);
+            ctx.translate([name, name])
+        }
+    });
+    let ast = run_ast_with_rules(parse_input("x"), vec![rule]);
+    let view::Node::Assignment(view::Assignment {
+        left: Some(left),
+        right: Some(right),
+    }) = view::view(&ast, ast.get_root())
+    else {
+        panic!("expected an assignment");
+    };
+    let view::Node::LeftAssignmentList(view::LeftAssignmentList { item: [a, b] }) =
+        view::view(&ast, left)
+    else {
+        panic!("expected the child to expand to two IDs");
+    };
+    assert_eq!(a, b);
+    assert_eq!(ast.source_text(*a), "x");
+    assert_eq!(ast.source_text(right), "42");
+}
+
+#[test]
+fn translate_generated_nodes_checks_single_child_cardinality() {
+    yeast::node_structs!(out, "tests/node-types.yml");
+    let config = DesugaringConfig::<()>::from_fn(|ctx, id| {
+        let name = ctx.token(out::Identifier, "f");
+        let many = vec![name, name];
+        match ctx.source_text(id).as_str() {
+            "required" => ctx.translate(out::Assignment {
+                left: many,
+                right: vec![name],
+            }),
+            _ => ctx.translate(out::Call {
+                receiver: vec![name],
+                method: vec![name],
+                arguments: Some(many),
+                block: None,
+            }),
+        }
+    })
+    .with_output_node_types_yaml(OUTPUT_SCHEMA_YAML);
+    let runner = ConcreteDesugarer::without_language(config).unwrap();
+    for (input, message) in [
+        (
+            "required",
+            "expected translation to produce one node, got 2",
+        ),
+        (
+            "optional",
+            "expected translation to produce at most one node, got 2",
+        ),
+    ] {
+        let error = runner
+            .run_from_ast_with_ctx(parse_input(input), &())
+            .unwrap_err();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 fn with_passthrough_rules<C: Clone + 'static>(mut rules: Vec<Rule<C>>) -> Vec<Rule<C>> {
