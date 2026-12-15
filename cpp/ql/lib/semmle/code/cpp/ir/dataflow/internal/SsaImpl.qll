@@ -1152,19 +1152,9 @@ class GlobalDef extends Definition {
 private module SsaImpl = Ssa::Make<Location, IRCfg, SsaInput>;
 
 private module DataFlowIntegrationInput implements SsaImpl::DataFlowIntegrationInputSig {
-  private import codeql.util.Boolean
-
   predicate ssaDefHasSource(SsaImpl::WriteDefinition def) { none() }
 
   predicate allowFlowIntoUncertainDef(SsaImpl::UncertainWriteDefinition def) { any() }
-
-  private EdgeKind getConditionalEdge(boolean branch) {
-    branch = true and
-    result instanceof TrueEdge
-    or
-    branch = false and
-    result instanceof FalseEdge
-  }
 
   class GuardValue = IRGuards::GuardValue;
 
@@ -1172,17 +1162,13 @@ private module DataFlowIntegrationInput implements SsaImpl::DataFlowIntegrationI
     string toString() { result = super.toString() }
 
     predicate hasValueBranchEdge(IRCfg::BasicBlock bb1, IRCfg::BasicBlock bb2, GuardValue branch) {
-      exists(EdgeKind kind |
-        super.getBlock() = bb1 and
-        kind = getConditionalEdge(branch.asBooleanValue()) and
-        bb1.getSuccessor(kind) = bb2
-      )
+      super.hasValueBranchEdge(bb1, bb2, branch)
     }
 
     predicate valueControlsBranchEdge(
       IRCfg::BasicBlock bb1, IRCfg::BasicBlock bb2, GuardValue branch
     ) {
-      this.hasValueBranchEdge(bb1, bb2, branch)
+      super.valueControlsBranchEdge(bb1, bb2, branch)
     }
   }
 
