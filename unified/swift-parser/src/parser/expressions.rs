@@ -905,7 +905,8 @@ impl<S: SyntaxSink> State<'_, S> {
                     let mut nested = self.children();
                     let config = self.postfix_config(trailing);
                     Self::add(&mut nested, F::Config, config);
-                    self.finish(K::PostfixIfConfigExpr, start, nested)
+                    let value = self.finish(K::PostfixIfConfigExpr, start, nested);
+                    self.postfix(value, trailing)
                 } else {
                     self.expression(trailing)
                 };
