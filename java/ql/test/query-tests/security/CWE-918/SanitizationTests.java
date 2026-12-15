@@ -226,4 +226,80 @@ public class SanitizationTests extends HttpServlet {
             return uri;
         }
     }
+
+    // Tests for a "/" prefix, which only restricts the host when it follows another part of the URL.
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
+            URI base = new URI(VALID_URI);
+
+            // GOOD: the "/" follows the host
+            String safeUri19 = backendUri() + "/" + request.getParameter("uri19");
+            HttpRequest r19 = HttpRequest.newBuilder(new URI(safeUri19)).build();
+            client.send(r19, null);
+
+            StringBuilder safeUri20 = new StringBuilder(backendUri()).append("/");
+            safeUri20.append(request.getParameter("uri20"));
+            HttpRequest r20 = HttpRequest.newBuilder(new URI(safeUri20.toString())).build();
+            client.send(r20, null);
+
+            String safeUri21 = String.format("%s%s%s", backendUri(), "/", request.getParameter("uri21"));
+            HttpRequest r21 = HttpRequest.newBuilder(new URI(safeUri21)).build();
+            client.send(r21, null);
+
+            String safeUri22 = backendUri() + ("/" + request.getParameter("uri22"));
+            HttpRequest r22 = HttpRequest.newBuilder(new URI(safeUri22)).build();
+            client.send(r22, null);
+
+            String safeUri23 = new StringBuilder(backendUri()).append("/" + request.getParameter("uri23")).toString();
+            HttpRequest r23 = HttpRequest.newBuilder(new URI(safeUri23)).build();
+            client.send(r23, null);
+
+            String safeUri24 = String.format("%s%s", backendUri(), "/" + request.getParameter("uri24"));
+            HttpRequest r24 = HttpRequest.newBuilder(new URI(safeUri24)).build();
+            client.send(r24, null);
+
+            // BAD: a leading "/" does not restrict the host, since "/" followed by "/evil.com" is the
+            // network-path reference "//evil.com"
+            URI unsafeUri11 = base.resolve("/" + request.getParameter("baduri11")); // $ MISSING: Source
+            HttpRequest unsafer11 = HttpRequest.newBuilder(unsafeUri11).build(); // $ MISSING: Alert
+            client.send(unsafer11, null); // $ MISSING: Alert
+
+            StringBuilder unsafeUri12 = new StringBuilder("/");
+            unsafeUri12.append(request.getParameter("baduri12")); // $ MISSING: Source
+            HttpRequest unsafer12 = HttpRequest.newBuilder(base.resolve(unsafeUri12.toString())).build(); // $ MISSING: Alert
+            client.send(unsafer12, null); // $ MISSING: Alert
+
+            StringBuilder unsafeUri13 = new StringBuilder().append("/");
+            unsafeUri13.append(request.getParameter("baduri13")); // $ MISSING: Source
+            HttpRequest unsafer13 = HttpRequest.newBuilder(base.resolve(unsafeUri13.toString())).build(); // $ MISSING: Alert
+            client.send(unsafer13, null); // $ MISSING: Alert
+
+            StringBuilder unsafeUri14 = new StringBuilder(128).append("/");
+            unsafeUri14.append(request.getParameter("baduri14")); // $ MISSING: Source
+            HttpRequest unsafer14 = HttpRequest.newBuilder(base.resolve(unsafeUri14.toString())).build(); // $ MISSING: Alert
+            client.send(unsafer14, null); // $ MISSING: Alert
+
+            String unsafeUri15 = String.format("%s%s", "/", request.getParameter("baduri15")); // $ MISSING: Source
+            HttpRequest unsafer15 = HttpRequest.newBuilder(base.resolve(unsafeUri15)).build(); // $ MISSING: Alert
+            client.send(unsafer15, null); // $ MISSING: Alert
+
+            String unsafeUri16 = String.format("%1$s%2$s%1$s", "/", request.getParameter("baduri16")); // $ MISSING: Source
+            HttpRequest unsafer16 = HttpRequest.newBuilder(base.resolve(unsafeUri16)).build(); // $ MISSING: Alert
+            client.send(unsafer16, null); // $ MISSING: Alert
+
+            // BAD (not yet detected): the "/" is appended to an empty builder in a separate statement
+            StringBuilder unsafeUri17 = new StringBuilder();
+            unsafeUri17.append("/");
+            unsafeUri17.append(request.getParameter("baduri17")); // $ MISSING: Source
+            HttpRequest unsafer17 = HttpRequest.newBuilder(base.resolve(unsafeUri17.toString())).build(); // $ MISSING: Alert
+            client.send(unsafer17, null); // $ MISSING: Alert
+        } catch (Exception e) {
+            // TODO: handle exception
+        }
+    }
+
+    private String backendUri() {
+        return VALID_URI;
+    }
 }
