@@ -580,8 +580,27 @@ inferCertainType
 | leading_dot.swift:18:10:18:12 | red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
 | leading_dot.swift:23:9:23:11 | red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
 | leading_dot.swift:24:9:24:14 | custom |  | leading_dot.swift:17:1:20:1 | LeadingColor |
-| leading_dot.swift:28:9:28:9 | a |  | {EXTERNAL LOCATION} | Optional |
-| leading_dot.swift:28:9:28:9 | a | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:25:9:25:14 | result |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:9:25:14 | result | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:29:9:29:9 | a |  | {EXTERNAL LOCATION} | Optional |
+| leading_dot.swift:29:9:29:9 | a | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:33:12:33:16 | value |  | leading_dot.swift:32:18:32:18 | T |
+| leading_dot.swift:42:9:42:11 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:9:42:11 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:9:42:11 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:9:42:11 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:43:19:43:21 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:43:19:43:21 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:19:43:21 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:19:43:21 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:44:17:44:19 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:44:17:44:19 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:44:17:44:19 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:44:17:44:19 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:46:9:46:15 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:9:46:15 | derived | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:47:21:47:27 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:47:21:47:27 | derived | V | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:2:9:2:17 | baseValue |  | nested_types.swift:1:12:1:16 | TBase |
 | nested_types.swift:4:10:4:18 | baseValue |  | nested_types.swift:1:12:1:16 | TBase |
 | nested_types.swift:5:9:5:12 | self |  | nested_types.swift:1:1:11:1 | Base |
@@ -3630,10 +3649,63 @@ inferType
 | leading_dot.swift:24:32:24:41 | ... .custom(...) |  | leading_dot.swift:17:1:20:1 | LeadingColor |
 | leading_dot.swift:24:40:24:40 | 1 |  | {EXTERNAL LOCATION} | Int |
 | leading_dot.swift:24:40:24:40 | Argument |  | {EXTERNAL LOCATION} | Int |
-| leading_dot.swift:28:9:28:9 | a |  | {EXTERNAL LOCATION} | Optional |
-| leading_dot.swift:28:9:28:9 | a | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
-| leading_dot.swift:28:27:28:33 | ... .make(...) |  | {EXTERNAL LOCATION} | Optional |
-| leading_dot.swift:28:27:28:33 | ... .make(...) | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:25:9:25:14 | result |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:9:25:14 | result | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:25:40:25:53 | ... .success(...) |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:40:25:53 | ... .success(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:29:9:29:9 | a |  | {EXTERNAL LOCATION} | Optional |
+| leading_dot.swift:29:9:29:9 | a | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:29:27:29:33 | ... .make(...) |  | {EXTERNAL LOCATION} | Optional |
+| leading_dot.swift:29:27:29:33 | ... .make(...) | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:33:12:33:16 | value |  | leading_dot.swift:32:18:32:18 | T |
+| leading_dot.swift:42:9:42:11 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:9:42:11 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:9:42:11 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:9:42:11 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:42:57:42:57 | . |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:57:42:57 | . | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:57:42:57 | . | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:57:42:57 | . | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:42:57:42:77 | ... .init(...) |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:57:42:77 | ... .init(...) | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:57:42:77 | ... .init(...) | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:57:42:77 | ... .init(...) | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:42:63:42:76 | ... .success(...) |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:63:42:76 | ... .success(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:63:42:76 | Argument |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:63:42:76 | Argument | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:9:43:15 | payload |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:9:43:15 | payload | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:19:43:21 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:43:19:43:21 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:19:43:21 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:19:43:21 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:43:19:43:32 | ... .getValue(...) |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:19:43:32 | ... .getValue(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:44:9:44:13 | other |  | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:44:17:44:19 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:44:17:44:19 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:44:17:44:19 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:44:17:44:19 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:44:17:44:30 | ... .getOther(...) |  | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:46:9:46:15 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:9:46:15 | derived | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:40:46:40 | . |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:46:40:46:40 | . |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:40:46:40 | . | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:46:40:46:40 | . | U | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:40:46:40 | . | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:40:46:50 | ... .init(...) |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:46:40:46:50 | ... .init(...) |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:40:46:50 | ... .init(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:46:40:46:50 | ... .init(...) | U | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:40:46:50 | ... .init(...) | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:46:46:49 | ... .red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:46:46:46:49 | Argument |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:47:9:47:17 | inherited |  | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:47:21:47:27 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:47:21:47:27 | derived | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:47:21:47:38 | ... .getOther(...) |  | {EXTERNAL LOCATION} | Int |
 | lub.swift:12:7:12:7 | b |  | lub.swift:5:1:7:1 | B |
 | lub.swift:12:11:12:11 | B |  | lub.swift:5:1:7:1 | B |
 | lub.swift:12:11:12:13 | B(...) |  | lub.swift:5:1:7:1 | B |
