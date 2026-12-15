@@ -254,6 +254,7 @@ func ExtractWithFlags(buildFlags []string, patterns []string, extractTests bool,
 		}
 		defer tw.Close()
 
+		populateTypeParamParentsFromPackage(pkg)
 		scope := extractPackageScope(tw, pkg)
 		extractObjectTypes(tw)
 		lbl := tw.Labeler.GlobalID(util.EscapeTrapSpecialChars(pkg.PkgPath) + ";pkg")
@@ -1697,8 +1698,8 @@ func extractType(tw *trap.Writer, tp types.Type) trap.Label {
 
 			// associate all methods of underlying interface with this type
 			if underlyingIsInterface {
-				for i := 0; i < underlyingInterface.NumMethods(); i++ {
-					methlbl := extractMethod(tw, underlyingInterface.Method(i).Origin())
+				for method := range underlyingInterface.Methods() {
+					methlbl := extractMethod(tw, method.Origin())
 					dbscheme.MethodHostsTable.Emit(tw, methlbl, lbl)
 				}
 			}
@@ -1855,6 +1856,12 @@ func getTypeLabel(tw *trap.Writer, tp types.Type) (trap.Label, bool) {
 			}
 			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};definedtype", entitylbl))
 		case *types.TypeParam:
+			// For methods have no parent scope ensure their receiver-based
+			// object label exists before constructing the type parameter key.
+			if parent, ok := getTypeParamParent(tp).parent.(*types.Func); ok &&
+				parent.Type().(*types.Signature).Recv() != nil {
+				extractMethod(tw, parent)
+			}
 			parentlbl, isReceiverChild := getTypeParamParentLabel(tw, tp)
 			idx := tp.Index()
 			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%v},%d,%t,%s;typeparamtype", parentlbl, idx, isReceiverChild, tp.Obj().Name()))
@@ -2047,6 +2054,22 @@ func populateTypeParamParentsFromFunction(funcObj *types.Func) {
 	populateTypeParamParents(signature.TypeParams(), funcObj, false)
 }
 
+func populateTypeParamParentsFromPackage(pkg *packages.Package) {
+	for _, obj := range pkg.TypesInfo.Defs {
+		switch obj := obj.(type) {
+		case *types.Func:
+			populateTypeParamParentsFromFunction(obj)
+		case *types.TypeName:
+			switch tp := obj.Type().(type) {
+			case *types.Named:
+				populateTypeParamParents(tp.TypeParams(), obj, false)
+			case *types.Alias:
+				populateTypeParamParents(tp.TypeParams(), obj, false)
+			}
+		}
+	}
+}
+
 // populateTypeParamParents sets `parent` as the parent of the elements of `typeparams`
 // and records whether elements are defined in a receiver.
 func populateTypeParamParents(typeparams *types.TypeParamList, parent types.Object, isFromReceiver bool) {
@@ -2071,7 +2094,7 @@ func getObjectBeingUsed(tw *trap.Writer, ident *ast.Ident) types.Object {
 	}
 }
 
-func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, bool) {
+func getTypeParamParent(tp *types.TypeParam) typeParamParentEntry {
 	typeParamParentMutex.RLock()
 	entry, exists := typeParamParent[tp]
 	typeParamParentMutex.RUnlock()
@@ -2079,10 +2102,19 @@ func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, 
 	if !exists {
 		log.Fatalf("Parent of type parameter does not exist: %s %s", tp.String(), tp.Constraint().String())
 	}
-	parentlbl, _ := tw.Labeler.ScopedObjectID(entry.parent, func() trap.Label {
-		log.Fatalf("getTypeLabel() called for parent of type parameter %s", tp.String())
-		return trap.InvalidLabel
-	})
+	return entry
+}
+
+func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, bool) {
+	entry := getTypeParamParent(tp)
+	parentlbl, exists := tw.Labeler.LookupObjectID(entry.parent, trap.InvalidLabel)
+	if parentlbl == trap.InvalidLabel {
+		log.Fatalf("Parent of type parameter %s has no label", tp.String())
+	}
+	if !exists {
+		extractObject(tw, entry.parent, parentlbl)
+	}
+
 	return parentlbl, entry.isFromReceiver
 }
 
