@@ -53,20 +53,35 @@ private predicate callsPlatformFunction(DataFlow::CallNode call, string name) {
   PlatformFunctionFlow::flow(DataFlow::globalVarRef(name), call.getCalleeNode())
 }
 
-/** Gets an unconditional cleanup statement or the try statement that owns it. */
-private Stmt cleanupStatement(DataFlow::CallNode clear) {
-  result.(ExprStmt).getExpr() = clear.asExpr()
-  or
-  result.(TryStmt).getFinally().getStmt(0).(ExprStmt).getExpr() = clear.asExpr()
+/** Holds if `first` runs before `later` in the same block, possibly enclosing `later`. */
+private predicate precedes(Stmt first, Stmt later) {
+  exists(BlockStmt block, int i, int j |
+    block.getStmt(i) = first and block.getStmt(j) = later.getParentStmt*() and i < j
+  )
 }
 
-/** Holds if the body read occurs in a later statement in the same block. */
-private predicate readsAfterCleanup(DataFlow::MethodCallNode read, DataFlow::CallNode clear) {
-  exists(BlockStmt block, int cleanupIndex, int readIndex |
-    block.getStmt(cleanupIndex) = cleanupStatement(clear) and
-    block.getStmt(readIndex) = read.asExpr().getEnclosingStmt().getParentStmt*() and
-    cleanupIndex < readIndex and
-    read.getEnclosingFunction() = clear.getEnclosingFunction()
+/** Gets a try statement with an unconditional clear in its finally block. */
+private TryStmt clearsOnExit(DataFlow::CallNode clear) {
+  result.getFinally().getAStmt().(ExprStmt).getExpr() = clear.asExpr()
+}
+
+private predicate clearedBefore(DataFlow::CallNode clear, Stmt later) {
+  (
+    precedes(any(ExprStmt s | s.getExpr() = clear.asExpr()), later)
+    or
+    precedes(clearsOnExit(clear), later)
+  )
+}
+
+/** Holds if a helper clears the timer before its caller receives the response. */
+private predicate returnsAfterCleanup(AwaitExpr response, DataFlow::CallNode clear) {
+  exists(ReturnStmt ret |
+    response.flow().(DataFlow::SourceNode).flowsTo(ret.getExpr().flow()) and
+    (
+      clearedBefore(clear, ret)
+      or
+      ret.getParentStmt+() = clearsOnExit(clear).getBody()
+    )
   )
 }
 
@@ -78,19 +93,54 @@ private predicate bodyReadAfterTimer(
     response.getOperand() = fetchCall.asExpr() and
     (
       response.flow().(DataFlow::SourceNode).flowsTo(read.getReceiver()) and
-      readsAfterCleanup(read, clear)
+      clearedBefore(clear, read.asExpr().getEnclosingStmt())
       or
-      exists(
-        AwaitExpr callerResponse, ReturnStmt ret, TryStmt guard, DataFlow::CallNode wrapperCall
-      |
-        ret.getExpr() = response and
-        ret.getParentStmt() = guard.getBody() and
-        guard.getFinally().getStmt(0).(ExprStmt).getExpr() = clear.asExpr() and
+      exists(AwaitExpr callerResponse, DataFlow::CallNode wrapperCall |
+        returnsAfterCleanup(response, clear) and
         wrapperCall.getACallee() = fetchCall.getEnclosingFunction() and
         callerResponse.getOperand() = wrapperCall.asExpr() and
         callerResponse.flow().(DataFlow::SourceNode).flowsTo(read.getReceiver())
       )
     )
+  )
+}
+
+/** Holds if another active timer aborts the same request while its body is read. */
+private predicate hasBodyTimer(
+  DataFlow::MethodCallNode read, DataFlow::CallNode fetchCall, DataFlow::CallNode arm
+) {
+  exists(DataFlow::NewNode controller, DataFlow::CallNode timer, Stmt use |
+    controller = DataFlow::globalVarRef("AbortController").getAnInstantiation() and
+    controller.getAPropertyRead("signal").flowsTo(fetchCall.getOptionArgument(1, "signal")) and
+    timer = DataFlow::globalVarRef("setTimeout").getACall() and
+    timer != arm and
+    timer.getCallback(0).getFunction() = controller.getAMemberCall("abort").getEnclosingFunction() and
+    timer.getEnclosingFunction() = read.getEnclosingFunction() and
+    use = read.asExpr().getEnclosingStmt() and
+    precedes(timer.asExpr().getEnclosingStmt(), use) and
+    not exists(DataFlow::CallNode cancel |
+      cancel = DataFlow::globalVarRef("clearTimeout").getACall() and
+      timer.flowsTo(cancel.getArgument(0)) and
+      clearedBefore(cancel, use)
+    )
+  )
+}
+
+/** Holds if the read races a promise that rejects on a separate deadline. */
+private predicate racesDeadline(DataFlow::MethodCallNode read) {
+  exists(
+    DataFlow::ArrayLiteralNode inputs, DataFlow::NewNode deadline, DataFlow::FunctionNode executor,
+    DataFlow::CallNode timer, DataFlow::CallNode reject
+  |
+    inputs.flowsTo(DataFlow::globalVarRef("Promise").getAMemberCall("race").getArgument(0)) and
+    read.flowsTo(inputs.getAnElement()) and
+    deadline = DataFlow::globalVarRef("Promise").getAnInstantiation() and
+    deadline.flowsTo(inputs.getAnElement()) and
+    executor = deadline.getCallback(0) and
+    timer = DataFlow::globalVarRef("setTimeout").getACall() and
+    timer.getEnclosingFunction() = executor.getFunction() and
+    reject.getEnclosingFunction() = timer.getCallback(0).getFunction() and
+    executor.getParameter(1).flowsTo(reject.getCalleeNode())
   )
 }
 
@@ -100,8 +150,8 @@ from
 where
   requestTimer(arm, clear, fetchCall) and
   read.getMethodName() = ["arrayBuffer", "blob", "bytes", "formData", "json", "text"] and
-  // A separately managed body read can use its own deadline.
-  read.asExpr() = [any(AwaitExpr a).getOperand(), any(ReturnStmt r).getExpr()] and
+  not hasBodyTimer(read, fetchCall, arm) and
+  not racesDeadline(read) and
   bodyReadAfterTimer(read, fetchCall, clear) and
   callsPlatformFunction(arm, "setTimeout") and
   callsPlatformFunction(clear, "clearTimeout") and

@@ -1,3 +1,9 @@
 | test.ts:6:10:6:24 | response.json() | This response body read starts after its fetch timeout is cleared. |
 | test.ts:21:10:21:24 | response.text() | This response body read starts after its fetch timeout is cleared. |
 | test.ts:42:10:42:31 | respons ... uffer() | This response body read starts after its fetch timeout is cleared. |
+| test.ts:89:10:89:24 | response.text() | This response body read starts after its fetch timeout is cleared. |
+| test.ts:115:16:115:30 | response.json() | This response body read starts after its fetch timeout is cleared. |
+| test.ts:121:10:121:24 | response.json() | This response body read starts after its fetch timeout is cleared. |
+| test.ts:126:29:126:43 | response.json() | This response body read starts after its fetch timeout is cleared. |
+| test.ts:149:10:149:24 | response.text() | This response body read starts after its fetch timeout is cleared. |
+| test.ts:159:10:159:24 | response.text() | This response body read starts after its fetch timeout is cleared. |
