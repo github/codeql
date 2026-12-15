@@ -13,6 +13,8 @@ sourceFile
     codeBlockItem
       item:
         classDecl
+          attributes:
+          modifiers:
           name: identifier "Counter"
           memberBlock:
             memberBlock
@@ -22,6 +24,8 @@ sourceFile
                 memberBlockItem
                   decl:
                     variableDecl
+                      attributes:
+                      modifiers:
                       bindingSpecifier: var
                       bindings:
                         patternBinding
@@ -37,6 +41,7 @@ sourceFile
                 memberBlockItem
                   decl:
                     functionDecl
+                      attributes:
                       body:
                         codeBlock
                           leftBrace: {
@@ -54,6 +59,7 @@ sourceFile
                                   rightOperand:
                                     integerLiteralExpr
                                       literal: integerLiteral "1"
+                      modifiers:
                       name: identifier "bump"
                       signature:
                         functionSignature
@@ -61,6 +67,7 @@ sourceFile
                             functionParameterClause
                               leftParen: (
                               rightParen: )
+                              parameters:
                       funcKeyword: func
           classKeyword: class
 

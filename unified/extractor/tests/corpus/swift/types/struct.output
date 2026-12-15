@@ -11,6 +11,8 @@ sourceFile
     codeBlockItem
       item:
         structDecl
+          attributes:
+          modifiers:
           name: identifier "Point"
           memberBlock:
             memberBlock
@@ -20,6 +22,8 @@ sourceFile
                 memberBlockItem
                   decl:
                     variableDecl
+                      attributes:
+                      modifiers:
                       bindingSpecifier: let
                       bindings:
                         patternBinding
@@ -35,6 +39,8 @@ sourceFile
                 memberBlockItem
                   decl:
                     variableDecl
+                      attributes:
+                      modifiers:
                       bindingSpecifier: let
                       bindings:
                         patternBinding

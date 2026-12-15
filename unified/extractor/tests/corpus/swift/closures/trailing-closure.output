@@ -13,6 +13,8 @@ sourceFile
     codeBlockItem
       item:
         functionCallExpr
+          arguments:
+          additionalTrailingClosures:
           calledExpression:
             memberAccessExpr
               period: .

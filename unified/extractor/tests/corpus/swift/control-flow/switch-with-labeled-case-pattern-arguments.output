@@ -38,6 +38,7 @@ sourceFile
                                       expression:
                                         booleanLiteralExpr
                                           literal: false
+                                  additionalTrailingClosures:
                                   calledExpression:
                                     memberAccessExpr
                                       period: .
@@ -59,6 +60,7 @@ sourceFile
                                   segments:
                                     stringSegment
                                       content: stringSegment "yes"
+                          additionalTrailingClosures:
                           calledExpression:
                             declReferenceExpr
                               baseName: identifier "print"
@@ -92,6 +94,7 @@ sourceFile
                                                 identifierPattern
                                                   identifier: identifier "rowId"
                                               bindingSpecifier: let
+                                  additionalTrailingClosures:
                                   calledExpression:
                                     memberAccessExpr
                                       period: .
@@ -109,6 +112,7 @@ sourceFile
                               expression:
                                 declReferenceExpr
                                   baseName: identifier "rowId"
+                          additionalTrailingClosures:
                           calledExpression:
                             declReferenceExpr
                               baseName: identifier "print"

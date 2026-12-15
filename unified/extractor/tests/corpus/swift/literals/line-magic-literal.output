@@ -8,6 +8,8 @@ sourceFile
     codeBlockItem
       item:
         variableDecl
+          attributes:
+          modifiers:
           bindingSpecifier: let
           bindings:
             patternBinding
@@ -16,6 +18,8 @@ sourceFile
                   equal: =
                   value:
                     macroExpansionExpr
+                      arguments:
+                      additionalTrailingClosures:
                       macroName: identifier "line"
                       pound: #
               pattern:

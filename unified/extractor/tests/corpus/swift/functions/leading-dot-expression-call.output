@@ -8,6 +8,8 @@ sourceFile
     codeBlockItem
       item:
         variableDecl
+          attributes:
+          modifiers:
           bindingSpecifier: let
           bindings:
             patternBinding
@@ -23,6 +25,7 @@ sourceFile
                           expression:
                             integerLiteralExpr
                               literal: integerLiteral "1"
+                      additionalTrailingClosures:
                       calledExpression:
                         memberAccessExpr
                           period: .
