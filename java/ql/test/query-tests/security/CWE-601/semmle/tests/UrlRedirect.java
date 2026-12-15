@@ -51,15 +51,15 @@ public class UrlRedirect extends HttpServlet {
 	throws ServletException, IOException {
 		// BAD: a leading "/" does not restrict the host: if the parameter is "/evil.com",
 		// the redirect goes to the network-path reference "//evil.com"
-		response.sendRedirect("/" + request.getParameter("target")); // $ MISSING: Alert
-		response.setHeader("Location", "/" + request.getParameter("target")); // $ MISSING: Alert
+		response.sendRedirect("/" + request.getParameter("target")); // $ Alert
+		response.setHeader("Location", "/" + request.getParameter("target")); // $ Alert
 
 		// GOOD: the "/" follows the host
 		response.sendRedirect(baseUrl() + "/" + request.getParameter("target"));
 
 		// GOOD: the "/" is concatenated after the host through a variable
-		String path = "/" + request.getParameter("target");
-		response.sendRedirect(baseUrl() + path);
+		String path = "/" + request.getParameter("target"); // $ SPURIOUS: Source
+		response.sendRedirect(baseUrl() + path); // $ SPURIOUS: Alert
 
 		// BAD (not yet detected): the context path is empty for an application deployed at the root
 		response.sendRedirect(request.getContextPath() + "/" + request.getParameter("target")); // $ MISSING: Alert

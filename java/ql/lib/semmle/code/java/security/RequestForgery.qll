@@ -12,6 +12,7 @@ import semmle.code.java.dataflow.DataFlow
 import semmle.code.java.frameworks.Properties
 private import semmle.code.java.controlflow.Guards
 private import semmle.code.java.dataflow.StringPrefixes
+private import semmle.code.java.StringFormat
 private import semmle.code.java.dataflow.ExternalFlow
 private import semmle.code.java.dataflow.SSA
 private import semmle.code.java.security.ConstantValueSanitizer
@@ -72,16 +73,62 @@ private class PrimitiveSanitizer extends RequestForgerySanitizer instanceof Simp
  * input, it will restrict the host or entity addressed.
  *
  * For example, anything containing `?` or `#`, or a slash that doesn't appear to be a protocol
- * specifier (e.g. `http://` is not sanitizing), or specifically the string "/".
+ * specifier (e.g. `http://` is not sanitizing), or specifically the string "/" when something
+ * precedes it (e.g. `host + "/" + input`). A "/" that starts the string is not sanitizing, as
+ * `"/" + input` can be a network-path reference such as `//evil.com/`.
  */
 class HostnameSanitizingPrefix extends InterestingPrefix {
   int offset;
 
   HostnameSanitizingPrefix() {
-    exists(this.getStringValue().regexpFind("([?#]|[^?#:/\\\\][/\\\\])|^/$", 0, offset))
+    exists(this.getStringValue().regexpFind("([?#]|[^?#:/\\\\][/\\\\])", 0, offset))
+    or
+    // A lone "/" only restricts the host when something precedes it (see above).
+    this.getStringValue() = "/" and
+    offset = 0 and
+    followsOtherContent(this)
   }
 
   override int getOffset() { result = offset }
+}
+
+/**
+ * Holds if `e` is preceded by some other part of the string being built: it is the right operand
+ * of a concatenation, the argument of an `append` call on anything other than a new, empty string
+ * builder, a formatted argument that is not used at the start of the format string, or the left
+ * operand of a concatenation that is itself preceded by other content (as in `host + ("/" + input)`).
+ */
+private predicate followsOtherContent(Expr e) {
+  e = any(AddExpr add).getRightOperand()
+  or
+  exists(MethodCall append |
+    append.getMethod().getDeclaringType() instanceof StringBuildingType and
+    append.getMethod().hasName("append") and
+    e = append.getArgument(0) and
+    not isNewEmptyStringBuilder(append.getQualifier())
+  )
+  or
+  exists(FormattingCall call, int i |
+    e = call.getArgumentToBeFormatted(i) and
+    min(unique(FormatString fs | fs = call.getAFormatString()).getAnArgUsageOffset(i)) > 0
+  )
+  or
+  exists(AddExpr add | e = add.getLeftOperand() and followsOtherContent(add))
+}
+
+/**
+ * Holds if `e` constructs a `StringBuilder` or `StringBuffer` that starts out empty, such as
+ * `new StringBuilder()`, `new StringBuilder(capacity)` or `new StringBuilder("")`.
+ */
+private predicate isNewEmptyStringBuilder(ClassInstanceExpr e) {
+  e.getConstructedType() instanceof StringBuildingType and
+  (
+    e.getConstructor().getNumberOfParameters() = 0
+    or
+    e.getConstructor().getParameterType(0) instanceof PrimitiveType
+    or
+    e.getArgument(0).(CompileTimeConstantExpr).getStringValue() = ""
+  )
 }
 
 /**
