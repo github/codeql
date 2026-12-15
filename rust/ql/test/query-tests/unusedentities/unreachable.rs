@@ -371,6 +371,45 @@ pub fn unreachable_attributes() {
     }
 }
 
+pub fn unreachable_item_declaration() {
+    let _ = S;
+    return;
+    struct S;
+    do_something(); // $ Alert[rust/dead-code]
+}
+
+pub fn unreachable_if_with_const(b: bool) {
+    if b {
+        const C: i32 = 0;
+        return;
+    } else {
+        return;
+    }
+    do_something(); // $ Alert[rust/dead-code]
+}
+
+pub fn unreachable_nested_statement_lists() {
+    return;
+    {
+        do_something(); // $ Alert[rust/dead-code]
+        {
+            do_something();
+        }
+    }
+}
+
+pub fn unreachable_after_if_with_unrelated_unreachable_branch(b: bool) {
+    if b {
+        if false {
+            do_something(); // $ Alert[rust/dead-code]
+        }
+        return;
+    } else {
+        return;
+    }
+    do_something(); // $ Alert[rust/dead-code]
+}
+
 const _: () = {
     _ = 1; // $ SPURIOUS: Alert[rust/dead-code]
 };
