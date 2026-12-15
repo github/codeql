@@ -61,29 +61,29 @@ type InnerLocalVal struct {
 
 // Anonymous struct value method sets and Type.implements:
 var sLocal struct{ LocalIface }       // $ implements=LocalIface implements=SubLocalIface
-var sSubLocal struct{ SubLocalIface } // $ MISSING: implements=LocalIface implements=SubLocalIface
-var sHash struct{ hash.Hash }         // $ MISSING: implements=Hash implements=Writer
-var sAmbigIface struct {              // $ SPURIOUS: implements=Reader MISSING: implements=Closer
+var sSubLocal struct{ SubLocalIface } // $ implements=LocalIface implements=SubLocalIface
+var sHash struct{ hash.Hash }         // $ implements=Hash implements=Writer
+var sAmbigIface struct {              // $ implements=Closer
 	io.Reader
 	io.ReadCloser
 }
 var sValPtr struct{ InnerPtr }
 var sPtrDirect struct{ *InnerPtr }         // $ implements=PtrIface
-var sPtrNested struct{ *MidPtr }           // $ MISSING: implements=PtrIface
+var sPtrNested struct{ *MidPtr }           // $ implements=PtrIface
 var sValNestedPtr struct{ MidWithPtrLeaf } // $ implements=PtrIface
-var sPtrShadowsVal struct {                // $ SPURIOUS: implements=PtrIface
+var sPtrShadowsVal struct {
 	InnerPtr
 	InnerValDepth2
 }
-var sAmbigPtrAndVal struct { // $ SPURIOUS: implements=PtrIface
+var sAmbigPtrAndVal struct {
 	InnerPtr
 	LeafVal
 }
-var sFieldShadowsMeth struct { // $ SPURIOUS: implements=LocalIface implements=SubLocalIface
+var sFieldShadowsMeth struct {
 	Foo int
 	LocalVal
 }
-var sMidFieldShadowsDeepMeth struct { // $ SPURIOUS: implements=LocalIface implements=SubLocalIface
+var sMidFieldShadowsDeepMeth struct {
 	MidFieldFoo
 	InnerLocalVal
 }
@@ -97,16 +97,16 @@ type InnerWriter struct {
 	io.Writer
 }
 
-type DepthSubLocalIface struct { // $ MISSING: methodDepth=Foo:1
+type DepthSubLocalIface struct { // $ methodDepth=Foo:1
 	SubLocalIface
 }
 
-type DepthShadowedHash struct { // $ methodDepth=Sum:1 methodDepth=Reset:1 methodDepth=Size:1 methodDepth=BlockSize:1 SPURIOUS: methodDepth=Write:2 MISSING: methodDepth=Write:1
+type DepthShadowedHash struct { // $ methodDepth=Sum:1 methodDepth=Reset:1 methodDepth=Size:1 methodDepth=BlockSize:1 methodDepth=Write:1
 	hash.Hash
 	InnerWriter
 }
 
-type DepthOuterPtrChain struct { // $ MISSING: methodDepth=PtrMeth:2
+type DepthOuterPtrChain struct { // $ methodDepth=PtrMeth:2
 	MidPtr
 }
 
@@ -123,7 +123,7 @@ type InnerStringWriter struct {
 	io.StringWriter
 }
 
-type DepthShadowedStringWriter struct { // $ methodDepth=Extra:1 SPURIOUS: methodDepth=WriteString:2 MISSING: methodDepth=WriteString:1
+type DepthShadowedStringWriter struct { // $ methodDepth=Extra:1 methodDepth=WriteString:1
 	RichStringWriter
 	InnerStringWriter
 }
@@ -139,7 +139,7 @@ func (RealRichWriter) Extra() {}
 type SpuriousStringWriter struct{}
 
 func (SpuriousStringWriter) WriteString(s string) (int, error) {
-	sink(s) // $ SPURIOUS: hasValueFlow="s"
+	sink(s)
 	return 0, nil
 }
 

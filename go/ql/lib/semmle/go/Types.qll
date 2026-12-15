@@ -469,16 +469,6 @@ class StructType extends @structtype, CompositeType {
   }
 
   /**
-   * Holds if there is an embedded field at `depth`, with either type `tp` or a pointer to `tp`.
-   */
-  private predicate hasEmbeddedField(Type tp, int depth) {
-    exists(Field f | this.hasFieldCand(_, f, depth, true) |
-      tp = f.getType() or
-      tp = f.getType().(PointerType).getBaseType()
-    )
-  }
-
-  /**
    * Gets a field of `embeddedParent`, which is then embedded into this struct type.
    */
   Field getFieldOfEmbedded(Field embeddedParent, string name, int depth, boolean isEmbedded) {
@@ -526,10 +516,15 @@ class StructType extends @structtype, CompositeType {
     )
   }
 
-  private predicate hasMethodCand(string name, Method m, int depth) {
-    name = m.getName() and
-    exists(Type embedded | this.hasEmbeddedField(embedded, depth - 1) |
-      m.getReceiverType() = embedded
+  private predicate isPointerEmbeddedFieldAtDepth(Field f, int depth) {
+    this.hasFieldCand(_, f, depth, true) and
+    (
+      f.getType() instanceof PointerType
+      or
+      exists(Field parent |
+        f = this.getFieldOfEmbedded(parent, _, depth, true) and
+        this.isPointerEmbeddedFieldAtDepth(parent, depth - 1)
+      )
     )
   }
 
@@ -560,15 +555,26 @@ class StructType extends @structtype, CompositeType {
     strictcount(Field f | this.hasFieldCand(name, f, depth, _)) = 1
   }
 
+  /**
+   * Gets the promoted method with name `name` at shallowest `depth` in this struct type,
+   * if it is unique and not shadowed by a field.
+   */
   Method getMethodAtDepth(string name, int depth) {
-    depth = min(int depthCand | this.hasMethodCand(name, _, depthCand)) and
-    result = unique(Method m | this.hasMethodCand(name, m, depth))
+    depth = min(int depthCand | exists(this.getMethodOfEmbedded(_, name, depthCand))) and
+    not exists(int fDepth | this.hasFieldCand(name, _, fDepth, _) and fDepth <= depth) and
+    result = this.getMethodOfEmbedded(_, name, depth) and
+    strictcount(Field f, Method m | m = this.getMethodOfEmbedded(f, name, depth)) = 1
   }
 
   override predicate hasMethod(string name, SignatureType tp) {
-    exists(int mindepth |
-      mindepth = min(int depth | this.hasMethodCand(name, _, depth)) and
-      tp = unique(Method m | this.hasMethodCand(name, m, mindepth)).getType()
+    exists(Field embeddedParent, Method m, int depth |
+      m = this.getMethodAtDepth(name, depth) and
+      m = this.getMethodOfEmbedded(embeddedParent, name, depth) and
+      (
+        not m.getReceiverType() instanceof PointerType or
+        this.isPointerEmbeddedFieldAtDepth(embeddedParent, depth - 1)
+      ) and
+      tp = m.getType()
     )
   }
 
