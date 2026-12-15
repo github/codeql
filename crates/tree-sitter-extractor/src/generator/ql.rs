@@ -1,6 +1,8 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use crate::node_types::ScalarType;
+
 #[derive(Clone, Eq, PartialEq, Hash)]
 pub enum TopLevel<'a> {
     Class(Class<'a>),
@@ -157,11 +159,8 @@ impl fmt::Display for Module<'_> {
 // The QL type of a column.
 #[derive(Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub enum Type<'a> {
-    /// Primitive `int` type.
-    Int,
-
-    /// Primitive `string` type.
-    String,
+    /// A primitive QL type.
+    Scalar(ScalarType),
 
     /// A database type that will need to be referred to with an `@` prefix.
     At(&'a str),
@@ -176,8 +175,7 @@ pub enum Type<'a> {
 impl fmt::Display for Type<'_> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Type::Int => write!(f, "int"),
-            Type::String => write!(f, "string"),
+            Type::Scalar(scalar) => write!(f, "{scalar}"),
             Type::Normal(name) => write!(f, "{name}"),
             Type::At(name) => write!(f, "@{name}"),
             Type::Facade(name) => write!(f, "F::{name}"),

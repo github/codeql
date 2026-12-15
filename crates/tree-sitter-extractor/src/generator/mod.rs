@@ -6,6 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::node_types;
+use crate::node_types::ScalarType;
 
 pub mod dbscheme;
 pub mod language;
@@ -262,6 +263,7 @@ fn make_field_type<'a>(
     nodes: &'a node_types::NodeTypeMap,
 ) -> (ql::Type<'a>, Option<dbscheme::Entry<'a>>) {
     match &field.type_info {
+        node_types::FieldTypeInfo::Scalar(scalar) => (ql::Type::Scalar(*scalar), None),
         node_types::FieldTypeInfo::Multiple {
             types,
             dbscheme_union,
@@ -294,13 +296,13 @@ fn make_field_type<'a>(
             }
             let case = dbscheme::Entry::Case(dbscheme::Case {
                 name: parent_name,
-                column: match &field.storage {
+                column_name: match &field.storage {
                     node_types::Storage::Column { name } => name,
                     node_types::Storage::Table { name, .. } => name,
                 },
                 branches,
             });
-            (ql::Type::Int, Some(case))
+            (ql::Type::Scalar(ScalarType::Int), Some(case))
         }
     }
 }
@@ -318,21 +320,21 @@ fn add_field_for_table_storage<'a>(
     let (field_ql_type, field_type_entry) = make_field_type(parent_name, field, nodes);
     let parent_column = dbscheme::Column {
         unique: !has_index,
-        db_type: dbscheme::DbColumnType::Int,
+        db_type: ScalarType::Int,
         name: parent_name,
         ql_type: ql::Type::At(parent_name),
         ql_type_is_ref: true,
     };
     let index_column = dbscheme::Column {
         unique: false,
-        db_type: dbscheme::DbColumnType::Int,
+        db_type: ScalarType::Int,
         name: "index",
-        ql_type: ql::Type::Int,
+        ql_type: ql::Type::Scalar(ScalarType::Int),
         ql_type_is_ref: true,
     };
     let field_column = dbscheme::Column {
-        unique: true,
-        db_type: dbscheme::DbColumnType::Int,
+        unique: !matches!(field.type_info, node_types::FieldTypeInfo::Scalar(_)),
+        db_type: field.type_info.db_type(),
         name: column_name,
         ql_type: field_ql_type,
         ql_type_is_ref: true,
@@ -363,7 +365,7 @@ fn add_field_for_column_storage<'a>(
     (
         dbscheme::Column {
             unique: false,
-            db_type: dbscheme::DbColumnType::Int,
+            db_type: field.type_info.db_type(),
             name: column_name,
             ql_type: field_ql_type,
             ql_type_is_ref: true,
@@ -425,7 +427,7 @@ fn convert_nodes(
                 let mut main_table = dbscheme::Table {
                     name,
                     columns: vec![dbscheme::Column {
-                        db_type: dbscheme::DbColumnType::Int,
+                        db_type: ScalarType::Int,
                         name: "id",
                         unique: true,
                         ql_type: ql::Type::At(&node.dbscheme_name),
@@ -476,9 +478,9 @@ fn convert_nodes(
                     // the TS grammar. Add a column for the node text.
                     main_table.columns.push(dbscheme::Column {
                         unique: false,
-                        db_type: dbscheme::DbColumnType::String,
+                        db_type: ScalarType::String,
                         name: "text",
-                        ql_type: ql::Type::String,
+                        ql_type: ql::Type::Scalar(ScalarType::String),
                         ql_type_is_ref: true,
                     });
                 }
@@ -505,7 +507,7 @@ fn create_ast_node_location_table<'a>(
         name,
         columns: vec![
             dbscheme::Column {
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "node",
                 unique: true,
                 ql_type: ql::Type::At(ast_node_name),
@@ -513,7 +515,7 @@ fn create_ast_node_location_table<'a>(
             },
             dbscheme::Column {
                 unique: false,
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "loc",
                 ql_type: ql::Type::At("location_default"),
                 ql_type_is_ref: true,
@@ -533,14 +535,14 @@ fn create_ast_node_parent_table<'a>(name: &'a str, ast_node_name: &'a str) -> db
         name,
         columns: vec![
             dbscheme::Column {
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "node",
                 unique: true,
                 ql_type: ql::Type::At(ast_node_name),
                 ql_type_is_ref: true,
             },
             dbscheme::Column {
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "parent",
                 unique: false,
                 ql_type: ql::Type::At(ast_node_name),
@@ -548,9 +550,9 @@ fn create_ast_node_parent_table<'a>(name: &'a str, ast_node_name: &'a str) -> db
             },
             dbscheme::Column {
                 unique: false,
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "parent_index",
-                ql_type: ql::Type::Int,
+                ql_type: ql::Type::Scalar(ScalarType::Int),
                 ql_type_is_ref: true,
             },
         ],
@@ -564,7 +566,7 @@ fn create_tokeninfo<'a>(name: &'a str, type_name: &'a str) -> dbscheme::Table<'a
         keysets: None,
         columns: vec![
             dbscheme::Column {
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "id",
                 unique: true,
                 ql_type: ql::Type::At(type_name),
@@ -572,16 +574,16 @@ fn create_tokeninfo<'a>(name: &'a str, type_name: &'a str) -> dbscheme::Table<'a
             },
             dbscheme::Column {
                 unique: false,
-                db_type: dbscheme::DbColumnType::Int,
+                db_type: ScalarType::Int,
                 name: "kind",
-                ql_type: ql::Type::Int,
+                ql_type: ql::Type::Scalar(ScalarType::Int),
                 ql_type_is_ref: true,
             },
             dbscheme::Column {
                 unique: false,
-                db_type: dbscheme::DbColumnType::String,
+                db_type: ScalarType::String,
                 name: "value",
-                ql_type: ql::Type::String,
+                ql_type: ql::Type::Scalar(ScalarType::String),
                 ql_type_is_ref: true,
             },
         ],
@@ -595,7 +597,7 @@ fn create_token_case<'a>(name: &'a str, token_kinds: &Map<&'a str, usize>) -> db
         .collect();
     dbscheme::Case {
         name,
-        column: "kind",
+        column_name: "kind",
         branches,
     }
 }

@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use crate::node_types::ScalarType;
 use crate::{generator::ql, node_types};
 
 /// Creates the hard-coded `AstNode` class that acts as a supertype of all
@@ -19,7 +20,7 @@ pub fn create_ast_node_class<'a>(
         overridden: false,
         is_private: false,
         is_final: false,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: ql::Expression::Equals(
             Box::new(ql::Expression::Var("result")),
@@ -77,7 +78,7 @@ pub fn create_ast_node_class<'a>(
         overridden: false,
         is_private: false,
         is_final: true,
-        return_type: Some(ql::Type::Int),
+        return_type: Some(ql::Type::Scalar(ScalarType::Int)),
         formal_parameters: vec![],
         body: ql::Expression::Pred(
             node_parent_table,
@@ -97,7 +98,7 @@ pub fn create_ast_node_class<'a>(
         overridden: false,
         is_private: false,
         is_final: false,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: ql::Expression::Equals(
             Box::new(ql::Expression::Var("result")),
@@ -115,7 +116,7 @@ pub fn create_ast_node_class<'a>(
         overridden: false,
         is_private: false,
         is_final: false,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: ql::Expression::Equals(
             Box::new(ql::Expression::Var("result")),
@@ -162,7 +163,7 @@ pub fn create_token_class<'a>(token_type: &'a str, tokeninfo: &'a str) -> ql::Cl
         overridden: false,
         is_private: false,
         is_final: true,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: create_get_field_expr_for_column_storage("result", tokeninfo, 1, tokeninfo_arity),
         overlay: None,
@@ -175,7 +176,7 @@ pub fn create_token_class<'a>(token_type: &'a str, tokeninfo: &'a str) -> ql::Cl
         overridden: true,
         is_private: false,
         is_final: true,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: ql::Expression::Equals(
             Box::new(ql::Expression::Var("result")),
@@ -224,7 +225,7 @@ pub fn create_trivia_token_class<'a>(
         overridden: false,
         is_private: false,
         is_final: true,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: create_get_field_expr_for_column_storage(
             "result",
@@ -242,7 +243,7 @@ pub fn create_trivia_token_class<'a>(
         overridden: true,
         is_private: false,
         is_final: true,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: ql::Expression::Equals(
             Box::new(ql::Expression::Var("result")),
@@ -325,7 +326,7 @@ fn create_get_a_primary_ql_class(class_name: &str, is_final: bool) -> ql::Predic
         overridden: true,
         is_private: false,
         is_final,
-        return_type: Some(ql::Type::String),
+        return_type: Some(ql::Type::Scalar(ScalarType::String)),
         formal_parameters: vec![],
         body: ql::Expression::Equals(
             Box::new(ql::Expression::Var("result")),
@@ -456,7 +457,7 @@ pub fn create_discard_ast_node_predicate(ast_node_name: &str) -> ql::Predicate<'
                 },
                 ql::FormalParameter {
                     name: "path",
-                    param_type: ql::Type::String,
+                    param_type: ql::Type::Scalar(ScalarType::String),
                 },
             ],
             range: Some(Box::new(ql::Expression::Pred(
@@ -543,7 +544,7 @@ pub fn create_discard_location_predicate() -> ql::Predicate<'static> {
                 },
                 ql::FormalParameter {
                     name: "path",
-                    param_type: ql::Type::String,
+                    param_type: ql::Type::Scalar(ScalarType::String),
                 },
             ],
             range: Some(Box::new(ql::Expression::Pred(
@@ -642,6 +643,7 @@ fn create_field_getters<'a>(
     // be bound to?
     let get_value_result_var_name = match &field.type_info {
         node_types::FieldTypeInfo::ReservedWordInt(_) => "value",
+        node_types::FieldTypeInfo::Scalar(_) => "result",
         node_types::FieldTypeInfo::Single(_) => "result",
         node_types::FieldTypeInfo::Multiple { .. } => "result",
     };
@@ -687,6 +689,7 @@ fn create_field_getters<'a>(
         ),
     };
     let (body, optional_expr) = match &field.type_info {
+        node_types::FieldTypeInfo::Scalar(_) => (get_value, None),
         node_types::FieldTypeInfo::ReservedWordInt(int_mapping) => {
             // Create an expression that binds the corresponding string to `result` for each `value`, e.g.:
             //   result = "foo" and value = 0 or
@@ -712,7 +715,7 @@ fn create_field_getters<'a>(
                     name: "exists",
                     vars: vec![ql::FormalParameter {
                         name: "value",
-                        param_type: ql::Type::Int,
+                        param_type: ql::Type::Scalar(ScalarType::Int),
                     }],
                     range: Some(Box::new(get_value)),
                     expr: Box::new(ql::Expression::Or(disjuncts)),
@@ -772,7 +775,8 @@ fn field_getter_return_type<'a>(
             Some(ql::Type::Facade(&nodes.get(t).unwrap().ql_class_name))
         }
         node_types::FieldTypeInfo::Multiple { ql_class, .. } => Some(ql::Type::Facade(ql_class)),
-        node_types::FieldTypeInfo::ReservedWordInt(_) => Some(ql::Type::String),
+        node_types::FieldTypeInfo::Scalar(scalar) => Some(ql::Type::Scalar(*scalar)),
+        node_types::FieldTypeInfo::ReservedWordInt(_) => Some(ql::Type::Scalar(ScalarType::String)),
     }
 }
 
@@ -783,7 +787,7 @@ fn field_getter_formal_parameters(field: &node_types::Field) -> Vec<ql::FormalPa
             if *has_index {
                 vec![ql::FormalParameter {
                     name: "i",
-                    param_type: ql::Type::Int,
+                    param_type: ql::Type::Scalar(ScalarType::Int),
                 }]
             } else {
                 vec![]
@@ -793,13 +797,20 @@ fn field_getter_formal_parameters(field: &node_types::Field) -> Vec<ql::FormalPa
 }
 
 fn field_getter_qldoc(field: &node_types::Field, has_index: bool) -> String {
-    match &field.name {
-        Some(name) => format!("Gets the node corresponding to the field `{name}`."),
-        None => {
-            if has_index {
-                "Gets the `i`th child of this node.".to_owned()
-            } else {
-                "Gets the child of this node.".to_owned()
+    if let node_types::FieldTypeInfo::Scalar(scalar) = field.type_info {
+        format!(
+            "Gets the {scalar} value of the field `{}`.",
+            field.name.as_deref().unwrap_or("child")
+        )
+    } else {
+        match &field.name {
+            Some(name) => format!("Gets the node corresponding to the field `{name}`."),
+            None => {
+                if has_index {
+                    "Gets the `i`th child of this node.".to_owned()
+                } else {
+                    "Gets the child of this node.".to_owned()
+                }
             }
         }
     }
@@ -1125,10 +1136,12 @@ pub fn create_print_ast_module(nodes: &node_types::NodeTypeMap) -> ql::TopLevel<
             for field in fields {
                 // `ReservedWordInt` fields have string-valued getters, so they
                 // are not children and are excluded (just as they are from
-                // `getAFieldOrChild`).
+                // `getAFieldOrChild`).  Scalar fields are excluded for the same
+                // reason.
                 if matches!(
                     field.type_info,
-                    node_types::FieldTypeInfo::ReservedWordInt(_)
+                    node_types::FieldTypeInfo::Scalar(_)
+                        | node_types::FieldTypeInfo::ReservedWordInt(_)
                 ) {
                     continue;
                 }
@@ -1188,11 +1201,11 @@ pub fn create_print_ast_module(nodes: &node_types::NodeTypeMap) -> ql::TopLevel<
             },
             ql::FormalParameter {
                 name: "name",
-                param_type: ql::Type::String,
+                param_type: ql::Type::Scalar(ScalarType::String),
             },
             ql::FormalParameter {
                 name: "i",
-                param_type: ql::Type::Int,
+                param_type: ql::Type::Scalar(ScalarType::Int),
             },
         ],
         body: ql::Expression::Or(disjuncts),

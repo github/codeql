@@ -136,7 +136,10 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"one\"" source="\"one\""
+                          value:
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"one\"" source="\"one\""
+                              value: String "one" source=""
             switch_case source="case ⟨pattern⟩:\n  ⟨body⟩"
               pattern:
                 or_pattern source="⟨pattern⟩, ⟨pattern⟩"
@@ -150,7 +153,10 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"two or three\"" source="\"two or three\""
+                          value:
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"two or three\"" source="\"two or three\""
+                              value: String "two or three" source=""
             switch_case source="default:\n  ⟨body⟩"
               body:
                 block source="⟨stmt⟩"
@@ -159,4 +165,7 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"other\"" source="\"other\""
+                          value:
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"other\"" source="\"other\""
+                              value: String "other" source=""

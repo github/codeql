@@ -94,6 +94,12 @@ impl Writer {
             match arg {
                 Arg::Label(label) => write_label(out, label),
                 Arg::Int(i) => write!(out, "{i}").unwrap(),
+                // TRAP recognizes positive infinity as the identifier `Infinity`.
+                Arg::Float(x) if x == f64::INFINITY => out.push_str("Infinity"),
+                // TRAP rejects `-Infinity`, but this literal overflows to it.
+                Arg::Float(x) if x == f64::NEG_INFINITY => out.push_str("-1e999"),
+                Arg::Float(x) => write!(out, "{x:?}").unwrap(),
+                Arg::Boolean(b) => write!(out, "{b}").unwrap(),
                 Arg::String(x) => write_quoted(out, limit_string(&x, MAX_STRLEN)),
             }
         }
@@ -173,6 +179,8 @@ impl fmt::Display for Label {
 pub enum Arg {
     Label(Label),
     Int(usize),
+    Float(f64),
+    Boolean(bool),
     String(String),
 }
 

@@ -9,7 +9,7 @@ query predicate namedPattern(NamedPattern node, string value) { value = node.get
 query predicate unsupported(UnsupportedNode node, string value) { value = node.getValue() }
 
 query predicate rawStringValue(StringLiteral e, string value) {
-  e.fromSource() and value = e.getValue()
+  e.fromSource() and value = e.getRawText()
 }
 
 query predicate exprStringValue(Expr e, string value) {
