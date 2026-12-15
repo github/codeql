@@ -11,11 +11,14 @@ private predicate isOptional(Class c) {
 
 private predicate isScalar(Type t) { isScalarType03(t) or t instanceof NullPointerType }
 
+/** Handwritten input and output paths for each kind of optional flow. */
+extensible private predicate optionalFlowModel(string kind, string input, string output);
+
 /** Restrict value operations to types that need no user-defined conversion. */
 private class OptionalValueOperation extends SummarizedCallable {
   Type sourceType;
   Type targetType;
-  boolean copy;
+  string storeKind;
 
   OptionalValueOperation() {
     isOptional(this.getDeclaringType()) and
@@ -33,17 +36,17 @@ private class OptionalValueOperation extends SummarizedCallable {
         ) and
         (
           isOptional(argType.(Class)) and
-          copy = true and
+          storeKind = "copy" and
           sourceType = argType.(Class).getTemplateArgument(0).(Type).getUnspecifiedType()
           or
-          copy = false and
+          storeKind = "store" and
           sourceType = argType
         )
         or
         this.hasName("emplace") and
         this.getNumberOfParameters() = 1 and
         isScalar(targetType) and
-        copy = false and
+        storeKind = "store" and
         sourceType = argType
       )
     ) and
@@ -59,28 +62,18 @@ private class OptionalValueOperation extends SummarizedCallable {
     string model
   ) {
     (
-      exists(string stars | stars = ["", "*", "**", "***", "****"] |
-        (
-          if copy = true
-          then input = "Argument[*0].Element[" + stars + "]"
-          else input = "Argument[*" + stars + "0]"
-        ) and
-        (
-          output = "Argument[-1].Element[" + stars + "]"
-          or
-          this.hasName("emplace") and output = "ReturnValue[*" + stars + "]"
-        ) and
-        (if sourceType = targetType then preservesValue = true else preservesValue = false)
+      (
+        optionalFlowModel(storeKind, input, output)
         or
-        this.hasName("emplace") and
-        input = "ReturnValue[*" + stars + "]" and
-        output = "Argument[-1].Element[" + stars + "]" and
-        preservesValue = true
-      )
+        this.hasName("emplace") and optionalFlowModel("emplaceResult", input, output)
+      ) and
+      (if sourceType = targetType then preservesValue = true else preservesValue = false)
       or
-      this.hasName("operator=") and
-      input = "Argument[-1]" and
-      output = "ReturnValue[*]" and
+      (
+        this.hasName("emplace") and optionalFlowModel("emplaceWrite", input, output)
+        or
+        this.hasName("operator=") and optionalFlowModel("assignmentResult", input, output)
+      ) and
       preservesValue = true
     ) and
     provenance = "manual" and
