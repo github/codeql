@@ -185,7 +185,9 @@ private predicate receiverCalleeOrLabelMatch(ParameterPosition ppos, ArgumentPos
 predicate typeInferenceParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
   receiverCalleeOrLabelMatch(ppos, apos)
   or
-  // Swift can omit labels, for example on the first trailing closure.
+  // As an approximation, match unlabeled arguments (such as the first trailing
+  // closure in Swift) by raw index, counting labeled arguments and parameters too.
+  // TODO: Handle trailing closures whose index shifts when a defaulted parameter is skipped.
   ppos.getPosition() = apos.asPosition()
 }
 
