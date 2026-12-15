@@ -397,7 +397,9 @@ class StaticTestSub: StaticTest {
     static func testStaticContext(string: String) {
         _ = staticProp  // $ isSource=static-prop-source
         staticSink(string)  // $ isSink=static-sink
-        _ = instanceProp  // $ SPURIOUS: isSource=instance-prop-source // not a source: instance property accessed in a static context
+        _ = self.staticProp  // $ isSource=static-prop-source
+        _ = instanceProp  // not a source: instance property accessed in a static context
+        _ = self.instanceProp  // not a source: instance property accessed in a static context
     }
 }
 
@@ -410,7 +412,8 @@ extension StaticTest {
     static func testStaticContextInExtension(string: String) {
         _ = staticProp  // $ isSource=static-prop-source
         staticSink(string)  // $ isSink=static-sink
-        _ = instanceProp  // $ SPURIOUS: isSource=instance-prop-source // not a source: instance property accessed in a static context
+        _ = self.staticProp  // $ isSource=static-prop-source
+        _ = instanceProp  // not a source: instance property accessed in a static context
     }
 }
 

@@ -21,6 +21,7 @@ private import codeql.unified.internal.ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
 private import codeql.unified.internal.mad.LegacyMaD as MaD
+private import codeql.unified.internal.NameBindingPlugin as NameBindingPlugin
 private import utils.test.InlineExpectationsTest
 private import Type
 private import Type as T
@@ -352,6 +353,9 @@ module Input3 implements InputSig3 {
   additional Type inferTypeFromVariable(LocalVariable v, TypePath path) {
     result = inferType(v.getABinding(), path)
     or
+    result = getStaticReceiverType(v) and
+    path.isEmpty()
+    or
     exists(Parameter param |
       implicitParameterDecl(param, v) and
       (
@@ -424,7 +428,9 @@ module Input3 implements InputSig3 {
         this = c.getParameter(pos) and
         result = c.getDeclaringType()
       |
-        pos.isReceiver() or pos.isCallee()
+        pos.isReceiver() and not isStaticCallable(c.getCallable(), _)
+        or
+        pos.isCallee()
       )
     }
 
@@ -433,6 +439,27 @@ module Input3 implements InputSig3 {
     override string toString() { result = p.toString() }
 
     override Location getLocation() { result = p.getLocation() }
+  }
+
+  /**
+   * Holds if `c` is a static member of `cls`, such as a `static` or `class` function in Swift,
+   * whose implicit receiver is the type itself rather than an instance.
+   */
+  private predicate isStaticCallable(Unified::Callable c, ClassLikeDeclaration cls) {
+    c = cls.getAMember() and
+    not NameBindingPlugin::isInstanceMember(c)
+  }
+
+  /**
+   * Gets the meta type of the implicit receiver `v` of a static member, as `self` refers to the
+   * enclosing type itself in a static context.
+   */
+  private MetaType getStaticReceiverType(LocalVariable v) {
+    exists(Unified::Callable c, ClassLikeDeclaration cls |
+      v.isImplicitReceiverParameter(c) and
+      isStaticCallable(c, cls) and
+      result.getClassLikeElement() = cls.getClassLikeElement()
+    )
   }
 
   predicate implicitParameterDecl(Parameter p, Variable v) {
@@ -964,6 +991,10 @@ module Input3 implements InputSig3 {
     or
     result = LeadingDot::inferLeadingDotType(n, path)
     or
+    // `self` in a static context refers to the type itself
+    result = getStaticReceiverType(n.(LocalVariableAccess).getLocalVariable()) and
+    path.isEmpty()
+    or
     n instanceof BooleanLiteral and
     result instanceof BoolType and
     path.isEmpty()
@@ -1039,7 +1070,11 @@ Type inferBaseType(MemberAccess access) {
   or
   result.(MetaType).getInstanceType() = access.(MemberAccessExpr).getBase().(TypeMention).getType()
   or
-  result = inferVariableType(access.(UnqualifiedMemberAccess).getImplicitQualifierVariable())
+  access =
+    any(UnqualifiedMemberAccess uma |
+      uma.isInstanceAccess() and
+      result = inferVariableType(uma.getImplicitQualifierVariable())
+    )
   or
   access =
     any(UnqualifiedMemberAccess uma |
