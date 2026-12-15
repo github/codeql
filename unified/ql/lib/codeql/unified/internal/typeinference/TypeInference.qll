@@ -787,6 +787,22 @@ module Input3 implements InputSig3 {
       )
     }
 
+    Type inferLeadingDotEnumReceiverType(InferredTypeExpr receiver, TypePath path) {
+      exists(Invocation i, Callable constructor, TypePath enumPrefixPath |
+        constructionReceiver(i, constructor, receiver, enumPrefixPath) and
+        not enumPrefixPath.isEmpty()
+      |
+        // The receiver is the case class; the contextual enum type belongs at its parent path.
+        path.isEmpty() and
+        result = constructor.getDeclaringType().getType()
+        or
+        exists(TypePath qualifierPath |
+          result = LeadingDot::inferQualifierType(i.getCallee(), qualifierPath) and
+          path = enumPrefixPath.append(qualifierPath)
+        )
+      )
+    }
+
     /**
      * Since we handle constructors as instance methods without return types,
      * we need to explicitly handle constructors where (parts of) the type of
@@ -928,6 +944,8 @@ module Input3 implements InputSig3 {
         n = access.getBase() and
         result = inferQualifierType(access, path)
       )
+      or
+      result = Construction::inferLeadingDotEnumReceiverType(n, path)
     }
   }
 

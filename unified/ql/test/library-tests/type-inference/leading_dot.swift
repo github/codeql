@@ -22,7 +22,7 @@ enum LeadingColor {
 func leadingDotEnum() {
     let red: LeadingColor = .red  // $ field=LeadingColor.red
     let custom: LeadingColor = .custom(1)  // $ target=LeadingColor.custom
-    let result: Result<LeadingColor> = .success(.red)  // $ target=Result.success MISSING: field=LeadingColor.red
+    let result: Result<LeadingColor> = .success(.red)  // $ target=Result.success field=LeadingColor.red
 }
 
 func leadingDotOptionalContext() {
@@ -39,7 +39,7 @@ class LeadingBox<T, U> {
 class LeadingDerived<V>: LeadingBox<LeadingColor, V> {}
 
 func leadingDotGenericInit() {
-    let box: LeadingBox<Result<LeadingColor>, String> = .init(.success(.red))  // $ target=LeadingBox.init target=Result.success MISSING: field=LeadingColor.red
+    let box: LeadingBox<Result<LeadingColor>, String> = .init(.success(.red))  // $ target=LeadingBox.init target=Result.success field=LeadingColor.red
     let payload = box.getValue()  // $ target=LeadingBox.getValue type=payload@Result<T>:LeadingColor
     let other = box.getOther()  // $ target=LeadingBox.getOther type=other:String
 
