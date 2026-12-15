@@ -18,7 +18,6 @@
 
 private import codeql.util.Unit
 private import codeql.typeinference.internal.TypeInference
-private import codeql.unified.internal.AstPlugin
 private import codeql.unified.internal.ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
@@ -425,105 +424,6 @@ module Input3 implements InputSig3 {
     override Location getLocation() { result = p.getLocation() }
   }
 
-  // Rank repeated external names by their parameter index.
-  private int getExternalNameRank(Unified::Callable c, Unified::Parameter p, string name) {
-    p =
-      rank[result](Unified::Parameter p0, int i |
-        p0 = c.getParameter(i) and
-        name = p0.getExternalName()
-      |
-        p0 order by i
-      )
-  }
-
-  private predicate parameterPosition(
-    Unified::Callable c, Unified::Parameter p, int i, string name, int rnk
-  ) {
-    p = c.getParameter(i) and
-    (
-      rnk = getExternalNameRank(c, p, name)
-      or
-      not exists(p.getExternalName()) and
-      name = "" and
-      rnk = 1
-    )
-  }
-
-  private predicate implicitFunctionExprParameterPosition(
-    FunctionExpr fe, int i, string name, int rnk
-  ) {
-    i = [0 .. fe.getNumberOfImplicitParameters() - 1] and
-    name = "" and
-    rnk = 1
-  }
-
-  private predicate defaultConstructorParameterPosition(
-    ConstructorDeclaration cd, int i, string name, int rnk
-  ) {
-    cd.hasModifier("generated") and
-    defaultConstructorParameter(cd, i, name, _) and
-    rnk = 1
-  }
-
-  private newtype TParameterPosition =
-    TReceiverParameterPosition() or
-    TCalleeParameterPosition() or
-    TNormalParameterPosition(int i, string name, int rnk) {
-      parameterPosition(_, _, i, name, rnk)
-      or
-      implicitFunctionExprParameterPosition(_, i, name, rnk)
-      or
-      defaultConstructorParameterPosition(_, i, name, rnk)
-    }
-
-  class ParameterPosition extends TParameterPosition {
-    predicate isReceiver() { this = TReceiverParameterPosition() }
-
-    predicate isCallee() { this = TCalleeParameterPosition() }
-
-    predicate isNormal(int i, string name, int rnk) {
-      this = TNormalParameterPosition(i, name, rnk)
-    }
-
-    string toString() {
-      this.isReceiver() and
-      result = "receiver"
-      or
-      this.isCallee() and
-      result = "callee"
-      or
-      exists(int i, string name, int rnk |
-        this.isNormal(i, name, rnk) and
-        result = "pos: " + i + ", name: " + name + ", rnk: " + rnk
-      )
-    }
-  }
-
-  private ParameterPosition getParameterPosition(ParameterEx param) {
-    exists(int i, string name, int rnk | result.isNormal(i, name, rnk) |
-      exists(Unified::Parameter p |
-        param.asParameter() = p and
-        parameterPosition(_, p, i, name, rnk)
-      )
-      or
-      exists(FunctionExpr fe |
-        param.isImplicitFunctionExprParameter(fe, i) and
-        implicitFunctionExprParameterPosition(fe, i, name, rnk)
-      )
-      or
-      exists(ConstructorDeclaration cd |
-        param.isDefaultConstructorParameter(cd, i, name) and
-        defaultConstructorParameterPosition(cd, i, name, rnk)
-      )
-    )
-    or
-    param.isImplicitReceiverParameter(_) and
-    result.isReceiver()
-    or
-    param.isImplicitCalleeParameter(_) and
-    result.isCallee()
-  }
-
   predicate implicitParameterDecl(Parameter p, Variable v) {
     exists(Unified::Callable c |
       p.getParameterEx().isImplicitReceiverParameter(c) and
@@ -590,7 +490,7 @@ module Input3 implements InputSig3 {
       exists(ParameterEx param |
         result.getParameterEx() = param and
         param.getCallable() = c and
-        pos = getParameterPosition(param) and
+        pos = param.getPosition() and
         // Closure calls pass all type information through the callee argument.
         if c = getFunctionInvoke(_) then pos.isCallee() else not pos.isCallee()
       )
@@ -605,56 +505,9 @@ module Input3 implements InputSig3 {
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
 
-  // Rank repeated argument labels by their syntactic index.
-  private int getNameRank(CallExpr ce, Unified::Argument arg, string name) {
-    arg =
-      rank[result](Unified::Argument arg0, int i |
-        arg0 = ce.getArgument(i) and
-        name = arg0.getName()
-      |
-        arg0 order by i
-      )
-  }
+  import codeql.unified.internal.ParameterPositions
 
-  private newtype TArgumentPosition =
-    TReceiverArgument() or
-    TCalleeArgument() or
-    TPositionalArgumentPosition(int i) { exists(any(CallExpr ce).getArgument(i)) } or
-    TNamedArgumentPosition(string name, int rnk) { rnk = getNameRank(_, _, name) }
-
-  class ArgumentPosition extends TArgumentPosition {
-    predicate isReceiver() { this = TReceiverArgument() }
-
-    predicate isCallee() { this = TCalleeArgument() }
-
-    int asPosition() { this = TPositionalArgumentPosition(result) }
-
-    string asNamed(int rnk) { this = TNamedArgumentPosition(result, rnk) }
-
-    string toString() {
-      this.isReceiver() and
-      result = "receiver"
-      or
-      this.isCallee() and
-      result = "callee"
-      or
-      result = "pos: " + this.asPosition()
-      or
-      exists(int rnk | result = "name: " + this.asNamed(rnk) + ", rnk: " + rnk)
-    }
-  }
-
-  predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
-    ppos.isReceiver() and
-    apos.isReceiver()
-    or
-    ppos.isCallee() and
-    apos.isCallee()
-    or
-    ppos.isNormal(apos.asPosition(), _, _)
-    or
-    exists(int rnk | ppos.isNormal(_, apos.asNamed(rnk), rnk))
-  }
+  predicate parameterMatch = typeInferenceParameterMatch/2;
 
   class InvocationResolutionContext = Unit;
 
@@ -708,10 +561,7 @@ module Input3 implements InputSig3 {
         result = CallExpr.super.getCallee().(MemberAccessExpr).getBase()
       )
       or
-      exists(string name | pos.asNamed(getNameRank(this, result, name)) = name)
-      or
-      not exists(getNameRank(this, result, _)) and
-      result = super.getArgument(pos.asPosition())
+      pos = getArgumentPosition(this, result)
     }
 
     /** Gets the special `invoke` target when the callee evaluates to a function expression. */
