@@ -1,0 +1,316 @@
+class Counter(var count: Int) {
+    init { count++ }
+    constructor() : this(0)
+    var doubled: Int
+        get() = count * 2
+        set(next) { count = next / 2 }
+}
+
+fun consumePair(pair: Pair<Int, Int>) {
+    val (left, right) = pair
+    println(left + right)
+}
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+  IMPORT_LIST
+  CLASS
+    class "class"
+    WHITE_SPACE " "
+    IDENTIFIER "Counter"
+    PRIMARY_CONSTRUCTOR
+      VALUE_PARAMETER_LIST
+        LPAR "("
+        VALUE_PARAMETER
+          var "var"
+          WHITE_SPACE " "
+          IDENTIFIER "count"
+          COLON ":"
+          WHITE_SPACE " "
+          TYPE_REFERENCE
+            USER_TYPE
+              REFERENCE_EXPRESSION
+                IDENTIFIER "Int"
+        RPAR ")"
+    WHITE_SPACE " "
+    CLASS_BODY
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      CLASS_INITIALIZER
+        init "init"
+        WHITE_SPACE " "
+        BLOCK
+          LBRACE "{"
+          WHITE_SPACE " "
+          POSTFIX_EXPRESSION
+            REFERENCE_EXPRESSION
+              IDENTIFIER "count"
+            OPERATION_REFERENCE
+              PLUSPLUS "++"
+          WHITE_SPACE " "
+          RBRACE "}"
+      WHITE_SPACE "\n    "
+      SECONDARY_CONSTRUCTOR
+        constructor "constructor"
+        VALUE_PARAMETER_LIST
+          LPAR "("
+          RPAR ")"
+        WHITE_SPACE " "
+        COLON ":"
+        WHITE_SPACE " "
+        CONSTRUCTOR_DELEGATION_CALL
+          CONSTRUCTOR_DELEGATION_REFERENCE
+            this "this"
+          VALUE_ARGUMENT_LIST
+            LPAR "("
+            VALUE_ARGUMENT
+              INTEGER_CONSTANT
+                INTEGER_LITERAL "0"
+            RPAR ")"
+      WHITE_SPACE "\n    "
+      PROPERTY
+        var "var"
+        WHITE_SPACE " "
+        IDENTIFIER "doubled"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "Int"
+        WHITE_SPACE "\n        "
+        PROPERTY_ACCESSOR
+          get "get"
+          VALUE_PARAMETER_LIST
+            LPAR "("
+            RPAR ")"
+          WHITE_SPACE " "
+          EQ "="
+          WHITE_SPACE " "
+          BINARY_EXPRESSION
+            REFERENCE_EXPRESSION
+              IDENTIFIER "count"
+            WHITE_SPACE " "
+            OPERATION_REFERENCE
+              MUL "*"
+            WHITE_SPACE " "
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "2"
+        WHITE_SPACE "\n        "
+        PROPERTY_ACCESSOR
+          set "set"
+          VALUE_PARAMETER_LIST
+            LPAR "("
+            VALUE_PARAMETER
+              IDENTIFIER "next"
+            RPAR ")"
+          WHITE_SPACE " "
+          BLOCK
+            LBRACE "{"
+            WHITE_SPACE " "
+            BINARY_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "count"
+              WHITE_SPACE " "
+              OPERATION_REFERENCE
+                EQ "="
+              WHITE_SPACE " "
+              BINARY_EXPRESSION
+                REFERENCE_EXPRESSION
+                  IDENTIFIER "next"
+                WHITE_SPACE " "
+                OPERATION_REFERENCE
+                  DIV "/"
+                WHITE_SPACE " "
+                INTEGER_CONSTANT
+                  INTEGER_LITERAL "2"
+            WHITE_SPACE " "
+            RBRACE "}"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+  WHITE_SPACE "\n\n"
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "consumePair"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "pair"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "Pair"
+            TYPE_ARGUMENT_LIST
+              LT "<"
+              TYPE_PROJECTION
+                TYPE_REFERENCE
+                  USER_TYPE
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "Int"
+              COMMA ","
+              WHITE_SPACE " "
+              TYPE_PROJECTION
+                TYPE_REFERENCE
+                  USER_TYPE
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "Int"
+              GT ">"
+      RPAR ")"
+    WHITE_SPACE " "
+    BLOCK
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      DESTRUCTURING_DECLARATION
+        val "val"
+        WHITE_SPACE " "
+        LPAR "("
+        DESTRUCTURING_DECLARATION_ENTRY
+          IDENTIFIER "left"
+        COMMA ","
+        WHITE_SPACE " "
+        DESTRUCTURING_DECLARATION_ENTRY
+          IDENTIFIER "right"
+        RPAR ")"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        REFERENCE_EXPRESSION
+          IDENTIFIER "pair"
+      WHITE_SPACE "\n    "
+      CALL_EXPRESSION
+        REFERENCE_EXPRESSION
+          IDENTIFIER "println"
+        VALUE_ARGUMENT_LIST
+          LPAR "("
+          VALUE_ARGUMENT
+            BINARY_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "left"
+              WHITE_SPACE " "
+              OPERATION_REFERENCE
+                PLUS "+"
+              WHITE_SPACE " "
+              REFERENCE_EXPRESSION
+                IDENTIFIER "right"
+          RPAR ")"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n\n⟨stmt⟩"
+      stmt:
+        class_like_declaration source="⟨modifier⟩ ⟨name_node⟩⟨member⟩⟨member⟩ {\n    ⟨member⟩\n    ⟨member⟩\n    ⟨member⟩⟨member⟩⟨member⟩\n}"
+          modifier: modifier "class" source="class"
+          name_node: identifier "Counter" source="Counter"
+          member:
+            constructor_declaration source="(⟨parameter⟩)"
+              name_node: identifier "constructor" source=""
+              parameter:
+                parameter source="⟨modifier⟩ ⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+                  modifier: modifier "var" source="var"
+                  external_name_node: identifier "count" source="count"
+                  type: identifier "Int" source="Int"
+                  pattern: identifier "count" source="count"
+              body: block source=""
+            variable_declaration source="⟨modifier⟩ ⟨pattern⟩⟨value⟩: ⟨type⟩"
+              modifier: modifier "var" source="var"
+              pattern: identifier "count" source="count"
+              type: identifier "Int" source="Int"
+              value: identifier "count" source="count"
+            initializer_declaration source="init ⟨body⟩"
+              body:
+                block source="{ ⟨stmt⟩ }"
+                  stmt:
+                    unary_expr source="⟨operand⟩⟨operator⟩"
+                      operand: identifier "count" source="count"
+                      operator: postfix_operator "++" source="++"
+            constructor_declaration source="constructor() : ⟨body⟩"
+              name_node: identifier "constructor" source=""
+              body:
+                block source="⟨stmt⟩"
+                  stmt:
+                    call_expr source="⟨callee⟩(⟨argument⟩)"
+                      modifier: modifier "constructor" source="" (external)
+                      callee: builtin_expr "this" source="this"
+                      argument:
+                        argument source="⟨value⟩"
+                          value: int_literal "0" source="0"
+            variable_declaration source="⟨modifier⟩ ⟨pattern⟩: ⟨type⟩\n        get() = count * 2\n        set(next) { count = next / 2 }"
+              modifier: modifier "var" source="var"
+              pattern: identifier "doubled" source="doubled"
+              type: identifier "Int" source="Int"
+            accessor_declaration source="⟨accessor_kind⟩() = ⟨body⟩"
+              modifier: modifier "chained_declaration" source="" (external)
+              name_node: identifier "doubled" source="doubled" (external)
+              accessor_kind: accessor_kind "get" source="get"
+              return_type: identifier "Int" source="Int" (external)
+              body:
+                block source="⟨stmt⟩"
+                  stmt:
+                    return_expr source="⟨value⟩"
+                      value:
+                        binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                          left: identifier "count" source="count"
+                          operator: infix_operator "*" source="*"
+                          right: int_literal "2" source="2"
+            accessor_declaration source="⟨accessor_kind⟩(⟨parameter⟩) ⟨body⟩"
+              modifier: modifier "chained_declaration" source="" (external)
+              name_node: identifier "doubled" source="doubled" (external)
+              accessor_kind: accessor_kind "set" source="set"
+              parameter:
+                parameter source="⟨external_name_node⟩⟨pattern⟩"
+                  external_name_node: identifier "next" source="next"
+                  pattern: identifier "next" source="next"
+              body:
+                block source="{ ⟨stmt⟩ }"
+                  stmt:
+                    binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                      left: identifier "count" source="count"
+                      operator: infix_operator "=" source="="
+                      right:
+                        binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                          left: identifier "next" source="next"
+                          operator: infix_operator "/" source="/"
+                          right: int_literal "2" source="2"
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩) ⟨body⟩"
+          name_node: identifier "consumePair" source="consumePair"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "pair" source="pair"
+              type:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩, ⟨type_argument⟩>"
+                  base: identifier "Pair" source="Pair"
+                  type_argument:
+                    identifier "Int" source="Int"
+                    identifier "Int" source="Int"
+              pattern: identifier "pair" source="pair"
+          body:
+            block source="{\n    ⟨stmt⟩\n    ⟨stmt⟩\n}"
+              stmt:
+                variable_declaration source="⟨modifier⟩ (⟨pattern⟩) = ⟨value⟩"
+                  modifier: modifier "val" source="val"
+                  pattern:
+                    tuple_expr source="⟨element⟩, ⟨element⟩"
+                      element:
+                        argument source="⟨value⟩"
+                          value: identifier "left" source="left"
+                        argument source="⟨value⟩"
+                          value: identifier "right" source="right"
+                  value: identifier "pair" source="pair"
+                call_expr source="⟨callee⟩(⟨argument⟩)"
+                  callee: identifier "println" source="println"
+                  argument:
+                    argument source="⟨value⟩"
+                      value:
+                        binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                          left: identifier "left" source="left"
+                          operator: infix_operator "+" source="+"
+                          right: identifier "right" source="right"

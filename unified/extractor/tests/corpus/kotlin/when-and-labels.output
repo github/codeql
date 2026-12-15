@@ -1,0 +1,497 @@
+fun classify(source: () -> Any) = when (val item = source()) {
+    is String -> item.length
+    in listOf(0, 1) -> 0
+    else -> -1
+}
+
+val handler = done@ { x: Int -> x + 1 }
+val mapped = listOf(1, 2).map(step@ { x -> x * 2 })
+
+fun scan(xs: List<Int>) {
+    outer@ for (x in xs) {
+        @Suppress("ControlFlowWithEmptyBody")
+        while (x < 0) { break@outer }
+    }
+}
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+  IMPORT_LIST
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "classify"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "source"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          FUNCTION_TYPE
+            VALUE_PARAMETER_LIST
+              LPAR "("
+              RPAR ")"
+            WHITE_SPACE " "
+            ARROW "->"
+            WHITE_SPACE " "
+            TYPE_REFERENCE
+              USER_TYPE
+                REFERENCE_EXPRESSION
+                  IDENTIFIER "Any"
+      RPAR ")"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    WHEN
+      when "when"
+      WHITE_SPACE " "
+      LPAR "("
+      PROPERTY
+        val "val"
+        WHITE_SPACE " "
+        IDENTIFIER "item"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        CALL_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "source"
+          VALUE_ARGUMENT_LIST
+            LPAR "("
+            RPAR ")"
+      RPAR ")"
+      WHITE_SPACE " "
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      WHEN_ENTRY
+        WHEN_CONDITION_IS_PATTERN
+          is "is"
+          WHITE_SPACE " "
+          TYPE_REFERENCE
+            USER_TYPE
+              REFERENCE_EXPRESSION
+                IDENTIFIER "String"
+        WHITE_SPACE " "
+        ARROW "->"
+        WHITE_SPACE " "
+        DOT_QUALIFIED_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "item"
+          DOT "."
+          REFERENCE_EXPRESSION
+            IDENTIFIER "length"
+      WHITE_SPACE "\n    "
+      WHEN_ENTRY
+        WHEN_CONDITION_IN_RANGE
+          OPERATION_REFERENCE
+            in "in"
+          WHITE_SPACE " "
+          CALL_EXPRESSION
+            REFERENCE_EXPRESSION
+              IDENTIFIER "listOf"
+            VALUE_ARGUMENT_LIST
+              LPAR "("
+              VALUE_ARGUMENT
+                INTEGER_CONSTANT
+                  INTEGER_LITERAL "0"
+              COMMA ","
+              WHITE_SPACE " "
+              VALUE_ARGUMENT
+                INTEGER_CONSTANT
+                  INTEGER_LITERAL "1"
+              RPAR ")"
+        WHITE_SPACE " "
+        ARROW "->"
+        WHITE_SPACE " "
+        INTEGER_CONSTANT
+          INTEGER_LITERAL "0"
+      WHITE_SPACE "\n    "
+      WHEN_ENTRY
+        else "else"
+        WHITE_SPACE " "
+        ARROW "->"
+        WHITE_SPACE " "
+        PREFIX_EXPRESSION
+          OPERATION_REFERENCE
+            MINUS "-"
+          INTEGER_CONSTANT
+            INTEGER_LITERAL "1"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+  WHITE_SPACE "\n\n"
+  PROPERTY
+    val "val"
+    WHITE_SPACE " "
+    IDENTIFIER "handler"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    LABELED_EXPRESSION
+      LABEL_QUALIFIER
+        LABEL
+          IDENTIFIER "done"
+          AT "@"
+      WHITE_SPACE " "
+      LAMBDA_EXPRESSION
+        FUNCTION_LITERAL
+          LBRACE "{"
+          WHITE_SPACE " "
+          VALUE_PARAMETER_LIST
+            VALUE_PARAMETER
+              IDENTIFIER "x"
+              COLON ":"
+              WHITE_SPACE " "
+              TYPE_REFERENCE
+                USER_TYPE
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "Int"
+          WHITE_SPACE " "
+          ARROW "->"
+          WHITE_SPACE " "
+          BLOCK
+            BINARY_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "x"
+              WHITE_SPACE " "
+              OPERATION_REFERENCE
+                PLUS "+"
+              WHITE_SPACE " "
+              INTEGER_CONSTANT
+                INTEGER_LITERAL "1"
+          WHITE_SPACE " "
+          RBRACE "}"
+  WHITE_SPACE "\n"
+  PROPERTY
+    val "val"
+    WHITE_SPACE " "
+    IDENTIFIER "mapped"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    DOT_QUALIFIED_EXPRESSION
+      CALL_EXPRESSION
+        REFERENCE_EXPRESSION
+          IDENTIFIER "listOf"
+        VALUE_ARGUMENT_LIST
+          LPAR "("
+          VALUE_ARGUMENT
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "1"
+          COMMA ","
+          WHITE_SPACE " "
+          VALUE_ARGUMENT
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "2"
+          RPAR ")"
+      DOT "."
+      CALL_EXPRESSION
+        REFERENCE_EXPRESSION
+          IDENTIFIER "map"
+        VALUE_ARGUMENT_LIST
+          LPAR "("
+          VALUE_ARGUMENT
+            LABELED_EXPRESSION
+              LABEL_QUALIFIER
+                LABEL
+                  IDENTIFIER "step"
+                  AT "@"
+              WHITE_SPACE " "
+              LAMBDA_EXPRESSION
+                FUNCTION_LITERAL
+                  LBRACE "{"
+                  WHITE_SPACE " "
+                  VALUE_PARAMETER_LIST
+                    VALUE_PARAMETER
+                      IDENTIFIER "x"
+                  WHITE_SPACE " "
+                  ARROW "->"
+                  WHITE_SPACE " "
+                  BLOCK
+                    BINARY_EXPRESSION
+                      REFERENCE_EXPRESSION
+                        IDENTIFIER "x"
+                      WHITE_SPACE " "
+                      OPERATION_REFERENCE
+                        MUL "*"
+                      WHITE_SPACE " "
+                      INTEGER_CONSTANT
+                        INTEGER_LITERAL "2"
+                  WHITE_SPACE " "
+                  RBRACE "}"
+          RPAR ")"
+  WHITE_SPACE "\n\n"
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "scan"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "xs"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "List"
+            TYPE_ARGUMENT_LIST
+              LT "<"
+              TYPE_PROJECTION
+                TYPE_REFERENCE
+                  USER_TYPE
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "Int"
+              GT ">"
+      RPAR ")"
+    WHITE_SPACE " "
+    BLOCK
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      LABELED_EXPRESSION
+        LABEL_QUALIFIER
+          LABEL
+            IDENTIFIER "outer"
+            AT "@"
+        WHITE_SPACE " "
+        FOR
+          for "for"
+          WHITE_SPACE " "
+          LPAR "("
+          VALUE_PARAMETER
+            IDENTIFIER "x"
+          WHITE_SPACE " "
+          in "in"
+          WHITE_SPACE " "
+          LOOP_RANGE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "xs"
+          RPAR ")"
+          WHITE_SPACE " "
+          BODY
+            BLOCK
+              LBRACE "{"
+              WHITE_SPACE "\n        "
+              ANNOTATED_EXPRESSION
+                ANNOTATION_ENTRY
+                  AT "@"
+                  CONSTRUCTOR_CALLEE
+                    TYPE_REFERENCE
+                      USER_TYPE
+                        REFERENCE_EXPRESSION
+                          IDENTIFIER "Suppress"
+                  VALUE_ARGUMENT_LIST
+                    LPAR "("
+                    VALUE_ARGUMENT
+                      STRING_TEMPLATE
+                        OPEN_QUOTE "\""
+                        LITERAL_STRING_TEMPLATE_ENTRY
+                          REGULAR_STRING_PART "ControlFlowWithEmptyBody"
+                        CLOSING_QUOTE "\""
+                    RPAR ")"
+                WHITE_SPACE "\n        "
+                WHILE
+                  while "while"
+                  WHITE_SPACE " "
+                  LPAR "("
+                  CONDITION
+                    BINARY_EXPRESSION
+                      REFERENCE_EXPRESSION
+                        IDENTIFIER "x"
+                      WHITE_SPACE " "
+                      OPERATION_REFERENCE
+                        LT "<"
+                      WHITE_SPACE " "
+                      INTEGER_CONSTANT
+                        INTEGER_LITERAL "0"
+                  RPAR ")"
+                  WHITE_SPACE " "
+                  BODY
+                    BLOCK
+                      LBRACE "{"
+                      WHITE_SPACE " "
+                      BREAK
+                        break "break"
+                        LABEL_QUALIFIER
+                          LABEL
+                            AT "@"
+                            IDENTIFIER "outer"
+                      WHITE_SPACE " "
+                      RBRACE "}"
+              WHITE_SPACE "\n    "
+              RBRACE "}"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n\n⟨stmt⟩\n⟨stmt⟩\n\n⟨stmt⟩"
+      stmt:
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩) = ⟨body⟩"
+          name_node: identifier "classify" source="classify"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "source" source="source"
+              type:
+                function_expr source="() -> ⟨return_type⟩"
+                  return_type: identifier "Any" source="Any"
+              pattern: identifier "source" source="source"
+          body:
+            block source="⟨stmt⟩"
+              stmt:
+                return_expr source="⟨value⟩"
+                  value:
+                    block source="when (⟨stmt⟩⟨stmt⟩\n}"
+                      stmt:
+                        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+                          modifier: modifier "val" source="val"
+                          pattern: identifier "item" source="item"
+                          value:
+                            call_expr source="⟨callee⟩()"
+                              callee: identifier "source" source="source"
+                        switch_expr source="⟨value⟩ = source()) {\n    ⟨case⟩\n    ⟨case⟩\n    ⟨case⟩"
+                          value: identifier "item" source="item"
+                          case:
+                            switch_case source="⟨pattern⟩ -> ⟨body⟩"
+                              pattern:
+                                conditional_pattern source="⟨condition⟩"
+                                  condition:
+                                    type_test_expr source="⟨operator⟩ ⟨type⟩"
+                                      expr: identifier "#subject" source=""
+                                      operator: infix_operator "is" source="is"
+                                      type: identifier "String" source="String"
+                                  pattern:
+                                    named_pattern source=""
+                                      name_node: identifier "#subject" source=""
+                                      sub_pattern: ignore_pattern source=""
+                              body:
+                                block source="⟨stmt⟩"
+                                  stmt:
+                                    member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                                      base: identifier "item" source="item"
+                                      member_name_node: identifier "length" source="length"
+                            switch_case source="⟨pattern⟩ -> ⟨body⟩"
+                              pattern:
+                                conditional_pattern source="⟨condition⟩"
+                                  condition:
+                                    binary_expr source="⟨operator⟩ ⟨right⟩"
+                                      left: identifier "#subject" source=""
+                                      operator: infix_operator "in" source="in"
+                                      right:
+                                        call_expr source="⟨callee⟩(⟨argument⟩, ⟨argument⟩)"
+                                          callee: identifier "listOf" source="listOf"
+                                          argument:
+                                            argument source="⟨value⟩"
+                                              value: int_literal "0" source="0"
+                                            argument source="⟨value⟩"
+                                              value: int_literal "1" source="1"
+                                  pattern:
+                                    named_pattern source=""
+                                      name_node: identifier "#subject" source=""
+                                      sub_pattern: ignore_pattern source=""
+                              body:
+                                block source="⟨stmt⟩"
+                                  stmt: int_literal "0" source="0"
+                            switch_case source="else -> ⟨body⟩"
+                              body:
+                                block source="⟨stmt⟩"
+                                  stmt:
+                                    unary_expr source="⟨operator⟩⟨operand⟩"
+                                      operand: int_literal "1" source="1"
+                                      operator: prefix_operator "-" source="-"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "handler" source="handler"
+          value:
+            block source="⟨stmt⟩"
+              stmt:
+                labeled_stmt source="⟨label_name_node⟩@ ⟨stmt⟩"
+                  label_name_node: identifier "done" source="done"
+                  stmt:
+                    function_expr source="{ ⟨parameter⟩ -> ⟨body⟩ }"
+                      parameter:
+                        parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+                          external_name_node: identifier "x" source="x"
+                          type: identifier "Int" source="Int"
+                          pattern: identifier "x" source="x"
+                      body:
+                        block source="⟨stmt⟩"
+                          stmt:
+                            binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                              left: identifier "x" source="x"
+                              operator: infix_operator "+" source="+"
+                              right: int_literal "1" source="1"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "mapped" source="mapped"
+          value:
+            call_expr source="⟨callee⟩(⟨argument⟩)"
+              callee:
+                member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                  base:
+                    call_expr source="⟨callee⟩(⟨argument⟩, ⟨argument⟩)"
+                      callee: identifier "listOf" source="listOf"
+                      argument:
+                        argument source="⟨value⟩"
+                          value: int_literal "1" source="1"
+                        argument source="⟨value⟩"
+                          value: int_literal "2" source="2"
+                  member_name_node: identifier "map" source="map"
+              argument:
+                argument source="⟨value⟩"
+                  value:
+                    block source="⟨stmt⟩"
+                      stmt:
+                        labeled_stmt source="⟨label_name_node⟩@ ⟨stmt⟩"
+                          label_name_node: identifier "step" source="step"
+                          stmt:
+                            function_expr source="{ ⟨parameter⟩ -> ⟨body⟩ }"
+                              parameter:
+                                parameter source="⟨external_name_node⟩⟨pattern⟩"
+                                  external_name_node: identifier "x" source="x"
+                                  pattern: identifier "x" source="x"
+                              body:
+                                block source="⟨stmt⟩"
+                                  stmt:
+                                    binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                                      left: identifier "x" source="x"
+                                      operator: infix_operator "*" source="*"
+                                      right: int_literal "2" source="2"
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩) ⟨body⟩"
+          name_node: identifier "scan" source="scan"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "xs" source="xs"
+              type:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base: identifier "List" source="List"
+                  type_argument: identifier "Int" source="Int"
+              pattern: identifier "xs" source="xs"
+          body:
+            block source="{\n    ⟨stmt⟩\n}"
+              stmt:
+                labeled_stmt source="⟨label_name_node⟩@ ⟨stmt⟩"
+                  label_name_node: identifier "outer" source="outer"
+                  stmt:
+                    for_each_stmt source="for (⟨pattern⟩ in ⟨iterable⟩) ⟨body⟩"
+                      pattern: identifier "x" source="x"
+                      iterable: identifier "xs" source="xs"
+                      body:
+                        block source="{\n        ⟨stmt⟩\n    }"
+                          stmt:
+                            while_stmt source="⟨modifier⟩\n        while (⟨condition⟩) ⟨body⟩"
+                              modifier: modifier "@Suppress(\"ControlFlowWithEmptyBody\")" source="@Suppress(\"ControlFlowWithEmptyBody\")"
+                              condition:
+                                binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                                  left: identifier "x" source="x"
+                                  operator: infix_operator "<" source="<"
+                                  right: int_literal "0" source="0"
+                              body:
+                                block source="{ ⟨stmt⟩ }"
+                                  stmt:
+                                    break_expr source="break@⟨label_name_node⟩"
+                                      label_name_node: identifier "outer" source="outer"

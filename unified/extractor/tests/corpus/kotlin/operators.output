@@ -1,0 +1,408 @@
+fun ops(x: Any?, y: Int) = if (x is String && !x.isEmpty()) {
+    x.length + y * -2
+} else {
+    (x as? String)?.length ?: 0
+}
+
+val quoted = "a\n\"b\""
+val raw = """a\n"b""""
+val interpolated = "answer: ${2 + 3}!"
+
+fun update(xs: IntArray) { xs[0] = xs[1] }
+val size = String::length
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+  IMPORT_LIST
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "ops"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "x"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          NULLABLE_TYPE
+            USER_TYPE
+              REFERENCE_EXPRESSION
+                IDENTIFIER "Any"
+            QUEST "?"
+      COMMA ","
+      WHITE_SPACE " "
+      VALUE_PARAMETER
+        IDENTIFIER "y"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "Int"
+      RPAR ")"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    IF
+      if "if"
+      WHITE_SPACE " "
+      LPAR "("
+      CONDITION
+        BINARY_EXPRESSION
+          IS_EXPRESSION
+            REFERENCE_EXPRESSION
+              IDENTIFIER "x"
+            WHITE_SPACE " "
+            OPERATION_REFERENCE
+              is "is"
+            WHITE_SPACE " "
+            TYPE_REFERENCE
+              USER_TYPE
+                REFERENCE_EXPRESSION
+                  IDENTIFIER "String"
+          WHITE_SPACE " "
+          OPERATION_REFERENCE
+            ANDAND "&&"
+          WHITE_SPACE " "
+          PREFIX_EXPRESSION
+            OPERATION_REFERENCE
+              EXCL "!"
+            DOT_QUALIFIED_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "x"
+              DOT "."
+              CALL_EXPRESSION
+                REFERENCE_EXPRESSION
+                  IDENTIFIER "isEmpty"
+                VALUE_ARGUMENT_LIST
+                  LPAR "("
+                  RPAR ")"
+      RPAR ")"
+      WHITE_SPACE " "
+      THEN
+        BLOCK
+          LBRACE "{"
+          WHITE_SPACE "\n    "
+          BINARY_EXPRESSION
+            DOT_QUALIFIED_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "x"
+              DOT "."
+              REFERENCE_EXPRESSION
+                IDENTIFIER "length"
+            WHITE_SPACE " "
+            OPERATION_REFERENCE
+              PLUS "+"
+            WHITE_SPACE " "
+            BINARY_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "y"
+              WHITE_SPACE " "
+              OPERATION_REFERENCE
+                MUL "*"
+              WHITE_SPACE " "
+              PREFIX_EXPRESSION
+                OPERATION_REFERENCE
+                  MINUS "-"
+                INTEGER_CONSTANT
+                  INTEGER_LITERAL "2"
+          WHITE_SPACE "\n"
+          RBRACE "}"
+      WHITE_SPACE " "
+      else "else"
+      WHITE_SPACE " "
+      ELSE
+        BLOCK
+          LBRACE "{"
+          WHITE_SPACE "\n    "
+          BINARY_EXPRESSION
+            SAFE_ACCESS_EXPRESSION
+              PARENTHESIZED
+                LPAR "("
+                BINARY_WITH_TYPE
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "x"
+                  WHITE_SPACE " "
+                  OPERATION_REFERENCE
+                    AS_SAFE "as?"
+                  WHITE_SPACE " "
+                  TYPE_REFERENCE
+                    USER_TYPE
+                      REFERENCE_EXPRESSION
+                        IDENTIFIER "String"
+                RPAR ")"
+              SAFE_ACCESS "?."
+              REFERENCE_EXPRESSION
+                IDENTIFIER "length"
+            WHITE_SPACE " "
+            OPERATION_REFERENCE
+              ELVIS "?:"
+            WHITE_SPACE " "
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "0"
+          WHITE_SPACE "\n"
+          RBRACE "}"
+  WHITE_SPACE "\n\n"
+  PROPERTY
+    val "val"
+    WHITE_SPACE " "
+    IDENTIFIER "quoted"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    STRING_TEMPLATE
+      OPEN_QUOTE "\""
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "a"
+      ESCAPE_STRING_TEMPLATE_ENTRY
+        ESCAPE_SEQUENCE "\\n"
+      ESCAPE_STRING_TEMPLATE_ENTRY
+        ESCAPE_SEQUENCE "\\\""
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "b"
+      ESCAPE_STRING_TEMPLATE_ENTRY
+        ESCAPE_SEQUENCE "\\\""
+      CLOSING_QUOTE "\""
+  WHITE_SPACE "\n"
+  PROPERTY
+    val "val"
+    WHITE_SPACE " "
+    IDENTIFIER "raw"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    STRING_TEMPLATE
+      OPEN_QUOTE "\"\"\""
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "a"
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "\\"
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "n"
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "\""
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "b"
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "\""
+      CLOSING_QUOTE "\"\"\""
+  WHITE_SPACE "\n"
+  PROPERTY
+    val "val"
+    WHITE_SPACE " "
+    IDENTIFIER "interpolated"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    STRING_TEMPLATE
+      OPEN_QUOTE "\""
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "answer: "
+      LONG_STRING_TEMPLATE_ENTRY
+        LONG_TEMPLATE_ENTRY_START "${"
+        BINARY_EXPRESSION
+          INTEGER_CONSTANT
+            INTEGER_LITERAL "2"
+          WHITE_SPACE " "
+          OPERATION_REFERENCE
+            PLUS "+"
+          WHITE_SPACE " "
+          INTEGER_CONSTANT
+            INTEGER_LITERAL "3"
+        LONG_TEMPLATE_ENTRY_END "}"
+      LITERAL_STRING_TEMPLATE_ENTRY
+        REGULAR_STRING_PART "!"
+      CLOSING_QUOTE "\""
+  WHITE_SPACE "\n\n"
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "update"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "xs"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "IntArray"
+      RPAR ")"
+    WHITE_SPACE " "
+    BLOCK
+      LBRACE "{"
+      WHITE_SPACE " "
+      BINARY_EXPRESSION
+        ARRAY_ACCESS_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "xs"
+          INDICES
+            LBRACKET "["
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "0"
+            RBRACKET "]"
+        WHITE_SPACE " "
+        OPERATION_REFERENCE
+          EQ "="
+        WHITE_SPACE " "
+        ARRAY_ACCESS_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "xs"
+          INDICES
+            LBRACKET "["
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "1"
+            RBRACKET "]"
+      WHITE_SPACE " "
+      RBRACE "}"
+  WHITE_SPACE "\n"
+  PROPERTY
+    val "val"
+    WHITE_SPACE " "
+    IDENTIFIER "size"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    CALLABLE_REFERENCE_EXPRESSION
+      REFERENCE_EXPRESSION
+        IDENTIFIER "String"
+      COLONCOLON "::"
+      REFERENCE_EXPRESSION
+        IDENTIFIER "length"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n\n⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n\n⟨stmt⟩\n⟨stmt⟩"
+      stmt:
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩, ⟨parameter⟩) = ⟨body⟩"
+          name_node: identifier "ops" source="ops"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "x" source="x"
+              type:
+                modified_type_expr source="⟨type⟩⟨modifier⟩"
+                  modifier: modifier "?" source="?"
+                  type: identifier "Any" source="Any"
+              pattern: identifier "x" source="x"
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "y" source="y"
+              type: identifier "Int" source="Int"
+              pattern: identifier "y" source="y"
+          body:
+            block source="⟨stmt⟩"
+              stmt:
+                return_expr source="⟨value⟩"
+                  value:
+                    if_expr source="if (⟨condition⟩) ⟨then⟩ else ⟨else⟩"
+                      condition:
+                        binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                          left:
+                            type_test_expr source="⟨expr⟩ ⟨operator⟩ ⟨type⟩"
+                              expr: identifier "x" source="x"
+                              operator: infix_operator "is" source="is"
+                              type: identifier "String" source="String"
+                          operator: infix_operator "&&" source="&&"
+                          right:
+                            unary_expr source="⟨operator⟩⟨operand⟩"
+                              operand:
+                                call_expr source="⟨callee⟩()"
+                                  callee:
+                                    member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                                      base: identifier "x" source="x"
+                                      member_name_node: identifier "isEmpty" source="isEmpty"
+                              operator: prefix_operator "!" source="!"
+                      then:
+                        block source="{\n    ⟨stmt⟩\n}"
+                          stmt:
+                            binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                              left:
+                                member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                                  base: identifier "x" source="x"
+                                  member_name_node: identifier "length" source="length"
+                              operator: infix_operator "+" source="+"
+                              right:
+                                binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                                  left: identifier "y" source="y"
+                                  operator: infix_operator "*" source="*"
+                                  right:
+                                    unary_expr source="⟨operator⟩⟨operand⟩"
+                                      operand: int_literal "2" source="2"
+                                      operator: prefix_operator "-" source="-"
+                      else:
+                        block source="{\n    ⟨stmt⟩\n}"
+                          stmt:
+                            binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                              left:
+                                member_access_expr source="(⟨base⟩⟨member_name_node⟩"
+                                  base:
+                                    unary_expr source="⟨operand⟩)⟨operator⟩"
+                                      operand:
+                                        type_cast_expr source="⟨expr⟩ ⟨operator⟩ ⟨type⟩"
+                                          expr: identifier "x" source="x"
+                                          operator: infix_operator "as?" source="as?"
+                                          type: identifier "String" source="String"
+                                      operator: postfix_operator "?." source="?."
+                                  member_name_node: identifier "length" source="length"
+                              operator: infix_operator "?:" source="?:"
+                              right: int_literal "0" source="0"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "quoted" source="quoted"
+          value: string_literal "\"a\\n\\\"b\\\"\"" source="\"a\\n\\\"b\\\"\""
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "raw" source="raw"
+          value: string_literal "\"\"\"a\\n\"b\"\"\"\"" source="\"\"\"a\\n\"b\"\"\"\""
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "interpolated" source="interpolated"
+          value:
+            string_interpolation_expr source="\"⟨element⟩${⟨element⟩}⟨element⟩\""
+              element:
+                string_literal "answer: " source="answer: "
+                binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                  left: int_literal "2" source="2"
+                  operator: infix_operator "+" source="+"
+                  right: int_literal "3" source="3"
+                string_literal "!" source="!"
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩) ⟨body⟩"
+          name_node: identifier "update" source="update"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "xs" source="xs"
+              type: identifier "IntArray" source="IntArray"
+              pattern: identifier "xs" source="xs"
+          body:
+            block source="{ ⟨stmt⟩ }"
+              stmt:
+                call_expr source="⟨callee⟩[⟨argument⟩] = ⟨argument⟩"
+                  callee:
+                    member_access_expr source="⟨base⟩"
+                      base: identifier "xs" source="xs"
+                      member_name_node: identifier "set" source=""
+                  argument:
+                    argument source="⟨value⟩"
+                      value: int_literal "0" source="0"
+                    argument source="⟨value⟩"
+                      value:
+                        call_expr source="⟨callee⟩[⟨argument⟩]"
+                          callee:
+                            member_access_expr source="⟨base⟩"
+                              base: identifier "xs" source="xs"
+                              member_name_node: identifier "get" source=""
+                          argument:
+                            argument source="⟨value⟩"
+                              value: int_literal "1" source="1"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "size" source="size"
+          value:
+            member_access_expr source="⟨base⟩::⟨member_name_node⟩"
+              base: identifier "String" source="String"
+              member_name_node: identifier "length" source="length"

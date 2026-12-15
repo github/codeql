@@ -15,6 +15,7 @@ members = [
     "python/extractor/yeast-python",
     "ruby/extractor",
     "unified/extractor",
+    "unified/kotlin-parser",
     "unified/swift-parser",
     "rust/extractor",
     "rust/ast-generator",

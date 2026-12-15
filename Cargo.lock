@@ -504,6 +504,7 @@ dependencies = [
  "clap",
  "codeql-extractor",
  "extractor-common",
+ "kotlin-parser",
  "rayon",
  "regex",
  "swift-parser",
@@ -1284,6 +1285,10 @@ dependencies = [
  "futures-util",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "kotlin-parser"
+version = "0.1.0"
 
 [[package]]
 name = "kqueue"

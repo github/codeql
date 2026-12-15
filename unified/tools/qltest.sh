@@ -6,6 +6,8 @@ set -eu
     --prune="**/*.testproj" \
     --include-extension=.swift \
     --include-extension=.swiftinterface \
+    --include-extension=.kt \
+    --include-extension=.kts \
     --size-limit=5m \
     --language=unified \
     --working-dir=.\
