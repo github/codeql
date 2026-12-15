@@ -298,7 +298,7 @@ module Input3 implements InputSig3 {
   private predicate lookupMemberNamespace(MemberAccessExpr mae, NamespaceNode ns, string name) {
     not exists(getStaticBindingTargetFromRef(mae)) and // if a static member can be resolved, use it
     name = mae.getMemberName() and
-    if mae.getBase() instanceof InferredTypeExpr and name != "init"
+    if mae.getBase() instanceof InferredTypeExpr
     then ns.isStaticMemberNamespace(LeadingDot::inferQualifierType(mae, TypePath::nil()).asClass())
     else ns.isInstanceMemberNamespace(inferType(mae.getBase()).asClass())
   }
@@ -787,12 +787,12 @@ module Input3 implements InputSig3 {
       )
     }
 
-    Type inferLeadingDotEnumReceiverType(InferredTypeExpr receiver, TypePath path) {
+    Type inferLeadingDotReceiverType(InferredTypeExpr receiver, TypePath path) {
       exists(Invocation i, Callable constructor, TypePath enumPrefixPath |
-        constructionReceiver(i, constructor, receiver, enumPrefixPath) and
-        not enumPrefixPath.isEmpty()
+        constructionReceiver(i, constructor, receiver, enumPrefixPath)
       |
         // The receiver is the case class; the contextual enum type belongs at its parent path.
+        not enumPrefixPath.isEmpty() and
         path.isEmpty() and
         result = constructor.getDeclaringType().getType()
         or
@@ -938,14 +938,7 @@ module Input3 implements InputSig3 {
       path.isEmpty() and
       result instanceof UnknownType
       or
-      // Constructors use the instance type as their receiver, as for an explicit type qualifier.
-      exists(MemberAccessExpr access |
-        access.getMemberName() = "init" and
-        n = access.getBase() and
-        result = inferQualifierType(access, path)
-      )
-      or
-      result = Construction::inferLeadingDotEnumReceiverType(n, path)
+      result = Construction::inferLeadingDotReceiverType(n, path)
     }
   }
 
