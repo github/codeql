@@ -7,8 +7,8 @@ module Blocks implements TestSig {
   predicate hasActualResult(Location location, string element, string tag, string value) {
     exists(InitializerMethod m, BlockStmt b, int i |
       m.fromSource() and
-      b =
-        rank[i + 1](BlockStmt block, int pos | block = m.getBody().getStmt(pos) | block order by pos) and
+      b = m.getExplicitInitBlock(i) and
+      b = m.getAnExplicitInitBlock() and
       location = b.getLocation() and
       element = b.toString() and
       (if m instanceof StaticInitializer then tag = "staticBlock" else tag = "instanceBlock") and
