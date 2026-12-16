@@ -26,3 +26,9 @@ func genericMethodDependentBounds(t1 StructWithDependentBound[int], t2 StructWit
 	t1.GenericMethodWithDependentBound([]int{})
 	t2.GenericMethodWithDependentBound([]string{})
 }
+
+type StructWithBlankMethods[P8 any] struct{}
+
+func (StructWithBlankMethods[P9]) _(P9) {}
+
+func (StructWithBlankMethods[P10]) _([]P10) {}

@@ -26,6 +26,9 @@ numberOfTypeParameters
 | genericMethods.go:9:37:9:50 | GenericMethod2 | 2 |
 | genericMethods.go:21:6:21:29 | StructWithDependentBound | 1 |
 | genericMethods.go:23:38:23:68 | GenericMethodWithDependentBound | 2 |
+| genericMethods.go:30:6:30:27 | StructWithBlankMethods | 1 |
+| genericMethods.go:32:35:32:35 | _ | 2 |
+| genericMethods.go:34:36:34:36 | _ | 2 |
 #select
 | _ | 0 |  | T | interface { } |
 | codeql-go-tests/function.EdgeConstraint | 0 |  | Node | interface { } |
@@ -56,6 +59,9 @@ numberOfTypeParameters
 | codeql-go-tests/function.StructForGenericMethod2 | 0 |  | P2 | interface { } |
 | codeql-go-tests/function.StructForGenericMethod2.GenericMethod2 | 0 |  | P4 | interface { } |
 | codeql-go-tests/function.StructForGenericMethod2.GenericMethod2 | 0 | from receiver | P3 | interface { } |
+| codeql-go-tests/function.StructWithBlankMethods | 0 |  | P8 | interface { } |
+| codeql-go-tests/function.StructWithBlankMethods._ | 0 | from receiver | P9 | interface { } |
+| codeql-go-tests/function.StructWithBlankMethods._ | 0 | from receiver | P10 | interface { } |
 | codeql-go-tests/function.StructWithDependentBound | 0 |  | P5 | interface { } |
 | codeql-go-tests/function.StructWithDependentBound.GenericMethodWithDependentBound | 0 |  | P7 | interface { ~[]P6 } |
 | codeql-go-tests/function.StructWithDependentBound.GenericMethodWithDependentBound | 0 | from receiver | P6 | interface { } |
