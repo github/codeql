@@ -29,8 +29,9 @@ pub trait LanguageExtractor: Sync {
     fn build_schema(&self) -> std::io::Result<NodeTypeMap>;
     /// Extract a single file's `source` into `trap_writer`.
     ///
-    /// A returned error is logged as a failure of this file only; the driver
-    /// archives its source, omits its TRAP, and continues.
+    /// A returned error is logged as a failure of this file only and
+    /// implementations must leave `trap_writer` unchanged when returning `Err`.
+    /// The driver archives its source, omits its TRAP, and continues.
     fn extract_file(
         &self,
         schema: &NodeTypeMap,
