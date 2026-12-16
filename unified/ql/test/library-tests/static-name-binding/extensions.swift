@@ -77,3 +77,17 @@ class GenericExtensionTarget<ExtensionTypeParameter> {}
 extension GenericExtensionTarget { // $ access=GenericExtensionTarget
     func useTypeParameter(_: ExtensionTypeParameter) {} // $ MISSING: access=ExtensionTypeParameter
 }
+
+class ShadowingBase {
+    func f() {}
+}
+
+class ShadowingDerived: ShadowingBase {  // $ access=ShadowingBase
+    override func f() {}
+}
+
+extension ShadowingDerived {  // $ access=ShadowingDerived
+    func g() {
+        f()  // $ access=ShadowingDerived.f
+    }
+}
