@@ -173,6 +173,22 @@ module Unified {
     BasicBlock getBasicBlock() { result = this.getControlFlowNode().getBasicBlock() }
   }
 
+  /** An integer literal, such as `42` or `0xFF`. */
+  class IntLiteral extends G::IntLiteral {
+    /** Gets the interpreted value of this literal, if it fits in a QL `int`. */
+    int getIntValue() { result = this.getValue().toInt() }
+
+    override string toString() { result = this.getRawText() }
+  }
+
+  /** A floating-point literal, such as `1.25` or `1e3`. */
+  class FloatLiteral extends G::FloatLiteral {
+    /** Gets the interpreted value of this literal as a QL `float`. */
+    float getFloatValue() { result = this.getValue().toFloat() }
+
+    override string toString() { result = this.getRawText() }
+  }
+
   class StringLiteral extends G::StringLiteral {
     override string toString() { result = this.getRawText() }
   }

@@ -16,7 +16,7 @@ import unified
  * A literal integer below 120,000 is a source of taint for iterations.
  */
 private class IntLiteralSource extends IntLiteral {
-  IntLiteralSource() { this.getValue().toInt() < 120000 }
+  IntLiteralSource() { this.getIntValue() < 120000 }
 }
 
 /**

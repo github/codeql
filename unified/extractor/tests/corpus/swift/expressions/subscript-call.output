@@ -106,7 +106,10 @@ top_level source="⟨body⟩"
               member_name_node: identifier "subscript" source="["
           argument:
             argument source="⟨value⟩"
-              value: int_literal "0" source="0"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
         call_expr source="⟨callee⟩⟨argument⟩] ⟨argument⟩ ⟨argument⟩ ⟨argument⟩"
           callee:
             member_access_expr source="⟨base⟩⟨member_name_node⟩"
@@ -114,7 +117,10 @@ top_level source="⟨body⟩"
               member_name_node: identifier "subscript" source="["
           argument:
             argument source="⟨value⟩"
-              value: int_literal "0" source="0"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
             argument source="⟨value⟩"
               modifier: modifier "trailing_closure" source=""
               value:

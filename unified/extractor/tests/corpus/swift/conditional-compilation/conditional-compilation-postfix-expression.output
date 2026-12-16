@@ -658,7 +658,10 @@ top_level source="⟨body⟩"
                               member_name_node: identifier "foo" source="foo"
                           argument:
                             argument source="⟨value⟩"
-                              value: int_literal "1" source="1"
+                              value:
+                                int_literal source="⟨raw_text⟩"
+                                  raw_text: String "1" source="1"
+                                  value: String "1" source=""
                   else:
                     block source="#else\n        ⟨stmt⟩"
                       stmt:
@@ -714,7 +717,10 @@ top_level source="⟨body⟩"
                                   member_name_node: identifier "subscript" source="["
                               argument:
                                 argument source="⟨value⟩"
-                                  value: int_literal "0" source="0"
+                                  value:
+                                    int_literal source="⟨raw_text⟩"
+                                      raw_text: String "0" source="0"
+                                      value: String "0" source=""
                           operator: postfix_operator "!" source="!"
                   else:
                     if_expr source="#elseif ⟨condition⟩\n        ⟨then⟩\n    ⟨else⟩"

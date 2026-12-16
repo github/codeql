@@ -124,9 +124,13 @@ named:
 
   # An integer literal
   int_literal:
+    raw_text: String
+    value?: String
 
   # A floating-point literal
   float_literal:
+    raw_text: String
+    value?: String
 
   # A boolean literal
   boolean_literal:

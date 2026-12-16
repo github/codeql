@@ -128,7 +128,10 @@ top_level source="⟨body⟩"
           value: identifier "x" source="x"
           case:
             switch_case source="case ⟨pattern⟩:\n  ⟨body⟩"
-              pattern: int_literal "1" source="1"
+              pattern:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "1" source="1"
+                  value: String "1" source=""
               body:
                 block source="⟨stmt⟩"
                   stmt:
@@ -144,8 +147,12 @@ top_level source="⟨body⟩"
               pattern:
                 or_pattern source="⟨pattern⟩, ⟨pattern⟩"
                   pattern:
-                    int_literal "2" source="2"
-                    int_literal "3" source="3"
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "2" source="2"
+                      value: String "2" source=""
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "3" source="3"
+                      value: String "3" source=""
               body:
                 block source="⟨stmt⟩"
                   stmt:

@@ -139,6 +139,20 @@ fn make_string_literal(
         value: (String #{interpreted})))
 }
 
+fn numeric_literal_parts(
+    ctx: &yeast::build::BuildCtx<'_, SwiftContext>,
+    node: yeast::Id,
+    literal: Option<yeast::Id>,
+) -> (String, Option<String>) {
+    let value = ctx
+        .ast()
+        .get_node(node)
+        .and_then(yeast::Node::opt_string_content)
+        .filter(|value| !value.is_empty());
+    let raw = literal.map_or_default(|literal| ctx.source_text(literal));
+    (raw, value)
+}
+
 /// Gets the number of `#` characters in a raw string delimiter.
 fn pound_count(ctx: &yeast::build::BuildCtx<'_, SwiftContext>, pounds: Option<yeast::Id>) -> usize {
     pounds.map_or(0, |p| ctx.source_text(p).len())
@@ -422,14 +436,17 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         rule!((codeBlockItem item: _* @item) => stmt* { item }),
         // ---- Literals ----
-        // swift-syntax does not distinguish the lexical integer/string forms
-        // (hex/binary/octal, single- vs multi-line, raw): each is a single
-        // `*LiteralExpr` kind, so one rule per literal type suffices.
-        rule!((integerLiteralExpr) @node => expr {
-            tree!((int_literal #{node}))
+        rule!((integerLiteralExpr literal: _? @literal) @node => expr {
+            let (raw, value) = numeric_literal_parts(&ctx, node, literal);
+            tree!((int_literal
+                raw_text: (String #{raw} location: {node})
+                value: [(String #{value})]))
         }),
-        rule!((floatLiteralExpr) @node => expr {
-            tree!((float_literal #{node}))
+        rule!((floatLiteralExpr literal: _? @literal) @node => expr {
+            let (raw, value) = numeric_literal_parts(&ctx, node, literal);
+            tree!((float_literal
+                raw_text: (String #{raw} location: {node})
+                value: [(String #{value})]))
         }),
         rule!((booleanLiteralExpr) @node => expr {
             tree!((boolean_literal #{node}))

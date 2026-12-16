@@ -1,6 +1,18 @@
 identifier
 | name_expr.swift:1:5:1:5 | x | x |
 | name_expr.swift:1:9:1:9 | y | y |
+| numbers.swift:1:5:1:11 | decimal | decimal |
+| numbers.swift:2:5:2:10 | binary | binary |
+| numbers.swift:3:5:3:9 | octal | octal |
+| numbers.swift:4:5:4:15 | hexadecimal | hexadecimal |
+| numbers.swift:5:5:5:16 | largestQLInt | largestQLInt |
+| numbers.swift:6:5:6:18 | widerThanQLInt | widerThanQLInt |
+| numbers.swift:7:5:7:18 | widerThanInt64 | widerThanInt64 |
+| numbers.swift:7:21:7:26 | UInt64 | UInt64 |
+| numbers.swift:8:5:8:11 | negated | negated |
+| numbers.swift:10:5:10:16 | decimalFloat | decimalFloat |
+| numbers.swift:11:5:11:12 | exponent | exponent |
+| numbers.swift:12:5:12:20 | hexadecimalFloat | hexadecimalFloat |
 | strings.swift:1:5:1:6 | x1 | x1 |
 | strings.swift:2:5:2:6 | x2 | x2 |
 | strings.swift:3:5:3:6 | x3 | x3 |
@@ -203,4 +215,17 @@ exprStringValue
 | test.swift:90:17:90:23 | "hello" | hello |
 | test.swift:91:15:91:29 | "parenthesized" | parenthesized |
 | test.swift:92:16:92:37 | "double-parenthesized" | double-parenthesized |
+integerLiteral
+| numbers.swift:1:15:1:20 | 12_345 | 12_345 | 12345 |
+| numbers.swift:2:14:2:24 | 0b1010_0101 | 0b1010_0101 | 165 |
+| numbers.swift:3:13:3:18 | 0o7_55 | 0o7_55 | 493 |
+| numbers.swift:4:19:4:25 | 0xFF_FF | 0xFF_FF | 65535 |
+| numbers.swift:5:20:5:29 | 2147483647 | 2147483647 | 2147483647 |
+| numbers.swift:6:22:6:31 | 2147483648 | 2147483648 | 2147483648 |
+| numbers.swift:7:30:7:50 | 0x8000_0000_0000_0000 | 0x8000_0000_0000_0000 | <no value> |
+| numbers.swift:8:16:8:19 | 0xFF | 0xFF | 255 |
+floatLiteral
+| numbers.swift:10:20:10:23 | 1.25 | 1.25 | 1.25 |
+| numbers.swift:11:16:11:25 | 1_2.5e+0_2 | 1_2.5e+0_2 | 1250 |
+| numbers.swift:12:24:12:33 | 0x1.f_fp+2 | 0x1.f_fp+2 | 7.984375 |
 unexpectedUnaryTuple

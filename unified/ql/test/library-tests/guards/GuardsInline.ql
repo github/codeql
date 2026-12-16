@@ -5,7 +5,7 @@ import codeql.util.Boolean
 private string ppLiteral(Expr e) {
   result = e.getStringValue()
   or
-  result = e.(IntLiteral).getValue()
+  result = e.(IntLiteral).getRawText()
 }
 
 string ppGuard(Guard g, Boolean branch) {

@@ -37,5 +37,8 @@ top_level source="⟨body⟩"
           pattern: identifier "range" source="range"
           value:
             unary_expr source="⟨operand⟩⟨operator⟩"
-              operand: int_literal "3" source="3"
+              operand:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "3" source="3"
+                  value: String "3" source=""
               operator: postfix_operator "..." source="..."
