@@ -912,9 +912,10 @@ module Input3 implements InputSig3 {
    * Provides type inference for leading-dot accesses, such as `.foo()` in `let x: T = .foo()`,
    * which is short-hand for `T.foo()`.
    *
-   * The type `T` is the contextual type of the outermost access in the chain of member accesses
-   * starting with the leading-dot access. For example, in `let x: T = .foo().bar`, the type `T`
-   * is the contextual type of `.foo().bar`.
+   * When an access chain starts with `InferredTypeExpr`, the innermost access is seen as a static
+   * access on the type `T`, where `T` is the contextual type of the whole chain. The outermost access
+   * is then subsequently checked against its expected type `T`, but we don't currently do this final
+   * check.
    */
   private module LeadingDot {
     /** Gets an access chain whose innermost base is an inferred type, as in `.foo().bar`. */
