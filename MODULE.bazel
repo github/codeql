@@ -298,7 +298,7 @@ node.toolchain(
         "https://nodejs.org/dist/v{version}/{filename}",
         "https://mirrors.dotsrc.org/nodejs/release/v{version}/{filename}",
     ],
-    node_version = "18.15.0",
+    node_version = "20.16.0",
 )
 use_repo(node, "nodejs", "nodejs_toolchains")
 
