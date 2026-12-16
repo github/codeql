@@ -44,4 +44,7 @@ top_level source="⟨body⟩"
             binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
               left: identifier "opt" source="opt"
               operator: infix_operator "??" source="??"
-              right: int_literal "0" source="0"
+              right:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""

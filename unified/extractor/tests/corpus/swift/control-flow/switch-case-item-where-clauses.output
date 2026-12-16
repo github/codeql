@@ -164,7 +164,10 @@ top_level source="⟨body⟩"
                     binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                       left: identifier "x" source="x"
                       operator: infix_operator ">" source=">"
-                      right: int_literal "0" source="0"
+                      right:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "0" source="0"
+                          value: String "0" source=""
                   pattern:
                     expr_pattern source="⟨modifier⟩ ⟨expr⟩"
                       modifier: modifier "let" source="let"
@@ -189,12 +192,17 @@ top_level source="⟨body⟩"
                         binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                           left: identifier "y" source="y"
                           operator: infix_operator "<" source="<"
-                          right: int_literal "0" source="0"
+                          right:
+                            int_literal source="⟨raw_text⟩"
+                              raw_text: String "0" source="0"
+                              value: String "0" source=""
                       pattern:
                         expr_pattern source="⟨modifier⟩ ⟨expr⟩"
                           modifier: modifier "let" source="let"
                           expr: identifier "y" source="y"
-                    int_literal "0" source="0"
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "0" source="0"
+                      value: String "0" source=""
               body:
                 block source="⟨stmt⟩"
                   stmt:

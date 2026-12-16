@@ -283,7 +283,10 @@ top_level source="⟨body⟩"
                                 binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                                   left: identifier "$0" source="$0"
                                   operator: infix_operator "*" source="*"
-                                  right: int_literal "2" source="2"
+                                  right:
+                                    int_literal source="⟨raw_text⟩"
+                                      raw_text: String "2" source="2"
+                                      value: String "2" source=""
               body:
                 block source="⟨stmt⟩"
                   stmt: break_expr "break" source="break"

@@ -71,5 +71,9 @@ top_level source="⟨body⟩"
           value:
             array_literal source="[⟨element⟩, ⟨element⟩]"
               element:
-                int_literal "1" source="1"
-                int_literal "2" source="2"
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "1" source="1"
+                  value: String "1" source=""
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "2" source="2"
+                  value: String "2" source=""

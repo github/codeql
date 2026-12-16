@@ -56,11 +56,17 @@ top_level source="⟨body⟩"
             tuple_expr source="(⟨element⟩, ⟨element⟩, ⟨element⟩)"
               element:
                 argument source="⟨value⟩"
-                  value: int_literal "1" source="1"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "1" source="1"
+                      value: String "1" source=""
                 argument source="⟨value⟩"
                   value:
                     string_literal source="⟨raw_text⟩"
                       raw_text: String "\"two\"" source="\"two\""
                       value: String "two" source=""
                 argument source="⟨value⟩"
-                  value: float_literal "3.0" source="3.0"
+                  value:
+                    float_literal source="⟨raw_text⟩"
+                      raw_text: String "3.0" source="3.0"
+                      value: String "3" source=""
