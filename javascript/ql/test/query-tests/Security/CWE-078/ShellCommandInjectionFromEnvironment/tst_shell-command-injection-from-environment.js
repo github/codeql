@@ -13,4 +13,7 @@ var cp = require('child_process'),
 
 	cp.execFileSync('sh', ['-c', 'rm -rf -- "$1"', 'sh', path.join(__dirname, "temp")]);
 	cp.execFileSync('sh', ['-c', 'rm -rf ' + path.join(__dirname, "temp"), 'sh', 'unused']); // $ Alert
+
+	cp.spawn("env", ["sh", "-c", "ls " + __dirname]); // $ MISSING: Alert
+	cp.spawn("env", ["echo", "sh", "-c", "ls " + __dirname]);
 });
