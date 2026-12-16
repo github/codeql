@@ -15,22 +15,55 @@ private class BasicBlock = BasicBlocks::BasicBlock;
 
 cached
 private module Internal {
+  cached
+  newtype TSsaSourceVariable =
+    MkLocalVar(LocalVariable v) { not v.getScope() instanceof FileScope } or
+    MkTempVar(IR::TempVariable v)
+
+  /** Holds if the `i`th node of `bb` defines local variable `v`. */
+  cached
+  predicate localDefAt(BasicBlock bb, int i, LocalVariable v) {
+    not v.getScope() instanceof FileScope and
+    bb.getNode(i).(IR::Instruction).writes(v, _)
+  }
+
+  /** Holds if the `i`th node of `bb` writes `rhs` to synthetic temporary `v`. */
+  cached
+  predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs) {
+    exists(ControlFlow::Node insn |
+      IR::tempWriteNode(insn, v, rhs) and
+      insn = bb.getNode(i)
+    )
+  }
+
   /** Holds if the `i`th node of `bb` defines `v`. */
   cached
   predicate defAt(BasicBlock bb, int i, SsaSourceVariable v) {
-    bb.getNode(i).(IR::Instruction).writes(v, _)
+    exists(LocalVariable lv | v = MkLocalVar(lv) and localDefAt(bb, i, lv))
+    or
+    exists(IR::TempVariable tv | v = MkTempVar(tv) and tempDefAt(bb, i, tv, _))
   }
 
   /** Holds if the `i`th node of `bb` reads `v`. */
   cached
   predicate useAt(BasicBlock bb, int i, SsaSourceVariable v) {
-    bb.getNode(i).(IR::Instruction).reads(v)
+    exists(LocalVariable lv |
+      v = MkLocalVar(lv) and
+      bb.getNode(i).(IR::Instruction).reads(lv)
+    )
+    or
+    exists(IR::TempVariable tv, ControlFlow::Node read |
+      v = MkTempVar(tv) and
+      IR::tempReadNode(read, tv) and
+      read = bb.getNode(i)
+    )
   }
 
   /**
    * Holds if `v` is a captured variable which is declared in `declFun` and read in `useFun`.
    */
-  private predicate readsCapturedVar(FuncDef useFun, SsaSourceVariable v, FuncDef declFun) {
+  private predicate readsCapturedVar(FuncDef useFun, LocalVariable v, FuncDef declFun) {
+    not v.getScope() instanceof FileScope and
     declFun = v.getDeclaringFunction() and
     useFun = any(IR::Instruction u | u.reads(v)).getRoot() and
     v.isCaptured()
@@ -56,14 +89,16 @@ private module Internal {
    */
   cached
   predicate mayUpdateCapturedVariable(BasicBlock bb, int i, SsaSourceVariable v) {
-    exists(FuncDef capturingContainer, FuncDef declContainer |
+    exists(LocalVariable lv, FuncDef capturingContainer, FuncDef declContainer |
+      v = MkLocalVar(lv)
+    |
       // capture initial value of variable declared in enclosing scope
-      readsCapturedVar(capturingContainer, v, declContainer) and
+      readsCapturedVar(capturingContainer, lv, declContainer) and
       capturingContainer != declContainer and
       entryNode(capturingContainer, bb, i)
       or
       // re-capture value of variable after a call if it is assigned non-locally
-      readsCapturedVar(capturingContainer, v, declContainer) and
+      readsCapturedVar(capturingContainer, lv, declContainer) and
       assignedThroughClosure(v) and
       callNode(capturingContainer, bb, i)
     )
@@ -74,7 +109,10 @@ private module Internal {
    */
   cached
   predicate assignedThroughClosure(SsaSourceVariable v) {
-    any(IR::Instruction def | def.writes(v, _)).getRoot() != v.getDeclaringFunction()
+    exists(LocalVariable lv |
+      v = MkLocalVar(lv) and
+      any(IR::Instruction def | def.writes(lv, _)).getRoot() != lv.getDeclaringFunction()
+    )
   }
 
   /** SSA input. */
@@ -90,7 +128,17 @@ private module Internal {
      */
     cached
     predicate variableWrite(BasicBlock bb, int i, SourceVariable v, boolean certain) {
-      defAt(bb, i, v) and certain = true
+      (
+        defAt(bb, i, v)
+        or
+        // Uninitialized entry definition so conditional/loop `defer`s and
+        // `panic`/`recover` paths satisfy SSA dominance without bogus values.
+        exists(IR::TempVariable tv |
+          v = MkTempVar(tv) and
+          entryNode(tv.getEnclosingFunction(), bb, i)
+        )
+      ) and
+      certain = true
       or
       mayUpdateCapturedVariable(bb, i, v) and certain = false
     }
@@ -108,25 +156,31 @@ private module Internal {
     predicate variableRead(BasicBlock bb, int i, SourceVariable v, boolean certain) {
       useAt(bb, i, v) and certain = true
       or
-      v.isCaptured() and
-      exists(FuncDef f |
+      exists(LocalVariable lv, FuncDef f |
+        v = MkLocalVar(lv) and
+        lv.isCaptured() and
         f = bb.getScope() and
         bb.getLastNode().(ControlFlow::Node).isExitNode() and
         i = bb.length() - 1 and
         certain = false
       |
         // The declaring function: captures may be read after calls to closures
-        f = v.getDeclaringFunction()
+        f = lv.getDeclaringFunction()
         or
-        // Any function that writes `v`: the write may be observed by the
+        // Any function that writes `lv`: the write may be observed by the
         // declaring function or another closure sharing the same variable
-        any(IR::Instruction def | def.writes(v, _)).getRoot() = f
+        any(IR::Instruction def | def.writes(lv, _)).getRoot() = f
       )
     }
 
     cached
     predicate ssaCachedStageRevRef() {
-      SsaImpl2::ssaCachedStageRevRef1() and DataFlowIntegrationImpl::ssaCachedStageRevRef2()
+      SsaImpl2::ssaCachedStageRevRef1() and
+      DataFlowIntegrationImpl::ssaCachedStageRevRef2() and
+      (DataFlowIntegration::localFlowStep(_, _, _, _) implies any()) and
+      (firstUse(_, _) implies any()) and
+      (adjacentUseUse(_, _) implies any()) and
+      (tempDefUseStep(_, _) implies any())
     }
   }
 }
@@ -150,11 +204,16 @@ private module PublicSsaInput implements Impl::SsaInputSig {
   }
 
   predicate explicitWrite(VariableWrite w, BasicBlock bb, int i, SsaSourceVariable v) {
-    w = bb.getNode(i) and
-    defAt(bb, i, v)
+    exists(LocalVariable lv |
+      v = MkLocalVar(lv) and
+      w = bb.getNode(i) and
+      localDefAt(bb, i, lv)
+    )
   }
 
-  predicate explicitRead(Expr e, SsaSourceVariable v) { IR::evalExprInstruction(e).reads(v) }
+  predicate explicitRead(Expr e, SsaSourceVariable v) {
+    IR::evalExprInstruction(e).reads(v.asLocalVariable())
+  }
 }
 
 module SsaImpl2 = Impl::MakeSsa<PublicSsaInput>;
@@ -164,7 +223,14 @@ module Ssa = SsaImpl2::Ssa;
 private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInputSig {
   private import codeql.util.Void
 
-  predicate ssaDefHasSource(Impl::WriteDefinition def) { def instanceof Ssa::SsaExplicitWrite }
+  predicate ssaDefHasSource(Impl::WriteDefinition def) {
+    def instanceof Ssa::SsaExplicitWrite
+    or
+    exists(BasicBlock bb, int i, IR::TempVariable tv |
+      def.definesAt(MkTempVar(tv), bb, i) and
+      tempDefAt(bb, i, tv, _)
+    )
+  }
 
   predicate allowFlowIntoUncertainDef(Impl::UncertainWriteDefinition def) { any() }
 
@@ -186,6 +252,18 @@ private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInpu
 
 private module DataFlowIntegrationImpl = Impl::DataFlowIntegration<DataFlowIntegrationInput>;
 
+/**
+ * Holds if `def` is the synthetic uninitialized entry write of a
+ * `TempVariable`, added only to satisfy SSA dominance.
+ */
+private predicate isUninitTempEntryDef(Impl::Definition def) {
+  def instanceof Impl::WriteDefinition and
+  exists(BasicBlock bb, int i, IR::TempVariable tv |
+    def.definesAt(MkTempVar(tv), bb, i) and
+    not tempDefAt(bb, i, tv, _)
+  )
+}
+
 /** Provides shared SSA nodes and local flow steps for Go data-flow analysis. */
 cached
 module DataFlowIntegration {
@@ -199,7 +277,14 @@ module DataFlowIntegration {
    */
   cached
   predicate localFlowStep(SsaSourceVariable v, Node nodeFrom, Node nodeTo, boolean isUseStep) {
-    DataFlowIntegrationImpl::localFlowStep(v, nodeFrom, nodeTo, isUseStep)
+    DataFlowIntegrationImpl::localFlowStep(v, nodeFrom, nodeTo, isUseStep) and
+    // Synthetic `TempVariable` entry writes exist only to satisfy SSA dominance on
+    // static CFG paths where a conditional/loop `defer` was not registered or an
+    // unrecovered panic unwinds before `return`; they carry no runtime value.
+    // Drop their outgoing flow steps here (rather than omitting `MkSsaNode`) so
+    // every `SsaDefinition` keeps a unique `DataFlow::SsaNode` while sourceless
+    // placeholder roots do not pollute backward `localFlow` walks or virtual dispatch.
+    not isUninitTempEntryDef(nodeFrom.(SsaDefinitionNode).getDefinition())
   }
 }
 
@@ -224,6 +309,32 @@ module Consistency = Impl::Consistency;
  */
 predicate ssaDefReachesRead(SsaSourceVariable v, Definition def, BasicBlock bb, int i) {
   Impl::ssaDefReachesRead(v, def, bb, i)
+}
+
+/**
+ * Gets an SSA definition read by control-flow node `insn`.
+ */
+bindingset[insn]
+pragma[inline_late]
+Definition insnReadsSsaDef(ControlFlow::Node insn) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    Impl::ssaDefReachesRead(v, result, bb, i) and
+    useAt(bb, i, v) and
+    insn = bb.getNode(i)
+  )
+}
+
+/**
+ * Gets a control-flow node that reads SSA definition `def`.
+ */
+bindingset[def]
+pragma[inline_late]
+ControlFlow::Node getAReadOfSsaDef(Definition def) {
+  exists(SsaSourceVariable v, BasicBlock bb, int i |
+    Impl::ssaDefReachesRead(v, def, bb, i) and
+    useAt(bb, i, v) and
+    result = bb.getNode(i)
+  )
 }
 
 /**
@@ -268,5 +379,24 @@ predicate adjacentUseUse(IR::Instruction use1, IR::Instruction use2) {
     Impl::adjacentUseUse(bb1, i1, bb2, i2, _, _) and
     use1 = bb1.getNode(i1) and
     use2 = bb2.getNode(i2)
+  )
+}
+
+/**
+ * Holds if `rhs` is saved into a synthetic temporary variable and reaches
+ * `read` (possibly through phi nodes).
+ */
+cached
+predicate tempDefUseStep(ControlFlow::Node rhs, ControlFlow::Node read) {
+  exists(
+    IR::TempVariable tv, Ssa::SsaDefinition def, Ssa::SsaDefinition ult, BasicBlock bbDef, int iDef,
+    BasicBlock bbRead, int iRead
+  |
+    Impl::ssaDefReachesRead(MkTempVar(tv), def, bbRead, iRead) and
+    useAt(bbRead, iRead, MkTempVar(tv)) and
+    read = bbRead.getNode(iRead) and
+    ult = def.getAnUltimateDefinition() and
+    ult.definesAt(MkTempVar(tv), bbDef, iDef) and
+    tempDefAt(bbDef, iDef, tv, rhs)
   )
 }

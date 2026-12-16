@@ -389,7 +389,8 @@ private module LogicInput implements GuardsImpl::LogicInputSig {
     GuardsInput::NonOverridableMethod method, SsaDefinition def
   ) {
     method.getResultIndex() >= 0 and
-    def.getSourceVariable() = method.getFunction().getResult(method.getResultIndex())
+    def.getSourceVariable().asLocalVariable() =
+      method.getFunction().getResult(method.getResultIndex())
   }
 
   /**

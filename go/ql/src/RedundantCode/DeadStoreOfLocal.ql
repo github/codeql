@@ -29,9 +29,12 @@ predicate isSimple(IR::Instruction nd) {
   nd instanceof IR::InitParameterInstruction
 }
 
-from IR::WriteInstruction def, SsaSourceVariable target, IR::Instruction rhs, Expr lhs
+from
+  IR::WriteInstruction def, SsaSourceVariable target, LocalVariable lv, IR::Instruction rhs,
+  Expr lhs
 where
-  def.writes(target, rhs) and
+  lv = target.asLocalVariable() and
+  def.writes(lv, rhs) and
   not exists(SsaExplicitWrite ssa | ssa.getDefinition() = def) and
   // exclude assignments in dead code
   def.getBasicBlock() instanceof ReachableBasicBlock and
@@ -40,7 +43,7 @@ where
   // exclude variables that are not used in reachable code
   exists(IR::Instruction ref |
     ref != def and
-    (ref.reads(target) or ref.writes(target, _))
+    (ref.reads(lv) or ref.writes(lv, _))
   ) and
   // exclude variables with indirect references
   not target.mayHaveIndirectReferences() and

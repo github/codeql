@@ -1,0 +1,4 @@
+uselessPhiNode
+| main.go:263:8:265:2 | SSA phi(res) | 1 |
+phiWithoutTwoPriorRefs
+| main.go:263:8:265:2 | SSA phi(res) | main.go:263:8:265:2 | Exit | main.go:262:33:262:35 | res | 1 |

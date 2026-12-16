@@ -293,6 +293,10 @@ module IR {
       or
       this instanceof ReadResultInstruction
       or
+      this instanceof ReadUnnamedResultInstruction
+      or
+      this instanceof DeferReadInstruction
+      or
       this instanceof ImplicitFieldReadInstruction
     }
   }

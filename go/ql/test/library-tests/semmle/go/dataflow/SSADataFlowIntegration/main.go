@@ -124,3 +124,10 @@ func guardedFieldMerge(b bool) {
 		sink(item.value)
 	}
 }
+
+func conditionalDefer(b bool) {
+	value := source()
+	if b {
+		defer sink(value) // $ hasValueFlow="value"
+	}
+}

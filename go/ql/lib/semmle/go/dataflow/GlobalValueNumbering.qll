@@ -235,7 +235,10 @@ private newtype GvnBase =
   MkNumericConst(string val) { mkNumericConst(_, val) } or
   MkStringConst(string val) { mkStringConst(_, val) } or
   MkBoolConst(boolean val) { mkBoolConst(_, val) } or
-  MkIndirectSsa(SsaDefinition def) { not ssaInit(def, _) } or
+  MkIndirectSsa(SsaDefinition def) {
+    exists(def.getSourceVariable().asLocalVariable()) and
+    not ssaInit(def, _)
+  } or
   MkFunc(Function fn) { mkFunc(_, fn) } or
   // Variables with no SSA information. As a crude (but safe)
   // approximation, we use `mostRecentSideEffect` to compute a definition
@@ -433,9 +436,9 @@ private predicate mkPureCall(DataFlow::CallNode ce, Function f, GVN callee, GvnL
 private predicate incompleteSsa(ValueEntity v) {
   not v instanceof Field and
   (
-    not v instanceof SsaSourceVariable
+    not exists(SsaSourceVariable sv | sv.asLocalVariable() = v)
     or
-    v.(SsaSourceVariable).mayHaveIndirectReferences()
+    exists(SsaSourceVariable sv | sv.asLocalVariable() = v and sv.mayHaveIndirectReferences())
     or
     exists(Type tp | tp = v.(DeclaredVariable).getType().getUnderlyingType() |
       not tp instanceof BasicType
@@ -582,13 +585,17 @@ GVN globalValueNumber(DataFlow::Node nd) {
   not analyzableExpr(nd) and
   result = MkUnanalyzable(nd)
   or
-  exists(DataFlow::SsaNode ssa |
+  exists(DataFlow::SsaNode ssa, LocalVariable lv |
     nd = ssa.getAUse() and
-    not incompleteSsa(ssa.getSourceVariable()) and
+    lv = ssa.getSourceVariable().asLocalVariable() and
+    not incompleteSsa(lv) and
     result = globalValueNumber(ssa)
   )
   or
-  exists(SsaDefinition ssa | ssa = nd.(DataFlow::SsaNode).getDefinition() |
+  exists(SsaDefinition ssa |
+    ssa = nd.(DataFlow::SsaNode).getDefinition() and
+    exists(ssa.getSourceVariable().asLocalVariable())
+  |
     // Local variable with a defining value.
     exists(DataFlow::Node init |
       ssaInit(ssa, init) and
@@ -609,8 +616,8 @@ GVN globalValueNumber(DataFlow::Node nd) {
  */
 private predicate analyzableExpr(DataFlow::Node e) {
   analyzableConst(e) or
-  any(DataFlow::SsaNode ssa).getAUse() = e or
-  e instanceof DataFlow::SsaNode or
+  any(DataFlow::SsaNode ssa | exists(ssa.getSourceVariable().asLocalVariable())).getAUse() = e or
+  exists(e.(DataFlow::SsaNode).getSourceVariable().asLocalVariable()) or
   analyzableOtherVariable(e, _, _) or
   analyzableMethodAccess(e, _, _) or
   analyzableFieldRead(e, _, _, _) or

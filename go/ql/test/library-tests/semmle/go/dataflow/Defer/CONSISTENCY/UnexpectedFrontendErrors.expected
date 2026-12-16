@@ -1,0 +1,4 @@
+| main.go:195:8:195:8 | undefined: unresolvedCallee |
+| main.go:195:35:195:35 | undefined: unresolvedArg |
+| main.go:196:8:196:8 | undefined: missingPkg |
+| main.go:197:9:197:9 | undefined: missingPkg |
