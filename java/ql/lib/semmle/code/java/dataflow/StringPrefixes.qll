@@ -119,6 +119,9 @@ module StringPrefixesInternal {
     /**
      * Gets an expression that may immediately precede `e` in a string concatenation (`+`, `+=`)
      * or `StringBuilder`/`StringBuffer` sequence.
+     *
+     * Non-constant string concatenations are unwrapped to their rightmost operand (for example,
+     * `(scheme + ":/") + ("/" + x)` yields `":/"` rather than `scheme + ":/"`).
      */
     Expr getImmediatelyPrecedingExpr(Expr e) {
       result = getPrecedingConcatSuffix(e) and

@@ -87,8 +87,13 @@ private module SlashPreceding = StringPrefixesInternal::Make<isSlashConstant/1>;
  * ends with `:`, `/`, or `\`).
  */
 private predicate followsPotentialHostname(Expr e) {
+  // Require at least one preceding leaf expression (unwrapping non-constant `+` trees such as
+  // `scheme + ":/"` to `":/"`) that does not evaluate to an empty or separator-ending constant.
   exists(Expr prev | prev = SlashPreceding::getImmediatelyPrecedingExpr(e) |
-    not isEmptyOrEndsWithUrlSeparator(prev.(CompileTimeConstantExpr).getStringOrCharValue())
+    not exists(string val |
+      val = prev.(CompileTimeConstantExpr).getStringOrCharValue() and
+      isEmptyOrEndsWithUrlSeparator(val)
+    )
   )
   or
   exists(string prefix | prefix = SlashPreceding::getPrecedingFormatPrefix(e) |
