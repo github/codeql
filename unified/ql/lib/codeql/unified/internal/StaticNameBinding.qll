@@ -193,6 +193,58 @@ NameBindingNode getModuleNodeFromFile(File f) {
 /** Gets the name-binding node associated with the given uncertain scope node. */
 private NameBindingNode getNodeFromUncertainScope(AstNode n) { result.isLocalNamespace(n) }
 
+/** Holds if `member` is a declaration directly inside the uncertain scope `scope`. */
+pragma[nomagic]
+private predicate isDeclaredInScope(NameBindingNode member, string name, AstNode scope) {
+  exists(NameBinding decl |
+    member.isIdentifier(decl) and
+    name = decl.getName()
+  |
+    decl.getDeclaration() = scope.(ClassLikeDeclaration).getAMember()
+    or
+    exists(TopLevel top |
+      scope = top.getBody() and decl.getDeclaration() = top.getBody().getAStmt()
+    )
+  )
+}
+
+pragma[nomagic]
+private predicate accessInUncertainScope(NameBindingNode access, string name, AstNode scope) {
+  exists(PotentialLocalNameAccess a |
+    access.isIdentifier(a) and
+    name = a.getName() and
+    scope = LocalNameBindingOutput::getAnUncertainScope(a, name)
+  )
+}
+
+/**
+ * Holds if `member` is declared directly inside an uncertain scope through which the
+ * unqualified `access` falls back to static lookup.
+ *
+ * Local name binding has already considered these declarations, so any declaration it
+ * did not resolve to is unavailable to `access`.
+ */
+pragma[nomagic]
+private predicate isSkippedDecl(NameBindingNode member, NameBindingNode access) {
+  exists(string name, AstNode scope |
+    accessInUncertainScope(access, name, scope) and
+    isDeclaredInScope(member, name, scope)
+  )
+}
+
+/**
+ * Holds if the own members of `namespace` do not shadow inherited members when
+ * looked up from `lookup`.
+ *
+ * When `lookup` is an uncertain scope, the own members of its namespaces are
+ * skipped (see `isSkippedDecl`), so they should not shadow inherited members.
+ */
+private predicate ownMembersDoNotShadow(NameBindingNode namespace, NameBindingNode lookup) {
+  exists(ClassLikeDeclaration cls | lookup.isLocalNamespace(cls) |
+    namespace.isStaticMemberNamespace(cls) or namespace.isInstanceMemberNamespace(cls)
+  )
+}
+
 predicate readStep(NameBindingNode node1, string name, NameBindingNode node2) {
   exists(MemberAccessExpr expr |
     node1 = getNodeFromRef(expr.getBase()) and
@@ -417,8 +469,10 @@ signature module TrackInputSig {
   /** Holds if the forward-flow of `node` should be tracked. */
   predicate shouldTrack(NameBindingNode node);
 
-  default NameBindingNode getMember(NamespaceNode namespace, string name) {
-    result = namespace.getMember(name)
+  default NameBindingNode getMember(
+    NamespaceNode namespace, string name, boolean isInheritedCandidate
+  ) {
+    result = namespace.getMember(name, isInheritedCandidate)
   }
 
   default predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) { none() }
@@ -438,9 +492,16 @@ module Track<TrackInputSig Input> {
 
   pragma[nomagic]
   private predicate derivedStoreReadStep0(
-    NamespaceNode namespace, string name, NameBindingNode node2
+    NamespaceNode namespace, string name, NameBindingNode node2, boolean isInheritedCandidate
   ) {
-    readStep(namespace.ref(), name, node2)
+    exists(NameBindingNode ref |
+      readStep(ref, name, node2) and
+      ref = namespace.ref()
+    |
+      isInheritedCandidate = false
+      or
+      isInheritedCandidate = true and ownMembersDoNotShadow(namespace, ref)
+    )
   }
 
   /**
@@ -448,10 +509,11 @@ module Track<TrackInputSig Input> {
    */
   pragma[nomagic]
   private predicate derivedStoreReadStep(NameBindingNode node1, NameBindingNode node2) {
-    exists(NamespaceNode namespace, string name |
-      node1 = getMember(namespace, name) and // getMember() combines a store step with subsequent inheritance steps
-      derivedStoreReadStep0(namespace, name, node2) and
-      node1 != node2
+    exists(NamespaceNode namespace, string name, boolean isInheritedCandidate |
+      node1 = getMember(namespace, name, isInheritedCandidate) and // getMember() combines a store step with subsequent inheritance steps
+      derivedStoreReadStep0(namespace, name, node2, isInheritedCandidate) and
+      node1 != node2 and
+      not isSkippedDecl(node1, node2)
     )
   }
 
@@ -569,33 +631,62 @@ class NamespaceNode extends NameBindingNode {
     shadowingKey = getShadowingKey(result)
     or
     not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome()) and
-    result = this.getAnInheritanceParent().getMemberFull(name, shadowingKey) and
-    isInheritableMemberNode(result)
+    result = this.getInheritedMemberFull(name, shadowingKey)
     or
     result = this.getAnExtension().getMemberFull(name, shadowingKey)
   }
 
-  private NameBindingNode getMember(string name, ShadowingKeyOpt shadowingKey) {
+  pragma[nomagic]
+  NameBindingNode getInheritedMemberFull(string name, ShadowingKeyOpt shadowingKey) {
+    result = this.getAnInheritanceParent().getMemberFull(name, shadowingKey) and
+    isInheritableMemberNode(result)
+  }
+
+  bindingset[this, node]
+  private predicate isInvalidMember(NameBindingNode node) {
+    exists(Member m | node.isMember(m) | isInvalidMember(this, m))
+  }
+
+  pragma[nomagic]
+  private NameBindingNode getInheritedMember(string name, ShadowingKeyOpt shadowingKey) {
+    not this.isInvalidMember(result) and
+    result = this.getAnInheritanceParent().getMemberWithKey(name, shadowingKey) and
+    isInheritableMemberNode(result)
+  }
+
+  private NameBindingNode getMemberWithKey(string name, ShadowingKeyOpt shadowingKey) {
     CachedStage::ref() and
-    not exists(Member m | result.isMember(m) | isInvalidMember(this, m)) and
+    not this.isInvalidMember(result) and
     (
       result = this.getOwnMember(name) and
       shadowingKey = getShadowingKey(result)
       or
-      result = this.getAnExtension().getMember(name, shadowingKey)
+      result = this.getAnExtension().getMemberWithKey(name, shadowingKey)
       or
-      exists(NamespaceNode parent |
-        parent = this.getAnInheritanceParent() and
-        not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome()) and
-        result = parent.getMember(name, shadowingKey) and
-        isInheritableMemberNode(result)
-      )
+      result = this.getInheritedMember(name, shadowingKey) and
+      not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome())
     )
   }
 
   /** Gets a member of this namespace of the given name. */
   cached
-  NameBindingNode getMember(string name) { result = this.getMember(name, _) }
+  NameBindingNode getMember(string name) { result = this.getMemberWithKey(name, _) }
+
+  /**
+   * Gets a member of this namespace of the given name.
+   *
+   * `isInheritedCandidate` indicates that the candidate comes through inheritance and
+   * may have been shadowed by an own member.
+   */
+  NameBindingNode getMember(string name, boolean isInheritedCandidate) {
+    result = this.getMember(name) and
+    isInheritedCandidate = false
+    or
+    result = this.getAnInheritanceParent().getMember(name) and
+    isInheritableMemberNode(result) and
+    not this.isInvalidMember(result) and
+    isInheritedCandidate = true
+  }
 }
 
 private predicate typeAliasValueStep(NameBindingNode node1, NameBindingNode node2) {
@@ -608,8 +699,12 @@ private predicate typeAliasValueStep(NameBindingNode node1, NameBindingNode node
 private module TrackNamespaceInput implements TrackInputSig {
   predicate shouldTrack(NameBindingNode node) { node instanceof NamespaceNode }
 
-  NameBindingNode getMember(NamespaceNode namespace, string name) {
-    result = namespace.getMemberFull(name, _)
+  NameBindingNode getMember(NamespaceNode namespace, string name, boolean isInheritedCandidate) {
+    result = namespace.getMemberFull(name, _) and
+    isInheritedCandidate = false
+    or
+    result = namespace.getInheritedMemberFull(name, _) and
+    isInheritedCandidate = true
   }
 
   predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
@@ -937,7 +1032,14 @@ private predicate unqualifiedMemberAccessCand(
       name = access.getName() and
       scope = LocalNameBindingOutput::getAnUncertainScope(access, name) and
       accessingClass = getMemberLookupClass(scope) and
-      getMemberLookupNamespace(scope, instanceAccess).getMember(name) = target
+      exists(NamespaceNode namespace, boolean isInheritedCandidate |
+        namespace = getMemberLookupNamespace(scope, instanceAccess) and
+        target = namespace.getMember(name, isInheritedCandidate) and
+        not isDeclaredInScope(target, name, scope)
+      |
+        isInheritedCandidate = false or
+        ownMembersDoNotShadow(namespace, getNodeFromUncertainScope(scope))
+      )
     )
   )
 }

@@ -306,9 +306,22 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
     result = getEnclosingOrPattern(identifier)
   }
 
+  /** Holds if `pattern` introduces a name visible to local lookup in `scope`. */
+  additional predicate localBindingContext(AstNode pattern, AstNode scope) {
+    exists(AstNode declaration |
+      bindingContext(pattern, scope, declaration) and
+      // Generic parameters take precedence over same-named type aliases in the class body.
+      not exists(ClassLikeDeclaration cls, TypeAliasDeclaration alias |
+        declaration = alias and
+        alias = cls.getAMember() and
+        alias.getName() = cls.getATypeParameter().getName()
+      )
+    )
+  }
+
   predicate declInScope(AstNode definingNode, string name, AstNode scope) {
     exists(AstNode pattern |
-      bindingContext(pattern, scope, _) and
+      localBindingContext(pattern, scope) and
       pattern.(Identifier).getValue() = name and
       (
         definingNode = getEnclosingOrPatternFromIdentifier(pattern)
@@ -316,6 +329,13 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
         not exists(getEnclosingOrPatternFromIdentifier(pattern)) and
         definingNode = pattern
       )
+    )
+  }
+
+  predicate unavailableIn(AstNode definingNode, string name, AstNode scope) {
+    // recursive aliases are prohibited
+    exists(TypeAliasDeclaration alias |
+      definingNode = alias.getNameNode() and name = alias.getName() and scope = alias
     )
   }
 
@@ -360,9 +380,9 @@ predicate bindingContext = LocalNameBindingInput::bindingContext/3;
 module LocalNameBindingOutput = LocalNameBinding<Location, LocalNameBindingInput>;
 
 private LocalNameBindingOutput::Local resolveId(AstNode n) {
-  // For names in binding position, always resolve to the scope set by the bindingContext predicate
+  // For local names in binding position, resolve to the scope where they are declared.
   exists(AstNode scope |
-    bindingContext(n, scope, _) and
+    LocalNameBindingInput::localBindingContext(n, scope) and
     result.hasNameAndScope(n.(Identifier).getValue(), scope)
   )
   or
@@ -401,7 +421,7 @@ module Public {
     /** Gets the name being declared. */
     string getName() { result = this.getValue() }
 
-    /** Gets the representative for the local name introduced by this declaration. */
+    /** Gets the representative for the local name introduced by this declaration, if any. */
     LocalName getLocalName() { result = resolveId(this) }
   }
 

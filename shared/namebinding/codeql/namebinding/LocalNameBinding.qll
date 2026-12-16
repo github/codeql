@@ -130,6 +130,15 @@ signature module LocalNameBindingInputSig<LocationSig Location> {
   predicate declInScope(AstNode definingNode, string name, AstNode scope);
 
   /**
+   * Holds if the declaration at `definingNode`, named `name`, is unavailable
+   * to unqualified lookup in the syntactic scope `scope` and its descendants.
+   *
+   * `scope` should be a scope nested under the scope in which `definingNode`
+   * is declared.
+   */
+  default predicate unavailableIn(AstNode definingNode, string name, AstNode scope) { none() }
+
+  /**
    * Holds if a local declaration named `name` is implicitly in scope in the given `scope`.
    */
   default predicate implicitDeclInScope(string name, AstNode scope) { none() }
@@ -152,9 +161,9 @@ signature module LocalNameBindingInputSig<LocationSig Location> {
    * For example, the `this` variable in an instance field initializer might need
    * to be resolved relative to a constructor body.
    *
-   * If `scope` declares a local with the name of `n`, then `scope` is guaranteed
-   * to be the scope that `n` ultimately resolves to. This can thus be used to take
-   * full control of scope resolution for specific types of references.
+   * If `scope` declares an available local with the name of `n`, then `scope` is
+   * guaranteed to be the scope that `n` ultimately resolves to. This can thus be
+   * used to take full control of scope resolution for specific types of references.
    */
   default predicate lookupStartsAt(AstNode n, AstNode scope) { none() }
 
@@ -183,6 +192,8 @@ module LocalNameBinding<LocationSig Location, LocalNameBindingInputSig<Location>
       isTopScope(this)
       or
       uncertainScope(this)
+      or
+      unavailableIn(_, _, this)
     }
   }
 
@@ -477,9 +488,15 @@ module LocalNameBinding<LocationSig Location, LocalNameBindingInputSig<Location>
     )
   }
 
-  private predicate declInScope(string name, AstNode scope) {
-    declInScope(_, name, scope) or
-    implicitDeclInScope(name, scope)
+  pragma[nomagic]
+  private predicate unavailableInLookup(AstNode definingNode, string name, AstNode lookup) {
+    unavailableIn(definingNode, name, getEnclosingScope*(lookup))
+  }
+
+  bindingset[name, scope, lookup]
+  private predicate noDeclInScope(string name, AstNode scope, AstNode lookup) {
+    forall(AstNode def | declInScope(def, name, scope) | unavailableInLookup(def, name, lookup)) and
+    not implicitDeclInScope(name, scope)
   }
 
   signature predicate accessCandSig(AstNode n, string name);
@@ -508,7 +525,7 @@ module LocalNameBinding<LocationSig Location, LocalNameBindingInputSig<Location>
       or
       exists(Scope mid |
         lookupInScope(name, lookup, mid) and
-        not declInScope(name, mid) and
+        noDeclInScope(name, mid, lookup) and
         not isTopScope(mid) and
         scope = getEnclosingScope(mid)
       )
@@ -517,7 +534,11 @@ module LocalNameBinding<LocationSig Location, LocalNameBindingInputSig<Location>
     pragma[nomagic]
     private predicate resolveInScope(string name, Scope lookup, Local l) {
       exists(Scope scope | lookupInScope(name, lookup, scope) |
-        l = TExplicitLocal(_, name, scope) or
+        exists(AstNode definingNode |
+          l = TExplicitLocal(definingNode, name, scope) and
+          not unavailableInLookup(definingNode, name, lookup)
+        )
+        or
         l = TImplicitLocal(name, scope)
       )
     }
@@ -537,7 +558,7 @@ module LocalNameBinding<LocationSig Location, LocalNameBindingInputSig<Location>
     private predicate lookupInUncertainScope(string name, Scope lookup, Scope scope) {
       lookupInScope(name, lookup, scope) and
       uncertainScope(scope) and
-      not declInScope(name, scope)
+      noDeclInScope(name, scope, lookup)
     }
 
     /**
