@@ -60,22 +60,22 @@ private class RegexFromRegexPatternSource extends RegExp {
 
 /**
  * A data-flow node where a regular expression object is created.
- * The `regex-create-string` sink is required; `regex-create-options` sinks are optional.
+ * The `regex-create-pattern` sink is required; `regex-create-options` sinks are optional.
  */
 class RegexCreation extends DataFlow::Node {
   CallExpr call;
-  DataFlow::Node input;
+  DataFlow::Node patternInput;
 
   RegexCreation() {
     this.asExpr() = call and
-    input = getAModeledCallInput(call, "regex-create-string")
+    patternInput = getAModeledCallInput(call, "regex-create-pattern")
   }
 
   /**
    * Gets a dataflow node for the regular expression string that the
    * regular expression object is created from.
    */
-  DataFlow::Node getStringInput() { result = input }
+  DataFlow::Node getPatternNode() { result = patternInput }
 
   /**
    * Gets a dataflow node for an options input that might contain options
@@ -139,11 +139,11 @@ class RegexParseMode extends TRegexParseMode {
  * Note that `regex-eval-options` and `regex-eval-condition` may be the same argument.
  */
 class RegexEval extends CallExpr {
-  DataFlow::Node regexInput;
+  DataFlow::Node patternInput;
   DataFlow::Node subjectInput;
 
   RegexEval() {
-    regexInput = getAModeledCallInput(this, "regex-eval-pattern") and
+    patternInput = getAModeledCallInput(this, "regex-eval-pattern") and
     subjectInput = getAModeledCallInput(this, "regex-eval-subject") and
     (
       not exists(getAModeledCallInput(this, "regex-eval-condition"))
@@ -159,7 +159,7 @@ class RegexEval extends CallExpr {
    * Consider using `getARegex()` instead (which tracks the regular expression
    * input back to its source).
    */
-  DataFlow::Node getRegexPatternNode() { result = regexInput }
+  DataFlow::Node getRegexPatternNode() { result = patternInput }
 
   /**
    * Gets the subject input to this call: the string the regular expression is applied to.
@@ -193,7 +193,7 @@ class RegexEval extends CallExpr {
     // string literal -> regex object -> use
     exists(RegexCreation regexCreation, RegexPatternSource source |
       source.asExpr() = result and
-      source.getAParse() = regexCreation.getStringInput() and
+      source.getAParse() = regexCreation.getPatternNode() and
       RegexUseFlow::flow(regexCreation, this.getRegexPatternNode())
     )
   }

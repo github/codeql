@@ -65,7 +65,7 @@ private module StringLiteralUseConfig implements DataFlow::ConfigSig {
     node = any(RegexEval eval).getRegexPatternNode()
     or
     // used to create a regular expression object
-    node = any(RegexCreation regexCreation).getStringInput()
+    node = any(RegexCreation regexCreation).getPatternNode()
   }
 
   predicate observeDiffInformedIncrementalMode() { none() }

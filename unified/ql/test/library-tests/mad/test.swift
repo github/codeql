@@ -20,8 +20,8 @@ func test(url: URL, string: String) {
 
     string.md5()  // $ isSink=weak-hash-input-MD5
 
-    _ = try! Regex(string)  // $ isSink=regex-create-string
-    _ = try! Regex(string, as: Substring.self)  // $ isSink=regex-create-string
+    _ = try! Regex(string)  // $ isSink=regex-create-pattern
+    _ = try! Regex(string, as: Substring.self)  // $ isSink=regex-create-pattern
 
     class TestTextInput: UITextInput {
         func shouldChangeText(
