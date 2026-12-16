@@ -156,19 +156,19 @@ cp.exec("cmd.sh " + require("optimist").argv.foo); // $ Alert
 });
 
 (function() {
-	const command = "ls " + process.argv[2]; // $ MISSING: Source
-	cp.spawn("env", ["sh", "-c", command]); // $ MISSING: Alert
+	const command = "ls " + process.argv[2]; // $ Source
+	cp.spawn("env", ["sh", "-c", command]); // $ Alert
 	cp.spawn("nice", ["echo", "sh", "-c", command]);
 });
 
 (function() {
-	const command = "ls " + process.argv[2]; // $ MISSING: Source
+	const command = "ls " + process.argv[2]; // $ Source
 
 	const end = "--";
-	cp.spawn("nice", ["-n", "5", end, "sh", "-c", command]); // $ MISSING: Alert
-	cp.spawn("env", ["PATH=" + process.env.PATH, "sh", "-c", command]); // $ MISSING: Alert
-	cp.spawn("env", ["sh", "-e", "-c", command]); // $ MISSING: Alert
-	cp.spawn("nice", ["bash", "-l", "-c", command]); // $ MISSING: Alert
+	cp.spawn("nice", ["-n", "5", end, "sh", "-c", command]); // $ Alert
+	cp.spawn("env", ["PATH=" + process.env.PATH, "sh", "-c", command]); // $ Alert
+	cp.spawn("env", ["sh", "-e", "-c", command]); // $ Alert
+	cp.spawn("nice", ["bash", "-l", "-c", command]); // $ Alert
 
 	cp.spawn("env", ["--split-string=echo", "sh", "-c", command]);
 	cp.spawn("env", ["-", "--unset=FOO", "sh", "-c", command]);
@@ -183,10 +183,10 @@ cp.exec("cmd.sh " + require("optimist").argv.foo); // $ Alert
 	cp.spawn("env", deletedUnknown);
 
 	function runWithLauncher(exe, args) {
-		cp.spawn(exe, args); // $ MISSING: Alert
+		cp.spawn(exe, args); // $ Alert
 	}
 
-	runWithLauncher("env", ["sh", "-c", command]); // $ MISSING: Sink
+	runWithLauncher("env", ["sh", "-c", command]); // $ Sink
 	const changedBeforeForwarding = ["sh", "-c", command];
 	changedBeforeForwarding[0] = "echo";
 	runWithLauncher("env", changedBeforeForwarding);
