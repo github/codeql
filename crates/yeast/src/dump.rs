@@ -18,6 +18,8 @@ pub struct DumpOptions {
     /// Whether to include each node's source range with direct-child ranges
     /// replaced by their field names in `⟨angle brackets⟩`.
     pub show_abridged_source: bool,
+    /// Schema declaring collection fields to print even when they have no children.
+    pub empty_fields_schema: Option<Schema>,
 }
 
 impl Default for DumpOptions {
@@ -26,6 +28,7 @@ impl Default for DumpOptions {
             show_locations: false,
             show_content: true,
             show_abridged_source: false,
+            empty_fields_schema: None,
         }
     }
 }
@@ -236,12 +239,17 @@ fn dump_node<Id: TreeId>(
     // ids. So map the declared order through field NAMES into this AST's own id
     // space, keeping the two schemas independent (they share names, not ids).
     let named_field_ids: Vec<u16> = {
-        let present: Vec<u16> = node
+        let mut present: Vec<u16> = node
             .fields
             .keys()
             .copied()
             .filter(|&f| f != CHILD_FIELD)
             .collect();
+        if options.empty_fields_schema.is_some() {
+            present.extend(collection_field_ids(ast, node, options));
+            present.sort_unstable();
+            present.dedup();
+        }
         match type_check.and_then(|context| {
             context
                 .schema
@@ -253,7 +261,7 @@ fn dump_node<Id: TreeId>(
                     .iter()
                     .filter_map(|&f| schema.field_name_for_id(f))
                     .filter_map(|name| ast.field_id_for_name(name))
-                    .filter(|&f| f != CHILD_FIELD && node.fields.contains_key(&f))
+                    .filter(|&f| f != CHILD_FIELD && present.contains(&f))
                     .collect();
                 for &f in &present {
                     if !result.contains(&f) {
@@ -266,7 +274,7 @@ fn dump_node<Id: TreeId>(
         }
     };
     for field_id in named_field_ids {
-        let children = &node.fields[&field_id];
+        let children = node.field_children(field_id);
         let field_name = ast.field_name_for_id(field_id).unwrap_or("?");
         let child_type_check = type_check.map(|context| {
             let expected = expected_for_field(context.schema, node.kind_name(), field_name)
@@ -285,7 +293,7 @@ fn dump_node<Id: TreeId>(
             let child = ast.get_node(children[0]);
             let external = child.is_some_and(|child| is_external_child(node, child));
             if let Some(child) = child
-                && is_leaf(child)
+                && is_leaf(ast, child, options)
             {
                 write!(out, " ").unwrap();
                 dump_node_header(ast, child, source, options, child_type_check, external, out);
@@ -400,7 +408,7 @@ fn dump_node_header<Id: TreeId>(
     }
 
     // Content for leaf nodes
-    if options.show_content && node.is_named() && is_leaf(node) {
+    if options.show_content && node.is_named() && is_leaf(ast, node, options) {
         let content = node_content(node, source);
         if !content.is_empty() {
             write!(out, " {content:?}").unwrap();
@@ -424,8 +432,30 @@ fn dump_node_header<Id: TreeId>(
     writeln!(out).unwrap();
 }
 
-fn is_leaf<Id: TreeId>(node: &Node<Id>) -> bool {
-    node.fields.is_empty()
+fn collection_field_ids<'a, Id: TreeId>(
+    ast: &'a Ast<Id>,
+    node: &Node<Id>,
+    options: &'a DumpOptions,
+) -> impl Iterator<Item = u16> + 'a {
+    let kind = node.kind_name();
+    options.empty_fields_schema.iter().flat_map(move |schema| {
+        schema
+            .field_order(kind)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(move |&field| {
+                schema
+                    .field_cardinality(kind, field)
+                    .is_some_and(|cardinality| cardinality.multiple)
+            })
+            .filter_map(move |field| schema.field_name_for_id(field))
+            .filter_map(move |name| ast.field_id_for_name(name))
+    })
+}
+
+fn is_leaf<Id: TreeId>(ast: &Ast<Id>, node: &Node<Id>, options: &DumpOptions) -> bool {
+    node.fields.is_empty() && collection_field_ids(ast, node, options).next().is_none()
 }
 
 enum SourceSkeleton {
@@ -578,6 +608,7 @@ mod tests {
                 show_locations: false,
                 show_content: false,
                 show_abridged_source: true,
+                empty_fields_schema: None,
             },
         )
     }
@@ -620,6 +651,7 @@ mod tests {
                 show_locations: false,
                 show_content: false,
                 show_abridged_source: true,
+                empty_fields_schema: None,
             },
         );
 

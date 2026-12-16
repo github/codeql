@@ -1,0 +1,554 @@
+{
+  "$end": 285,
+  "$hasError": false,
+  "$lineStarts": [
+    0,
+    28,
+    42,
+    61,
+    82,
+    97,
+    115,
+    137,
+    152,
+    163,
+    164,
+    187,
+    201,
+    220,
+    241,
+    256,
+    274,
+    285
+  ],
+  "$pos": 0,
+  "endOfFileToken": {
+    "$end": 285,
+    "$pos": 285,
+    "kind": "token",
+    "text": "",
+    "tokenKind": "endOfFile"
+  },
+  "kind": "sourceFile",
+  "statements": [
+    {
+      "$end": 162,
+      "$pos": 0,
+      "item": {
+        "$end": 162,
+        "$pos": 0,
+        "attributes": [],
+        "bindingSpecifier": {
+          "$end": 3,
+          "$pos": 0,
+          "kind": "token",
+          "text": "let",
+          "tokenKind": "keyword(SwiftSyntax.Keyword.let)"
+        },
+        "bindings": [
+          {
+            "$end": 162,
+            "$pos": 4,
+            "initializer": {
+              "$end": 162,
+              "$pos": 21,
+              "equal": {
+                "$end": 22,
+                "$pos": 21,
+                "kind": "token",
+                "text": "=",
+                "tokenKind": "equal"
+              },
+              "kind": "initializerClause",
+              "value": {
+                "$end": 162,
+                "$pos": 23,
+                "base": {
+                  "$end": 27,
+                  "$pos": 23,
+                  "baseName": {
+                    "$end": 27,
+                    "$pos": 23,
+                    "kind": "token",
+                    "text": "base",
+                    "tokenKind": "identifier(\"base\")"
+                  },
+                  "kind": "declReferenceExpr"
+                },
+                "config": {
+                  "$end": 162,
+                  "$pos": 32,
+                  "clauses": [
+                    {
+                      "$end": 151,
+                      "$pos": 32,
+                      "condition": {
+                        "$end": 41,
+                        "$pos": 36,
+                        "baseName": {
+                          "$end": 41,
+                          "$pos": 36,
+                          "kind": "token",
+                          "text": "FIRST",
+                          "tokenKind": "identifier(\"FIRST\")"
+                        },
+                        "kind": "declReferenceExpr"
+                      },
+                      "elements": {
+                        "$end": 151,
+                        "$pos": 50,
+                        "base": {
+                          "$end": 96,
+                          "$pos": 50,
+                          "config": {
+                            "$end": 96,
+                            "$pos": 50,
+                            "clauses": [
+                              {
+                                "$end": 81,
+                                "$pos": 50,
+                                "condition": {
+                                  "$end": 60,
+                                  "$pos": 54,
+                                  "baseName": {
+                                    "$end": 60,
+                                    "$pos": 54,
+                                    "kind": "token",
+                                    "text": "SECOND",
+                                    "tokenKind": "identifier(\"SECOND\")"
+                                  },
+                                  "kind": "declReferenceExpr"
+                                },
+                                "elements": {
+                                  "$end": 81,
+                                  "$pos": 73,
+                                  "additionalTrailingClosures": [],
+                                  "arguments": [],
+                                  "calledExpression": {
+                                    "$end": 79,
+                                    "$pos": 73,
+                                    "declName": {
+                                      "$end": 79,
+                                      "$pos": 74,
+                                      "baseName": {
+                                        "$end": 79,
+                                        "$pos": 74,
+                                        "kind": "token",
+                                        "text": "first",
+                                        "tokenKind": "identifier(\"first\")"
+                                      },
+                                      "kind": "declReferenceExpr"
+                                    },
+                                    "kind": "memberAccessExpr",
+                                    "period": {
+                                      "$end": 74,
+                                      "$pos": 73,
+                                      "kind": "token",
+                                      "text": ".",
+                                      "tokenKind": "period"
+                                    }
+                                  },
+                                  "kind": "functionCallExpr",
+                                  "leftParen": {
+                                    "$end": 80,
+                                    "$pos": 79,
+                                    "kind": "token",
+                                    "text": "(",
+                                    "tokenKind": "leftParen"
+                                  },
+                                  "rightParen": {
+                                    "$end": 81,
+                                    "$pos": 80,
+                                    "kind": "token",
+                                    "text": ")",
+                                    "tokenKind": "rightParen"
+                                  }
+                                },
+                                "kind": "ifConfigClause",
+                                "poundKeyword": {
+                                  "$end": 53,
+                                  "$pos": 50,
+                                  "kind": "token",
+                                  "text": "#if",
+                                  "tokenKind": "poundIf"
+                                }
+                              }
+                            ],
+                            "kind": "ifConfigDecl",
+                            "poundEndif": {
+                              "$end": 96,
+                              "$pos": 90,
+                              "kind": "token",
+                              "text": "#endif",
+                              "tokenKind": "poundEndif"
+                            }
+                          },
+                          "kind": "postfixIfConfigExpr"
+                        },
+                        "config": {
+                          "$end": 151,
+                          "$pos": 105,
+                          "clauses": [
+                            {
+                              "$end": 136,
+                              "$pos": 105,
+                              "condition": {
+                                "$end": 114,
+                                "$pos": 109,
+                                "baseName": {
+                                  "$end": 114,
+                                  "$pos": 109,
+                                  "kind": "token",
+                                  "text": "THIRD",
+                                  "tokenKind": "identifier(\"THIRD\")"
+                                },
+                                "kind": "declReferenceExpr"
+                              },
+                              "elements": {
+                                "$end": 136,
+                                "$pos": 127,
+                                "additionalTrailingClosures": [],
+                                "arguments": [],
+                                "calledExpression": {
+                                  "$end": 134,
+                                  "$pos": 127,
+                                  "declName": {
+                                    "$end": 134,
+                                    "$pos": 128,
+                                    "baseName": {
+                                      "$end": 134,
+                                      "$pos": 128,
+                                      "kind": "token",
+                                      "text": "second",
+                                      "tokenKind": "identifier(\"second\")"
+                                    },
+                                    "kind": "declReferenceExpr"
+                                  },
+                                  "kind": "memberAccessExpr",
+                                  "period": {
+                                    "$end": 128,
+                                    "$pos": 127,
+                                    "kind": "token",
+                                    "text": ".",
+                                    "tokenKind": "period"
+                                  }
+                                },
+                                "kind": "functionCallExpr",
+                                "leftParen": {
+                                  "$end": 135,
+                                  "$pos": 134,
+                                  "kind": "token",
+                                  "text": "(",
+                                  "tokenKind": "leftParen"
+                                },
+                                "rightParen": {
+                                  "$end": 136,
+                                  "$pos": 135,
+                                  "kind": "token",
+                                  "text": ")",
+                                  "tokenKind": "rightParen"
+                                }
+                              },
+                              "kind": "ifConfigClause",
+                              "poundKeyword": {
+                                "$end": 108,
+                                "$pos": 105,
+                                "kind": "token",
+                                "text": "#if",
+                                "tokenKind": "poundIf"
+                              }
+                            }
+                          ],
+                          "kind": "ifConfigDecl",
+                          "poundEndif": {
+                            "$end": 151,
+                            "$pos": 145,
+                            "kind": "token",
+                            "text": "#endif",
+                            "tokenKind": "poundEndif"
+                          }
+                        },
+                        "kind": "postfixIfConfigExpr"
+                      },
+                      "kind": "ifConfigClause",
+                      "poundKeyword": {
+                        "$end": 35,
+                        "$pos": 32,
+                        "kind": "token",
+                        "text": "#if",
+                        "tokenKind": "poundIf"
+                      }
+                    }
+                  ],
+                  "kind": "ifConfigDecl",
+                  "poundEndif": {
+                    "$end": 162,
+                    "$pos": 156,
+                    "kind": "token",
+                    "text": "#endif",
+                    "tokenKind": "poundEndif"
+                  }
+                },
+                "kind": "postfixIfConfigExpr"
+              }
+            },
+            "kind": "patternBinding",
+            "pattern": {
+              "$end": 20,
+              "$pos": 4,
+              "identifier": {
+                "$end": 20,
+                "$pos": 4,
+                "kind": "token",
+                "text": "conditionalChain",
+                "tokenKind": "identifier(\"conditionalChain\")"
+              },
+              "kind": "identifierPattern"
+            }
+          }
+        ],
+        "kind": "variableDecl",
+        "modifiers": []
+      },
+      "kind": "codeBlockItem"
+    },
+    {
+      "$end": 284,
+      "$pos": 164,
+      "item": {
+        "$end": 284,
+        "$pos": 164,
+        "attributes": [],
+        "bindingSpecifier": {
+          "$end": 167,
+          "$pos": 164,
+          "kind": "token",
+          "text": "let",
+          "tokenKind": "keyword(SwiftSyntax.Keyword.let)"
+        },
+        "bindings": [
+          {
+            "$end": 284,
+            "$pos": 168,
+            "initializer": {
+              "$end": 284,
+              "$pos": 180,
+              "equal": {
+                "$end": 181,
+                "$pos": 180,
+                "kind": "token",
+                "text": "=",
+                "tokenKind": "equal"
+              },
+              "kind": "initializerClause",
+              "value": {
+                "$end": 284,
+                "$pos": 182,
+                "base": {
+                  "$end": 186,
+                  "$pos": 182,
+                  "baseName": {
+                    "$end": 186,
+                    "$pos": 182,
+                    "kind": "token",
+                    "text": "base",
+                    "tokenKind": "identifier(\"base\")"
+                  },
+                  "kind": "declReferenceExpr"
+                },
+                "config": {
+                  "$end": 284,
+                  "$pos": 191,
+                  "clauses": [
+                    {
+                      "$end": 273,
+                      "$pos": 191,
+                      "condition": {
+                        "$end": 200,
+                        "$pos": 195,
+                        "baseName": {
+                          "$end": 200,
+                          "$pos": 195,
+                          "kind": "token",
+                          "text": "FIRST",
+                          "tokenKind": "identifier(\"FIRST\")"
+                        },
+                        "kind": "declReferenceExpr"
+                      },
+                      "elements": {
+                        "$end": 273,
+                        "$pos": 209,
+                        "additionalTrailingClosures": [],
+                        "arguments": [],
+                        "calledExpression": {
+                          "$end": 271,
+                          "$pos": 209,
+                          "base": {
+                            "$end": 255,
+                            "$pos": 209,
+                            "config": {
+                              "$end": 255,
+                              "$pos": 209,
+                              "clauses": [
+                                {
+                                  "$end": 240,
+                                  "$pos": 209,
+                                  "condition": {
+                                    "$end": 219,
+                                    "$pos": 213,
+                                    "baseName": {
+                                      "$end": 219,
+                                      "$pos": 213,
+                                      "kind": "token",
+                                      "text": "SECOND",
+                                      "tokenKind": "identifier(\"SECOND\")"
+                                    },
+                                    "kind": "declReferenceExpr"
+                                  },
+                                  "elements": {
+                                    "$end": 240,
+                                    "$pos": 232,
+                                    "additionalTrailingClosures": [],
+                                    "arguments": [],
+                                    "calledExpression": {
+                                      "$end": 238,
+                                      "$pos": 232,
+                                      "declName": {
+                                        "$end": 238,
+                                        "$pos": 233,
+                                        "baseName": {
+                                          "$end": 238,
+                                          "$pos": 233,
+                                          "kind": "token",
+                                          "text": "first",
+                                          "tokenKind": "identifier(\"first\")"
+                                        },
+                                        "kind": "declReferenceExpr"
+                                      },
+                                      "kind": "memberAccessExpr",
+                                      "period": {
+                                        "$end": 233,
+                                        "$pos": 232,
+                                        "kind": "token",
+                                        "text": ".",
+                                        "tokenKind": "period"
+                                      }
+                                    },
+                                    "kind": "functionCallExpr",
+                                    "leftParen": {
+                                      "$end": 239,
+                                      "$pos": 238,
+                                      "kind": "token",
+                                      "text": "(",
+                                      "tokenKind": "leftParen"
+                                    },
+                                    "rightParen": {
+                                      "$end": 240,
+                                      "$pos": 239,
+                                      "kind": "token",
+                                      "text": ")",
+                                      "tokenKind": "rightParen"
+                                    }
+                                  },
+                                  "kind": "ifConfigClause",
+                                  "poundKeyword": {
+                                    "$end": 212,
+                                    "$pos": 209,
+                                    "kind": "token",
+                                    "text": "#if",
+                                    "tokenKind": "poundIf"
+                                  }
+                                }
+                              ],
+                              "kind": "ifConfigDecl",
+                              "poundEndif": {
+                                "$end": 255,
+                                "$pos": 249,
+                                "kind": "token",
+                                "text": "#endif",
+                                "tokenKind": "poundEndif"
+                              }
+                            },
+                            "kind": "postfixIfConfigExpr"
+                          },
+                          "declName": {
+                            "$end": 271,
+                            "$pos": 265,
+                            "baseName": {
+                              "$end": 271,
+                              "$pos": 265,
+                              "kind": "token",
+                              "text": "second",
+                              "tokenKind": "identifier(\"second\")"
+                            },
+                            "kind": "declReferenceExpr"
+                          },
+                          "kind": "memberAccessExpr",
+                          "period": {
+                            "$end": 265,
+                            "$pos": 264,
+                            "kind": "token",
+                            "text": ".",
+                            "tokenKind": "period"
+                          }
+                        },
+                        "kind": "functionCallExpr",
+                        "leftParen": {
+                          "$end": 272,
+                          "$pos": 271,
+                          "kind": "token",
+                          "text": "(",
+                          "tokenKind": "leftParen"
+                        },
+                        "rightParen": {
+                          "$end": 273,
+                          "$pos": 272,
+                          "kind": "token",
+                          "text": ")",
+                          "tokenKind": "rightParen"
+                        }
+                      },
+                      "kind": "ifConfigClause",
+                      "poundKeyword": {
+                        "$end": 194,
+                        "$pos": 191,
+                        "kind": "token",
+                        "text": "#if",
+                        "tokenKind": "poundIf"
+                      }
+                    }
+                  ],
+                  "kind": "ifConfigDecl",
+                  "poundEndif": {
+                    "$end": 284,
+                    "$pos": 278,
+                    "kind": "token",
+                    "text": "#endif",
+                    "tokenKind": "poundEndif"
+                  }
+                },
+                "kind": "postfixIfConfigExpr"
+              }
+            },
+            "kind": "patternBinding",
+            "pattern": {
+              "$end": 179,
+              "$pos": 168,
+              "identifier": {
+                "$end": 179,
+                "$pos": 168,
+                "kind": "token",
+                "text": "memberChain",
+                "tokenKind": "identifier(\"memberChain\")"
+              },
+              "kind": "identifierPattern"
+            }
+          }
+        ],
+        "kind": "variableDecl",
+        "modifiers": []
+      },
+      "kind": "codeBlockItem"
+    }
+  ]
+}

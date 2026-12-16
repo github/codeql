@@ -333,6 +333,7 @@ sourceFile
                                   baseName: identifier "FIRST"
                               poundKeyword: #if
                             ifConfigClause
+                              elements:
                               poundKeyword: #else
                           poundEndif: #endif
               pattern:

@@ -3,7 +3,8 @@ use std::path::Path;
 
 use codeql_extractor::extractor::desugaring;
 use yeast::OutputAst as Ast;
-use yeast::dump::{DumpOptions, dump_ast, dump_ast_with_type_errors_and_options};
+use yeast::dump::{DumpOptions, dump_ast_with_options, dump_ast_with_type_errors_and_options};
+use yeast::schema::FieldCardinality;
 
 #[path = "../src/languages/mod.rs"]
 mod languages;
@@ -28,7 +29,7 @@ fn update_mode_enabled() -> bool {
 ///
 /// ---
 ///
-/// <raw swift-syntax AST (the yeast tree the adapter builds, pre-desugaring)>
+/// <raw parser AST (the yeast tree before desugaring)>
 ///
 /// ---
 ///
@@ -67,12 +68,19 @@ fn run_desugaring(lang: &desugaring::LanguageSpec, input: &str) -> Result<Ast, S
         .map_err(|e| format!("Desugaring failed: {e}"))
 }
 
-/// Produce the raw (pre-desugar) parse tree dump for `input` — the `yeast::Ast`
-/// the language's parser builds, before any desugaring rules. Useful for seeing
-/// what the mapping rules operate on.
-fn dump_raw_parse(lang: &desugaring::LanguageSpec, input: &str) -> Result<String, String> {
+/// Produce the raw (pre-desugar) parse tree dump for `input`.
+fn dump_raw_parse(
+    lang: &desugaring::LanguageSpec,
+    input: &str,
+    options: &DumpOptions,
+) -> Result<String, String> {
     let parsed = lang.parse(input.as_bytes())?;
-    Ok(dump_ast(&parsed.ast, parsed.ast.get_root(), input))
+    Ok(dump_ast_with_options(
+        &parsed.ast,
+        parsed.ast.get_root(),
+        input,
+        options,
+    ))
 }
 
 /// Collect the set of corpus test "stems" (paths without an extension) under
@@ -118,6 +126,24 @@ fn test_corpus() {
     let update_mode = update_mode_enabled();
     let all_languages = languages::all_language_specs();
     let corpus_dir = corpus_dir();
+    let mut input_schema =
+        yeast::node_types_yaml::schema_from_yaml(include_str!("../swift_node_types.yml"))
+            .expect("Failed to parse Swift input schema");
+    // SwiftSyntax represents even an empty #if branch as a collection, although
+    // its schema also permits a single expression or an absent elements field.
+    let elements = input_schema.field_id_for_name("elements").unwrap();
+    input_schema.set_field_cardinality(
+        "ifConfigClause",
+        elements,
+        FieldCardinality {
+            multiple: true,
+            required: false,
+        },
+    );
+    let raw_dump_options = DumpOptions {
+        empty_fields_schema: Some(input_schema),
+        ..DumpOptions::default()
+    };
 
     for lang in all_languages {
         let output_schema = yeast::node_types_yaml::schema_from_yaml(languages::OUTPUT_AST_SCHEMA)
@@ -191,7 +217,7 @@ fn test_corpus() {
                 // Ensure the AST passes below operate on the source of truth.
                 let case_input = swift_input;
 
-                match dump_raw_parse(&lang, &case_input) {
+                match dump_raw_parse(&lang, &case_input, &raw_dump_options) {
                     Err(e) => {
                         failures.push(format!(
                             "Raw parse failed in {}: {}",
