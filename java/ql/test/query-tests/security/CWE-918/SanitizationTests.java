@@ -184,53 +184,53 @@ public class SanitizationTests extends HttpServlet {
     private void testSlashPrefixSanitization(HttpServletRequest request, String host, String scheme, int id)
             throws Exception {
         // BAD: standalone leading "/" allows protocol-relative URLs like "//evil.com"
-        String leadingSlash = "/" + request.getParameter("slash1"); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(leadingSlash)).build(), null); // $ MISSING: Alert
+        String leadingSlash = "/" + request.getParameter("slash1"); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(leadingSlash)).build(), null); // $ Alert
 
         // BAD: URI.resolve("/" + path) against a fixed base URI still resolves "//evil.com" to evil.com
-        URI resolved = URI.create("https://example.com/").resolve("/" + request.getParameter("slash2")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(resolved).build(), null); // $ MISSING: Alert
+        URI resolved = URI.create("https://example.com/").resolve("/" + request.getParameter("slash2")); // $ Source
+        client.send(HttpRequest.newBuilder(resolved).build(), null); // $ Alert
 
         // BAD: empty or separator-ending prefix before "/" (parenthesized to avoid javac constant folding)
-        String emptyPrefix = "" + ("/" + request.getParameter("slash3")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(emptyPrefix)).build(), null); // $ MISSING: Alert
+        String emptyPrefix = "" + ("/" + request.getParameter("slash3")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(emptyPrefix)).build(), null); // $ Alert
 
-        String schemeSlashPrefix = "http:/" + ("/" + request.getParameter("slash4")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(schemeSlashPrefix)).build(), null); // $ MISSING: Alert
+        String schemeSlashPrefix = "http:/" + ("/" + request.getParameter("slash4")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(schemeSlashPrefix)).build(), null); // $ Alert
 
-        String schemeColonPrefix = "http:" + ("/" + request.getParameter("slash5")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(schemeColonPrefix)).build(), null); // $ MISSING: Alert
+        String schemeColonPrefix = "http:" + ("/" + request.getParameter("slash5")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(schemeColonPrefix)).build(), null); // $ Alert
 
-        String dynSchemePrefix = (scheme + ":/") + ("/" + request.getParameter("slash6")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(dynSchemePrefix)).build(), null); // $ MISSING: Alert
+        String dynSchemePrefix = (scheme + ":/") + ("/" + request.getParameter("slash6")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(dynSchemePrefix)).build(), null); // $ Alert
 
         final String proto = "http:";
-        String constCharSepPrefix = (proto + '/') + ("/" + request.getParameter("slash6b")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(constCharSepPrefix)).build(), null); // $ MISSING: Alert
+        String constCharSepPrefix = (proto + '/') + ("/" + request.getParameter("slash6b")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(constCharSepPrefix)).build(), null); // $ Alert
 
         // BAD: StringBuilder without a preceding host or path segment
         StringBuilder sbCapacity = new StringBuilder(16);
-        sbCapacity.append("/").append(request.getParameter("slash7")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(sbCapacity.toString())).build(), null); // $ MISSING: Alert
+        sbCapacity.append("/").append(request.getParameter("slash7")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(sbCapacity.toString())).build(), null); // $ Alert
 
         StringBuilder sbSlashCtor = new StringBuilder("/");
-        sbSlashCtor.append(request.getParameter("slash8")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(sbSlashCtor.toString())).build(), null); // $ MISSING: Alert
+        sbSlashCtor.append(request.getParameter("slash8")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(sbSlashCtor.toString())).build(), null); // $ Alert
 
         StringBuilder sbCharSep = new StringBuilder("http:").append('/');
-        sbCharSep.append("/").append(request.getParameter("slash9")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(sbCharSep.toString())).build(), null); // $ MISSING: Alert
+        sbCharSep.append("/").append(request.getParameter("slash9")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(sbCharSep.toString())).build(), null); // $ Alert
 
         // BAD: String.format with leading "/" or separator-ending prefix
-        String fmtLeadingSlash = String.format("%s%s", "/", request.getParameter("slash10")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(fmtLeadingSlash)).build(), null); // $ MISSING: Alert
+        String fmtLeadingSlash = String.format("%s%s", "/", request.getParameter("slash10")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(fmtLeadingSlash)).build(), null); // $ Alert
 
-        String fmtSchemePrefix = String.format("http:/%s", "/" + request.getParameter("slash11")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(fmtSchemePrefix)).build(), null); // $ MISSING: Alert
+        String fmtSchemePrefix = String.format("http:/%s", "/" + request.getParameter("slash11")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(fmtSchemePrefix)).build(), null); // $ Alert
 
         // "%1$s" is used at the start of the format string as well as at the end
-        String fmtReusedSlash = String.format("%1$s%2$s%1$s", "/", request.getParameter("slash12")); // $ MISSING: Source
-        client.send(HttpRequest.newBuilder(new URI(fmtReusedSlash)).build(), null); // $ MISSING: Alert
+        String fmtReusedSlash = String.format("%1$s%2$s%1$s", "/", request.getParameter("slash12")); // $ Source
+        client.send(HttpRequest.newBuilder(new URI(fmtReusedSlash)).build(), null); // $ Alert
 
         // GOOD: "/" preceded by a host or non-empty path segment fixes the host
         String safeHostConcat = host + "/" + request.getParameter("safeSlash1");

@@ -45,14 +45,14 @@ public class UrlRedirect extends HttpServlet {
 	protected void testSlashPrefix(HttpServletRequest request, HttpServletResponse response, String host)
 	throws IOException {
 		// BAD: standalone leading "/" allows protocol-relative URLs like "//evil.com"
-		response.sendRedirect("/" + request.getParameter("next")); // $ MISSING: Alert
+		response.sendRedirect("/" + request.getParameter("next")); // $ Alert
 
 		// GOOD: "/" preceded by a host
 		response.sendRedirect(host + "/" + request.getParameter("next"));
 
-		// GOOD: "/" preceded by a host via a variable
-		String path = "/" + request.getParameter("next");
-		response.sendRedirect(host + path);
+		// GOOD: "/" preceded by a host via a variable, but prefix checks only inspect the expression containing "/"
+		String path = "/" + request.getParameter("next"); // $ SPURIOUS: Source
+		response.sendRedirect(host + path); // $ SPURIOUS: Alert
 
 		// BAD: `request.getContextPath()` may be ""
 		response.sendRedirect(request.getContextPath() + "/" + request.getParameter("next")); // $ MISSING: Alert

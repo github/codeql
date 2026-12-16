@@ -929,14 +929,14 @@ class SpringInferredViewTypeRegressions {
 class SpringSlashPrefixRegressions {
     @GetMapping("/redirect-colon-right-assoc-slash")
     public String redirectColonRightAssocSlash(HttpServletRequest request) {
-        String next = request.getParameter("next"); // $ MISSING: Source
-        return "redirect:" + ("/" + next); // $ MISSING: Alert
+        String next = request.getParameter("next"); // $ Source
+        return "redirect:" + ("/" + next); // $ Alert
     }
 
     @GetMapping("/redirect-view-leading-slash")
     public RedirectView redirectViewLeadingSlash(HttpServletRequest request) {
-        String next = request.getParameter("next"); // $ MISSING: Source
-        return new RedirectView("/" + next); // $ MISSING: Alert
+        String next = request.getParameter("next"); // $ Source
+        return new RedirectView("/" + next); // $ Alert
     }
 
     @GetMapping("/safe-redirect-path-prefix-slash")
