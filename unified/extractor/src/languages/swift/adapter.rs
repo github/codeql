@@ -66,6 +66,7 @@ fn is_metadata_key(key: &str) -> bool {
             | "$pos"
             | "$end"
             | "$lineStarts"
+            | "$literalValue"
             | "tokenKind"
             | "text"
             | "leadingTrivia"
@@ -134,7 +135,8 @@ struct KindInfo {
     /// `true` for named nodes (layout nodes + varying tokens), `false` for
     /// anonymous tokens (fixed keywords/punctuation).
     is_named: bool,
-    /// The leaf text for tokens (empty for layout nodes).
+    /// The leaf text for tokens or the interpreted value of a numeric literal
+    /// expression.
     text: String,
 }
 
@@ -150,7 +152,11 @@ fn classify(node: &Value) -> Result<KindInfo, String> {
         return Ok(KindInfo {
             name: kind.to_string(),
             is_named: true,
-            text: String::new(),
+            text: node
+                .get("$literalValue")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
         });
     }
 

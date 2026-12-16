@@ -58,7 +58,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
   }
 
   private class IntegerConstant extends ConstantExpr instanceof U::IntLiteral {
-    override int asIntegerValue() { result = super.getValue().toInt() }
+    override int asIntegerValue() { result = super.getIntValue() }
   }
 
   private class StringConstant extends ConstantExpr {

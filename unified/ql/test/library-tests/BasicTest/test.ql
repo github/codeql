@@ -18,14 +18,14 @@ query predicate exprStringValue(Expr e, string value) {
 
 query predicate integerLiteral(IntLiteral e, string raw, string value) {
   e.getFile().getBaseName() = "numbers.swift" and
-  raw = e.getValue() and
-  if exists(raw.toInt()) then value = raw.toInt().toString() else value = "<no value>"
+  raw = e.getRawText() and
+  if exists(e.getValue()) then value = e.getValue() else value = "<no value>"
 }
 
 query predicate floatLiteral(FloatLiteral e, string raw, string value) {
   e.getFile().getBaseName() = "numbers.swift" and
-  raw = e.getValue() and
-  if exists(raw.toFloat()) then value = raw.toFloat().toString() else value = "<no value>"
+  raw = e.getRawText() and
+  value = e.getValue()
 }
 
 query predicate unexpectedUnaryTuple(TupleExpr tuple) { count(tuple.getAnElement()) = 1 }
