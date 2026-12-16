@@ -247,9 +247,9 @@ edges
 | SpringUrlRedirect.java:898:23:898:50 | getParameter(...) : String | SpringUrlRedirect.java:901:22:901:25 | next | provenance | Src:MaD:8  |
 | SpringUrlRedirect.java:907:23:907:50 | getParameter(...) : String | SpringUrlRedirect.java:909:21:909:24 | next | provenance | Src:MaD:8  |
 | UrlRedirect.java:32:37:32:66 | getParameter(...) : String | UrlRedirect.java:32:25:32:67 | weakCleanup(...) | provenance | Src:MaD:8 MaD:9 |
-| UrlRedirect.java:32:37:32:66 | getParameter(...) : String | UrlRedirect.java:45:28:45:39 | input : String | provenance | Src:MaD:8  |
-| UrlRedirect.java:45:28:45:39 | input : String | UrlRedirect.java:46:10:46:14 | input : String | provenance |  |
-| UrlRedirect.java:46:10:46:14 | input : String | UrlRedirect.java:46:10:46:40 | replaceAll(...) : String | provenance | MaD:9 |
+| UrlRedirect.java:32:37:32:66 | getParameter(...) : String | UrlRedirect.java:61:28:61:39 | input : String | provenance | Src:MaD:8  |
+| UrlRedirect.java:61:28:61:39 | input : String | UrlRedirect.java:62:10:62:14 | input : String | provenance |  |
+| UrlRedirect.java:62:10:62:14 | input : String | UrlRedirect.java:62:10:62:40 | replaceAll(...) : String | provenance | MaD:9 |
 | mad/Test.java:9:16:9:41 | getParameter(...) : String | mad/Test.java:14:31:14:38 | source(...) : String | provenance | Src:MaD:8  |
 | mad/Test.java:14:31:14:38 | source(...) : String | mad/Test.java:14:22:14:38 | (...)... | provenance | Sink:MaD:5 |
 models
@@ -504,9 +504,9 @@ nodes
 | UrlRedirect.java:32:37:32:66 | getParameter(...) : String | semmle.label | getParameter(...) : String |
 | UrlRedirect.java:39:34:39:63 | getParameter(...) | semmle.label | getParameter(...) |
 | UrlRedirect.java:42:43:42:72 | getParameter(...) | semmle.label | getParameter(...) |
-| UrlRedirect.java:45:28:45:39 | input : String | semmle.label | input : String |
-| UrlRedirect.java:46:10:46:14 | input : String | semmle.label | input : String |
-| UrlRedirect.java:46:10:46:40 | replaceAll(...) : String | semmle.label | replaceAll(...) : String |
+| UrlRedirect.java:61:28:61:39 | input : String | semmle.label | input : String |
+| UrlRedirect.java:62:10:62:14 | input : String | semmle.label | input : String |
+| UrlRedirect.java:62:10:62:40 | replaceAll(...) : String | semmle.label | replaceAll(...) : String |
 | mad/Test.java:9:16:9:41 | getParameter(...) : String | semmle.label | getParameter(...) : String |
 | mad/Test.java:14:22:14:38 | (...)... | semmle.label | (...)... |
 | mad/Test.java:14:31:14:38 | source(...) : String | semmle.label | source(...) : String |
@@ -524,4 +524,4 @@ subpaths
 | SpringUrlRedirect.java:659:29:659:32 | next : String | SpringUrlRedirect.java:13:31:13:41 | path : String | SpringUrlRedirect.java:14:16:14:33 | ... + ... : String | SpringUrlRedirect.java:659:20:659:33 | redirect(...) |
 | SpringUrlRedirect.java:681:51:681:54 | next : String | SpringUrlRedirect.java:673:40:673:50 | next : String | SpringUrlRedirect.java:675:16:675:28 | ... + ... : String | SpringUrlRedirect.java:681:33:681:55 | localPrefixHelper(...) |
 | SpringUrlRedirect.java:862:48:862:51 | next : String | SpringUrlRedirect.java:850:37:850:47 | path : String | SpringUrlRedirect.java:851:16:851:30 | switch (...) : String | SpringUrlRedirect.java:862:33:862:60 | switchRedirect(...) |
-| UrlRedirect.java:32:37:32:66 | getParameter(...) : String | UrlRedirect.java:45:28:45:39 | input : String | UrlRedirect.java:46:10:46:40 | replaceAll(...) : String | UrlRedirect.java:32:25:32:67 | weakCleanup(...) |
+| UrlRedirect.java:32:37:32:66 | getParameter(...) : String | UrlRedirect.java:61:28:61:39 | input : String | UrlRedirect.java:62:10:62:40 | replaceAll(...) : String | UrlRedirect.java:32:25:32:67 | weakCleanup(...) |

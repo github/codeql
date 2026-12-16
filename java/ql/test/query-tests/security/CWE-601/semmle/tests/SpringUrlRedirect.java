@@ -924,3 +924,24 @@ class SpringInferredViewTypeRegressions {
         return new ModelAndView(new RedirectView("/account"));
     }
 }
+
+@Controller
+class SpringSlashPrefixRegressions {
+    @GetMapping("/redirect-colon-right-assoc-slash")
+    public String redirectColonRightAssocSlash(HttpServletRequest request) {
+        String next = request.getParameter("next"); // $ MISSING: Source
+        return "redirect:" + ("/" + next); // $ MISSING: Alert
+    }
+
+    @GetMapping("/redirect-view-leading-slash")
+    public RedirectView redirectViewLeadingSlash(HttpServletRequest request) {
+        String next = request.getParameter("next"); // $ MISSING: Source
+        return new RedirectView("/" + next); // $ MISSING: Alert
+    }
+
+    @GetMapping("/safe-redirect-path-prefix-slash")
+    public String safeRedirectPathPrefixSlash(HttpServletRequest request) {
+        String next = request.getParameter("next");
+        return "redirect:/account" + ("/" + next);
+    }
+}
