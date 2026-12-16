@@ -220,3 +220,12 @@ func testAliasedVersions(config: URLSessionConfiguration) {
   config.tlsMinimumSupportedProtocolVersion = Version.TLSv10 // $ MISSING: Alert
   config.tlsMinimumSupportedProtocol = LegacyVersion.tlsProtocol11 // $ MISSING: Alert
 }
+
+extension URLSessionConfiguration {
+  static var `default`: URLSessionConfiguration { URLSessionConfiguration() }
+}
+
+func testDefaultConfiguration() {
+  let config = URLSessionConfiguration.default
+  config.tlsMinimumSupportedProtocolVersion = tls_protocol_version_t.TLSv10 // $ MISSING: Alert
+}
