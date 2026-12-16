@@ -64,21 +64,25 @@ module StringPrefixesInternal {
    * a candidate expression `e`.
    */
   module Make<candidateSig/1 isCandidate> {
-    private Expr getEnclosingLeftAdd(Expr e) {
+    /**
+     * Gets `e` itself, or an `AddExpr` that has `e` as its leftmost operand
+     * (for example, `"/" + x` when `e` is `"/"`).
+     */
+    private Expr getExprStartingWith(Expr e) {
       isCandidate(e) and result = e
       or
-      result.(AddExpr).getLeftOperand() = getEnclosingLeftAdd(e)
+      result.(AddExpr).getLeftOperand() = getExprStartingWith(e)
     }
 
     private Expr getRawPrecedingExpr(Expr e) {
       // Expression immediately preceding `e` in a tree of string additions:
-      result = any(AddExpr add | add.getRightOperand() = getEnclosingLeftAdd(e)).getLeftOperand()
+      result = any(AddExpr add | add.getRightOperand() = getExprStartingWith(e)).getLeftOperand()
       or
-      result = any(AssignAddExpr add | add.getRhs() = getEnclosingLeftAdd(e)).getDest()
+      result = any(AssignAddExpr add | add.getRhs() = getExprStartingWith(e)).getDest()
       or
       // Expression immediately preceding `e` in a sequence of StringBuilder operations:
       exists(StringBuilderConstructorOrAppend prior, StringBuilderAppend appendCall |
-        appendCall.getArgument(0) = getEnclosingLeftAdd(e) and
+        appendCall.getArgument(0) = getExprStartingWith(e) and
         (
           prior = appendCall.getQualifier()
           or
@@ -127,7 +131,7 @@ module StringPrefixesInternal {
      */
     string getPrecedingFormatPrefix(Expr e) {
       exists(FormattingCall formatCall, FormatString formatString, int argIdx, int offset |
-        formatCall.getArgumentToBeFormatted(argIdx) = getEnclosingLeftAdd(e) and
+        formatCall.getArgumentToBeFormatted(argIdx) = getExprStartingWith(e) and
         formatString = unique(FormatString fs | fs = formatCall.getAFormatString()) and
         offset = min(formatString.getAnArgUsageOffset(argIdx)) and
         offset > 0 and
