@@ -130,7 +130,7 @@ func trailingClosureFlow() {
         completion(source("trailing.1"))
     }
     invoke {
-        sink($0)  // $ MISSING: hasValueFlow=trailing.1
+        sink($0)  // $ hasValueFlow=trailing.1
     }
 }
 
@@ -140,7 +140,7 @@ func multipleTrailingClosureFlow() {
         second(source("trailing.3"))
     }
     invoke {
-        sink($0)  // $ MISSING: hasValueFlow=trailing.2
+        sink($0)  // $ hasValueFlow=trailing.2
     } second: {
         sink($0)  // $ hasValueFlow=trailing.3
     }
@@ -156,7 +156,7 @@ func targetSpecificTrailingFlow() {
         third(source("target-specific.4"))
     }
     invoke {
-        sink($0)  // $ MISSING: hasValueFlow=target-specific.1 hasValueFlow=target-specific.4
+        sink($0)  // $ hasValueFlow=target-specific.1 hasValueFlow=target-specific.4
     }
 }
 
@@ -170,7 +170,7 @@ func namedFunctionValueFlow() {
 
 func namedFunctionValueLabelFlow() {
     func callback(value: String) {
-        sink(value)  // $ MISSING: hasValueFlow=function-value.2
+        sink(value)  // $ hasValueFlow=function-value.2
     }
     let f: (String) -> Void = callback
     f(source("function-value.2"))

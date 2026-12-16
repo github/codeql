@@ -13,7 +13,7 @@ func defaultedTrailing(
 
 func testAmbiguousTrailing() {
     defaultedTrailing { value in
-        _ = value  // $ type=value:Int $ MISSING: type=value:String
+        _ = value  // $ type=value:Int $ type=value:String
     }  // $ target=defaultedTrailing
 }
 
@@ -31,7 +31,7 @@ func skippedTrailing(count: Int = 0, completion: (String) -> Void) {}
 
 func testSkippedTrailing() {
     skippedTrailing { value in
-        _ = value  // $ MISSING: type=value:String
+        _ = value  // $ type=value:String
     }  // $ target=skippedTrailing
 }
 
@@ -43,5 +43,5 @@ func testTrailingResult() {
     let result = trailingResult {
         "result"
     }  // $ target=trailingResult
-    _ = result  // $ MISSING: type=result:String
+    _ = result  // $ type=result:String
 }

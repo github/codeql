@@ -10,7 +10,7 @@
  * - Type parameters inherited in extensions (extractor change?)
  * - Primary associated types
  * - Key paths
- * - Overloading (both arity based and type based)
+ * - Type-based overloading
  * - Indexing expressions
  * - Operations
  */
@@ -30,6 +30,7 @@ private import TypeAbstraction as TA
 private import TypeMention
 private import TypeInferencePlugin
 private import TypeInferencePlugin as Plugin
+private import CallSignatures as Signatures
 
 class Type = T::Type;
 
@@ -625,21 +626,21 @@ module Input3 implements InputSig3 {
       )
     }
 
-    Callable getTarget() {
-      (
-        // mutual recursion; call with explicit receiver: `obj.foo(42)`
-        result = lookupMember(this.getCallee())
-        or
-        // mutual recursion; call to a function expression: `callback(42)`
-        result.asCallable() = this.getInvokeTarget(_)
-        or
-        // no mutual recursion; can be resolved directly with static name binding
-        result = this.getTargetViaStaticNameBinding()
-      ) and
+    /** Gets a directly named candidate before filtering by signature. */
+    Callable getADirectTargetCandidate() {
+      result = [lookupMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
       // handled as a field access
       not result.asCallable() instanceof AccessorDeclaration and
       // only invoked from a setter position; see `resolveSetterCallTarget`
       not result.asCallable() instanceof SetterMethodDeclaration
+    }
+
+    Callable getTarget() {
+      result = this.getADirectTargetCandidate() and
+      Signatures::matchesCall(this, result.asCallable())
+      or
+      // A function value uses the synthetic invoke target's tuple signature.
+      result.asCallable() = this.getInvokeTarget(_)
     }
 
     Callable getTarget(InvocationResolutionContext c) {
@@ -653,10 +654,14 @@ module Input3 implements InputSig3 {
      */
     Callable getSetterTarget() {
       result = [lookupMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
-      result.asCallable() instanceof SetterMethodDeclaration
+      result.asCallable() instanceof SetterMethodDeclaration and
+      Signatures::matchesCall(this, result.asCallable())
     }
 
-    Callable getATargetForTypeQualifierMatching() { result = this.getTargetViaStaticNameBinding() }
+    Callable getATargetForTypeQualifierMatching() {
+      result = this.getTargetViaStaticNameBinding() and
+      Signatures::matchesCall(this, result.asCallable())
+    }
   }
 
   /**
@@ -1137,12 +1142,32 @@ AccessorDeclaration resolveAccessorAccess(Expr access) {
 /**
  * Gets the static call target of the given call expression.
  *
- * Does not yet take overloading into account.
+ * Filters by argument labels and arity, but not inferred argument types.
  */
 cached
 Callable resolveCallTarget(CallExpr ce) {
   CachedStage::ref() and
   result = ce.(Input3::Invocation).getTarget().asCallable()
+}
+
+/** Holds if data flow may resolve `ce` to a function value rather than a directly named target. */
+cached
+predicate mayInvokeFunctionValue(CallExpr ce) {
+  CachedStage::ref() and
+  ce instanceof Input3::Invocation and
+  not exists(ce.(Input3::Invocation).getADirectTargetCandidate())
+}
+
+/** Holds if `arg` may be passed to `parameter` of a resolved `target`. */
+cached
+predicate resolveArgumentParameter(CallExpr ce, Callable target, Argument arg, ParameterEx parameter) {
+  CachedStage::ref() and
+  target = [resolveCallTarget(ce), resolveSetterCallTarget(ce)] and
+  exists(int slot, int index |
+    arg = ce.getArgument(index) and
+    Signatures::argumentParameter(ce, target, index, slot) and
+    Signatures::parameterSlot(target, slot, parameter)
+  )
 }
 
 /**
