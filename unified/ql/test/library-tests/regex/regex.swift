@@ -154,6 +154,9 @@ func myRegexpMethodsTests(b: Bool, str_unknown: String) throws {
 	let nsregex1 = try NSRegularExpression(pattern: ".*")
 	_ = nsregex1.numberOfMatches(in: input, options: [], range: NSRange(location: 0, length: input.utf16.count)) // $ regex=.* input=input
 	nsregex1.enumerateMatches(in: input, range: NSMakeRange(0, input.utf16.count), using: {a, b, c in } ) // $ regex=.* input=input
+	nsregex1.enumerateMatches(in: input, options: [], range: NSMakeRange(0, input.utf16.count), using: {a, b, c in } ) // $ regex=.* input=input
+	nsregex1.enumerateMatches(in: input, range: NSMakeRange(0, input.utf16.count)) {a, b, c in } // $ MISSING: regex=.* input=input - needs models-as-data support for trailing closure calls
+	nsregex1.enumerateMatches(in: input, options: [], range: NSMakeRange(0, input.utf16.count)) {a, b, c in } // $ MISSING: regex=.* input=input - needs models-as-data ssupport for trailing closure calls
 	_ = nsregex1.matches(in: input, range: NSMakeRange(0, input.utf16.count)) // $ regex=.* input=input
 	_ = nsregex1.firstMatch(in: input, range: NSMakeRange(0, input.utf16.count)) // $ regex=.* input=input
 	_ = nsregex1.rangeOfFirstMatch(in: input, range: NSMakeRange(0, input.utf16.count)) // $ regex=.* input=input
