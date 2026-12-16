@@ -15,6 +15,9 @@
         ["System.Runtime.Serialization.DataContracts", "DataContractSet", false, "DataContractSet", "(System.Runtime.Serialization.DataContracts.DataContractSet)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "DataContractSet", false, "DataContractSet", "(System.Runtime.Serialization.ISerializationSurrogateProvider,System.Collections.Generic.IEnumerable<System.Type>,System.Collections.Generic.IEnumerable<System.Type>)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "DataContractSet", false, "ImportSchemaSet", "(System.Xml.Schema.XmlSchemaSet,System.Collections.Generic.IEnumerable<System.Xml.Schema.XmlSchemaElement>,System.Boolean)", "", "Argument[1].Element.Property[System.Xml.Schema.XmlSchemaElement.QualifiedName]", "ReturnValue.Element", "value", "dfc-generated"],
+        ["System.Runtime.Serialization.DataContracts", "DataContractSet", false, "get_Contracts", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Runtime.Serialization.DataContracts", "DataContractSet", false, "get_ProcessedContracts", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Runtime.Serialization.DataContracts", "DataContractSet", false, "get_SurrogateData", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "DataMember", false, "get_MemberTypeContract", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
       ]
     },
@@ -37,9 +40,6 @@
         ["System.Runtime.Serialization.DataContracts", "DataContractSet", "GetDataContract", "(System.Xml.XmlQualifiedName)", "summary", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "DataContractSet", "GetReferencedType", "(System.Xml.XmlQualifiedName,System.Runtime.Serialization.DataContracts.DataContract,System.Runtime.Serialization.DataContracts.DataContract,System.Object[],System.Nullable<System.Boolean>)", "summary", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "DataContractSet", "ImportSchemaSet", "(System.Xml.Schema.XmlSchemaSet,System.Collections.Generic.IEnumerable<System.Xml.XmlQualifiedName>,System.Boolean)", "summary", "df-generated"],
-        ["System.Runtime.Serialization.DataContracts", "DataContractSet", "get_Contracts", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization.DataContracts", "DataContractSet", "get_ProcessedContracts", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization.DataContracts", "DataContractSet", "get_SurrogateData", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "XmlDataContract", "get_ContractType", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "XmlDataContract", "get_IsAnonymous", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization.DataContracts", "XmlDataContract", "get_IsBuiltInDataContract", "()", "summary", "df-generated"]

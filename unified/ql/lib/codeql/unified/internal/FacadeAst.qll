@@ -156,7 +156,7 @@ module Unified {
   /** An expression */
   class Expr extends G::Expr {
     /** Gets the string value of this expression, if it is a known string constant. */
-    string getStringValue() { result = this.(StringLiteral).getInterpretedValue() }
+    string getStringValue() { result = this.(StringLiteral).getValue() }
 
     /** Gets the immediately-enclosing expression, skipping over intermediate sub-nodes like `Argument`, and without crossing a function boundary. */
     Expr getEnclosingExpr() {
@@ -174,8 +174,7 @@ module Unified {
   }
 
   class StringLiteral extends G::StringLiteral {
-    /** Gets the interpreted value of this string literal or constant segment. */
-    string getInterpretedValue() { unified_string_literal_interpreted(this, result) }
+    override string toString() { result = this.getRawText() }
   }
 
   class AccessorDeclaration extends G::AccessorDeclaration {

@@ -7,6 +7,7 @@
         "extensible": "summaryModel"
       },
       "data": [
+        ["System.Formats.Nrbf", "ArrayRecord", false, "GetArray", "(System.Type,System.Boolean)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Formats.Nrbf", "ClassRecord", false, "GetArrayRecord", "(System.String)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Formats.Nrbf", "ClassRecord", false, "GetClassRecord", "(System.String)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Formats.Nrbf", "ClassRecord", false, "GetRawValue", "(System.String)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
@@ -15,6 +16,7 @@
         ["System.Formats.Nrbf", "ClassRecord", false, "GetTimeSpan", "(System.String)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Formats.Nrbf", "PrimitiveTypeRecord", false, "get_Value", "()", "", "Argument[this].Property[System.Formats.Nrbf.PrimitiveTypeRecord`1.Value]", "ReturnValue", "value", "dfc-generated"],
         ["System.Formats.Nrbf", "PrimitiveTypeRecord", false, "get_Value", "()", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Formats.Nrbf", "SZArrayRecord<T>", true, "GetArray", "(System.Boolean)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Formats.Nrbf", "SerializationRecord", true, "get_Id", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Formats.Nrbf", "SerializationRecord", true, "get_TypeName", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
       ]
@@ -25,7 +27,6 @@
         "extensible": "neutralModel"
       },
       "data": [
-        ["System.Formats.Nrbf", "ArrayRecord", "GetArray", "(System.Type,System.Boolean)", "summary", "df-generated"],
         ["System.Formats.Nrbf", "ArrayRecord", "get_Lengths", "()", "summary", "df-generated"],
         ["System.Formats.Nrbf", "ArrayRecord", "get_Rank", "()", "summary", "df-generated"],
         ["System.Formats.Nrbf", "ClassRecord", "GetBoolean", "(System.String)", "summary", "df-generated"],
@@ -50,7 +51,6 @@
         ["System.Formats.Nrbf", "NrbfDecoder", "StartsWithPayloadHeader", "(System.IO.Stream)", "summary", "df-generated"],
         ["System.Formats.Nrbf", "NrbfDecoder", "StartsWithPayloadHeader", "(System.ReadOnlySpan<System.Byte>)", "summary", "df-generated"],
         ["System.Formats.Nrbf", "PrimitiveTypeRecord<T>", "get_Value", "()", "summary", "df-generated"],
-        ["System.Formats.Nrbf", "SZArrayRecord<T>", "GetArray", "(System.Boolean)", "summary", "df-generated"],
         ["System.Formats.Nrbf", "SZArrayRecord<T>", "get_Length", "()", "summary", "df-generated"],
         ["System.Formats.Nrbf", "SZArrayRecord<T>", "get_Lengths", "()", "summary", "df-generated"],
         ["System.Formats.Nrbf", "SerializationRecord", "TypeNameMatches", "(System.Type)", "summary", "df-generated"],

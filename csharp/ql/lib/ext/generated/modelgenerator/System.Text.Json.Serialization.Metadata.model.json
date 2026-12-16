@@ -7,6 +7,7 @@
         "extensible": "summaryModel"
       },
       "data": [
+        ["System.Text.Json.Serialization.Metadata", "DefaultJsonTypeInfoResolver", false, "get_Modifiers", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "IJsonTypeInfoResolver", true, "GetTypeInfo", "(System.Type,System.Text.Json.JsonSerializerOptions)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "IJsonTypeInfoResolver", true, "GetTypeInfo", "(System.Type,System.Text.Json.JsonSerializerOptions)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonDerivedType", false, "JsonDerivedType", "(System.Type,System.String)", "", "Argument[1]", "Argument[this].Property[System.Text.Json.Serialization.Metadata.JsonDerivedType.TypeDiscriminator]", "value", "dfc-generated"],
@@ -23,6 +24,7 @@
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateIListInfo<TCollection,TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateIListInfo<TCollection>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateIReadOnlyDictionaryInfo<TCollection,TKey,TValue>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateIReadOnlySetInfo<TCollection,TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateISetInfo<TCollection,TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateListInfo<TCollection,TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateMemoryInfo<TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<System.Memory<TElement>>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
@@ -31,14 +33,18 @@
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateQueueInfo<TCollection,TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateReadOnlyMemoryInfo<TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<System.ReadOnlyMemory<TElement>>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateStackInfo<TCollection,TElement>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<TCollection>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateUnionInfo<T>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.Metadata.JsonUnionInfoValues<T>)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "CreateValueInfo<T>", "(System.Text.Json.JsonSerializerOptions,System.Text.Json.Serialization.JsonConverter)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", false, "GetNullableConverter<T>", "(System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonParameterInfo", false, "get_AttributeProvider", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonPolymorphismOptions", false, "get_DerivedTypes", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", false, "CreateJsonPropertyInfo", "(System.Type,System.String)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", false, "CreateJsonTypeInfo", "(System.Type,System.Text.Json.JsonSerializerOptions)", "", "Argument[1]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", false, "CreateJsonTypeInfo<T>", "(System.Text.Json.JsonSerializerOptions)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", false, "get_Properties", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
-        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfoResolver", false, "Combine", "(System.ReadOnlySpan<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver>)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"]
+        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", false, "get_UnionCases", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfoResolver", false, "Combine", "(System.ReadOnlySpan<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver>)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfoResolver", false, "Combine", "(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver[])", "", "Argument[0].Element", "ReturnValue", "taint", "df-generated"]
       ]
     },
     {
@@ -47,7 +53,6 @@
         "extensible": "neutralModel"
       },
       "data": [
-        ["System.Text.Json.Serialization.Metadata", "DefaultJsonTypeInfoResolver", "get_Modifiers", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonDerivedType", "JsonDerivedType", "(System.Type)", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonDerivedType", "JsonDerivedType", "(System.Type,System.Int32)", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonDerivedType", "get_DerivedType", "()", "summary", "df-generated"],
@@ -59,6 +64,7 @@
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "GetEnumConverter<T>", "(System.Text.Json.JsonSerializerOptions)", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "GetNullableConverter<T>", "(System.Text.Json.JsonSerializerOptions)", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "GetUnsupportedTypeConverter<T>", "()", "summary", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_BFloat16Converter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_BooleanConverter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_ByteArrayConverter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_ByteConverter", "()", "summary", "df-generated"],
@@ -66,6 +72,9 @@
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_DateOnlyConverter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_DateTimeConverter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_DateTimeOffsetConverter", "()", "summary", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_Decimal128Converter", "()", "summary", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_Decimal32Converter", "()", "summary", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_Decimal64Converter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_DecimalConverter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_DoubleConverter", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonMetadataServices", "get_GuidConverter", "()", "summary", "df-generated"],
@@ -102,7 +111,6 @@
         ["System.Text.Json.Serialization.Metadata", "JsonParameterInfo", "get_Name", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonParameterInfo", "get_ParameterType", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonParameterInfo", "get_Position", "()", "summary", "df-generated"],
-        ["System.Text.Json.Serialization.Metadata", "JsonPolymorphismOptions", "get_DerivedTypes", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonPropertyInfo", "get_DeclaringType", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonPropertyInfo", "get_Options", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonPropertyInfo", "get_PropertyType", "()", "summary", "df-generated"],
@@ -113,8 +121,9 @@
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", "get_Kind", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", "get_Options", "()", "summary", "df-generated"],
         ["System.Text.Json.Serialization.Metadata", "JsonTypeInfo", "get_Type", "()", "summary", "df-generated"],
-        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfoResolver", "Combine", "(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver[])", "summary", "df-generated"],
-        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfoResolver", "WithAddedModifier", "(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver,System.Action<System.Text.Json.Serialization.Metadata.JsonTypeInfo>)", "summary", "df-generated"]
+        ["System.Text.Json.Serialization.Metadata", "JsonTypeInfoResolver", "WithAddedModifier", "(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver,System.Action<System.Text.Json.Serialization.Metadata.JsonTypeInfo>)", "summary", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonUnionCaseInfo", "JsonUnionCaseInfo", "(System.Type)", "summary", "df-generated"],
+        ["System.Text.Json.Serialization.Metadata", "JsonUnionCaseInfo", "get_CaseType", "()", "summary", "df-generated"]
       ]
     }
   ]

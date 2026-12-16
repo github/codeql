@@ -32,9 +32,9 @@ module FlowSummaryInput implements InputSig<Location, DataFlowInput> {
 
   DataFlowInput::ReturnKind getStandardReturnValueKind() { result.isStandardReturnValue() }
 
-  string encodeParameterPosition(ParameterPosition pos) { result = pos.asModelOperand() }
+  string encodeParameterPosition(ParameterPosition pos) { result = pos.getModelOperand() }
 
-  string encodeArgumentPosition(ArgumentPosition pos) { result = pos.asModelOperand() }
+  string encodeArgumentPosition(ArgumentPosition pos) { result = pos.getModelOperand() }
 
   string encodeContent(ContentSet c, string arg) {
     result = "ArrayElement" and

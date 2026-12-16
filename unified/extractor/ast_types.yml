@@ -139,6 +139,8 @@ named:
 
   # A string literal
   string_literal:
+    raw_text: String
+    value: String
 
   # A regex literal
   regex_literal:

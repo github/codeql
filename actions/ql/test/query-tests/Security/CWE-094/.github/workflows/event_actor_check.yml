@@ -1,0 +1,62 @@
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+  issues:
+    types: [opened]
+
+jobs:
+  # Unprotected on `pull_request_target`: `github.event.sender.login`
+  # identifies the event-triggering user (like `github.actor`), so checking for
+  # a `[bot]` account is vulnerable to confused-deputy attacks.
+  prt-bot-sender:
+    runs-on: ubuntu-latest
+    if: github.event.sender.login == 'dependabot[bot]'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `pull_request_target`: GitHub Actions string comparisons are
+  # case-insensitive, so uppercase `[BOT]` is equally vulnerable for both
+  # `github.event.sender.login` and `github.actor`.
+  prt-bot-sender-uppercase:
+    runs-on: ubuntu-latest
+    if: github.event.sender.login == 'Dependabot[BOT]'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  prt-bot-actor-uppercase:
+    runs-on: ubuntu-latest
+    if: github.actor == 'Dependabot[BOT]'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Protected on `pull_request_target`: non-bot `github.event.sender.login` check.
+  prt-human-sender:
+    runs-on: ubuntu-latest
+    if: github.event.sender.login == 'trusted-user'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Protected on `pull_request_target`: `github.event.pull_request.user.login`
+  # identifies the pull request author, so checking for `dependabot[bot]` is safe.
+  prt-bot-pr-author:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Protected on `pull_request_target`: checking `pull_request.user.login` for
+  # `dependabot[bot]` remains effective even when combined with a bot
+  # `github.event.sender.login` check.
+  prt-bot-pr-author-and-sender:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.sender.login == 'dependabot[bot]'
+    steps:
+      - run: echo '${{ github.event.pull_request.title }}'
+
+  # Unprotected on `issues`: `github.event.pull_request` is not populated on
+  # `issues` events, and the bot `github.event.sender.login` check is excluded.
+  issues-bot-pr-author-and-sender:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.sender.login == 'dependabot[bot]'
+    steps:
+      - run: echo '${{ github.event.issue.title }}'
