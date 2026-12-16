@@ -4,17 +4,16 @@ use yeast::OutputAst as Ast;
 mod languages;
 
 fn desugar(source: &str) -> Ast {
+    desugar_as("*.swift", source)
+}
+
+fn desugar_as(file_glob: &str, source: &str) -> Ast {
     let lang = languages::all_language_specs()
         .into_iter()
-        .find(|language| {
-            language
-                .file_globs
-                .iter()
-                .any(|glob| glob.contains("swift"))
-        })
-        .expect("Swift language spec");
-    let parsed = lang.parse(source.as_bytes()).expect("Swift should parse");
-    lang.desugar(parsed.ast).expect("Swift should desugar")
+        .find(|language| language.file_globs.iter().any(|glob| glob == file_glob))
+        .expect("missing language spec");
+    let parsed = lang.parse(source.as_bytes()).expect("source should parse");
+    lang.desugar(parsed.ast).expect("source should desugar")
 }
 
 fn spans(ast: &Ast, source: &str, kind: &str, content: Option<&str>) -> Vec<String> {
@@ -181,4 +180,12 @@ fn import_member_chain_excludes_import_keyword() {
         None,
         "import Foundation.Networking.URLSession",
     );
+}
+
+#[test]
+fn kotlin_call_ranges_are_utf8_byte_offsets_in_the_original_file() {
+    let source = "// \u{1f680}\r\nfun greet(name: String) = println(name)";
+    let ast = desugar_as("*.kt", source);
+    assert_has_span(&ast, source, "call_expr", None, "println(name)");
+    assert_has_span(&ast, source, "identifier", Some("println"), "println");
 }

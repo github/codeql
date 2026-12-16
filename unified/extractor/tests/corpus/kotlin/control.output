@@ -1,0 +1,202 @@
+fun total(values: List<Int>): Int {
+    var sum = 0
+    for (value in values) {
+        if (value < 0) continue
+        sum += value
+    }
+    return when (sum) {
+        0 -> 1
+        else -> sum
+    }
+}
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+  IMPORT_LIST
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "total"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "values"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "List"
+            TYPE_ARGUMENT_LIST
+              LT "<"
+              TYPE_PROJECTION
+                TYPE_REFERENCE
+                  USER_TYPE
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "Int"
+              GT ">"
+      RPAR ")"
+    COLON ":"
+    WHITE_SPACE " "
+    TYPE_REFERENCE
+      USER_TYPE
+        REFERENCE_EXPRESSION
+          IDENTIFIER "Int"
+    WHITE_SPACE " "
+    BLOCK
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      PROPERTY
+        var "var"
+        WHITE_SPACE " "
+        IDENTIFIER "sum"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        INTEGER_CONSTANT
+          INTEGER_LITERAL "0"
+      WHITE_SPACE "\n    "
+      FOR
+        for "for"
+        WHITE_SPACE " "
+        LPAR "("
+        VALUE_PARAMETER
+          IDENTIFIER "value"
+        WHITE_SPACE " "
+        in "in"
+        WHITE_SPACE " "
+        LOOP_RANGE
+          REFERENCE_EXPRESSION
+            IDENTIFIER "values"
+        RPAR ")"
+        WHITE_SPACE " "
+        BODY
+          BLOCK
+            LBRACE "{"
+            WHITE_SPACE "\n        "
+            IF
+              if "if"
+              WHITE_SPACE " "
+              LPAR "("
+              CONDITION
+                BINARY_EXPRESSION
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "value"
+                  WHITE_SPACE " "
+                  OPERATION_REFERENCE
+                    LT "<"
+                  WHITE_SPACE " "
+                  INTEGER_CONSTANT
+                    INTEGER_LITERAL "0"
+              RPAR ")"
+              WHITE_SPACE " "
+              THEN
+                CONTINUE
+                  continue "continue"
+            WHITE_SPACE "\n        "
+            BINARY_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "sum"
+              WHITE_SPACE " "
+              OPERATION_REFERENCE
+                PLUSEQ "+="
+              WHITE_SPACE " "
+              REFERENCE_EXPRESSION
+                IDENTIFIER "value"
+            WHITE_SPACE "\n    "
+            RBRACE "}"
+      WHITE_SPACE "\n    "
+      RETURN
+        return "return"
+        WHITE_SPACE " "
+        WHEN
+          when "when"
+          WHITE_SPACE " "
+          LPAR "("
+          REFERENCE_EXPRESSION
+            IDENTIFIER "sum"
+          RPAR ")"
+          WHITE_SPACE " "
+          LBRACE "{"
+          WHITE_SPACE "\n        "
+          WHEN_ENTRY
+            WHEN_CONDITION_WITH_EXPRESSION
+              INTEGER_CONSTANT
+                INTEGER_LITERAL "0"
+            WHITE_SPACE " "
+            ARROW "->"
+            WHITE_SPACE " "
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "1"
+          WHITE_SPACE "\n        "
+          WHEN_ENTRY
+            else "else"
+            WHITE_SPACE " "
+            ARROW "->"
+            WHITE_SPACE " "
+            REFERENCE_EXPRESSION
+              IDENTIFIER "sum"
+          WHITE_SPACE "\n    "
+          RBRACE "}"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩"
+      stmt:
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩): ⟨return_type⟩ ⟨body⟩"
+          name_node: identifier "total" source="total"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "values" source="values"
+              type:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base: identifier "List" source="List"
+                  type_argument: identifier "Int" source="Int"
+              pattern: identifier "values" source="values"
+          return_type: identifier "Int" source="Int"
+          body:
+            block source="{\n    ⟨stmt⟩\n    ⟨stmt⟩\n    ⟨stmt⟩\n}"
+              stmt:
+                variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+                  modifier: modifier "var" source="var"
+                  pattern: identifier "sum" source="sum"
+                  value: int_literal "0" source="0"
+                for_each_stmt source="for (⟨pattern⟩ in ⟨iterable⟩) ⟨body⟩"
+                  pattern: identifier "value" source="value"
+                  iterable: identifier "values" source="values"
+                  body:
+                    block source="{\n        ⟨stmt⟩\n        ⟨stmt⟩\n    }"
+                      stmt:
+                        if_expr source="if (⟨condition⟩) ⟨then⟩"
+                          condition:
+                            binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                              left: identifier "value" source="value"
+                              operator: infix_operator "<" source="<"
+                              right: int_literal "0" source="0"
+                          then:
+                            block source="⟨stmt⟩"
+                              stmt: continue_expr "continue" source="continue"
+                        binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                          left: identifier "sum" source="sum"
+                          operator: infix_operator "+=" source="+="
+                          right: identifier "value" source="value"
+                return_expr source="return ⟨value⟩"
+                  value:
+                    switch_expr source="when (⟨value⟩) {\n        ⟨case⟩\n        ⟨case⟩\n    }"
+                      value: identifier "sum" source="sum"
+                      case:
+                        switch_case source="⟨pattern⟩ -> ⟨body⟩"
+                          pattern: int_literal "0" source="0"
+                          body:
+                            block source="⟨stmt⟩"
+                              stmt: int_literal "1" source="1"
+                        switch_case source="else -> ⟨body⟩"
+                          body:
+                            block source="⟨stmt⟩"
+                              stmt: identifier "sum" source="sum"

@@ -1,0 +1,261 @@
+package samples
+
+import kotlin.collections.List as Items
+
+interface Source<T> {
+    fun read(): T
+}
+
+class Store<T>(val items: Items<T>) : Source<T> {
+    override fun read(): T = items[0]
+}
+
+typealias Strings = List<String?>
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+    package "package"
+    WHITE_SPACE " "
+    REFERENCE_EXPRESSION
+      IDENTIFIER "samples"
+  WHITE_SPACE "\n\n"
+  IMPORT_LIST
+    IMPORT_DIRECTIVE
+      import "import"
+      WHITE_SPACE " "
+      DOT_QUALIFIED_EXPRESSION
+        DOT_QUALIFIED_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "kotlin"
+          DOT "."
+          REFERENCE_EXPRESSION
+            IDENTIFIER "collections"
+        DOT "."
+        REFERENCE_EXPRESSION
+          IDENTIFIER "List"
+      WHITE_SPACE " "
+      IMPORT_ALIAS
+        as "as"
+        WHITE_SPACE " "
+        IDENTIFIER "Items"
+  WHITE_SPACE "\n\n"
+  CLASS
+    interface "interface"
+    WHITE_SPACE " "
+    IDENTIFIER "Source"
+    TYPE_PARAMETER_LIST
+      LT "<"
+      TYPE_PARAMETER
+        IDENTIFIER "T"
+      GT ">"
+    WHITE_SPACE " "
+    CLASS_BODY
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      FUNCTION
+        fun "fun"
+        WHITE_SPACE " "
+        IDENTIFIER "read"
+        VALUE_PARAMETER_LIST
+          LPAR "("
+          RPAR ")"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "T"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+  WHITE_SPACE "\n\n"
+  CLASS
+    class "class"
+    WHITE_SPACE " "
+    IDENTIFIER "Store"
+    TYPE_PARAMETER_LIST
+      LT "<"
+      TYPE_PARAMETER
+        IDENTIFIER "T"
+      GT ">"
+    PRIMARY_CONSTRUCTOR
+      VALUE_PARAMETER_LIST
+        LPAR "("
+        VALUE_PARAMETER
+          val "val"
+          WHITE_SPACE " "
+          IDENTIFIER "items"
+          COLON ":"
+          WHITE_SPACE " "
+          TYPE_REFERENCE
+            USER_TYPE
+              REFERENCE_EXPRESSION
+                IDENTIFIER "Items"
+              TYPE_ARGUMENT_LIST
+                LT "<"
+                TYPE_PROJECTION
+                  TYPE_REFERENCE
+                    USER_TYPE
+                      REFERENCE_EXPRESSION
+                        IDENTIFIER "T"
+                GT ">"
+        RPAR ")"
+    WHITE_SPACE " "
+    COLON ":"
+    WHITE_SPACE " "
+    SUPER_TYPE_LIST
+      SUPER_TYPE_ENTRY
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "Source"
+            TYPE_ARGUMENT_LIST
+              LT "<"
+              TYPE_PROJECTION
+                TYPE_REFERENCE
+                  USER_TYPE
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "T"
+              GT ">"
+    WHITE_SPACE " "
+    CLASS_BODY
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      FUNCTION
+        MODIFIER_LIST
+          override "override"
+        WHITE_SPACE " "
+        fun "fun"
+        WHITE_SPACE " "
+        IDENTIFIER "read"
+        VALUE_PARAMETER_LIST
+          LPAR "("
+          RPAR ")"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "T"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        ARRAY_ACCESS_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "items"
+          INDICES
+            LBRACKET "["
+            INTEGER_CONSTANT
+              INTEGER_LITERAL "0"
+            RBRACKET "]"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+  WHITE_SPACE "\n\n"
+  TYPEALIAS
+    typealias "typealias"
+    WHITE_SPACE " "
+    IDENTIFIER "Strings"
+    WHITE_SPACE " "
+    EQ "="
+    WHITE_SPACE " "
+    TYPE_REFERENCE
+      USER_TYPE
+        REFERENCE_EXPRESSION
+          IDENTIFIER "List"
+        TYPE_ARGUMENT_LIST
+          LT "<"
+          TYPE_PROJECTION
+            TYPE_REFERENCE
+              NULLABLE_TYPE
+                USER_TYPE
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "String"
+                QUEST "?"
+          GT ">"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n\n⟨stmt⟩\n\n⟨stmt⟩\n\n⟨stmt⟩\n\n⟨stmt⟩"
+      stmt:
+        unsupported_node "package samples" source="package samples"
+        import_declaration source="import ⟨imported_expr⟩ as ⟨pattern⟩"
+          imported_expr:
+            member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+              base:
+                member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                  base: identifier "kotlin" source="kotlin"
+                  member_name_node: identifier "collections" source="collections"
+              member_name_node: identifier "List" source="List"
+          pattern: identifier "Items" source="Items"
+        class_like_declaration source="⟨modifier⟩ ⟨name_node⟩<⟨type_parameter⟩> {\n    ⟨member⟩\n}"
+          modifier: modifier "interface" source="interface"
+          name_node: identifier "Source" source="Source"
+          type_parameter:
+            type_parameter source="⟨name_node⟩"
+              name_node: identifier "T" source="T"
+          member:
+            function_declaration source="fun ⟨name_node⟩(): ⟨return_type⟩"
+              name_node: identifier "read" source="read"
+              return_type: identifier "T" source="T"
+        class_like_declaration source="⟨modifier⟩ ⟨name_node⟩<⟨type_parameter⟩>⟨member⟩⟨member⟩ : ⟨base_type⟩ {\n    ⟨member⟩\n}"
+          modifier: modifier "class" source="class"
+          name_node: identifier "Store" source="Store"
+          type_parameter:
+            type_parameter source="⟨name_node⟩"
+              name_node: identifier "T" source="T"
+          base_type:
+            base_type source="⟨type⟩"
+              type:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base: identifier "Source" source="Source"
+                  type_argument: identifier "T" source="T"
+          member:
+            constructor_declaration source="(⟨parameter⟩)"
+              name_node: identifier "constructor" source=""
+              parameter:
+                parameter source="⟨modifier⟩ ⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+                  modifier: modifier "val" source="val"
+                  external_name_node: identifier "items" source="items"
+                  type:
+                    generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                      base: identifier "Items" source="Items"
+                      type_argument: identifier "T" source="T"
+                  pattern: identifier "items" source="items"
+              body: block source=""
+            variable_declaration source="⟨modifier⟩ ⟨pattern⟩⟨value⟩: ⟨type⟩"
+              modifier: modifier "val" source="val"
+              pattern: identifier "items" source="items"
+              type:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base: identifier "Items" source="Items"
+                  type_argument: identifier "T" source="T"
+              value: identifier "items" source="items"
+            function_declaration source="⟨modifier⟩ fun ⟨name_node⟩(): ⟨return_type⟩ = ⟨body⟩"
+              modifier: modifier "override" source="override"
+              name_node: identifier "read" source="read"
+              return_type: identifier "T" source="T"
+              body:
+                block source="⟨stmt⟩"
+                  stmt:
+                    return_expr source="⟨value⟩"
+                      value:
+                        call_expr source="⟨callee⟩[⟨argument⟩]"
+                          callee:
+                            member_access_expr source="⟨base⟩"
+                              base: identifier "items" source="items"
+                              member_name_node: identifier "get" source=""
+                          argument:
+                            argument source="⟨value⟩"
+                              value: int_literal "0" source="0"
+        type_alias_declaration source="typealias ⟨name_node⟩ = ⟨type⟩"
+          name_node: identifier "Strings" source="Strings"
+          type:
+            generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+              base: identifier "List" source="List"
+              type_argument:
+                modified_type_expr source="⟨type⟩⟨modifier⟩"
+                  modifier: modifier "?" source="?"
+                  type: identifier "String" source="String"

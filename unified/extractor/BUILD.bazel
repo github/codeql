@@ -24,6 +24,7 @@ codeql_rust_binary(
         "//crates/extractor-common",
         "//crates/tree-sitter-extractor",
         "//crates/yeast",
+        "//unified/kotlin-parser",
         "//unified/swift-parser",
     ],
 )
@@ -63,6 +64,7 @@ _TESTS = {
             "//crates/extractor-common",
             "//crates/tree-sitter-extractor",
             "//crates/yeast",
+            "//unified/kotlin-parser",
             "//unified/swift-parser",
         ],
     )
@@ -71,5 +73,5 @@ _TESTS = {
 
 test_suite(
     name = "all_tests",
-    tests = [":%s" % test_name for test_name in _TESTS],
+    tests = [":%s" % test_name for test_name in _TESTS] + ["//unified/kotlin-parser:parity_test"],
 )

@@ -1,0 +1,32 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+load("//misc/bazel:pkg.bzl", "codeql_pkg_files")
+
+exports_files(["Cargo.toml"])
+
+codeql_pkg_files(
+    name = "upstream-license",
+    srcs = glob(["upstream-license/*.txt"]),
+    prefix = "licenses/kotlin-parser",
+    visibility = ["//unified:__pkg__"],
+)
+
+rust_library(
+    name = "kotlin-parser",
+    srcs = glob(["src/**/*.rs"]),
+    edition = "2024",
+    visibility = ["//visibility:public"],
+)
+
+rust_test(
+    name = "parity_test",
+    size = "small",
+    srcs = [
+        "test-runner/snapshot.rs",
+        "tests/parity.rs",
+    ],
+    crate_root = "tests/parity.rs",
+    data = glob(["tests/fixtures/*"]),
+    edition = "2024",
+    visibility = ["//unified/extractor:__pkg__"],
+    deps = [":kotlin-parser"],
+)

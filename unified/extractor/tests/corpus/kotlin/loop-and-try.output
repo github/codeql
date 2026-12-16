@@ -1,0 +1,276 @@
+fun consume(lines: Iterator<String>) {
+    var pending = true
+    try {
+        while (pending) {
+            pending = lines.hasNext()
+        }
+        do {
+            println(lines.next())
+        } while (lines.hasNext())
+    } catch (e: Exception) {
+        throw e
+    } finally {
+        println("done\n")
+    }
+}
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+  IMPORT_LIST
+  FUNCTION
+    fun "fun"
+    WHITE_SPACE " "
+    IDENTIFIER "consume"
+    VALUE_PARAMETER_LIST
+      LPAR "("
+      VALUE_PARAMETER
+        IDENTIFIER "lines"
+        COLON ":"
+        WHITE_SPACE " "
+        TYPE_REFERENCE
+          USER_TYPE
+            REFERENCE_EXPRESSION
+              IDENTIFIER "Iterator"
+            TYPE_ARGUMENT_LIST
+              LT "<"
+              TYPE_PROJECTION
+                TYPE_REFERENCE
+                  USER_TYPE
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "String"
+              GT ">"
+      RPAR ")"
+    WHITE_SPACE " "
+    BLOCK
+      LBRACE "{"
+      WHITE_SPACE "\n    "
+      PROPERTY
+        var "var"
+        WHITE_SPACE " "
+        IDENTIFIER "pending"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        BOOLEAN_CONSTANT
+          true "true"
+      WHITE_SPACE "\n    "
+      TRY
+        try "try"
+        WHITE_SPACE " "
+        BLOCK
+          LBRACE "{"
+          WHITE_SPACE "\n        "
+          WHILE
+            while "while"
+            WHITE_SPACE " "
+            LPAR "("
+            CONDITION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "pending"
+            RPAR ")"
+            WHITE_SPACE " "
+            BODY
+              BLOCK
+                LBRACE "{"
+                WHITE_SPACE "\n            "
+                BINARY_EXPRESSION
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "pending"
+                  WHITE_SPACE " "
+                  OPERATION_REFERENCE
+                    EQ "="
+                  WHITE_SPACE " "
+                  DOT_QUALIFIED_EXPRESSION
+                    REFERENCE_EXPRESSION
+                      IDENTIFIER "lines"
+                    DOT "."
+                    CALL_EXPRESSION
+                      REFERENCE_EXPRESSION
+                        IDENTIFIER "hasNext"
+                      VALUE_ARGUMENT_LIST
+                        LPAR "("
+                        RPAR ")"
+                WHITE_SPACE "\n        "
+                RBRACE "}"
+          WHITE_SPACE "\n        "
+          DO_WHILE
+            do "do"
+            WHITE_SPACE " "
+            BODY
+              BLOCK
+                LBRACE "{"
+                WHITE_SPACE "\n            "
+                CALL_EXPRESSION
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "println"
+                  VALUE_ARGUMENT_LIST
+                    LPAR "("
+                    VALUE_ARGUMENT
+                      DOT_QUALIFIED_EXPRESSION
+                        REFERENCE_EXPRESSION
+                          IDENTIFIER "lines"
+                        DOT "."
+                        CALL_EXPRESSION
+                          REFERENCE_EXPRESSION
+                            IDENTIFIER "next"
+                          VALUE_ARGUMENT_LIST
+                            LPAR "("
+                            RPAR ")"
+                    RPAR ")"
+                WHITE_SPACE "\n        "
+                RBRACE "}"
+            WHITE_SPACE " "
+            while "while"
+            WHITE_SPACE " "
+            LPAR "("
+            CONDITION
+              DOT_QUALIFIED_EXPRESSION
+                REFERENCE_EXPRESSION
+                  IDENTIFIER "lines"
+                DOT "."
+                CALL_EXPRESSION
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "hasNext"
+                  VALUE_ARGUMENT_LIST
+                    LPAR "("
+                    RPAR ")"
+            RPAR ")"
+          WHITE_SPACE "\n    "
+          RBRACE "}"
+        WHITE_SPACE " "
+        CATCH
+          catch "catch"
+          WHITE_SPACE " "
+          VALUE_PARAMETER_LIST
+            LPAR "("
+            VALUE_PARAMETER
+              IDENTIFIER "e"
+              COLON ":"
+              WHITE_SPACE " "
+              TYPE_REFERENCE
+                USER_TYPE
+                  REFERENCE_EXPRESSION
+                    IDENTIFIER "Exception"
+            RPAR ")"
+          WHITE_SPACE " "
+          BLOCK
+            LBRACE "{"
+            WHITE_SPACE "\n        "
+            THROW
+              throw "throw"
+              WHITE_SPACE " "
+              REFERENCE_EXPRESSION
+                IDENTIFIER "e"
+            WHITE_SPACE "\n    "
+            RBRACE "}"
+        WHITE_SPACE " "
+        FINALLY
+          finally "finally"
+          WHITE_SPACE " "
+          BLOCK
+            LBRACE "{"
+            WHITE_SPACE "\n        "
+            CALL_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "println"
+              VALUE_ARGUMENT_LIST
+                LPAR "("
+                VALUE_ARGUMENT
+                  STRING_TEMPLATE
+                    OPEN_QUOTE "\""
+                    LITERAL_STRING_TEMPLATE_ENTRY
+                      REGULAR_STRING_PART "done"
+                    ESCAPE_STRING_TEMPLATE_ENTRY
+                      ESCAPE_SEQUENCE "\\n"
+                    CLOSING_QUOTE "\""
+                RPAR ")"
+            WHITE_SPACE "\n    "
+            RBRACE "}"
+      WHITE_SPACE "\n"
+      RBRACE "}"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩"
+      stmt:
+        function_declaration source="fun ⟨name_node⟩(⟨parameter⟩) ⟨body⟩"
+          name_node: identifier "consume" source="consume"
+          parameter:
+            parameter source="⟨external_name_node⟩⟨pattern⟩: ⟨type⟩"
+              external_name_node: identifier "lines" source="lines"
+              type:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base: identifier "Iterator" source="Iterator"
+                  type_argument: identifier "String" source="String"
+              pattern: identifier "lines" source="lines"
+          body:
+            block source="{\n    ⟨stmt⟩\n    ⟨stmt⟩\n}"
+              stmt:
+                variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+                  modifier: modifier "var" source="var"
+                  pattern: identifier "pending" source="pending"
+                  value: boolean_literal "true" source="true"
+                block source="try ⟨stmt⟩ finally ⟨stmt⟩"
+                  stmt:
+                    defer_stmt source="⟨body⟩"
+                      body:
+                        block source="{\n        ⟨stmt⟩\n    }"
+                          stmt:
+                            call_expr source="⟨callee⟩(⟨argument⟩)"
+                              callee: identifier "println" source="println"
+                              argument:
+                                argument source="⟨value⟩"
+                                  value: string_literal "\"done\\n\"" source="\"done\\n\""
+                    try_expr source="⟨body⟩ ⟨catch_clause⟩"
+                      body:
+                        block source="{\n        ⟨stmt⟩\n        ⟨stmt⟩\n    }"
+                          stmt:
+                            while_stmt source="while (⟨condition⟩) ⟨body⟩"
+                              condition: identifier "pending" source="pending"
+                              body:
+                                block source="{\n            ⟨stmt⟩\n        }"
+                                  stmt:
+                                    binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
+                                      left: identifier "pending" source="pending"
+                                      operator: infix_operator "=" source="="
+                                      right:
+                                        call_expr source="⟨callee⟩()"
+                                          callee:
+                                            member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                                              base: identifier "lines" source="lines"
+                                              member_name_node: identifier "hasNext" source="hasNext"
+                            do_while_stmt source="do ⟨body⟩ while (⟨condition⟩)"
+                              body:
+                                block source="{\n            ⟨stmt⟩\n        }"
+                                  stmt:
+                                    call_expr source="⟨callee⟩(⟨argument⟩)"
+                                      callee: identifier "println" source="println"
+                                      argument:
+                                        argument source="⟨value⟩"
+                                          value:
+                                            call_expr source="⟨callee⟩()"
+                                              callee:
+                                                member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                                                  base: identifier "lines" source="lines"
+                                                  member_name_node: identifier "next" source="next"
+                              condition:
+                                call_expr source="⟨callee⟩()"
+                                  callee:
+                                    member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                                      base: identifier "lines" source="lines"
+                                      member_name_node: identifier "hasNext" source="hasNext"
+                      catch_clause:
+                        catch_clause source="catch (⟨pattern⟩) ⟨body⟩"
+                          pattern:
+                            named_pattern source="⟨name_node⟩: ⟨sub_pattern⟩"
+                              name_node: identifier "e" source="e"
+                              sub_pattern: identifier "Exception" source="Exception"
+                          body:
+                            block source="{\n        ⟨stmt⟩\n    }"
+                              stmt:
+                                throw_expr source="throw ⟨value⟩"
+                                  value: identifier "e" source="e"

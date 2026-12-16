@@ -1,0 +1,174 @@
+val greeting = "Hi"
+val names = listOf("Ada", "Lin")
+names.map { name -> "$greeting, $name!" }.forEach { println(it) }
+
+---
+
+kotlin.FILE
+  PACKAGE_DIRECTIVE
+  IMPORT_LIST
+  SCRIPT
+    BLOCK
+      PROPERTY
+        val "val"
+        WHITE_SPACE " "
+        IDENTIFIER "greeting"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        STRING_TEMPLATE
+          OPEN_QUOTE "\""
+          LITERAL_STRING_TEMPLATE_ENTRY
+            REGULAR_STRING_PART "Hi"
+          CLOSING_QUOTE "\""
+      WHITE_SPACE "\n"
+      PROPERTY
+        val "val"
+        WHITE_SPACE " "
+        IDENTIFIER "names"
+        WHITE_SPACE " "
+        EQ "="
+        WHITE_SPACE " "
+        CALL_EXPRESSION
+          REFERENCE_EXPRESSION
+            IDENTIFIER "listOf"
+          VALUE_ARGUMENT_LIST
+            LPAR "("
+            VALUE_ARGUMENT
+              STRING_TEMPLATE
+                OPEN_QUOTE "\""
+                LITERAL_STRING_TEMPLATE_ENTRY
+                  REGULAR_STRING_PART "Ada"
+                CLOSING_QUOTE "\""
+            COMMA ","
+            WHITE_SPACE " "
+            VALUE_ARGUMENT
+              STRING_TEMPLATE
+                OPEN_QUOTE "\""
+                LITERAL_STRING_TEMPLATE_ENTRY
+                  REGULAR_STRING_PART "Lin"
+                CLOSING_QUOTE "\""
+            RPAR ")"
+      WHITE_SPACE "\n"
+      SCRIPT_INITIALIZER
+        DOT_QUALIFIED_EXPRESSION
+          DOT_QUALIFIED_EXPRESSION
+            REFERENCE_EXPRESSION
+              IDENTIFIER "names"
+            DOT "."
+            CALL_EXPRESSION
+              REFERENCE_EXPRESSION
+                IDENTIFIER "map"
+              WHITE_SPACE " "
+              LAMBDA_ARGUMENT
+                LAMBDA_EXPRESSION
+                  FUNCTION_LITERAL
+                    LBRACE "{"
+                    WHITE_SPACE " "
+                    VALUE_PARAMETER_LIST
+                      VALUE_PARAMETER
+                        IDENTIFIER "name"
+                    WHITE_SPACE " "
+                    ARROW "->"
+                    WHITE_SPACE " "
+                    BLOCK
+                      STRING_TEMPLATE
+                        OPEN_QUOTE "\""
+                        SHORT_STRING_TEMPLATE_ENTRY
+                          SHORT_TEMPLATE_ENTRY_START "$"
+                          REFERENCE_EXPRESSION
+                            IDENTIFIER "greeting"
+                        LITERAL_STRING_TEMPLATE_ENTRY
+                          REGULAR_STRING_PART ", "
+                        SHORT_STRING_TEMPLATE_ENTRY
+                          SHORT_TEMPLATE_ENTRY_START "$"
+                          REFERENCE_EXPRESSION
+                            IDENTIFIER "name"
+                        LITERAL_STRING_TEMPLATE_ENTRY
+                          REGULAR_STRING_PART "!"
+                        CLOSING_QUOTE "\""
+                    WHITE_SPACE " "
+                    RBRACE "}"
+          DOT "."
+          CALL_EXPRESSION
+            REFERENCE_EXPRESSION
+              IDENTIFIER "forEach"
+            WHITE_SPACE " "
+            LAMBDA_ARGUMENT
+              LAMBDA_EXPRESSION
+                FUNCTION_LITERAL
+                  LBRACE "{"
+                  WHITE_SPACE " "
+                  BLOCK
+                    CALL_EXPRESSION
+                      REFERENCE_EXPRESSION
+                        IDENTIFIER "println"
+                      VALUE_ARGUMENT_LIST
+                        LPAR "("
+                        VALUE_ARGUMENT
+                          REFERENCE_EXPRESSION
+                            IDENTIFIER "it"
+                        RPAR ")"
+                  WHITE_SPACE " "
+                  RBRACE "}"
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩"
+      stmt:
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "greeting" source="greeting"
+          value: string_literal "\"Hi\"" source="\"Hi\""
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "val" source="val"
+          pattern: identifier "names" source="names"
+          value:
+            call_expr source="⟨callee⟩(⟨argument⟩, ⟨argument⟩)"
+              callee: identifier "listOf" source="listOf"
+              argument:
+                argument source="⟨value⟩"
+                  value: string_literal "\"Ada\"" source="\"Ada\""
+                argument source="⟨value⟩"
+                  value: string_literal "\"Lin\"" source="\"Lin\""
+        call_expr source="⟨callee⟩ ⟨argument⟩"
+          callee:
+            member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+              base:
+                call_expr source="⟨callee⟩ ⟨argument⟩"
+                  callee:
+                    member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                      base: identifier "names" source="names"
+                      member_name_node: identifier "map" source="map"
+                  argument:
+                    argument source="⟨value⟩"
+                      value:
+                        function_expr source="{ ⟨parameter⟩ -> ⟨body⟩ }"
+                          parameter:
+                            parameter source="⟨external_name_node⟩⟨pattern⟩"
+                              external_name_node: identifier "name" source="name"
+                              pattern: identifier "name" source="name"
+                          body:
+                            block source="⟨stmt⟩"
+                              stmt:
+                                string_interpolation_expr source="\"$⟨element⟩⟨element⟩$⟨element⟩⟨element⟩\""
+                                  element:
+                                    identifier "greeting" source="greeting"
+                                    string_literal ", " source=", "
+                                    identifier "name" source="name"
+                                    string_literal "!" source="!"
+              member_name_node: identifier "forEach" source="forEach"
+          argument:
+            argument source="⟨value⟩"
+              value:
+                function_expr source="{ ⟨body⟩ }"
+                  body:
+                    block source="⟨stmt⟩"
+                      stmt:
+                        call_expr source="⟨callee⟩(⟨argument⟩)"
+                          callee: identifier "println" source="println"
+                          argument:
+                            argument source="⟨value⟩"
+                              value: identifier "it" source="it"

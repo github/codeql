@@ -64,6 +64,7 @@ codeql_pack(
         ":codeql-extractor-yml",
         ":dbscheme-group",
         ":tools",
+        "//unified/kotlin-parser:upstream-license",
     ],
     experimental = True,
 )

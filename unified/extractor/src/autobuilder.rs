@@ -14,7 +14,7 @@ pub fn run(_: Options) -> std::io::Result<()> {
         .expect("CODEQL_EXTRACTOR_UNIFIED_WIP_DATABASE not set");
 
     autobuilder::Autobuilder::new("unified", PathBuf::from(database))
-        .include_extensions(&[".swift", ".swiftinterface"])
+        .include_extensions(&[".swift", ".swiftinterface", ".kt", ".kts"])
         .size_limit("10m")
         .run()
 }

@@ -18,4 +18,5 @@ regex = "1.13.1"
 codeql-extractor = { path = "../../crates/tree-sitter-extractor" }
 extractor-common = { path = "../../crates/extractor-common" }
 yeast = { path = "../../crates/yeast" }
+kotlin-parser = { path = "../kotlin-parser" }
 swift-parser = { path = "../swift-parser" }

@@ -9,11 +9,18 @@ default_queries:
   - codeql/unified-queries
 github_api_languages:
   - Swift
+  - Kotlin
 scc_languages:
   - Swift
+  - Kotlin
 file_types:
   - name: swift
     display_name: Swift files
     extensions:
        - .swift
        - .swiftinterface
+  - name: kotlin
+    display_name: Kotlin files
+    extensions:
+       - .kt
+       - .kts

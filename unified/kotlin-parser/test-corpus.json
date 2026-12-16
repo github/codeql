@@ -1,0 +1,17 @@
+[
+  {
+    "repository": "square/okio",
+    "revision": "9403a094ac98d5a6ba8bad4ec3301399796fad67",
+    "source": "okio/src/commonMain/kotlin/okio"
+  },
+  {
+    "repository": "Kotlin/kotlinx.coroutines",
+    "revision": "8564f65764d3d05893cec026c6e94250e2b23874",
+    "source": "kotlinx-coroutines-core/common/src"
+  },
+  {
+    "repository": "gradle/kotlin-dsl-samples",
+    "revision": "a04623476a40bf0716e657ef2f856676a4832880",
+    "source": "samples"
+  }
+]
