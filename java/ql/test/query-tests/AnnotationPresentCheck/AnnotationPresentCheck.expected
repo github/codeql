@@ -1,0 +1,1 @@
+| Test.java:18:9:18:49 | isAnnotationPresent(...) | Call to isAnnotationPresent where no annotation has the RUNTIME retention policy. |
