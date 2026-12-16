@@ -16,9 +16,17 @@ import java
 from MethodCall c, Method m, ParameterizedClass p, AnnotationType t
 where
   c.getMethod() = m and
-  m.hasName("isAnnotationPresent") and
+  m.getDeclaringType().getAnAncestor().hasQualifiedName("java.lang.reflect", "AnnotatedElement") and
   m.getNumberOfParameters() = 1 and
+  m.getParameter(0).getType() instanceof TypeClass and
   c.getArgument(0).getType() = p and
   p.getATypeArgument() = t and
-  t.getRetentionPolicy() != "RUNTIME"
-select c, "Call to isAnnotationPresent where no annotation has the RUNTIME retention policy."
+  t.getRetentionPolicy() != "RUNTIME" and
+  (
+    m.hasName(["isAnnotationPresent", "getAnnotation", "getDeclaredAnnotation"])
+    or
+    // The ByType methods also find annotations through a runtime-visible container.
+    m.hasName(["getAnnotationsByType", "getDeclaredAnnotationsByType"]) and
+    not t.getContainingAnnotationType().getRetentionPolicy() = "RUNTIME"
+  )
+select c, "Call to " + m.getName() + " with an annotation that is not retained at runtime."

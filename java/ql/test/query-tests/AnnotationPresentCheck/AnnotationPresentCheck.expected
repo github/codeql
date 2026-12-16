@@ -1,1 +1,5 @@
-| Test.java:18:9:18:49 | isAnnotationPresent(...) | Call to isAnnotationPresent where no annotation has the RUNTIME retention policy. |
+| Test.java:18:9:18:49 | isAnnotationPresent(...) | Call to isAnnotationPresent with an annotation that is not retained at runtime. |
+| Test.java:19:9:19:46 | getAnnotation(...) | Call to getAnnotation with an annotation that is not retained at runtime. |
+| Test.java:20:9:20:51 | getDeclaredAnnotation(...) | Call to getDeclaredAnnotation with an annotation that is not retained at runtime. |
+| Test.java:21:9:21:50 | getAnnotationsByType(...) | Call to getAnnotationsByType with an annotation that is not retained at runtime. |
+| Test.java:22:9:22:61 | getDeclaredAnnotationsByType(...) | Call to getDeclaredAnnotationsByType with an annotation that is not retained at runtime. |

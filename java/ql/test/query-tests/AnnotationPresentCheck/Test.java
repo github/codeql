@@ -16,10 +16,10 @@ class Test {
 
     void check(AnnotatedElement element) {
         element.isAnnotationPresent(Hidden.class); // $ Alert
-        Test.class.getAnnotation(Hidden.class); // $ MISSING: Alert
-        element.getDeclaredAnnotation(Hidden.class); // $ MISSING: Alert
-        element.getAnnotationsByType(Hidden.class); // $ MISSING: Alert
-        Test.class.getDeclaredAnnotationsByType(Hidden.class); // $ MISSING: Alert
+        Test.class.getAnnotation(Hidden.class); // $ Alert
+        element.getDeclaredAnnotation(Hidden.class); // $ Alert
+        element.getAnnotationsByType(Hidden.class); // $ Alert
+        Test.class.getDeclaredAnnotationsByType(Hidden.class); // $ Alert
         element.getAnnotation(Visible.class);
         element.getAnnotationsByType(Repeated.class);
         element.getDeclaredAnnotationsByType(Repeated.class);
