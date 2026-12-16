@@ -927,7 +927,8 @@ module Input3 implements InputSig3 {
       exists(AccessChain chain |
         chain = getALeadingDotChain() and
         access = chain.getInnermostAccess() and
-        result = inferType(chain.getOutermostAccess(), path)
+        result = inferType(chain.getOutermostAccess(), path) and
+        not result instanceof UnknownType
       )
     }
 

@@ -3705,15 +3705,9 @@ inferType
 | leading_dot.swift:44:17:44:30 | ... .getOther(...) |  | {EXTERNAL LOCATION} | String |
 | leading_dot.swift:46:9:46:15 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
 | leading_dot.swift:46:9:46:15 | derived | V | {EXTERNAL LOCATION} | Int |
-| leading_dot.swift:46:40:46:40 | . |  | leading_dot.swift:32:1:37:1 | LeadingBox |
 | leading_dot.swift:46:40:46:40 | . |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
-| leading_dot.swift:46:40:46:40 | . | T | leading_dot.swift:17:1:20:1 | LeadingColor |
-| leading_dot.swift:46:40:46:40 | . | U | {EXTERNAL LOCATION} | Int |
 | leading_dot.swift:46:40:46:40 | . | V | {EXTERNAL LOCATION} | Int |
-| leading_dot.swift:46:40:46:50 | ... .init(...) |  | leading_dot.swift:32:1:37:1 | LeadingBox |
 | leading_dot.swift:46:40:46:50 | ... .init(...) |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
-| leading_dot.swift:46:40:46:50 | ... .init(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
-| leading_dot.swift:46:40:46:50 | ... .init(...) | U | {EXTERNAL LOCATION} | Int |
 | leading_dot.swift:46:40:46:50 | ... .init(...) | V | {EXTERNAL LOCATION} | Int |
 | leading_dot.swift:46:46:46:49 | ... .red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
 | leading_dot.swift:46:46:46:49 | Argument |  | leading_dot.swift:17:1:20:1 | LeadingColor |
