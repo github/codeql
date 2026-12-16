@@ -28,8 +28,12 @@ use std::fmt::Write;
 
 use crate::cardinality::Cardinality;
 use crate::{CHILD_FIELD, ScalarType};
+use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::json;
+
+// Preserve the declaration order used by the AST dump.
+type YamlFields = IndexMap<String, TypeRefOrList>;
 
 /// Top-level YAML structure.
 #[derive(Deserialize, Default)]
@@ -37,7 +41,7 @@ struct YamlNodeTypes {
     #[serde(default)]
     supertypes: BTreeMap<String, YamlSupertype>,
     #[serde(default)]
-    named: BTreeMap<String, Option<BTreeMap<String, TypeRefOrList>>>,
+    named: BTreeMap<String, Option<YamlFields>>,
     #[serde(default)]
     unnamed: Vec<String>,
 }
@@ -76,7 +80,7 @@ enum YamlSupertype {
     Detailed {
         subtypes: Vec<TypeRef>,
         #[serde(default)]
-        fields: BTreeMap<String, TypeRefOrList>,
+        fields: YamlFields,
     },
 }
 
@@ -87,7 +91,7 @@ impl YamlSupertype {
         }
     }
 
-    fn fields(&self) -> Option<&BTreeMap<String, TypeRefOrList>> {
+    fn fields(&self) -> Option<&YamlFields> {
         match self {
             Self::Subtypes(_) => None,
             Self::Detailed { fields, .. } => Some(fields),
@@ -185,7 +189,7 @@ fn resolve_type_ref(
 pub fn convert(yaml_input: &str) -> Result<String, String> {
     fn add_fields_to_json_entry(
         entry: &mut serde_json::Value,
-        fields: Option<&BTreeMap<String, TypeRefOrList>>,
+        fields: Option<&YamlFields>,
         named_types: &BTreeSet<String>,
         unnamed_types: &BTreeSet<String>,
     ) {
@@ -295,63 +299,7 @@ pub fn extend_schema_from_yaml(
 ) -> Result<(), String> {
     let yaml = parse_yaml(yaml_input)?;
     apply_yaml_to_schema(&yaml, schema);
-    // The typed `YamlNodeTypes` stores each node's fields in a `BTreeMap`
-    // (alphabetical), losing the authored order. Re-parse as an ordered value to
-    // record the declared field order for presentation (see the AST dump).
-    record_field_order(schema, yaml_input)?;
     Ok(())
-}
-
-/// Record each node kind's declared (named) field order from the source YAML,
-/// which `serde`'s `BTreeMap`-based deserialization does not preserve.
-/// `serde_yaml::Value` mappings keep insertion (source) order.
-fn record_field_order(schema: &mut crate::schema::Schema, yaml_input: &str) -> Result<(), String> {
-    let value: serde_yaml::Value = serde_yaml::from_str(yaml_input)
-        .map_err(|e| format!("Failed to parse YAML for field order: {e}"))?;
-    record_field_order_for_nodes(schema, value.get("named").and_then(|v| v.as_mapping()));
-    let supertypes = value.get("supertypes").and_then(|v| v.as_mapping());
-    if let Some(supertypes) = supertypes {
-        for (node_name, declaration) in supertypes {
-            let fields = declaration
-                .as_mapping()
-                .and_then(|mapping| mapping.get("fields"));
-            record_field_order_for_node(schema, node_name, fields);
-        }
-    }
-    Ok(())
-}
-
-fn record_field_order_for_nodes(
-    schema: &mut crate::schema::Schema,
-    nodes: Option<&serde_yaml::Mapping>,
-) {
-    for (node_name, fields) in nodes.into_iter().flatten() {
-        record_field_order_for_node(schema, node_name, Some(fields));
-    }
-}
-
-fn record_field_order_for_node(
-    schema: &mut crate::schema::Schema,
-    node_name: &serde_yaml::Value,
-    fields: Option<&serde_yaml::Value>,
-) {
-    let Some(node_name) = node_name.as_str() else {
-        return;
-    };
-    let Some(fields) = fields.and_then(|fields| fields.as_mapping()) else {
-        return;
-    };
-    let mut order = Vec::new();
-    for (raw_field_name, _) in fields {
-        let Some(raw) = raw_field_name.as_str() else {
-            continue;
-        };
-        // Skip the unnamed/`child` slot; the dump handles it separately.
-        if let Some(name) = parse_field_name(raw).name {
-            order.push(schema.register_field(&name));
-        }
-    }
-    schema.set_field_order(node_name, order);
 }
 
 fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema) {
@@ -361,9 +309,9 @@ fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema
     }
 
     // Register named node kinds and their fields
-    for (name, fields_opt) in &yaml.named {
+    for (name, fields) in &yaml.named {
         schema.register_kind(name);
-        register_fields(schema, fields_opt.as_ref());
+        register_fields(schema, fields.as_ref());
     }
     for supertype in yaml.supertypes.values() {
         register_fields(schema, supertype.fields());
@@ -416,14 +364,14 @@ fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema
     }
 }
 
-fn register_fields(
-    schema: &mut crate::schema::Schema,
-    fields: Option<&BTreeMap<String, TypeRefOrList>>,
-) {
+fn register_fields(schema: &mut crate::schema::Schema, fields: Option<&YamlFields>) {
     if let Some(fields) = fields {
-        for raw_field_name in fields.keys() {
-            if let Some(field_name) = parse_field_name(raw_field_name).name {
-                schema.register_field(&field_name);
+        // Keep field IDs independent of declaration order, as raw AST dumps use them.
+        let mut names: Vec<_> = fields.keys().collect();
+        names.sort_unstable();
+        for raw_name in names {
+            if let Some(name) = parse_field_name(raw_name).name {
+                schema.register_field(&name);
             }
         }
     }
@@ -432,14 +380,20 @@ fn register_fields(
 fn apply_fields_to_schema(
     schema: &mut crate::schema::Schema,
     parent_kind: &str,
-    fields: Option<&BTreeMap<String, TypeRefOrList>>,
+    fields: Option<&YamlFields>,
     named_types: &BTreeSet<String>,
     unnamed_types: &BTreeSet<String>,
 ) {
-    for (raw_field_name, type_refs) in fields.into_iter().flatten() {
+    let Some(fields) = fields else { return };
+    let mut order = Vec::new();
+    for (raw_field_name, type_refs) in fields {
         let spec = parse_field_name(raw_field_name);
         let field_id = match &spec.name {
-            Some(name) => schema.register_field(name),
+            Some(name) => {
+                let id = schema.register_field(name);
+                order.push(id);
+                id
+            }
             None => CHILD_FIELD,
         };
         let mut node_types = type_refs
@@ -462,6 +416,7 @@ fn apply_fields_to_schema(
         schema.set_field_types(parent_kind, field_id, node_types);
         schema.set_field_cardinality(parent_kind, field_id, spec.cardinality);
     }
+    schema.set_field_order(parent_kind, order);
 }
 
 pub fn schema_from_yaml(yaml_input: &str) -> Result<crate::schema::Schema, String> {
@@ -904,6 +859,9 @@ supertypes:
 
 named:
   function:
+    parameter*: parameter
+    $children*: block
+    body?: block
   closure:
   parameter:
   block:
@@ -925,10 +883,9 @@ named:
             schema.field_cardinality("callable", parameter),
             Some(Cardinality::ZERO_OR_MORE)
         );
-        assert_eq!(
-            schema.field_order("callable"),
-            Some(&vec![parameter, schema.field_id_for_name("body").unwrap()])
-        );
+        let order = vec![parameter, schema.field_id_for_name("body").unwrap()];
+        assert_eq!(schema.field_order("callable"), Some(&order));
+        assert_eq!(schema.field_order("function"), Some(&order));
     }
 
     #[test]
