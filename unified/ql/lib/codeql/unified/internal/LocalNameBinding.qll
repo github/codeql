@@ -311,6 +311,7 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
     exists(AstNode declaration |
       bindingContext(pattern, scope, declaration) and
       // Generic parameters take precedence over same-named type aliases in the class body.
+      // Keep aliases in bindingContext so qualified lookup can still find them.
       not exists(ClassLikeDeclaration cls, TypeAliasDeclaration alias |
         declaration = alias and
         alias = cls.getAMember() and
@@ -329,13 +330,6 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
         not exists(getEnclosingOrPatternFromIdentifier(pattern)) and
         definingNode = pattern
       )
-    )
-  }
-
-  predicate unavailableIn(AstNode definingNode, string name, AstNode scope) {
-    // recursive aliases are prohibited
-    exists(TypeAliasDeclaration alias |
-      definingNode = alias.getNameNode() and name = alias.getName() and scope = alias
     )
   }
 
