@@ -38,15 +38,9 @@ module CfgImpl {
 
   predicate hasUnnamedResultTemp = Input1::hasUnnamedResultTemp/2;
 
-  predicate deferHasSavedCallee = Input1::deferHasSavedCallee/1;
-
-  predicate deferHasSavedReceiver = Input1::deferHasSavedReceiver/1;
-
   predicate deferSavedExprArg = Input1::deferSavedExprArg/3;
 
   predicate deferHasSavedArg = Input1::deferHasSavedArg/2;
-
-  predicate deferMayRecover = Input1::deferMayRecover/1;
 
   predicate deferRecoversPanic = Input1::deferRecoversPanic/1;
 
@@ -939,10 +933,8 @@ module CfgImpl {
     }
 
     /** Holds if `fd` contains at least one `defer` statement. */
-    cached
     additional predicate funcHasDefer(Go::FuncDef fd) {
-      exists(Go::DeferStmt s | s.getEnclosingFunction() = fd) and
-      CfgCachedStage::ref()
+      exists(Go::DeferStmt s | s.getEnclosingFunction() = fd)
     }
 
     /**
@@ -960,7 +952,6 @@ module CfgImpl {
      * Holds if `fd` has an unnamed result at index `i` that uses a synthetic
      * temporary because `fd` contains a `defer` statement.
      */
-    cached
     additional predicate hasUnnamedResultTemp(Go::FuncDef fd, int i) {
       funcHasDefer(fd) and
       not exists(fd.getResultVar(i)) and
@@ -968,27 +959,27 @@ module CfgImpl {
     }
 
     /** Holds if `d` saves a method-call receiver at registration. */
-    cached
-    additional predicate deferHasSavedReceiver(Go::DeferStmt d) {
+    private predicate deferHasSavedReceiver(Go::DeferStmt d) {
       exists(Go::SelectorExpr sel |
         sel = d.getCall().getUnwrappedCalleeExpr() and
         not Ast::isSkipped(sel) and
         not Ast::isSkipped(sel.getBase().stripParens()) and
         sel.getSelector() = any(Go::Method m).getAReference() and
         sel.getBase().stripParens() instanceof Go::ValueExpr
-      ) and
-      CfgCachedStage::ref()
+      )
     }
 
     /** Holds if `d` saves a dynamically evaluated callee at registration. */
-    cached
-    additional predicate deferHasSavedCallee(Go::DeferStmt d) {
+    private predicate deferHasSavedCallee(Go::DeferStmt d) {
       not d.getCall().getUnwrappedCalleeExpr() = any(Go::Function fn).getAReference() and
-      not Ast::isSkipped(d.getCall().getUnwrappedCalleeExpr()) and
-      CfgCachedStage::ref()
+      not Ast::isSkipped(d.getCall().getUnwrappedCalleeExpr())
     }
 
     /** Holds if `d` saves syntactic argument `arg` at index `i` (when not tuple-spread). */
+    // Cached in `CfgCachedStage` because `IR.qll` (including uncached
+    // `TempVariable.getType()`) queries this outside the CFG stage, and
+    // re-evaluating `Ast::isSkipped` across later stages is expensive on large
+    // codebases while this relation itself has at most one row per `defer` arg.
     cached
     additional predicate deferSavedExprArg(Go::DeferStmt d, int i, Go::Expr arg) {
       not extractNodeCondition(d.getCall(), _) and
@@ -1004,14 +995,10 @@ module CfgImpl {
     }
 
     /** Holds if `d` saves an argument (either syntactic or tuple-extracted) at index `i`. */
-    cached
     additional predicate deferHasSavedArg(Go::DeferStmt d, int i) {
-      (
-        extractNodeCondition(d.getCall(), i)
-        or
-        deferSavedExprArg(d, i, _)
-      ) and
-      CfgCachedStage::ref()
+      extractNodeCondition(d.getCall(), i)
+      or
+      deferSavedExprArg(d, i, _)
     }
 
     /**
@@ -1080,8 +1067,7 @@ module CfgImpl {
      * In Go, `recover` only stops panicking when called directly by a deferred
      * function (and built-in functions cannot be used as function values).
      */
-    cached
-    additional predicate deferMayRecover(Go::DeferStmt d) {
+    private predicate deferMayRecover(Go::DeferStmt d) {
       exists(Go::CallExpr call | call = d.getCall() |
         not call.getTarget() instanceof Go::BuiltinFunction and
         (
@@ -1104,8 +1090,7 @@ module CfgImpl {
             )
           )
         )
-      ) and
-      CfgCachedStage::ref()
+      )
     }
 
     /**
@@ -1249,6 +1234,9 @@ module CfgImpl {
     /**
      * Holds if `d` may be entered while panicking and recover that panic.
      */
+    // Cached because `SsaImpl`, `Guards`, and `TaintTrackingUtil` query this in
+    // downstream stages, and it depends on early-CFG panic reachability
+    // (`deferEnteredPanicking`).
     cached
     additional predicate deferRecoversPanic(Go::DeferStmt d) {
       deferEnteredPanicking(d) and

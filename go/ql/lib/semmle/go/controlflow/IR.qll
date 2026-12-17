@@ -1025,13 +1025,13 @@ module IR {
   private module TempVarCached {
     cached
     ControlFlow::Node deferSavedCalleeInstruction(DeferStmt d) {
-      CfgImpl::deferHasSavedCallee(d) and
+      exists(additionalNodeBound(d.getCall(), "defer-callee-write")) and
       result = evalExprNodeBound(d.getCall().getUnwrappedCalleeExpr())
     }
 
     cached
     ControlFlow::Node deferSavedReceiverInstruction(DeferStmt d) {
-      CfgImpl::deferHasSavedReceiver(d) and
+      exists(additionalNodeBound(d.getCall(), "defer-recv-write")) and
       result = selectorBaseNodeBound(d.getCall().getUnwrappedCalleeExpr())
     }
 

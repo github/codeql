@@ -13,6 +13,14 @@ private import semmle.go.controlflow.ControlFlowGraphImpl
 
 private class BasicBlock = BasicBlocks::BasicBlock;
 
+/** Holds if the `i`th node of `bb` writes `rhs` to synthetic temporary `v`. */
+predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs) {
+  exists(ControlFlow::Node insn |
+    IR::tempWriteNode(insn, v, rhs) and
+    insn = bb.getNode(i)
+  )
+}
+
 cached
 private module Internal {
   cached
@@ -20,26 +28,13 @@ private module Internal {
     MkLocalVar(LocalVariable v) { not v.getScope() instanceof FileScope } or
     MkTempVar(IR::TempVariable v)
 
-  /** Holds if the `i`th node of `bb` defines local variable `v`. */
-  cached
-  predicate localDefAt(BasicBlock bb, int i, LocalVariable v) {
-    not v.getScope() instanceof FileScope and
-    bb.getNode(i).(IR::Instruction).writes(v, _)
-  }
-
-  /** Holds if the `i`th node of `bb` writes `rhs` to synthetic temporary `v`. */
-  cached
-  predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node rhs) {
-    exists(ControlFlow::Node insn |
-      IR::tempWriteNode(insn, v, rhs) and
-      insn = bb.getNode(i)
-    )
-  }
-
   /** Holds if the `i`th node of `bb` defines `v`. */
   cached
   predicate defAt(BasicBlock bb, int i, SsaSourceVariable v) {
-    exists(LocalVariable lv | v = MkLocalVar(lv) and localDefAt(bb, i, lv))
+    exists(LocalVariable lv |
+      v = MkLocalVar(lv) and
+      bb.getNode(i).(IR::Instruction).writes(lv, _)
+    )
     or
     exists(IR::TempVariable tv | v = MkTempVar(tv) and tempDefAt(bb, i, tv, _))
   }
@@ -204,11 +199,9 @@ private module PublicSsaInput implements Impl::SsaInputSig {
   }
 
   predicate explicitWrite(VariableWrite w, BasicBlock bb, int i, SsaSourceVariable v) {
-    exists(LocalVariable lv |
-      v = MkLocalVar(lv) and
-      w = bb.getNode(i) and
-      localDefAt(bb, i, lv)
-    )
+    w = bb.getNode(i) and
+    defAt(bb, i, v) and
+    v = MkLocalVar(_)
   }
 
   predicate explicitRead(Expr e, SsaSourceVariable v) {
@@ -228,7 +221,7 @@ private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInpu
     or
     exists(BasicBlock bb, int i, IR::TempVariable tv |
       def.definesAt(MkTempVar(tv), bb, i) and
-      tempDefAt(bb, i, tv, _)
+      defAt(bb, i, MkTempVar(tv))
     )
   }
 
@@ -260,7 +253,7 @@ private predicate isUninitTempEntryDef(Impl::Definition def) {
   def instanceof Impl::WriteDefinition and
   exists(BasicBlock bb, int i, IR::TempVariable tv |
     def.definesAt(MkTempVar(tv), bb, i) and
-    not tempDefAt(bb, i, tv, _)
+    not defAt(bb, i, MkTempVar(tv))
   )
 }
 
