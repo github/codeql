@@ -102,10 +102,11 @@
 | testPathInjection.swift:559:32:559:36 | ... .subscript(...) | testPathInjection.swift:521:24:521:78 | String(...) | testPathInjection.swift:559:32:559:36 | ... .subscript(...) | This path depends on a $@. | testPathInjection.swift:521:24:521:78 | String(...) | user-provided value |
 | testPathInjection.swift:561:35:561:46 | remoteString | testPathInjection.swift:521:24:521:78 | String(...) | testPathInjection.swift:561:35:561:46 | remoteString | This path depends on a $@. | testPathInjection.swift:521:24:521:78 | String(...) | user-provided value |
 | testPathInjection.swift:562:41:562:52 | remoteString | testPathInjection.swift:521:24:521:78 | String(...) | testPathInjection.swift:562:41:562:52 | remoteString | This path depends on a $@. | testPathInjection.swift:521:24:521:78 | String(...) | user-provided value |
-| testPathInjection.swift:584:25:584:36 | remoteString | testPathInjection.swift:582:24:582:78 | String(...) | testPathInjection.swift:584:25:584:36 | remoteString | This path depends on a $@. | testPathInjection.swift:582:24:582:78 | String(...) | user-provided value |
-| testPathInjection.swift:586:41:586:52 | remoteString | testPathInjection.swift:582:24:582:78 | String(...) | testPathInjection.swift:586:41:586:52 | remoteString | This path depends on a $@. | testPathInjection.swift:582:24:582:78 | String(...) | user-provided value |
-| testPathInjection.swift:588:38:588:49 | remoteString | testPathInjection.swift:582:24:582:78 | String(...) | testPathInjection.swift:588:38:588:49 | remoteString | This path depends on a $@. | testPathInjection.swift:582:24:582:78 | String(...) | user-provided value |
-| testPathInjection.swift:590:22:590:33 | remoteString | testPathInjection.swift:582:24:582:78 | String(...) | testPathInjection.swift:590:22:590:33 | remoteString | This path depends on a $@. | testPathInjection.swift:582:24:582:78 | String(...) | user-provided value |
+| testPathInjection.swift:569:32:569:39 | cleanURL | testPathInjection.swift:565:22:565:75 | Data(...) | testPathInjection.swift:569:32:569:39 | cleanURL | This path depends on a $@. | testPathInjection.swift:565:22:565:75 | Data(...) | user-provided value |
+| testPathInjection.swift:591:25:591:36 | remoteString | testPathInjection.swift:589:24:589:78 | String(...) | testPathInjection.swift:591:25:591:36 | remoteString | This path depends on a $@. | testPathInjection.swift:589:24:589:78 | String(...) | user-provided value |
+| testPathInjection.swift:593:41:593:52 | remoteString | testPathInjection.swift:589:24:589:78 | String(...) | testPathInjection.swift:593:41:593:52 | remoteString | This path depends on a $@. | testPathInjection.swift:589:24:589:78 | String(...) | user-provided value |
+| testPathInjection.swift:595:38:595:49 | remoteString | testPathInjection.swift:589:24:589:78 | String(...) | testPathInjection.swift:595:38:595:49 | remoteString | This path depends on a $@. | testPathInjection.swift:589:24:589:78 | String(...) | user-provided value |
+| testPathInjection.swift:597:22:597:33 | remoteString | testPathInjection.swift:589:24:589:78 | String(...) | testPathInjection.swift:597:22:597:33 | remoteString | This path depends on a $@. | testPathInjection.swift:589:24:589:78 | String(...) | user-provided value |
 edges
 | testPathInjection.swift:340:9:340:20 | remoteString | testPathInjection.swift:341:33:341:44 | remoteString | provenance |  |
 | testPathInjection.swift:340:9:340:20 | remoteString | testPathInjection.swift:342:37:342:48 | remoteString | provenance |  |
@@ -246,11 +247,15 @@ edges
 | testPathInjection.swift:556:9:556:20 | remoteString | testPathInjection.swift:557:15:557:16 | [post] s3 [ArrayElement] | provenance |  |
 | testPathInjection.swift:557:15:557:16 | [post] s3 [ArrayElement] | testPathInjection.swift:559:32:559:33 | s3 [ArrayElement] | provenance |  |
 | testPathInjection.swift:559:32:559:33 | s3 [ArrayElement] | testPathInjection.swift:559:32:559:36 | ... .subscript(...) | provenance |  |
-| testPathInjection.swift:582:9:582:20 | remoteString | testPathInjection.swift:584:25:584:36 | remoteString | provenance |  |
-| testPathInjection.swift:582:9:582:20 | remoteString | testPathInjection.swift:586:41:586:52 | remoteString | provenance |  |
-| testPathInjection.swift:582:9:582:20 | remoteString | testPathInjection.swift:588:38:588:49 | remoteString | provenance |  |
-| testPathInjection.swift:582:9:582:20 | remoteString | testPathInjection.swift:590:22:590:33 | remoteString | provenance |  |
-| testPathInjection.swift:582:24:582:78 | String(...) | testPathInjection.swift:582:9:582:20 | remoteString | provenance |  |
+| testPathInjection.swift:565:9:565:18 | remoteData | testPathInjection.swift:568:9:568:18 | remoteData | provenance |  |
+| testPathInjection.swift:565:22:565:75 | Data(...) | testPathInjection.swift:565:9:565:18 | remoteData | provenance |  |
+| testPathInjection.swift:568:9:568:18 | remoteData | testPathInjection.swift:568:30:568:37 | [post] cleanURL | provenance |  |
+| testPathInjection.swift:568:30:568:37 | [post] cleanURL | testPathInjection.swift:569:32:569:39 | cleanURL | provenance |  |
+| testPathInjection.swift:589:9:589:20 | remoteString | testPathInjection.swift:591:25:591:36 | remoteString | provenance |  |
+| testPathInjection.swift:589:9:589:20 | remoteString | testPathInjection.swift:593:41:593:52 | remoteString | provenance |  |
+| testPathInjection.swift:589:9:589:20 | remoteString | testPathInjection.swift:595:38:595:49 | remoteString | provenance |  |
+| testPathInjection.swift:589:9:589:20 | remoteString | testPathInjection.swift:597:22:597:33 | remoteString | provenance |  |
+| testPathInjection.swift:589:24:589:78 | String(...) | testPathInjection.swift:589:9:589:20 | remoteString | provenance |  |
 nodes
 | testPathInjection.swift:16:74:16:77 | self | semmle.label | self |
 | testPathInjection.swift:340:9:340:20 | remoteString | semmle.label | remoteString |
@@ -396,11 +401,16 @@ nodes
 | testPathInjection.swift:559:32:559:36 | ... .subscript(...) | semmle.label | ... .subscript(...) |
 | testPathInjection.swift:561:35:561:46 | remoteString | semmle.label | remoteString |
 | testPathInjection.swift:562:41:562:52 | remoteString | semmle.label | remoteString |
-| testPathInjection.swift:582:9:582:20 | remoteString | semmle.label | remoteString |
-| testPathInjection.swift:582:24:582:78 | String(...) | semmle.label | String(...) |
-| testPathInjection.swift:584:25:584:36 | remoteString | semmle.label | remoteString |
-| testPathInjection.swift:586:41:586:52 | remoteString | semmle.label | remoteString |
-| testPathInjection.swift:588:38:588:49 | remoteString | semmle.label | remoteString |
-| testPathInjection.swift:590:22:590:33 | remoteString | semmle.label | remoteString |
+| testPathInjection.swift:565:9:565:18 | remoteData | semmle.label | remoteData |
+| testPathInjection.swift:565:22:565:75 | Data(...) | semmle.label | Data(...) |
+| testPathInjection.swift:568:9:568:18 | remoteData | semmle.label | remoteData |
+| testPathInjection.swift:568:30:568:37 | [post] cleanURL | semmle.label | [post] cleanURL |
+| testPathInjection.swift:569:32:569:39 | cleanURL | semmle.label | cleanURL |
+| testPathInjection.swift:589:9:589:20 | remoteString | semmle.label | remoteString |
+| testPathInjection.swift:589:24:589:78 | String(...) | semmle.label | String(...) |
+| testPathInjection.swift:591:25:591:36 | remoteString | semmle.label | remoteString |
+| testPathInjection.swift:593:41:593:52 | remoteString | semmle.label | remoteString |
+| testPathInjection.swift:595:38:595:49 | remoteString | semmle.label | remoteString |
+| testPathInjection.swift:597:22:597:33 | remoteString | semmle.label | remoteString |
 subpaths
 | testPathInjection.swift:527:28:527:66 | ... .appendingPathComponent(...) | testPathInjection.swift:16:74:16:77 | self | testPathInjection.swift:16:74:16:77 | self | testPathInjection.swift:527:28:527:93 | ... .appendingPathComponent(...) |
