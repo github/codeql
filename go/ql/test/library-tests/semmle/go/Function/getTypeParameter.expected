@@ -27,3 +27,5 @@
 | genericMethods.go:21:6:21:46 | type declaration specifier | TypeSpec | 0 | genericMethods.go:21:31:21:36 | type parameter declaration | 0 | genericMethods.go:21:31:21:32 | P5 | genericMethods.go:21:34:21:36 | any | interface { } |
 | genericMethods.go:23:1:23:87 | function declaration | MethodDecl | 0 | genericMethods.go:23:70:23:77 | type parameter declaration | 0 | genericMethods.go:23:70:23:71 | P7 | genericMethods.go:23:73:23:77 | type set literal | interface { ~[]P6 } |
 | genericMethods.go:30:6:30:44 | type declaration specifier | TypeSpec | 0 | genericMethods.go:30:29:30:34 | type parameter declaration | 0 | genericMethods.go:30:29:30:30 | P8 | genericMethods.go:30:32:30:34 | any | interface { } |
+| genericMethods.go:36:6:36:46 | type declaration specifier | TypeSpec | 0 | genericMethods.go:36:30:36:36 | type parameter declaration | 0 | genericMethods.go:36:30:36:32 | P11 | genericMethods.go:36:34:36:36 | any | interface { } |
+| genericMethods.go:38:1:40:1 | function declaration | MethodDecl | 0 | genericMethods.go:38:53:38:59 | type parameter declaration | 0 | genericMethods.go:38:53:38:55 | P14 | genericMethods.go:38:57:38:59 | any | interface { } |

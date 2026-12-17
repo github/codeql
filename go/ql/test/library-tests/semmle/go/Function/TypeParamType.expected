@@ -29,6 +29,8 @@ numberOfTypeParameters
 | genericMethods.go:30:6:30:27 | StructWithBlankMethods | 1 |
 | genericMethods.go:32:35:32:35 | _ | 1 |
 | genericMethods.go:34:36:34:36 | _ | 1 |
+| genericMethods.go:36:6:36:28 | StructForGenericMethod3 | 1 |
+| genericMethods.go:38:38:38:51 | GenericMethod3 | 2 |
 #select
 | _ | 0 |  | T | interface { } |
 | codeql-go-tests/function.EdgeConstraint | 0 |  | Node | interface { } |
@@ -59,6 +61,9 @@ numberOfTypeParameters
 | codeql-go-tests/function.StructForGenericMethod2 | 0 |  | P2 | interface { } |
 | codeql-go-tests/function.StructForGenericMethod2.GenericMethod2 | 0 |  | P4 | interface { } |
 | codeql-go-tests/function.StructForGenericMethod2.GenericMethod2 | 0 | from receiver | P3 | interface { } |
+| codeql-go-tests/function.StructForGenericMethod3 | 0 |  | P11 | interface { } |
+| codeql-go-tests/function.StructForGenericMethod3.GenericMethod3 | 0 |  | P14 | interface { } |
+| codeql-go-tests/function.StructForGenericMethod3.GenericMethod3 | 0 | from receiver | P13 | interface { } |
 | codeql-go-tests/function.StructWithBlankMethods | 0 |  | P8 | interface { } |
 | codeql-go-tests/function.StructWithBlankMethods._ | 0 | from receiver | P9 | interface { } |
 | codeql-go-tests/function.StructWithBlankMethods._ | 0 | from receiver | P10 | interface { } |
