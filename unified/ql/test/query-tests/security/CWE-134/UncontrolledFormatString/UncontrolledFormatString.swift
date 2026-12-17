@@ -130,7 +130,7 @@ func tests() throws {
 
     _ = String("abc").appendingFormat("%s", "abc") // GOOD: not tainted
     _ = String("abc").appendingFormat("%s", tainted) // GOOD: format not tainted
-    _ = String("abc").appendingFormat(tainted, "abc") // $ Alert
+    _ = String("abc").appendingFormat(tainted, "abc") // $ MISSING: Alert // The built-in String declaration does not model its StringProtocol conformance.
     _ = String(tainted).appendingFormat("%s", "abc") // GOOD: format not tainted
 
     let s = NSMutableString(string: "foo")

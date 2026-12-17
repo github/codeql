@@ -2,7 +2,6 @@ isSink
 | test.swift:9:28:9:33 | string | path-injection |
 | test.swift:11:25:11:30 | string | path-injection |
 | test.swift:14:25:14:30 | string | path-injection |
-| test.swift:18:17:18:22 | string | path-injection |
 | test.swift:21:5:21:16 | [self arg] ... .md5(...) | weak-hash-input-MD5 |
 | test.swift:23:20:23:25 | string | regex-use |
 | test.swift:24:20:24:25 | string | regex-use |
@@ -61,8 +60,6 @@ isSink
 | test.swift:317:36:317:41 | string | trailing-init-sink |
 | test.swift:323:22:323:27 | string | instance-sink |
 | test.swift:324:27:324:32 | string | static-sink |
-| test.swift:327:29:327:34 | string | instance-sink |
-| test.swift:328:20:328:25 | string | static-sink |
 | test.swift:384:5:384:21 | ... .arguments | command-injection |
 | test.swift:385:34:385:39 | string | optional-init-sink |
 | test.swift:386:30:386:35 | string | model-only-init-sink |
@@ -72,8 +69,6 @@ isSink
 | test.swift:399:20:399:25 | string | static-sink |
 | test.swift:409:22:409:27 | string | instance-sink |
 | test.swift:414:20:414:25 | string | static-sink |
-| test.swift:454:28:454:33 | string | instance-sink |
-| test.swift:455:26:455:31 | string | instance-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |

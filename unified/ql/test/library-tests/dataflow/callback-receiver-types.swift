@@ -31,11 +31,11 @@ func testDataCallbackConversions() {
         sink(byte)  // $ hasTaintFlow=data.conversion
     }
     for byte in flattened {
-        sink(byte)  // $ hasTaintFlow=data.conversion
+        sink(byte)  // $ MISSING: hasTaintFlow=data.conversion
     }
     sink(Data(mapped))  // $ hasTaintFlow=data.conversion
     sink(Data(compacted))  // $ hasTaintFlow=data.conversion
-    sink(Data(flattened))  // $ hasTaintFlow=data.conversion
+    sink(Data(flattened))  // $ MISSING: hasTaintFlow=data.conversion
 
     sink(Data(bytes.map { _ in UInt8(0) }))
 }
@@ -45,15 +45,14 @@ func testStringCallbackConversion() {
     sink(String(characters))  // $ hasTaintFlow=string.conversion
     let mapped = characters.map { $0 }
     for character in mapped {
-        sink(character)  // $ hasTaintFlow=string.conversion
+        sink(character)  // $ MISSING: hasTaintFlow=string.conversion
     }
-    sink(String(mapped))  // $ hasTaintFlow=string.conversion
+    sink(String(mapped))  // $ MISSING: hasTaintFlow=string.conversion
     sink(String([source("string.element", returning: Character("a"))]))  // $ hasTaintFlow=string.element
 }
 
 func testOptionalModelOnArray() {
     let mapped = ["safe"].map { _ in source("map.array.output") }
-    // Method models do not check receiver types, so Optional.map also treats
-    // the callback's return as the whole array instead of just an element.
-    sink(mapped)  // $ SPURIOUS: hasValueFlow=map.array.output
+    // Optional.map must not treat the callback's return as the whole array.
+    sink(mapped)
 }

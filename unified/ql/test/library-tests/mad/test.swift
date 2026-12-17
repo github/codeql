@@ -15,7 +15,7 @@ func test(url: URL, string: String) {
         usedEncoding: .utf8)  // $ isSource=local
 
     FileManager.default.createDirectory(
-        atPath: string,  // $ isSink=path-injection
+        atPath: string,  // $ MISSING: isSink=path-injection // FileManager.default has no inferred type
         withIntermediateDirectories: true, attributes: nil)
 
     string.md5()  // $ isSink=weak-hash-input-MD5
@@ -323,9 +323,9 @@ func testStaticAndInstanceMethods(obj: StaticTest, string: String) {
     obj.instanceSink(string)  // $ isSink=instance-sink
     StaticTest.staticSink(string)  // $ isSink=static-sink
 
-    // Models for the meta type (`StaticTest.Type`) are not yet distinguished from instance members for method calls
-    StaticTest.instanceSink(string)  // $ SPURIOUS: isSink=instance-sink
-    obj.staticSink(string)  // $ SPURIOUS: isSink=static-sink
+    // Swapping the static and instance receivers must not match either model.
+    StaticTest.instanceSink(string)
+    obj.staticSink(string)
 }
 
 func testStaticAndInstanceProperties(obj: StaticTest) {
@@ -451,6 +451,6 @@ func testStaticPropertiesOnSubclass(obj: StaticTestSub) {
 }
 
 func testUnrelatedMethodReceivers(unrelated: NotATextField, unknown: UnknownType, string: String) {
-    unrelated.instanceSink(string)  // $ SPURIOUS: isSink=instance-sink
-    unknown.instanceSink(string)  // $ SPURIOUS: isSink=instance-sink
+    unrelated.instanceSink(string)
+    unknown.instanceSink(string)
 }

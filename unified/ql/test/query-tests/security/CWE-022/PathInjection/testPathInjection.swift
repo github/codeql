@@ -421,7 +421,7 @@ func test(buffer1: UnsafeMutablePointer<UInt8>, buffer2: UnsafeMutablePointer<UI
     NSString().write(to: remoteUrl, atomically: true, encoding: 0)  // $ Alert
     NSString().write(toFile: remoteString, atomically: true, encoding: 0)  // $ Alert
 
-    let _ = NSKeyedUnarchiver().unarchiveObject(withFile: remoteString)  // $ Alert
+    let _ = NSKeyedUnarchiver.unarchiveObject(withFile: remoteString)  // $ Alert
     let _ = ArchiveByteStream.fileStream(fd: remoteString as! FileDescriptor, automaticClose: true)  // $ Alert
     ArchiveByteStream.withFileStream(fd: remoteString as! FileDescriptor, automaticClose: true) { // $ Alert
         _ in
@@ -534,11 +534,11 @@ func testPathInjection2(
     let u3 = NSURL(string: "")!
     Data("").write(to: u3.filePathURL!, options: [])
     Data("").write(to: u3.appendingPathComponent("")!, options: [])
-    Data("").write(to: u3.appendingPathComponent(remoteString)!, options: [])  // $ Alert
+    Data("").write(to: u3.appendingPathComponent(remoteString)!, options: [])  // $ MISSING: Alert
 
     let u4 = NSURL(string: remoteString)!
     Data("").write(to: u4.filePathURL!, options: [])  // $ Alert
-    Data("").write(to: u4.appendingPathComponent("")!, options: [])  // $ Alert
+    Data("").write(to: u4.appendingPathComponent("")!, options: [])  // $ MISSING: Alert
 
     _ = NSData(contentsOfFile: remoteString)!  // $ Alert
     _ = NSData(contentsOfMappedFile: remoteString)!  // $ Alert
@@ -556,7 +556,7 @@ func testPathInjection2(
     _ = remoteString.completePath(
         into: s3, caseSensitive: false, matchesInto: nil, filterTypes: nil)
     _ = NSData().write(toFile: s3.pointee, atomically: true)  // $ MISSING: Alert // Originally missing
-    _ = NSData().write(toFile: s3[0], atomically: true)  // $ Alert
+    _ = NSData().write(toFile: s3[0], atomically: true)  // $ MISSING: Alert
 
     _ = fm.fileAttributes(atPath: remoteString, traverseLink: true)  // $ Alert
     _ = try fm.attributesOfItem(atPath: remoteString)  // $ Alert

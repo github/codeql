@@ -343,10 +343,24 @@ class MemberSelector extends TMemberSelector {
     joinLabels = getNamedJoinLabels(this)
   }
 
+  /** Holds if the inferred receiver type `baseType` matches this selector. */
+  private predicate matchesBaseType(T::Type baseType) {
+    exists(TypeSelector type, boolean subtypes |
+      type = this.getTypeString() and
+      subtypes = this.getSubtypesFlag() and
+      baseType = type.getAnInstanceType([false, subtypes])
+    )
+  }
+
   predicate matchesCall(DataFlowCall call) {
     exists(string nameOrType, string joinLabels, string argLabels |
       this.matchesMethodCallSelector(nameOrType, joinLabels) and
-      methodCallSelector(call, nameOrType, joinLabels, argLabels)
+      methodCallSelector(call, nameOrType, joinLabels, argLabels) and
+      (
+        this.getTypeString() = "" // Global function models have no receiver type.
+        or
+        this.matchesBaseType(T::inferBaseType(call.getCallExpr().getCallee()))
+      )
       or
       this.matchesConstructorCallSelector(nameOrType, joinLabels) and
       constructorCallSelector(call.asExplicitCall(), nameOrType, joinLabels, argLabels)
@@ -382,9 +396,9 @@ class MemberSelector extends TMemberSelector {
    * reference to the type `Foo` itself.
    */
   predicate matchesPropertyAccess(MemberAccess access) {
-    exists(TypeSelector type, boolean subtypes, string name |
-      this = MkPropertySelector(type, subtypes, name) and
-      propertyAccessSelector(access, type.getAnInstanceType([false, subtypes]), name)
+    exists(T::Type baseType |
+      propertyAccessSelector(access, baseType, this.getPropertyName()) and
+      this.matchesBaseType(baseType)
     )
   }
 
