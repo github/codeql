@@ -162,6 +162,8 @@ class ImplicitArgumentPosition extends ArgumentPosition {
   ImplicitArgumentPosition() { this.isReceiver() or this.isCallee() }
 }
 
+bindingset[ppos, apos]
+pragma[inline_late]
 predicate typeInferenceParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
   ppos.isReceiver() and apos.isReceiver()
   or
@@ -174,6 +176,8 @@ predicate typeInferenceParameterMatch(ParameterPosition ppos, ArgumentPosition a
   )
 }
 
+bindingset[ppos, apos]
+pragma[inline_late]
 predicate dataFlowParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
   typeInferenceParameterMatch(ppos, apos)
   or
@@ -212,7 +216,8 @@ ArgumentPosition getArgumentPosition(CallExpr call, Argument arg) {
 
 ArgumentPosition getSetterArgumentPosition(CallExpr call, Argument arg) {
   exists(int index | arg = call.getArgument(index) |
-    result = TSourceArgumentPosition(Signatures::setterCallSignature(call), index)
+    result =
+      TSourceArgumentPosition(pragma[only_bind_out](Signatures::setterCallSignature(call)), index)
   )
 }
 
