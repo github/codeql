@@ -140,6 +140,8 @@ where
   StringLengthConflationFlow::flowPath(source, sink) and
   StringLengthConflationConfig::isSource(source.getNode(), sourceType) and
   isLengthSink(sink.getNode(), sinkType) and
+  strictcount(StringType t | isLengthSource(source.getNode(), t)) = 1 and
+  strictcount(StringType t | isLengthSink(sink.getNode(), t)) = 1 and
   sourceType.getEquivClass() != sinkType.getEquivClass() and
   message =
     "This " + sourceType + " length is used in " + sinkType.getSingular() +
