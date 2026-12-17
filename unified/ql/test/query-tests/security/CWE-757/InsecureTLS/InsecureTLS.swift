@@ -217,8 +217,8 @@ func testModuleQualifiedVersions(config: URLSessionConfiguration) {
 func testAliasedVersions(config: URLSessionConfiguration) {
   typealias Version = tls_protocol_version_t
   typealias LegacyVersion = SSLProtocol
-  config.tlsMinimumSupportedProtocolVersion = Version.TLSv10 // $ MISSING: Alert
-  config.tlsMinimumSupportedProtocol = LegacyVersion.tlsProtocol11 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = Version.TLSv10 // $ Alert
+  config.tlsMinimumSupportedProtocol = LegacyVersion.tlsProtocol11 // $ Alert
 }
 
 extension URLSessionConfiguration {
