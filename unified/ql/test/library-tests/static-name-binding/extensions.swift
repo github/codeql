@@ -75,5 +75,5 @@ extension Y : Base { // $ access=Y access=Base
 // Type parameters of the extended type should be in scope in the extension.
 class GenericExtensionTarget<ExtensionTypeParameter> {}
 extension GenericExtensionTarget { // $ access=GenericExtensionTarget
-    func useTypeParameter(_: ExtensionTypeParameter) {} // $ MISSING: access=ExtensionTypeParameter
+    func useTypeParameter(_: ExtensionTypeParameter) {} // $ access=ExtensionTypeParameter
 }

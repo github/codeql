@@ -256,7 +256,7 @@ func callBaz<T: MyProtocol2>(_ c: T) -> T.MyType {
 func testProtocolExtension() {
   let c = MyClass(42)  // $ type=c@MyClass<T>:Int target=MyClass.init
   let s = c.foo()  // $ target=MyProtocol2.foo $ MISSING: type=s@MyClass<T>:Int
-  let v = c.baz()  // $ target=MyClass.baz $ MISSING: type=v:Int
+  let v = c.baz()  // $ type=v:Int target=MyClass.baz
   let v2 = callBaz(c)  // $ target=callBaz $ MISSING: type=v2:Int
 }
 
