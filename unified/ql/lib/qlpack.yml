@@ -12,6 +12,7 @@ dependencies:
   codeql/dataflow: ${workspace}
   codeql/namebinding: ${workspace}
   codeql/typeinference: ${workspace}
+  codeql/threat-models: ${workspace}
   codeql/util: ${workspace}
 dataExtensions:
   - ext/*.model.yml
