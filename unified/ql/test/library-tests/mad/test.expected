@@ -72,6 +72,8 @@ isSink
 | test.swift:399:20:399:25 | string | static-sink |
 | test.swift:409:22:409:27 | string | instance-sink |
 | test.swift:414:20:414:25 | string | static-sink |
+| test.swift:454:28:454:33 | string | instance-sink |
+| test.swift:455:26:455:31 | string | instance-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |

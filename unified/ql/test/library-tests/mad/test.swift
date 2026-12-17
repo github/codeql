@@ -449,3 +449,8 @@ func testStaticPropertiesOnSubclass(obj: StaticTestSub) {
     _ = StaticTestSub.instanceProp  // not a source: instance property accessed on the type
     _ = obj.staticProp  // not a source: static property accessed on an instance
 }
+
+func testUnrelatedMethodReceivers(unrelated: NotATextField, unknown: UnknownType, string: String) {
+    unrelated.instanceSink(string)  // $ SPURIOUS: isSink=instance-sink
+    unknown.instanceSink(string)  // $ SPURIOUS: isSink=instance-sink
+}
