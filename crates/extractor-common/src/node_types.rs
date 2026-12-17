@@ -7,6 +7,8 @@ pub struct NodeInfo {
     #[serde(rename = "type")]
     pub kind: String,
     pub named: bool,
+    #[serde(default)]
+    pub doc: Option<String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty", default)]
     pub fields: BTreeMap<String, FieldInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]

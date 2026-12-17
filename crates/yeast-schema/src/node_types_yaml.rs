@@ -31,6 +31,7 @@ use crate::{CHILD_FIELD, ScalarType};
 use extractor_common::node_types::{FieldInfo, NodeInfo, NodeType};
 use indexmap::IndexMap;
 use serde::Deserialize;
+use serde_saphyr::Commented;
 
 // Preserve the declaration order used by the AST dump.
 type YamlFields = IndexMap<String, TypeRefOrList>;
@@ -39,9 +40,9 @@ type YamlFields = IndexMap<String, TypeRefOrList>;
 #[derive(Deserialize, Default)]
 struct YamlNodeTypes {
     #[serde(default)]
-    supertypes: BTreeMap<String, YamlSupertype>,
+    supertypes: BTreeMap<String, Commented<YamlSupertype>>,
     #[serde(default)]
-    named: BTreeMap<String, Option<YamlFields>>,
+    named: BTreeMap<String, Commented<Option<YamlFields>>>,
     #[serde(default)]
     unnamed: Vec<String>,
 }
@@ -50,7 +51,7 @@ struct YamlNodeTypes {
 /// types.
 fn parse_yaml(input: &str) -> Result<YamlNodeTypes, String> {
     let yaml: YamlNodeTypes =
-        serde_yaml::from_str(input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
+        serde_saphyr::from_str(input).map_err(|e| format!("Failed to parse YAML: {e}"))?;
     for name in yaml
         .named
         .keys()
@@ -61,7 +62,7 @@ fn parse_yaml(input: &str) -> Result<YamlNodeTypes, String> {
             return Err(format!("Node kind `{name}` is reserved for scalar fields"));
         }
     }
-    for supertype in yaml.supertypes.values() {
+    for Commented(supertype, _) in yaml.supertypes.values() {
         for subtype in supertype.subtypes() {
             if let TypeRef::Name(name) = subtype
                 && ScalarType::from_name(name).is_some()
@@ -216,8 +217,10 @@ fn parse_fields(
 
 /// Parse YAML node-type definitions without discarding repeated type references.
 pub fn node_types_from_yaml(yaml_input: &str) -> Result<Vec<NodeInfo>, String> {
-    let yaml = parse_yaml(yaml_input)?;
+    Ok(resolve_node_types(&parse_yaml(yaml_input)?))
+}
 
+fn resolve_node_types(yaml: &YamlNodeTypes) -> Vec<NodeInfo> {
     // Build the sets of known named and unnamed types for resolution.
     let mut named_types = BTreeSet::new();
     for name in yaml.supertypes.keys() {
@@ -231,7 +234,7 @@ pub fn node_types_from_yaml(yaml_input: &str) -> Result<Vec<NodeInfo>, String> {
     let mut output = Vec::new();
 
     // 1. Supertypes
-    for (name, supertype) in &yaml.supertypes {
+    for (name, Commented(supertype, doc)) in &yaml.supertypes {
         let subtypes = supertype
             .subtypes()
             .iter()
@@ -241,6 +244,7 @@ pub fn node_types_from_yaml(yaml_input: &str) -> Result<Vec<NodeInfo>, String> {
         output.push(NodeInfo {
             kind: name.clone(),
             named: true,
+            doc: (!doc.trim().is_empty()).then(|| doc.clone()),
             fields,
             children,
             subtypes,
@@ -248,11 +252,12 @@ pub fn node_types_from_yaml(yaml_input: &str) -> Result<Vec<NodeInfo>, String> {
     }
 
     // 2. Named nodes
-    for (name, fields_opt) in &yaml.named {
+    for (name, Commented(fields_opt, doc)) in &yaml.named {
         let (fields, children) = parse_fields(fields_opt.as_ref(), &named_types, &unnamed_types);
         output.push(NodeInfo {
             kind: name.clone(),
             named: true,
+            doc: (!doc.trim().is_empty()).then(|| doc.clone()),
             fields,
             children,
             subtypes: Vec::new(),
@@ -264,13 +269,14 @@ pub fn node_types_from_yaml(yaml_input: &str) -> Result<Vec<NodeInfo>, String> {
         output.push(NodeInfo {
             kind: name.clone(),
             named: false,
+            doc: None,
             fields: BTreeMap::new(),
             children: None,
             subtypes: Vec::new(),
         });
     }
 
-    Ok(output)
+    output
 }
 
 /// Apply YAML node-type definitions to a mutable Schema.
@@ -295,11 +301,11 @@ fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema
     }
 
     // Register named node kinds and their fields
-    for (name, fields) in &yaml.named {
+    for (name, Commented(fields, _)) in &yaml.named {
         schema.register_kind(name);
         register_fields(schema, fields.as_ref());
     }
-    for supertype in yaml.supertypes.values() {
+    for Commented(supertype, _) in yaml.supertypes.values() {
         register_fields(schema, supertype.fields());
     }
 
@@ -317,7 +323,7 @@ fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema
     }
     let unnamed_types: BTreeSet<String> = yaml.unnamed.iter().cloned().collect();
 
-    for (supertype, declaration) in &yaml.supertypes {
+    for (supertype, Commented(declaration, _)) in &yaml.supertypes {
         let node_types = declaration
             .subtypes()
             .iter()
@@ -330,7 +336,7 @@ fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema
     }
 
     // Register allowed field child types for type checking.
-    for (parent_kind, fields_opt) in &yaml.named {
+    for (parent_kind, Commented(fields_opt, _)) in &yaml.named {
         apply_fields_to_schema(
             schema,
             parent_kind,
@@ -339,7 +345,7 @@ fn apply_yaml_to_schema(yaml: &YamlNodeTypes, schema: &mut crate::schema::Schema
             &unnamed_types,
         );
     }
-    for (parent_kind, supertype) in &yaml.supertypes {
+    for (parent_kind, Commented(supertype, _)) in &yaml.supertypes {
         apply_fields_to_schema(
             schema,
             parent_kind,
@@ -417,7 +423,7 @@ pub fn leaf_kinds_from_yaml(yaml_input: &str) -> Result<BTreeSet<String>, String
     Ok(yaml
         .named
         .into_iter()
-        .filter_map(|(name, fields)| fields.is_none().then_some(name))
+        .filter_map(|(name, Commented(fields, _))| fields.is_none().then_some(name))
         .collect())
 }
 
@@ -684,6 +690,43 @@ fn quote_yaml(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attaches_docs_to_node_entries() {
+        let nodes = node_types_from_yaml(
+            r"
+supertypes:
+  # A list supertype.
+  expr: [identifier]
+  # A mapping supertype.
+  callable:
+    subtypes: [call]
+named:
+  # A leaf.
+  identifier:
+  # A call.
+  # Second line.
+  call:
+    # This documents the field, not the class.
+    callee: expr
+  undocumented: {}
+",
+        )
+        .unwrap();
+        let docs = nodes
+            .into_iter()
+            .filter_map(|node| node.doc.map(|doc| (node.kind, doc)))
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(
+            docs,
+            BTreeMap::from([
+                ("expr".into(), "A list supertype.".into()),
+                ("callable".into(), "A mapping supertype.".into()),
+                ("identifier".into(), "A leaf.".into()),
+                ("call".into(), "A call.\nSecond line.".into()),
+            ])
+        );
+    }
 
     #[test]
     fn scalar_names_are_reserved() {

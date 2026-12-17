@@ -995,7 +995,9 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
                         class_supertypes(type_name, &node.dbscheme_name, &direct_supertypes);
                     supertypes.insert(ql::Type::Facade("Token"));
                     classes.push(ql::TopLevel::Class(ql::Class {
-                        qldoc: Some(format!("A class representing `{}` tokens.", type_name.kind)),
+                        qldoc: node.doc.clone().or_else(|| {
+                            Some(format!("A class representing `{}` tokens.", type_name.kind))
+                        }),
                         name: &node.ql_class_name,
                         is_abstract: false,
                         is_final: false,
@@ -1024,7 +1026,7 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
                     })
                     .collect();
                 classes.push(ql::TopLevel::Class(ql::Class {
-                    qldoc: None,
+                    qldoc: node.doc.clone(),
                     name: &node.ql_class_name,
                     is_abstract: false,
                     is_final: false,
@@ -1059,7 +1061,9 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
 
                 let main_class_name = &node.ql_class_name;
                 let mut main_class = ql::Class {
-                    qldoc: Some(format!("A class representing `{}` nodes.", type_name.kind)),
+                    qldoc: node.doc.clone().or_else(|| {
+                        Some(format!("A class representing `{}` nodes.", type_name.kind))
+                    }),
                     name: main_class_name,
                     is_abstract: false,
                     is_final: false,
@@ -1292,12 +1296,18 @@ mod tests {
           {"type": "block", "named": true}
         ]"#;
         let nodes = node_types::read_node_types_str("test", json).unwrap();
+        let mut nodes = nodes;
+        nodes
+            .get_mut(&node_types::TypeName::new("callable", true))
+            .unwrap()
+            .doc = Some("Callable.\nSecond line.".into());
         let generated = convert_nodes(&nodes)
             .into_iter()
             .map(|element| element.to_string())
             .collect::<Vec<_>>()
             .join("\n");
 
+        assert!(generated.contains("/**\n * Callable.\n * Second line.\n */class Callable"));
         assert!(generated.contains("F::Parameter getParameter(int i) { none() }"));
         assert!(generated.contains("F::Parameter getAParameter() { none() }"));
         assert!(generated.contains("F::Block getBody() { none() }"));

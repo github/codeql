@@ -74,8 +74,21 @@ pub struct Class<'a> {
 
 impl fmt::Display for Class<'_> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let name = self.name;
         if let Some(qldoc) = &self.qldoc {
-            write!(f, "/** {qldoc} */")?;
+            assert!(
+                !qldoc.contains("*/"),
+                "QLDoc for class `{name}` contains the closing comment delimiter `*/`",
+            );
+            if qldoc.contains('\n') {
+                writeln!(f, "/**")?;
+                for line in qldoc.lines() {
+                    writeln!(f, " * {line}")?;
+                }
+                write!(f, " */")?;
+            } else {
+                write!(f, "/** {qldoc} */")?;
+            }
         }
         if self.is_final {
             write!(f, "final ")?;
@@ -84,13 +97,13 @@ impl fmt::Display for Class<'_> {
             write!(f, "private ")?;
         }
         if let Some(alias) = &self.alias {
-            write!(f, "class {} = {alias};", self.name)?;
+            write!(f, "class {name} = {alias};")?;
             return Ok(());
         }
         if self.is_abstract {
             write!(f, "abstract ")?;
         }
-        write!(f, "class {} extends ", self.name)?;
+        write!(f, "class {name} extends ")?;
         for (index, supertype) in self.supertypes.iter().enumerate() {
             if index > 0 {
                 write!(f, ", ")?;
@@ -105,7 +118,7 @@ impl fmt::Display for Class<'_> {
                 "  {}",
                 Predicate {
                     qldoc: None,
-                    name: self.name,
+                    name,
                     overridden: false,
                     is_private: false,
                     is_final: false,

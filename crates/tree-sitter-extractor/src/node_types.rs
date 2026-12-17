@@ -14,6 +14,7 @@ pub type NodeTypeMap = BTreeMap<TypeName, Entry>;
 pub struct Entry {
     pub dbscheme_name: String,
     pub ql_class_name: String,
+    pub doc: Option<String>,
     pub kind: EntryKind,
 }
 
@@ -177,12 +178,14 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> std::io::Result<NodeTy
                     Entry {
                         dbscheme_name: escape_name(&format!("{prefix}_token_{flattened_name}")),
                         ql_class_name: dbscheme_name_to_class_name(&escape_name(&flattened_name)),
+                        doc: node.doc.clone(),
                         kind: EntryKind::Token { kind_id },
                     }
                 } else {
                     Entry {
                         dbscheme_name: format!("{prefix}_reserved_word"),
                         ql_class_name: "ReservedWord".to_owned(),
+                        doc: None,
                         kind: EntryKind::Token { kind_id },
                     }
                 }
@@ -228,6 +231,7 @@ pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> std::io::Result<NodeTy
                 Entry {
                     ql_class_name: dbscheme_name_to_class_name(&dbscheme_name),
                     dbscheme_name: format!("{prefix}_{dbscheme_name}"),
+                    doc: node.doc.clone(),
                     kind,
                 }
             };
@@ -483,6 +487,25 @@ fn token_kind_ids_follow_sorted_named_kinds() {
     for (kind, named, expected_id) in [("a", false, 0), ("a", true, 1), ("z", true, 2)] {
         let entry = &nodes[&TypeName::new(kind, named)];
         assert!(matches!(entry.kind, EntryKind::Token { kind_id } if kind_id == expected_id));
+    }
+}
+
+#[test]
+fn yaml_node_docs_are_copied_to_entries() {
+    let nodes = yeast::node_types_yaml::node_types_from_yaml(
+        "supertypes:\n  # A union.\n  expr: [identifier]\nnamed:\n  # A token.\n  identifier:\n  # A table.\n  call:\n    callee: identifier\n",
+    )
+    .unwrap();
+    let entries = convert_nodes("test", &nodes).unwrap();
+    for (kind, doc) in [
+        ("expr", "A union."),
+        ("identifier", "A token."),
+        ("call", "A table."),
+    ] {
+        assert_eq!(
+            entries[&TypeName::new(kind, true)].doc.as_deref(),
+            Some(doc)
+        );
     }
 }
 

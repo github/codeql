@@ -5,6 +5,10 @@ The YAML node-types format is a human-friendly alternative to tree-sitter's
 this format. YEAST parses YAML directly into the shared node model used for QL
 generation and extraction.
 
+Comments attached to entries under `named:` or `supertypes:` become qldoc for
+the generated classes. Put the comment immediately above the entry, at the same
+indentation.
+
 ## Overview
 
 A YAML node-types file has three top-level sections:
