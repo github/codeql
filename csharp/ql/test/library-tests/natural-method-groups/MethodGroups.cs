@@ -6,7 +6,10 @@ class MethodGroups
 
     static void Test()
     {
-        Accept(MethodGroups.Qualified); // $ MISSING: methodGroupTarget=Qualified
+        Accept(MethodGroups.Qualified); // $ methodGroupTarget=Qualified
+        Accept(Local); // $ methodGroupTarget=Local
+
+        static void Local() { }
     }
 
     static void Qualified() { }
