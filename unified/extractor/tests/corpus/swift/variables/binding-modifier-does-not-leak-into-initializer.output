@@ -76,8 +76,14 @@ top_level source="⟨body⟩"
                   pattern: identifier "someConstant" source="someConstant"
                   body:
                     block source="⟨stmt⟩"
-                      stmt: int_literal "1" source="1"
+                      stmt:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "1" source="1"
+                          value: String "1" source=""
                 switch_case source="default: ⟨body⟩"
                   body:
                     block source="⟨stmt⟩"
-                      stmt: int_literal "2" source="2"
+                      stmt:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "2" source="2"
+                          value: String "2" source=""

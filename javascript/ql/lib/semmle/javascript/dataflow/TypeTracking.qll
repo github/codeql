@@ -50,6 +50,19 @@ class TypeTracker extends TTypeTracker {
 
   TypeTracker() { this = MkTypeTracker(hasCall, prop) }
 
+  // Match the incoming property before looking up the result tracker on both fields.
+  pragma[noinline]
+  private predicate propertyStep(StepSummary step, boolean call, string toProp) {
+    call = hasCall and
+    (
+      step = LoadStoreStep(prop, toProp)
+      or
+      step = LoadStep(prop) and toProp = ""
+      or
+      step = StoreStep(toProp) and prop = ""
+    )
+  }
+
   /** Gets the summary resulting from appending `step` to this type-tracking summary. */
   cached
   TypeTracker append(StepSummary step) {
@@ -57,8 +70,8 @@ class TypeTracker extends TTypeTracker {
     step = LevelStep() and
     result = this
     or
-    exists(string toProp | step = LoadStoreStep(prop, toProp) |
-      result = MkTypeTracker(hasCall, toProp)
+    exists(boolean call, string toProp | this.propertyStep(step, call, toProp) |
+      result = MkTypeTracker(call, toProp)
     )
     or
     step = CopyStep(prop) and result = this
@@ -68,10 +81,6 @@ class TypeTracker extends TTypeTracker {
     step = CallReceiverStep() and result = MkTypeTracker(true, prop)
     or
     step = ReturnStep() and hasCall = false and result = this
-    or
-    step = LoadStep(prop) and result = MkTypeTracker(hasCall, "")
-    or
-    exists(string p | step = StoreStep(p) and prop = "" and result = MkTypeTracker(hasCall, p))
     or
     exists(PropertySet props |
       step = WithoutPropStep(props) and

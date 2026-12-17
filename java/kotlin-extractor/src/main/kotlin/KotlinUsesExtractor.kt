@@ -6,7 +6,6 @@ import com.semmle.extractor.java.OdasaOutput
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.backend.common.ir.*
 import org.jetbrains.kotlin.backend.jvm.ir.*
-import org.jetbrains.kotlin.codegen.JvmCodegenUtil
 import org.jetbrains.kotlin.descriptors.*
 import org.jetbrains.kotlin.ir.ObsoleteDescriptorBasedAPI
 import org.jetbrains.kotlin.ir.declarations.*
@@ -1055,7 +1054,7 @@ open class KotlinUsesExtractor(
     private fun getJvmModuleName(f: IrFunction) =
         NameUtils.sanitizeAsJavaIdentifier(
             getJvmModuleNameForDeserializedDescriptor(f.descriptor)
-                ?: JvmCodegenUtil.getModuleName(pluginContext.moduleDescriptor)
+                ?: getCurrentJvmModuleName(pluginContext, globalExtensionState.moduleFragment)
         )
 
     fun getFunctionShortName(f: IrFunction): FunctionNames {

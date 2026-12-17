@@ -29,8 +29,8 @@ packages = [
 # Note that these version numbers most likely needs to be increased
 # when new stubs are generated for a new .NET.
 packages_with_versions = [
-    ("ServiceStack", "10.0.4"),
-    ("ServiceStack.OrmLite.SqlServer", "10.0.4")
+    ("ServiceStack", "10.5.0"),
+    ("ServiceStack.OrmLite.SqlServer", "10.5.0")
     ]
 
 thisScript = sys.argv[0]

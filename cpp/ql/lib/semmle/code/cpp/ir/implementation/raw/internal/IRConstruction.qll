@@ -276,6 +276,18 @@ module Raw {
     )
   }
 
+  /**
+   * Gets the `TemporaryObjectExpr` whose temporary object is initialized by
+   * `store`.
+   */
+  cached
+  TemporaryObjectExpr getTemporaryObjectInitializationStoreExpr(StoreInstruction store) {
+    exists(TranslatedTemporaryObjectExpr ttoe |
+      store = ttoe.getInitialization().getInstruction(InitializerStoreTag()) and
+      result = ttoe.getExpr()
+    )
+  }
+
   /** Gets the instruction that computes the address used to initialize `v`. */
   cached
   Instruction getInitializationTargetAddress(IRVariable v) {

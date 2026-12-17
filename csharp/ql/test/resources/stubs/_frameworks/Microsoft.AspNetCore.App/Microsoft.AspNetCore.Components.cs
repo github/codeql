@@ -1,11 +1,23 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Components, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Components, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
     {
         namespace Components
         {
+            [System.AttributeUsage((System.AttributeTargets)4, AllowMultiple = true, Inherited = true)]
+            public sealed class AcceptsAssetPathAttribute : System.Attribute
+            {
+                public string AttributeName { get => throw null; }
+                public AcceptsAssetPathAttribute(string elementName, string attributeName) => throw null;
+                public string ElementName { get => throw null; }
+            }
+            [System.AttributeUsage((System.AttributeTargets)128, AllowMultiple = false, Inherited = true)]
+            public sealed class AssetPathAttribute : System.Attribute
+            {
+                public AssetPathAttribute() => throw null;
+            }
             public static class BindConverter
             {
                 public static string FormatValue(string value, System.Globalization.CultureInfo culture = default(System.Globalization.CultureInfo)) => throw null;
@@ -82,6 +94,34 @@ namespace Microsoft
                 public string Suffix { get => throw null; }
                 public string ValueAttribute { get => throw null; }
             }
+            public enum CacheBehavior
+            {
+                Rerender = 0,
+                Throw = 1,
+            }
+            [System.AttributeUsage((System.AttributeTargets)4, AllowMultiple = false, Inherited = true)]
+            public sealed class CacheBehaviorAttribute : System.Attribute
+            {
+                public Microsoft.AspNetCore.Components.CacheBehavior Behavior { get => throw null; }
+                public CacheBehaviorAttribute(Microsoft.AspNetCore.Components.CacheBehavior behavior) => throw null;
+            }
+            [System.AttributeUsage((System.AttributeTargets)4, AllowMultiple = false, Inherited = true)]
+            public sealed class CacheConditionAttribute : System.Attribute
+            {
+                public CacheConditionAttribute(Microsoft.AspNetCore.Components.CacheVaryBy varyBy) => throw null;
+                public Microsoft.AspNetCore.Components.CacheVaryBy VaryBy { get => throw null; }
+            }
+            [System.Flags]
+            public enum CacheVaryBy
+            {
+                None = 0,
+                Query = 1,
+                Route = 2,
+                Header = 4,
+                Cookie = 8,
+                User = 16,
+                Culture = 32,
+            }
             [System.AttributeUsage((System.AttributeTargets)128, AllowMultiple = false, Inherited = true)]
             public sealed class CascadingParameterAttribute : Microsoft.AspNetCore.Components.CascadingParameterAttributeBase
             {
@@ -97,6 +137,12 @@ namespace Microsoft
                 public Microsoft.AspNetCore.Components.CascadingParameterAttributeBase Attribute { get => throw null; }
                 public string PropertyName { get => throw null; }
                 public System.Type PropertyType { get => throw null; }
+            }
+            public abstract class CascadingParameterSubscription : System.IDisposable
+            {
+                protected CascadingParameterSubscription() => throw null;
+                public abstract void Dispose();
+                public abstract object GetCurrentValue();
             }
             [System.AttributeUsage((System.AttributeTargets)4, AllowMultiple = true, Inherited = false)]
             public sealed class CascadingTypeParameterAttribute : System.Attribute
@@ -355,6 +401,10 @@ namespace Microsoft
             {
                 Microsoft.AspNetCore.Components.IComponent CreateInstance(System.Type componentType);
             }
+            public interface IComponentPropertyActivator
+            {
+                System.Action<System.IServiceProvider, Microsoft.AspNetCore.Components.IComponent> GetActivator(System.Type componentType);
+            }
             public interface IComponentRenderMode
             {
             }
@@ -467,6 +517,7 @@ namespace Microsoft
             }
             public static partial class NavigationManagerExtensions
             {
+                public static string GetUriWithFragment(this Microsoft.AspNetCore.Components.NavigationManager navigationManager, string fragment) => throw null;
                 public static string GetUriWithQueryParameter(this Microsoft.AspNetCore.Components.NavigationManager navigationManager, string name, bool value) => throw null;
                 public static string GetUriWithQueryParameter(this Microsoft.AspNetCore.Components.NavigationManager navigationManager, string name, bool? value) => throw null;
                 public static string GetUriWithQueryParameter(this Microsoft.AspNetCore.Components.NavigationManager navigationManager, string name, System.DateTime value) => throw null;
@@ -495,6 +546,7 @@ namespace Microsoft
             {
                 public bool ForceLoad { get => throw null; set { } }
                 public string HistoryEntryState { get => throw null; set { } }
+                public bool RelativeToCurrentUri { get => throw null; set { } }
                 public bool ReplaceHistoryEntry { get => throw null; set { } }
             }
             public abstract class OwningComponentBase : Microsoft.AspNetCore.Components.ComponentBase, System.IAsyncDisposable, System.IDisposable
@@ -631,6 +683,7 @@ namespace Microsoft
                     public void OpenComponent(int sequence, System.Type componentType) => throw null;
                     public void OpenElement(int sequence, string elementName) => throw null;
                     public void OpenRegion(int sequence) => throw null;
+                    public void SetAttributeValue(int frameIndex, object value) => throw null;
                     public void SetKey(object value) => throw null;
                     public void SetUpdatesAttributeName(string updatesAttributeName) => throw null;
                 }
@@ -919,7 +972,6 @@ namespace Microsoft
                     public System.Type NotFoundPage { get => throw null; set { } }
                     System.Threading.Tasks.Task Microsoft.AspNetCore.Components.IHandleAfterRender.OnAfterRenderAsync() => throw null;
                     public Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Routing.NavigationContext> OnNavigateAsync { get => throw null; set { } }
-                    public bool PreferExactMatches { get => throw null; set { } }
                     public System.Threading.Tasks.Task SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView parameters) => throw null;
                 }
             }
@@ -975,6 +1027,7 @@ namespace Microsoft
                 public static void TryAddCascadingValue<TValue>(this Microsoft.Extensions.DependencyInjection.IServiceCollection serviceCollection, System.Func<System.IServiceProvider, TValue> valueFactory) => throw null;
                 public static void TryAddCascadingValue<TValue>(this Microsoft.Extensions.DependencyInjection.IServiceCollection serviceCollection, string name, System.Func<System.IServiceProvider, TValue> valueFactory) => throw null;
                 public static void TryAddCascadingValue<TValue>(this Microsoft.Extensions.DependencyInjection.IServiceCollection serviceCollection, System.Func<System.IServiceProvider, Microsoft.AspNetCore.Components.CascadingValueSource<TValue>> sourceFactory) => throw null;
+                public static Microsoft.Extensions.DependencyInjection.IServiceCollection TryAddCascadingValueSupplier<TAttribute>(this Microsoft.Extensions.DependencyInjection.IServiceCollection serviceCollection, System.Func<System.IServiceProvider, System.Func<Microsoft.AspNetCore.Components.Rendering.ComponentState, TAttribute, Microsoft.AspNetCore.Components.CascadingParameterInfo, Microsoft.AspNetCore.Components.CascadingParameterSubscription>> subscribeFactory) where TAttribute : Microsoft.AspNetCore.Components.CascadingParameterAttributeBase => throw null;
             }
         }
     }

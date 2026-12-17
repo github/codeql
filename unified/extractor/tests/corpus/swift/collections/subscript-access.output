@@ -53,4 +53,7 @@ top_level source="⟨body⟩"
                   member_name_node: identifier "subscript" source="["
               argument:
                 argument source="⟨value⟩"
-                  value: int_literal "0" source="0"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "0" source="0"
+                      value: String "0" source=""

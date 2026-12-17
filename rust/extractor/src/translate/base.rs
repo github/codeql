@@ -20,7 +20,8 @@ use ra_ap_syntax::{
 use ra_ap_syntax_bridge::{
     DocCommentDesugarMode, syntax_node_to_token_tree, token_tree_to_syntax_node,
 };
-use std::collections::HashMap;
+use ra_ap_vfs::FileId;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 impl Emission<ast::Item> for Translator<'_> {
@@ -132,6 +133,8 @@ pub struct Translator<'db> {
     file_id: Option<EditionedFileId>,
     pub semantics: Option<&'db Semantics<'db, RootDatabase>>,
     source_kind: SourceKind,
+    /// Files referenced by built-in `include!` calls, which must be added to the source archive.
+    pub(crate) included_files: BTreeSet<FileId>,
     pub(crate) macro_context_depth: usize,
     parenthesized_expr_attrs: HashMap<SyntaxNode, Vec<Label<generated::AnyAttr>>>,
     diagnostic_count: usize,
@@ -163,6 +166,7 @@ impl<'db> Translator<'db> {
             file_id: semantic_info.map(|i| i.file_id),
             semantics: semantic_info.map(|i| i.semantics),
             source_kind,
+            included_files: BTreeSet::new(),
             macro_context_depth: 0,
             parenthesized_expr_attrs: HashMap::new(),
             diagnostic_count: 0,
@@ -433,11 +437,15 @@ impl<'db> Translator<'db> {
             // the semantics cache, so it cannot (and need not) be expanded further
             return;
         }
-        if let Some(expanded) = self
-            .semantics
-            .as_ref()
-            .and_then(|s| s.expand_macro_call(mcall))
+        if let Some(semantics) = self.semantics
+            && let Some(expanded) = semantics.expand_macro_call(mcall)
         {
+            if let Some(id) = semantics.hir_file_for(&expanded.value).macro_file()
+                && id.is_include_macro(semantics.db)
+                && let Some(file_id) = id.loc(semantics.db).include_file_id(semantics.db, id)
+            {
+                self.included_files.insert(file_id.file_id(semantics.db));
+            }
             self.emit_macro_expansion_parse_errors(mcall, &expanded.value);
             let expand_to = ra_ap_hir_expand::ExpandTo::from_call_site(mcall);
             let kind = expanded.kind();
@@ -864,4 +872,11 @@ impl<'db> Translator<'db> {
             &mut self.trap.writer,
         );
     }
+}
+
+pub(crate) fn is_include_macro(node: &ast::MacroCall) -> bool {
+    node.path()
+        .and_then(|path| path.segment())
+        .and_then(|segment| segment.name_ref())
+        .is_some_and(|name| name.text() == "include")
 }

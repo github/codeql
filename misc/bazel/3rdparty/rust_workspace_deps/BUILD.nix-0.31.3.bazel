@@ -119,7 +119,7 @@ rust_library(
         ":build_script_build",
         "@vendor_rs__bitflags-2.13.2//:bitflags",
         "@vendor_rs__cfg-if-1.0.4//:cfg_if",
-        "@vendor_rs__libc-0.2.189//:libc",
+        "@vendor_rs__libc-0.2.191//:libc",
     ],
 )
 

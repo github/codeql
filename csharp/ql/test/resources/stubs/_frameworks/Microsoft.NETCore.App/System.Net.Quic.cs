@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.Quic, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Net.Quic, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Net
@@ -111,6 +111,7 @@ namespace System
                 public override bool CanTimeout { get => throw null; }
                 public override bool CanWrite { get => throw null; }
                 public void CompleteWrites() => throw null;
+                public const byte DefaultPriority = 127;
                 protected override void Dispose(bool disposing) => throw null;
                 public override System.Threading.Tasks.ValueTask DisposeAsync() => throw null;
                 public override int EndRead(System.IAsyncResult asyncResult) => throw null;
@@ -120,6 +121,7 @@ namespace System
                 public long Id { get => throw null; }
                 public override long Length { get => throw null; }
                 public override long Position { get => throw null; set { } }
+                public byte Priority { get => throw null; set { } }
                 public override int Read(byte[] buffer, int offset, int count) => throw null;
                 public override int Read(System.Span<byte> buffer) => throw null;
                 public override System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;

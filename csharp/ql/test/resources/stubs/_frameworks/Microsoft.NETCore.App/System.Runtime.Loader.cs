@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Runtime.Loader, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Runtime.Loader, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Reflection
@@ -81,6 +81,7 @@ namespace System
                 public string Name { get => throw null; }
                 public event System.Func<System.Runtime.Loader.AssemblyLoadContext, System.Reflection.AssemblyName, System.Reflection.Assembly> Resolving;
                 public event System.Func<System.Reflection.Assembly, string, nint> ResolvingUnmanagedDll;
+                public static void SetAssemblyLocationOverride(System.Func<System.Reflection.Assembly, string, string> locationOverride) => throw null;
                 public void SetProfileOptimizationRoot(string directoryPath) => throw null;
                 public void StartProfileOptimization(string profile) => throw null;
                 public override string ToString() => throw null;

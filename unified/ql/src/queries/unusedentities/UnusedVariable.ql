@@ -4,7 +4,7 @@
  * @kind problem
  * @problem.severity recommendation
  * @id unified/unused-variable
- * @precision high
+ * @precision low
  */
 
 private import unified

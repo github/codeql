@@ -1,0 +1,5 @@
+| file |  | src/generated/items.rs |
+| file |  | src/generated/nested/more.rs |
+| module | child | src/generated/child.rs |
+| module | leaf | src/generated/nested/leaf.rs |
+| out-file |  | generated_by_include_test.rs |

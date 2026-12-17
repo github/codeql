@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Runtime.InteropServices.JavaScript, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Runtime.InteropServices.JavaScript, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Runtime
@@ -63,6 +63,7 @@ namespace System
                     public void ToJS(long? value) => throw null;
                     public void ToJS(float value) => throw null;
                     public void ToJS(float? value) => throw null;
+                    public void ToJS(float[] value) => throw null;
                     public void ToJS(double value) => throw null;
                     public void ToJS(double? value) => throw null;
                     public void ToJS(double[] value) => throw null;
@@ -94,8 +95,10 @@ namespace System
                     public void ToJS(System.ArraySegment<byte> value) => throw null;
                     public void ToJS(System.Span<int> value) => throw null;
                     public void ToJS(System.Span<double> value) => throw null;
+                    public void ToJS(System.Span<float> value) => throw null;
                     public void ToJS(System.ArraySegment<int> value) => throw null;
                     public void ToJS(System.ArraySegment<double> value) => throw null;
+                    public void ToJS(System.ArraySegment<float> value) => throw null;
                     public void ToJSBig(long value) => throw null;
                     public void ToJSBig(long? value) => throw null;
                     public void ToManaged(out bool value) => throw null;
@@ -114,6 +117,7 @@ namespace System
                     public void ToManaged(out long? value) => throw null;
                     public void ToManaged(out float value) => throw null;
                     public void ToManaged(out float? value) => throw null;
+                    public void ToManaged(out float[] value) => throw null;
                     public void ToManaged(out double value) => throw null;
                     public void ToManaged(out double? value) => throw null;
                     public void ToManaged(out double[] value) => throw null;
@@ -145,8 +149,10 @@ namespace System
                     public void ToManaged(out System.ArraySegment<byte> value) => throw null;
                     public void ToManaged(out System.Span<int> value) => throw null;
                     public void ToManaged(out System.Span<double> value) => throw null;
+                    public void ToManaged(out System.Span<float> value) => throw null;
                     public void ToManaged(out System.ArraySegment<int> value) => throw null;
                     public void ToManaged(out System.ArraySegment<double> value) => throw null;
+                    public void ToManaged(out System.ArraySegment<float> value) => throw null;
                     public void ToManagedBig(out long value) => throw null;
                     public void ToManagedBig(out long? value) => throw null;
                 }

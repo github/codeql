@@ -143,7 +143,7 @@ The build does not depend on any particular version manager. You need:
 - **Rust** — pinned to `1.88` by the repo-root [`rust-toolchain.toml`](../../rust-toolchain.toml),
   which `rustup` picks up automatically.
 - **Swift** — pinned to the version in [`.swift-version`](.swift-version)
-  (currently `6.3.3`), used to build `swift-syntax` `604.0.0`. Install it any way
+  (currently `6.4.2`), used to build `swift-syntax` `604.0.0`. Install it any way
   you like — [swift.org](https://www.swift.org/install/) or
   [swiftly](https://www.swift.org/swiftly/) (which reads `.swift-version`), or a
   system package. Just make sure `swift` (and `swiftc`) are on your `PATH` —
@@ -248,7 +248,7 @@ echo 'let x = 1' | cargo run --bin swift-syntax-parse
 ## Converting to a yeast AST
 
 The JSON tree is consumed by the CodeQL extractor, which converts it into a
-[`yeast::Ast`](../../shared/yeast) — the in-memory format its rewrite rules
+[`yeast::Ast`](../../crates/yeast) — the in-memory format its rewrite rules
 operate on. That adapter is a pure-Rust module living in the extractor
 (`unified/extractor/src/languages/swift/adapter.rs`). The extractor links
 `swift-syntax-rs` directly and consumes the JSON produced in-process by this

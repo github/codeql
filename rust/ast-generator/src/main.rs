@@ -95,7 +95,7 @@ fn should_field_be_skipped(node_name: &str, field_name: &str) -> bool {
 
 fn get_additional_fields(node_name: &str) -> Vec<FieldInfo> {
     match node_name {
-        "Name" | "NameRef" | "Lifetime" => vec![FieldInfo::string("text")],
+        "Name" | "NameRef" | "Lifetime" | "TokenTree" => vec![FieldInfo::string("text")],
         "Abi" => vec![FieldInfo::string("abi_string")],
         "Literal" => vec![FieldInfo::string("text_value")],
         "PrefixExpr" => vec![FieldInfo::string("operator_name")],
@@ -376,6 +376,7 @@ struct ExtractorNodeFieldInfo {
     optional: bool,
     list: bool,
     body: bool,
+    preserve_include_token_tree: bool,
 }
 
 #[derive(Serialize)]
@@ -422,8 +423,8 @@ fn enum_to_extractor_info(node: &AstEnumSrc) -> ExtractorEnumInfo {
     }
 }
 
-fn field_info_to_extractor_info(name: &str, field: &FieldInfo) -> ExtractorNodeFieldInfo {
-    let name = property_name(name, &field.name);
+fn field_info_to_extractor_info(node_name: &str, field: &FieldInfo) -> ExtractorNodeFieldInfo {
+    let name = property_name(node_name, &field.name);
     let attributes = name == "attrs";
     match &field.ty {
         FieldType::String => ExtractorNodeFieldInfo {
@@ -449,6 +450,7 @@ fn field_info_to_extractor_info(name: &str, field: &FieldInfo) -> ExtractorNodeF
             method: field.name.clone(),
             snake_case_ty: to_lower_snake_case(ty),
             body: true,
+            preserve_include_token_tree: node_name == "MacroCall" && field.name == "token_tree",
             ..Default::default()
         },
         FieldType::List(ty) => ExtractorNodeFieldInfo {

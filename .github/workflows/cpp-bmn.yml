@@ -24,20 +24,6 @@ permissions:
   contents: read
 
 jobs:
-  cargo:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: cpp/extractor/bmn
-    steps:
-      - uses: actions/checkout@v5
-      - name: Check formatting
-        run: cargo fmt --check
-      - name: Check
-        run: cargo check
-      - name: Test
-        run: cargo test
-
   bazel:
     runs-on: ubuntu-latest
     steps:

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Connections.Abstractions, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Connections.Abstractions, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -111,6 +111,11 @@ namespace Microsoft
             }
             namespace Features
             {
+                public interface IAuthenticationRefreshFeature
+                {
+                    System.TimeSpan? InitialTokenLifetime { get; }
+                    System.Threading.Tasks.Task<System.TimeSpan?> RefreshAuthenticationAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+                }
                 public interface IConnectionCompleteFeature
                 {
                     void OnCompleted(System.Func<object, System.Threading.Tasks.Task> callback, object state);
@@ -200,6 +205,7 @@ namespace Microsoft
                 {
                     System.Security.Authentication.CipherAlgorithmType CipherAlgorithm { get; }
                     int CipherStrength { get; }
+                    virtual System.Exception Exception { get => throw null; }
                     System.Security.Authentication.HashAlgorithmType HashAlgorithm { get; }
                     int HashStrength { get; }
                     virtual string HostName { get => throw null; }

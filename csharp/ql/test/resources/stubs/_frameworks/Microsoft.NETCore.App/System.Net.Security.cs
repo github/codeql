@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.Security, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Net.Security, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Net
@@ -321,6 +321,16 @@ namespace System
                 public static System.Net.Security.SslStreamCertificateContext Create(System.Security.Cryptography.X509Certificates.X509Certificate2 target, System.Security.Cryptography.X509Certificates.X509Certificate2Collection additionalCertificates, bool offline = default(bool), System.Net.Security.SslCertificateTrust trust = default(System.Net.Security.SslCertificateTrust)) => throw null;
                 public System.Collections.ObjectModel.ReadOnlyCollection<System.Security.Cryptography.X509Certificates.X509Certificate2> IntermediateCertificates { get => throw null; }
                 public System.Security.Cryptography.X509Certificates.X509Certificate2 TargetCertificate { get => throw null; }
+            }
+            public sealed class TlsBufferSession : System.Net.Security.TlsSession
+            {
+                public TlsBufferSession() => throw null;
+                public System.Net.Security.TlsOperationStatus DrainPendingOutput(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public System.Net.Security.TlsOperationStatus Handshake(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesConsumed, out int bytesWritten) => throw null;
+                public System.Net.Security.TlsOperationStatus Read(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesConsumed, out int bytesWritten) => throw null;
+                public System.Net.Security.TlsOperationStatus RequestClientCertificate(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public System.Net.Security.TlsOperationStatus Shutdown(System.Span<byte> destination, out int bytesWritten) => throw null;
+                public System.Net.Security.TlsOperationStatus Write(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesConsumed, out int bytesWritten) => throw null;
             }
             public enum TlsCipherSuite : ushort
             {
@@ -661,6 +671,54 @@ namespace System
                 TLS_ECDHE_PSK_WITH_AES_256_GCM_SHA384 = 53250,
                 TLS_ECDHE_PSK_WITH_AES_128_CCM_8_SHA256 = 53251,
                 TLS_ECDHE_PSK_WITH_AES_128_CCM_SHA256 = 53253,
+            }
+            public sealed class TlsContext : System.IDisposable
+            {
+                public static System.Net.Security.TlsContext CreateClient(System.Net.Security.SslClientAuthenticationOptions options) => throw null;
+                public static System.Net.Security.TlsContext CreateServer(System.Net.Security.SslServerAuthenticationOptions options) => throw null;
+                public void Dispose() => throw null;
+            }
+            public enum TlsOperationStatus
+            {
+                Complete = 0,
+                DestinationTooSmall = 1,
+                NeedMoreData = 2,
+                Closed = 3,
+                CertificateRequested = 4,
+                NeedsCertificateValidation = 5,
+                NeedsTlsContext = 6,
+            }
+            public abstract class TlsSession : System.IDisposable
+            {
+                public System.Net.Security.SslPolicyErrors AcceptWithDefaultValidation() => throw null;
+                public System.Net.Security.SslClientHelloInfo? ClientHelloInfo { get => throw null; }
+                public void Dispose() => throw null;
+                public System.Collections.Generic.IReadOnlyList<string> GetAcceptableIssuers() => throw null;
+                public System.Security.Authentication.ExtendedProtection.ChannelBinding GetChannelBinding(System.Security.Authentication.ExtendedProtection.ChannelBindingKind kind) => throw null;
+                public int GetClientHelloLength() => throw null;
+                public System.Security.Cryptography.X509Certificates.X509Certificate2 GetRemoteCertificate() => throw null;
+                public System.Security.Cryptography.X509Certificates.X509Certificate2Collection GetRemoteCertificates() => throw null;
+                public bool HasPendingOutput { get => throw null; }
+                public bool IsHandshakeComplete { get => throw null; }
+                public System.Security.Cryptography.X509Certificates.X509Certificate2 LocalCertificate { get => throw null; }
+                public System.Net.Security.SslApplicationProtocol NegotiatedApplicationProtocol { get => throw null; }
+                public System.Net.Security.TlsCipherSuite NegotiatedCipherSuite { get => throw null; }
+                public System.Security.Authentication.SslProtocols NegotiatedProtocol { get => throw null; }
+                public void SetClientCertificateContext(System.Net.Security.SslStreamCertificateContext context) => throw null;
+                public void SetContext(System.Net.Security.TlsContext context) => throw null;
+                public void SetRemoteCertificateValidationResult(System.Net.Security.SslPolicyErrors errors) => throw null;
+                public string TargetHostName { get => throw null; set { } }
+                public bool TryGetClientHelloBytes(System.Span<byte> destination, out int bytesWritten) => throw null;
+            }
+            public sealed class TlsSocketSession : System.Net.Security.TlsSession
+            {
+                public TlsSocketSession(System.Net.Sockets.SafeSocketHandle socket) => throw null;
+                public System.Net.Security.TlsOperationStatus Handshake() => throw null;
+                public System.Net.Security.TlsOperationStatus Read(System.Span<byte> buffer, out int bytesRead) => throw null;
+                public System.Net.Security.TlsOperationStatus RequestClientCertificate() => throw null;
+                public System.Net.Security.TlsOperationStatus Shutdown() => throw null;
+                public System.Net.Sockets.SafeSocketHandle Socket { get => throw null; }
+                public System.Net.Security.TlsOperationStatus Write(System.ReadOnlySpan<byte> buffer, out int bytesWritten) => throw null;
             }
         }
     }

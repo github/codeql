@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Runtime.InteropServices, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Runtime.InteropServices, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     public sealed class DataMisalignedException : System.SystemException
@@ -1514,7 +1514,7 @@ namespace System
                 {
                     System.Runtime.InteropServices.Marshalling.VirtualMethodTableInfo GetVirtualMethodTableInfoForKey(System.Type type);
                 }
-                [System.AttributeUsage((System.AttributeTargets)10240, AllowMultiple = true)]
+                [System.AttributeUsage((System.AttributeTargets)10368, AllowMultiple = true)]
                 public sealed class MarshalUsingAttribute : System.Attribute
                 {
                     public int ConstantElementCount { get => throw null; set { } }
@@ -1851,6 +1851,9 @@ namespace System
                 static bool System.Numerics.INumberBase<System.Runtime.InteropServices.NFloat>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Runtime.InteropServices.NFloat result) => throw null;
                 static bool System.IParsable<System.Runtime.InteropServices.NFloat>.TryParse(string s, System.IFormatProvider provider, out System.Runtime.InteropServices.NFloat result) => throw null;
                 public static bool TryParse(string s, out System.Runtime.InteropServices.NFloat result) => throw null;
+                static bool System.Numerics.INumberBase<System.Runtime.InteropServices.NFloat>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Runtime.InteropServices.NFloat result, out int charsConsumed) => throw null;
+                static bool System.Numerics.INumberBase<System.Runtime.InteropServices.NFloat>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Runtime.InteropServices.NFloat result, out int bytesConsumed) => throw null;
+                static bool System.Numerics.INumberBase<System.Runtime.InteropServices.NFloat>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Runtime.InteropServices.NFloat result, out int charsConsumed) => throw null;
                 bool System.Numerics.IFloatingPoint<System.Runtime.InteropServices.NFloat>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
                 bool System.Numerics.IFloatingPoint<System.Runtime.InteropServices.NFloat>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
                 bool System.Numerics.IFloatingPoint<System.Runtime.InteropServices.NFloat>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -1863,6 +1866,7 @@ namespace System
                 public static class ObjectiveCMarshal
                 {
                     public static System.Runtime.InteropServices.GCHandle CreateReferenceTrackingHandle(object obj, out System.Span<nint> taggedMemory) => throw null;
+                    public static System.Span<nint> GetOrCreateReferenceTrackingMemory(object obj) => throw null;
                     public static unsafe void Initialize(delegate* unmanaged<void> beginEndCallback, delegate* unmanaged<nint, int> isReferencedCallback, delegate* unmanaged<nint, void> trackedObjectEnteredFinalization, System.Runtime.InteropServices.ObjectiveC.ObjectiveCMarshal.UnhandledExceptionPropagationHandler unhandledExceptionPropagationHandler) => throw null;
                     public enum MessageSendFunction
                     {
@@ -1889,6 +1893,7 @@ namespace System
             }
             public enum PosixSignal
             {
+                SIGKILL = -11,
                 SIGTSTP = -10,
                 SIGTTOU = -9,
                 SIGTTIN = -8,
@@ -2099,6 +2104,7 @@ namespace System
             [System.AttributeUsage((System.AttributeTargets)64, Inherited = false)]
             public sealed class UnmanagedCallersOnlyAttribute : System.Attribute
             {
+                public System.Type AssociatedSourceType;
                 public System.Type[] CallConvs;
                 public UnmanagedCallersOnlyAttribute() => throw null;
                 public string EntryPoint;

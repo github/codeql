@@ -7,7 +7,7 @@
         "extensible": "summaryModel"
       },
       "data": [
-        ["ILLink.Shared.TrimAnalysis", "DiagnosticContext", false, "DiagnosticContext", "(Microsoft.CodeAnalysis.Location,System.Action<Microsoft.CodeAnalysis.Diagnostic>)", "", "Argument[0]", "Argument[this].Property[ILLink.Shared.TrimAnalysis.DiagnosticContext.Location]", "value", "dfc-generated"],
+        ["ILLink.Shared.TrimAnalysis", "DiagnosticContext", false, "DiagnosticContext", "(Microsoft.CodeAnalysis.Location,System.Action<Microsoft.CodeAnalysis.Diagnostic>,Microsoft.CodeAnalysis.Compilation)", "", "Argument[0]", "Argument[this].Property[ILLink.Shared.TrimAnalysis.DiagnosticContext.Location]", "value", "dfc-generated"],
         ["ILLink.Shared.TrimAnalysis", "DiagnosticContext", false, "DiagnosticContext", "(Mono.Linker.MessageOrigin,System.Boolean,Mono.Linker.LinkContext)", "", "Argument[0]", "Argument[this].Field[ILLink.Shared.TrimAnalysis.DiagnosticContext.Origin]", "value", "dfc-generated"],
         ["ILLink.Shared.TrimAnalysis", "FieldReferenceValue", false, "FieldReferenceValue", "(Mono.Cecil.FieldReference)", "", "Argument[0]", "Argument[this].Property[ILLink.Shared.TrimAnalysis.FieldReferenceValue.Field]", "value", "dfc-generated"],
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", false, "FlowAnnotations", "(Mono.Linker.LinkContext)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
@@ -21,6 +21,7 @@
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", false, "ShouldWarnWhenAccessedForReflection", "(Mono.Cecil.MethodDefinition)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "LocalVariableReferenceValue", false, "LocalVariableReferenceValue", "(Mono.Cecil.Cil.VariableDefinition)", "", "Argument[0]", "Argument[this].Property[ILLink.Shared.TrimAnalysis.LocalVariableReferenceValue.LocalDefinition]", "value", "dfc-generated"],
         ["ILLink.Shared.TrimAnalysis", "ReferenceValue", false, "ReferenceValue", "(Mono.Cecil.TypeReference)", "", "Argument[0]", "Argument[this].Property[ILLink.Shared.TrimAnalysis.ReferenceValue.ReferencedType]", "value", "dfc-generated"],
+        ["ILLink.Shared.TrimAnalysis", "TypeNameResolver", false, "TypeNameResolver", "(Microsoft.CodeAnalysis.Compilation)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "ValueWithDynamicallyAccessedMembers", true, "GetDiagnosticArgumentsForAnnotationMismatch", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
       ]
     },
@@ -42,6 +43,8 @@
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "GetTypeAnnotation", "(Microsoft.CodeAnalysis.ITypeSymbol)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "HasGenericParameterAnnotation", "(Mono.Cecil.MethodReference)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "HasGenericParameterAnnotation", "(Mono.Cecil.TypeReference)", "summary", "df-generated"],
+        ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "HasGenericParameterNewConstraint", "(Mono.Cecil.MethodReference)", "summary", "df-generated"],
+        ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "HasGenericParameterNewConstraint", "(Mono.Cecil.TypeReference)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "IsTypeInterestingForDataflow", "(Mono.Cecil.TypeReference)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "RequiresDataFlowAnalysis", "(Microsoft.CodeAnalysis.IMethodSymbol)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "FlowAnnotations", "RequiresDataFlowAnalysis", "(Mono.Cecil.MethodReference)", "summary", "df-generated"],
@@ -52,6 +55,8 @@
         ["ILLink.Shared.TrimAnalysis", "ReferenceValue", "get_EqualityContract", "()", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "ReferenceValue", "op_Equality", "(ILLink.Shared.TrimAnalysis.ReferenceValue,ILLink.Shared.TrimAnalysis.ReferenceValue)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "ReferenceValue", "op_Inequality", "(ILLink.Shared.TrimAnalysis.ReferenceValue,ILLink.Shared.TrimAnalysis.ReferenceValue)", "summary", "df-generated"],
+        ["ILLink.Shared.TrimAnalysis", "TypeNameResolver", "TryResolveTypeName", "(System.String,ILLink.Shared.TrimAnalysis.DiagnosticContext,Microsoft.CodeAnalysis.ITypeSymbol,System.Boolean)", "summary", "df-generated"],
+        ["ILLink.Shared.TrimAnalysis", "TypeNameResolver", "TryResolveTypeNameInAssembly", "(System.String,System.String,Microsoft.CodeAnalysis.ITypeSymbol)", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "ValueWithDynamicallyAccessedMembers", "get_DynamicallyAccessedMemberTypes", "()", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "ValueWithDynamicallyAccessedMembers", "get_EqualityContract", "()", "summary", "df-generated"],
         ["ILLink.Shared.TrimAnalysis", "ValueWithDynamicallyAccessedMembers", "op_Equality", "(ILLink.Shared.TrimAnalysis.ValueWithDynamicallyAccessedMembers,ILLink.Shared.TrimAnalysis.ValueWithDynamicallyAccessedMembers)", "summary", "df-generated"],

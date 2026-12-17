@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Runtime, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace Microsoft
 {
     namespace Win32
@@ -18,11 +18,13 @@ namespace Microsoft
             }
             public sealed class SafeFileHandle : Microsoft.Win32.SafeHandles.SafeHandleZeroOrMinusOneIsInvalid
             {
+                public static void CreateAnonymousPipe(out Microsoft.Win32.SafeHandles.SafeFileHandle readHandle, out Microsoft.Win32.SafeHandles.SafeFileHandle writeHandle, bool asyncRead = default(bool), bool asyncWrite = default(bool)) => throw null;
                 public SafeFileHandle() : base(default(bool)) => throw null;
                 public SafeFileHandle(nint preexistingHandle, bool ownsHandle) : base(default(bool)) => throw null;
                 public bool IsAsync { get => throw null; }
                 public override bool IsInvalid { get => throw null; }
                 protected override bool ReleaseHandle() => throw null;
+                public System.IO.FileHandleType Type { get => throw null; }
             }
             public abstract class SafeHandleMinusOneIsInvalid : System.Runtime.InteropServices.SafeHandle
             {
@@ -551,6 +553,8 @@ namespace System
     }
     public static class BitConverter
     {
+        public static short BFloat16ToInt16Bits(System.Numerics.BFloat16 value) => throw null;
+        public static ushort BFloat16ToUInt16Bits(System.Numerics.BFloat16 value) => throw null;
         public static long DoubleToInt64Bits(double value) => throw null;
         public static ulong DoubleToUInt64Bits(double value) => throw null;
         public static byte[] GetBytes(bool value) => throw null;
@@ -566,14 +570,18 @@ namespace System
         public static byte[] GetBytes(ushort value) => throw null;
         public static byte[] GetBytes(uint value) => throw null;
         public static byte[] GetBytes(ulong value) => throw null;
+        public static byte[] GetBytes(System.Numerics.BFloat16 value) => throw null;
         public static short HalfToInt16Bits(System.Half value) => throw null;
         public static ushort HalfToUInt16Bits(System.Half value) => throw null;
+        public static System.Numerics.BFloat16 Int16BitsToBFloat16(short value) => throw null;
         public static System.Half Int16BitsToHalf(short value) => throw null;
         public static float Int32BitsToSingle(int value) => throw null;
         public static double Int64BitsToDouble(long value) => throw null;
         public static readonly bool IsLittleEndian;
         public static int SingleToInt32Bits(float value) => throw null;
         public static uint SingleToUInt32Bits(float value) => throw null;
+        public static System.Numerics.BFloat16 ToBFloat16(byte[] value, int startIndex) => throw null;
+        public static System.Numerics.BFloat16 ToBFloat16(System.ReadOnlySpan<byte> value) => throw null;
         public static bool ToBoolean(byte[] value, int startIndex) => throw null;
         public static bool ToBoolean(System.ReadOnlySpan<byte> value) => throw null;
         public static char ToChar(byte[] value, int startIndex) => throw null;
@@ -616,6 +624,8 @@ namespace System
         public static bool TryWriteBytes(System.Span<byte> destination, ushort value) => throw null;
         public static bool TryWriteBytes(System.Span<byte> destination, uint value) => throw null;
         public static bool TryWriteBytes(System.Span<byte> destination, ulong value) => throw null;
+        public static bool TryWriteBytes(System.Span<byte> destination, System.Numerics.BFloat16 value) => throw null;
+        public static System.Numerics.BFloat16 UInt16BitsToBFloat16(ushort value) => throw null;
         public static System.Half UInt16BitsToHalf(ushort value) => throw null;
         public static float UInt32BitsToSingle(uint value) => throw null;
         public static double UInt64BitsToDouble(ulong value) => throw null;
@@ -728,16 +738,34 @@ namespace System
         {
             public static class Base64
             {
+                public static byte[] DecodeFromChars(System.ReadOnlySpan<char> source) => throw null;
+                public static int DecodeFromChars(System.ReadOnlySpan<char> source, System.Span<byte> destination) => throw null;
+                public static System.Buffers.OperationStatus DecodeFromChars(System.ReadOnlySpan<char> source, System.Span<byte> destination, out int charsConsumed, out int bytesWritten, bool isFinalBlock = default(bool)) => throw null;
+                public static byte[] DecodeFromUtf8(System.ReadOnlySpan<byte> source) => throw null;
+                public static int DecodeFromUtf8(System.ReadOnlySpan<byte> source, System.Span<byte> destination) => throw null;
                 public static System.Buffers.OperationStatus DecodeFromUtf8(System.ReadOnlySpan<byte> utf8, System.Span<byte> bytes, out int bytesConsumed, out int bytesWritten, bool isFinalBlock = default(bool)) => throw null;
                 public static System.Buffers.OperationStatus DecodeFromUtf8InPlace(System.Span<byte> buffer, out int bytesWritten) => throw null;
+                public static char[] EncodeToChars(System.ReadOnlySpan<byte> source) => throw null;
+                public static int EncodeToChars(System.ReadOnlySpan<byte> source, System.Span<char> destination) => throw null;
+                public static System.Buffers.OperationStatus EncodeToChars(System.ReadOnlySpan<byte> source, System.Span<char> destination, out int bytesConsumed, out int charsWritten, bool isFinalBlock = default(bool)) => throw null;
+                public static string EncodeToString(System.ReadOnlySpan<byte> source) => throw null;
+                public static byte[] EncodeToUtf8(System.ReadOnlySpan<byte> source) => throw null;
+                public static int EncodeToUtf8(System.ReadOnlySpan<byte> source, System.Span<byte> destination) => throw null;
                 public static System.Buffers.OperationStatus EncodeToUtf8(System.ReadOnlySpan<byte> bytes, System.Span<byte> utf8, out int bytesConsumed, out int bytesWritten, bool isFinalBlock = default(bool)) => throw null;
                 public static System.Buffers.OperationStatus EncodeToUtf8InPlace(System.Span<byte> buffer, int dataLength, out int bytesWritten) => throw null;
+                public static int GetEncodedLength(int bytesLength) => throw null;
                 public static int GetMaxDecodedFromUtf8Length(int length) => throw null;
+                public static int GetMaxDecodedLength(int base64Length) => throw null;
                 public static int GetMaxEncodedToUtf8Length(int length) => throw null;
                 public static bool IsValid(System.ReadOnlySpan<byte> base64TextUtf8) => throw null;
                 public static bool IsValid(System.ReadOnlySpan<byte> base64TextUtf8, out int decodedLength) => throw null;
                 public static bool IsValid(System.ReadOnlySpan<char> base64Text) => throw null;
                 public static bool IsValid(System.ReadOnlySpan<char> base64Text, out int decodedLength) => throw null;
+                public static bool TryDecodeFromChars(System.ReadOnlySpan<char> source, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool TryDecodeFromUtf8(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool TryEncodeToChars(System.ReadOnlySpan<byte> source, System.Span<char> destination, out int charsWritten) => throw null;
+                public static bool TryEncodeToUtf8(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) => throw null;
+                public static bool TryEncodeToUtf8InPlace(System.Span<byte> buffer, int dataLength, out int bytesWritten) => throw null;
             }
             public static class Base64Url
             {
@@ -807,6 +835,7 @@ namespace System
         static bool System.Numerics.INumberBase<byte>.IsSubnormal(byte value) => throw null;
         static bool System.Numerics.INumberBase<byte>.IsZero(byte value) => throw null;
         static byte System.Numerics.IBinaryInteger<byte>.LeadingZeroCount(byte value) => throw null;
+        static byte System.Numerics.IBinaryInteger<byte>.Log10(byte value) => throw null;
         static byte System.Numerics.IBinaryNumber<byte>.Log2(byte value) => throw null;
         static byte System.Numerics.INumber<byte>.Max(byte x, byte y) => throw null;
         static byte System.Numerics.INumberBase<byte>.MaxMagnitude(byte x, byte y) => throw null;
@@ -901,6 +930,9 @@ namespace System
         public static bool TryParse(string s, out byte result) => throw null;
         static bool System.Numerics.INumberBase<byte>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out byte result) => throw null;
         static bool System.IParsable<byte>.TryParse(string s, System.IFormatProvider provider, out byte result) => throw null;
+        static bool System.Numerics.INumberBase<byte>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out byte result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<byte>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out byte result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<byte>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out byte result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<byte>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out byte value) => throw null;
         static bool System.Numerics.IBinaryInteger<byte>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out byte value) => throw null;
         bool System.Numerics.IBinaryInteger<byte>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -925,6 +957,7 @@ namespace System
         public static int ConvertToUtf32(char highSurrogate, char lowSurrogate) => throw null;
         public static int ConvertToUtf32(string s, int index) => throw null;
         public bool Equals(char obj) => throw null;
+        public bool Equals(char other, System.StringComparison comparisonType) => throw null;
         public override bool Equals(object obj) => throw null;
         int System.Numerics.IBinaryInteger<char>.GetByteCount() => throw null;
         public override int GetHashCode() => throw null;
@@ -993,6 +1026,7 @@ namespace System
         public static bool IsWhiteSpace(string s, int index) => throw null;
         static bool System.Numerics.INumberBase<char>.IsZero(char value) => throw null;
         static char System.Numerics.IBinaryInteger<char>.LeadingZeroCount(char value) => throw null;
+        static char System.Numerics.IBinaryInteger<char>.Log10(char value) => throw null;
         static char System.Numerics.IBinaryNumber<char>.Log2(char value) => throw null;
         static char System.Numerics.INumberBase<char>.MaxMagnitude(char x, char y) => throw null;
         static char System.Numerics.INumberBase<char>.MaxMagnitudeNumber(char x, char y) => throw null;
@@ -1055,6 +1089,7 @@ namespace System
         public static char ToLower(char c) => throw null;
         public static char ToLower(char c, System.Globalization.CultureInfo culture) => throw null;
         public static char ToLowerInvariant(char c) => throw null;
+        public static char ToLowerOrdinal(char c) => throw null;
         sbyte System.IConvertible.ToSByte(System.IFormatProvider provider) => throw null;
         float System.IConvertible.ToSingle(System.IFormatProvider provider) => throw null;
         string System.IFormattable.ToString(string format, System.IFormatProvider formatProvider) => throw null;
@@ -1068,6 +1103,7 @@ namespace System
         public static char ToUpper(char c) => throw null;
         public static char ToUpper(char c, System.Globalization.CultureInfo culture) => throw null;
         public static char ToUpperInvariant(char c) => throw null;
+        public static char ToUpperOrdinal(char c) => throw null;
         static char System.Numerics.IBinaryInteger<char>.TrailingZeroCount(char value) => throw null;
         static bool System.Numerics.INumberBase<char>.TryConvertFromChecked<TOther>(TOther value, out char result) => throw null;
         static bool System.Numerics.INumberBase<char>.TryConvertFromSaturating<TOther>(TOther value, out char result) => throw null;
@@ -1083,6 +1119,9 @@ namespace System
         static bool System.Numerics.INumberBase<char>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out char result) => throw null;
         static bool System.Numerics.INumberBase<char>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out char result) => throw null;
         public static bool TryParse(string s, out char result) => throw null;
+        static bool System.Numerics.INumberBase<char>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out char result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<char>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out char result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<char>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out char result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<char>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out char value) => throw null;
         static bool System.Numerics.IBinaryInteger<char>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out char value) => throw null;
         bool System.Numerics.IBinaryInteger<char>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -2605,6 +2644,9 @@ namespace System
         public static bool TryParse(string s, out decimal result) => throw null;
         static bool System.Numerics.INumberBase<decimal>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out decimal result) => throw null;
         static bool System.IParsable<decimal>.TryParse(string s, System.IFormatProvider provider, out decimal result) => throw null;
+        static bool System.Numerics.INumberBase<decimal>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out decimal result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<decimal>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out decimal result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<decimal>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out decimal result, out int charsConsumed) => throw null;
         bool System.Numerics.IFloatingPoint<decimal>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<decimal>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<decimal>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -2618,7 +2660,7 @@ namespace System
         public static System.Delegate Combine(System.Delegate a, System.Delegate b) => throw null;
         public static System.Delegate Combine(params System.Delegate[] delegates) => throw null;
         public static System.Delegate Combine(params System.ReadOnlySpan<System.Delegate> delegates) => throw null;
-        protected virtual System.Delegate CombineImpl(System.Delegate d) => throw null;
+        protected System.Delegate CombineImpl(System.Delegate d) => throw null;
         public static System.Delegate CreateDelegate(System.Type type, object firstArgument, System.Reflection.MethodInfo method) => throw null;
         public static System.Delegate CreateDelegate(System.Type type, object firstArgument, System.Reflection.MethodInfo method, bool throwOnBindFailure) => throw null;
         public static System.Delegate CreateDelegate(System.Type type, object target, string method) => throw null;
@@ -2636,7 +2678,7 @@ namespace System
         public static System.Delegate.InvocationListEnumerator<TDelegate> EnumerateInvocationList<TDelegate>(TDelegate d) where TDelegate : System.Delegate => throw null;
         public override bool Equals(object obj) => throw null;
         public override int GetHashCode() => throw null;
-        public virtual System.Delegate[] GetInvocationList() => throw null;
+        public System.Delegate[] GetInvocationList() => throw null;
         protected virtual System.Reflection.MethodInfo GetMethodImpl() => throw null;
         public virtual void GetObjectData(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context) => throw null;
         public bool HasSingleTarget { get => throw null; }
@@ -2651,7 +2693,7 @@ namespace System
         public static bool operator !=(System.Delegate d1, System.Delegate d2) => throw null;
         public static System.Delegate Remove(System.Delegate source, System.Delegate value) => throw null;
         public static System.Delegate RemoveAll(System.Delegate source, System.Delegate value) => throw null;
-        protected virtual System.Delegate RemoveImpl(System.Delegate d) => throw null;
+        protected System.Delegate RemoveImpl(System.Delegate d) => throw null;
         public object Target { get => throw null; }
     }
     namespace Diagnostics
@@ -2741,7 +2783,7 @@ namespace System
                 public System.Type Type { get => throw null; }
                 public string TypeName { get => throw null; }
             }
-            [System.AttributeUsage((System.AttributeTargets)749, Inherited = false, AllowMultiple = false)]
+            [System.AttributeUsage((System.AttributeTargets)1773, Inherited = false, AllowMultiple = false)]
             public sealed class ExcludeFromCodeCoverageAttribute : System.Attribute
             {
                 public ExcludeFromCodeCoverageAttribute() => throw null;
@@ -2834,6 +2876,11 @@ namespace System
                 public string Message { get => throw null; }
                 public string Url { get => throw null; set { } }
             }
+            [System.AttributeUsage((System.AttributeTargets)736, Inherited = false, AllowMultiple = false)]
+            public sealed class RequiresUnsafeAttribute : System.Attribute
+            {
+                public RequiresUnsafeAttribute() => throw null;
+            }
             [System.AttributeUsage((System.AttributeTargets)32, AllowMultiple = false, Inherited = false)]
             public sealed class SetsRequiredMembersAttribute : System.Attribute
             {
@@ -2844,11 +2891,13 @@ namespace System
             {
                 public object[] Arguments { get => throw null; }
                 public const string CompositeFormat = default;
+                public const string CSharp = default;
                 public StringSyntaxAttribute(string syntax) => throw null;
                 public StringSyntaxAttribute(string syntax, params object[] arguments) => throw null;
                 public const string DateOnlyFormat = default;
                 public const string DateTimeFormat = default;
                 public const string EnumFormat = default;
+                public const string FSharp = default;
                 public const string GuidFormat = default;
                 public const string Json = default;
                 public const string NumericFormat = default;
@@ -2857,6 +2906,7 @@ namespace System
                 public const string TimeOnlyFormat = default;
                 public const string TimeSpanFormat = default;
                 public const string Uri = default;
+                public const string VisualBasic = default;
                 public const string Xml = default;
             }
             [System.AttributeUsage((System.AttributeTargets)32767, Inherited = false, AllowMultiple = true)]
@@ -3064,7 +3114,7 @@ namespace System
             public string VisualizerObjectSourceTypeName { get => throw null; }
             public string VisualizerTypeName { get => throw null; }
         }
-        [System.AttributeUsage((System.AttributeTargets)108, Inherited = false)]
+        [System.AttributeUsage((System.AttributeTargets)1132, Inherited = false)]
         public sealed class StackTraceHiddenAttribute : System.Attribute
         {
             public StackTraceHiddenAttribute() => throw null;
@@ -3301,6 +3351,9 @@ namespace System
         public static bool TryParse(string s, out double result) => throw null;
         static bool System.Numerics.INumberBase<double>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out double result) => throw null;
         static bool System.IParsable<double>.TryParse(string s, System.IFormatProvider provider, out double result) => throw null;
+        static bool System.Numerics.INumberBase<double>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out double result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<double>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out double result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<double>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out double result, out int charsConsumed) => throw null;
         bool System.Numerics.IFloatingPoint<double>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<double>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<double>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -4155,6 +4208,8 @@ namespace System
             public string GetUnicode(string ascii) => throw null;
             public string GetUnicode(string ascii, int index) => throw null;
             public string GetUnicode(string ascii, int index, int count) => throw null;
+            public bool TryGetAscii(System.ReadOnlySpan<char> unicode, System.Span<char> destination, out int charsWritten) => throw null;
+            public bool TryGetUnicode(System.ReadOnlySpan<char> ascii, System.Span<char> destination, out int charsWritten) => throw null;
             public bool UseStd3AsciiRules { get => throw null; set { } }
         }
         public static class ISOWeek
@@ -4329,6 +4384,7 @@ namespace System
             Any = 511,
             AllowHexSpecifier = 512,
             HexNumber = 515,
+            HexFloat = 679,
             AllowBinarySpecifier = 1024,
             BinaryNumber = 1027,
         }
@@ -4482,10 +4538,12 @@ namespace System
             public static System.Globalization.TextInfo ReadOnly(System.Globalization.TextInfo textInfo) => throw null;
             public char ToLower(char c) => throw null;
             public string ToLower(string str) => throw null;
+            public System.Text.Rune ToLower(System.Text.Rune value) => throw null;
             public override string ToString() => throw null;
             public string ToTitleCase(string str) => throw null;
             public char ToUpper(char c) => throw null;
             public string ToUpper(string str) => throw null;
+            public System.Text.Rune ToUpper(System.Text.Rune value) => throw null;
         }
         public class ThaiBuddhistCalendar : System.Globalization.Calendar
         {
@@ -4858,6 +4916,9 @@ namespace System
         static bool System.Numerics.INumberBase<System.Half>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Half result) => throw null;
         public static bool TryParse(string s, out System.Half result) => throw null;
         static bool System.IParsable<System.Half>.TryParse(string s, System.IFormatProvider provider, out System.Half result) => throw null;
+        static bool System.Numerics.INumberBase<System.Half>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Half result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<System.Half>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Half result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<System.Half>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Half result, out int charsConsumed) => throw null;
         bool System.Numerics.IFloatingPoint<System.Half>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<System.Half>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<System.Half>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -5021,6 +5082,7 @@ namespace System
         static bool System.Numerics.INumberBase<System.Int128>.IsSubnormal(System.Int128 value) => throw null;
         static bool System.Numerics.INumberBase<System.Int128>.IsZero(System.Int128 value) => throw null;
         static System.Int128 System.Numerics.IBinaryInteger<System.Int128>.LeadingZeroCount(System.Int128 value) => throw null;
+        static System.Int128 System.Numerics.IBinaryInteger<System.Int128>.Log10(System.Int128 value) => throw null;
         static System.Int128 System.Numerics.IBinaryNumber<System.Int128>.Log2(System.Int128 value) => throw null;
         static System.Int128 System.Numerics.INumber<System.Int128>.Max(System.Int128 x, System.Int128 y) => throw null;
         static System.Int128 System.Numerics.INumberBase<System.Int128>.MaxMagnitude(System.Int128 x, System.Int128 y) => throw null;
@@ -5144,6 +5206,9 @@ namespace System
         static bool System.Numerics.INumberBase<System.Int128>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Int128 result) => throw null;
         static bool System.IParsable<System.Int128>.TryParse(string s, System.IFormatProvider provider, out System.Int128 result) => throw null;
         public static bool TryParse(string s, out System.Int128 result) => throw null;
+        static bool System.Numerics.INumberBase<System.Int128>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Int128 result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<System.Int128>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Int128 result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<System.Int128>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Int128 result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<System.Int128>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out System.Int128 value) => throw null;
         static bool System.Numerics.IBinaryInteger<System.Int128>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out System.Int128 value) => throw null;
         bool System.Numerics.IBinaryInteger<System.Int128>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -5188,6 +5253,7 @@ namespace System
         static bool System.Numerics.INumberBase<short>.IsSubnormal(short value) => throw null;
         static bool System.Numerics.INumberBase<short>.IsZero(short value) => throw null;
         static short System.Numerics.IBinaryInteger<short>.LeadingZeroCount(short value) => throw null;
+        static short System.Numerics.IBinaryInteger<short>.Log10(short value) => throw null;
         static short System.Numerics.IBinaryNumber<short>.Log2(short value) => throw null;
         static short System.Numerics.INumber<short>.Max(short x, short y) => throw null;
         static short System.Numerics.INumberBase<short>.MaxMagnitude(short x, short y) => throw null;
@@ -5283,6 +5349,9 @@ namespace System
         static bool System.Numerics.INumberBase<short>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out short result) => throw null;
         static bool System.IParsable<short>.TryParse(string s, System.IFormatProvider provider, out short result) => throw null;
         public static bool TryParse(string s, out short result) => throw null;
+        static bool System.Numerics.INumberBase<short>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out short result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<short>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out short result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<short>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out short result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<short>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out short value) => throw null;
         static bool System.Numerics.IBinaryInteger<short>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out short value) => throw null;
         bool System.Numerics.IBinaryInteger<short>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -5336,6 +5405,7 @@ namespace System
         static bool System.Numerics.INumberBase<int>.IsSubnormal(int value) => throw null;
         static bool System.Numerics.INumberBase<int>.IsZero(int value) => throw null;
         static int System.Numerics.IBinaryInteger<int>.LeadingZeroCount(int value) => throw null;
+        static int System.Numerics.IBinaryInteger<int>.Log10(int value) => throw null;
         static int System.Numerics.IBinaryNumber<int>.Log2(int value) => throw null;
         static int System.Numerics.INumber<int>.Max(int x, int y) => throw null;
         static int System.Numerics.INumberBase<int>.MaxMagnitude(int x, int y) => throw null;
@@ -5439,6 +5509,12 @@ namespace System
         public static bool TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result) => throw null;
         static bool System.IParsable<int>.TryParse(string s, System.IFormatProvider provider, out int result) => throw null;
         public static bool TryParse(string s, out int result) => throw null;
+        static bool System.Numerics.INumberBase<int>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result, out int charsConsumed) => throw null;
+        public static bool TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<int>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result, out int bytesConsumed) => throw null;
+        public static bool TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<int>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result, out int charsConsumed) => throw null;
+        public static bool TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out int result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<int>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out int value) => throw null;
         static bool System.Numerics.IBinaryInteger<int>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out int value) => throw null;
         bool System.Numerics.IBinaryInteger<int>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -5484,6 +5560,7 @@ namespace System
         static bool System.Numerics.INumberBase<long>.IsSubnormal(long value) => throw null;
         static bool System.Numerics.INumberBase<long>.IsZero(long value) => throw null;
         static long System.Numerics.IBinaryInteger<long>.LeadingZeroCount(long value) => throw null;
+        static long System.Numerics.IBinaryInteger<long>.Log10(long value) => throw null;
         static long System.Numerics.IBinaryNumber<long>.Log2(long value) => throw null;
         static long System.Numerics.INumber<long>.Max(long x, long y) => throw null;
         static long System.Numerics.INumberBase<long>.MaxMagnitude(long x, long y) => throw null;
@@ -5579,6 +5656,9 @@ namespace System
         static bool System.Numerics.INumberBase<long>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out long result) => throw null;
         static bool System.IParsable<long>.TryParse(string s, System.IFormatProvider provider, out long result) => throw null;
         public static bool TryParse(string s, out long result) => throw null;
+        static bool System.Numerics.INumberBase<long>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out long result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<long>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out long result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<long>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out long result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<long>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out long value) => throw null;
         static bool System.Numerics.IBinaryInteger<long>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out long value) => throw null;
         bool System.Numerics.IBinaryInteger<long>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -5628,6 +5708,7 @@ namespace System
         static bool System.Numerics.INumberBase<nint>.IsSubnormal(nint value) => throw null;
         static bool System.Numerics.INumberBase<nint>.IsZero(nint value) => throw null;
         static nint System.Numerics.IBinaryInteger<nint>.LeadingZeroCount(nint value) => throw null;
+        static nint System.Numerics.IBinaryInteger<nint>.Log10(nint value) => throw null;
         static nint System.Numerics.IBinaryNumber<nint>.Log2(nint value) => throw null;
         static nint System.Numerics.INumber<nint>.Max(nint x, nint y) => throw null;
         static nint System.Numerics.INumberBase<nint>.MaxMagnitude(nint x, nint y) => throw null;
@@ -5721,6 +5802,9 @@ namespace System
         static bool System.Numerics.INumberBase<nint>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nint result) => throw null;
         static bool System.IParsable<nint>.TryParse(string s, System.IFormatProvider provider, out nint result) => throw null;
         public static bool TryParse(string s, out nint result) => throw null;
+        static bool System.Numerics.INumberBase<nint>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nint result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<nint>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nint result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<nint>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nint result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<nint>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out nint value) => throw null;
         static bool System.Numerics.IBinaryInteger<nint>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out nint value) => throw null;
         bool System.Numerics.IBinaryInteger<nint>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -5964,6 +6048,11 @@ namespace System
             protected DirectoryNotFoundException(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context) => throw null;
             public DirectoryNotFoundException(string message) => throw null;
             public DirectoryNotFoundException(string message, System.Exception innerException) => throw null;
+            public DirectoryNotFoundException(string message, string directoryPath) => throw null;
+            public DirectoryNotFoundException(string message, string directoryPath, System.Exception innerException) => throw null;
+            public string DirectoryPath { get => throw null; }
+            public override void GetObjectData(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context) => throw null;
+            public override string ToString() => throw null;
         }
         public class EndOfStreamException : System.IO.IOException
         {
@@ -6059,6 +6148,7 @@ namespace System
             public static System.IO.FileStream Create(string path) => throw null;
             public static System.IO.FileStream Create(string path, int bufferSize) => throw null;
             public static System.IO.FileStream Create(string path, int bufferSize, System.IO.FileOptions options) => throw null;
+            public static System.IO.FileSystemInfo CreateHardLink(string path, string pathToTarget) => throw null;
             public static System.IO.FileSystemInfo CreateSymbolicLink(string path, string pathToTarget) => throw null;
             public static System.IO.StreamWriter CreateText(string path) => throw null;
             public static void Decrypt(string path) => throw null;
@@ -6088,6 +6178,7 @@ namespace System
             public static System.IO.FileStream Open(string path, System.IO.FileMode mode, System.IO.FileAccess access, System.IO.FileShare share) => throw null;
             public static System.IO.FileStream Open(string path, System.IO.FileStreamOptions options) => throw null;
             public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenHandle(string path, System.IO.FileMode mode = default(System.IO.FileMode), System.IO.FileAccess access = default(System.IO.FileAccess), System.IO.FileShare share = default(System.IO.FileShare), System.IO.FileOptions options = default(System.IO.FileOptions), long preallocationSize = default(long)) => throw null;
+            public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenNullHandle() => throw null;
             public static System.IO.FileStream OpenRead(string path) => throw null;
             public static System.IO.StreamReader OpenText(string path) => throw null;
             public static System.IO.FileStream OpenWrite(string path) => throw null;
@@ -6171,12 +6262,24 @@ namespace System
             IntegrityStream = 32768,
             NoScrubData = 131072,
         }
+        public enum FileHandleType
+        {
+            Unknown = 0,
+            RegularFile = 1,
+            Pipe = 2,
+            Socket = 3,
+            CharacterDevice = 4,
+            Directory = 5,
+            SymbolicLink = 6,
+            BlockDevice = 7,
+        }
         public sealed class FileInfo : System.IO.FileSystemInfo
         {
             public System.IO.StreamWriter AppendText() => throw null;
             public System.IO.FileInfo CopyTo(string destFileName) => throw null;
             public System.IO.FileInfo CopyTo(string destFileName, bool overwrite) => throw null;
             public System.IO.FileStream Create() => throw null;
+            public void CreateAsHardLink(string pathToTarget) => throw null;
             public System.IO.StreamWriter CreateText() => throw null;
             public FileInfo(string fileName) => throw null;
             public void Decrypt() => throw null;
@@ -6491,6 +6594,32 @@ namespace System
             public static System.Threading.Tasks.ValueTask WriteAsync(Microsoft.Win32.SafeHandles.SafeFileHandle handle, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>> buffers, long fileOffset, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             public static System.Threading.Tasks.ValueTask WriteAsync(Microsoft.Win32.SafeHandles.SafeFileHandle handle, System.ReadOnlyMemory<byte> buffer, long fileOffset, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
         }
+        public sealed class ReadOnlyMemoryStream : System.IO.Stream
+        {
+            public override bool CanRead { get => throw null; }
+            public override bool CanSeek { get => throw null; }
+            public override bool CanWrite { get => throw null; }
+            public override void CopyTo(System.IO.Stream destination, int bufferSize) => throw null;
+            public override System.Threading.Tasks.Task CopyToAsync(System.IO.Stream destination, int bufferSize, System.Threading.CancellationToken cancellationToken) => throw null;
+            public ReadOnlyMemoryStream(System.ReadOnlyMemory<byte> source) => throw null;
+            protected override void Dispose(bool disposing) => throw null;
+            public override void Flush() => throw null;
+            public override System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken) => throw null;
+            public override long Length { get => throw null; }
+            public override long Position { get => throw null; set { } }
+            public override int Read(byte[] buffer, int offset, int count) => throw null;
+            public override int Read(System.Span<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            public override int ReadByte() => throw null;
+            public override long Seek(long offset, System.IO.SeekOrigin origin) => throw null;
+            public override void SetLength(long value) => throw null;
+            public override void Write(byte[] buffer, int offset, int count) => throw null;
+            public override void Write(System.ReadOnlySpan<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask WriteAsync(System.ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            public override void WriteByte(byte value) => throw null;
+        }
         public enum SearchOption
         {
             TopDirectoryOnly = 0,
@@ -6666,6 +6795,31 @@ namespace System
             public override System.Threading.Tasks.Task<string> ReadToEndAsync() => throw null;
             public override System.Threading.Tasks.Task<string> ReadToEndAsync(System.Threading.CancellationToken cancellationToken) => throw null;
         }
+        public sealed class StringStream : System.IO.Stream
+        {
+            public override bool CanRead { get => throw null; }
+            public override bool CanSeek { get => throw null; }
+            public override bool CanWrite { get => throw null; }
+            public StringStream(System.ReadOnlyMemory<char> text, System.Text.Encoding encoding) => throw null;
+            public StringStream(string text, System.Text.Encoding encoding) => throw null;
+            protected override void Dispose(bool disposing) => throw null;
+            public System.Text.Encoding Encoding { get => throw null; }
+            public override void Flush() => throw null;
+            public override System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken) => throw null;
+            public override long Length { get => throw null; }
+            public override long Position { get => throw null; set { } }
+            public override int Read(byte[] buffer, int offset, int count) => throw null;
+            public override int Read(System.Span<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            public override int ReadByte() => throw null;
+            public override long Seek(long offset, System.IO.SeekOrigin origin) => throw null;
+            public override void SetLength(long value) => throw null;
+            public override void Write(byte[] buffer, int offset, int count) => throw null;
+            public override void Write(System.ReadOnlySpan<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask WriteAsync(System.ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+        }
         public class StringWriter : System.IO.TextWriter
         {
             public override void Close() => throw null;
@@ -6741,6 +6895,7 @@ namespace System
             public static System.IO.TextWriter Synchronized(System.IO.TextWriter writer) => throw null;
             public virtual void Write(bool value) => throw null;
             public virtual void Write(char value) => throw null;
+            public virtual void Write(System.Text.Rune value) => throw null;
             public virtual void Write(char[] buffer) => throw null;
             public virtual void Write(char[] buffer, int index, int count) => throw null;
             public virtual void Write(decimal value) => throw null;
@@ -6760,14 +6915,17 @@ namespace System
             public virtual void Write(uint value) => throw null;
             public virtual void Write(ulong value) => throw null;
             public virtual System.Threading.Tasks.Task WriteAsync(char value) => throw null;
+            public virtual System.Threading.Tasks.Task WriteAsync(System.Text.Rune value) => throw null;
             public System.Threading.Tasks.Task WriteAsync(char[] buffer) => throw null;
             public virtual System.Threading.Tasks.Task WriteAsync(char[] buffer, int index, int count) => throw null;
             public virtual System.Threading.Tasks.Task WriteAsync(System.ReadOnlyMemory<char> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             public virtual System.Threading.Tasks.Task WriteAsync(string value) => throw null;
+            public System.Threading.Tasks.Task WriteAsync(string value, System.Threading.CancellationToken cancellationToken) => throw null;
             public virtual System.Threading.Tasks.Task WriteAsync(System.Text.StringBuilder value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             public virtual void WriteLine() => throw null;
             public virtual void WriteLine(bool value) => throw null;
             public virtual void WriteLine(char value) => throw null;
+            public virtual void WriteLine(System.Text.Rune value) => throw null;
             public virtual void WriteLine(char[] buffer) => throw null;
             public virtual void WriteLine(char[] buffer, int index, int count) => throw null;
             public virtual void WriteLine(decimal value) => throw null;
@@ -6787,11 +6945,14 @@ namespace System
             public virtual void WriteLine(uint value) => throw null;
             public virtual void WriteLine(ulong value) => throw null;
             public virtual System.Threading.Tasks.Task WriteLineAsync() => throw null;
+            public System.Threading.Tasks.Task WriteLineAsync(System.Threading.CancellationToken cancellationToken) => throw null;
             public virtual System.Threading.Tasks.Task WriteLineAsync(char value) => throw null;
+            public virtual System.Threading.Tasks.Task WriteLineAsync(System.Text.Rune value) => throw null;
             public System.Threading.Tasks.Task WriteLineAsync(char[] buffer) => throw null;
             public virtual System.Threading.Tasks.Task WriteLineAsync(char[] buffer, int index, int count) => throw null;
             public virtual System.Threading.Tasks.Task WriteLineAsync(System.ReadOnlyMemory<char> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             public virtual System.Threading.Tasks.Task WriteLineAsync(string value) => throw null;
+            public System.Threading.Tasks.Task WriteLineAsync(string value, System.Threading.CancellationToken cancellationToken) => throw null;
             public virtual System.Threading.Tasks.Task WriteLineAsync(System.Text.StringBuilder value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
         }
         [System.Flags]
@@ -6836,6 +6997,32 @@ namespace System
             public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
             public override int ReadByte() => throw null;
             public override long Seek(long offset, System.IO.SeekOrigin loc) => throw null;
+            public override void SetLength(long value) => throw null;
+            public override void Write(byte[] buffer, int offset, int count) => throw null;
+            public override void Write(System.ReadOnlySpan<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask WriteAsync(System.ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            public override void WriteByte(byte value) => throw null;
+        }
+        public sealed class WritableMemoryStream : System.IO.Stream
+        {
+            public override bool CanRead { get => throw null; }
+            public override bool CanSeek { get => throw null; }
+            public override bool CanWrite { get => throw null; }
+            public override void CopyTo(System.IO.Stream destination, int bufferSize) => throw null;
+            public override System.Threading.Tasks.Task CopyToAsync(System.IO.Stream destination, int bufferSize, System.Threading.CancellationToken cancellationToken) => throw null;
+            public WritableMemoryStream(System.Memory<byte> buffer) => throw null;
+            protected override void Dispose(bool disposing) => throw null;
+            public override void Flush() => throw null;
+            public override System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken) => throw null;
+            public override long Length { get => throw null; }
+            public override long Position { get => throw null; set { } }
+            public override int Read(byte[] buffer, int offset, int count) => throw null;
+            public override int Read(System.Span<byte> buffer) => throw null;
+            public override System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw null;
+            public override System.Threading.Tasks.ValueTask<int> ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) => throw null;
+            public override int ReadByte() => throw null;
+            public override long Seek(long offset, System.IO.SeekOrigin origin) => throw null;
             public override void SetLength(long value) => throw null;
             public override void Write(byte[] buffer, int offset, int count) => throw null;
             public override void Write(System.ReadOnlySpan<byte> buffer) => throw null;
@@ -7208,17 +7395,14 @@ namespace System
     }
     public abstract class MulticastDelegate : System.Delegate
     {
-        protected override sealed System.Delegate CombineImpl(System.Delegate follow) => throw null;
         protected MulticastDelegate(object target, string method) : base(default(object), default(string)) => throw null;
         protected MulticastDelegate(System.Type target, string method) : base(default(object), default(string)) => throw null;
         public override sealed bool Equals(object obj) => throw null;
         public override sealed int GetHashCode() => throw null;
-        public override sealed System.Delegate[] GetInvocationList() => throw null;
         protected override System.Reflection.MethodInfo GetMethodImpl() => throw null;
         public override void GetObjectData(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context) => throw null;
         public static bool operator ==(System.MulticastDelegate d1, System.MulticastDelegate d2) => throw null;
         public static bool operator !=(System.MulticastDelegate d1, System.MulticastDelegate d2) => throw null;
-        protected override sealed System.Delegate RemoveImpl(System.Delegate value) => throw null;
     }
     public sealed class MulticastNotSupportedException : System.SystemException
     {
@@ -7312,6 +7496,230 @@ namespace System
     }
     namespace Numerics
     {
+        public struct BFloat16 : System.Numerics.IAdditionOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.IAdditiveIdentity<System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.IBinaryFloatingPointIeee754<System.Numerics.BFloat16>, System.Numerics.IBinaryNumber<System.Numerics.BFloat16>, System.Numerics.IBitwiseOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>, System.IComparable, System.IComparable<System.Numerics.BFloat16>, System.Numerics.IComparisonOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>, System.Numerics.IDecrementOperators<System.Numerics.BFloat16>, System.Numerics.IDivisionOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.IEqualityOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>, System.IEquatable<System.Numerics.BFloat16>, System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>, System.Numerics.IFloatingPoint<System.Numerics.BFloat16>, System.Numerics.IFloatingPointConstants<System.Numerics.BFloat16>, System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>, System.IFormattable, System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>, System.Numerics.IIncrementOperators<System.Numerics.BFloat16>, System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>, System.Numerics.IMinMaxValue<System.Numerics.BFloat16>, System.Numerics.IModulusOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.IMultiplicativeIdentity<System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.IMultiplyOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.INumber<System.Numerics.BFloat16>, System.Numerics.INumberBase<System.Numerics.BFloat16>, System.IParsable<System.Numerics.BFloat16>, System.Numerics.IPowerFunctions<System.Numerics.BFloat16>, System.Numerics.IRootFunctions<System.Numerics.BFloat16>, System.Numerics.ISignedNumber<System.Numerics.BFloat16>, System.ISpanFormattable, System.ISpanParsable<System.Numerics.BFloat16>, System.Numerics.ISubtractionOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>, System.Numerics.IUnaryNegationOperators<System.Numerics.BFloat16, System.Numerics.BFloat16>, System.Numerics.IUnaryPlusOperators<System.Numerics.BFloat16, System.Numerics.BFloat16>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Numerics.BFloat16>
+        {
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.Abs(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.Acos(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>.Acosh(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.AcosPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IAdditiveIdentity<System.Numerics.BFloat16, System.Numerics.BFloat16>.AdditiveIdentity { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IBinaryNumber<System.Numerics.BFloat16>.AllBitsSet { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.Asin(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>.Asinh(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.AsinPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.Atan(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.Atan2(System.Numerics.BFloat16 y, System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.Atan2Pi(System.Numerics.BFloat16 y, System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>.Atanh(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.AtanPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.BitDecrement(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.BitIncrement(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IRootFunctions<System.Numerics.BFloat16>.Cbrt(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Ceiling(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumber<System.Numerics.BFloat16>.Clamp(System.Numerics.BFloat16 value, System.Numerics.BFloat16 min, System.Numerics.BFloat16 max) => throw null;
+            public int CompareTo(System.Numerics.BFloat16 other) => throw null;
+            public int CompareTo(object obj) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumber<System.Numerics.BFloat16>.CopySign(System.Numerics.BFloat16 value, System.Numerics.BFloat16 sign) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.Cos(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>.Cosh(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.CosPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.CreateChecked<TOther>(TOther value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.CreateSaturating<TOther>(TOther value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.CreateTruncating<TOther>(TOther value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.DegreesToRadians(System.Numerics.BFloat16 degrees) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointConstants<System.Numerics.BFloat16>.E { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.Epsilon { get => throw null; }
+            public bool Equals(System.Numerics.BFloat16 other) => throw null;
+            public override bool Equals(object obj) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>.Exp(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>.Exp10(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>.Exp10M1(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>.Exp2(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>.Exp2M1(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IExponentialFunctions<System.Numerics.BFloat16>.ExpM1(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Floor(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.FusedMultiplyAdd(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right, System.Numerics.BFloat16 addend) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.GetExponentByteCount() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.GetExponentShortestBitLength() => throw null;
+            public override int GetHashCode() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.GetSignificandBitLength() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.GetSignificandByteCount() => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IRootFunctions<System.Numerics.BFloat16>.Hypot(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.Ieee754Remainder(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static int System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.ILogB(System.Numerics.BFloat16 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsCanonical(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsComplexNumber(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsEvenInteger(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsFinite(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsImaginaryNumber(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsInfinity(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsInteger(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsNaN(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsNegative(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsNegativeInfinity(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsNormal(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsOddInteger(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsPositive(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsPositiveInfinity(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.IBinaryNumber<System.Numerics.BFloat16>.IsPow2(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsRealNumber(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsSubnormal(System.Numerics.BFloat16 value) => throw null;
+            public static bool IsZero(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.IsZero(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.Lerp(System.Numerics.BFloat16 value1, System.Numerics.BFloat16 value2, System.Numerics.BFloat16 amount) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.Log(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.Log(System.Numerics.BFloat16 x, System.Numerics.BFloat16 newBase) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.Log10(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.Log10P1(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IBinaryNumber<System.Numerics.BFloat16>.Log2(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.Log2(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.Log2P1(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ILogarithmicFunctions<System.Numerics.BFloat16>.LogP1(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumber<System.Numerics.BFloat16>.Max(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.MaxMagnitude(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.MaxMagnitudeNumber(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumber<System.Numerics.BFloat16>.MaxNumber(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IMinMaxValue<System.Numerics.BFloat16>.MaxValue { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.INumber<System.Numerics.BFloat16>.Min(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.MinMagnitude(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.MinMagnitudeNumber(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumber<System.Numerics.BFloat16>.MinNumber(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IMinMaxValue<System.Numerics.BFloat16>.MinValue { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IMultiplicativeIdentity<System.Numerics.BFloat16, System.Numerics.BFloat16>.MultiplicativeIdentity { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.NaN { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.NegativeInfinity { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.ISignedNumber<System.Numerics.BFloat16>.NegativeOne { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.NegativeZero { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.One { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IAdditionOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator +(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IBitwiseOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator &(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IBitwiseOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator |(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            public static explicit operator checked byte(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked char(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked short(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked int(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked long(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked System.Int128(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked nint(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked sbyte(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked ushort(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked uint(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked ulong(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked System.UInt128(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator checked nuint(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IDecrementOperators<System.Numerics.BFloat16>.operator --(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IDivisionOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator /(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>.operator ==(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IBitwiseOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator ^(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            public static explicit operator System.Numerics.BFloat16(char value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(decimal value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(double value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(System.Half value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(System.Int128 value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(short value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(int value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(long value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(nint value) => throw null;
+            public static explicit operator byte(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator char(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator decimal(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator double(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator System.Half(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator System.Int128(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator short(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator int(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator long(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator nint(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator sbyte(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator float(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator System.UInt128(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator ushort(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator uint(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator ulong(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator nuint(System.Numerics.BFloat16 value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(float value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(System.UInt128 value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(ushort value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(uint value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(ulong value) => throw null;
+            public static explicit operator System.Numerics.BFloat16(nuint value) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>.operator >(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>.operator >=(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            public static implicit operator System.Numerics.BFloat16(byte value) => throw null;
+            public static implicit operator System.Numerics.BFloat16(sbyte value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IIncrementOperators<System.Numerics.BFloat16>.operator ++(System.Numerics.BFloat16 value) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>.operator !=(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>.operator <(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, bool>.operator <=(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IModulusOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator %(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IMultiplyOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator *(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IBitwiseOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator ~(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ISubtractionOperators<System.Numerics.BFloat16, System.Numerics.BFloat16, System.Numerics.BFloat16>.operator -(System.Numerics.BFloat16 left, System.Numerics.BFloat16 right) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IUnaryNegationOperators<System.Numerics.BFloat16, System.Numerics.BFloat16>.operator -(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IUnaryPlusOperators<System.Numerics.BFloat16, System.Numerics.BFloat16>.operator +(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.BFloat16 System.IUtf8SpanParsable<System.Numerics.BFloat16>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.Parse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.BFloat16 System.ISpanParsable<System.Numerics.BFloat16>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
+            public static System.Numerics.BFloat16 Parse(string s) => throw null;
+            public static System.Numerics.BFloat16 Parse(string s, System.Globalization.NumberStyles style) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.Parse(string s, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.BFloat16 System.IParsable<System.Numerics.BFloat16>.Parse(string s, System.IFormatProvider provider) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointConstants<System.Numerics.BFloat16>.Pi { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.PositiveInfinity { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IPowerFunctions<System.Numerics.BFloat16>.Pow(System.Numerics.BFloat16 x, System.Numerics.BFloat16 y) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.RadiansToDegrees(System.Numerics.BFloat16 radians) => throw null;
+            static int System.Numerics.INumberBase<System.Numerics.BFloat16>.Radix { get => throw null; }
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.ReciprocalEstimate(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.ReciprocalSqrtEstimate(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IRootFunctions<System.Numerics.BFloat16>.RootN(System.Numerics.BFloat16 x, int n) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Round(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Round(System.Numerics.BFloat16 x, int digits) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Round(System.Numerics.BFloat16 x, int digits, System.MidpointRounding mode) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Round(System.Numerics.BFloat16 x, System.MidpointRounding mode) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointIeee754<System.Numerics.BFloat16>.ScaleB(System.Numerics.BFloat16 x, int n) => throw null;
+            static int System.Numerics.INumber<System.Numerics.BFloat16>.Sign(System.Numerics.BFloat16 value) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.Sin(System.Numerics.BFloat16 x) => throw null;
+            static (System.Numerics.BFloat16 Sin, System.Numerics.BFloat16 Cos) System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.SinCos(System.Numerics.BFloat16 x) => throw null;
+            static (System.Numerics.BFloat16 SinPi, System.Numerics.BFloat16 CosPi) System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.SinCosPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>.Sinh(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.SinPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IRootFunctions<System.Numerics.BFloat16>.Sqrt(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.Tan(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IHyperbolicFunctions<System.Numerics.BFloat16>.Tanh(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.ITrigonometricFunctions<System.Numerics.BFloat16>.TanPi(System.Numerics.BFloat16 x) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPointConstants<System.Numerics.BFloat16>.Tau { get => throw null; }
+            public override string ToString() => throw null;
+            public string ToString(System.IFormatProvider provider) => throw null;
+            public string ToString(string format) => throw null;
+            public string ToString(string format, System.IFormatProvider provider) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.Truncate(System.Numerics.BFloat16 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryConvertFromChecked<TOther>(TOther value, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryConvertFromSaturating<TOther>(TOther value, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryConvertFromTruncating<TOther>(TOther value, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryConvertToChecked<TOther>(System.Numerics.BFloat16 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryConvertToSaturating<TOther>(System.Numerics.BFloat16 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryConvertToTruncating<TOther>(System.Numerics.BFloat16 value, out TOther result) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.BFloat16>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.BFloat16 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<byte> utf8Text, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.ISpanParsable<System.Numerics.BFloat16>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.BFloat16 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<char> s, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.IParsable<System.Numerics.BFloat16>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.BFloat16 result) => throw null;
+            public static bool TryParse(string s, out System.Numerics.BFloat16 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BFloat16 result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BFloat16 result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.BFloat16>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.BFloat16 result, out int charsConsumed) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.BFloat16>.TryWriteSignificandLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            static System.Numerics.BFloat16 System.Numerics.INumberBase<System.Numerics.BFloat16>.Zero { get => throw null; }
+        }
         public static class BitOperations
         {
             public static uint Crc32C(uint crc, byte data) => throw null;
@@ -7349,6 +7757,704 @@ namespace System
             public static int TrailingZeroCount(ulong value) => throw null;
             public static int TrailingZeroCount(nuint value) => throw null;
         }
+        public struct Decimal128 : System.Numerics.IAdditionOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.IAdditiveIdentity<System.Numerics.Decimal128, System.Numerics.Decimal128>, System.IComparable, System.IComparable<System.Numerics.Decimal128>, System.Numerics.IComparisonOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>, System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal128>, System.Numerics.IDecrementOperators<System.Numerics.Decimal128>, System.Numerics.IDivisionOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.IEqualityOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>, System.IEquatable<System.Numerics.Decimal128>, System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>, System.Numerics.IFloatingPoint<System.Numerics.Decimal128>, System.Numerics.IFloatingPointConstants<System.Numerics.Decimal128>, System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>, System.IFormattable, System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>, System.Numerics.IIncrementOperators<System.Numerics.Decimal128>, System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>, System.Numerics.IMinMaxValue<System.Numerics.Decimal128>, System.Numerics.IModulusOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.IMultiplicativeIdentity<System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.IMultiplyOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.INumber<System.Numerics.Decimal128>, System.Numerics.INumberBase<System.Numerics.Decimal128>, System.IParsable<System.Numerics.Decimal128>, System.Numerics.IPowerFunctions<System.Numerics.Decimal128>, System.Numerics.IRootFunctions<System.Numerics.Decimal128>, System.Numerics.ISignedNumber<System.Numerics.Decimal128>, System.ISpanFormattable, System.ISpanParsable<System.Numerics.Decimal128>, System.Numerics.ISubtractionOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>, System.Numerics.IUnaryNegationOperators<System.Numerics.Decimal128, System.Numerics.Decimal128>, System.Numerics.IUnaryPlusOperators<System.Numerics.Decimal128, System.Numerics.Decimal128>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Numerics.Decimal128>
+        {
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.Abs(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.Acos(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>.Acosh(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.AcosPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IAdditiveIdentity<System.Numerics.Decimal128, System.Numerics.Decimal128>.AdditiveIdentity { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.Asin(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>.Asinh(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.AsinPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.Atan(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.Atan2(System.Numerics.Decimal128 y, System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.Atan2Pi(System.Numerics.Decimal128 y, System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>.Atanh(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.AtanPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.BitDecrement(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.BitIncrement(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IRootFunctions<System.Numerics.Decimal128>.Cbrt(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Ceiling(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.Clamp(System.Numerics.Decimal128 value, System.Numerics.Decimal128 min, System.Numerics.Decimal128 max) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.ClampNative(System.Numerics.Decimal128 value, System.Numerics.Decimal128 min, System.Numerics.Decimal128 max) => throw null;
+            public int CompareTo(System.Numerics.Decimal128 other) => throw null;
+            public int CompareTo(object value) => throw null;
+            static TInteger System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.ConvertToInteger<TInteger>(System.Numerics.Decimal128 value) => throw null;
+            static TInteger System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.ConvertToIntegerNative<TInteger>(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.CopySign(System.Numerics.Decimal128 value, System.Numerics.Decimal128 sign) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.Cos(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>.Cosh(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.CosPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.CreateChecked<TOther>(TOther value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.CreateSaturating<TOther>(TOther value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.CreateTruncating<TOther>(TOther value) => throw null;
+            public static System.Numerics.Decimal128 DecodeBinary(System.UInt128 x) => throw null;
+            public static System.Numerics.Decimal128 DecodeDecimal(System.UInt128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.DegreesToRadians(System.Numerics.Decimal128 degrees) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal128>.E { get => throw null; }
+            public static System.UInt128 EncodeBinary(System.Numerics.Decimal128 x) => throw null;
+            public static System.UInt128 EncodeDecimal(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.Epsilon { get => throw null; }
+            public bool Equals(System.Numerics.Decimal128 other) => throw null;
+            public override bool Equals(object obj) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>.Exp(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>.Exp10(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>.Exp10M1(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>.Exp2(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>.Exp2M1(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IExponentialFunctions<System.Numerics.Decimal128>.ExpM1(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Floor(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.FusedMultiplyAdd(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right, System.Numerics.Decimal128 addend) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.GetExponentByteCount() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.GetExponentShortestBitLength() => throw null;
+            public override int GetHashCode() => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal128>.GetQuantum(System.Numerics.Decimal128 x) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.GetSignificandBitLength() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.GetSignificandByteCount() => throw null;
+            static bool System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal128>.HaveSameQuantum(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IRootFunctions<System.Numerics.Decimal128>.Hypot(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.Ieee754Remainder(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static int System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.ILogB(System.Numerics.Decimal128 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsCanonical(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsComplexNumber(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsEvenInteger(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsFinite(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsImaginaryNumber(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsInfinity(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsInteger(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsNaN(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsNegative(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsNegativeInfinity(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsNormal(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsOddInteger(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsPositive(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsPositiveInfinity(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsRealNumber(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsSubnormal(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.IsZero(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.Lerp(System.Numerics.Decimal128 value1, System.Numerics.Decimal128 value2, System.Numerics.Decimal128 amount) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.Log(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.Log(System.Numerics.Decimal128 x, System.Numerics.Decimal128 newBase) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.Log10(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.Log10P1(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.Log2(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.Log2P1(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal128>.LogP1(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.Max(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.MaxMagnitude(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.MaxMagnitudeNumber(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.MaxNative(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.MaxNumber(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IMinMaxValue<System.Numerics.Decimal128>.MaxValue { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.Min(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.MinMagnitude(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.MinMagnitudeNumber(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.MinNative(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumber<System.Numerics.Decimal128>.MinNumber(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IMinMaxValue<System.Numerics.Decimal128>.MinValue { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IMultiplicativeIdentity<System.Numerics.Decimal128, System.Numerics.Decimal128>.MultiplicativeIdentity { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.MultiplyAddEstimate(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right, System.Numerics.Decimal128 addend) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.NaN { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.NegativeInfinity { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.ISignedNumber<System.Numerics.Decimal128>.NegativeOne { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.NegativeZero { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.One { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IAdditionOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>.operator +(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            public static explicit operator checked byte(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked sbyte(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked char(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked short(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked ushort(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked int(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked uint(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked nint(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked nuint(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked long(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked ulong(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked System.Int128(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator checked System.UInt128(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IDecrementOperators<System.Numerics.Decimal128>.operator --(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IDivisionOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>.operator /(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>.operator ==(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            public static explicit operator System.Numerics.Decimal128(double value) => throw null;
+            public static explicit operator System.Numerics.Decimal128(System.Half value) => throw null;
+            public static explicit operator System.Numerics.Decimal128(System.Int128 value) => throw null;
+            public static explicit operator byte(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator char(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator decimal(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator double(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator System.Half(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator System.Int128(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator short(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator int(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator long(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator nint(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator sbyte(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator float(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator System.UInt128(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator ushort(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator uint(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator ulong(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator nuint(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator System.Numerics.Decimal128(float value) => throw null;
+            public static explicit operator System.Numerics.Decimal128(System.UInt128 value) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>.operator >(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>.operator >=(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            public static implicit operator System.Numerics.Decimal128(byte value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(char value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(decimal value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(short value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(int value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(long value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(nint value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(sbyte value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(ushort value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(uint value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(ulong value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(nuint value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IIncrementOperators<System.Numerics.Decimal128>.operator ++(System.Numerics.Decimal128 value) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>.operator !=(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>.operator <(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, bool>.operator <=(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IModulusOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>.operator %(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IMultiplyOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>.operator *(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ISubtractionOperators<System.Numerics.Decimal128, System.Numerics.Decimal128, System.Numerics.Decimal128>.operator -(System.Numerics.Decimal128 left, System.Numerics.Decimal128 right) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IUnaryNegationOperators<System.Numerics.Decimal128, System.Numerics.Decimal128>.operator -(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IUnaryPlusOperators<System.Numerics.Decimal128, System.Numerics.Decimal128>.operator +(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.Decimal128 System.IUtf8SpanParsable<System.Numerics.Decimal128>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.Parse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.Decimal128 System.ISpanParsable<System.Numerics.Decimal128>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
+            public static System.Numerics.Decimal128 Parse(string s) => throw null;
+            public static System.Numerics.Decimal128 Parse(string s, System.Globalization.NumberStyles style) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.Parse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal128 System.IParsable<System.Numerics.Decimal128>.Parse(string s, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal128>.Pi { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.PositiveInfinity { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IPowerFunctions<System.Numerics.Decimal128>.Pow(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal128>.Quantize(System.Numerics.Decimal128 x, System.Numerics.Decimal128 y) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.RadiansToDegrees(System.Numerics.Decimal128 radians) => throw null;
+            static int System.Numerics.INumberBase<System.Numerics.Decimal128>.Radix { get => throw null; }
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.ReciprocalEstimate(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.ReciprocalSqrtEstimate(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IRootFunctions<System.Numerics.Decimal128>.RootN(System.Numerics.Decimal128 x, int n) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Round(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Round(System.Numerics.Decimal128 x, int digits) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Round(System.Numerics.Decimal128 x, int digits, System.MidpointRounding mode) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Round(System.Numerics.Decimal128 x, System.MidpointRounding mode) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal128>.ScaleB(System.Numerics.Decimal128 x, int n) => throw null;
+            static int System.Numerics.INumber<System.Numerics.Decimal128>.Sign(System.Numerics.Decimal128 value) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.Sin(System.Numerics.Decimal128 x) => throw null;
+            static (System.Numerics.Decimal128 Sin, System.Numerics.Decimal128 Cos) System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.SinCos(System.Numerics.Decimal128 x) => throw null;
+            static (System.Numerics.Decimal128 SinPi, System.Numerics.Decimal128 CosPi) System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.SinCosPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>.Sinh(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.SinPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IRootFunctions<System.Numerics.Decimal128>.Sqrt(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.Tan(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal128>.Tanh(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal128>.TanPi(System.Numerics.Decimal128 x) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal128>.Tau { get => throw null; }
+            public override string ToString() => throw null;
+            public string ToString(System.IFormatProvider provider) => throw null;
+            public string ToString(string format) => throw null;
+            public string ToString(string format, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.Truncate(System.Numerics.Decimal128 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryConvertFromChecked<TOther>(TOther value, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryConvertFromSaturating<TOther>(TOther value, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryConvertFromTruncating<TOther>(TOther value, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryConvertToChecked<TOther>(System.Numerics.Decimal128 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryConvertToSaturating<TOther>(System.Numerics.Decimal128 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryConvertToTruncating<TOther>(System.Numerics.Decimal128 value, out TOther result) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.Decimal128>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.Decimal128 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<byte> utf8Text, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.ISpanParsable<System.Numerics.Decimal128>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.Decimal128 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<char> s, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.IParsable<System.Numerics.Decimal128>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.Decimal128 result) => throw null;
+            public static bool TryParse(string s, out System.Numerics.Decimal128 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal128 result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal128 result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal128>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal128 result, out int charsConsumed) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal128>.TryWriteSignificandLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            static System.Numerics.Decimal128 System.Numerics.INumberBase<System.Numerics.Decimal128>.Zero { get => throw null; }
+        }
+        public struct Decimal32 : System.Numerics.IAdditionOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.IAdditiveIdentity<System.Numerics.Decimal32, System.Numerics.Decimal32>, System.IComparable, System.IComparable<System.Numerics.Decimal32>, System.Numerics.IComparisonOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>, System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal32>, System.Numerics.IDecrementOperators<System.Numerics.Decimal32>, System.Numerics.IDivisionOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.IEqualityOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>, System.IEquatable<System.Numerics.Decimal32>, System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>, System.Numerics.IFloatingPoint<System.Numerics.Decimal32>, System.Numerics.IFloatingPointConstants<System.Numerics.Decimal32>, System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>, System.IFormattable, System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>, System.Numerics.IIncrementOperators<System.Numerics.Decimal32>, System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>, System.Numerics.IMinMaxValue<System.Numerics.Decimal32>, System.Numerics.IModulusOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.IMultiplicativeIdentity<System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.IMultiplyOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.INumber<System.Numerics.Decimal32>, System.Numerics.INumberBase<System.Numerics.Decimal32>, System.IParsable<System.Numerics.Decimal32>, System.Numerics.IPowerFunctions<System.Numerics.Decimal32>, System.Numerics.IRootFunctions<System.Numerics.Decimal32>, System.Numerics.ISignedNumber<System.Numerics.Decimal32>, System.ISpanFormattable, System.ISpanParsable<System.Numerics.Decimal32>, System.Numerics.ISubtractionOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>, System.Numerics.IUnaryNegationOperators<System.Numerics.Decimal32, System.Numerics.Decimal32>, System.Numerics.IUnaryPlusOperators<System.Numerics.Decimal32, System.Numerics.Decimal32>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Numerics.Decimal32>
+        {
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.Abs(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.Acos(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>.Acosh(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.AcosPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IAdditiveIdentity<System.Numerics.Decimal32, System.Numerics.Decimal32>.AdditiveIdentity { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.Asin(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>.Asinh(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.AsinPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.Atan(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.Atan2(System.Numerics.Decimal32 y, System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.Atan2Pi(System.Numerics.Decimal32 y, System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>.Atanh(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.AtanPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.BitDecrement(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.BitIncrement(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IRootFunctions<System.Numerics.Decimal32>.Cbrt(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Ceiling(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.Clamp(System.Numerics.Decimal32 value, System.Numerics.Decimal32 min, System.Numerics.Decimal32 max) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.ClampNative(System.Numerics.Decimal32 value, System.Numerics.Decimal32 min, System.Numerics.Decimal32 max) => throw null;
+            public int CompareTo(System.Numerics.Decimal32 other) => throw null;
+            public int CompareTo(object value) => throw null;
+            static TInteger System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.ConvertToInteger<TInteger>(System.Numerics.Decimal32 value) => throw null;
+            static TInteger System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.ConvertToIntegerNative<TInteger>(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.CopySign(System.Numerics.Decimal32 value, System.Numerics.Decimal32 sign) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.Cos(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>.Cosh(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.CosPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.CreateChecked<TOther>(TOther value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.CreateSaturating<TOther>(TOther value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.CreateTruncating<TOther>(TOther value) => throw null;
+            public static System.Numerics.Decimal32 DecodeBinary(uint x) => throw null;
+            public static System.Numerics.Decimal32 DecodeDecimal(uint x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.DegreesToRadians(System.Numerics.Decimal32 degrees) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal32>.E { get => throw null; }
+            public static uint EncodeBinary(System.Numerics.Decimal32 x) => throw null;
+            public static uint EncodeDecimal(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.Epsilon { get => throw null; }
+            public bool Equals(System.Numerics.Decimal32 other) => throw null;
+            public override bool Equals(object obj) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>.Exp(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>.Exp10(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>.Exp10M1(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>.Exp2(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>.Exp2M1(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IExponentialFunctions<System.Numerics.Decimal32>.ExpM1(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Floor(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.FusedMultiplyAdd(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right, System.Numerics.Decimal32 addend) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.GetExponentByteCount() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.GetExponentShortestBitLength() => throw null;
+            public override int GetHashCode() => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal32>.GetQuantum(System.Numerics.Decimal32 x) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.GetSignificandBitLength() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.GetSignificandByteCount() => throw null;
+            static bool System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal32>.HaveSameQuantum(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IRootFunctions<System.Numerics.Decimal32>.Hypot(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.Ieee754Remainder(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static int System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.ILogB(System.Numerics.Decimal32 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsCanonical(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsComplexNumber(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsEvenInteger(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsFinite(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsImaginaryNumber(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsInfinity(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsInteger(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsNaN(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsNegative(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsNegativeInfinity(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsNormal(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsOddInteger(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsPositive(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsPositiveInfinity(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsRealNumber(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsSubnormal(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.IsZero(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.Lerp(System.Numerics.Decimal32 value1, System.Numerics.Decimal32 value2, System.Numerics.Decimal32 amount) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.Log(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.Log(System.Numerics.Decimal32 x, System.Numerics.Decimal32 newBase) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.Log10(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.Log10P1(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.Log2(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.Log2P1(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal32>.LogP1(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.Max(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.MaxMagnitude(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.MaxMagnitudeNumber(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.MaxNative(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.MaxNumber(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IMinMaxValue<System.Numerics.Decimal32>.MaxValue { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.Min(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.MinMagnitude(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.MinMagnitudeNumber(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.MinNative(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumber<System.Numerics.Decimal32>.MinNumber(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IMinMaxValue<System.Numerics.Decimal32>.MinValue { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IMultiplicativeIdentity<System.Numerics.Decimal32, System.Numerics.Decimal32>.MultiplicativeIdentity { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.MultiplyAddEstimate(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right, System.Numerics.Decimal32 addend) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.NaN { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.NegativeInfinity { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.ISignedNumber<System.Numerics.Decimal32>.NegativeOne { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.NegativeZero { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.One { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IAdditionOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>.operator +(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            public static explicit operator checked byte(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked sbyte(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked char(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked short(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked ushort(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked int(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked uint(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked nint(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked nuint(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked long(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked ulong(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked System.Int128(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator checked System.UInt128(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IDecrementOperators<System.Numerics.Decimal32>.operator --(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IDivisionOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>.operator /(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>.operator ==(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            public static explicit operator System.Numerics.Decimal32(decimal value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(double value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(System.Half value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(System.Int128 value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(int value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(long value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(nint value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator byte(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator char(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator decimal(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator double(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator System.Half(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator System.Int128(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator short(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator int(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator long(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator nint(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator sbyte(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator float(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator System.UInt128(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator ushort(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator uint(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator ulong(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator nuint(System.Numerics.Decimal32 value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(float value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(System.UInt128 value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(uint value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(ulong value) => throw null;
+            public static explicit operator System.Numerics.Decimal32(nuint value) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>.operator >(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>.operator >=(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            public static implicit operator System.Numerics.Decimal32(byte value) => throw null;
+            public static implicit operator System.Numerics.Decimal32(char value) => throw null;
+            public static implicit operator System.Numerics.Decimal32(short value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(System.Numerics.Decimal32 value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(System.Numerics.Decimal32 value) => throw null;
+            public static implicit operator System.Numerics.Decimal32(sbyte value) => throw null;
+            public static implicit operator System.Numerics.Decimal32(ushort value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IIncrementOperators<System.Numerics.Decimal32>.operator ++(System.Numerics.Decimal32 value) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>.operator !=(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>.operator <(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, bool>.operator <=(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IModulusOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>.operator %(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IMultiplyOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>.operator *(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ISubtractionOperators<System.Numerics.Decimal32, System.Numerics.Decimal32, System.Numerics.Decimal32>.operator -(System.Numerics.Decimal32 left, System.Numerics.Decimal32 right) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IUnaryNegationOperators<System.Numerics.Decimal32, System.Numerics.Decimal32>.operator -(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IUnaryPlusOperators<System.Numerics.Decimal32, System.Numerics.Decimal32>.operator +(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.Decimal32 System.IUtf8SpanParsable<System.Numerics.Decimal32>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.Parse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.Decimal32 System.ISpanParsable<System.Numerics.Decimal32>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
+            public static System.Numerics.Decimal32 Parse(string s) => throw null;
+            public static System.Numerics.Decimal32 Parse(string s, System.Globalization.NumberStyles style) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.Parse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal32 System.IParsable<System.Numerics.Decimal32>.Parse(string s, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal32>.Pi { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.PositiveInfinity { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IPowerFunctions<System.Numerics.Decimal32>.Pow(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal32>.Quantize(System.Numerics.Decimal32 x, System.Numerics.Decimal32 y) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.RadiansToDegrees(System.Numerics.Decimal32 radians) => throw null;
+            static int System.Numerics.INumberBase<System.Numerics.Decimal32>.Radix { get => throw null; }
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.ReciprocalEstimate(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.ReciprocalSqrtEstimate(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IRootFunctions<System.Numerics.Decimal32>.RootN(System.Numerics.Decimal32 x, int n) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Round(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Round(System.Numerics.Decimal32 x, int digits) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Round(System.Numerics.Decimal32 x, int digits, System.MidpointRounding mode) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Round(System.Numerics.Decimal32 x, System.MidpointRounding mode) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal32>.ScaleB(System.Numerics.Decimal32 x, int n) => throw null;
+            static int System.Numerics.INumber<System.Numerics.Decimal32>.Sign(System.Numerics.Decimal32 value) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.Sin(System.Numerics.Decimal32 x) => throw null;
+            static (System.Numerics.Decimal32 Sin, System.Numerics.Decimal32 Cos) System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.SinCos(System.Numerics.Decimal32 x) => throw null;
+            static (System.Numerics.Decimal32 SinPi, System.Numerics.Decimal32 CosPi) System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.SinCosPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>.Sinh(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.SinPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IRootFunctions<System.Numerics.Decimal32>.Sqrt(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.Tan(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal32>.Tanh(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal32>.TanPi(System.Numerics.Decimal32 x) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal32>.Tau { get => throw null; }
+            public override string ToString() => throw null;
+            public string ToString(System.IFormatProvider provider) => throw null;
+            public string ToString(string format) => throw null;
+            public string ToString(string format, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.Truncate(System.Numerics.Decimal32 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryConvertFromChecked<TOther>(TOther value, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryConvertFromSaturating<TOther>(TOther value, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryConvertFromTruncating<TOther>(TOther value, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryConvertToChecked<TOther>(System.Numerics.Decimal32 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryConvertToSaturating<TOther>(System.Numerics.Decimal32 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryConvertToTruncating<TOther>(System.Numerics.Decimal32 value, out TOther result) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.Decimal32>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.Decimal32 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<byte> utf8Text, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.ISpanParsable<System.Numerics.Decimal32>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.Decimal32 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<char> s, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.IParsable<System.Numerics.Decimal32>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.Decimal32 result) => throw null;
+            public static bool TryParse(string s, out System.Numerics.Decimal32 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal32 result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal32 result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal32>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal32 result, out int charsConsumed) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal32>.TryWriteSignificandLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            static System.Numerics.Decimal32 System.Numerics.INumberBase<System.Numerics.Decimal32>.Zero { get => throw null; }
+        }
+        public struct Decimal64 : System.Numerics.IAdditionOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.IAdditiveIdentity<System.Numerics.Decimal64, System.Numerics.Decimal64>, System.IComparable, System.IComparable<System.Numerics.Decimal64>, System.Numerics.IComparisonOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>, System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal64>, System.Numerics.IDecrementOperators<System.Numerics.Decimal64>, System.Numerics.IDivisionOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.IEqualityOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>, System.IEquatable<System.Numerics.Decimal64>, System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>, System.Numerics.IFloatingPoint<System.Numerics.Decimal64>, System.Numerics.IFloatingPointConstants<System.Numerics.Decimal64>, System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>, System.IFormattable, System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>, System.Numerics.IIncrementOperators<System.Numerics.Decimal64>, System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>, System.Numerics.IMinMaxValue<System.Numerics.Decimal64>, System.Numerics.IModulusOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.IMultiplicativeIdentity<System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.IMultiplyOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.INumber<System.Numerics.Decimal64>, System.Numerics.INumberBase<System.Numerics.Decimal64>, System.IParsable<System.Numerics.Decimal64>, System.Numerics.IPowerFunctions<System.Numerics.Decimal64>, System.Numerics.IRootFunctions<System.Numerics.Decimal64>, System.Numerics.ISignedNumber<System.Numerics.Decimal64>, System.ISpanFormattable, System.ISpanParsable<System.Numerics.Decimal64>, System.Numerics.ISubtractionOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>, System.Numerics.IUnaryNegationOperators<System.Numerics.Decimal64, System.Numerics.Decimal64>, System.Numerics.IUnaryPlusOperators<System.Numerics.Decimal64, System.Numerics.Decimal64>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Numerics.Decimal64>
+        {
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.Abs(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.Acos(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>.Acosh(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.AcosPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IAdditiveIdentity<System.Numerics.Decimal64, System.Numerics.Decimal64>.AdditiveIdentity { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.Asin(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>.Asinh(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.AsinPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.Atan(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.Atan2(System.Numerics.Decimal64 y, System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.Atan2Pi(System.Numerics.Decimal64 y, System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>.Atanh(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.AtanPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.BitDecrement(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.BitIncrement(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IRootFunctions<System.Numerics.Decimal64>.Cbrt(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Ceiling(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.Clamp(System.Numerics.Decimal64 value, System.Numerics.Decimal64 min, System.Numerics.Decimal64 max) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.ClampNative(System.Numerics.Decimal64 value, System.Numerics.Decimal64 min, System.Numerics.Decimal64 max) => throw null;
+            public int CompareTo(System.Numerics.Decimal64 other) => throw null;
+            public int CompareTo(object value) => throw null;
+            static TInteger System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.ConvertToInteger<TInteger>(System.Numerics.Decimal64 value) => throw null;
+            static TInteger System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.ConvertToIntegerNative<TInteger>(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.CopySign(System.Numerics.Decimal64 value, System.Numerics.Decimal64 sign) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.Cos(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>.Cosh(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.CosPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.CreateChecked<TOther>(TOther value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.CreateSaturating<TOther>(TOther value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.CreateTruncating<TOther>(TOther value) => throw null;
+            public static System.Numerics.Decimal64 DecodeBinary(ulong x) => throw null;
+            public static System.Numerics.Decimal64 DecodeDecimal(ulong x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.DegreesToRadians(System.Numerics.Decimal64 degrees) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal64>.E { get => throw null; }
+            public static ulong EncodeBinary(System.Numerics.Decimal64 x) => throw null;
+            public static ulong EncodeDecimal(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.Epsilon { get => throw null; }
+            public bool Equals(System.Numerics.Decimal64 other) => throw null;
+            public override bool Equals(object obj) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>.Exp(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>.Exp10(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>.Exp10M1(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>.Exp2(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>.Exp2M1(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IExponentialFunctions<System.Numerics.Decimal64>.ExpM1(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Floor(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.FusedMultiplyAdd(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right, System.Numerics.Decimal64 addend) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.GetExponentByteCount() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.GetExponentShortestBitLength() => throw null;
+            public override int GetHashCode() => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal64>.GetQuantum(System.Numerics.Decimal64 x) => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.GetSignificandBitLength() => throw null;
+            int System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.GetSignificandByteCount() => throw null;
+            static bool System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal64>.HaveSameQuantum(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IRootFunctions<System.Numerics.Decimal64>.Hypot(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.Ieee754Remainder(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static int System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.ILogB(System.Numerics.Decimal64 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsCanonical(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsComplexNumber(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsEvenInteger(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsFinite(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsImaginaryNumber(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsInfinity(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsInteger(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsNaN(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsNegative(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsNegativeInfinity(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsNormal(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsOddInteger(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsPositive(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsPositiveInfinity(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsRealNumber(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsSubnormal(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.IsZero(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.Lerp(System.Numerics.Decimal64 value1, System.Numerics.Decimal64 value2, System.Numerics.Decimal64 amount) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.Log(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.Log(System.Numerics.Decimal64 x, System.Numerics.Decimal64 newBase) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.Log10(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.Log10P1(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.Log2(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.Log2P1(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ILogarithmicFunctions<System.Numerics.Decimal64>.LogP1(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.Max(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.MaxMagnitude(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.MaxMagnitudeNumber(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.MaxNative(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.MaxNumber(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IMinMaxValue<System.Numerics.Decimal64>.MaxValue { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.Min(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.MinMagnitude(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.MinMagnitudeNumber(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.MinNative(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumber<System.Numerics.Decimal64>.MinNumber(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IMinMaxValue<System.Numerics.Decimal64>.MinValue { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IMultiplicativeIdentity<System.Numerics.Decimal64, System.Numerics.Decimal64>.MultiplicativeIdentity { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.MultiplyAddEstimate(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right, System.Numerics.Decimal64 addend) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.NaN { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.NegativeInfinity { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.ISignedNumber<System.Numerics.Decimal64>.NegativeOne { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.NegativeZero { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.One { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IAdditionOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>.operator +(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            public static explicit operator checked byte(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked sbyte(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked char(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked short(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked ushort(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked int(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked uint(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked nint(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked nuint(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked long(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked ulong(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked System.Int128(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator checked System.UInt128(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IDecrementOperators<System.Numerics.Decimal64>.operator --(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IDivisionOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>.operator /(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>.operator ==(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            public static explicit operator System.Numerics.Decimal64(decimal value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(double value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(System.Half value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(System.Int128 value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(long value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(nint value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(System.Numerics.Decimal128 value) => throw null;
+            public static explicit operator byte(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator char(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator decimal(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator double(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator System.Half(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator System.Int128(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator short(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator int(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator long(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator nint(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator sbyte(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator float(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator System.UInt128(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator ushort(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator uint(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator ulong(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator nuint(System.Numerics.Decimal64 value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(float value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(System.UInt128 value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(ulong value) => throw null;
+            public static explicit operator System.Numerics.Decimal64(nuint value) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>.operator >(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>.operator >=(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            public static implicit operator System.Numerics.Decimal64(byte value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(char value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(short value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(int value) => throw null;
+            public static implicit operator System.Numerics.Decimal128(System.Numerics.Decimal64 value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(sbyte value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(ushort value) => throw null;
+            public static implicit operator System.Numerics.Decimal64(uint value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IIncrementOperators<System.Numerics.Decimal64>.operator ++(System.Numerics.Decimal64 value) => throw null;
+            static bool System.Numerics.IEqualityOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>.operator !=(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>.operator <(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static bool System.Numerics.IComparisonOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, bool>.operator <=(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IModulusOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>.operator %(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IMultiplyOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>.operator *(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ISubtractionOperators<System.Numerics.Decimal64, System.Numerics.Decimal64, System.Numerics.Decimal64>.operator -(System.Numerics.Decimal64 left, System.Numerics.Decimal64 right) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IUnaryNegationOperators<System.Numerics.Decimal64, System.Numerics.Decimal64>.operator -(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IUnaryPlusOperators<System.Numerics.Decimal64, System.Numerics.Decimal64>.operator +(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.Parse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.Decimal64 System.IUtf8SpanParsable<System.Numerics.Decimal64>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.Parse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style = default(System.Globalization.NumberStyles), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static System.Numerics.Decimal64 System.ISpanParsable<System.Numerics.Decimal64>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
+            public static System.Numerics.Decimal64 Parse(string s) => throw null;
+            public static System.Numerics.Decimal64 Parse(string s, System.Globalization.NumberStyles style) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.Parse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal64 System.IParsable<System.Numerics.Decimal64>.Parse(string s, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal64>.Pi { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.PositiveInfinity { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IPowerFunctions<System.Numerics.Decimal64>.Pow(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IDecimalFloatingPointIeee754<System.Numerics.Decimal64>.Quantize(System.Numerics.Decimal64 x, System.Numerics.Decimal64 y) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.RadiansToDegrees(System.Numerics.Decimal64 radians) => throw null;
+            static int System.Numerics.INumberBase<System.Numerics.Decimal64>.Radix { get => throw null; }
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.ReciprocalEstimate(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.ReciprocalSqrtEstimate(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IRootFunctions<System.Numerics.Decimal64>.RootN(System.Numerics.Decimal64 x, int n) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Round(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Round(System.Numerics.Decimal64 x, int digits) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Round(System.Numerics.Decimal64 x, int digits, System.MidpointRounding mode) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Round(System.Numerics.Decimal64 x, System.MidpointRounding mode) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointIeee754<System.Numerics.Decimal64>.ScaleB(System.Numerics.Decimal64 x, int n) => throw null;
+            static int System.Numerics.INumber<System.Numerics.Decimal64>.Sign(System.Numerics.Decimal64 value) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.Sin(System.Numerics.Decimal64 x) => throw null;
+            static (System.Numerics.Decimal64 Sin, System.Numerics.Decimal64 Cos) System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.SinCos(System.Numerics.Decimal64 x) => throw null;
+            static (System.Numerics.Decimal64 SinPi, System.Numerics.Decimal64 CosPi) System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.SinCosPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>.Sinh(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.SinPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IRootFunctions<System.Numerics.Decimal64>.Sqrt(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.Tan(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IHyperbolicFunctions<System.Numerics.Decimal64>.Tanh(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.ITrigonometricFunctions<System.Numerics.Decimal64>.TanPi(System.Numerics.Decimal64 x) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPointConstants<System.Numerics.Decimal64>.Tau { get => throw null; }
+            public override string ToString() => throw null;
+            public string ToString(System.IFormatProvider provider) => throw null;
+            public string ToString(string format) => throw null;
+            public string ToString(string format, System.IFormatProvider provider) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.Truncate(System.Numerics.Decimal64 x) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryConvertFromChecked<TOther>(TOther value, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryConvertFromSaturating<TOther>(TOther value, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryConvertFromTruncating<TOther>(TOther value, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryConvertToChecked<TOther>(System.Numerics.Decimal64 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryConvertToSaturating<TOther>(System.Numerics.Decimal64 value, out TOther result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryConvertToTruncating<TOther>(System.Numerics.Decimal64 value, out TOther result) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format = default(System.ReadOnlySpan<char>), System.IFormatProvider provider = default(System.IFormatProvider)) => throw null;
+            static bool System.IUtf8SpanParsable<System.Numerics.Decimal64>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Numerics.Decimal64 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<byte> utf8Text, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.ISpanParsable<System.Numerics.Decimal64>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Numerics.Decimal64 result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<char> s, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.IParsable<System.Numerics.Decimal64>.TryParse(string s, System.IFormatProvider provider, out System.Numerics.Decimal64 result) => throw null;
+            public static bool TryParse(string s, out System.Numerics.Decimal64 result) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal64 result, out int bytesConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal64 result, out int charsConsumed) => throw null;
+            static bool System.Numerics.INumberBase<System.Numerics.Decimal64>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.Numerics.Decimal64 result, out int charsConsumed) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            bool System.Numerics.IFloatingPoint<System.Numerics.Decimal64>.TryWriteSignificandLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
+            static System.Numerics.Decimal64 System.Numerics.INumberBase<System.Numerics.Decimal64>.Zero { get => throw null; }
+        }
+        public enum DivisionRounding
+        {
+            Truncate = 0,
+            Floor = 1,
+            Ceiling = 2,
+            AwayFromZero = 3,
+            Euclidean = 4,
+        }
         public interface IAdditionOperators<TSelf, TOther, TResult> where TSelf : System.Numerics.IAdditionOperators<TSelf, TOther, TResult>
         {
             abstract static TResult operator +(TSelf left, TOther right);
@@ -7363,10 +8469,13 @@ namespace System
         }
         public interface IBinaryInteger<TSelf> : System.Numerics.IAdditionOperators<TSelf, TSelf, TSelf>, System.Numerics.IAdditiveIdentity<TSelf, TSelf>, System.Numerics.IBinaryNumber<TSelf>, System.Numerics.IBitwiseOperators<TSelf, TSelf, TSelf>, System.IComparable, System.IComparable<TSelf>, System.Numerics.IComparisonOperators<TSelf, TSelf, bool>, System.Numerics.IDecrementOperators<TSelf>, System.Numerics.IDivisionOperators<TSelf, TSelf, TSelf>, System.Numerics.IEqualityOperators<TSelf, TSelf, bool>, System.IEquatable<TSelf>, System.IFormattable, System.Numerics.IIncrementOperators<TSelf>, System.Numerics.IModulusOperators<TSelf, TSelf, TSelf>, System.Numerics.IMultiplicativeIdentity<TSelf, TSelf>, System.Numerics.IMultiplyOperators<TSelf, TSelf, TSelf>, System.Numerics.INumber<TSelf>, System.Numerics.INumberBase<TSelf>, System.IParsable<TSelf>, System.Numerics.IShiftOperators<TSelf, int, TSelf>, System.ISpanFormattable, System.ISpanParsable<TSelf>, System.Numerics.ISubtractionOperators<TSelf, TSelf, TSelf>, System.Numerics.IUnaryNegationOperators<TSelf, TSelf>, System.Numerics.IUnaryPlusOperators<TSelf, TSelf>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<TSelf> where TSelf : System.Numerics.IBinaryInteger<TSelf>
         {
+            static virtual TSelf Divide(TSelf left, TSelf right, System.Numerics.DivisionRounding mode) => throw null;
             static virtual (TSelf Quotient, TSelf Remainder) DivRem(TSelf left, TSelf right) => throw null;
+            static virtual (TSelf Quotient, TSelf Remainder) DivRem(TSelf left, TSelf right, System.Numerics.DivisionRounding mode) => throw null;
             int GetByteCount();
             int GetShortestBitLength();
             static virtual TSelf LeadingZeroCount(TSelf value) => throw null;
+            static virtual TSelf Log10(TSelf value) => throw null;
             abstract static TSelf PopCount(TSelf value);
             static virtual TSelf ReadBigEndian(byte[] source, bool isUnsigned) => throw null;
             static virtual TSelf ReadBigEndian(byte[] source, int startIndex, bool isUnsigned) => throw null;
@@ -7374,6 +8483,7 @@ namespace System
             static virtual TSelf ReadLittleEndian(byte[] source, bool isUnsigned) => throw null;
             static virtual TSelf ReadLittleEndian(byte[] source, int startIndex, bool isUnsigned) => throw null;
             static virtual TSelf ReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned) => throw null;
+            static virtual TSelf Remainder(TSelf left, TSelf right, System.Numerics.DivisionRounding mode) => throw null;
             static virtual TSelf RotateLeft(TSelf value, int rotateAmount) => throw null;
             static virtual TSelf RotateRight(TSelf value, int rotateAmount) => throw null;
             abstract static TSelf TrailingZeroCount(TSelf value);
@@ -7407,6 +8517,12 @@ namespace System
             abstract static TResult operator >=(TSelf left, TOther right);
             abstract static TResult operator <(TSelf left, TOther right);
             abstract static TResult operator <=(TSelf left, TOther right);
+        }
+        public interface IDecimalFloatingPointIeee754<TSelf> : System.Numerics.IAdditionOperators<TSelf, TSelf, TSelf>, System.Numerics.IAdditiveIdentity<TSelf, TSelf>, System.IComparable, System.IComparable<TSelf>, System.Numerics.IComparisonOperators<TSelf, TSelf, bool>, System.Numerics.IDecrementOperators<TSelf>, System.Numerics.IDivisionOperators<TSelf, TSelf, TSelf>, System.Numerics.IEqualityOperators<TSelf, TSelf, bool>, System.IEquatable<TSelf>, System.Numerics.IExponentialFunctions<TSelf>, System.Numerics.IFloatingPoint<TSelf>, System.Numerics.IFloatingPointConstants<TSelf>, System.Numerics.IFloatingPointIeee754<TSelf>, System.IFormattable, System.Numerics.IHyperbolicFunctions<TSelf>, System.Numerics.IIncrementOperators<TSelf>, System.Numerics.ILogarithmicFunctions<TSelf>, System.Numerics.IModulusOperators<TSelf, TSelf, TSelf>, System.Numerics.IMultiplicativeIdentity<TSelf, TSelf>, System.Numerics.IMultiplyOperators<TSelf, TSelf, TSelf>, System.Numerics.INumber<TSelf>, System.Numerics.INumberBase<TSelf>, System.IParsable<TSelf>, System.Numerics.IPowerFunctions<TSelf>, System.Numerics.IRootFunctions<TSelf>, System.Numerics.ISignedNumber<TSelf>, System.ISpanFormattable, System.ISpanParsable<TSelf>, System.Numerics.ISubtractionOperators<TSelf, TSelf, TSelf>, System.Numerics.ITrigonometricFunctions<TSelf>, System.Numerics.IUnaryNegationOperators<TSelf, TSelf>, System.Numerics.IUnaryPlusOperators<TSelf, TSelf>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<TSelf> where TSelf : System.Numerics.IDecimalFloatingPointIeee754<TSelf>
+        {
+            abstract static TSelf GetQuantum(TSelf x);
+            abstract static bool HaveSameQuantum(TSelf x, TSelf y);
+            abstract static TSelf Quantize(TSelf x, TSelf y);
         }
         public interface IDecrementOperators<TSelf> where TSelf : System.Numerics.IDecrementOperators<TSelf>
         {
@@ -7589,6 +8705,9 @@ namespace System
             static virtual bool TryParse(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out TSelf result) => throw null;
             abstract static bool TryParse(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out TSelf result);
             abstract static bool TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out TSelf result);
+            static virtual bool TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out TSelf result, out int charsConsumed) => throw null;
+            static virtual bool TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out TSelf result, out int bytesConsumed) => throw null;
+            static virtual bool TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out TSelf result, out int charsConsumed) => throw null;
             abstract static TSelf Zero { get; }
         }
         public interface IPowerFunctions<TSelf> : System.Numerics.IAdditionOperators<TSelf, TSelf, TSelf>, System.Numerics.IAdditiveIdentity<TSelf, TSelf>, System.Numerics.IDecrementOperators<TSelf>, System.Numerics.IDivisionOperators<TSelf, TSelf, TSelf>, System.Numerics.IEqualityOperators<TSelf, TSelf, bool>, System.IEquatable<TSelf>, System.IFormattable, System.Numerics.IIncrementOperators<TSelf>, System.Numerics.IMultiplicativeIdentity<TSelf, TSelf>, System.Numerics.IMultiplyOperators<TSelf, TSelf, TSelf>, System.Numerics.INumberBase<TSelf>, System.IParsable<TSelf>, System.ISpanFormattable, System.ISpanParsable<TSelf>, System.Numerics.ISubtractionOperators<TSelf, TSelf, TSelf>, System.Numerics.IUnaryNegationOperators<TSelf, TSelf>, System.Numerics.IUnaryPlusOperators<TSelf, TSelf>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<TSelf> where TSelf : System.Numerics.IPowerFunctions<TSelf>
@@ -7794,12 +8913,16 @@ namespace System
         public virtual int Next() => throw null;
         public virtual int Next(int maxValue) => throw null;
         public virtual int Next(int minValue, int maxValue) => throw null;
+        public T NextBinaryFloat<T>() where T : System.Numerics.IBinaryFloatingPointIeee754<T> => throw null;
         public virtual void NextBytes(byte[] buffer) => throw null;
         public virtual void NextBytes(System.Span<byte> buffer) => throw null;
         public virtual double NextDouble() => throw null;
         public virtual long NextInt64() => throw null;
         public virtual long NextInt64(long maxValue) => throw null;
         public virtual long NextInt64(long minValue, long maxValue) => throw null;
+        public T NextInteger<T>() where T : System.Numerics.IBinaryInteger<T>, System.Numerics.IMinMaxValue<T> => throw null;
+        public T NextInteger<T>(T maxValue) where T : System.Numerics.IBinaryInteger<T> => throw null;
+        public T NextInteger<T>(T minValue, T maxValue) where T : System.Numerics.IBinaryInteger<T> => throw null;
         public virtual float NextSingle() => throw null;
         protected virtual double Sample() => throw null;
         public static System.Random Shared { get => throw null; }
@@ -8186,6 +9309,7 @@ namespace System
             public static readonly string ConstructorName;
             protected ConstructorInfo() => throw null;
             public override bool Equals(object obj) => throw null;
+            public override System.Type[] GetGenericArguments() => throw null;
             public override int GetHashCode() => throw null;
             public object Invoke(object[] parameters) => throw null;
             public abstract object Invoke(System.Reflection.BindingFlags invokeAttr, System.Reflection.Binder binder, object[] parameters, System.Globalization.CultureInfo culture);
@@ -8969,6 +10093,7 @@ namespace System
             VisibilityMask = 7,
             SequentialLayout = 8,
             ExplicitLayout = 16,
+            ExtendedLayout = 24,
             LayoutMask = 24,
             ClassSemanticsMask = 32,
             Interface = 32,
@@ -9020,6 +10145,7 @@ namespace System
             public override System.Reflection.MethodInfo[] GetMethods(System.Reflection.BindingFlags bindingAttr) => throw null;
             public override System.Type GetNestedType(string name, System.Reflection.BindingFlags bindingAttr) => throw null;
             public override System.Type[] GetNestedTypes(System.Reflection.BindingFlags bindingAttr) => throw null;
+            public override System.Type GetNullableUnderlyingType() => throw null;
             public override System.Reflection.PropertyInfo[] GetProperties(System.Reflection.BindingFlags bindingAttr) => throw null;
             protected override System.Reflection.PropertyInfo GetPropertyImpl(string name, System.Reflection.BindingFlags bindingAttr, System.Reflection.Binder binder, System.Type returnType, System.Type[] types, System.Reflection.ParameterModifier[] modifiers) => throw null;
             public override System.Guid GUID { get => throw null; }
@@ -9215,6 +10341,8 @@ namespace System
                 public static T Await<T>(System.Runtime.CompilerServices.ConfiguredTaskAwaitable<T> configuredAwaitable) => throw null;
                 public static T Await<T>(System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<T> configuredAwaitable) => throw null;
                 public static void AwaitAwaiter<TAwaiter>(TAwaiter awaiter) where TAwaiter : System.Runtime.CompilerServices.INotifyCompletion => throw null;
+                public static void HandleAsyncEntryPoint(System.Threading.Tasks.Task task) => throw null;
+                public static int HandleAsyncEntryPoint(System.Threading.Tasks.Task<int> task) => throw null;
                 public static void UnsafeAwaitAwaiter<TAwaiter>(TAwaiter awaiter) where TAwaiter : System.Runtime.CompilerServices.ICriticalNotifyCompletion => throw null;
             }
             public struct AsyncIteratorMethodBuilder
@@ -9659,6 +10787,12 @@ namespace System
             {
                 public IsByRefLikeAttribute() => throw null;
             }
+            [System.AttributeUsage((System.AttributeTargets)4, Inherited = false)]
+            public sealed class IsClosedTypeAttribute : System.Attribute
+            {
+                public IsClosedTypeAttribute() => throw null;
+                public System.Type[] DerivedTypes { get => throw null; set { } }
+            }
             public static class IsConst
             {
             }
@@ -9692,11 +10826,21 @@ namespace System
                 int Length { get; }
                 object this[int index] { get; }
             }
+            public interface IUnion
+            {
+                object Value { get; }
+            }
             public enum LoadHint
             {
                 Default = 0,
                 Always = 1,
                 Sometimes = 2,
+            }
+            [System.AttributeUsage((System.AttributeTargets)2, Inherited = false, AllowMultiple = false)]
+            public sealed class MemorySafetyRulesAttribute : System.Attribute
+            {
+                public MemorySafetyRulesAttribute(int version) => throw null;
+                public int Version { get => throw null; }
             }
             public enum MethodCodeType
             {
@@ -9827,6 +10971,7 @@ namespace System
                 public const string DefaultImplementationsOfInterfaces = default;
                 public static bool IsDynamicCodeCompiled { get => throw null; }
                 public static bool IsDynamicCodeSupported { get => throw null; }
+                public static bool IsMultithreadingSupported { get => throw null; }
                 public static bool IsSupported(string feature) => throw null;
                 public const string NumericIntPtr = default;
                 public const string PortablePdb = default;
@@ -9836,6 +10981,7 @@ namespace System
             public static class RuntimeHelpers
             {
                 public static nint AllocateTypeAssociatedMemory(System.Type type, int size) => throw null;
+                public static nint AllocateTypeAssociatedMemory(System.Type type, int size, int alignment) => throw null;
                 public static object Box(ref byte target, System.RuntimeTypeHandle type) => throw null;
                 public delegate void CleanupCode(object userData, bool exceptionThrown);
                 public static System.ReadOnlySpan<T> CreateSpan<T>(System.RuntimeFieldHandle fldHandle) => throw null;
@@ -9948,6 +11094,11 @@ namespace System
             {
                 public TypeForwardedToAttribute(System.Type destination) => throw null;
                 public System.Type Destination { get => throw null; }
+            }
+            [System.AttributeUsage((System.AttributeTargets)12, AllowMultiple = false, Inherited = false)]
+            public sealed class UnionAttribute : System.Attribute
+            {
+                public UnionAttribute() => throw null;
             }
             public static class Unsafe
             {
@@ -10181,6 +11332,16 @@ namespace System
                 protected void SetHandle(nint handle) => throw null;
                 public void SetHandleAsInvalid() => throw null;
             }
+            [System.AttributeUsage((System.AttributeTargets)8, Inherited = false)]
+            public sealed class ExtendedLayoutAttribute : System.Attribute
+            {
+                public ExtendedLayoutAttribute(System.Runtime.InteropServices.ExtendedLayoutKind layoutKind) => throw null;
+            }
+            public enum ExtendedLayoutKind
+            {
+                CStruct = 0,
+                CUnion = 1,
+            }
             public class ExternalException : System.SystemException
             {
                 public ExternalException() => throw null;
@@ -10247,6 +11408,7 @@ namespace System
             public enum LayoutKind
             {
                 Sequential = 0,
+                Extended = 1,
                 Explicit = 2,
                 Auto = 3,
             }
@@ -10946,6 +12108,7 @@ namespace System
         static bool System.Numerics.INumberBase<sbyte>.IsSubnormal(sbyte value) => throw null;
         static bool System.Numerics.INumberBase<sbyte>.IsZero(sbyte value) => throw null;
         static sbyte System.Numerics.IBinaryInteger<sbyte>.LeadingZeroCount(sbyte value) => throw null;
+        static sbyte System.Numerics.IBinaryInteger<sbyte>.Log10(sbyte value) => throw null;
         static sbyte System.Numerics.IBinaryNumber<sbyte>.Log2(sbyte value) => throw null;
         static sbyte System.Numerics.INumber<sbyte>.Max(sbyte x, sbyte y) => throw null;
         static sbyte System.Numerics.INumberBase<sbyte>.MaxMagnitude(sbyte x, sbyte y) => throw null;
@@ -11041,6 +12204,9 @@ namespace System
         static bool System.Numerics.INumberBase<sbyte>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out sbyte result) => throw null;
         static bool System.IParsable<sbyte>.TryParse(string s, System.IFormatProvider provider, out sbyte result) => throw null;
         public static bool TryParse(string s, out sbyte result) => throw null;
+        static bool System.Numerics.INumberBase<sbyte>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out sbyte result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<sbyte>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out sbyte result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<sbyte>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out sbyte result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<sbyte>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out sbyte value) => throw null;
         static bool System.Numerics.IBinaryInteger<sbyte>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out sbyte value) => throw null;
         bool System.Numerics.IBinaryInteger<sbyte>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -11539,6 +12705,9 @@ namespace System
         static bool System.Numerics.INumberBase<float>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out float result) => throw null;
         static bool System.IParsable<float>.TryParse(string s, System.IFormatProvider provider, out float result) => throw null;
         public static bool TryParse(string s, out float result) => throw null;
+        static bool System.Numerics.INumberBase<float>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out float result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<float>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out float result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<float>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out float result, out int charsConsumed) => throw null;
         bool System.Numerics.IFloatingPoint<float>.TryWriteExponentBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<float>.TryWriteExponentLittleEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
         bool System.Numerics.IFloatingPoint<float>.TryWriteSignificandBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -11627,6 +12796,8 @@ namespace System
         public static string Concat<T>(System.Collections.Generic.IEnumerable<T> values) => throw null;
         public bool Contains(char value) => throw null;
         public bool Contains(char value, System.StringComparison comparisonType) => throw null;
+        public bool Contains(System.Text.Rune value) => throw null;
+        public bool Contains(System.Text.Rune value, System.StringComparison comparisonType) => throw null;
         public bool Contains(string value) => throw null;
         public bool Contains(string value, System.StringComparison comparisonType) => throw null;
         public static string Copy(string str) => throw null;
@@ -11646,6 +12817,9 @@ namespace System
         public unsafe String(sbyte* value, int startIndex, int length, System.Text.Encoding enc) => throw null;
         public static readonly string Empty;
         public bool EndsWith(char value) => throw null;
+        public bool EndsWith(char value, System.StringComparison comparisonType) => throw null;
+        public bool EndsWith(System.Text.Rune value) => throw null;
+        public bool EndsWith(System.Text.Rune value, System.StringComparison comparisonType) => throw null;
         public bool EndsWith(string value) => throw null;
         public bool EndsWith(string value, bool ignoreCase, System.Globalization.CultureInfo culture) => throw null;
         public bool EndsWith(string value, System.StringComparison comparisonType) => throw null;
@@ -11683,12 +12857,20 @@ namespace System
         public int IndexOf(char value, int startIndex) => throw null;
         public int IndexOf(char value, int startIndex, int count) => throw null;
         public int IndexOf(char value, System.StringComparison comparisonType) => throw null;
+        public int IndexOf(char value, int startIndex, System.StringComparison comparisonType) => throw null;
+        public int IndexOf(char value, int startIndex, int count, System.StringComparison comparisonType) => throw null;
         public int IndexOf(string value) => throw null;
         public int IndexOf(string value, int startIndex) => throw null;
         public int IndexOf(string value, int startIndex, int count) => throw null;
         public int IndexOf(string value, int startIndex, int count, System.StringComparison comparisonType) => throw null;
         public int IndexOf(string value, int startIndex, System.StringComparison comparisonType) => throw null;
         public int IndexOf(string value, System.StringComparison comparisonType) => throw null;
+        public int IndexOf(System.Text.Rune value) => throw null;
+        public int IndexOf(System.Text.Rune value, int startIndex) => throw null;
+        public int IndexOf(System.Text.Rune value, int startIndex, int count) => throw null;
+        public int IndexOf(System.Text.Rune value, System.StringComparison comparisonType) => throw null;
+        public int IndexOf(System.Text.Rune value, int startIndex, System.StringComparison comparisonType) => throw null;
+        public int IndexOf(System.Text.Rune value, int startIndex, int count, System.StringComparison comparisonType) => throw null;
         public int IndexOfAny(char[] anyOf) => throw null;
         public int IndexOfAny(char[] anyOf, int startIndex) => throw null;
         public int IndexOfAny(char[] anyOf, int startIndex, int count) => throw null;
@@ -11715,12 +12897,21 @@ namespace System
         public int LastIndexOf(char value) => throw null;
         public int LastIndexOf(char value, int startIndex) => throw null;
         public int LastIndexOf(char value, int startIndex, int count) => throw null;
+        public int LastIndexOf(char value, System.StringComparison comparisonType) => throw null;
+        public int LastIndexOf(char value, int startIndex, System.StringComparison comparisonType) => throw null;
+        public int LastIndexOf(char value, int startIndex, int count, System.StringComparison comparisonType) => throw null;
         public int LastIndexOf(string value) => throw null;
         public int LastIndexOf(string value, int startIndex) => throw null;
         public int LastIndexOf(string value, int startIndex, int count) => throw null;
         public int LastIndexOf(string value, int startIndex, int count, System.StringComparison comparisonType) => throw null;
         public int LastIndexOf(string value, int startIndex, System.StringComparison comparisonType) => throw null;
         public int LastIndexOf(string value, System.StringComparison comparisonType) => throw null;
+        public int LastIndexOf(System.Text.Rune value) => throw null;
+        public int LastIndexOf(System.Text.Rune value, int startIndex) => throw null;
+        public int LastIndexOf(System.Text.Rune value, int startIndex, int count) => throw null;
+        public int LastIndexOf(System.Text.Rune value, System.StringComparison comparisonType) => throw null;
+        public int LastIndexOf(System.Text.Rune value, int startIndex, System.StringComparison comparisonType) => throw null;
+        public int LastIndexOf(System.Text.Rune value, int startIndex, int count, System.StringComparison comparisonType) => throw null;
         public int LastIndexOfAny(char[] anyOf) => throw null;
         public int LastIndexOfAny(char[] anyOf, int startIndex) => throw null;
         public int LastIndexOfAny(char[] anyOf, int startIndex, int count) => throw null;
@@ -11739,6 +12930,7 @@ namespace System
         public string Remove(int startIndex) => throw null;
         public string Remove(int startIndex, int count) => throw null;
         public string Replace(char oldChar, char newChar) => throw null;
+        public string Replace(System.Text.Rune oldRune, System.Text.Rune newRune) => throw null;
         public string Replace(string oldValue, string newValue) => throw null;
         public string Replace(string oldValue, string newValue, bool ignoreCase, System.Globalization.CultureInfo culture) => throw null;
         public string Replace(string oldValue, string newValue, System.StringComparison comparisonType) => throw null;
@@ -11746,6 +12938,8 @@ namespace System
         public string ReplaceLineEndings(string replacementText) => throw null;
         public string[] Split(char separator, int count, System.StringSplitOptions options = default(System.StringSplitOptions)) => throw null;
         public string[] Split(char separator, System.StringSplitOptions options = default(System.StringSplitOptions)) => throw null;
+        public string[] Split(System.Text.Rune separator, int count, System.StringSplitOptions options = default(System.StringSplitOptions)) => throw null;
+        public string[] Split(System.Text.Rune separator, System.StringSplitOptions options = default(System.StringSplitOptions)) => throw null;
         public string[] Split(params char[] separator) => throw null;
         public string[] Split(params System.ReadOnlySpan<char> separator) => throw null;
         public string[] Split(char[] separator, int count) => throw null;
@@ -11756,6 +12950,9 @@ namespace System
         public string[] Split(string[] separator, int count, System.StringSplitOptions options) => throw null;
         public string[] Split(string[] separator, System.StringSplitOptions options) => throw null;
         public bool StartsWith(char value) => throw null;
+        public bool StartsWith(char value, System.StringComparison comparisonType) => throw null;
+        public bool StartsWith(System.Text.Rune value) => throw null;
+        public bool StartsWith(System.Text.Rune value, System.StringComparison comparisonType) => throw null;
         public bool StartsWith(string value) => throw null;
         public bool StartsWith(string value, bool ignoreCase, System.Globalization.CultureInfo culture) => throw null;
         public bool StartsWith(string value, System.StringComparison comparisonType) => throw null;
@@ -11777,6 +12974,7 @@ namespace System
         public string ToLower() => throw null;
         public string ToLower(System.Globalization.CultureInfo culture) => throw null;
         public string ToLowerInvariant() => throw null;
+        public string ToLowerOrdinal() => throw null;
         sbyte System.IConvertible.ToSByte(System.IFormatProvider provider) => throw null;
         float System.IConvertible.ToSingle(System.IFormatProvider provider) => throw null;
         public override string ToString() => throw null;
@@ -11788,14 +12986,18 @@ namespace System
         public string ToUpper() => throw null;
         public string ToUpper(System.Globalization.CultureInfo culture) => throw null;
         public string ToUpperInvariant() => throw null;
+        public string ToUpperOrdinal() => throw null;
         public string Trim() => throw null;
         public string Trim(char trimChar) => throw null;
+        public string Trim(System.Text.Rune trimRune) => throw null;
         public string Trim(params char[] trimChars) => throw null;
         public string TrimEnd() => throw null;
         public string TrimEnd(char trimChar) => throw null;
+        public string TrimEnd(System.Text.Rune trimRune) => throw null;
         public string TrimEnd(params char[] trimChars) => throw null;
         public string TrimStart() => throw null;
         public string TrimStart(char trimChar) => throw null;
+        public string TrimStart(System.Text.Rune trimRune) => throw null;
         public string TrimStart(params char[] trimChars) => throw null;
         public bool TryCopyTo(System.Span<char> destination) => throw null;
         static bool System.IParsable<string>.TryParse(string s, System.IFormatProvider provider, out string result) => throw null;
@@ -12162,7 +13364,7 @@ namespace System
             FormKC = 5,
             FormKD = 6,
         }
-        public struct Rune : System.IComparable, System.IComparable<System.Text.Rune>, System.IEquatable<System.Text.Rune>, System.IFormattable, System.ISpanFormattable, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Text.Rune>
+        public struct Rune : System.IComparable, System.IComparable<System.Text.Rune>, System.IEquatable<System.Text.Rune>, System.IFormattable, System.IParsable<System.Text.Rune>, System.ISpanFormattable, System.ISpanParsable<System.Text.Rune>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Text.Rune>
         {
             public int CompareTo(System.Text.Rune other) => throw null;
             int System.IComparable.CompareTo(object obj) => throw null;
@@ -12178,6 +13380,7 @@ namespace System
             public int EncodeToUtf8(System.Span<byte> destination) => throw null;
             public override bool Equals(object obj) => throw null;
             public bool Equals(System.Text.Rune other) => throw null;
+            public bool Equals(System.Text.Rune other, System.StringComparison comparisonType) => throw null;
             public override int GetHashCode() => throw null;
             public static double GetNumericValue(System.Text.Rune value) => throw null;
             public static System.Text.Rune GetRuneAt(string input, int index) => throw null;
@@ -12206,15 +13409,19 @@ namespace System
             public static bool operator !=(System.Text.Rune left, System.Text.Rune right) => throw null;
             public static bool operator <(System.Text.Rune left, System.Text.Rune right) => throw null;
             public static bool operator <=(System.Text.Rune left, System.Text.Rune right) => throw null;
+            static System.Text.Rune System.IParsable<System.Text.Rune>.Parse(string s, System.IFormatProvider provider) => throw null;
+            static System.Text.Rune System.ISpanParsable<System.Text.Rune>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
             static System.Text.Rune System.IUtf8SpanParsable<System.Text.Rune>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
             public int Plane { get => throw null; }
             public static System.Text.Rune ReplacementChar { get => throw null; }
             public static System.Text.Rune ToLower(System.Text.Rune value, System.Globalization.CultureInfo culture) => throw null;
             public static System.Text.Rune ToLowerInvariant(System.Text.Rune value) => throw null;
+            public static System.Text.Rune ToLowerOrdinal(System.Text.Rune value) => throw null;
             string System.IFormattable.ToString(string format, System.IFormatProvider formatProvider) => throw null;
             public override string ToString() => throw null;
             public static System.Text.Rune ToUpper(System.Text.Rune value, System.Globalization.CultureInfo culture) => throw null;
             public static System.Text.Rune ToUpperInvariant(System.Text.Rune value) => throw null;
+            public static System.Text.Rune ToUpperOrdinal(System.Text.Rune value) => throw null;
             public static bool TryCreate(char highSurrogate, char lowSurrogate, out System.Text.Rune result) => throw null;
             public static bool TryCreate(char ch, out System.Text.Rune result) => throw null;
             public static bool TryCreate(int value, out System.Text.Rune result) => throw null;
@@ -12224,16 +13431,56 @@ namespace System
             bool System.ISpanFormattable.TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format, System.IFormatProvider provider) => throw null;
             bool System.IUtf8SpanFormattable.TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format, System.IFormatProvider provider) => throw null;
             public static bool TryGetRuneAt(string input, int index, out System.Text.Rune value) => throw null;
+            static bool System.IParsable<System.Text.Rune>.TryParse(string s, System.IFormatProvider provider, out System.Text.Rune result) => throw null;
+            static bool System.ISpanParsable<System.Text.Rune>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Text.Rune result) => throw null;
             static bool System.IUtf8SpanParsable<System.Text.Rune>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Text.Rune result) => throw null;
             public int Utf16SequenceLength { get => throw null; }
             public int Utf8SequenceLength { get => throw null; }
             public int Value { get => throw null; }
+        }
+        public struct RunePosition : System.IEquatable<System.Text.RunePosition>
+        {
+            public RunePosition(System.Text.Rune rune, int startIndex, int length, bool wasReplaced) => throw null;
+            public void Deconstruct(out System.Text.Rune rune, out int startIndex) => throw null;
+            public void Deconstruct(out System.Text.Rune rune, out int startIndex, out int length) => throw null;
+            public static System.Text.RunePosition.Utf16Enumerator EnumerateUtf16(System.ReadOnlySpan<char> span) => throw null;
+            public static System.Text.RunePosition.Utf8Enumerator EnumerateUtf8(System.ReadOnlySpan<byte> span) => throw null;
+            public bool Equals(System.Text.RunePosition other) => throw null;
+            public override bool Equals(object obj) => throw null;
+            public override int GetHashCode() => throw null;
+            public int Length { get => throw null; }
+            public static bool operator ==(System.Text.RunePosition left, System.Text.RunePosition right) => throw null;
+            public static bool operator !=(System.Text.RunePosition left, System.Text.RunePosition right) => throw null;
+            public System.Text.Rune Rune { get => throw null; }
+            public int StartIndex { get => throw null; }
+            public struct Utf16Enumerator : System.IDisposable, System.Collections.Generic.IEnumerator<System.Text.RunePosition>, System.Collections.IEnumerator
+            {
+                public System.Text.RunePosition Current { get => throw null; }
+                object System.Collections.IEnumerator.Current { get => throw null; }
+                void System.IDisposable.Dispose() => throw null;
+                public System.Text.RunePosition.Utf16Enumerator GetEnumerator() => throw null;
+                public bool MoveNext() => throw null;
+                public void Reset() => throw null;
+                void System.Collections.IEnumerator.Reset() => throw null;
+            }
+            public struct Utf8Enumerator : System.IDisposable, System.Collections.Generic.IEnumerator<System.Text.RunePosition>, System.Collections.IEnumerator
+            {
+                public System.Text.RunePosition Current { get => throw null; }
+                object System.Collections.IEnumerator.Current { get => throw null; }
+                void System.IDisposable.Dispose() => throw null;
+                public System.Text.RunePosition.Utf8Enumerator GetEnumerator() => throw null;
+                public bool MoveNext() => throw null;
+                public void Reset() => throw null;
+                void System.Collections.IEnumerator.Reset() => throw null;
+            }
+            public bool WasReplaced { get => throw null; }
         }
         public sealed class StringBuilder : System.Runtime.Serialization.ISerializable
         {
             public System.Text.StringBuilder Append(bool value) => throw null;
             public System.Text.StringBuilder Append(byte value) => throw null;
             public System.Text.StringBuilder Append(char value) => throw null;
+            public System.Text.StringBuilder Append(System.Text.Rune value) => throw null;
             public unsafe System.Text.StringBuilder Append(char* value, int valueCount) => throw null;
             public System.Text.StringBuilder Append(char value, int repeatCount) => throw null;
             public System.Text.StringBuilder Append(char[] value) => throw null;
@@ -12319,13 +13566,16 @@ namespace System
             public StringBuilder(string value, int capacity) => throw null;
             public StringBuilder(string value, int startIndex, int length, int capacity) => throw null;
             public int EnsureCapacity(int capacity) => throw null;
+            public System.Text.StringBuilderRuneEnumerator EnumerateRunes() => throw null;
             public bool Equals(System.ReadOnlySpan<char> span) => throw null;
             public bool Equals(System.Text.StringBuilder sb) => throw null;
             public System.Text.StringBuilder.ChunkEnumerator GetChunks() => throw null;
             void System.Runtime.Serialization.ISerializable.GetObjectData(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context) => throw null;
+            public System.Text.Rune GetRuneAt(int index) => throw null;
             public System.Text.StringBuilder Insert(int index, bool value) => throw null;
             public System.Text.StringBuilder Insert(int index, byte value) => throw null;
             public System.Text.StringBuilder Insert(int index, char value) => throw null;
+            public System.Text.StringBuilder Insert(int index, System.Text.Rune value) => throw null;
             public System.Text.StringBuilder Insert(int index, char[] value) => throw null;
             public System.Text.StringBuilder Insert(int index, char[] value, int startIndex, int charCount) => throw null;
             public System.Text.StringBuilder Insert(int index, decimal value) => throw null;
@@ -12344,9 +13594,12 @@ namespace System
             public System.Text.StringBuilder Insert(int index, ulong value) => throw null;
             public int Length { get => throw null; set { } }
             public int MaxCapacity { get => throw null; }
+            public static System.Text.StringBuilder MoveChunks(System.Text.StringBuilder source) => throw null;
             public System.Text.StringBuilder Remove(int startIndex, int length) => throw null;
             public System.Text.StringBuilder Replace(char oldChar, char newChar) => throw null;
             public System.Text.StringBuilder Replace(char oldChar, char newChar, int startIndex, int count) => throw null;
+            public System.Text.StringBuilder Replace(System.Text.Rune oldRune, System.Text.Rune newRune) => throw null;
+            public System.Text.StringBuilder Replace(System.Text.Rune oldRune, System.Text.Rune newRune, int startIndex, int count) => throw null;
             public System.Text.StringBuilder Replace(System.ReadOnlySpan<char> oldValue, System.ReadOnlySpan<char> newValue) => throw null;
             public System.Text.StringBuilder Replace(System.ReadOnlySpan<char> oldValue, System.ReadOnlySpan<char> newValue, int startIndex, int count) => throw null;
             public System.Text.StringBuilder Replace(string oldValue, string newValue) => throw null;
@@ -12355,6 +13608,18 @@ namespace System
             public char this[int index] { get => throw null; set { } }
             public override string ToString() => throw null;
             public string ToString(int startIndex, int length) => throw null;
+            public bool TryGetRuneAt(int index, out System.Text.Rune value) => throw null;
+        }
+        public struct StringBuilderRuneEnumerator : System.IDisposable, System.Collections.Generic.IEnumerable<System.Text.Rune>, System.Collections.IEnumerable, System.Collections.Generic.IEnumerator<System.Text.Rune>, System.Collections.IEnumerator
+        {
+            public System.Text.Rune Current { get => throw null; }
+            object System.Collections.IEnumerator.Current { get => throw null; }
+            void System.IDisposable.Dispose() => throw null;
+            public System.Text.StringBuilderRuneEnumerator GetEnumerator() => throw null;
+            System.Collections.Generic.IEnumerator<System.Text.Rune> System.Collections.Generic.IEnumerable<System.Text.Rune>.GetEnumerator() => throw null;
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => throw null;
+            public bool MoveNext() => throw null;
+            void System.Collections.IEnumerator.Reset() => throw null;
         }
         public struct StringRuneEnumerator : System.IDisposable, System.Collections.Generic.IEnumerable<System.Text.Rune>, System.Collections.IEnumerable, System.Collections.Generic.IEnumerator<System.Text.Rune>, System.Collections.IEnumerator
         {
@@ -12369,9 +13634,15 @@ namespace System
         }
         namespace Unicode
         {
+            public static class Utf16
+            {
+                public static int IndexOfInvalidSubsequence(System.ReadOnlySpan<char> value) => throw null;
+                public static bool IsValid(System.ReadOnlySpan<char> value) => throw null;
+            }
             public static class Utf8
             {
                 public static System.Buffers.OperationStatus FromUtf16(System.ReadOnlySpan<char> source, System.Span<byte> destination, out int charsRead, out int bytesWritten, bool replaceInvalidSequences = default(bool), bool isFinalBlock = default(bool)) => throw null;
+                public static int IndexOfInvalidSubsequence(System.ReadOnlySpan<byte> value) => throw null;
                 public static bool IsValid(System.ReadOnlySpan<byte> value) => throw null;
                 public static System.Buffers.OperationStatus ToUtf16(System.ReadOnlySpan<byte> source, System.Span<char> destination, out int bytesRead, out int charsWritten, bool replaceInvalidSequences = default(bool), bool isFinalBlock = default(bool)) => throw null;
                 public static bool TryWrite(System.Span<byte> destination, System.IFormatProvider provider, [System.Runtime.CompilerServices.InterpolatedStringHandlerArgument(new[] { "destination", "provider" })] ref System.Text.Unicode.Utf8.TryWriteInterpolatedStringHandler handler, out int bytesWritten) => throw null;
@@ -13707,6 +14978,7 @@ namespace System
         public abstract System.Type GetNestedType(string name, System.Reflection.BindingFlags bindingAttr);
         public System.Type[] GetNestedTypes() => throw null;
         public abstract System.Type[] GetNestedTypes(System.Reflection.BindingFlags bindingAttr);
+        public virtual System.Type GetNullableUnderlyingType() => throw null;
         public virtual System.Type[] GetOptionalCustomModifiers() => throw null;
         public System.Reflection.PropertyInfo[] GetProperties() => throw null;
         public abstract System.Reflection.PropertyInfo[] GetProperties(System.Reflection.BindingFlags bindingAttr);
@@ -13810,9 +15082,12 @@ namespace System
         public virtual System.Type MakeArrayType() => throw null;
         public virtual System.Type MakeArrayType(int rank) => throw null;
         public virtual System.Type MakeByRefType() => throw null;
+        public static System.Type MakeFunctionPointerSignatureType(System.Type returnType, System.Type[] parameterTypes, bool isUnmanaged = default(bool), System.Type[] callingConventions = default(System.Type[])) => throw null;
+        public virtual System.Type MakeFunctionPointerType(System.Type[] parameterTypes, bool isUnmanaged = default(bool)) => throw null;
         public static System.Type MakeGenericMethodParameter(int position) => throw null;
         public static System.Type MakeGenericSignatureType(System.Type genericTypeDefinition, params System.Type[] typeArguments) => throw null;
         public virtual System.Type MakeGenericType(params System.Type[] typeArguments) => throw null;
+        public static System.Type MakeModifiedSignatureType(System.Type type, System.Type[] requiredCustomModifiers, System.Type[] optionalCustomModifiers) => throw null;
         public virtual System.Type MakePointerType() => throw null;
         public override System.Reflection.MemberTypes MemberType { get => throw null; }
         public static readonly object Missing;
@@ -13928,6 +15203,7 @@ namespace System
         static bool System.Numerics.INumberBase<System.UInt128>.IsSubnormal(System.UInt128 value) => throw null;
         static bool System.Numerics.INumberBase<System.UInt128>.IsZero(System.UInt128 value) => throw null;
         static System.UInt128 System.Numerics.IBinaryInteger<System.UInt128>.LeadingZeroCount(System.UInt128 value) => throw null;
+        static System.UInt128 System.Numerics.IBinaryInteger<System.UInt128>.Log10(System.UInt128 value) => throw null;
         static System.UInt128 System.Numerics.IBinaryNumber<System.UInt128>.Log2(System.UInt128 value) => throw null;
         static System.UInt128 System.Numerics.INumber<System.UInt128>.Max(System.UInt128 x, System.UInt128 y) => throw null;
         static System.UInt128 System.Numerics.INumberBase<System.UInt128>.MaxMagnitude(System.UInt128 x, System.UInt128 y) => throw null;
@@ -14055,6 +15331,9 @@ namespace System
         static bool System.Numerics.INumberBase<System.UInt128>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.UInt128 result) => throw null;
         static bool System.IParsable<System.UInt128>.TryParse(string s, System.IFormatProvider provider, out System.UInt128 result) => throw null;
         public static bool TryParse(string s, out System.UInt128 result) => throw null;
+        static bool System.Numerics.INumberBase<System.UInt128>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.UInt128 result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<System.UInt128>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.UInt128 result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<System.UInt128>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out System.UInt128 result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<System.UInt128>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out System.UInt128 value) => throw null;
         static bool System.Numerics.IBinaryInteger<System.UInt128>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out System.UInt128 value) => throw null;
         bool System.Numerics.IBinaryInteger<System.UInt128>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -14099,6 +15378,7 @@ namespace System
         static bool System.Numerics.INumberBase<ushort>.IsSubnormal(ushort value) => throw null;
         static bool System.Numerics.INumberBase<ushort>.IsZero(ushort value) => throw null;
         static ushort System.Numerics.IBinaryInteger<ushort>.LeadingZeroCount(ushort value) => throw null;
+        static ushort System.Numerics.IBinaryInteger<ushort>.Log10(ushort value) => throw null;
         static ushort System.Numerics.IBinaryNumber<ushort>.Log2(ushort value) => throw null;
         static ushort System.Numerics.INumber<ushort>.Max(ushort x, ushort y) => throw null;
         static ushort System.Numerics.INumberBase<ushort>.MaxMagnitude(ushort x, ushort y) => throw null;
@@ -14193,6 +15473,9 @@ namespace System
         static bool System.Numerics.INumberBase<ushort>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ushort result) => throw null;
         static bool System.IParsable<ushort>.TryParse(string s, System.IFormatProvider provider, out ushort result) => throw null;
         public static bool TryParse(string s, out ushort result) => throw null;
+        static bool System.Numerics.INumberBase<ushort>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ushort result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<ushort>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ushort result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<ushort>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ushort result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<ushort>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out ushort value) => throw null;
         static bool System.Numerics.IBinaryInteger<ushort>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out ushort value) => throw null;
         bool System.Numerics.IBinaryInteger<ushort>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -14238,6 +15521,7 @@ namespace System
         static bool System.Numerics.INumberBase<uint>.IsSubnormal(uint value) => throw null;
         static bool System.Numerics.INumberBase<uint>.IsZero(uint value) => throw null;
         static uint System.Numerics.IBinaryInteger<uint>.LeadingZeroCount(uint value) => throw null;
+        static uint System.Numerics.IBinaryInteger<uint>.Log10(uint value) => throw null;
         static uint System.Numerics.IBinaryNumber<uint>.Log2(uint value) => throw null;
         static uint System.Numerics.INumber<uint>.Max(uint x, uint y) => throw null;
         static uint System.Numerics.INumberBase<uint>.MaxMagnitude(uint x, uint y) => throw null;
@@ -14332,6 +15616,9 @@ namespace System
         static bool System.Numerics.INumberBase<uint>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out uint result) => throw null;
         static bool System.IParsable<uint>.TryParse(string s, System.IFormatProvider provider, out uint result) => throw null;
         public static bool TryParse(string s, out uint result) => throw null;
+        static bool System.Numerics.INumberBase<uint>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out uint result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<uint>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out uint result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<uint>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out uint result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<uint>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out uint value) => throw null;
         static bool System.Numerics.IBinaryInteger<uint>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out uint value) => throw null;
         bool System.Numerics.IBinaryInteger<uint>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -14377,6 +15664,7 @@ namespace System
         static bool System.Numerics.INumberBase<ulong>.IsSubnormal(ulong value) => throw null;
         static bool System.Numerics.INumberBase<ulong>.IsZero(ulong value) => throw null;
         static ulong System.Numerics.IBinaryInteger<ulong>.LeadingZeroCount(ulong value) => throw null;
+        static ulong System.Numerics.IBinaryInteger<ulong>.Log10(ulong value) => throw null;
         static ulong System.Numerics.IBinaryNumber<ulong>.Log2(ulong value) => throw null;
         static ulong System.Numerics.INumber<ulong>.Max(ulong x, ulong y) => throw null;
         static ulong System.Numerics.INumberBase<ulong>.MaxMagnitude(ulong x, ulong y) => throw null;
@@ -14471,6 +15759,9 @@ namespace System
         static bool System.Numerics.INumberBase<ulong>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ulong result) => throw null;
         static bool System.IParsable<ulong>.TryParse(string s, System.IFormatProvider provider, out ulong result) => throw null;
         public static bool TryParse(string s, out ulong result) => throw null;
+        static bool System.Numerics.INumberBase<ulong>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ulong result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<ulong>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ulong result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<ulong>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out ulong result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<ulong>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out ulong value) => throw null;
         static bool System.Numerics.IBinaryInteger<ulong>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out ulong value) => throw null;
         bool System.Numerics.IBinaryInteger<ulong>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -14520,6 +15811,7 @@ namespace System
         static bool System.Numerics.INumberBase<nuint>.IsSubnormal(nuint value) => throw null;
         static bool System.Numerics.INumberBase<nuint>.IsZero(nuint value) => throw null;
         static nuint System.Numerics.IBinaryInteger<nuint>.LeadingZeroCount(nuint value) => throw null;
+        static nuint System.Numerics.IBinaryInteger<nuint>.Log10(nuint value) => throw null;
         static nuint System.Numerics.IBinaryNumber<nuint>.Log2(nuint value) => throw null;
         static nuint System.Numerics.INumber<nuint>.Max(nuint x, nuint y) => throw null;
         static nuint System.Numerics.INumberBase<nuint>.MaxMagnitude(nuint x, nuint y) => throw null;
@@ -14612,6 +15904,9 @@ namespace System
         static bool System.Numerics.INumberBase<nuint>.TryParse(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nuint result) => throw null;
         static bool System.IParsable<nuint>.TryParse(string s, System.IFormatProvider provider, out nuint result) => throw null;
         public static bool TryParse(string s, out nuint result) => throw null;
+        static bool System.Numerics.INumberBase<nuint>.TryParsePartial(string s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nuint result, out int charsConsumed) => throw null;
+        static bool System.Numerics.INumberBase<nuint>.TryParsePartial(System.ReadOnlySpan<byte> utf8Text, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nuint result, out int bytesConsumed) => throw null;
+        static bool System.Numerics.INumberBase<nuint>.TryParsePartial(System.ReadOnlySpan<char> s, System.Globalization.NumberStyles style, System.IFormatProvider provider, out nuint result, out int charsConsumed) => throw null;
         static bool System.Numerics.IBinaryInteger<nuint>.TryReadBigEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out nuint value) => throw null;
         static bool System.Numerics.IBinaryInteger<nuint>.TryReadLittleEndian(System.ReadOnlySpan<byte> source, bool isUnsigned, out nuint value) => throw null;
         bool System.Numerics.IBinaryInteger<nuint>.TryWriteBigEndian(System.Span<byte> destination, out int bytesWritten) => throw null;
@@ -14710,6 +16005,7 @@ namespace System
         protected virtual string Unescape(string path) => throw null;
         public static string UnescapeDataString(System.ReadOnlySpan<char> charsToUnescape) => throw null;
         public static string UnescapeDataString(string stringToUnescape) => throw null;
+        public static readonly string UriSchemeData;
         public static readonly string UriSchemeFile;
         public static readonly string UriSchemeFtp;
         public static readonly string UriSchemeFtps;

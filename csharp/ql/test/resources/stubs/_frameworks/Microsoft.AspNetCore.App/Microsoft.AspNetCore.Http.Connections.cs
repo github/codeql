@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `Microsoft.AspNetCore.Http.Connections, Version=10.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
+// Generated from `Microsoft.AspNetCore.Http.Connections, Version=11.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60`.
 namespace Microsoft
 {
     namespace AspNetCore
@@ -23,6 +23,10 @@ namespace Microsoft
         {
             namespace Connections
             {
+                public sealed class AuthenticationRefreshMetadata
+                {
+                    public AuthenticationRefreshMetadata() => throw null;
+                }
                 public class ConnectionOptions
                 {
                     public ConnectionOptions() => throw null;
@@ -56,8 +60,11 @@ namespace Microsoft
                     public System.Collections.Generic.IList<Microsoft.AspNetCore.Authorization.IAuthorizeData> AuthorizationData { get => throw null; }
                     public bool CloseOnAuthenticationExpiration { get => throw null; set { } }
                     public HttpConnectionDispatcherOptions() => throw null;
+                    public bool EnableAuthenticationRefresh { get => throw null; set { } }
                     public Microsoft.AspNetCore.Http.Connections.LongPollingOptions LongPolling { get => throw null; }
+                    public System.TimeSpan? MaximumAuthenticationExpiration { get => throw null; set { } }
                     public int MinimumProtocolVersion { get => throw null; set { } }
+                    public System.Func<Microsoft.AspNetCore.Connections.Features.AuthenticationRefreshContext, System.Threading.Tasks.Task<bool>> OnAuthenticationRefresh { get => throw null; set { } }
                     public long TransportMaxBufferSize { get => throw null; set { } }
                     public Microsoft.AspNetCore.Http.Connections.HttpTransportType Transports { get => throw null; set { } }
                     public System.TimeSpan TransportSendTimeout { get => throw null; set { } }

@@ -1,5 +1,5 @@
 // This file contains auto-generated code.
-// Generated from `System.Net.Primitives, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
+// Generated from `System.Net.Primitives, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a`.
 namespace System
 {
     namespace Net
@@ -129,6 +129,7 @@ namespace System
             GZip = 1,
             Deflate = 2,
             Brotli = 4,
+            Zstandard = 8,
         }
         public class DnsEndPoint : System.Net.EndPoint
         {
@@ -291,7 +292,7 @@ namespace System
             static bool System.IUtf8SpanParsable<System.Net.IPAddress>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Net.IPAddress result) => throw null;
             public bool TryWriteBytes(System.Span<byte> destination, out int bytesWritten) => throw null;
         }
-        public class IPEndPoint : System.Net.EndPoint
+        public class IPEndPoint : System.Net.EndPoint, System.IFormattable, System.IParsable<System.Net.IPEndPoint>, System.ISpanFormattable, System.ISpanParsable<System.Net.IPEndPoint>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Net.IPEndPoint>
         {
             public System.Net.IPAddress Address { get => throw null; set { } }
             public override System.Net.Sockets.AddressFamily AddressFamily { get => throw null; }
@@ -304,11 +305,24 @@ namespace System
             public const int MinPort = 0;
             public static System.Net.IPEndPoint Parse(System.ReadOnlySpan<char> s) => throw null;
             public static System.Net.IPEndPoint Parse(string s) => throw null;
+            public static System.Net.IPEndPoint Parse(System.ReadOnlySpan<byte> utf8Text) => throw null;
+            static System.Net.IPEndPoint System.ISpanParsable<System.Net.IPEndPoint>.Parse(System.ReadOnlySpan<char> s, System.IFormatProvider provider) => throw null;
+            static System.Net.IPEndPoint System.IParsable<System.Net.IPEndPoint>.Parse(string s, System.IFormatProvider provider) => throw null;
+            static System.Net.IPEndPoint System.IUtf8SpanParsable<System.Net.IPEndPoint>.Parse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider) => throw null;
             public int Port { get => throw null; set { } }
             public override System.Net.SocketAddress Serialize() => throw null;
             public override string ToString() => throw null;
+            string System.IFormattable.ToString(string format, System.IFormatProvider formatProvider) => throw null;
+            public bool TryFormat(System.Span<char> destination, out int charsWritten) => throw null;
+            public bool TryFormat(System.Span<byte> utf8Destination, out int bytesWritten) => throw null;
+            bool System.ISpanFormattable.TryFormat(System.Span<char> destination, out int charsWritten, System.ReadOnlySpan<char> format, System.IFormatProvider provider) => throw null;
+            bool System.IUtf8SpanFormattable.TryFormat(System.Span<byte> utf8Destination, out int bytesWritten, System.ReadOnlySpan<char> format, System.IFormatProvider provider) => throw null;
             public static bool TryParse(System.ReadOnlySpan<char> s, out System.Net.IPEndPoint result) => throw null;
             public static bool TryParse(string s, out System.Net.IPEndPoint result) => throw null;
+            public static bool TryParse(System.ReadOnlySpan<byte> utf8Text, out System.Net.IPEndPoint result) => throw null;
+            static bool System.ISpanParsable<System.Net.IPEndPoint>.TryParse(System.ReadOnlySpan<char> s, System.IFormatProvider provider, out System.Net.IPEndPoint result) => throw null;
+            static bool System.IParsable<System.Net.IPEndPoint>.TryParse(string s, System.IFormatProvider provider, out System.Net.IPEndPoint result) => throw null;
+            static bool System.IUtf8SpanParsable<System.Net.IPEndPoint>.TryParse(System.ReadOnlySpan<byte> utf8Text, System.IFormatProvider provider, out System.Net.IPEndPoint result) => throw null;
         }
         public struct IPNetwork : System.IEquatable<System.Net.IPNetwork>, System.IFormattable, System.IParsable<System.Net.IPNetwork>, System.ISpanFormattable, System.ISpanParsable<System.Net.IPNetwork>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<System.Net.IPNetwork>
         {

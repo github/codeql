@@ -20,7 +20,9 @@ private class ExprPositionsPluginSwift extends ExprPositionsPlugin {
     exists(Block body |
       body = callable.getBody() and
       not exists(body.getStmt(1)) and // Check that only one statement exists
-      e = body.getStmt(0)
+      e = body.getStmt(0) and
+      not e instanceof ReturnExpr and
+      not e instanceof ThrowExpr
     )
   }
 }
