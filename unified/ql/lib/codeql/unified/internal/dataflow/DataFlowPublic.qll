@@ -6,6 +6,7 @@ module DataFlow {
   class Node = D::Node;
 
   import DataFlowOutput
+  import BarrierGuards
 }
 
 module TaintTracking {

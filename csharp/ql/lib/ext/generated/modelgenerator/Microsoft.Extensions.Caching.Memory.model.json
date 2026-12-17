@@ -30,10 +30,8 @@
         ["Microsoft.Extensions.Caching.Memory", "ICacheEntry", true, "get_PostEvictionCallbacks", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "IMemoryCache", true, "CreateEntry", "(System.Object)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "IMemoryCache", true, "CreateEntry", "(System.Object)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCache", false, "MemoryCache", "(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions>,Microsoft.Extensions.Logging.ILoggerFactory)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.Extensions.Caching.Memory", "MemoryCache", false, "MemoryCache", "(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions>,Microsoft.Extensions.Logging.ILoggerFactory,System.Diagnostics.Metrics.IMeterFactory)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "AddExpirationToken", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,Microsoft.Extensions.Primitives.IChangeToken)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "AddExpirationToken", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,Microsoft.Extensions.Primitives.IChangeToken)", "", "Argument[1]", "Argument[0].Property[Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions.ExpirationTokens].Element", "value", "dfc-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "AddExpirationToken", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,Microsoft.Extensions.Primitives.IChangeToken)", "", "Argument[1]", "ReturnValue.Property[Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions.ExpirationTokens].Element", "value", "dfc-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "RegisterPostEvictionCallback", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,Microsoft.Extensions.Caching.Memory.PostEvictionDelegate)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "RegisterPostEvictionCallback", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,Microsoft.Extensions.Caching.Memory.PostEvictionDelegate,System.Object)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "SetAbsoluteExpiration", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,System.DateTimeOffset)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
@@ -41,7 +39,8 @@
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "SetPriority", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,Microsoft.Extensions.Caching.Memory.CacheItemPriority)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "SetSize", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,System.Int64)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryExtensions", false, "SetSlidingExpiration", "(Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions,System.TimeSpan)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheOptions", false, "get_Value", "()", "", "Argument[this]", "ReturnValue", "value", "dfc-generated"]
+        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryOptions", false, "get_ExpirationTokens", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryOptions", false, "get_PostEvictionCallbacks", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
       ]
     },
     {
@@ -65,14 +64,13 @@
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "Dispose", "(System.Boolean)", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "GetCurrentStatistics", "()", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "MemoryCache", "(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions>)", "summary", "df-generated"],
+        ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "MemoryCache", "(Microsoft.Extensions.Options.IOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions>,Microsoft.Extensions.Logging.ILoggerFactory)", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "Remove", "(System.Object)", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "TryGetValue", "(System.Object,System.Object)", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "TryGetValue", "(System.ReadOnlySpan<System.Char>,System.Object)", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "TryGetValue<TItem>", "(System.ReadOnlySpan<System.Char>,TItem)", "summary", "df-generated"],
         ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "get_Count", "()", "summary", "df-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "get_Keys", "()", "summary", "df-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryOptions", "get_ExpirationTokens", "()", "summary", "df-generated"],
-        ["Microsoft.Extensions.Caching.Memory", "MemoryCacheEntryOptions", "get_PostEvictionCallbacks", "()", "summary", "df-generated"]
+        ["Microsoft.Extensions.Caching.Memory", "MemoryCache", "get_Keys", "()", "summary", "df-generated"]
       ]
     }
   ]

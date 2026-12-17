@@ -571,6 +571,36 @@ inferCertainType
 | key_paths.swift:204:7:204:9 | arr |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:204:13:204:24 | ArrayLiteral |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:205:15:205:17 | arr |  | {EXTERNAL LOCATION} | Array |
+| leading_dot.swift:4:36:4:39 | self |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:5:41:5:44 | self |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:8:25:8:25 | l |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:11:9:11:9 | a |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:12:9:12:9 | b |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:13:9:13:9 | c |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:18:10:18:12 | red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:23:9:23:11 | red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:24:9:24:14 | custom |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:25:9:25:14 | result |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:9:25:14 | result | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:29:9:29:9 | a |  | {EXTERNAL LOCATION} | Optional |
+| leading_dot.swift:29:9:29:9 | a | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:33:12:33:16 | value |  | leading_dot.swift:32:18:32:18 | T |
+| leading_dot.swift:42:9:42:11 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:9:42:11 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:9:42:11 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:9:42:11 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:43:19:43:21 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:43:19:43:21 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:19:43:21 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:19:43:21 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:44:17:44:19 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:44:17:44:19 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:44:17:44:19 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:44:17:44:19 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:46:9:46:15 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:9:46:15 | derived | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:47:21:47:27 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:47:21:47:27 | derived | V | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:2:9:2:17 | baseValue |  | nested_types.swift:1:12:1:16 | TBase |
 | nested_types.swift:4:10:4:18 | baseValue |  | nested_types.swift:1:12:1:16 | TBase |
 | nested_types.swift:5:9:5:12 | self |  | nested_types.swift:1:1:11:1 | Base |
@@ -858,6 +888,8 @@ inferCertainType
 | nested_types.swift:150:12:150:16 | inner | (parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
 | nested_types.swift:150:12:150:16 | inner | (parent:Inner).TOuter | nested_types.swift:149:19:149:20 | Ta |
 | nested_types.swift:150:12:150:16 | inner | TInner | nested_types.swift:149:23:149:24 | Tb |
+| nested_types.swift:194:13:194:13 | y |  | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:196:25:196:25 | y |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:197:13:197:16 | self |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:197:13:197:16 | self | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:197:13:197:16 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
@@ -868,6 +900,7 @@ inferCertainType
 | nested_types.swift:198:13:198:16 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
 | nested_types.swift:198:13:198:16 | self | (parent:InnerMost).(parent:Inner).TOuter | nested_types.swift:13:13:13:18 | TOuter |
 | nested_types.swift:198:13:198:16 | self | (parent:InnerMost).TInner | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:198:22:198:22 | y |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:202:20:202:23 | self |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:202:20:202:23 | self | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:202:20:202:23 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
@@ -1366,10 +1399,12 @@ inferCertainType
 | type_constraints.swift:204:19:204:24 | values | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:208:12:208:17 | values |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:208:12:208:17 | values | Element | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:219:19:219:22 | item |  | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:220:28:222:5 | Argument |  | {EXTERNAL LOCATION} | Function |
 | type_constraints.swift:220:28:222:5 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | type_constraints.swift:220:35:222:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | type_constraints.swift:220:35:222:5 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
+| type_constraints.swift:221:13:221:16 | item |  | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:227:28:227:44 | Argument |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:227:36:227:44 | ArrayLiteral |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:236:33:236:37 | items |  | {EXTERNAL LOCATION} | Array |
@@ -1551,8 +1586,10 @@ inferType
 | accessors.swift:121:15:121:23 | container |  | accessors.swift:79:1:101:1 | GenericAccessors |
 | accessors.swift:121:15:121:23 | container | T | {EXTERNAL LOCATION} | String |
 | accessors.swift:121:15:121:29 | ... .value |  | {EXTERNAL LOCATION} | String |
+| accessors.swift:122:7:122:20 | extensionValue |  | {EXTERNAL LOCATION} | String |
 | accessors.swift:122:24:122:32 | container |  | accessors.swift:79:1:101:1 | GenericAccessors |
 | accessors.swift:122:24:122:32 | container | T | {EXTERNAL LOCATION} | String |
+| accessors.swift:122:24:122:47 | ... .extensionValue |  | {EXTERNAL LOCATION} | String |
 | accessors.swift:123:7:123:15 | inherited |  | accessors.swift:103:1:111:1 | InheritedAccessors |
 | accessors.swift:123:19:123:36 | InheritedAccessors |  | accessors.swift:103:1:111:1 | InheritedAccessors |
 | accessors.swift:123:19:123:47 | InheritedAccessors(...) |  | accessors.swift:103:1:111:1 | InheritedAccessors |
@@ -2860,6 +2897,11 @@ inferType
 | generics.swift:61:11:61:22 | ... .getValue(...) | Wrapped | {EXTERNAL LOCATION} | Int |
 | generics.swift:63:7:63:8 | r2 |  | generics.swift:45:1:57:1 | Result |
 | generics.swift:63:7:63:8 | r2 | T | {EXTERNAL LOCATION} | Int |
+| generics.swift:63:25:63:25 | . |  | generics.swift:46:8:46:17 | Result.success |
+| generics.swift:63:25:63:25 | . | (parent:success) | generics.swift:45:1:57:1 | Result |
+| generics.swift:63:25:63:25 | . | (parent:success).T | {EXTERNAL LOCATION} | Int |
+| generics.swift:63:25:63:36 | ... .success(...) |  | generics.swift:45:1:57:1 | Result |
+| generics.swift:63:25:63:36 | ... .success(...) | T | {EXTERNAL LOCATION} | Int |
 | generics.swift:63:34:63:35 | 42 |  | {EXTERNAL LOCATION} | Int |
 | generics.swift:63:34:63:35 | Argument |  | {EXTERNAL LOCATION} | Int |
 | generics.swift:64:7:64:8 | v2 |  | {EXTERNAL LOCATION} | Optional |
@@ -3233,8 +3275,10 @@ inferType
 | generics.swift:257:19:257:20 | Argument |  | {EXTERNAL LOCATION} | Int |
 | generics.swift:258:11:258:11 | c |  | generics.swift:232:1:238:1 | MyClass |
 | generics.swift:258:11:258:11 | c | T | {EXTERNAL LOCATION} | Int |
+| generics.swift:259:7:259:7 | v |  | {EXTERNAL LOCATION} | Int |
 | generics.swift:259:11:259:11 | c |  | generics.swift:232:1:238:1 | MyClass |
 | generics.swift:259:11:259:11 | c | T | {EXTERNAL LOCATION} | Int |
+| generics.swift:259:11:259:17 | ... .baz(...) |  | {EXTERNAL LOCATION} | Int |
 | generics.swift:260:20:260:20 | Argument |  | generics.swift:232:1:238:1 | MyClass |
 | generics.swift:260:20:260:20 | Argument | T | {EXTERNAL LOCATION} | Int |
 | generics.swift:260:20:260:20 | c |  | generics.swift:232:1:238:1 | MyClass |
@@ -3589,6 +3633,97 @@ inferType
 | key_paths.swift:208:20:208:20 | 1 |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:208:23:208:25 | "y" |  | {EXTERNAL LOCATION} | String |
 | key_paths.swift:208:28:208:28 | 2 |  | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:2:39:2:62 | Block |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:2:48:2:58 | LeadingType |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:2:48:2:60 | LeadingType(...) |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:3:36:3:59 | Block |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:3:45:3:55 | LeadingType |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:3:45:3:57 | LeadingType(...) |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:4:27:4:41 | Block |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:4:36:4:39 | self |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:5:32:5:46 | Block |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:5:41:5:44 | self |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:8:25:8:25 | l |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:11:9:11:9 | a |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:11:26:11:32 | ... .make(...) |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:12:9:12:9 | b |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:12:26:12:32 | ... .shared |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:13:9:13:9 | c |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:13:26:13:32 | ... .make(...) |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:13:26:13:37 | ... .next |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:13:26:13:44 | ... .then(...) |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:14:22:14:28 | ... .make(...) |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:14:22:14:28 | Argument |  | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:18:10:18:12 | red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:23:9:23:11 | red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:23:29:23:32 | ... .red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:24:9:24:14 | custom |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:24:32:24:32 | . |  | leading_dot.swift:19:10:19:20 | LeadingColor.custom |
+| leading_dot.swift:24:32:24:32 | . | (parent:custom) | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:24:32:24:41 | ... .custom(...) |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:24:40:24:40 | 1 |  | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:24:40:24:40 | Argument |  | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:25:9:25:14 | result |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:9:25:14 | result | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:25:40:25:40 | . |  | generics.swift:46:8:46:17 | Result.success |
+| leading_dot.swift:25:40:25:40 | . | (parent:success) | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:40:25:40 | . | (parent:success).T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:25:40:25:53 | ... .success(...) |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:25:40:25:53 | ... .success(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:25:49:25:52 | ... .red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:25:49:25:52 | Argument |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:29:9:29:9 | a |  | {EXTERNAL LOCATION} | Optional |
+| leading_dot.swift:29:9:29:9 | a | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:29:27:29:33 | ... .make(...) |  | {EXTERNAL LOCATION} | Optional |
+| leading_dot.swift:29:27:29:33 | ... .make(...) | Wrapped | leading_dot.swift:1:1:6:1 | LeadingType |
+| leading_dot.swift:33:12:33:16 | value |  | leading_dot.swift:32:18:32:18 | T |
+| leading_dot.swift:42:9:42:11 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:9:42:11 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:9:42:11 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:9:42:11 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:42:57:42:57 | . |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:57:42:57 | . | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:57:42:57 | . | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:57:42:57 | . | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:42:57:42:77 | ... .init(...) |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:42:57:42:77 | ... .init(...) | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:57:42:77 | ... .init(...) | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:57:42:77 | ... .init(...) | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:42:63:42:63 | . |  | generics.swift:46:8:46:17 | Result.success |
+| leading_dot.swift:42:63:42:63 | . | (parent:success) | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:63:42:63 | . | (parent:success).T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:63:42:76 | ... .success(...) |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:63:42:76 | ... .success(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:63:42:76 | Argument |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:42:63:42:76 | Argument | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:72:42:75 | ... .red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:42:72:42:75 | Argument |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:9:43:15 | payload |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:9:43:15 | payload | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:19:43:21 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:43:19:43:21 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:19:43:21 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:43:19:43:21 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:43:19:43:32 | ... .getValue(...) |  | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:43:19:43:32 | ... .getValue(...) | T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:44:9:44:13 | other |  | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:44:17:44:19 | box |  | leading_dot.swift:32:1:37:1 | LeadingBox |
+| leading_dot.swift:44:17:44:19 | box | T | generics.swift:45:1:57:1 | Result |
+| leading_dot.swift:44:17:44:19 | box | T.T | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:44:17:44:19 | box | U | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:44:17:44:30 | ... .getOther(...) |  | {EXTERNAL LOCATION} | String |
+| leading_dot.swift:46:9:46:15 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:9:46:15 | derived | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:40:46:40 | . |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:40:46:40 | . | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:40:46:50 | ... .init(...) |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:46:40:46:50 | ... .init(...) | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:46:46:46:49 | ... .red |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:46:46:46:49 | Argument |  | leading_dot.swift:17:1:20:1 | LeadingColor |
+| leading_dot.swift:47:9:47:17 | inherited |  | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:47:21:47:27 | derived |  | leading_dot.swift:39:1:39:55 | LeadingDerived |
+| leading_dot.swift:47:21:47:27 | derived | V | {EXTERNAL LOCATION} | Int |
+| leading_dot.swift:47:21:47:38 | ... .getOther(...) |  | {EXTERNAL LOCATION} | Int |
 | lub.swift:12:7:12:7 | b |  | lub.swift:5:1:7:1 | B |
 | lub.swift:12:11:12:11 | B |  | lub.swift:5:1:7:1 | B |
 | lub.swift:12:11:12:13 | B(...) |  | lub.swift:5:1:7:1 | B |
@@ -4381,6 +4516,9 @@ inferType
 | nested_types.swift:189:11:189:16 | inner7 | (parent:Inner).TOuter | {EXTERNAL LOCATION} | Bool |
 | nested_types.swift:189:11:189:16 | inner7 | TInner | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:189:11:189:27 | ... .getOuter(...) |  | {EXTERNAL LOCATION} | Bool |
+| nested_types.swift:194:13:194:13 | y |  | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:196:25:196:25 | y |  | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:196:36:199:9 | Block |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:197:13:197:16 | self |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:197:13:197:16 | self | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:197:13:197:16 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
@@ -4391,35 +4529,47 @@ inferType
 | nested_types.swift:198:13:198:16 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
 | nested_types.swift:198:13:198:16 | self | (parent:InnerMost).(parent:Inner).TOuter | nested_types.swift:13:13:13:18 | TOuter |
 | nested_types.swift:198:13:198:16 | self | (parent:InnerMost).TInner | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:198:13:198:18 | ... .y |  | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:198:13:198:22 | ... = ... |  | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:198:22:198:22 | y |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:202:20:202:23 | self |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:202:20:202:23 | self | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:202:20:202:23 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
 | nested_types.swift:202:20:202:23 | self | (parent:InnerMost).(parent:Inner).TOuter | nested_types.swift:13:13:13:18 | TOuter |
 | nested_types.swift:202:20:202:23 | self | (parent:InnerMost).TInner | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:205:35:207:9 | Block |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:206:20:206:23 | self |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:206:20:206:23 | self | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:206:20:206:23 | self | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
 | nested_types.swift:206:20:206:23 | self | (parent:InnerMost).(parent:Inner).TOuter | nested_types.swift:13:13:13:18 | TOuter |
 | nested_types.swift:206:20:206:23 | self | (parent:InnerMost).TInner | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:206:20:206:25 | ... .y |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:211:5:211:13 | innerMost |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:211:5:211:13 | innerMost | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:211:5:211:13 | innerMost | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
+| nested_types.swift:211:5:211:13 | innerMost | (parent:InnerMost).TInner | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:211:17:211:37 | ... .InnerMost |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:211:17:211:37 | ... .InnerMost | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:211:17:211:37 | ... .InnerMost | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
+| nested_types.swift:211:17:211:37 | ... .InnerMost | (parent:InnerMost).TInner | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:211:17:211:51 | ... .InnerMost(...) |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:211:17:211:51 | ... .InnerMost(...) | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:211:17:211:51 | ... .InnerMost(...) | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
+| nested_types.swift:211:17:211:51 | ... .InnerMost(...) | (parent:InnerMost).TInner | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:211:39:211:43 | Argument |  | {EXTERNAL LOCATION} | String |
 | nested_types.swift:211:42:211:43 | "" |  | {EXTERNAL LOCATION} | String |
 | nested_types.swift:211:46:211:50 | Argument |  | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:211:49:211:50 | 42 |  | {EXTERNAL LOCATION} | Int |
+| nested_types.swift:212:5:212:6 | x7 |  | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:212:10:212:18 | innerMost |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:212:10:212:18 | innerMost | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:212:10:212:18 | innerMost | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
+| nested_types.swift:212:10:212:18 | innerMost | (parent:InnerMost).TInner | {EXTERNAL LOCATION} | Int |
+| nested_types.swift:212:10:212:29 | ... .getInner(...) |  | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:213:10:213:18 | innerMost |  | nested_types.swift:192:5:208:5 | Outer.Inner.InnerMost |
 | nested_types.swift:213:10:213:18 | innerMost | (parent:InnerMost) | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:213:10:213:18 | innerMost | (parent:InnerMost).(parent:Inner) | nested_types.swift:13:1:130:1 | Outer |
+| nested_types.swift:213:10:213:18 | innerMost | (parent:InnerMost).TInner | {EXTERNAL LOCATION} | Int |
 | nested_types.swift:216:14:216:14 | x |  | nested_types.swift:14:5:47:5 | Outer.Inner |
 | nested_types.swift:216:14:216:14 | x | (parent:Inner) | nested_types.swift:215:1:220:1 | SubOuter |
 | nested_types.swift:216:14:216:14 | x | (parent:Inner).TSubOuter | nested_types.swift:215:16:215:24 | TSubOuter |
@@ -5873,12 +6023,14 @@ inferType
 | type_constraints.swift:214:24:214:29 | values | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:214:31:214:31 | 1 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:214:31:214:31 | Argument |  | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:219:19:219:22 | item |  | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:220:12:220:17 | values |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:220:12:220:17 | values | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:220:28:222:5 | Argument |  | {EXTERNAL LOCATION} | Function |
 | type_constraints.swift:220:28:222:5 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | type_constraints.swift:220:35:222:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | type_constraints.swift:220:35:222:5 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
+| type_constraints.swift:221:13:221:16 | item |  | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:227:7:227:12 | intAcc |  | type_constraints.swift:200:1:210:1 | Accumulator |
 | type_constraints.swift:227:7:227:12 | intAcc | T | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:227:16:227:26 | Accumulator |  | type_constraints.swift:200:1:210:1 | Accumulator |
@@ -5896,8 +6048,10 @@ inferType
 | type_constraints.swift:228:13:228:18 | intAcc |  | type_constraints.swift:200:1:210:1 | Accumulator |
 | type_constraints.swift:228:13:228:18 | intAcc | T | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:228:13:228:26 | ... .count(...) |  | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:229:7:229:9 | tot |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:229:13:229:18 | intAcc |  | type_constraints.swift:200:1:210:1 | Accumulator |
 | type_constraints.swift:229:13:229:18 | intAcc | T | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:229:13:229:26 | ... .total(...) |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:230:7:230:9 | has |  | {EXTERNAL LOCATION} | Bool |
 | type_constraints.swift:230:13:230:18 | intAcc |  | type_constraints.swift:200:1:210:1 | Accumulator |
 | type_constraints.swift:230:13:230:18 | intAcc | T | {EXTERNAL LOCATION} | Int |

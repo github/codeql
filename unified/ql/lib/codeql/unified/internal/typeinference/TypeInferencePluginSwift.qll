@@ -117,25 +117,18 @@ private class SwiftTypeInferencePlugin extends Plugin::TypeInferencePlugin {
 
   bindingset[t]
   override TypePath getFunctionExprParameterTypePath(Type t, int arity, int i) {
-    result = functionParameterPath(arity, i) and exists(t)
+    result = functionParameterPath(arity, i) and t instanceof FunctionType
   }
 
   bindingset[t]
   override TypePath getFunctionExprReturnTypePath(Type t) {
-    result = functionReturnPath() and exists(t)
+    result = functionReturnPath() and t instanceof FunctionType
   }
 
   pragma[nomagic]
   override FunctionDeclaration getFunctionInvoke(Type t) {
     result = t.(FunctionType).getClassLikeDeclaration().getAMember() and
     result.getName() = "callAsFunction"
-  }
-
-  bindingset[t, arity, i]
-  override predicate functionInvokeSignature(Type t, int arity, int i, int j, TypePath path) {
-    j = 0 and
-    path = TypePath::singleton(getTupleTypeParameter(arity, i)) and
-    t instanceof FunctionType
   }
 
   override Type getTupleType(int arity) { result.(TupleType).getArity() = arity }

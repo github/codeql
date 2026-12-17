@@ -1,0 +1,393 @@
+let value: (Int) = 1
+let identity: (Int) -> Int = { $0 }
+let stringify: ((Int)) -> (String) = { String($0) }
+let throwing: (Int) throws(any Error) -> Int = { $0 }
+
+typealias Labeled = (x: Int)
+typealias Pair = (Int, String)
+typealias Unit = ()
+
+func opaque(_ value: (some Equatable)) {}
+
+---
+
+sourceFile
+  endOfFileToken: endOfFile
+  statements:
+    codeBlockItem
+      item:
+        variableDecl
+          attributes:
+          modifiers:
+          bindingSpecifier: let
+          bindings:
+            patternBinding
+              initializer:
+                initializerClause
+                  equal: =
+                  value:
+                    integerLiteralExpr
+                      literal: integerLiteral "1"
+              pattern:
+                identifierPattern
+                  identifier: identifier "value"
+              typeAnnotation:
+                typeAnnotation
+                  colon: :
+                  type:
+                    tupleType
+                      leftParen: (
+                      rightParen: )
+                      elements:
+                        tupleTypeElement
+                          type:
+                            identifierType
+                              name: identifier "Int"
+    codeBlockItem
+      item:
+        variableDecl
+          attributes:
+          modifiers:
+          bindingSpecifier: let
+          bindings:
+            patternBinding
+              initializer:
+                initializerClause
+                  equal: =
+                  value:
+                    closureExpr
+                      leftBrace: {
+                      rightBrace: }
+                      statements:
+                        codeBlockItem
+                          item:
+                            declReferenceExpr
+                              baseName: dollarIdentifier "$0"
+              pattern:
+                identifierPattern
+                  identifier: identifier "identity"
+              typeAnnotation:
+                typeAnnotation
+                  colon: :
+                  type:
+                    functionType
+                      leftParen: (
+                      rightParen: )
+                      parameters:
+                        tupleTypeElement
+                          type:
+                            identifierType
+                              name: identifier "Int"
+                      returnClause:
+                        returnClause
+                          arrow: ->
+                          type:
+                            identifierType
+                              name: identifier "Int"
+    codeBlockItem
+      item:
+        variableDecl
+          attributes:
+          modifiers:
+          bindingSpecifier: let
+          bindings:
+            patternBinding
+              initializer:
+                initializerClause
+                  equal: =
+                  value:
+                    closureExpr
+                      leftBrace: {
+                      rightBrace: }
+                      statements:
+                        codeBlockItem
+                          item:
+                            functionCallExpr
+                              leftParen: (
+                              rightParen: )
+                              arguments:
+                                labeledExpr
+                                  expression:
+                                    declReferenceExpr
+                                      baseName: dollarIdentifier "$0"
+                              additionalTrailingClosures:
+                              calledExpression:
+                                declReferenceExpr
+                                  baseName: identifier "String"
+              pattern:
+                identifierPattern
+                  identifier: identifier "stringify"
+              typeAnnotation:
+                typeAnnotation
+                  colon: :
+                  type:
+                    functionType
+                      leftParen: (
+                      rightParen: )
+                      parameters:
+                        tupleTypeElement
+                          type:
+                            tupleType
+                              leftParen: (
+                              rightParen: )
+                              elements:
+                                tupleTypeElement
+                                  type:
+                                    identifierType
+                                      name: identifier "Int"
+                      returnClause:
+                        returnClause
+                          arrow: ->
+                          type:
+                            tupleType
+                              leftParen: (
+                              rightParen: )
+                              elements:
+                                tupleTypeElement
+                                  type:
+                                    identifierType
+                                      name: identifier "String"
+    codeBlockItem
+      item:
+        variableDecl
+          attributes:
+          modifiers:
+          bindingSpecifier: let
+          bindings:
+            patternBinding
+              initializer:
+                initializerClause
+                  equal: =
+                  value:
+                    closureExpr
+                      leftBrace: {
+                      rightBrace: }
+                      statements:
+                        codeBlockItem
+                          item:
+                            declReferenceExpr
+                              baseName: dollarIdentifier "$0"
+              pattern:
+                identifierPattern
+                  identifier: identifier "throwing"
+              typeAnnotation:
+                typeAnnotation
+                  colon: :
+                  type:
+                    functionType
+                      leftParen: (
+                      rightParen: )
+                      effectSpecifiers:
+                        typeEffectSpecifiers
+                          throwsClause:
+                            throwsClause
+                              leftParen: (
+                              rightParen: )
+                              type:
+                                someOrAnyType
+                                  constraint:
+                                    identifierType
+                                      name: identifier "Error"
+                                  someOrAnySpecifier: any
+                              throwsSpecifier: throws
+                      parameters:
+                        tupleTypeElement
+                          type:
+                            identifierType
+                              name: identifier "Int"
+                      returnClause:
+                        returnClause
+                          arrow: ->
+                          type:
+                            identifierType
+                              name: identifier "Int"
+    codeBlockItem
+      item:
+        typeAliasDecl
+          attributes:
+          modifiers:
+          name: identifier "Labeled"
+          initializer:
+            typeInitializerClause
+              equal: =
+              value:
+                tupleType
+                  leftParen: (
+                  rightParen: )
+                  elements:
+                    tupleTypeElement
+                      colon: :
+                      type:
+                        identifierType
+                          name: identifier "Int"
+                      firstName: identifier "x"
+          typealiasKeyword: typealias
+    codeBlockItem
+      item:
+        typeAliasDecl
+          attributes:
+          modifiers:
+          name: identifier "Pair"
+          initializer:
+            typeInitializerClause
+              equal: =
+              value:
+                tupleType
+                  leftParen: (
+                  rightParen: )
+                  elements:
+                    tupleTypeElement
+                      trailingComma: ,
+                      type:
+                        identifierType
+                          name: identifier "Int"
+                    tupleTypeElement
+                      type:
+                        identifierType
+                          name: identifier "String"
+          typealiasKeyword: typealias
+    codeBlockItem
+      item:
+        typeAliasDecl
+          attributes:
+          modifiers:
+          name: identifier "Unit"
+          initializer:
+            typeInitializerClause
+              equal: =
+              value:
+                tupleType
+                  leftParen: (
+                  rightParen: )
+                  elements:
+          typealiasKeyword: typealias
+    codeBlockItem
+      item:
+        functionDecl
+          attributes:
+          body:
+            codeBlock
+              leftBrace: {
+              rightBrace: }
+              statements:
+          modifiers:
+          name: identifier "opaque"
+          signature:
+            functionSignature
+              parameterClause:
+                functionParameterClause
+                  leftParen: (
+                  rightParen: )
+                  parameters:
+                    functionParameter
+                      colon: :
+                      attributes:
+                      modifiers:
+                      type:
+                        tupleType
+                          leftParen: (
+                          rightParen: )
+                          elements:
+                            tupleTypeElement
+                              type:
+                                someOrAnyType
+                                  constraint:
+                                    identifierType
+                                      name: identifier "Equatable"
+                                  someOrAnySpecifier: some
+                      firstName: _
+                      secondName: identifier "value"
+          funcKeyword: func
+
+---
+
+top_level source="⟨body⟩"
+  body:
+    block source="⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n\n⟨stmt⟩\n⟨stmt⟩\n⟨stmt⟩\n\n⟨stmt⟩"
+      stmt:
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩: (⟨type⟩) = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "value" source="value"
+          type: identifier "Int" source="Int"
+          value:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "1" source="1"
+              value: String "1" source=""
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩: ⟨type⟩ = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "identity" source="identity"
+          type:
+            function_expr source="(⟨parameter⟩) -> ⟨return_type⟩"
+              parameter:
+                parameter source="⟨type⟩"
+                  type: identifier "Int" source="Int"
+              return_type: identifier "Int" source="Int"
+          value:
+            function_expr source="{ ⟨body⟩ }"
+              body:
+                block source="⟨stmt⟩"
+                  stmt: identifier "$0" source="$0"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩: ⟨type⟩ = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "stringify" source="stringify"
+          type:
+            function_expr source="(⟨parameter⟩) -> (⟨return_type⟩)"
+              parameter:
+                parameter source="(⟨type⟩)"
+                  type: identifier "Int" source="Int"
+              return_type: identifier "String" source="String"
+          value:
+            function_expr source="{ ⟨body⟩ }"
+              body:
+                block source="⟨stmt⟩"
+                  stmt:
+                    call_expr source="⟨callee⟩(⟨argument⟩)"
+                      callee: identifier "String" source="String"
+                      argument:
+                        argument source="⟨value⟩"
+                          value: identifier "$0" source="$0"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩: ⟨type⟩ = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "throwing" source="throwing"
+          type:
+            function_expr source="(⟨parameter⟩) throws(any Error) -> ⟨return_type⟩"
+              parameter:
+                parameter source="⟨type⟩"
+                  type: identifier "Int" source="Int"
+              return_type: identifier "Int" source="Int"
+          value:
+            function_expr source="{ ⟨body⟩ }"
+              body:
+                block source="⟨stmt⟩"
+                  stmt: identifier "$0" source="$0"
+        type_alias_declaration source="typealias ⟨name_node⟩ = ⟨type⟩"
+          name_node: identifier "Labeled" source="Labeled"
+          type:
+            tuple_expr source="(⟨element⟩)"
+              element:
+                argument source="⟨name_node⟩: ⟨value⟩"
+                  name_node: identifier "x" source="x"
+                  value: identifier "Int" source="Int"
+        type_alias_declaration source="typealias ⟨name_node⟩ = ⟨type⟩"
+          name_node: identifier "Pair" source="Pair"
+          type:
+            tuple_expr source="(⟨element⟩, ⟨element⟩)"
+              element:
+                argument source="⟨value⟩"
+                  value: identifier "Int" source="Int"
+                argument source="⟨value⟩"
+                  value: identifier "String" source="String"
+        type_alias_declaration source="typealias ⟨name_node⟩ = ⟨type⟩"
+          name_node: identifier "Unit" source="Unit"
+          type: tuple_expr "()" source="()"
+        function_declaration source="func ⟨name_node⟩(⟨parameter⟩) ⟨body⟩"
+          name_node: identifier "opaque" source="opaque"
+          parameter:
+            parameter source="⟨external_name_node⟩ ⟨pattern⟩: (⟨type⟩)"
+              external_name_node: identifier "_" source="_"
+              type:
+                modified_type_expr source="⟨modifier⟩ ⟨type⟩"
+                  modifier: modifier "some" source="some"
+                  type: identifier "Equatable" source="Equatable"
+              pattern: identifier "value" source="value"
+          body: block "{}" source="{}"

@@ -254,6 +254,7 @@ func ExtractWithFlags(buildFlags []string, patterns []string, extractTests bool,
 		}
 		defer tw.Close()
 
+		populateTypeParamParentsFromPackage(pkg)
 		scope := extractPackageScope(tw, pkg)
 		extractObjectTypes(tw)
 		lbl := tw.Labeler.GlobalID(util.EscapeTrapSpecialChars(pkg.PkgPath) + ";pkg")
@@ -540,26 +541,7 @@ func extractObjects(tw *trap.Writer, scope *types.Scope, scopeLabel trap.Label) 
 		obj := scope.Lookup(name)
 		lbl, exists := tw.Labeler.ScopedObjectID(obj, func() trap.Label { return extractType(tw, obj.Type()) })
 		if !exists {
-			// Populate type parameter parents for functions. Note that methods
-			// do not appear as objects in any scope, so they have to be dealt
-			// with separately in extractMethods.
-			if funcObj, ok := obj.(*types.Func); ok {
-				populateTypeParamParentsFromFunction(funcObj)
-			}
-			// Populate type parameter parents for defined types and alias types.
-			if typeNameObj, ok := obj.(*types.TypeName); ok {
-				// `types.TypeName` represents a type with a name: a defined
-				// type, an alias type, a type parameter, or a predeclared
-				// type such as `int` or `error`. We can distinguish these
-				// using `typeNameObj.Type()`, except that we need to be
-				// careful with alias types because before Go 1.24 they would
-				// return the underlying type.
-				if tp, ok := typeNameObj.Type().(*types.Named); ok && !typeNameObj.IsAlias() {
-					populateTypeParamParents(tp.TypeParams(), obj, false)
-				} else if tp, ok := typeNameObj.Type().(*types.Alias); ok {
-					populateTypeParamParents(tp.TypeParams(), obj, false)
-				}
-			}
+			populateTypeParamParentsFromObject(obj)
 			extractObject(tw, obj, lbl)
 		}
 
@@ -1697,8 +1679,8 @@ func extractType(tw *trap.Writer, tp types.Type) trap.Label {
 
 			// associate all methods of underlying interface with this type
 			if underlyingIsInterface {
-				for i := 0; i < underlyingInterface.NumMethods(); i++ {
-					methlbl := extractMethod(tw, underlyingInterface.Method(i).Origin())
+				for method := range underlyingInterface.Methods() {
+					methlbl := extractMethod(tw, method.Origin())
 					dbscheme.MethodHostsTable.Emit(tw, methlbl, lbl)
 				}
 			}
@@ -2047,6 +2029,40 @@ func populateTypeParamParentsFromFunction(funcObj *types.Func) {
 	populateTypeParamParents(signature.TypeParams(), funcObj, false)
 }
 
+func populateTypeParamParentsFromPackage(pkg *packages.Package) {
+	for _, obj := range pkg.TypesInfo.Defs {
+		populateTypeParamParentsFromObject(obj)
+	}
+	for _, obj := range pkg.TypesInfo.Uses {
+		if funcObj, ok := obj.(*types.Func); ok && funcObj.Type().(*types.Signature).Recv() != nil {
+			populateTypeParamParentsAndOrigins(funcObj, funcObj.Origin())
+		}
+	}
+}
+
+func populateTypeParamParentsFromObject(obj types.Object) {
+	// Populate type parameter parents for functions. Note that methods
+	// do not appear as objects in any scope, so they have to be dealt
+	// with separately in extractMethods.
+	if funcObj, ok := obj.(*types.Func); ok {
+		populateTypeParamParentsFromFunction(funcObj)
+	}
+	// Populate type parameter parents for defined types and alias types.
+	if typeNameObj, ok := obj.(*types.TypeName); ok {
+		// `types.TypeName` represents a type with a name: a defined
+		// type, an alias type, a type parameter, or a predeclared
+		// type such as `int` or `error`. We can distinguish these
+		// using `typeNameObj.Type()`, except that we need to be
+		// careful with alias types because before Go 1.24 they would
+		// return the underlying type.
+		if tp, ok := typeNameObj.Type().(*types.Named); ok && !typeNameObj.IsAlias() {
+			populateTypeParamParents(tp.TypeParams(), obj, false)
+		} else if tp, ok := typeNameObj.Type().(*types.Alias); ok {
+			populateTypeParamParents(tp.TypeParams(), obj, false)
+		}
+	}
+}
+
 // populateTypeParamParents sets `parent` as the parent of the elements of `typeparams`
 // and records whether elements are defined in a receiver.
 func populateTypeParamParents(typeparams *types.TypeParamList, parent types.Object, isFromReceiver bool) {
@@ -2079,10 +2095,16 @@ func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, 
 	if !exists {
 		log.Fatalf("Parent of type parameter does not exist: %s %s", tp.String(), tp.Constraint().String())
 	}
-	parentlbl, _ := tw.Labeler.ScopedObjectID(entry.parent, func() trap.Label {
-		log.Fatalf("getTypeLabel() called for parent of type parameter %s", tp.String())
-		return trap.InvalidLabel
-	})
+	if parent, ok := entry.parent.(*types.Func); ok && parent.Type().(*types.Signature).Recv() != nil {
+		return extractMethod(tw, parent), entry.isFromReceiver
+	}
+	parentlbl, exists := tw.Labeler.LookupObjectID(entry.parent, trap.InvalidLabel)
+	if parentlbl == trap.InvalidLabel {
+		log.Fatalf("Parent of type parameter %s has no label", tp.String())
+	}
+	if !exists {
+		extractObject(tw, entry.parent, parentlbl)
+	}
 	return parentlbl, entry.isFromReceiver
 }
 

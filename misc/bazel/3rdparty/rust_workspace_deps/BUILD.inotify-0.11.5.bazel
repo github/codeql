@@ -111,6 +111,6 @@ rust_library(
     deps = [
         "@vendor_rs__bitflags-2.13.2//:bitflags",
         "@vendor_rs__inotify-sys-0.1.8//:inotify_sys",
-        "@vendor_rs__libc-0.2.189//:libc",
+        "@vendor_rs__libc-0.2.191//:libc",
     ],
 )

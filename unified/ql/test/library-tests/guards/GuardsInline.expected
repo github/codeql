@@ -1,0 +1,126 @@
+| Guards.swift:22:5:22:9 | chk(...) | g(A):true |
+| Guards.swift:24:5:24:9 | chk(...) | g(A):false |
+| Guards.swift:29:5:29:9 | chk(...) | 'b != false:true' |
+| Guards.swift:29:5:29:9 | chk(...) | IfExpr:true |
+| Guards.swift:29:5:29:9 | chk(...) | b:true |
+| Guards.swift:31:5:31:9 | chk(...) | 'b != false:false' |
+| Guards.swift:31:5:31:9 | chk(...) | IfExpr:false |
+| Guards.swift:31:5:31:9 | chk(...) | b:false |
+| Guards.swift:31:5:31:9 | chk(...) | g(1):true |
+| Guards.swift:31:5:31:9 | chk(...) | g(2):false |
+| Guards.swift:36:5:36:9 | chk(...) | 'i < sz:true' |
+| Guards.swift:48:5:48:9 | chk(...) | '"bar":match' |
+| Guards.swift:48:5:48:9 | chk(...) | 's:bar' |
+| Guards.swift:50:5:50:9 | chk(...) | '"bar":no match' |
+| Guards.swift:50:5:50:9 | chk(...) | '"foo":match' |
+| Guards.swift:50:5:50:9 | chk(...) | 's0:foo' |
+| Guards.swift:50:5:50:9 | chk(...) | 's0:not bar' |
+| Guards.swift:50:5:50:9 | chk(...) | 's:foo' |
+| Guards.swift:50:5:50:9 | chk(...) | 's:not bar' |
+| Guards.swift:50:5:50:9 | chk(...) | g(3):false |
+| Guards.swift:52:5:52:9 | chk(...) | '"bar":no match' |
+| Guards.swift:52:5:52:9 | chk(...) | '"foo":no match' |
+| Guards.swift:52:5:52:9 | chk(...) | 's0:not bar' |
+| Guards.swift:52:5:52:9 | chk(...) | 's:not bar' |
+| Guards.swift:52:5:52:9 | chk(...) | 's:not foo' |
+| Guards.swift:52:5:52:9 | chk(...) | g(3):false |
+| Guards.swift:57:5:57:9 | chk(...) | 'IfExpr:not null' |
+| Guards.swift:57:5:57:9 | chk(...) | 'o:not null' |
+| Guards.swift:57:5:57:9 | chk(...) | 's:not null' |
+| Guards.swift:57:5:57:9 | chk(...) | TypeTestExpr:true |
+| Guards.swift:57:5:57:9 | chk(...) | g(4):false |
+| Guards.swift:64:3:64:7 | chk(...) | 'checkFalse(...):no exception' |
+| Guards.swift:64:3:64:7 | chk(...) | 'checkTrue(...):no exception' |
+| Guards.swift:64:3:64:7 | chk(...) | 'g(...):no exception' |
+| Guards.swift:64:3:64:7 | chk(...) | g(1):true |
+| Guards.swift:64:3:64:7 | chk(...) | g(2):false |
+| Guards.swift:70:5:70:9 | chk(...) | 'g(...) && ... \|\| ...:true' |
+| Guards.swift:70:5:70:9 | chk(...) | 'g(...) \|\| g(...):true' |
+| Guards.swift:70:5:70:9 | chk(...) | b:true |
+| Guards.swift:70:5:70:9 | chk(...) | g(1):true |
+| Guards.swift:72:5:72:9 | chk(...) | 'g(...) && ... \|\| ...:false' |
+| Guards.swift:72:5:72:9 | chk(...) | b:false |
+| Guards.swift:76:5:76:9 | chk(...) | 'g(...) \|\| ! ...:true' |
+| Guards.swift:76:5:76:9 | chk(...) | b:true |
+| Guards.swift:78:5:78:9 | chk(...) | '! ...:false' |
+| Guards.swift:78:5:78:9 | chk(...) | 'g(...) \|\| ! ...:false' |
+| Guards.swift:78:5:78:9 | chk(...) | b:false |
+| Guards.swift:78:5:78:9 | chk(...) | g(4):false |
+| Guards.swift:78:5:78:9 | chk(...) | g(5):true |
+| Guards.swift:95:5:95:9 | chk(...) | 'x == nil:true' |
+| Guards.swift:95:5:95:9 | chk(...) | 'x:null' |
+| Guards.swift:99:5:99:9 | chk(...) | '... .E1:match' |
+| Guards.swift:101:5:101:9 | chk(...) | '... .E1:no match' |
+| Guards.swift:101:5:101:9 | chk(...) | '... .E2:match' |
+| Guards.swift:103:5:103:9 | chk(...) | '... .E1:no match' |
+| Guards.swift:103:5:103:9 | chk(...) | '... .E2:no match' |
+| Guards.swift:103:5:103:9 | chk(...) | '... .E3:match' |
+| Guards.swift:109:5:109:9 | chk(...) | 'IfExpr:null' |
+| Guards.swift:109:5:109:9 | chk(...) | 'o == nil:true' |
+| Guards.swift:109:5:109:9 | chk(...) | 'o:null' |
+| Guards.swift:109:5:109:9 | chk(...) | g(4):false |
+| Guards.swift:111:5:111:9 | chk(...) | 'IfExpr:not null' |
+| Guards.swift:111:5:111:9 | chk(...) | 'o == nil:false' |
+| Guards.swift:111:5:111:9 | chk(...) | 'o:not null' |
+| Guards.swift:111:5:111:9 | chk(...) | g(4):true |
+| Guards.swift:121:5:121:9 | chk(...) | 'base == "/":true' |
+| Guards.swift:121:5:121:9 | chk(...) | 'base == nil:false' |
+| Guards.swift:121:5:121:9 | chk(...) | 'base:/' |
+| Guards.swift:121:5:121:9 | chk(...) | 'base:not null' |
+| Guards.swift:121:5:121:9 | chk(...) | 'foo:/' |
+| Guards.swift:121:5:121:9 | chk(...) | 'foo:not null' |
+| Guards.swift:132:5:132:9 | chk(...) | 'o != nil:true' |
+| Guards.swift:132:5:132:9 | chk(...) | 'o:not null' |
+| Guards.swift:132:5:132:9 | chk(...) | g(1):true |
+| Guards.swift:134:5:134:9 | chk(...) | 'o != nil:false' |
+| Guards.swift:134:5:134:9 | chk(...) | 'o:null' |
+| Guards.swift:134:5:134:9 | chk(...) | g(1):false |
+| Guards.swift:147:7:147:11 | chk(...) | 'i < ... .count:true' |
+| Guards.swift:147:7:147:11 | chk(...) | found:true |
+| Guards.swift:152:5:152:9 | chk(...) | 'i < ... .count:false' |
+| Guards.swift:152:5:152:9 | chk(...) | found:true |
+| Guards.swift:182:5:182:9 | chk(...) | 's:not null' |
+| Guards.swift:182:5:182:9 | chk(...) | testNotNull1(...):true |
+| Guards.swift:184:5:184:9 | chk(...) | testNotNull1(...):false |
+| Guards.swift:188:5:188:9 | chk(...) | 's:not null' |
+| Guards.swift:188:5:188:9 | chk(...) | testNotNull2(...):true |
+| Guards.swift:190:5:190:9 | chk(...) | testNotNull2(...):false |
+| Guards.swift:194:5:194:9 | chk(...) | '0 == getNumOrDefault(...):true' |
+| Guards.swift:194:5:194:9 | chk(...) | 'getNumOrDefault(...):0' |
+| Guards.swift:196:5:196:9 | chk(...) | '0 == getNumOrDefault(...):false' |
+| Guards.swift:196:5:196:9 | chk(...) | 'getNumOrDefault(...):not 0' |
+| Guards.swift:196:5:196:9 | chk(...) | 'i:not null' |
+| Guards.swift:200:5:200:9 | chk(...) | 'concatNonNull(...):null' |
+| Guards.swift:200:5:200:9 | chk(...) | 'nil == concatNonNull(...):true' |
+| Guards.swift:202:5:202:9 | chk(...) | '"suffix":not null' |
+| Guards.swift:202:5:202:9 | chk(...) | 'concatNonNull(...):not null' |
+| Guards.swift:202:5:202:9 | chk(...) | 'nil == concatNonNull(...):false' |
+| Guards.swift:202:5:202:9 | chk(...) | 's:not null' |
+| Guards.swift:207:5:207:9 | chk(...) | '... .SUCCESS:match' |
+| Guards.swift:209:5:209:9 | chk(...) | '... .SUCCESS:no match' |
+| Guards.swift:220:3:220:7 | chk(...) | 'ensureNotNull(...):no exception' |
+| Guards.swift:220:3:220:7 | chk(...) | 's:not null' |
+| Guards.swift:230:5:230:9 | chk(...) | 'second:not null' |
+| Guards.swift:230:5:230:9 | chk(...) | namedCheck(...):true |
+| Guards.swift:238:5:238:9 | chk(...) | 'first:not null' |
+| Guards.swift:238:5:238:9 | chk(...) | localCheck(...):true |
+| Guards.swift:262:5:262:9 | chk(...) | '... .accepts(...):true' |
+| Guards.swift:265:5:265:9 | chk(...) | dynamicCheck(...):true |
+| Guards.swift:278:5:278:9 | chk(...) | 'IfExpr:null' |
+| Guards.swift:278:5:278:9 | chk(...) | 'first == nil:true' |
+| Guards.swift:278:5:278:9 | chk(...) | 'first:null' |
+| Guards.swift:282:5:282:9 | chk(...) | 'IfExpr:null' |
+| Guards.swift:282:5:282:9 | chk(...) | 'second == nil:true' |
+| Guards.swift:282:5:282:9 | chk(...) | 'second:null' |
+| Guards.swift:291:5:291:9 | chk(...) | 'value:not null' |
+| Guards.swift:291:5:291:9 | chk(...) | TypeTestExpr:true |
+| Guards.swift:293:5:293:9 | chk(...) | TypeTestExpr:false |
+| Guards.swift:296:5:296:9 | chk(...) | 'value:not null' |
+| Guards.swift:296:5:296:9 | chk(...) | TypeTestExpr:true |
+| Guards.swift:299:5:299:9 | chk(...) | TypeTestExpr:true |
+| Guards.swift:302:5:302:9 | chk(...) | TypeTestExpr:true |
+| Guards.swift:305:5:305:9 | chk(...) | TypeTestExpr:true |
+| Guards.swift:311:5:311:9 | chk(...) | 'value == "safe":true' |
+| Guards.swift:311:5:311:9 | chk(...) | 'value:safe' |
+| Guards.swift:313:5:313:9 | chk(...) | 'value == "safe":false' |
+| Guards.swift:313:5:313:9 | chk(...) | 'value:not safe' |

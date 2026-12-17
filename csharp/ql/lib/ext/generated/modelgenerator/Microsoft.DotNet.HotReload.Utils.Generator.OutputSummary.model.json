@@ -1,0 +1,18 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary", "Delta", false, "Delta", "(System.String,System.String,System.String,System.String)", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary.Delta.Assembly]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary", "Delta", false, "Delta", "(System.String,System.String,System.String,System.String)", "", "Argument[1]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary.Delta.Metadata]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary", "Delta", false, "Delta", "(System.String,System.String,System.String,System.String)", "", "Argument[2]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary.Delta.IL]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary", "Delta", false, "Delta", "(System.String,System.String,System.String,System.String)", "", "Argument[3]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary.Delta.Pdb]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary", "OutputSummary", false, "OutputSummary", "(Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary.Delta[])", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.OutputSummary.OutputSummary.Deltas]", "value", "dfc-generated"]
+      ]
+    }
+  ]
+}

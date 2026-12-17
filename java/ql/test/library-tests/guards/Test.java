@@ -35,4 +35,17 @@ class Test {
 			y += x;
 		}
 	}
+
+	void testPattern(Object value) {
+		if (value instanceof String) {
+			z = 1;
+		} else {
+			z = 2;
+		}
+		if (!(value instanceof String)) {
+			z = 3;
+		} else {
+			z = 4;
+		}
+	}
 }

@@ -167,3 +167,17 @@ static class Ext
 {
     public static string CommaJoinWith(this string s1, string s2) => s1 + ", " + s2;
 }
+
+class PatternMatching
+{
+    object Field;
+
+    public const string ConstField = "ConstField";
+
+    void M1(PatternMatching p) {
+        if (p is {Field: PatternMatching{Field: ConstField}})
+        {
+            Console.WriteLine(p);
+        }
+    }
+}

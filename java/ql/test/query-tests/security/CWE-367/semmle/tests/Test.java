@@ -78,6 +78,38 @@ class Test {
 		}
 	}
 
+	static class Slot {
+		synchronized Object get() { return ""; }
+	}
+
+	private volatile Slot slot = new Slot();
+
+	public void plainPattern() {
+		if (slot.get() instanceof String) {
+			slot.get(); // $ Alert
+		}
+	}
+
+	public void bindingPattern() {
+		if (slot.get() instanceof String text) {
+			slot.get(); // $ Alert
+		}
+	}
+
+	public void optionalCheck(boolean condition) {
+		if ((condition ? slot.get() : "") instanceof String) {
+			slot.get(); // OK: the first call need not run
+		}
+	}
+
+	public void synchronizedCheck() {
+		synchronized (slot) {
+			if (slot.get() instanceof String) {
+				slot.get(); // OK: both calls hold the same lock
+			}
+		}
+	}
+
 	class Resource {
 		boolean state;
 

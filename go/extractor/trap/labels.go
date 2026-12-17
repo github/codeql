@@ -234,7 +234,12 @@ func (l *Labeler) FieldID(field *types.Var, idx int, structlbl Label) (Label, bo
 func (l *Labeler) MethodID(method types.Object, recvtyplbl Label) (Label, bool) {
 	label, exists := l.objectLabels[method]
 	if !exists {
-		label = l.GlobalID(fmt.Sprintf("{%v},%s;method", recvtyplbl, method.Name()))
+		if method.Name() == "_" {
+			// A receiver can have multiple blank methods.
+			label = l.FreshID()
+		} else {
+			label = l.GlobalID(fmt.Sprintf("{%v},%s;method", recvtyplbl, method.Name()))
+		}
 		l.objectLabels[method] = label
 	}
 	return label, exists

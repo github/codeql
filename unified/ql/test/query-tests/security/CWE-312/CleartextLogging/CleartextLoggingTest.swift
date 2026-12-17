@@ -223,7 +223,7 @@ func test1(password: String, passwordHash : String, passphrase: String, pass_phr
 
     os_log("%@", log: .default, type: .default, "") // safe
     os_log("%@", log: .default, type: .default, password) // $ Alert[unified/swift/cleartext-logging]
-    os_log("%@ %@ %@", log: .default, type: .default, "", "", password) // $ MISSING: Alert[unified/swift/cleartext-logging]
+    os_log("%@ %@ %@", log: .default, type: .default, "", "", password) // $ Alert[unified/swift/cleartext-logging]
 }
 
 class MyClass {
@@ -355,7 +355,7 @@ func test4(harmless: String, password: String) {
 	password.write(to: &myString12) // $ Alert[unified/swift/cleartext-logging]
 	print(myString12) // $ Sink[unified/swift/cleartext-logging]
 
-	print(password, to: &myString13) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] safe - only printed to another string
+	print(password, to: &myString13) // safe - only printed to another string
 	debugPrint(password, to: &myString13) // safe - only printed to another string
 	dump(password, to: &myString13) // safe - only printed to another string
 	myString13.write(password) // safe - only printed to another string
@@ -407,7 +407,7 @@ func test7(authKey: String, authKey2: Int, authKey3: Float, password: String, se
     logInfo(authKey) // $ Alert[unified/swift/cleartext-logging]
     logError(errorMsg: authKey) // $ Alert[unified/swift/cleartext-logging]
     harmless(authKey) // GOOD: not logging
-    _ = logarithm(authKey3) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] GOOD: not logging
+    _ = logarithm(authKey3) // not logging
     doLogin(login: authKey) // GOOD: not logging
 
     let logger = LogFile()
@@ -433,8 +433,8 @@ func test7(authKey: String, authKey2: Int, authKey3: Float, password: String, se
 
     let rlogger = MyRemoteLogger()
     rlogger.setPassword(password: password) // GOOD: not logging
-    rlogger.login(password: password) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] GOOD: not logging
-    rlogger.logout(secret: secret) // $ SPURIOUS: Alert[unified/swift/cleartext-logging] GOOD: not logging
+    rlogger.login(password: password) // GOOD: not logging
+    rlogger.logout(secret: secret) // GOOD: not logging
 }
 
 let globalMessage = "example"
@@ -475,4 +475,49 @@ struct Secret {
 
 func testStructConstructor() {
     print(Secret(value: "abc")) // $ Alert[unified/swift/cleartext-logging]
+}
+
+func login(_ value: String) {}
+func logout(_ value: String) {}
+func logIn(_ value: String) {}
+func logOut(_ value: String) {}
+func logInput(_ value: String) {}
+func logOutput(_ value: String) {}
+
+class AuthenticationService {
+    func login(_ value: String) {}
+    func logout(_ value: String) {}
+    func logIn(_ value: String) {}
+    func logOut(_ value: String) {}
+}
+
+func testAuthenticationCalls(password: String) {
+    login(password) // safe
+    logout(password) // safe
+    logIn(password) // safe
+    logOut(password) // safe
+
+    let service = AuthenticationService()
+    service.login(password) // safe
+    service.logout(password) // safe
+    service.logIn(password) // safe
+    service.logOut(password) // safe
+
+    let value = password
+    service.login(value) // safe
+
+    log(message: password) // $ Alert[unified/swift/cleartext-logging]
+    logInfo(password) // $ Alert[unified/swift/cleartext-logging]
+    logInput(password) // $ Alert[unified/swift/cleartext-logging]
+    logOutput(password) // $ Alert[unified/swift/cleartext-logging]
+}
+
+enum LogEvent {
+    case log(String)
+}
+
+func testConstructorPattern(password: LogEvent) {
+    if case let LogEvent.log(x) = password { // safe - destructuring is not logging
+        _ = x
+    }
 }

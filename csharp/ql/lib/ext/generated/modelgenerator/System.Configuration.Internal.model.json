@@ -7,6 +7,10 @@
         "extensible": "summaryModel"
       },
       "data": [
+        ["System.Configuration.Internal", "DelegatingConfigHost", true, "CreateConfigurationContext", "(System.String,System.String)", "", "Argument[this].Property[System.Configuration.Internal.DelegatingConfigHost.Host].SyntheticField[System.Configuration.ClientConfigurationHost._exePath]", "ReturnValue.Property[System.Configuration.ExeContext.ExePath]", "taint", "dfc-generated"],
+        ["System.Configuration.Internal", "DelegatingConfigHost", true, "GetStreamName", "(System.String)", "", "Argument[this].Property[System.Configuration.Internal.DelegatingConfigHost.Host].SyntheticField[System.Configuration.ClientConfigurationHost._exePath]", "ReturnValue", "taint", "dfc-generated"],
+        ["System.Configuration.Internal", "DelegatingConfigHost", true, "Init", "(System.Configuration.Internal.IInternalConfigRoot,System.Object[])", "", "Argument[1].Element", "Argument[this].Property[System.Configuration.Internal.DelegatingConfigHost.Host].SyntheticField[System.Configuration.ClientConfigurationHost._exePath]", "value", "dfc-generated"],
+        ["System.Configuration.Internal", "DelegatingConfigHost", true, "InitForConfiguration", "(System.String,System.String,System.String,System.Configuration.Internal.IInternalConfigRoot,System.Object[])", "", "Argument[4].Element", "Argument[this].Property[System.Configuration.Internal.DelegatingConfigHost.Host].SyntheticField[System.Configuration.ClientConfigurationHost._exePath]", "value", "dfc-generated"],
         ["System.Configuration.Internal", "IConfigErrorInfo", true, "get_Filename", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Configuration.Internal", "IConfigSystem", true, "Init", "(System.Type,System.Object[])", "", "Argument[1].Element", "Argument[this]", "taint", "df-generated"],
         ["System.Configuration.Internal", "IConfigSystem", true, "get_Host", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],

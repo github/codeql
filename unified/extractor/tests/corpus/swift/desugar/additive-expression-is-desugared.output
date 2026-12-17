@@ -25,6 +25,12 @@ top_level source="⟨body⟩"
     block source="⟨stmt⟩"
       stmt:
         binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
-          left: int_literal "1" source="1"
+          left:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "1" source="1"
+              value: String "1" source=""
           operator: infix_operator "+" source="+"
-          right: int_literal "2" source="2"
+          right:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "2" source="2"
+              value: String "2" source=""

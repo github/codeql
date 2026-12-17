@@ -139,6 +139,20 @@ private func serialize(_ node: Syntax, depth: Int = 1) throws -> Any {
         "$end": end,
         "kind": "\(node.kind)",
     ]
+    // NOTE: `representedLiteralValue` returns `Int?` which has 64 bit precision
+    // on 64 bit machines. As such literals outside that range do not get a
+    // `$literalValue`.
+    if let value = node.as(IntegerLiteralExprSyntax.self)?.representedLiteralValue {
+        result["$literalValue"] = String(value)
+    } else if let value = node.as(FloatLiteralExprSyntax.self)?.representedLiteralValue {
+        let text = String(value)
+        // Special case infinity since Swift prints `"inf"`.
+        if value == .infinity {
+            result["$literalValue"] = "Infinity"
+        } else {
+            result["$literalValue"] = text.hasSuffix(".0") ? String(text.dropLast(2)) : text
+        }
+    }
     var unnamed = 0
     for child in node.children(viewMode: .sourceAccurate) {
         // Layout children are named; embed each under its field name in the
