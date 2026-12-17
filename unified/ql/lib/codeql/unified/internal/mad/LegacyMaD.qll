@@ -175,16 +175,12 @@ private predicate isRawPropertyName(string name) {
   not name.contains("(")
 }
 
-/**
- * Holds if `access` may be an access to the property `name`, and its base has the inferred
- * type `baseType`.
- */
+/** Holds if `access` may be an access to the property `name`. */
 pragma[nomagic]
-private predicate propertyAccessSelector(MemberAccess access, T::Type baseType, string name) {
+private predicate propertyAccessSelector(MemberAccess access, string name) {
   name = access.getMemberName() and
   name = any(MemberSelector s).getPropertyName() and
-  not access = any(CallExpr call).getCallee() and
-  baseType = T::inferBaseType(access)
+  not access = any(CallExpr call).getCallee()
 }
 
 private newtype TMemberSelector =
@@ -261,11 +257,20 @@ private string getNamedJoinLabels(MemberSelector selector) {
  * A tuple from a model that identifies call sites, callables, or property accesses.
  *
  * Static members are members of the meta type, so their type is written as, for example,
- * `String.Type`.
+ * `String.Type`. A trailing `?` also allows a receiver whose inferred type is unknown.
  */
 class MemberSelector extends TMemberSelector {
-  string getTypeString() {
+  private string getRawTypeString() {
     this = MkCallSelector(result, _, _, _, _) or this = MkPropertySelector(result, _, _)
+  }
+
+  /** Gets the type name without the optional receiver suffix. */
+  string getTypeString() {
+    exists(string rawType | rawType = this.getRawTypeString() |
+      if rawType.endsWith("?")
+      then result = rawType.prefix(rawType.length() - 1)
+      else result = rawType
+    )
   }
 
   boolean getSubtypesFlag() {
@@ -289,10 +294,10 @@ class MemberSelector extends TMemberSelector {
 
   string toString() {
     result =
-      this.getTypeString() + this.ppSubtypes() + "." + this.getName() + "(" + this.getArgLabels() +
-        ")" + this.getArgTypes()
+      this.getRawTypeString() + this.ppSubtypes() + "." + this.getName() + "(" + this.getArgLabels()
+        + ")" + this.getArgTypes()
     or
-    result = this.getTypeString() + this.ppSubtypes() + "." + this.getPropertyName()
+    result = this.getRawTypeString() + this.ppSubtypes() + "." + this.getPropertyName()
   }
 
   /** Holds if this selector has an optional argument, marked with a `?` suffix. */
@@ -339,16 +344,25 @@ class MemberSelector extends TMemberSelector {
   /** Holds if `type,joinLabels` should be used to join with `constructorCallSelector`. */
   pragma[nomagic]
   private predicate matchesConstructorCallSelector(string type, string joinLabels) {
-    this = MkCallSelector(type, _, "init", _, _) and
+    this = MkCallSelector(_, _, "init", _, _) and
+    type = this.getTypeString() and
     joinLabels = getNamedJoinLabels(this)
   }
 
-  /** Holds if the inferred receiver type `baseType` matches this selector. */
-  private predicate matchesBaseType(T::Type baseType) {
+  /** Holds if the receiver of `access` matches the type in this selector. */
+  private predicate matchesReceiver(MemberAccess access) {
     exists(TypeSelector type, boolean subtypes |
       type = this.getTypeString() and
       subtypes = this.getSubtypesFlag() and
-      baseType = type.getAnInstanceType([false, subtypes])
+      (
+        T::inferBaseType(access) = type.getAnInstanceType([false, subtypes])
+        or
+        type != "" and
+        this.getRawTypeString() = type + "?" and
+        forall(T::Type baseType | baseType = T::inferBaseType(access) |
+          baseType instanceof Types::UnknownType
+        )
+      )
     )
   }
 
@@ -357,9 +371,9 @@ class MemberSelector extends TMemberSelector {
       this.matchesMethodCallSelector(nameOrType, joinLabels) and
       methodCallSelector(call, nameOrType, joinLabels, argLabels) and
       (
-        this.getTypeString() = "" // Global function models have no receiver type.
+        this.getRawTypeString() = "" // Global function models have no receiver type.
         or
-        this.matchesBaseType(T::inferBaseType(call.getCallExpr().getCallee()))
+        this.matchesReceiver(call.getCallExpr().getCallee())
       )
       or
       this.matchesConstructorCallSelector(nameOrType, joinLabels) and
@@ -383,7 +397,8 @@ class MemberSelector extends TMemberSelector {
   predicate matchesCallable(Callable callable) {
     exists(string type, string name, string argLabels |
       callableSelector(callable, type, name, argLabels) and
-      this = MkCallSelector(type, true, name, _, _) and
+      this = MkCallSelector(_, true, name, _, _) and
+      type = this.getTypeString() and
       argLabels = this.getDeclaredArgLabels()
     )
   }
@@ -396,10 +411,7 @@ class MemberSelector extends TMemberSelector {
    * reference to the type `Foo` itself.
    */
   predicate matchesPropertyAccess(MemberAccess access) {
-    exists(T::Type baseType |
-      propertyAccessSelector(access, baseType, this.getPropertyName()) and
-      this.matchesBaseType(baseType)
-    )
+    propertyAccessSelector(access, this.getPropertyName()) and this.matchesReceiver(access)
   }
 
   int getPositionalArity() { result = count(int n | selectorLabel(this, n, "_", _)) }

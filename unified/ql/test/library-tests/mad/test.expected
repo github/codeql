@@ -69,6 +69,9 @@ isSink
 | test.swift:399:20:399:25 | string | static-sink |
 | test.swift:409:22:409:27 | string | instance-sink |
 | test.swift:414:20:414:25 | string | static-sink |
+| test.swift:459:24:459:29 | string | optional-receiver-sink |
+| test.swift:460:26:460:31 | string | optional-receiver-sink |
+| test.swift:468:33:468:38 | string | optional-receiver-init-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |
@@ -102,6 +105,8 @@ isSource
 | test.swift:442:13:442:21 | modelProp | declared-model-prop-source |
 | test.swift:447:9:447:32 | ... .staticProp | static-prop-source |
 | test.swift:448:9:448:24 | ... .instanceProp | instance-prop-source |
+| test.swift:464:9:464:26 | ... .optionalProp | optional-receiver-source |
+| test.swift:465:9:465:28 | ... .optionalProp | optional-receiver-source |
 matchesCryptoCallable
 | test.swift:352:5:352:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
 | test.swift:353:5:353:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |

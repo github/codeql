@@ -456,14 +456,14 @@ func testUnrelatedMethodReceivers(unrelated: NotATextField, unknown: UnknownType
 }
 
 func testOptionalReceiver(known: OptionalReceiver, unknown: UnknownType, unrelated: NotATextField, string: String) {
-    known.optionalSink(string)  // $ MISSING: isSink=optional-receiver-sink
-    unknown.optionalSink(string)  // $ MISSING: isSink=optional-receiver-sink
+    known.optionalSink(string)  // $ isSink=optional-receiver-sink
+    unknown.optionalSink(string)  // $ isSink=optional-receiver-sink
     unrelated.optionalSink(string)
     optionalSink(string)  // no receiver
 
-    _ = known.optionalProp  // $ MISSING: isSource=optional-receiver-source
-    _ = unknown.optionalProp  // $ MISSING: isSource=optional-receiver-source
+    _ = known.optionalProp  // $ isSource=optional-receiver-source
+    _ = unknown.optionalProp  // $ isSource=optional-receiver-source
     _ = unrelated.optionalProp
 
-    _ = OptionalReceiver(value: string)  // $ MISSING: isSink=optional-receiver-init-sink
+    _ = OptionalReceiver(value: string)  // $ isSink=optional-receiver-init-sink
 }
