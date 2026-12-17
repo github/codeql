@@ -98,3 +98,15 @@ func testIndirectSet() {
     let settingValue = true
     parser?.shouldResolveExternalEntities = settingValue
 }
+
+extension XMLParser {
+    func customEnableExternalEntities() {
+        shouldResolveExternalEntities = true
+    }
+}
+
+func testSetThroughExtension() {
+    let remoteString = String(contentsOf: URL(string: "http://example.com/")!) // $ MISSING: Source
+    let parser = XMLParser(data: Data(remoteString)) // $ MISSING: Alert
+    parser.customEnableExternalEntities()
+}
