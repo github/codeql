@@ -2033,6 +2033,11 @@ func populateTypeParamParentsFromPackage(pkg *packages.Package) {
 	for _, obj := range pkg.TypesInfo.Defs {
 		populateTypeParamParentsFromObject(obj)
 	}
+	for _, obj := range pkg.TypesInfo.Uses {
+		if funcObj, ok := obj.(*types.Func); ok && funcObj.Type().(*types.Signature).Recv() != nil {
+			populateTypeParamParentsAndOrigins(funcObj, funcObj.Origin())
+		}
+	}
 }
 
 func populateTypeParamParentsFromObject(obj types.Object) {
