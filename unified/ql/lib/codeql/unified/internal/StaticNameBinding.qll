@@ -16,6 +16,7 @@ private newtype TNameBindingNode =
   TLocalName(LocalName local) or
   TStaticMemberNamespace(ClassLikeDeclaration cls) or
   TInstanceMemberNamespace(ClassLikeDeclaration cls) or
+  TTypeParameterNamespace(ClassLikeDeclaration cls) or
   TLocalNamespace(AstNode n) {
     n = any(TopLevel t).getBody() or // Imported names come in scope here
     n instanceof ClassLikeDeclaration
@@ -50,6 +51,11 @@ class NameBindingNode extends TNameBindingNode {
 
   predicate isInstanceOrStaticMemberNamespace(ClassLikeDeclaration cls) {
     this.isInstanceMemberNamespace(cls) or this.isStaticMemberNamespace(cls)
+  }
+
+  /** Holds if this represents the type parameters declared by the given class. */
+  predicate isTypeParameterNamespace(ClassLikeDeclaration cls) {
+    this = TTypeParameterNamespace(cls)
   }
 
   /** Holds if this represents the set of members that can be accessed unqualified within the given scope. */
@@ -89,6 +95,8 @@ class NameBindingNode extends TNameBindingNode {
     or
     this.isInstanceMemberNamespace(result)
     or
+    this.isTypeParameterNamespace(result)
+    or
     this.isLocalNamespace(result)
     or
     this.isModuleScopeNode(result)
@@ -107,6 +115,10 @@ class NameBindingNode extends TNameBindingNode {
     or
     exists(ClassLikeDeclaration cls |
       this.isInstanceMemberNamespace(cls) and result = "InstanceMemberNamespace(" + cls + ")"
+    )
+    or
+    exists(ClassLikeDeclaration cls |
+      this.isTypeParameterNamespace(cls) and result = "TypeParameterNamespace(" + cls + ")"
     )
     or
     exists(AstNode n | this.isLocalNamespace(n) and result = "LocalNamespace(" + n + ")")
@@ -141,6 +153,10 @@ class NameBindingNode extends TNameBindingNode {
     or
     exists(ClassLikeDeclaration cls |
       this.isInstanceMemberNamespace(cls) and result = cls.getLocation()
+    )
+    or
+    exists(ClassLikeDeclaration cls |
+      this.isTypeParameterNamespace(cls) and result = cls.getLocation()
     )
     or
     exists(AstNode n | this.isLocalNamespace(n) and result = n.getLocation())
@@ -228,6 +244,13 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
     or
     isStaticMember(member) and
     node2.isStaticMemberNamespace(cls)
+  )
+  or
+  exists(ClassLikeDeclaration cls, NameBinding nameDecl |
+    nameDecl = cls.getATypeParameter().getNameNode() and
+    node1.isIdentifier(nameDecl) and
+    name = nameDecl.getName() and
+    node2.isTypeParameterNamespace(cls)
   )
   or
   exists(TopLevel top, Stmt stmt, NameBinding nameDecl |
@@ -368,11 +391,14 @@ predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
     node2 = getNodeFromRef(p.getSubPattern())
   )
   or
-  // Extensions have access to the members of the entity they extend.
-  // TODO: The type parameters of the target type should also be in the local scope (for Swift).
-  exists(ClassLikeDeclaration extension |
-    node1 = getNodeFromRef(extension.getExtensionTarget()) and
-    node2.isLocalNamespace(extension)
+  // Extensions have unqualified access to the members and type parameters of the type they extend.
+  exists(ClassLikeDeclaration extension | node2.isLocalNamespace(extension) |
+    node1 = getNodeFromRef(extension.getExtensionTarget())
+    or
+    exists(NamespaceNode target |
+      target.ref() = getNodeFromRef(extension.getExtensionTarget()) and
+      node1 = target.toTypeParameterNamespace()
+    )
   )
   or
   FolderHeuristic::valueStep(node1, node2)
@@ -527,6 +553,14 @@ class NamespaceNode extends NameBindingNode {
 
   /** If this is the instance namespace for a class or model type, gets the corresponding static namespace. */
   NamespaceNode toStaticNamespace() { result.toInstanceNamespace() = this }
+
+  /** If this is the static namespace for a class, gets its type-parameter namespace. */
+  NamespaceNode toTypeParameterNamespace() {
+    exists(ClassLikeDeclaration cls |
+      this.isStaticMemberNamespace(cls) and
+      result.isTypeParameterNamespace(cls)
+    )
+  }
 
   private NamespaceNode getAnExtension1() { extensionStep(result, this.ref()) }
 

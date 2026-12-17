@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use proc_macro2::{Ident, Literal};
+use yeast_schema::cardinality::Cardinality;
 
 /// An imperative query match over one input or output AST node.
 pub(crate) struct QueryMatch {
@@ -46,31 +47,6 @@ pub(crate) struct ReturnAnnotation {
     pub(crate) kind: Ident,
     /// Declared output cardinality (`kind`, `kind?`, or `kind*`).
     pub(crate) cardinality: Cardinality,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Cardinality {
-    pub(crate) multiple: bool,
-    pub(crate) required: bool,
-}
-
-impl Cardinality {
-    pub(crate) const SINGLE: Self = Self {
-        multiple: false,
-        required: true,
-    };
-    pub(crate) const OPTIONAL: Self = Self {
-        multiple: false,
-        required: false,
-    };
-    pub(crate) const ZERO_OR_MORE: Self = Self {
-        multiple: true,
-        required: false,
-    };
-    pub(crate) const ONE_OR_MORE: Self = Self {
-        multiple: true,
-        required: true,
-    };
 }
 
 /// An input pattern such as `(call method: (identifier) @name)`.

@@ -26,6 +26,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
+use crate::cardinality::Cardinality;
 use crate::{CHILD_FIELD, ScalarType};
 use serde::Deserialize;
 use serde_json::json;
@@ -124,35 +125,21 @@ impl TypeRefOrList {
 /// Parsed field name: base name + multiplicity markers.
 struct FieldSpec {
     name: Option<String>, // None for $children
-    multiple: bool,
-    required: bool,
+    cardinality: Cardinality,
 }
 
 fn parse_field_name(raw: &str) -> FieldSpec {
-    let is_children =
-        raw == "$children" || raw == "$children?" || raw == "$children*" || raw == "$children+";
+    let cardinality =
+        Cardinality::from_suffix(raw.chars().next_back()).unwrap_or(Cardinality::SINGLE);
 
-    let suffix = raw.chars().last().filter(|c| matches!(c, '?' | '*' | '+'));
-
-    let (multiple, required) = match suffix {
-        Some('?') => (false, false),
-        Some('*') => (true, false),
-        Some('+') => (true, true),
-        _ => (false, true), // bare field name = required, single
-    };
-
-    let name = if is_children {
+    let name = if raw.strip_prefix("$children") == Some(cardinality.suffix()) {
         None
     } else {
-        let base = raw.trim_end_matches(['?', '*', '+']);
+        let base = raw.trim_end_matches(|c| Cardinality::from_suffix(Some(c)).is_some());
         Some(base.to_string())
     };
 
-    FieldSpec {
-        name,
-        multiple,
-        required,
-    }
+    FieldSpec { name, cardinality }
 }
 
 /// Resolve a `TypeRef` to a `(type, named)` pair, given the sets of known named
@@ -214,8 +201,8 @@ pub fn convert(yaml_input: &str) -> Result<String, String> {
                 .map(|t| resolve_type_ref(t, named_types, unnamed_types))
                 .collect();
             let field_info = json!({
-                "multiple": spec.multiple,
-                "required": spec.required,
+                "multiple": spec.cardinality.multiple,
+                "required": spec.cardinality.required,
                 "types": types,
             });
 
@@ -473,14 +460,7 @@ fn apply_fields_to_schema(
             }
         }
         schema.set_field_types(parent_kind, field_id, node_types);
-        schema.set_field_cardinality(
-            parent_kind,
-            field_id,
-            crate::schema::FieldCardinality {
-                multiple: spec.multiple,
-                required: spec.required,
-            },
-        );
+        schema.set_field_cardinality(parent_kind, field_id, spec.cardinality);
     }
 }
 
@@ -526,8 +506,8 @@ struct JsonNodeType {
 
 #[derive(Deserialize)]
 struct JsonFieldInfo {
-    multiple: bool,
-    required: bool,
+    #[serde(flatten)]
+    cardinality: Cardinality,
     types: Vec<JsonNodeType>,
 }
 
@@ -669,7 +649,7 @@ fn write_json_fields(
         .map(|(name, info)| (Some(name.as_str()), info))
         .chain(children.map(|info| (None, info)))
     {
-        let suffix = field_suffix(info.multiple, info.required);
+        let suffix = info.cardinality.suffix();
         let yaml_name = match field_name {
             Some(name) => format!("{name}{suffix}"),
             None => format!("$children{suffix}"),
@@ -685,15 +665,6 @@ fn write_json_fields(
         } else {
             writeln!(out, "{indent}{yaml_name}: [{}]", type_refs.join(", ")).unwrap();
         }
-    }
-}
-
-fn field_suffix(multiple: bool, required: bool) -> &'static str {
-    match (multiple, required) {
-        (false, true) => "",
-        (false, false) => "?",
-        (true, true) => "+",
-        (true, false) => "*",
     }
 }
 
@@ -952,10 +923,7 @@ named:
         assert!(schema.field_types("callable", parameter).is_some());
         assert_eq!(
             schema.field_cardinality("callable", parameter),
-            Some(crate::schema::FieldCardinality {
-                multiple: true,
-                required: false,
-            })
+            Some(Cardinality::ZERO_OR_MORE)
         );
         assert_eq!(
             schema.field_order("callable"),
