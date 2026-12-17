@@ -116,6 +116,27 @@ int parameterGroup(Callable target, int slot) {
   result = 1 + count(int before | parameterSlot(target, before, _) and before < slot)
 }
 
+/**
+ * Gets the exact call signature for a fixed-arity declaration when all arguments
+ * supply their normal labels.
+ */
+private string fixedCallSignature(string parameters) {
+  exists(Callable target |
+    parameters = parameterSignature(target) and
+    not exists(ParameterEx p |
+      parameterSlot(target, _, p) and
+      (p.hasDefault() or isVariadic(p))
+    )
+  |
+    result =
+      concat(int slot, string label |
+        exists(ParameterEx p | parameterSlot(target, slot, p) and label = parameterLabel(p))
+      |
+        label + ":" + (parameterGroup(target, slot) - 1) + ";" order by slot
+      )
+  )
+}
+
 bindingset[signature]
 private string parameterRegexp(string signature) {
   result = signature.replaceAll("\n", "").replaceAll("@", "[0-9]+")
@@ -148,12 +169,28 @@ predicate matchesCall(CallExpr call, Callable target) {
 
 /**
  * Holds if argument `index` can be consumed by group `group` in a complete alignment.
- * Mark only that argument and let only the requested group consume it. This finds
- * all possible alignments instead of relying on the regexp's greedy choice.
+ * With fixed arity, the alignment is positional. With defaulted or variadic
+ * parameters, mark the argument so only the requested group can consume it.
  */
 bindingset[arguments, parameters, index, group]
 pragma[inline_late]
 predicate matchesPosition(string arguments, int index, string parameters, int group) {
+  if exists(fixedCallSignature(parameters))
+  then
+    group = index + 1 and
+    arguments.indexOf(":" + index + ";") >= 0 and
+    (
+      // An unlabeled trailing closure may stand in for a parameter label.
+      if arguments.indexOf("~:") >= 0
+      then arguments.regexpMatch(parameterRegexp(parameters))
+      else arguments = fixedCallSignature(parameters)
+    )
+  else capturesPosition(arguments, index, parameters, group)
+}
+
+bindingset[arguments, parameters, index, group]
+pragma[inline_late]
+private predicate capturesPosition(string arguments, int index, string parameters, int group) {
   exists(string token, string marked, string captured |
     token = ":" + index + ";" and
     marked = ":!" + index + ";" and
