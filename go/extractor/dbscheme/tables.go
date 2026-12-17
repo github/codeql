@@ -40,8 +40,6 @@ externalData(
   varchar(900) value : string ref
 );
 
-snapshotDate(unique date snapshotDate : date ref);
-
 sourceLocationPrefix(varchar(900) prefix : string ref);
 
 /** Overlay support **/

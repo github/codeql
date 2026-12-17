@@ -39,4 +39,7 @@ top_level source="⟨body⟩"
           modifier: modifier "let" source="let"
           pattern: identifier "x" source="x"
           type: identifier "Int" source="Int"
-          value: int_literal "1" source="1"
+          value:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "1" source="1"
+              value: String "1" source=""

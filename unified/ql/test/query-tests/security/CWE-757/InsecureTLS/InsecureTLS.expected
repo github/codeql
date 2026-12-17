@@ -1,0 +1,58 @@
+#select
+| InsecureTLS.swift:40:3:40:43 | ... .tlsMinimumSupportedProtocolVersion | InsecureTLS.swift:40:47:40:75 | ... .TLSv10 | InsecureTLS.swift:40:3:40:43 | ... .tlsMinimumSupportedProtocolVersion | This TLS configuration is insecure. |
+| InsecureTLS.swift:45:3:45:43 | ... .tlsMinimumSupportedProtocolVersion | InsecureTLS.swift:45:47:45:75 | ... .TLSv11 | InsecureTLS.swift:45:3:45:43 | ... .tlsMinimumSupportedProtocolVersion | This TLS configuration is insecure. |
+| InsecureTLS.swift:57:3:57:43 | ... .tlsMaximumSupportedProtocolVersion | InsecureTLS.swift:57:47:57:75 | ... .TLSv10 | InsecureTLS.swift:57:3:57:43 | ... .tlsMaximumSupportedProtocolVersion | This TLS configuration is insecure. |
+| InsecureTLS.swift:64:3:64:36 | ... .tlsMinimumSupportedProtocol | InsecureTLS.swift:64:40:64:64 | ... .tlsProtocol10 | InsecureTLS.swift:64:3:64:36 | ... .tlsMinimumSupportedProtocol | This TLS configuration is insecure. |
+| InsecureTLS.swift:76:3:76:36 | ... .tlsMaximumSupportedProtocol | InsecureTLS.swift:76:40:76:64 | ... .tlsProtocol10 | InsecureTLS.swift:76:3:76:36 | ... .tlsMaximumSupportedProtocol | This TLS configuration is insecure. |
+| InsecureTLS.swift:111:3:111:43 | ... .tlsMinimumSupportedProtocolVersion | InsecureTLS.swift:102:10:102:38 | ... .TLSv10 | InsecureTLS.swift:111:3:111:43 | ... .tlsMinimumSupportedProtocolVersion | This TLS configuration is insecure. |
+| InsecureTLS.swift:122:3:122:43 | ... .tlsMinimumSupportedProtocolVersion | InsecureTLS.swift:127:25:127:53 | ... .TLSv11 | InsecureTLS.swift:122:3:122:43 | ... .tlsMinimumSupportedProtocolVersion | This TLS configuration is insecure. |
+| InsecureTLS.swift:165:3:165:43 | ... .tlsMinimumSupportedProtocolVersion | InsecureTLS.swift:163:20:163:48 | ... .TLSv10 | InsecureTLS.swift:165:3:165:43 | ... .tlsMinimumSupportedProtocolVersion | This TLS configuration is insecure. |
+| InsecureTLS.swift:187:5:187:38 | tlsMinimumSupportedProtocolVersion | InsecureTLS.swift:193:51:193:79 | ... .TLSv10 | InsecureTLS.swift:187:5:187:38 | tlsMinimumSupportedProtocolVersion | This TLS configuration is insecure. |
+edges
+| InsecureTLS.swift:40:47:40:75 | ... .TLSv10 | InsecureTLS.swift:40:3:40:43 | ... .tlsMinimumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:45:47:45:75 | ... .TLSv11 | InsecureTLS.swift:45:3:45:43 | ... .tlsMinimumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:57:47:57:75 | ... .TLSv10 | InsecureTLS.swift:57:3:57:43 | ... .tlsMaximumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:64:40:64:64 | ... .tlsProtocol10 | InsecureTLS.swift:64:3:64:36 | ... .tlsMinimumSupportedProtocol | provenance |  |
+| InsecureTLS.swift:76:40:76:64 | ... .tlsProtocol10 | InsecureTLS.swift:76:3:76:36 | ... .tlsMaximumSupportedProtocol | provenance |  |
+| InsecureTLS.swift:102:10:102:38 | ... .TLSv10 | InsecureTLS.swift:111:47:111:64 | getBadTLSVersion(...) | provenance |  |
+| InsecureTLS.swift:111:47:111:64 | getBadTLSVersion(...) | InsecureTLS.swift:111:3:111:43 | ... .tlsMinimumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:121:57:121:63 | version | InsecureTLS.swift:122:47:122:53 | version | provenance |  |
+| InsecureTLS.swift:122:47:122:53 | version | InsecureTLS.swift:122:3:122:43 | ... .tlsMinimumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:127:25:127:53 | ... .TLSv11 | InsecureTLS.swift:121:57:121:63 | version | provenance |  |
+| InsecureTLS.swift:163:3:163:5 | [post] def [TLSVersion] | InsecureTLS.swift:165:47:165:49 | def [TLSVersion] | provenance |  |
+| InsecureTLS.swift:163:3:163:16 | ... .TLSVersion | InsecureTLS.swift:163:3:163:5 | [post] def [TLSVersion] | provenance |  |
+| InsecureTLS.swift:163:20:163:48 | ... .TLSv10 | InsecureTLS.swift:163:3:163:16 | ... .TLSVersion | provenance |  |
+| InsecureTLS.swift:165:47:165:49 | def [TLSVersion] | InsecureTLS.swift:165:47:165:60 | ... .TLSVersion | provenance |  |
+| InsecureTLS.swift:165:47:165:60 | ... .TLSVersion | InsecureTLS.swift:165:3:165:43 | ... .tlsMinimumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:185:20:185:33 | withMinVersion | InsecureTLS.swift:187:42:187:55 | withMinVersion | provenance |  |
+| InsecureTLS.swift:187:42:187:55 | withMinVersion | InsecureTLS.swift:187:5:187:38 | tlsMinimumSupportedProtocolVersion | provenance |  |
+| InsecureTLS.swift:193:51:193:79 | ... .TLSv10 | InsecureTLS.swift:185:20:185:33 | withMinVersion | provenance |  |
+nodes
+| InsecureTLS.swift:40:3:40:43 | ... .tlsMinimumSupportedProtocolVersion | semmle.label | ... .tlsMinimumSupportedProtocolVersion |
+| InsecureTLS.swift:40:47:40:75 | ... .TLSv10 | semmle.label | ... .TLSv10 |
+| InsecureTLS.swift:45:3:45:43 | ... .tlsMinimumSupportedProtocolVersion | semmle.label | ... .tlsMinimumSupportedProtocolVersion |
+| InsecureTLS.swift:45:47:45:75 | ... .TLSv11 | semmle.label | ... .TLSv11 |
+| InsecureTLS.swift:57:3:57:43 | ... .tlsMaximumSupportedProtocolVersion | semmle.label | ... .tlsMaximumSupportedProtocolVersion |
+| InsecureTLS.swift:57:47:57:75 | ... .TLSv10 | semmle.label | ... .TLSv10 |
+| InsecureTLS.swift:64:3:64:36 | ... .tlsMinimumSupportedProtocol | semmle.label | ... .tlsMinimumSupportedProtocol |
+| InsecureTLS.swift:64:40:64:64 | ... .tlsProtocol10 | semmle.label | ... .tlsProtocol10 |
+| InsecureTLS.swift:76:3:76:36 | ... .tlsMaximumSupportedProtocol | semmle.label | ... .tlsMaximumSupportedProtocol |
+| InsecureTLS.swift:76:40:76:64 | ... .tlsProtocol10 | semmle.label | ... .tlsProtocol10 |
+| InsecureTLS.swift:102:10:102:38 | ... .TLSv10 | semmle.label | ... .TLSv10 |
+| InsecureTLS.swift:111:3:111:43 | ... .tlsMinimumSupportedProtocolVersion | semmle.label | ... .tlsMinimumSupportedProtocolVersion |
+| InsecureTLS.swift:111:47:111:64 | getBadTLSVersion(...) | semmle.label | getBadTLSVersion(...) |
+| InsecureTLS.swift:121:57:121:63 | version | semmle.label | version |
+| InsecureTLS.swift:122:3:122:43 | ... .tlsMinimumSupportedProtocolVersion | semmle.label | ... .tlsMinimumSupportedProtocolVersion |
+| InsecureTLS.swift:122:47:122:53 | version | semmle.label | version |
+| InsecureTLS.swift:127:25:127:53 | ... .TLSv11 | semmle.label | ... .TLSv11 |
+| InsecureTLS.swift:163:3:163:5 | [post] def [TLSVersion] | semmle.label | [post] def [TLSVersion] |
+| InsecureTLS.swift:163:3:163:16 | ... .TLSVersion | semmle.label | ... .TLSVersion |
+| InsecureTLS.swift:163:20:163:48 | ... .TLSv10 | semmle.label | ... .TLSv10 |
+| InsecureTLS.swift:165:3:165:43 | ... .tlsMinimumSupportedProtocolVersion | semmle.label | ... .tlsMinimumSupportedProtocolVersion |
+| InsecureTLS.swift:165:47:165:49 | def [TLSVersion] | semmle.label | def [TLSVersion] |
+| InsecureTLS.swift:165:47:165:60 | ... .TLSVersion | semmle.label | ... .TLSVersion |
+| InsecureTLS.swift:185:20:185:33 | withMinVersion | semmle.label | withMinVersion |
+| InsecureTLS.swift:187:5:187:38 | tlsMinimumSupportedProtocolVersion | semmle.label | tlsMinimumSupportedProtocolVersion |
+| InsecureTLS.swift:187:42:187:55 | withMinVersion | semmle.label | withMinVersion |
+| InsecureTLS.swift:193:51:193:79 | ... .TLSv10 | semmle.label | ... .TLSv10 |
+subpaths

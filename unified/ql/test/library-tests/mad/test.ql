@@ -12,7 +12,7 @@ query predicate isSink(DataFlow::Node node, string kind) {
 }
 
 query predicate matchesCryptoCallable(FunctionDeclaration callable, string model) {
-  exists(MaD::Selector selector |
+  exists(MaD::MemberSelector selector |
     selector.getTypeString() in ["RNCryptor", "RNCryptor.Type", "RNEncryptor", "RNEncryptor.Type"] and
     selector.getName() in ["key", "keyForPassword", "encryptData"] and
     selector.matchesCallable(callable)

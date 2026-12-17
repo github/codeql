@@ -76,3 +76,26 @@ func t11() {
     t.setField(source("t11.1"))
     sink(t.getField())  // $ hasValueFlow=t11.1
 }
+
+class TestTypeSub: TestType {
+    func t12() {
+        setField(source("t12.1"))
+        sink(getField())  // $ hasValueFlow=t12.1
+    }
+
+    func t13() {
+        setField(source("t13.1"))
+        sink(self.getField())  // $ hasValueFlow=t13.1
+    }
+
+    func t14() {
+        sink(identityFlow(source("t14.1")))  // $ hasValueFlow=t14.1
+    }
+}
+
+extension TestType {
+    func t15() {
+        setField(source("t15.1"))
+        sink(getField())  // $ hasValueFlow=t15.1
+    }
+}

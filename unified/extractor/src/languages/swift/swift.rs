@@ -1,9 +1,12 @@
 use std::mem;
 
 use codeql_extractor::extractor::desugaring;
-use std::cell::RefCell;
-use std::rc::Rc;
 use yeast::{DesugaringConfig, Rule};
+
+#[path = "string_literals.rs"]
+mod string_literals;
+
+use string_literals::interpret_string_segment;
 
 yeast::tree_schema! {
     swift_tree,
@@ -25,8 +28,6 @@ yeast::query_match_schema! {
 }
 
 use swift_input_query::query_match as input_query_match;
-
-const STRING_VALUE_TABLE: &str = "unified_string_literal_interpreted";
 
 /// User context propagated from outer rules down to the inner rules that
 /// emit the corresponding output declarations, so that each emitted node
@@ -85,8 +86,10 @@ struct SwiftContext {
     /// name has no argument label. It is cleared when translating accessor
     /// bodies.
     subscript: Option<SubscriptContext>,
-    /// Interpreted values keyed by their output string literal.
-    interpreted_strings: Rc<RefCell<Vec<(yeast::OutputId, String)>>>,
+    /// Number of `#` delimiters of the enclosing raw string literal, set by
+    /// the string literal rules before translating their segments so that
+    /// escape sequences (`\#n`) are recognised correctly.
+    string_pounds: usize,
 }
 
 /// The parts of a `subscriptDecl` shared by its getter and setter. These are
@@ -115,27 +118,52 @@ impl SwiftContext {
     /// interpolations additionally restore the context after evaluation,
     /// preventing mutations from leaking into sibling fields.
     fn reset(&mut self) {
-        let interpreted_strings = Rc::clone(&self.interpreted_strings);
         *self = SwiftContext::default();
-        self.interpreted_strings = interpreted_strings;
     }
 }
 
+/// Creates a `string_literal` located at `location` whose interpreted value is
+/// the concatenation of the interpreted `segments` (`stringSegment` nodes).
 fn make_string_literal(
     ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
-    source: yeast::Id,
+    location: yeast::Id,
+    segments: &[yeast::Id],
+    pounds: usize,
 ) -> yeast::OutputId {
-    let raw = ctx.source_text(source);
-    let interpreted = raw
-        .strip_prefix('"')
-        .and_then(|value| value.strip_suffix('"'))
-        .unwrap_or(&raw)
-        .to_string();
-    let literal = tree!((string_literal #{source}));
-    ctx.interpreted_strings
-        .borrow_mut()
-        .push((literal, interpreted));
-    literal
+    let interpreted: String = segments
+        .iter()
+        .map(|&segment| interpret_string_segment(&ctx.source_text(segment), pounds))
+        .collect();
+    tree!((string_literal
+        raw_text: (String #{location})
+        value: (String #{interpreted})))
+}
+
+fn numeric_literal_parts(
+    ctx: &yeast::build::BuildCtx<'_, SwiftContext>,
+    node: yeast::Id,
+    literal: Option<yeast::Id>,
+) -> (String, Option<String>) {
+    let value = ctx
+        .ast()
+        .get_node(node)
+        .and_then(yeast::Node::opt_string_content)
+        .filter(|value| !value.is_empty());
+    let raw = literal.map_or_default(|literal| ctx.source_text(literal));
+    (raw, value)
+}
+
+/// Gets the number of `#` characters in a raw string delimiter.
+fn pound_count(ctx: &yeast::build::BuildCtx<'_, SwiftContext>, pounds: Option<yeast::Id>) -> usize {
+    pounds.map_or(0, |p| ctx.source_text(p).len())
+}
+
+/// Holds if every node in `nodes` is a `stringSegment` (no interpolations).
+fn all_string_segments(ast: &yeast::Ast, nodes: &[yeast::Id]) -> bool {
+    nodes.iter().all(|&n| {
+        ast.get_node(n)
+            .is_some_and(|node| node.kind_name() == "stringSegment")
+    })
 }
 
 fn implicit_parameterless_initializer(
@@ -201,6 +229,16 @@ fn parameter_pattern(
     } else {
         tree!((identifier #{name}))
     }
+}
+
+fn trailing_closure_argument(
+    ctx: &mut yeast::build::BuildCtx<'_, SwiftContext>,
+    closure: yeast::Id,
+) -> yeast::OutputId {
+    let start = ctx.source_range(closure).map(yeast::Range::empty_at_start);
+    tree!((argument
+        modifier: (modifier "trailing_closure" location: {start})
+        value: {closure}))
 }
 
 /// Translate a multi-part identifier (for example `Foo.Bar.Baz`) into a
@@ -398,14 +436,17 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         rule!((codeBlockItem item: _* @item) => stmt* { item }),
         // ---- Literals ----
-        // swift-syntax does not distinguish the lexical integer/string forms
-        // (hex/binary/octal, single- vs multi-line, raw): each is a single
-        // `*LiteralExpr` kind, so one rule per literal type suffices.
-        rule!((integerLiteralExpr) @node => expr {
-            tree!((int_literal #{node}))
+        rule!((integerLiteralExpr literal: _? @literal) @node => expr {
+            let (raw, value) = numeric_literal_parts(&ctx, node, literal);
+            tree!((int_literal
+                raw_text: (String #{raw} location: {node})
+                value: [(String #{value})]))
         }),
-        rule!((floatLiteralExpr) @node => expr {
-            tree!((float_literal #{node}))
+        rule!((floatLiteralExpr literal: _? @literal) @node => expr {
+            let (raw, value) = numeric_literal_parts(&ctx, node, literal);
+            tree!((float_literal
+                raw_text: (String #{raw} location: {node})
+                value: [(String #{value})]))
         }),
         rule!((booleanLiteralExpr) @node => expr {
             tree!((boolean_literal #{node}))
@@ -413,25 +454,32 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!((nilLiteralExpr) @node => expr {
             tree!((builtin_expr #{node}))
         }),
-        rule!((simpleStringLiteralExpr) @node => expr {
-            make_string_literal(&mut ctx, node)
+        rule!((simpleStringLiteralExpr segments: _* @segments) @node => expr {
+            make_string_literal(&mut ctx, node, &segments, 0)
         }),
-        // String literal with a single constant segment (for some reason not typed as simpleStringLiteralExpr)
+        // A string literal without interpolations (including multi-line and
+        // raw literals, whose content swift-syntax may split into several
+        // segments) becomes a single string literal.
         rule!(
-            (stringLiteralExpr segments: (stringSegment) segments: _* @rest) @node
-            where rest.is_empty()
+            (stringLiteralExpr openingPounds: _? @pounds segments: _* @segments) @node
+            where all_string_segments(ast, &segments)
             =>
             expr {
-                make_string_literal(&mut ctx, node)
+                let pounds = pound_count(&ctx, pounds);
+                make_string_literal(&mut ctx, node, &segments, pounds)
             }
         ),
         rule!(
-            (stringLiteralExpr segments: _* @segments)
+            (stringLiteralExpr openingPounds: _? @pounds segments: _* @segments)
             =>
-            (string_interpolation_expr element: {segments})
+            (string_interpolation_expr element: {
+                ctx.string_pounds = pound_count(&ctx, pounds);
+                segments
+            })
         ),
-        rule!((stringSegment content: @content) => expr {
-            make_string_literal(&mut ctx, content)
+        rule!((stringSegment) @segment => expr {
+            let pounds = ctx.string_pounds;
+            make_string_literal(&mut ctx, segment, &[segment], pounds)
         }),
         rule!(
             (expressionSegment expressions: _* @expressions)
@@ -1055,7 +1103,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 tree!((call_expr
                     callee: {callee}
                     argument: {args}
-                    argument: (argument value: {tc})
+                    argument: {trailing_closure_argument(&mut ctx, tc)}
                     argument: {additional}))
             }
         ),
@@ -1076,8 +1124,8 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // A function/method call (`foo(1, 2)`). `calledExpression` is the callee
         // and `arguments` is an (elided) list of `labeledExpr`, each translated
         // to an `argument` below. A trailing closure (`xs.map { … }`) becomes
-        // a final unlabelled argument, followed by any additional labeled
-        // trailing closures.
+        // an unlabelled argument with a `trailing_closure` modifier, followed
+        // by any additional labeled trailing closures.
         rule!(
             (functionCallExpr
                 calledExpression: @raw_callee
@@ -1088,7 +1136,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (call_expr
                 callee: {ctx.in_pattern = false; raw_callee}
                 argument: {args}
-                argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
+                argument: {trailing.map(|trailing| trailing_closure_argument(&mut ctx, trailing))}
                 argument: {additional})
         ),
         // A call or enum-case pattern argument.
@@ -1102,7 +1150,10 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!(
             (multipleTrailingClosureElement label: @label closure: @closure)
             =>
-            (argument name_node: (identifier #{label}) value: {closure})
+            (argument
+                modifier: (modifier "trailing_closure")
+                name_node: (identifier #{label})
+                value: {closure})
         ),
         rule!(
             (macroExpansionExpr
@@ -1116,7 +1167,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             macro_name_node: (identifier #{name})
             type_argument: {type_args}
             argument: {args}
-            argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
+            argument: {trailing.map(|trailing| trailing_closure_argument(&mut ctx, trailing))}
             argument: {additional})
         ),
         // Member access (`list.append`). The `declName` is itself a
@@ -1532,7 +1583,7 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 tree!((call_expr
                     callee: {member}
                     argument: {args}
-                    argument: {trailing.map(|trailing| tree!((argument value: {trailing})))}
+                    argument: {trailing.map(|trailing| trailing_closure_argument(&mut ctx, trailing))}
                     argument: {additional}))
             }
         ),
@@ -1762,7 +1813,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Each container sets `ctx.in_function_type` before returning its raw
         // children, so structural interpolation translates them in the right
         // context. The shared `tupleTypeElement` rule below reads it. An
-        // element's label (`firstName`) is optional.
+        // element's label (`firstName`) is optional. A single unlabeled
+        // element without an arrow is just a parenthesized type.
+        rule!(
+            (tupleType
+                elements: (tupleTypeElement firstName: _? @name type: @ty)
+                elements: _* @rest)
+            where name.is_none() && rest.is_empty() => expr { ty }
+        ),
         rule!(
             (tupleType elements: _* @elems)
             =>
@@ -2088,25 +2146,7 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
         parser: Box::new(super::swift_parse::parse),
         desugaring: config,
         file_globs: vec!["*.swift".into(), "*.swiftinterface".into()],
-        post_extract: Some(Box::new(
-            |context: &SwiftContext,
-             labels: &desugaring::OutputLabels,
-             trap_writer: &mut extractor_common::trap::Writer| {
-                for (node, value) in context.interpreted_strings.borrow().iter() {
-                    let node_labels = labels.get(node).ok_or_else(|| {
-                        format!(
-                            "interpreted string references unreachable output node {}",
-                            node.0
-                        )
-                    })?;
-                    for label in node_labels {
-                        trap_writer
-                            .add_tuple(STRING_VALUE_TABLE, [(*label).into(), value.clone().into()]);
-                    }
-                }
-                Ok(())
-            },
-        )),
+        post_extract: None,
     }
     .build()
     .expect("failed to build Swift desugarer")

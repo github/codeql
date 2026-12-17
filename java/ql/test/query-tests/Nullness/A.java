@@ -56,6 +56,15 @@ public class A {
     String assertTrue_ok = maybe() ? null : "";
     assertTrue(assertTrue_ok != null);
     assertTrue_ok.toString();
+
+    String s1 = 1 > 2 ? null : "";
+    assertTrue(s1 instanceof String);
+    s1.toString();
+
+    String s2 = 1 > 2 ? null : "";
+    Boolean s2IsString = s2 instanceof String;
+    assertTrue(s2IsString);
+    s2.toString();
   }
 
   public void assertFalseTest() {

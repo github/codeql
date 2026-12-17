@@ -32,4 +32,7 @@ top_level source="⟨body⟩"
         variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
           modifier: modifier "var" source="var"
           pattern: identifier "x" source="x"
-          value: int_literal "1" source="1"
+          value:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "1" source="1"
+              value: String "1" source=""

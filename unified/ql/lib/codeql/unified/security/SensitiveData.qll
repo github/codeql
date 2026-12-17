@@ -22,35 +22,22 @@ abstract class SensitiveData extends DataFlow::Node {
 }
 
 /**
- * An identifier that might contain sensitive data.
- */
-private class SensitiveDataIdentifier extends SensitiveData {
-  SensitiveDataClassification classification;
-
-  SensitiveDataIdentifier() {
-    exists(IdentifierExpr e | e = this.asExpr() |
-      HeuristicNames::nameIndicatesSensitiveData(e.getValue(), classification)
-    )
-  }
-
-  override SensitiveDataClassification getClassification() { result = classification }
-}
-
-/**
- * A member access that might contain sensitive data. This includes a member itself and
- * components of a receiver chain, for example:
+ * An identifier or member access that might contain sensitive data. This includes a member
+ * itself and components of a receiver chain, for example:
  * ```
  * object.password
  * password.value
  * password.getValue()
  * ```
  */
-private class SensitiveDataMemberAccess extends SensitiveData {
+private class SensitiveDataNamedExpr extends SensitiveData {
   SensitiveDataClassification classification;
 
-  SensitiveDataMemberAccess() {
-    exists(MemberAccessExpr e | e = this.asExpr() |
-      HeuristicNames::nameIndicatesSensitiveData(e.getMemberName(), classification)
+  SensitiveDataNamedExpr() {
+    exists(Expr e |
+      e = this.asExpr() and
+      (e instanceof IdentifierExpr or e instanceof MemberAccessExpr) and
+      HeuristicNames::nameIndicatesSensitiveData(getSimpleNameFromExpr(e), classification)
     )
   }
 
@@ -64,14 +51,9 @@ private class SensitiveDataCall extends SensitiveData {
   SensitiveDataClassification classification;
 
   SensitiveDataCall() {
-    exists(CallExpr call, string name |
+    exists(CallExpr call |
       call = this.asExpr() and
-      name =
-        [
-          call.getCallee().(Identifier).getValue(),
-          call.getCallee().(MemberAccessExpr).getMemberName()
-        ] and
-      HeuristicNames::nameIndicatesSensitiveData(name, classification)
+      HeuristicNames::nameIndicatesSensitiveData(call.getCalleeName(), classification)
     )
   }
 

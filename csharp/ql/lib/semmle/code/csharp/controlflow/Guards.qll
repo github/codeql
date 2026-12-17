@@ -26,6 +26,10 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     node.isAfterValue(e, s)
   }
 
+  predicate isAdditionalOuterPatternMatch(ControlFlowNode node, AstNode n) {
+    node.isAdditionalOuterPatternMatch(n)
+  }
+
   private newtype TConstantValue =
     TStringValue(string value) { any(StringLiteral s).getValue() = value }
 
@@ -86,6 +90,37 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     AstNode getAPattern() { super.getPattern() = result }
   }
 
+  final private class FinalIsExpr = CS::IsExpr;
+
+  class Pattern extends CS::PatternExpr {
+    Pattern getASubPattern() { result = this.getAChild() }
+  }
+
+  class AndPattern extends Pattern instanceof CS::AndPatternExpr { }
+
+  class OrPattern extends Pattern instanceof CS::OrPatternExpr { }
+
+  class NotPattern extends Pattern instanceof CS::NotPatternExpr {
+    Pattern getNegatedPattern() { result = this.(CS::NotPatternExpr).getPattern() }
+  }
+
+  class PatternMatchExpr extends FinalIsExpr {
+    AstNode getPattern() { result = super.getPattern() }
+  }
+
+  predicate nonDeconstructingSubPattern(AstNode pattern, AstNode subPattern) {
+    pattern =
+      any(RecursivePatternExpr rpe |
+        subPattern =
+          [
+            rpe.getTypeAccess().(AstNode), //
+            rpe.getVariableDeclExpr(), //
+            rpe.getPositionalPatterns(), //
+            rpe.getPropertyPatterns()
+          ]
+      )
+  }
+
   abstract private class BinExpr extends BinaryOperation { }
 
   class AndExpr extends BinExpr {
@@ -124,18 +159,6 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
       ct.getComparisonKind().isEquality() and polarity = true
       or
       ct.getComparisonKind().isInequality() and polarity = false
-    )
-    or
-    exists(IsExpr ie, PatternExpr pat |
-      ie = eqtest and
-      ie.getExpr() = left and
-      ie.getPattern() = pat
-    |
-      right = pat.(ConstantPatternExpr) and
-      polarity = true
-      or
-      right = pat.(NotPatternExpr).getPattern().(ConstantPatternExpr) and
-      polarity = false
     )
   }
 
@@ -209,38 +232,15 @@ private module LogicInput implements GuardsImpl::LogicInputSig {
       isNull = false
     )
     or
-    // TODO: Remove this superfluous case once CFG changes for IsExpr lands.
-    guard =
-      any(PatternMatch pm |
-        e instanceof DereferenceableExpr and
-        e = pm.getExpr() and
-        (
-          val.asBooleanValue().booleanNot() = patternMatchesNull(pm.getPattern()) and
-          isNull = false
-          or
-          exists(TypePatternExpr tpe |
-            // E.g. `x is string` where `x` has type `string`
-            typePattern(guard, tpe, tpe.getCheckedType()) and
-            val.asBooleanValue() = false and
-            isNull = true
-          )
-        )
-      )
-    or
+    // E.g. `x is string` where `x` has type `string`
     exists(PatternMatch pm |
-      guard = pm.getPattern() and
       e instanceof DereferenceableExpr and
-      e = pm.getExpr()
-    |
-      val.isMatch(patternMatchesNull(pm.getPattern()).booleanNot()) and
-      isNull = false
-      or
-      exists(TypePatternExpr tpe |
-        // E.g. `x is string` where `x` has type `string`
-        typePattern(pm, tpe, tpe.getCheckedType()) and
-        val.isMatch(false) and
-        isNull = true
-      )
+      e = pm.getExpr() and
+      GuardsInput::nonDeconstructingSubPattern*(pm.getPattern(), guard) and
+      guard.(TypePatternExpr).getCheckedType() = e.getType() and
+      not guard.(VariablePatternExpr).isImplicitlyTyped() and
+      val.isMatch(false) and
+      isNull = true
     )
     or
     e.(DereferenceableExpr).hasNullableType() and
@@ -353,35 +353,6 @@ deprecated module AbstractValues {
       if this.isNull() then nullValueImplied(result) else nonNullValueImplied(result)
     }
   }
-}
-
-/** Gets the value resulting from matching `null` against `pat`. */
-private boolean patternMatchesNull(PatternExpr pat) {
-  pat instanceof NullLiteral and result = true
-  or
-  not pat instanceof NullLiteral and
-  not pat instanceof NotPatternExpr and
-  not pat instanceof OrPatternExpr and
-  not pat instanceof AndPatternExpr and
-  result = false
-  or
-  result = patternMatchesNull(pat.(NotPatternExpr).getPattern()).booleanNot()
-  or
-  exists(OrPatternExpr ope | pat = ope |
-    result =
-      patternMatchesNull(ope.getLeftOperand()).booleanOr(patternMatchesNull(ope.getRightOperand()))
-  )
-  or
-  exists(AndPatternExpr ape | pat = ape |
-    result =
-      patternMatchesNull(ape.getLeftOperand()).booleanAnd(patternMatchesNull(ape.getRightOperand()))
-  )
-}
-
-pragma[nomagic]
-private predicate typePattern(PatternMatch pm, TypePatternExpr tpe, Type t) {
-  tpe = pm.getPattern() and
-  t = pm.getExpr().getType()
 }
 
 pragma[nomagic]
@@ -854,6 +825,71 @@ module Internal {
     NonNullCallable() { this = any(SystemObjectClass c).getGetTypeMethod() }
   }
 
+  private Expr constantPatternInitializer(PatternExpr pat) {
+    pat instanceof ConstantPatternExpr and
+    exists(Variable variable |
+      variable = pat.(VariableAccess).getTarget() and
+      (variable instanceof LocalConstant or variable.(Field).isConst()) and
+      result = variable.getInitializer().stripCasts()
+    )
+  }
+
+  /** Gets the result of matching `null` against `pat`, when known. */
+  private boolean patternMatchesNull(PatternExpr pat) {
+    result = true and
+    (
+      nullValue(pat)
+      or
+      pat instanceof DiscardPatternExpr
+      or
+      pat.(VariablePatternExpr).isImplicitlyTyped()
+      or
+      pat.(DefaultValueExpr).getType() instanceof NullableType
+      or
+      nullValue(constantPatternInitializer(pat))
+      or
+      constantPatternInitializer(pat).(DefaultValueExpr).getType() instanceof NullableType
+    )
+    or
+    result = false and
+    (
+      pat instanceof Literal and not pat instanceof NullLiteral
+      or
+      pat instanceof TypePatternExpr and not pat.(VariablePatternExpr).isImplicitlyTyped()
+      or
+      pat instanceof RelationalPatternExpr
+      or
+      pat instanceof RecursivePatternExpr
+      or
+      pat instanceof ListPatternExpr
+      or
+      // The extracted value "null" may denote either null or the string "null".
+      pat.(ConstantPatternExpr).getValue() != "null"
+      or
+      constantPatternInitializer(pat) instanceof StringLiteral
+    )
+    or
+    result = patternMatchesNull(pat.(NotPatternExpr).getPattern()).booleanNot()
+    or
+    pat =
+      any(OrPatternExpr orPat |
+        result = true and patternMatchesNull(orPat.getAnOperand()) = true
+        or
+        result = false and
+        patternMatchesNull(orPat.getLeftOperand()) = false and
+        patternMatchesNull(orPat.getRightOperand()) = false
+      )
+    or
+    pat =
+      any(AndPatternExpr andPat |
+        result = false and patternMatchesNull(andPat.getAnOperand()) = false
+        or
+        result = true and
+        patternMatchesNull(andPat.getLeftOperand()) = true and
+        patternMatchesNull(andPat.getRightOperand()) = true
+      )
+  }
+
   /** Holds if expression `e` is a non-`null` value. */
   predicate nonNullValue(Expr e) {
     e instanceof ObjectCreation
@@ -864,6 +900,11 @@ module Internal {
     not nullValueImplied(e)
     or
     e.hasValue() and
+    (
+      not e instanceof PatternExpr or
+      e instanceof StringLiteral or
+      e.getValue() != "null"
+    ) and
     exists(Expr stripped | stripped = e.stripCasts() |
       not stripped instanceof NullLiteral and
       not stripped instanceof DefaultValueExpr
@@ -876,7 +917,8 @@ module Internal {
     e instanceof AddOperation and
     e.getType() instanceof StringType
     or
-    e.(DefaultValueExpr).getType().isValueType()
+    e.(DefaultValueExpr).getType().isValueType() and
+    not e.getType() instanceof NullableType
     or
     e.(Call).getTarget().getUnboundDeclaration() instanceof NonNullCallable and
     not e.(QualifiableExpr).isConditional()
@@ -884,6 +926,21 @@ module Internal {
     e instanceof SuppressNullableWarningExpr
     or
     e.stripCasts().getType() = any(ValueType t | not t instanceof NullableType)
+    or
+    e =
+      any(PatternExpr pat |
+        not pat instanceof NullLiteral and
+        not pat instanceof DiscardPatternExpr and
+        not pat.(VariablePatternExpr).isImplicitlyTyped() and
+        not pat instanceof NotPatternExpr and
+        not pat instanceof OrPatternExpr and
+        not pat instanceof AndPatternExpr and
+        not pat instanceof DefaultValueExpr and
+        not pat.(ConstantPatternExpr).getValue() = "null"
+      )
+    or
+    patternMatchesNull(e) = false and
+    (e instanceof OrPatternExpr or e instanceof ConstantPatternExpr)
   }
 
   /** Holds if expression `e2` is a non-`null` value whenever `e1` is. */

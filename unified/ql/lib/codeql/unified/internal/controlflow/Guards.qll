@@ -58,7 +58,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
   }
 
   private class IntegerConstant extends ConstantExpr instanceof U::IntLiteral {
-    override int asIntegerValue() { result = super.getValue().toInt() }
+    override int asIntegerValue() { result = super.getIntValue() }
   }
 
   private class StringConstant extends ConstantExpr {
@@ -88,6 +88,34 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     Expr getSwitchExpr() { exists(U::SwitchExpr s | s.getValue() = result and s.getACase() = this) }
 
     AstNode getAPattern() { result = super.getPattern() }
+  }
+
+  class Pattern extends AstNode {
+    Pattern() { none() }
+
+    Pattern getASubPattern() { none() }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class PatternMatchExpr extends Expr {
+    PatternMatchExpr() { none() }
+
+    Expr getExpr() { none() }
+
+    AstNode getPattern() { none() }
   }
 
   predicate nonDeconstructingSubPattern(AstNode pattern, AstNode subPattern) {
@@ -143,7 +171,9 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
 
   class Parameter = U::Parameter;
 
-  import codeql.unified.internal.dataflow.ParameterPositions
+  import codeql.unified.internal.ParameterPositions
+
+  predicate parameterMatch = dataFlowParameterMatch/2;
 
   class NonOverridableMethod extends Callable {
     NonOverridableMethod() {
@@ -178,11 +208,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     NonOverridableMethod getMethod() { result = T::resolveCallTarget(this) }
 
     Expr getArgument(ArgumentPosition apos) {
-      exists(Argument arg |
-        super.getAnArgument() = arg and
-        arg.getValue() = result and
-        apos = getArgumentPosition(arg)
-      )
+      exists(Argument arg | apos = getArgumentPosition(this, arg) and result = arg.getValue())
     }
   }
 }
@@ -190,7 +216,7 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
 private module GuardsImpl = SharedGuards::Make<Location, Cfg, GuardsInput>;
 
 private module LogicInput_v1 implements GuardsImpl::LogicInputSig {
-  import Ssa
+  import codeql.unified.internal.dataflow.LocalSsa::SsaPublic
 
   predicate additionalNullCheck(
     GuardsImpl::PreGuard guard, GuardsImpl::GuardValue val, Expr e, boolean isNull
@@ -208,8 +234,12 @@ private module LogicInput_v1 implements GuardsImpl::LogicInputSig {
   }
 }
 
-class GuardValue = GuardsImpl::GuardValue;
+module Guards_v1 = GuardsImpl::Logic<LogicInput_v1>;
 
-private module Guards_v1 = GuardsImpl::Logic<LogicInput_v1>;
+import Public
 
-class Guard = Guards_v1::Guard;
+module Public {
+  class GuardValue = GuardsImpl::GuardValue;
+
+  class Guard = Guards_v1::Guard;
+}

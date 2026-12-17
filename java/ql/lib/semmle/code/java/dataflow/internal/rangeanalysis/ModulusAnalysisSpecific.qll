@@ -19,10 +19,10 @@ module Private {
 
   class Expr = J::Expr;
 
+  class GuardValue = G::GuardValue;
+
   class Guard extends G::Guards_v2::Guard {
-    predicate isEquality(Expr e1, Expr e2, boolean eqval) {
-      super.isEquality(e1, e2, any(G::GuardValue gv | gv.asBooleanValue() = eqval))
-    }
+    predicate isEquality(Expr e1, Expr e2, GuardValue eqval) { super.isEquality(e1, e2, eqval) }
   }
 
   class ConstantIntegerExpr = RU::ConstantIntegerExpr;
@@ -110,22 +110,25 @@ module Private {
   }
 
   /**
-   * Holds if `guard` controls the position `controlled` with the value `testIsTrue`.
+   * Holds if `guard` controls the position `controlled` with the value `v`.
    */
-  predicate guardControlsSsaRead(Guard guard, SsaReadPosition controlled, boolean testIsTrue) {
-    guard.controls(controlled.(SsaReadPositionBlock).getBlock(), testIsTrue)
+  predicate guardControlsSsaRead(Guard guard, SsaReadPosition controlled, GuardValue v) {
+    guard.valueControls(controlled.(SsaReadPositionBlock).getBlock(), v)
     or
     exists(SsaReadPositionPhiInputEdge controlledEdge | controlledEdge = controlled |
-      guard.controls(controlledEdge.getOrigBlock(), testIsTrue) or
-      guard
-          .controlsBranchEdge(controlledEdge.getOrigBlock(), controlledEdge.getPhiBlock(),
-            testIsTrue)
+      guard.valueControls(controlledEdge.getOrigBlock(), v) or
+      guard.valueControlsBranchEdge(controlledEdge.getOrigBlock(), controlledEdge.getPhiBlock(), v)
     )
   }
 
   predicate valueFlowStep = RU::valueFlowStep/3;
 
-  predicate eqFlowCond = RU::eqFlowCond/5;
+  Guard eqFlowCond(SsaVariable v, Expr e, int delta, boolean isEq, GuardValue testValue) {
+    exists(boolean testIsTrue |
+      testValue.asBooleanValue() = testIsTrue and
+      result = RU::eqFlowCond(v, e, delta, isEq, testIsTrue)
+    )
+  }
 
   predicate ssaUpdateStep = RU::ssaUpdateStep/3;
 

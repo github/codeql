@@ -108,4 +108,7 @@ top_level source="⟨body⟩"
             modifier "let" source="let"
             modifier "@available(*, deprecated)" source="@available(*, deprecated)"
           pattern: identifier "x" source="x"
-          value: int_literal "1" source="1"
+          value:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "1" source="1"
+              value: String "1" source=""

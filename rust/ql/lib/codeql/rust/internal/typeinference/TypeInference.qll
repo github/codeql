@@ -1666,8 +1666,7 @@ private module AssocFunctionResolution {
       CallDerefCand() { this = MkCallDerefCand(afc, selfPos, derefChain) }
 
       Type getTypeAt(TypePath path) {
-        result = substituteLookupTraits(afc, afc.getSelfTypeAtNoBorrow(selfPos, derefChain, path)) and
-        not result instanceof PseudoType
+        result = substituteLookupTraits(afc, afc.getSelfTypeAtNoBorrow(selfPos, derefChain, path))
       }
 
       string toString() { result = afc + " [" + derefChain.toString() + "]" }
@@ -2524,12 +2523,20 @@ private module Input3 implements InputSig3 {
 
   final class Callable = CallableImpl;
 
+  class ParameterPosition = int;
+
+  class ArgumentPosition = ParameterPosition;
+
+  bindingset[apos]
+  bindingset[ppos]
+  predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) { ppos = apos }
+
   abstract private class CallableImpl extends DeclarationImpl {
     abstract TypeParameter getTypeParameter(int pos);
 
     abstract TypeMention getAdditionalTypeParameterConstraint(TypeParameter tp);
 
-    abstract Parameter getParameter(int i);
+    abstract Parameter getParameter(ParameterPosition i);
 
     abstract AstNode getBody();
   }
@@ -2551,7 +2558,7 @@ private module Input3 implements InputSig3 {
         tp.(TypeParamTypeParameter).getTypeParam().getAdditionalTypeBound(this, _).getTypeRepr()
     }
 
-    override Parameter getParameter(int i) {
+    override Parameter getParameter(ParameterPosition i) {
       i = 0 and
       result = super.getSelfParam()
       or
@@ -2588,7 +2595,7 @@ private module Input3 implements InputSig3 {
   private class StructConstructor extends ConstructorImpl instanceof Struct {
     override TypeItem getTypeItem() { result = this }
 
-    override Parameter getParameter(int i) {
+    override Parameter getParameter(ParameterPosition i) {
       result = [super.getTupleField(i).(Parameter), super.getNthStructField(i).(Parameter)]
     }
   }
@@ -2596,7 +2603,7 @@ private module Input3 implements InputSig3 {
   private class VariantConstructor extends ConstructorImpl instanceof Variant {
     override TypeItem getTypeItem() { result = super.getEnum() }
 
-    override Parameter getParameter(int i) {
+    override Parameter getParameter(ParameterPosition i) {
       result = [super.getTupleField(i).(Parameter), super.getNthStructField(i).(Parameter)]
     }
   }
@@ -2657,7 +2664,7 @@ private module Input3 implements InputSig3 {
 
     abstract Type getTypeArgument(int pos, TypePath path);
 
-    abstract Argument getArgument(int i);
+    abstract Argument getArgument(ArgumentPosition i);
 
     abstract Callable getTarget(string derefChainBorrow);
 
@@ -2686,7 +2693,7 @@ private module Input3 implements InputSig3 {
         this.(MethodCallExpr).getGenericArgList().getTypeArg(pos).(TypeMention).getTypeAt(path)
     }
 
-    override Argument getArgument(int i) {
+    override Argument getArgument(ArgumentPosition i) {
       exists(FunctionPosition pos |
         i = pos.asPosition() and
         result = super.getNodeAt(pos)
@@ -2734,7 +2741,9 @@ private module Input3 implements InputSig3 {
       result = getCallExprTypeArgument(this, pos, path)
     }
 
-    override Argument getArgument(int i) { result = NonAssocCallExpr.super.getArgument(i) }
+    override Argument getArgument(ArgumentPosition i) {
+      result = NonAssocCallExpr.super.getArgument(i)
+    }
 
     pragma[nomagic]
     private Callable getTarget() { result = super.resolveCallTargetViaPathResolution() }
@@ -2772,7 +2781,9 @@ private module Input3 implements InputSig3 {
 
     override Type getTypeArgument(int pos, TypePath path) { none() }
 
-    override Argument getArgument(int i) { result = NonAssocCallExpr.super.getArgument(i) }
+    override Argument getArgument(ArgumentPosition i) {
+      result = NonAssocCallExpr.super.getArgument(i)
+    }
 
     override Constructor getTarget() { result = super.resolveCallTargetViaPathResolution() }
   }
@@ -2790,7 +2801,7 @@ private module Input3 implements InputSig3 {
   }
 
   private class StructExprConstruction extends StructConstruction, StructExpr {
-    override Argument getArgument(int i) {
+    override Argument getArgument(ArgumentPosition i) {
       result =
         this.getFieldExpr(pragma[only_bind_into](this.getNthStructField(i).getName().getText()))
             .getExpr()
@@ -2801,18 +2812,20 @@ private module Input3 implements InputSig3 {
   private class PathExprConstruction extends StructConstruction, PathExpr {
     PathExprConstruction() { not exists(CallExpr ce | this = ce.getFunction()) }
 
-    override Argument getArgument(int i) { none() }
+    override Argument getArgument(ArgumentPosition i) { none() }
   }
 
   pragma[nomagic]
-  private Type inferNonAssocFunctionCallArgumentType(Invocation invocation, int pos, TypePath path) {
+  private Type inferNonAssocFunctionCallArgumentType(
+    Invocation invocation, ArgumentPosition pos, TypePath path
+  ) {
     not invocation instanceof AssocFunctionCall and
     result = inferType(invocation.getArgument(pos), path)
   }
 
   bindingset[derefChainBorrow]
   Type inferInvocationArgumentType(
-    Invocation invocation, string derefChainBorrow, int pos, TypePath path
+    Invocation invocation, string derefChainBorrow, ArgumentPosition pos, TypePath path
   ) {
     result = inferNonAssocFunctionCallArgumentType(invocation, pos, path)
     or
@@ -2826,7 +2839,7 @@ private module Input3 implements InputSig3 {
 
   pragma[nomagic]
   private Type inferInvocationArgumentTypeContextualDefault(
-    Invocation invocation, int pos, Expr arg, DerefChain derefChain, BorrowKind borrow,
+    Invocation invocation, ArgumentPosition pos, Expr arg, DerefChain derefChain, BorrowKind borrow,
     TypePath path
   ) {
     exists(string derefChainBorrow |

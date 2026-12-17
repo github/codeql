@@ -191,6 +191,35 @@ module GuardsInput implements SharedGuards::InputSig<Cpp::Location, Instruction,
     )
   }
 
+  class Pattern extends AstNode {
+    Pattern() { none() }
+
+    /** Gets a subpattern of this pattern. */
+    Pattern getASubPattern() { none() }
+  }
+
+  class AndPattern extends Pattern {
+    AndPattern() { none() }
+  }
+
+  class OrPattern extends Pattern {
+    OrPattern() { none() }
+  }
+
+  class NotPattern extends Pattern {
+    NotPattern() { none() }
+
+    Pattern getNegatedPattern() { none() }
+  }
+
+  class PatternMatchExpr extends Expr {
+    PatternMatchExpr() { none() }
+
+    Expr getExpr() { none() }
+
+    AstNode getPattern() { none() }
+  }
+
   abstract private class BinExpr extends Expr instanceof BinaryInstruction {
     Expr getAnOperand() { result = super.getAnInput() }
   }

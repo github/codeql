@@ -1,0 +1,5 @@
+| UnmanagedCodeCheck.Generated.cs:6:31:6:42 | GetTickCount | Minimise the use of unmanaged code. |
+| UnmanagedCodeCheck.cs:13:30:13:39 | MessageBox | Minimise the use of unmanaged code. |
+| UnmanagedCodeCheck.cs:19:30:19:41 | InternalCall | Minimise the use of unmanaged code. |
+| UnmanagedCodeCheck.cs:22:28:22:49 | InternalCallGeneric`1 | Minimise the use of unmanaged code. |
+| UnmanagedCodeCheck.cs:35:24:35:32 | ComMethod | Minimise the use of unmanaged code. |

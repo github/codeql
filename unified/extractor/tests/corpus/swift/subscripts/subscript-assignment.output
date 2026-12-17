@@ -114,9 +114,15 @@ top_level source="⟨body⟩"
                   member_name_node: identifier "subscript" source="["
               argument:
                 argument source="⟨value⟩"
-                  value: int_literal "0" source="0"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "0" source="0"
+                      value: String "0" source=""
           operator: infix_operator "=" source="="
-          right: int_literal "1" source="1"
+          right:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "1" source="1"
+              value: String "1" source=""
         binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
           left:
             call_expr source="⟨callee⟩⟨argument⟩, ⟨argument⟩]"
@@ -127,11 +133,20 @@ top_level source="⟨body⟩"
               argument:
                 argument source="⟨name_node⟩: ⟨value⟩"
                   name_node: identifier "at" source="at"
-                  value: int_literal "1" source="1"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "1" source="1"
+                      value: String "1" source=""
                 argument source="⟨value⟩"
-                  value: int_literal "2" source="2"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "2" source="2"
+                      value: String "2" source=""
           operator: infix_operator "+=" source="+="
-          right: int_literal "3" source="3"
+          right:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "3" source="3"
+              value: String "3" source=""
         binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
           left:
             call_expr source="⟨callee⟩⟨argument⟩]"
@@ -145,10 +160,16 @@ top_level source="⟨body⟩"
                           member_name_node: identifier "subscript" source="["
                       argument:
                         argument source="⟨value⟩"
-                          value: string_literal "\"a\"" source="\"a\""
+                          value:
+                            string_literal source="⟨raw_text⟩"
+                              raw_text: String "\"a\"" source="\"a\""
+                              value: String "a" source=""
                   member_name_node: identifier "subscript" source="["
               argument:
                 argument source="⟨value⟩"
-                  value: string_literal "\"b\"" source="\"b\""
+                  value:
+                    string_literal source="⟨raw_text⟩"
+                      raw_text: String "\"b\"" source="\"b\""
+                      value: String "b" source=""
           operator: infix_operator "=" source="="
           right: identifier "c" source="c"

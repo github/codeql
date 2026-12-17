@@ -264,7 +264,7 @@ named:
     provider: [associatedTypeDecl, deinitializerDecl, enumCaseDecl, functionDecl, initializerDecl, missingDecl, subscriptDecl, typeAliasDecl, variableDecl]
   accessorBlock:
     leftBrace: _token
-    accessors: [accessorDecl, codeBlockItemList]
+    accessors*: [accessorDecl, codeBlockItem]
     rightBrace: _token
   accessorBlockFile:
     leftBrace?: _token
@@ -327,7 +327,7 @@ named:
     atSign: _token
     attributeName: type
     leftParen?: _token
-    arguments?: [labeledExprList, availabilityArgumentList, specializeAttributeArgumentList, specializedAttributeArgument, objCSelectorPieceList, implementsAttributeArguments, differentiableAttributeArguments, derivativeAttributeArguments, backDeployedAttributeArguments, originallyDefinedInAttributeArguments, dynamicReplacementAttributeArguments, effectsAttributeArgumentList, documentationAttributeArgumentList, abiAttributeArguments]
+    arguments*: [labeledExpr, availabilityArgument, labeledSpecializeArgument, specializeAvailabilityArgument, specializeTargetFunctionArgument, genericWhereClause, specializedAttributeArgument, objCSelectorPiece, implementsAttributeArguments, differentiableAttributeArguments, derivativeAttributeArguments, backDeployedAttributeArguments, originallyDefinedInAttributeArguments, dynamicReplacementAttributeArguments, _token, documentationAttributeArgument, abiAttributeArguments]
     rightParen?: _token
   attributeClauseFile:
     attributes*: [attribute, ifConfigDecl]
@@ -429,7 +429,7 @@ named:
   closureSignature:
     attributes*: [attribute, ifConfigDecl]
     capture?: closureCaptureClause
-    parameterClause?: [closureShorthandParameterList, closureParameterClause]
+    parameterClause*: [closureShorthandParameter, closureParameterClause]
     effectSpecifiers?: typeEffectSpecifiers
     returnClause?: returnClause
     inKeyword: _token
@@ -511,7 +511,7 @@ named:
     trailingComma?: _token
   dictionaryExpr:
     leftSquare: _token
-    content: [_token, dictionaryElementList]
+    content*: [_token, dictionaryElement]
     rightSquare: _token
   dictionaryType:
     leftSquare: _token
@@ -718,7 +718,7 @@ named:
   ifConfigClause:
     poundKeyword: _token
     condition?: expr
-    elements?: [codeBlockItemList, switchCaseList, memberBlockItemList, expr, attributeList]
+    elements*: [codeBlockItem, switchCase, ifConfigDecl, memberBlockItem, expr, attribute]
   ifConfigDecl:
     clauses*: ifConfigClause
     poundEndif: _token

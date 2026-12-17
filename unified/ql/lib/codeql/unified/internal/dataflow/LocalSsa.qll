@@ -6,7 +6,6 @@ private import unified
 private import unified as U
 private import AllDataFlow
 private import codeql.ssa.Ssa
-private import codeql.util.Void
 
 module LocalSsaInput implements InputSig<Location, BasicBlock> {
   class SourceVariable extends LocalVariable {
@@ -87,23 +86,23 @@ private module SsaInput implements SsaInputSig {
 }
 
 module SsaPublic {
-  module Ssa = MakeSsa<SsaInput>;
+  private module SsaImpl2 = MakeSsa<SsaInput>;
 
-  import Ssa
+  import SsaImpl2::Ssa
 }
 
 module LocalSsaDataFlowInput implements DataFlowIntegrationInputSig {
-  class GuardValue = Void;
+  class GuardValue = U::GuardValue;
 
-  class Guard extends Void {
-    string toString() { none() }
+  class Guard = U::Guard;
 
-    predicate hasValueBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue val) { none() }
-
-    predicate valueControlsBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue val) { none() }
+  predicate guardDirectlyControlsBlock(Guard guard, BasicBlock bb, GuardValue val) {
+    guard.directlyValueControls(bb, val)
   }
 
-  predicate guardDirectlyControlsBlock(Guard guard, BasicBlock bb, GuardValue val) { none() }
+  predicate guardControlsBlock(Guard guard, BasicBlock bb, GuardValue val) {
+    guard.valueControls(bb, val)
+  }
 }
 
 module LocalSsaDataFlowOutput = DataFlowIntegration<LocalSsaDataFlowInput>;

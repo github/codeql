@@ -32,6 +32,7 @@
 | generic.go:67:6:67:22 | HasBlankTypeParam | struct {  } |
 | generic.go:68:6:68:23 | HasBlankTypeParams | struct {  } |
 | generic.go:84:6:84:21 | GenericSignature | func(T) T |
+| generic.go:87:6:87:6 | _ | struct {  } |
 | interface.go:3:6:3:7 | i0 | comparable |
 | interface.go:5:6:5:7 | i1 | interface { int } |
 | interface.go:9:6:9:7 | i2 | interface { ~string } |

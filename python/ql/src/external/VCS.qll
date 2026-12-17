@@ -1,3 +1,6 @@
+/** DEPRECATED: Uses the deprecated version control and snapshot date relations. */
+deprecated module;
+
 import python
 
 class Commit extends @svnentry {

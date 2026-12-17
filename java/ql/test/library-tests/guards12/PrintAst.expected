@@ -102,3 +102,162 @@ Test.java:
 #   32|           4: [BreakStmt] break
 #   33|           5: [DefaultCase] default
 #   34|           6: [BreakStmt] break
+#   38|     3: [Class] R
+#   38|       2: [FieldDeclaration] String value;
+#   40|     4: [Method] matched
+#   40|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   40|         0: [Parameter] value
+#   40|           0: [TypeAccess] Object
+#   40|       5: [BlockStmt] { ... }
+#   41|     5: [Method] unmatched
+#   41|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   41|         0: [Parameter] value
+#   41|           0: [TypeAccess] Object
+#   41|       5: [BlockStmt] { ... }
+#   42|     6: [Method] caseNull
+#   42|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   42|         0: [Parameter] value
+#   42|           0: [TypeAccess] Object
+#   42|       5: [BlockStmt] { ... }
+#   43|     7: [Method] caseString
+#   43|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   43|         0: [Parameter] value
+#   43|           0: [TypeAccess] Object
+#   43|       5: [BlockStmt] { ... }
+#   44|     8: [Method] caseRecord
+#   44|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   44|         0: [Parameter] value
+#   44|           0: [TypeAccess] Object
+#   44|       5: [BlockStmt] { ... }
+#   46|     9: [Method] patternChecks
+#   46|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   46|         0: [Parameter] value
+#   46|           0: [TypeAccess] Object
+#   46|       5: [BlockStmt] { ... }
+#   47|         0: [IfStmt] if (...)
+#   47|           0: [InstanceOfExpr] ...instanceof...
+#   47|             0: [VarAccess] value
+#-----|             2: (Single Local Variable Declaration)
+#   47|               0: [TypeAccess] String
+#   47|               1: [LocalVariableDeclExpr] s
+#   47|           1: [BlockStmt] { ... }
+#   48|             0: [ExprStmt] <Expr>;
+#   48|               0: [MethodCall] matched(...)
+#   48|                 0: [VarAccess] value
+#   49|           2: [BlockStmt] { ... }
+#   50|             0: [ExprStmt] <Expr>;
+#   50|               0: [MethodCall] unmatched(...)
+#   50|                 0: [VarAccess] value
+#   52|         1: [SwitchStmt] switch (...)
+#   52|           -1: [VarAccess] value
+#   53|           0: [ConstCase] case ...
+#   53|             -1: [ExprStmt] <Expr>;
+#   53|               0: [MethodCall] caseNull(...)
+#   53|                 0: [VarAccess] value
+#   53|             0: [NullLiteral] null
+#   54|           1: [PatternCase] case <Pattern>
+#   54|             -1: [ExprStmt] <Expr>;
+#   54|               0: [MethodCall] caseString(...)
+#   54|                 0: [VarAccess] value
+#-----|             0: (Pattern case declaration)
+#   54|               0: [TypeAccess] String
+#   54|               1: [LocalVariableDeclExpr] s
+#   55|           2: [PatternCase] case <Pattern>
+#   55|             -1: [ExprStmt] <Expr>;
+#   55|               0: [MethodCall] caseRecord(...)
+#   55|                 0: [VarAccess] value
+#   55|             0: [RecordPatternExpr] R(...)
+#   55|               -1: [TypeAccess] String
+#   55|               0: [LocalVariableDeclExpr] s
+#   56|           3: [DefaultCase] default
+#   56|             -1: [ExprStmt] <Expr>;
+#   56|               0: [MethodCall] unmatched(...)
+#   56|                 0: [VarAccess] value
+#   58|         2: [IfStmt] if (...)
+#   58|           0: [InstanceOfExpr] ...instanceof...
+#   58|             0: [VarAccess] value
+#   58|             2: [RecordPatternExpr] R(...)
+#   58|               -1: [TypeAccess] String
+#   58|               0: [LocalVariableDeclExpr] s
+#   58|           1: [BlockStmt] { ... }
+#   59|             0: [ExprStmt] <Expr>;
+#   59|               0: [MethodCall] matchedRecord(...)
+#   59|                 0: [VarAccess] value
+#   60|           2: [BlockStmt] { ... }
+#   61|             0: [ExprStmt] <Expr>;
+#   61|               0: [MethodCall] unmatched(...)
+#   61|                 0: [VarAccess] value
+#   65|     10: [Method] matchedRecord
+#   65|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   65|         0: [Parameter] value
+#   65|           0: [TypeAccess] Object
+#   65|       5: [BlockStmt] { ... }
+#   67|     11: [Method] patternChecksWithoutNullCase
+#   67|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   67|         0: [Parameter] value
+#   67|           0: [TypeAccess] Object
+#   67|       5: [BlockStmt] { ... }
+#   68|         0: [IfStmt] if (...)
+#   68|           0: [InstanceOfExpr] ...instanceof...
+#   68|             0: [VarAccess] value
+#   68|             2: [RecordPatternExpr] R(...)
+#   68|               -1: [TypeAccess] String
+#   68|               0: [LocalVariableDeclExpr] s
+#   68|           1: [BlockStmt] { ... }
+#   69|             0: [ExprStmt] <Expr>;
+#   69|               0: [MethodCall] matchedRecord(...)
+#   69|                 0: [VarAccess] value
+#   70|           2: [BlockStmt] { ... }
+#   71|             0: [ExprStmt] <Expr>;
+#   71|               0: [MethodCall] unmatched(...)
+#   71|                 0: [VarAccess] value
+#   73|         1: [SwitchStmt] switch (...)
+#   73|           -1: [VarAccess] value
+#   74|           0: [PatternCase] case <Pattern>
+#   74|             -1: [ExprStmt] <Expr>;
+#   74|               0: [MethodCall] caseString(...)
+#   74|                 0: [VarAccess] value
+#-----|             0: (Pattern case declaration)
+#   74|               0: [TypeAccess] String
+#   74|               1: [LocalVariableDeclExpr] s
+#   75|           1: [PatternCase] case <Pattern>
+#   75|             -1: [ExprStmt] <Expr>;
+#   75|               0: [MethodCall] caseRecord(...)
+#   75|                 0: [VarAccess] value
+#   75|             0: [RecordPatternExpr] R(...)
+#   75|               -1: [TypeAccess] String
+#   75|               0: [LocalVariableDeclExpr] s
+#   76|           2: [DefaultCase] default
+#   76|             -1: [ExprStmt] <Expr>;
+#   76|               0: [MethodCall] unmatched(...)
+#   76|                 0: [VarAccess] value
+#   80|     12: [Class] S
+#   80|       2: [FieldDeclaration] Object value;
+#   82|     13: [Method] refutableRecordPattern
+#   82|       3: [TypeAccess] void
+#-----|       4: (Parameters)
+#   82|         0: [Parameter] value
+#   82|           0: [TypeAccess] Object
+#   82|       5: [BlockStmt] { ... }
+#   83|         0: [IfStmt] if (...)
+#   83|           0: [InstanceOfExpr] ...instanceof...
+#   83|             0: [VarAccess] value
+#   83|             2: [RecordPatternExpr] S(...)
+#   83|               -1: [TypeAccess] String
+#   83|               0: [LocalVariableDeclExpr] s
+#   83|           1: [BlockStmt] { ... }
+#   84|             0: [ExprStmt] <Expr>;
+#   84|               0: [MethodCall] matchedRecord(...)
+#   84|                 0: [VarAccess] value
+#   85|           2: [BlockStmt] { ... }
+#   86|             0: [ExprStmt] <Expr>;
+#   86|               0: [MethodCall] unmatched(...)
+#   86|                 0: [VarAccess] value

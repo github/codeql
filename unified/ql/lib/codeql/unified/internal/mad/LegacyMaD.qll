@@ -43,28 +43,17 @@ private predicate parsedRawMethodName(string rawName, string name, string argLab
   )
 }
 
-private string getSimpleNameFromExpr(Expr e) {
-  result = e.(Identifier).getValue()
-  or
-  result = e.(MemberAccessExpr).getMemberName()
-}
-
-private string getQualifiedNameFromExpr(Expr e) {
-  result = e.(Identifier).getValue()
-  or
-  exists(MemberAccessExpr access | e = access |
-    result = getQualifiedNameFromExpr(access.getBase()) + "." + access.getMemberName()
-  )
-}
-
-/** Holds if the argument at `index` of `call` has the given `label`, or `_` if positional. */
+/**
+ * Holds if the argument at `index` of `call` has the given `label`, `_` if positional,
+ * or `~` if it is an unlabeled trailing closure.
+ */
 private predicate callArgLabel(CallExpr call, int index, string label) {
   exists(Argument arg |
     arg = call.getAnArgument() and
     index = arg.getParentIndex()
   |
     arg.isPositional() and
-    label = "_"
+    (if arg.hasModifier("trailing_closure") then label = "~" else label = "_")
     or
     label = arg.getName()
   )
@@ -78,9 +67,10 @@ private string getArgLabelsFromCall(CallExpr call) {
 /**
  * Gets the labels used to join `call` with selectors that have the method name `name`.
  *
- * This consists of the named argument labels, ignoring positional arguments and labels that are
- * optional for some selector with the same method name. Since this discards some information,
- * the full argument labels are checked after the join.
+ * This consists of the named argument labels, ignoring positional arguments, unlabeled trailing
+ * closures, and labels that are optional for some selector with the same method name. For method
+ * names called with an unlabeled trailing closure, all named labels are ignored. Since this
+ * discards some information, the full argument labels are checked after the join.
  */
 bindingset[name]
 pragma[inline_late]
@@ -88,8 +78,9 @@ private string getJoinLabelsFromCall(CallExpr call, string name) {
   result =
     concat(int index, string label |
       callArgLabel(call, index, label) and
-      label != "_" and
-      not optionalArgLabel(name, label)
+      not label in ["_", "~"] and
+      not optionalArgLabel(name, label) and
+      not hasTrailingClosureCall(name)
     |
       label + ":" order by index
     )
@@ -107,8 +98,8 @@ private predicate methodCallSelector(
 ) {
   exists(CallExpr e, string suffix |
     e = call.getCallExpr() and
-    name = getSimpleNameFromExpr(e.getCallee()) and
-    name = any(Selector s).getName() and
+    name = e.getCalleeName() and
+    name = any(MemberSelector s).getName() and
     (if e = call.asSetterCall() then suffix = "#newValue:" else suffix = "") and
     joinLabels = getJoinLabelsFromCall(e, name) + suffix and
     argLabels = getArgLabelsFromCall(e) + suffix
@@ -116,16 +107,28 @@ private predicate methodCallSelector(
 }
 
 pragma[nomagic]
+private predicate constructorCallTarget(CallExpr call, TypeSelector type) {
+  if call.getCallee().(MemberAccessExpr).getMemberName() = "init"
+  then type.getAStaticRef() = call.getCallee().(MemberAccessExpr).getBase()
+  else type.getAStaticRef() = call.getCallee()
+}
+
+pragma[nomagic]
 private predicate constructorCallSelector(
   CallExpr call, TypeSelector type, string joinLabels, string argLabels
 ) {
-  (
-    if call.getCallee().(MemberAccessExpr).getMemberName() = "init"
-    then type.getAStaticRef() = call.getCallee().(MemberAccessExpr).getBase()
-    else type.getAStaticRef() = call.getCallee()
-  ) and
+  constructorCallTarget(call, type) and
   joinLabels = getJoinLabelsFromCall(call, "init") and
   argLabels = getArgLabelsFromCall(call)
+}
+
+/** Holds if `name` is called with an unlabeled trailing closure. */
+private predicate hasTrailingClosureCall(string name) {
+  exists(CallExpr call | callArgLabel(call, _, "~") |
+    name = call.getCalleeName()
+    or
+    name = "init" and constructorCallTarget(call, _)
+  )
 }
 
 private predicate isSubclassOfType(ClassLikeDeclaration cls, TypeSelector typeName) {
@@ -179,12 +182,12 @@ private predicate isRawPropertyName(string name) {
 pragma[nomagic]
 private predicate propertyAccessSelector(MemberAccess access, T::Type baseType, string name) {
   name = access.getMemberName() and
-  name = any(Selector s).getPropertyName() and
+  name = any(MemberSelector s).getPropertyName() and
   not access = any(CallExpr call).getCallee() and
   baseType = T::inferBaseType(access)
 }
 
-private newtype TSelector =
+private newtype TMemberSelector =
   MkCallSelector(string type, boolean subtypes, string name, string argLabels, string argTypes) {
     exists(string rawName |
       legacySourceModel(_, type, subtypes, rawName, argTypes, _, _, _, _)
@@ -212,7 +215,7 @@ private newtype TSelector =
  * For example, `init(contentsOf:encoding?:)` has the labels `contentsOf` and `encoding`,
  * where the latter is optional.
  */
-private predicate selectorLabel(Selector selector, int n, string label, boolean optional) {
+private predicate selectorLabel(MemberSelector selector, int n, string label, boolean optional) {
   exists(string rawLabel |
     rawLabel = selector.getArgLabels().splitAt(":", n) and
     rawLabel != ""
@@ -227,7 +230,7 @@ private predicate selectorLabel(Selector selector, int n, string label, boolean 
 
 /** Holds if `label` is an optional named parameter of some selector with the method name `name`. */
 private predicate optionalArgLabel(string name, string label) {
-  exists(Selector selector |
+  exists(MemberSelector selector |
     name = selector.getName() and
     selectorLabel(selector, _, label, true) and
     label != "_"
@@ -236,16 +239,18 @@ private predicate optionalArgLabel(string name, string label) {
 
 /**
  * Gets the named labels of `selector` that are not optional for any selector with the same
- * method name. This is used to join with `getJoinLabelsFromCall`.
+ * method name. For method names called with an unlabeled trailing closure, only the synthetic
+ * setter label `#newValue` is retained, matching the suffix in `methodCallSelector`.
  */
-private string getNamedJoinLabels(Selector selector) {
+private string getNamedJoinLabels(MemberSelector selector) {
   exists(string name |
     name = selector.getName() and
     result =
       concat(int n, string label |
         selectorLabel(selector, n, label, _) and
         label != "_" and
-        not optionalArgLabel(name, label)
+        not optionalArgLabel(name, label) and
+        (label = "#newValue" or not hasTrailingClosureCall(name))
       |
         label + ":" order by n
       )
@@ -258,7 +263,7 @@ private string getNamedJoinLabels(Selector selector) {
  * Static members are members of the meta type, so their type is written as, for example,
  * `String.Type`.
  */
-class Selector extends TSelector {
+class MemberSelector extends TMemberSelector {
   string getTypeString() {
     this = MkCallSelector(result, _, _, _, _) or this = MkPropertySelector(result, _, _)
   }
@@ -293,16 +298,21 @@ class Selector extends TSelector {
   /** Holds if this selector has an optional argument, marked with a `?` suffix. */
   predicate hasOptionalArgument() { selectorLabel(this, _, _, true) }
 
+  private predicate needsArgLabelsRegexp() {
+    this.hasOptionalArgument() or hasTrailingClosureCall(this.getName())
+  }
+
   /**
    * Gets a regular expression matching the argument labels of call sites matched by this
-   * selector, if it has optional arguments.
+   * selector, when optional parameters or trailing closures require one. An unlabeled trailing
+   * closure (`~`) may supply any parameter.
    */
   string getArgLabelsRegexp() {
-    this.hasOptionalArgument() and
+    this.needsArgLabelsRegexp() and
     result =
       concat(int n, string label, boolean optional, string part |
         selectorLabel(this, n, label, optional) and
-        if optional = true then part = "(" + label + ":)?" else part = label + ":"
+        if optional = true then part = "((" + label + "|~):)?" else part = "(" + label + "|~):"
       |
         part order by n
       )
@@ -314,7 +324,7 @@ class Selector extends TSelector {
   private predicate matchesArgLabels(string argLabels) {
     argLabels.regexpMatch(this.getArgLabelsRegexp())
     or
-    not this.hasOptionalArgument() and
+    not this.needsArgLabelsRegexp() and
     argLabels = this.getArgLabels()
   }
 
@@ -383,7 +393,7 @@ class Selector extends TSelector {
 /** Gets the `n`th `.`-separated component in the given `type` string. */
 pragma[nomagic]
 private string getTypeComponent(string type, int n) {
-  type = any(Selector s).getTypeString() and
+  type = any(MemberSelector s).getTypeString() and
   result = type.splitAt(".", n)
 }
 
@@ -589,7 +599,7 @@ private DataFlow::Node getSinkFromPropertyAccess(MemberAccess access, AccessPath
 }
 
 private predicate normalizedSourceModel(
-  Selector selector, AccessPath output, string kind, string provenance
+  MemberSelector selector, AccessPath output, string kind, string provenance
 ) {
   exists(string type, boolean subtypes, string rawName, string argTypes |
     legacySourceModel(_, type, subtypes, rawName, argTypes, _, output, kind, provenance)
@@ -604,7 +614,7 @@ private predicate normalizedSourceModel(
 }
 
 private predicate normalizedSinkModel(
-  Selector selector, AccessPath output, string kind, string provenance
+  MemberSelector selector, AccessPath output, string kind, string provenance
 ) {
   exists(string type, boolean subtypes, string rawName, string argTypes |
     legacySinkModel(_, type, subtypes, rawName, argTypes, _, output, kind, provenance)
@@ -619,7 +629,7 @@ private predicate normalizedSinkModel(
 }
 
 predicate normalizedSummaryModel(
-  Selector selector, string input, string output, string kind, string provenance
+  MemberSelector selector, string input, string output, string kind, string provenance
 ) {
   exists(
     string type, boolean subtypes, string rawName, string name, string argLabels, string argTypes
@@ -634,7 +644,7 @@ predicate normalizedSummaryModel(
  * Gets a flow source with the given `kind` and `provenance`.
  */
 DataFlow::Node getASource(string kind, string provenance) {
-  exists(Selector selector, AccessPath output |
+  exists(MemberSelector selector, AccessPath output |
     normalizedSourceModel(selector, output, kind, provenance)
   |
     exists(DataFlowCall call |
@@ -658,7 +668,7 @@ DataFlow::Node getASource(string kind, string provenance) {
  * Gets a sink with the given `kind` and `provenance`.
  */
 DataFlow::Node getASink(string kind, string provenance) {
-  exists(Selector selector, AccessPath input |
+  exists(MemberSelector selector, AccessPath input |
     normalizedSinkModel(selector, input, kind, provenance)
   |
     exists(DataFlowCall call |
@@ -690,7 +700,7 @@ module Public {
 }
 
 private module Debug {
-  query predicate invalidAccessPath(Selector selector, AccessPathToken ap) {
+  query predicate invalidAccessPath(MemberSelector selector, AccessPathToken ap) {
     (
       normalizedSourceModel(selector, ap, _, _)
       or

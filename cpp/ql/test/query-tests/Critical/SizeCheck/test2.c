@@ -11,7 +11,7 @@ void free(void *ptr);
 
 //// Test code /////
 
-void bad0(void) {
+static void bad0(void) {
 
     long long *lptr = malloc(27); // $ Alert[cpp/suspicious-allocation-size] // BAD -- Not a multiple of sizeof(long long)
     double *dptr = malloc(33); // $ Alert[cpp/suspicious-allocation-size] // BAD -- Not a multiple of sizeof(double)
@@ -19,7 +19,7 @@ void bad0(void) {
     free(dptr);
 }
 
-void good0(void) {
+static void good0(void) {
 
     float *fptr = malloc(24); // GOOD -- An integral multiple
     double *dptr = malloc(56); // GOOD -- An integral multiple
@@ -27,7 +27,7 @@ void good0(void) {
     free(dptr);
 }
 
-void bad1(void) {
+static void bad1(void) {
 
     long long *lptr = malloc(sizeof(long long)*7/2); // $ Alert[cpp/suspicious-allocation-size] // BAD -- Not a multiple of sizeof(long long)
     double *dptr = malloc(sizeof(double)*5/2); // $ Alert[cpp/suspicious-allocation-size] // BAD -- Not a multiple of sizeof(double)
@@ -35,7 +35,7 @@ void bad1(void) {
     free(dptr);
 }
 
-void good1(void) {
+static void good1(void) {
 
     long long *lptr = malloc(sizeof(long long)*5); // GOOD -- An integral multiple
     double *dptr = malloc(sizeof(double)*7); // GOOD -- An integral multiple
@@ -48,7 +48,7 @@ void good1(void) {
 void *MyMalloc1(size_t size) { return malloc(size); }
 void *MyMalloc2(size_t size);
 
-void customAllocatorTests()
+static void customAllocatorTests()
 {
     double *dptr1 = MyMalloc1(33); // $ MISSING: Alert // BAD -- Not a multiple of sizeof(double) [NOT DETECTED]
     double *dptr2 = MyMalloc2(33); // $ MISSING: Alert // BAD -- Not a multiple of sizeof(double) [NOT DETECTED]

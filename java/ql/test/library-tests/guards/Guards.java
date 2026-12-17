@@ -36,10 +36,10 @@ public class Guards {
       s = "bar";
     switch (s) {
       case "bar":
-        chk(); // $ guarded='"bar":match' guarded='s:bar'
+        chk(); // $ guarded='"bar":match' guarded='s:bar' guarded='s:not null'
         break;
       case "foo":
-        chk(); // $ guarded='"bar":no match' guarded='s:not bar' guarded='"foo":match' guarded='s:foo' guarded=g(3):false
+        chk(); // $ guarded='"bar":no match' guarded='s:not bar' guarded='"foo":match' guarded='s:foo' guarded='s:not null' guarded=g(3):false
         break;
       default:
         chk(); // $ guarded='"bar":no match' guarded='"foo":no match' guarded='s:not bar' guarded='s:not foo' guarded=g(3):false
@@ -48,7 +48,7 @@ public class Guards {
 
     Object o = g(4) ? null : s;
     if (o instanceof String) {
-      chk(); // $ guarded=...instanceof...:true guarded='o:not null' guarded='...?...:...:not null' guarded=g(4):false guarded='s:not null'
+      chk(); // $ guarded=...instanceof...:true guarded='o:not null' guarded='...?...:...:not null' guarded=g(4):false guarded='s:not null' guarded='String:match'
     }
   }
 
@@ -89,13 +89,13 @@ public class Guards {
       chk(); // $ guarded='x == null:true' guarded='x:null' guarded=g(1):false guarded=g(2):false guarded=g(Alt2):false guarded=g(3):false
     switch (x) {
       case E1:
-        chk(); // $ guarded='E1:match' guarded='x:E1' guarded=g(1):true guarded=g(2):false guarded=g(Alt2):false guarded=g(3):false
+        chk(); // $ guarded='E1:match' guarded='x:E1' guarded='x:not null' guarded=g(1):true guarded=g(2):false guarded=g(Alt2):false guarded=g(3):false
         break;
       case E2:
-        chk(); // $ guarded='E1:no match' guarded='x:not E1' guarded='E2:match' guarded='x:E2' guarded=g(3):false
+        chk(); // $ guarded='E1:no match' guarded='x:not E1' guarded='E2:match' guarded='x:E2' guarded='x:not null' guarded=g(3):false
         break;
       case E3:
-        chk(); // $ guarded='E1:no match' guarded='E2:no match' guarded='x:not E1' guarded='x:not E2' guarded='E3:match' guarded='x:E3' guarded=g(3):true
+        chk(); // $ guarded='E1:no match' guarded='E2:no match' guarded='x:not E1' guarded='x:not E2' guarded='E3:match' guarded='x:E3' guarded='x:not null' guarded=g(3):true
         break;
     }
     Object o = g(4) ? new Object() : null;
@@ -195,10 +195,10 @@ public class Guards {
 
     switch (testEnumWrapper(g(1))) {
       case SUCCESS:
-        chk(); // $ guarded='testEnumWrapper(...):SUCCESS' guarded='SUCCESS:match' guarded=g(1):true
+        chk(); // $ guarded='testEnumWrapper(...):SUCCESS' guarded='testEnumWrapper(...):not null' guarded='SUCCESS:match' guarded=g(1):true
         break;
       case FAILURE:
-        chk(); // $ guarded='testEnumWrapper(...):not SUCCESS' guarded='SUCCESS:no match' guarded='testEnumWrapper(...):FAILURE' guarded='FAILURE:match' guarded=g(1):false
+        chk(); // $ guarded='testEnumWrapper(...):not SUCCESS' guarded='SUCCESS:no match' guarded='testEnumWrapper(...):FAILURE' guarded='testEnumWrapper(...):not null' guarded='FAILURE:match' guarded=g(1):false
         break;
     }
   }
