@@ -432,3 +432,10 @@ class DeclaredOuterSub: DeclaredOuter {
         _ = obj.innerProp  // $ isSource=nested-in-declared-source
     }
 }
+
+// `DeclaredModelTest` is declared in the database, but `modelProp` is only known from the models.
+class DeclaredModelTest {
+    func testModelOnlyMemberInClass() {
+        _ = modelProp  // $ isSource=declared-model-prop-source
+    }
+}
