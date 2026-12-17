@@ -32,3 +32,13 @@ type StructWithBlankMethods[P8 any] struct{}
 func (StructWithBlankMethods[P9]) _(P9) {}
 
 func (StructWithBlankMethods[P10]) _([]P10) {}
+
+type StructForGenericMethod3[P11 any] struct{}
+
+func (*StructForGenericMethod3[P13]) GenericMethod3[P14 any]() *P14 {
+	return nil
+}
+
+func generic_methods2() {
+	new(StructForGenericMethod3[int]).GenericMethod3[string]()
+}
