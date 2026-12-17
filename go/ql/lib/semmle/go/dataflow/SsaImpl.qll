@@ -23,9 +23,16 @@ predicate tempDefAt(BasicBlock bb, int i, IR::TempVariable v, ControlFlow::Node 
 
 cached
 private module Internal {
+  /**
+   * INTERNAL: Do not use.
+   *
+   * A variable tracked by SSA construction.
+   */
   cached
   newtype TSsaSourceVariable =
+    /** A local variable `v`. */
     MkLocalVar(LocalVariable v) { not v.getScope() instanceof FileScope } or
+    /** A synthetic temporary variable `v`. */
     MkTempVar(IR::TempVariable v)
 
   /** Holds if the `i`th node of `bb` defines `v`. */
