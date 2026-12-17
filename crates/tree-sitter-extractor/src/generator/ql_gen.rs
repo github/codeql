@@ -1228,28 +1228,29 @@ mod tests {
 
     #[test]
     fn indexes_predicate_signatures_exposed_by_classes() {
-        let yaml = r"
-supertypes:
-  callable:
-    subtypes: [function_like]
-    fields:
-      parameter*: parameter
-      body?: block
-  function_like:
-    subtypes: [function]
-    fields:
-      name: identifier
-named:
-  function:
-    parameter*: parameter
-    body?: block
-    name: identifier
-  parameter:
-  block:
-  identifier:
-";
-        let json = yeast::node_types_yaml::convert(yaml).unwrap();
-        let nodes = node_types::read_node_types_str("test", &json).unwrap();
+        let json = r#"[
+          {"type": "callable", "named": true,
+           "subtypes": [{"type": "function_like", "named": true}],
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
+           }},
+          {"type": "function_like", "named": true,
+           "subtypes": [{"type": "function", "named": true}],
+           "fields": {
+             "name": {"multiple": false, "required": true, "types": [{"type": "identifier", "named": true}]}
+           }},
+          {"type": "function", "named": true,
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]},
+             "name": {"multiple": false, "required": true, "types": [{"type": "identifier", "named": true}]}
+           }},
+          {"type": "parameter", "named": true},
+          {"type": "block", "named": true},
+          {"type": "identifier", "named": true}
+        ]"#;
+        let nodes = node_types::read_node_types_str("test", json).unwrap();
         let signatures = compute_exposed_predicate_signatures(&nodes);
         let function = signatures
             .get(&node_types::TypeName {
@@ -1278,22 +1279,22 @@ named:
 
     #[test]
     fn generates_supertype_getters_and_concrete_overrides() {
-        let yaml = r"
-supertypes:
-  callable:
-    subtypes: [function]
-    fields:
-      parameter*: parameter
-      body?: block
-named:
-  function:
-    parameter*: parameter
-    body?: block
-  parameter:
-  block:
-";
-        let json = yeast::node_types_yaml::convert(yaml).unwrap();
-        let nodes = node_types::read_node_types_str("test", &json).unwrap();
+        let json = r#"[
+          {"type": "callable", "named": true,
+           "subtypes": [{"type": "function", "named": true}],
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
+           }},
+          {"type": "function", "named": true,
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
+           }},
+          {"type": "parameter", "named": true},
+          {"type": "block", "named": true}
+        ]"#;
+        let nodes = node_types::read_node_types_str("test", json).unwrap();
         let generated = convert_nodes(&nodes)
             .into_iter()
             .map(|element| element.to_string())

@@ -1,4 +1,4 @@
-/// Converts a YAML node-types file to the tree-sitter `node-types.json` format.
+/// Parses the YAML node-types format used by YEAST.
 ///
 /// # YAML format
 ///
@@ -28,9 +28,9 @@ use std::fmt::Write;
 
 use crate::cardinality::Cardinality;
 use crate::{CHILD_FIELD, ScalarType};
+use extractor_common::node_types::{FieldInfo, NodeInfo, NodeType};
 use indexmap::IndexMap;
 use serde::Deserialize;
-use serde_json::json;
 
 // Preserve the declaration order used by the AST dump.
 type YamlFields = IndexMap<String, TypeRefOrList>;
@@ -169,66 +169,53 @@ fn resolve_type_ref_pair(
     }
 }
 
-/// Resolve a `TypeRef` to a `{type, named}` JSON record, given the sets of known named
-/// and unnamed types.
 fn resolve_type_ref(
     type_ref: &TypeRef,
     named_types: &BTreeSet<String>,
     unnamed_types: &BTreeSet<String>,
-) -> serde_json::Value {
+) -> NodeType {
     let (kind, named) = resolve_type_ref_pair(type_ref, named_types, unnamed_types);
-    if named && ScalarType::from_name(&kind).is_some() {
-        // Distinguish YEAST scalars from ordinary Tree-sitter kinds with the same name.
-        json!({"type": kind, "named": true, "scalar": true})
-    } else {
-        json!({"type": kind, "named": named})
+    let scalar = named && ScalarType::from_name(&kind).is_some();
+    NodeType {
+        kind,
+        named,
+        scalar,
     }
 }
 
-/// Convert YAML string to node-types JSON string.
-pub fn convert(yaml_input: &str) -> Result<String, String> {
-    fn add_fields_to_json_entry(
-        entry: &mut serde_json::Value,
-        fields: Option<&YamlFields>,
-        named_types: &BTreeSet<String>,
-        unnamed_types: &BTreeSet<String>,
-    ) {
-        let mut json_fields = serde_json::Map::new();
-        let mut json_children = None;
+fn parse_fields(
+    fields: Option<&YamlFields>,
+    named_types: &BTreeSet<String>,
+    unnamed_types: &BTreeSet<String>,
+) -> (BTreeMap<String, FieldInfo>, Option<FieldInfo>) {
+    let mut parsed_fields = BTreeMap::new();
+    let mut parsed_children = None;
 
-        for (raw_field_name, type_refs) in fields.into_iter().flatten() {
-            let spec = parse_field_name(raw_field_name);
-            let types: Vec<_> = type_refs
-                .clone()
-                .into_vec()
-                .iter()
-                .map(|t| resolve_type_ref(t, named_types, unnamed_types))
-                .collect();
-            let field_info = json!({
-                "multiple": spec.cardinality.multiple,
-                "required": spec.cardinality.required,
-                "types": types,
-            });
+    for (raw_field_name, type_refs) in fields.into_iter().flatten() {
+        let spec = parse_field_name(raw_field_name);
+        let types: Vec<_> = type_refs
+            .clone()
+            .into_vec()
+            .iter()
+            .map(|t| resolve_type_ref(t, named_types, unnamed_types))
+            .collect();
+        let field_info = FieldInfo {
+            cardinality: spec.cardinality,
+            types,
+        };
 
-            if let Some(name) = spec.name {
-                json_fields.insert(name, field_info);
-            } else {
-                json_children = Some(field_info);
-            }
-        }
-
-        entry
-            .as_object_mut()
-            .unwrap()
-            .insert("fields".to_string(), json_fields.into());
-        if let Some(children) = json_children {
-            entry
-                .as_object_mut()
-                .unwrap()
-                .insert("children".to_string(), children);
+        if let Some(name) = spec.name {
+            parsed_fields.insert(name, field_info);
+        } else {
+            parsed_children = Some(field_info);
         }
     }
 
+    (parsed_fields, parsed_children)
+}
+
+/// Parse YAML node-type definitions without discarding repeated type references.
+pub fn node_types_from_yaml(yaml_input: &str) -> Result<Vec<NodeInfo>, String> {
     let yaml = parse_yaml(yaml_input)?;
 
     // Build the sets of known named and unnamed types for resolution.
@@ -245,46 +232,45 @@ pub fn convert(yaml_input: &str) -> Result<String, String> {
 
     // 1. Supertypes
     for (name, supertype) in &yaml.supertypes {
-        let subtypes: Vec<_> = supertype
+        let subtypes = supertype
             .subtypes()
             .iter()
             .map(|m| resolve_type_ref(m, &named_types, &unnamed_types))
             .collect();
-        let mut entry = json!({
-            "type": name,
-            "named": true,
-            "subtypes": subtypes,
+        let (fields, children) = parse_fields(supertype.fields(), &named_types, &unnamed_types);
+        output.push(NodeInfo {
+            kind: name.clone(),
+            named: true,
+            fields,
+            children,
+            subtypes,
         });
-        add_fields_to_json_entry(&mut entry, supertype.fields(), &named_types, &unnamed_types);
-        output.push(entry);
     }
 
     // 2. Named nodes
     for (name, fields_opt) in &yaml.named {
-        // Leaf tokens keep an empty field map, with no children or subtypes.
-        let mut entry = json!({
-            "type": name,
-            "named": true,
+        let (fields, children) = parse_fields(fields_opt.as_ref(), &named_types, &unnamed_types);
+        output.push(NodeInfo {
+            kind: name.clone(),
+            named: true,
+            fields,
+            children,
+            subtypes: Vec::new(),
         });
-        add_fields_to_json_entry(
-            &mut entry,
-            fields_opt.as_ref(),
-            &named_types,
-            &unnamed_types,
-        );
-
-        output.push(entry);
     }
 
     // 3. Unnamed tokens
     for name in &yaml.unnamed {
-        output.push(json!({
-            "type": name,
-            "named": false,
-        }));
+        output.push(NodeInfo {
+            kind: name.clone(),
+            named: false,
+            fields: BTreeMap::new(),
+            children: None,
+            subtypes: Vec::new(),
+        });
     }
 
-    serde_json::to_string_pretty(&output).map_err(|e| format!("Failed to serialize JSON: {e}"))
+    Ok(output)
 }
 
 /// Apply YAML node-type definitions to a mutable Schema.
@@ -706,15 +692,17 @@ mod tests {
             "supertypes:\n  Int: [identifier]\n",
             "unnamed: [Float]\n",
         ] {
-            let error = convert(yaml).unwrap_err();
+            let error = node_types_from_yaml(yaml).err().unwrap();
             assert!(error.contains("reserved for scalar fields"), "{error}");
         }
-        let error = convert("supertypes:\n  expr: [Boolean]\n").unwrap_err();
+        let error = node_types_from_yaml("supertypes:\n  expr: [Boolean]\n")
+            .err()
+            .unwrap();
         assert!(error.contains("cannot be a subtype"), "{error}");
     }
 
     #[test]
-    fn test_basic_conversion() {
+    fn test_basic_yaml_parsing() {
         let yaml = r#"
 supertypes:
   _expression:
@@ -726,7 +714,7 @@ named:
     left: _lhs
     right: _expression
   binary:
-    left: [_expression, _simple_numeric]
+    left: [_expression, _simple_numeric, _expression]
     operator: ["!=", "+"]
     right: _expression
   argument_list:
@@ -739,46 +727,51 @@ unnamed:
   - "end"
 "#;
 
-        let json_str = convert(yaml).unwrap();
-        let result: Vec<serde_json::Value> = serde_json::from_str(&json_str).unwrap();
+        let result = node_types_from_yaml(yaml).unwrap();
 
         // Check supertype
         let expr = &result[0];
-        assert_eq!(expr["type"], "_expression");
-        assert_eq!(expr["named"], true);
-        assert_eq!(expr["subtypes"].as_array().unwrap().len(), 2);
+        assert_eq!(expr.kind, "_expression");
+        assert!(expr.named);
+        assert_eq!(expr.subtypes.len(), 2);
 
         // Check assignment
-        let assign = result.iter().find(|n| n["type"] == "assignment").unwrap();
-        assert_eq!(assign["fields"]["left"]["required"], true);
-        assert_eq!(assign["fields"]["left"]["multiple"], false);
-        assert_eq!(assign["fields"]["left"]["types"][0]["type"], "_lhs");
-        assert_eq!(assign["fields"]["left"]["types"][0]["named"], true);
+        let assign = result.iter().find(|n| n.kind == "assignment").unwrap();
+        let left = &assign.fields["left"];
+        assert!(left.cardinality.required);
+        assert!(!left.cardinality.multiple);
+        assert_eq!(left.types[0].kind, "_lhs");
+        assert!(left.types[0].named);
 
         // Check binary.operator — "!=" and "+" should resolve to unnamed
-        let binary = result.iter().find(|n| n["type"] == "binary").unwrap();
-        let op_types = binary["fields"]["operator"]["types"].as_array().unwrap();
-        assert_eq!(op_types[0]["type"], "!=");
-        assert_eq!(op_types[0]["named"], false);
-        assert_eq!(op_types[1]["type"], "+");
-        assert_eq!(op_types[1]["named"], false);
+        let binary = result.iter().find(|n| n.kind == "binary").unwrap();
+        let left_types = &binary.fields["left"].types;
+        assert_eq!(
+            left_types
+                .iter()
+                .map(|t| t.kind.as_str())
+                .collect::<Vec<_>>(),
+            ["_expression", "_simple_numeric", "_expression"]
+        );
+        let op_types = &binary.fields["operator"].types;
+        assert_eq!(op_types[0].kind, "!=");
+        assert!(!op_types[0].named);
+        assert_eq!(op_types[1].kind, "+");
+        assert!(!op_types[1].named);
 
         // Check argument_list has children, not a field
-        let arg_list = result
-            .iter()
-            .find(|n| n["type"] == "argument_list")
-            .unwrap();
-        assert!(arg_list.get("children").is_some());
-        assert_eq!(arg_list["children"]["multiple"], true);
-        assert_eq!(arg_list["children"]["required"], false);
+        let arg_list = result.iter().find(|n| n.kind == "argument_list").unwrap();
+        let children = arg_list.children.as_ref().unwrap();
+        assert!(children.cardinality.multiple);
+        assert!(!children.cardinality.required);
 
         // Check identifier is a leaf
-        let ident = result.iter().find(|n| n["type"] == "identifier").unwrap();
-        assert_eq!(ident["fields"].as_object().unwrap().len(), 0);
+        let ident = result.iter().find(|n| n.kind == "identifier").unwrap();
+        assert!(ident.fields.is_empty());
 
         // Check unnamed tokens
-        let end = result.iter().find(|n| n["type"] == "end").unwrap();
-        assert_eq!(end["named"], false);
+        let end = result.iter().find(|n| n.kind == "end").unwrap();
+        assert!(!end.named);
     }
 
     #[test]
@@ -810,10 +803,9 @@ unnamed:
   - bar
 ";
 
-        let json_str = convert(yaml).unwrap();
-        let result: Vec<serde_json::Value> = serde_json::from_str(&json_str).unwrap();
-        let foo = result.iter().find(|n| n["type"] == "foo").unwrap();
-        assert_eq!(foo["fields"]["field"]["types"][0]["named"], false);
+        let result = node_types_from_yaml(yaml).unwrap();
+        let foo = result.iter().find(|n| n.kind == "foo").unwrap();
+        assert!(!foo.fields["field"].types[0].named);
     }
 
     #[test]
@@ -827,22 +819,21 @@ named:
     optional_multiple*: foo
 ";
 
-        let json_str = convert(yaml).unwrap();
-        let result: Vec<serde_json::Value> = serde_json::from_str(&json_str).unwrap();
-        let node = result.iter().find(|n| n["type"] == "test_node").unwrap();
-        let fields = node["fields"].as_object().unwrap();
+        let result = node_types_from_yaml(yaml).unwrap();
+        let node = result.iter().find(|n| n.kind == "test_node").unwrap();
+        let fields = &node.fields;
 
-        assert_eq!(fields["required_single"]["required"], true);
-        assert_eq!(fields["required_single"]["multiple"], false);
+        assert!(fields["required_single"].cardinality.required);
+        assert!(!fields["required_single"].cardinality.multiple);
 
-        assert_eq!(fields["optional_single"]["required"], false);
-        assert_eq!(fields["optional_single"]["multiple"], false);
+        assert!(!fields["optional_single"].cardinality.required);
+        assert!(!fields["optional_single"].cardinality.multiple);
 
-        assert_eq!(fields["required_multiple"]["required"], true);
-        assert_eq!(fields["required_multiple"]["multiple"], true);
+        assert!(fields["required_multiple"].cardinality.required);
+        assert!(fields["required_multiple"].cardinality.multiple);
 
-        assert_eq!(fields["optional_multiple"]["required"], false);
-        assert_eq!(fields["optional_multiple"]["multiple"], true);
+        assert!(!fields["optional_multiple"].cardinality.required);
+        assert!(fields["optional_multiple"].cardinality.multiple);
     }
 
     #[test]
@@ -867,14 +858,13 @@ named:
   block:
 ";
 
-        let json = convert(yaml).unwrap();
-        let result: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
-        let callable = result.iter().find(|n| n["type"] == "callable").unwrap();
-        assert_eq!(callable["subtypes"].as_array().unwrap().len(), 2);
-        assert_eq!(callable["fields"]["parameter"]["multiple"], true);
-        assert_eq!(callable["fields"]["parameter"]["required"], false);
-        assert_eq!(callable["fields"]["body"]["multiple"], false);
-        assert_eq!(callable["fields"]["body"]["required"], false);
+        let result = node_types_from_yaml(yaml).unwrap();
+        let callable = result.iter().find(|n| n.kind == "callable").unwrap();
+        assert_eq!(callable.subtypes.len(), 2);
+        assert!(callable.fields["parameter"].cardinality.multiple);
+        assert!(!callable.fields["parameter"].cardinality.required);
+        assert!(!callable.fields["body"].cardinality.multiple);
+        assert!(!callable.fields["body"].cardinality.required);
 
         let schema = schema_from_yaml(yaml).unwrap();
         let parameter = schema.field_id_for_name("parameter").unwrap();
@@ -929,59 +919,25 @@ named:
     }
 
     #[test]
-    fn test_round_trip() {
-        let yaml_input = r#"
-supertypes:
-  _expression:
-    - assignment
-    - identifier
-
-named:
-  assignment:
-    left: _expression
-    right?: _expression
-    $children*: identifier
-  identifier:
-
-unnamed:
-  - "="
-  - end
-"#;
-
-        // YAML → JSON → YAML
-        let json = convert(yaml_input).unwrap();
-        let yaml_output = convert_from_json(&json).unwrap();
-        // YAML → JSON again (should be identical)
-        let json2 = convert(&yaml_output).unwrap();
-
-        let v1: serde_json::Value = serde_json::from_str(&json).unwrap();
-        let v2: serde_json::Value = serde_json::from_str(&json2).unwrap();
-        assert_eq!(v1, v2);
-    }
-
-    #[test]
-    fn test_supertype_fields_round_trip() {
-        let yaml = r"
-supertypes:
-  callable:
-    subtypes: [function, closure]
-    fields:
-      parameter*: parameter
-      body?: block
-
-named:
-  function:
-  closure:
-  parameter:
-  block:
-";
-
-        let json = convert(yaml).unwrap();
-        let yaml_output = convert_from_json(&json).unwrap();
-        let json_output = convert(&yaml_output).unwrap();
-        assert_eq!(
-            serde_json::from_str::<serde_json::Value>(&json).unwrap(),
-            serde_json::from_str::<serde_json::Value>(&json_output).unwrap()
-        );
+    fn test_json_import_preserves_supertype_fields() {
+        let yaml = convert_from_json(
+            r#"[
+            {"type": "callable", "named": true, "subtypes": [
+                {"type": "function", "named": true}
+            ], "fields": {
+                "body": {"multiple": false, "required": false, "types": [
+                    {"type": "block", "named": true}
+                ]}
+            }},
+            {"type": "function", "named": true},
+            {"type": "block", "named": true}
+        ]"#,
+        )
+        .unwrap();
+        let nodes = node_types_from_yaml(&yaml).unwrap();
+        let callable = nodes.iter().find(|n| n.kind == "callable").unwrap();
+        assert_eq!(callable.subtypes[0].kind, "function");
+        assert_eq!(callable.fields["body"].types[0].kind, "block");
+        assert!(!callable.fields["body"].cardinality.required);
     }
 }

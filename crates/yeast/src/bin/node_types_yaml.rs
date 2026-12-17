@@ -4,15 +4,11 @@ use std::io::Read;
 #[derive(Parser)]
 #[clap(
     name = "node-types-yaml",
-    about = "Convert between YAML and JSON node-types formats"
+    about = "Convert Tree-sitter JSON node-types to YAML"
 )]
 struct Cli {
     /// Input file (reads from stdin if not provided)
     input: Option<String>,
-
-    /// Convert from JSON to YAML (default is YAML to JSON)
-    #[arg(long)]
-    from_json: bool,
 }
 
 fn main() {
@@ -34,11 +30,7 @@ fn main() {
         buf
     };
 
-    let result = if args.from_json {
-        yeast::node_types_yaml::convert_from_json(&input)
-    } else {
-        yeast::node_types_yaml::convert(&input)
-    };
+    let result = yeast::node_types_yaml::convert_from_json(&input);
 
     match result {
         Ok(output) => print!("{output}"),

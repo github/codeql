@@ -508,11 +508,11 @@ fn raw_tree_sitter_kinds_are_not_scalars() {
 #[test]
 fn scalar_fields_cannot_mix_types() {
     for types in ["[Int, String]", "[Int, identifier]"] {
-        let json = yeast::node_types_yaml::convert(&format!(
+        let nodes = yeast::node_types_yaml::node_types_from_yaml(&format!(
             "named:\n  root:\n    value: {types}\n  identifier:\n"
         ))
         .unwrap();
-        let error = read_node_types_str("test", &json).unwrap_err();
+        let error = convert_nodes("test", &nodes).unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
         assert!(error.to_string().contains("scalar field root.value"));
     }
@@ -529,50 +529,4 @@ fn to_snake_case_test() {
     assert_eq!("ruby", to_snake_case("Ruby"));
     assert_eq!("erb", to_snake_case("ERB"));
     assert_eq!("embedded_template", to_snake_case("EmbeddedTemplate"));
-}
-
-#[test]
-fn supertype_fields_are_preserved() {
-    let yaml = r"
-supertypes:
-  callable:
-    subtypes: [function]
-    fields:
-      parameter*: parameter
-      body?: block
-named:
-  function:
-  parameter:
-  block:
-";
-    let json = yeast::node_types_yaml::convert(yaml).unwrap();
-    let nodes = read_node_types_str("test", &json).unwrap();
-    let callable = nodes
-        .get(&TypeName {
-            kind: "callable".to_owned(),
-            named: true,
-        })
-        .unwrap();
-    let EntryKind::Union { fields, .. } = &callable.kind else {
-        panic!("callable should be a union");
-    };
-
-    assert_eq!(fields.len(), 2);
-    assert_eq!(fields[0].getter_name, "getBody");
-    assert!(matches!(
-        fields[0].storage,
-        Storage::Table {
-            has_index: false,
-            ..
-        }
-    ));
-    assert_eq!(fields[1].getter_name, "getParameter");
-    assert_eq!(fields[1].any_getter_name.as_deref(), Some("getAParameter"));
-    assert!(matches!(
-        fields[1].storage,
-        Storage::Table {
-            has_index: true,
-            ..
-        }
-    ));
 }

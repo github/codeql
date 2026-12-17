@@ -1,8 +1,9 @@
 # YAML Node Types Format
 
 The YAML node-types format is a human-friendly alternative to tree-sitter's
-`node-types.json`. It can be converted to and from JSON using the
-`node_types_yaml` tool.
+`node-types.json`. The `node_types_yaml` tool imports tree-sitter JSON into
+this format. YEAST parses YAML directly into the shared node model used for QL
+generation and extraction.
 
 ## Overview
 
@@ -70,8 +71,9 @@ named:
 {"type": "pass_statement", "named": true, "fields": {}}
 ```
 
-The generated JSON is identical, but the YAML distinction lets `rules!`
-recognize when a bare rule result should inherit leaf content.
+The corresponding JSON node definitions are identical, but the YAML
+distinction lets `rules!` recognize when a bare rule result should inherit leaf
+content.
 
 JSON node-types files do not preserve this distinction. Converting YAML to
 JSON and back renders both forms as empty values, so explicit `{}` mappings for
@@ -234,16 +236,10 @@ unnamed:
 
 ## CLI usage
 
-Convert YAML to JSON:
+Convert Tree-sitter JSON to YAML:
 
 ```
-node_types_yaml input.yaml > node-types.json
+node_types_yaml node-types.json > node-types.yaml
 ```
 
-Convert JSON to YAML:
-
-```
-node_types_yaml --from-json node-types.json > node-types.yaml
-```
-
-Both commands also accept input from stdin if no file argument is given.
+The command also accepts input from stdin if no file argument is given.

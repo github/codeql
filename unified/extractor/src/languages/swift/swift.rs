@@ -2136,13 +2136,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
     }
 }
 
-pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::LanguageSpec {
+pub fn language_spec() -> desugaring::LanguageSpec {
     let config = DesugaringConfig::<SwiftContext>::new()
         .with_ignored_location_fields(["trailingComma"])
         .add_phase("translate", translation_rules())
-        .with_output_node_types_yaml(desugared_ast_schema);
+        .with_output_node_types_yaml(super::OUTPUT_AST_SCHEMA);
     desugaring::LanguageSpecBuilder {
         prefix: "swift",
+        output_node_types: super::output_node_types,
         parser: Box::new(super::swift_parse::parse),
         desugaring: config,
         file_globs: vec!["*.swift".into(), "*.swiftinterface".into()],

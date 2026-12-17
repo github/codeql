@@ -1005,8 +1005,8 @@ named:
 "
         );
         let output_schema = yeast::node_types_yaml::schema_from_yaml(&yaml).unwrap();
-        let json = yeast::node_types_yaml::convert(&yaml).unwrap();
-        let node_types = node_types::read_node_types_str("test", &json).unwrap();
+        let nodes = yeast::node_types_yaml::node_types_from_yaml(&yaml).unwrap();
+        let node_types = node_types::convert_nodes("test", &nodes).unwrap();
         let input = yeast::Ast::with_schema(output_schema.clone());
         let mut ast = yeast::OutputAst::with_schema(output_schema);
         let mut context = ();
@@ -1058,23 +1058,24 @@ named:
 
     #[test]
     fn reused_output_node_gets_label_for_each_occurrence() {
-        const OUTPUT_SCHEMA: &str = r"
-    named:
-      root:
-        node*: container
-      container:
-        value: string_literal
-      string_literal:
-    ";
-
-        let output_schema = yeast::node_types_yaml::schema_from_yaml(OUTPUT_SCHEMA).unwrap();
-        let node_types_json = yeast::node_types_yaml::convert(OUTPUT_SCHEMA).unwrap();
-        let node_types = node_types::read_node_types_str("test", &node_types_json).unwrap();
-        let mut ast = yeast::OutputAst::with_schema(output_schema);
+        let json = r#"[
+          {"type": "root", "named": true,
+           "fields": {
+             "node": {"multiple": true, "required": false, "types": [{"type": "container", "named": true}]}
+           }},
+          {"type": "container", "named": true,
+           "fields": {
+             "value": {"multiple": false, "required": true, "types": [{"type": "string_literal", "named": true}]}
+           }},
+          {"type": "string_literal", "named": true}
+        ]"#;
+        let node_types = node_types::read_node_types_str("test", json).unwrap();
+        let mut ast = yeast::OutputAst::with_schema(yeast::schema::Schema::new());
         let node_field = ast.register_field("node");
         let value_field = ast.register_field("value");
         let container_kind = ast.register_kind("container");
         let root_kind = ast.register_kind("root");
+        ast.register_kind("string_literal");
 
         let literal = ast.create_named_token("string_literal", "value".to_owned());
         let first_container = ast.create_node(
