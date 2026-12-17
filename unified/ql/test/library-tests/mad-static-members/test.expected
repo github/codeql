@@ -18,8 +18,13 @@ baseMetaType
 | test.swift:49:13:49:22 | staticProp | StaticTest.Type |
 | test.swift:50:13:50:24 | staticMethod | StaticTest.Type |
 | test.swift:51:13:51:24 | instanceProp | StaticTest.Type |
-| test.swift:60:13:60:23 | staticField | DeclaredType.Type |
-| test.swift:69:9:69:32 | ... .staticField | DeclaredType.Type |
+| test.swift:63:13:63:23 | staticField | DeclaredType.Type |
+| test.swift:72:9:72:32 | ... .staticField | DeclaredType.Type |
+| test.swift:77:27:77:33 | ... .shared | DeclaredType.Type |
+| test.swift:81:9:81:25 | ... .init | DeclaredType.Type |
+| test.swift:82:9:82:25 | ... .make | DeclaredType.Type |
+| test.swift:83:27:83:31 | ... .init | DeclaredType.Type |
+| test.swift:84:27:84:31 | ... .make | DeclaredType.Type |
 instanceMember
 | StaticTest | init |
 | StaticTest | instanceMethod |

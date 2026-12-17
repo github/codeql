@@ -54,7 +54,10 @@ extension StaticTest {
 
 class DeclaredType {
     static var staticField = 0
+    static var shared = DeclaredType()
     var instanceField = 0
+
+    static func make() -> DeclaredType { return DeclaredType() }
 
     static func staticContext() {
         _ = staticField  // $ baseMetaType=DeclaredType.Type
@@ -68,4 +71,15 @@ class DeclaredType {
 func testDeclaredType(obj: DeclaredType) {
     _ = DeclaredType.staticField  // $ baseMetaType=DeclaredType.Type
     _ = obj.instanceField
+}
+
+func testLeadingDot() {
+    let x: DeclaredType = .shared  // $ baseMetaType=DeclaredType.Type
+}
+
+func testConstructionsAndCalls() {
+    _ = DeclaredType.init()  // $ baseMetaType=DeclaredType.Type
+    _ = DeclaredType.make()  // $ baseMetaType=DeclaredType.Type
+    let x: DeclaredType = .init()  // $ baseMetaType=DeclaredType.Type
+    let y: DeclaredType = .make()  // $ baseMetaType=DeclaredType.Type
 }

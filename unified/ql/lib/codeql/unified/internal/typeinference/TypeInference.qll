@@ -986,6 +986,13 @@ module Input3 implements InputSig3 {
     }
   }
 
+  /**
+   * Gets the type qualifying the leading-dot access `access`, such as `T` in `let x: T = .foo`.
+   */
+  additional Type inferLeadingDotQualifierType(MemberAccessExpr access) {
+    result = LeadingDot::inferQualifierType(access, TypePath::nil())
+  }
+
   Type inferTypeLanguageSpecific(AstNode n, TypePath path) {
     result = Plugin::inferType(n, path)
     or
@@ -1062,13 +1069,25 @@ Type inferVariableType(LocalVariable variable) {
 /**
  * Gets the type of the given base of `access`.
  *
- * If the base is a reference to a class-like type, as in `Foo.bar`, or is an implicit
- * reference to the enclosing type in a static context, the result is a `MetaType`.
+ * If the base is a reference to a class-like type, as in `Foo.bar`, is a leading dot, as in
+ * `.bar`, or is an implicit reference to the enclosing type in a static context, the result is
+ * a `MetaType`.
  */
 Type inferBaseType(MemberAccess access) {
-  result = inferType(access.(MemberAccessExpr).getBase())
-  or
-  result.(MetaType).getInstanceType() = access.(MemberAccessExpr).getBase().(TypeMention).getType()
+  exists(Expr base | base = access.(MemberAccessExpr).getBase() |
+    // A reference to a type, as in `Foo.bar`. Note that the receiver of a construction, as in
+    // `Foo.init()`, has the instance type as its inferred type, but its base type is still the
+    // meta type.
+    result.(MetaType).getInstanceType() = base.(TypeMention).getType()
+    or
+    // A leading dot, as in `.bar`, refers to the contextual type
+    base instanceof InferredTypeExpr and
+    result.(MetaType).getInstanceType() = Input3::inferLeadingDotQualifierType(access)
+    or
+    not base instanceof TypeMention and
+    not base instanceof InferredTypeExpr and
+    result = inferType(base)
+  )
   or
   access =
     any(UnqualifiedMemberAccess uma |

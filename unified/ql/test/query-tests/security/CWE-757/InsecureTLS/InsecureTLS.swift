@@ -203,8 +203,8 @@ func case_22(config: URLSessionConfiguration) {
 }
 
 func testLeadingDotVersions(config: URLSessionConfiguration) {
-  config.tlsMinimumSupportedProtocolVersion = .TLSv10 // $ MISSING: Alert
-  config.tlsMinimumSupportedProtocol = .tlsProtocol11 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = .TLSv10 // $ Alert
+  config.tlsMinimumSupportedProtocol = .tlsProtocol11 // $ Alert
   config.tlsMinimumSupportedProtocolVersion = .TLSv12 // GOOD
   config.tlsMinimumSupportedProtocol = .tlsProtocol12 // GOOD
 }
