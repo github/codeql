@@ -932,6 +932,7 @@ name = "extractor-common"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "serde",
  "tracing-subscriber",
  "zstd",
 ]
@@ -3602,6 +3603,7 @@ dependencies = [
 name = "yeast-schema"
 version = "0.1.0"
 dependencies = [
+ "extractor-common",
  "indexmap",
  "serde",
  "serde_json",

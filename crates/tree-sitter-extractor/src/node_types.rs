@@ -1,12 +1,11 @@
-use serde::Deserialize;
 use std::collections::BTreeMap;
-use std::path::Path;
-
 use std::collections::BTreeSet as Set;
 use std::fs;
-use yeast::schema::Cardinality;
+use std::path::Path;
 
+pub use extractor_common::node_types::{FieldInfo, NodeInfo, NodeType};
 pub use yeast::ScalarType;
+use yeast::schema::Cardinality;
 
 /// A lookup table from `TypeName` to `Entry`.
 pub type NodeTypeMap = BTreeMap<TypeName, Entry>;
@@ -277,13 +276,14 @@ fn add_field(
 ) -> std::io::Result<()> {
     let parent_flattened_name = node_type_name(&parent_type_name.kind, parent_type_name.named);
     let column_name = escape_name(&name_for_field_or_child(field_name.as_ref()));
-    let storage = if field_info.cardinality == Cardinality::SINGLE {
+    let cardinality = field_info.cardinality;
+    let storage = if cardinality == Cardinality::SINGLE {
         // This field must appear exactly once, so we add it as
         // a column to the main table for the node type.
         Storage::Column { name: column_name }
     } else {
         // Put the field in an auxiliary table.
-        let has_index = field_info.cardinality.multiple;
+        let has_index = cardinality.multiple;
         let field_table_name = escape_name(&format!(
             "{}_{}_{}",
             prefix,
@@ -354,8 +354,7 @@ fn add_field(
         Some('a' | 'e' | 'i' | 'o' | 'u') => "An",
         _ => "A",
     };
-    let any_getter_name = field_info
-        .cardinality
+    let any_getter_name = cardinality
         .multiple
         .then(|| format!("get{article}{getter_suffix}"));
     fields.push(Field {
@@ -370,35 +369,6 @@ fn add_field(
         storage,
     });
     Ok(())
-}
-#[derive(Deserialize)]
-pub struct NodeInfo {
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub named: bool,
-    #[serde(skip_serializing_if = "BTreeMap::is_empty", default)]
-    pub fields: BTreeMap<String, FieldInfo>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub children: Option<FieldInfo>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
-    pub subtypes: Vec<NodeType>,
-}
-
-#[derive(Deserialize)]
-pub struct NodeType {
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub named: bool,
-    /// Set only for scalar references generated from YEAST YAML.
-    #[serde(default)]
-    scalar: bool,
-}
-
-#[derive(Deserialize)]
-pub struct FieldInfo {
-    #[serde(flatten)]
-    pub cardinality: Cardinality,
-    pub types: Vec<NodeType>,
 }
 
 /// Given a tree-sitter node type's (kind, named) pair, returns a single string
