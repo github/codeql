@@ -224,7 +224,7 @@ test(s: "begin \u{0001F44D}\u{0001F3FF} end")
 
 extension String {
     func newStringMethod() {
-        _ = NSMakeRange(0, count) // $ MISSING: Alert
+        _ = NSMakeRange(0, count) // $ Alert
         _ = NSMakeRange(0, utf8.count) // $ MISSING: Alert
         _ = NSMakeRange(0, utf16.count) // GOOD (`String.UTF16View` and `NSString` lengths are equivalent)
         _ = NSMakeRange(0, unicodeScalars.count) // $ MISSING: Alert

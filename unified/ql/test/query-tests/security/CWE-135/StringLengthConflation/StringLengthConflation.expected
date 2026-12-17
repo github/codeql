@@ -45,6 +45,7 @@
 | StringLengthConflation.swift:219:37:219:43 | ... .count | StringLengthConflation.swift:219:37:219:43 | ... .count | StringLengthConflation.swift:219:37:219:43 | ... .count | This String length is used in a String.UTF8View, but it may not be equivalent. |
 | StringLengthConflation.swift:219:37:219:43 | ... .count | StringLengthConflation.swift:219:37:219:43 | ... .count | StringLengthConflation.swift:219:37:219:43 | ... .count | This String length is used in a String.UTF16View, but it may not be equivalent. |
 | StringLengthConflation.swift:219:37:219:43 | ... .count | StringLengthConflation.swift:219:37:219:43 | ... .count | StringLengthConflation.swift:219:37:219:43 | ... .count | This String length is used in a String.UnicodeScalarView, but it may not be equivalent. |
+| StringLengthConflation.swift:227:28:227:32 | count | StringLengthConflation.swift:227:28:227:32 | count | StringLengthConflation.swift:227:28:227:32 | count | This String length is used in an NSString, but it may not be equivalent. |
 edges
 nodes
 | StringLengthConflation.swift:53:43:53:51 | ... .length | semmle.label | ... .length |
@@ -67,4 +68,5 @@ nodes
 | StringLengthConflation.swift:196:59:196:65 | ... .count | semmle.label | ... .count |
 | StringLengthConflation.swift:218:35:218:43 | ... .length | semmle.label | ... .length |
 | StringLengthConflation.swift:219:37:219:43 | ... .count | semmle.label | ... .count |
+| StringLengthConflation.swift:227:28:227:32 | count | semmle.label | count |
 subpaths
