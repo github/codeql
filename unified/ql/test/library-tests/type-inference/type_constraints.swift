@@ -226,7 +226,7 @@ extension Accumulator where T: Equatable {
 func testConstrainedExtensions() {
   let intAcc = Accumulator(values: [1, 2, 3])  // $ target=Accumulator.init
   let cnt = intAcc.count()  // $ type=cnt:Int target=Accumulator.count
-  let tot = intAcc.total()  // $ target=Accumulator.total $ MISSING: type=tot:Int
+  let tot = intAcc.total()  // $ type=tot:Int target=Accumulator.total
   let has = intAcc.contains(2)  // $ type=has:Bool target=Accumulator.contains
 }
 
