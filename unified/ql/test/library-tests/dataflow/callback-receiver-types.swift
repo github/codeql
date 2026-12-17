@@ -56,3 +56,15 @@ func testOptionalModelOnArray() {
     // Optional.map must not treat the callback's return as the whole array.
     sink(mapped)
 }
+
+class UnrelatedMapReceiver {}
+
+func testUnknownCollectionMap(unknown: UnknownType, unrelated: UnrelatedMapReceiver) {
+    for value in unknown.map({ _ in source("map.unknown.output") }) {
+        sink(value)  // $ MISSING: hasValueFlow=map.unknown.output
+    }
+
+    for value in unrelated.map({ _ in source("map.unrelated.output") }) {
+        sink(value)
+    }
+}
