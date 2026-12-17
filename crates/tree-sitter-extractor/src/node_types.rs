@@ -38,6 +38,27 @@ pub struct TypeName {
     pub named: bool,
 }
 
+impl TypeName {
+    pub fn new(kind: impl Into<String>, named: bool) -> Self {
+        Self {
+            kind: kind.into(),
+            named,
+        }
+    }
+}
+
+impl From<&NodeType> for TypeName {
+    fn from(node: &NodeType) -> Self {
+        Self::new(node.kind.as_str(), node.named)
+    }
+}
+
+impl From<&NodeInfo> for TypeName {
+    fn from(node: &NodeInfo) -> Self {
+        Self::new(node.kind.as_str(), node.named)
+    }
+}
+
 #[derive(Debug)]
 pub enum FieldTypeInfo {
     /// A scalar value stored directly.
@@ -123,147 +144,96 @@ pub fn read_node_types_str(prefix: &str, node_types_json: &str) -> std::io::Resu
     convert_nodes(prefix, &node_types)
 }
 
-fn convert_type(node_type: &NodeType) -> TypeName {
-    TypeName {
-        kind: node_type.kind.clone(),
-        named: node_type.named,
-    }
+fn convert_types(node_types: &[NodeType]) -> Set<TypeName> {
+    node_types.iter().map(TypeName::from).collect()
 }
 
-fn convert_types(node_types: &[NodeType]) -> Set<TypeName> {
-    node_types.iter().map(convert_type).collect()
+fn is_token(node: &NodeInfo) -> bool {
+    node.subtypes.is_empty() && node.fields.is_empty() && node.children.is_none()
 }
 
 #[allow(clippy::too_many_lines)]
 pub fn convert_nodes(prefix: &str, nodes: &[NodeInfo]) -> std::io::Result<NodeTypeMap> {
-    let mut entries = NodeTypeMap::new();
-    let mut token_kinds = Set::new();
+    let (named_tokens, unnamed_tokens): (Set<_>, Set<_>) = nodes
+        .iter()
+        .filter(|node| is_token(node))
+        .map(TypeName::from)
+        .partition(|token| token.named);
+    // Number named tokens in sorted order, independent of input order.
+    let token_kinds = named_tokens
+        .into_iter()
+        .zip(1..)
+        .chain(unnamed_tokens.into_iter().zip(std::iter::repeat(0)))
+        .collect::<BTreeMap<_, _>>();
 
-    // First, find all the token kinds
-    for node in nodes {
-        if node.subtypes.is_empty() && node.fields.is_empty() && node.children.is_none() {
-            let type_name = TypeName {
-                kind: node.kind.clone(),
-                named: node.named,
-            };
-            token_kinds.insert(type_name);
-        }
-    }
+    nodes
+        .iter()
+        .map(|node| {
+            let type_name = TypeName::from(node);
+            let flattened_name = node_type_name(&node.kind, node.named);
+            let entry = if let Some(&kind_id) = token_kinds.get(&type_name) {
+                // Handle tokens
+                if node.named {
+                    Entry {
+                        dbscheme_name: escape_name(&format!("{prefix}_token_{flattened_name}")),
+                        ql_class_name: dbscheme_name_to_class_name(&escape_name(&flattened_name)),
+                        kind: EntryKind::Token { kind_id },
+                    }
+                } else {
+                    Entry {
+                        dbscheme_name: format!("{prefix}_reserved_word"),
+                        ql_class_name: "ReservedWord".to_owned(),
+                        kind: EntryKind::Token { kind_id },
+                    }
+                }
+            } else {
+                let mut fields = Vec::new();
 
-    for node in nodes {
-        let flattened_name = &node_type_name(&node.kind, node.named);
-        let dbscheme_name = escape_name(flattened_name);
-        let ql_class_name = dbscheme_name_to_class_name(&dbscheme_name);
-        let dbscheme_name = format!("{prefix}_{dbscheme_name}");
-        let subtypes = &node.subtypes;
-        if !subtypes.is_empty() {
-            // It's a tree-sitter supertype node, for which we create a union
-            // type.
-            let type_name = TypeName {
-                kind: node.kind.clone(),
-                named: node.named,
-            };
-            let mut fields = Vec::new();
-            for (field_name, field_info) in &node.fields {
-                add_field(
-                    prefix,
-                    &type_name,
-                    Some(field_name.clone()),
-                    field_info,
-                    &mut fields,
-                    &token_kinds,
-                )?;
-            }
-            if let Some(children) = &node.children {
-                add_field(
-                    prefix,
-                    &type_name,
-                    None,
-                    children,
-                    &mut fields,
-                    &token_kinds,
-                )?;
-            }
-            entries.insert(
-                type_name,
-                Entry {
-                    dbscheme_name,
-                    ql_class_name,
-                    kind: EntryKind::Union {
-                        members: convert_types(subtypes),
+                // If the type also has fields or children, then we create either
+                // auxiliary tables or columns in the defining table for them.
+                for (field_name, field_info) in &node.fields {
+                    add_field(
+                        prefix,
+                        &type_name,
+                        Some(field_name.clone()),
+                        field_info,
+                        &mut fields,
+                        &token_kinds,
+                    )?;
+                }
+                if let Some(children) = &node.children {
+                    // Treat children as if they were a field called 'child'.
+                    add_field(
+                        prefix,
+                        &type_name,
+                        None,
+                        children,
+                        &mut fields,
+                        &token_kinds,
+                    )?;
+                }
+                let kind = if node.subtypes.is_empty() {
+                    let table_name = escape_name(&format!("{flattened_name}_def"));
+                    EntryKind::Table {
+                        name: format!("{prefix}_{table_name}"),
                         fields,
-                    },
-                },
-            );
-        } else if node.fields.is_empty() && node.children.is_none() {
-            // Token kind, handled above.
-        } else {
-            // It's a product type, defined by a table.
-            let type_name = TypeName {
-                kind: node.kind.clone(),
-                named: node.named,
-            };
-            let table_name = escape_name(&(format!("{flattened_name}_def")));
-            let table_name = format!("{prefix}_{table_name}");
-
-            let mut fields = Vec::new();
-
-            // If the type also has fields or children, then we create either
-            // auxiliary tables or columns in the defining table for them.
-            for (field_name, field_info) in &node.fields {
-                add_field(
-                    prefix,
-                    &type_name,
-                    Some(field_name.clone()),
-                    field_info,
-                    &mut fields,
-                    &token_kinds,
-                )?;
-            }
-            if let Some(children) = &node.children {
-                // Treat children as if they were a field called 'child'.
-                add_field(
-                    prefix,
-                    &type_name,
-                    None,
-                    children,
-                    &mut fields,
-                    &token_kinds,
-                )?;
-            }
-            entries.insert(
-                type_name,
-                Entry {
-                    dbscheme_name,
-                    ql_class_name,
-                    kind: EntryKind::Table {
-                        name: table_name,
+                    }
+                } else {
+                    EntryKind::Union {
+                        members: convert_types(&node.subtypes),
                         fields,
-                    },
-                },
-            );
-        }
-    }
-    let mut counter = 0;
-    for type_name in token_kinds {
-        let entry = if type_name.named {
-            counter += 1;
-            let unprefixed_name = node_type_name(&type_name.kind, true);
-            Entry {
-                dbscheme_name: escape_name(&format!("{prefix}_token_{unprefixed_name}")),
-                ql_class_name: dbscheme_name_to_class_name(&escape_name(&unprefixed_name)),
-                kind: EntryKind::Token { kind_id: counter },
-            }
-        } else {
-            Entry {
-                dbscheme_name: format!("{prefix}_reserved_word"),
-                ql_class_name: "ReservedWord".to_owned(),
-                kind: EntryKind::Token { kind_id: 0 },
-            }
-        };
-        entries.insert(type_name, entry);
-    }
-    Ok(entries)
+                    }
+                };
+                let dbscheme_name = escape_name(&flattened_name);
+                Entry {
+                    ql_class_name: dbscheme_name_to_class_name(&dbscheme_name),
+                    dbscheme_name: format!("{prefix}_{dbscheme_name}"),
+                    kind,
+                }
+            };
+            Ok((type_name, entry))
+        })
+        .collect()
 }
 
 fn add_field(
@@ -272,7 +242,7 @@ fn add_field(
     field_name: Option<String>,
     field_info: &FieldInfo,
     fields: &mut Vec<Field>,
-    token_kinds: &Set<TypeName>,
+    token_kinds: &BTreeMap<TypeName, usize>,
 ) -> std::io::Result<()> {
     let parent_flattened_name = node_type_name(&parent_type_name.kind, parent_type_name.named);
     let column_name = escape_name(&name_for_field_or_child(field_name.as_ref()));
@@ -318,7 +288,7 @@ fn add_field(
         && field_info
             .types
             .iter()
-            .all(|t| !t.named && token_kinds.contains(&convert_type(t)))
+            .all(|t| !t.named && token_kinds.contains_key(&TypeName::from(t)))
     {
         // All possible types for this field are reserved words. The db
         // representation will be an `int` with a `case @foo.field = ...` to
@@ -358,10 +328,7 @@ fn add_field(
         .multiple
         .then(|| format!("get{article}{getter_suffix}"));
     fields.push(Field {
-        parent: TypeName {
-            kind: parent_type_name.kind.clone(),
-            named: parent_type_name.named,
-        },
+        parent: parent_type_name.clone(),
         type_info,
         name: field_name,
         getter_name,
@@ -495,14 +462,28 @@ fn raw_tree_sitter_kinds_are_not_scalars() {
       {"type": "String", "named": true}
     ]"#;
     let nodes = read_node_types_str("test", json).unwrap();
-    let root = &nodes[&TypeName {
-        kind: "root".to_owned(),
-        named: true,
-    }];
+    let root = &nodes[&TypeName::new("root", true)];
     let EntryKind::Table { fields, .. } = &root.kind else {
         panic!("root should be a table");
     };
     assert!(matches!(fields[0].type_info, FieldTypeInfo::Single(_)));
+}
+
+#[test]
+fn token_kind_ids_follow_sorted_named_kinds() {
+    let nodes = read_node_types_str(
+        "test",
+        r#"[
+            {"type": "z", "named": true},
+            {"type": "a", "named": false},
+            {"type": "a", "named": true}
+        ]"#,
+    )
+    .unwrap();
+    for (kind, named, expected_id) in [("a", false, 0), ("a", true, 1), ("z", true, 2)] {
+        let entry = &nodes[&TypeName::new(kind, named)];
+        assert!(matches!(entry.kind, EntryKind::Token { kind_id } if kind_id == expected_id));
+    }
 }
 
 #[test]

@@ -515,10 +515,7 @@ impl<'a> Visitor<'a> {
                 parent.2.push(ChildNode {
                     field_name,
                     value,
-                    type_name: TypeName {
-                        kind: node.kind().to_owned(),
-                        named: true,
-                    },
+                    type_name: TypeName::new(node.kind(), true),
                 });
             }
         } else {
@@ -534,10 +531,7 @@ impl<'a> Visitor<'a> {
         let (id, _, child_nodes) = self.stack.pop().expect("Vistor: empty stack");
         let loc = location_for(self, self.file_label, node);
         let loc_label = location_label(self.trap_writer, loc);
-        let type_name = TypeName {
-            kind: node.kind().to_owned(),
-            named: node.is_named(),
-        };
+        let type_name = TypeName::new(node.kind(), node.is_named());
         let table = self
             .schema
             .get(&type_name)
@@ -630,10 +624,7 @@ impl<'a> Visitor<'a> {
                 parent.2.push(ChildNode {
                     field_name,
                     value: trap::Arg::Label(id),
-                    type_name: TypeName {
-                        kind: node.kind().to_owned(),
-                        named: node.is_named(),
-                    },
+                    type_name,
                 });
             }
         }

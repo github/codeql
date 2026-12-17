@@ -1253,10 +1253,7 @@ mod tests {
         let nodes = node_types::read_node_types_str("test", json).unwrap();
         let signatures = compute_exposed_predicate_signatures(&nodes);
         let function = signatures
-            .get(&node_types::TypeName {
-                kind: "function".to_owned(),
-                named: true,
-            })
+            .get(&node_types::TypeName::new("function", true))
             .unwrap();
 
         assert!(function.contains(&PredicateSignature {
