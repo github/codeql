@@ -1813,7 +1813,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Each container sets `ctx.in_function_type` before returning its raw
         // children, so structural interpolation translates them in the right
         // context. The shared `tupleTypeElement` rule below reads it. An
-        // element's label (`firstName`) is optional.
+        // element's label (`firstName`) is optional. A single unlabeled
+        // element without an arrow is just a parenthesized type.
+        rule!(
+            (tupleType
+                elements: (tupleTypeElement firstName: _? @name type: @ty)
+                elements: _* @rest)
+            where name.is_none() && rest.is_empty() => expr { ty }
+        ),
         rule!(
             (tupleType elements: _* @elems)
             =>
