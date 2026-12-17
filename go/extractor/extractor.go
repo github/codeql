@@ -541,26 +541,7 @@ func extractObjects(tw *trap.Writer, scope *types.Scope, scopeLabel trap.Label) 
 		obj := scope.Lookup(name)
 		lbl, exists := tw.Labeler.ScopedObjectID(obj, func() trap.Label { return extractType(tw, obj.Type()) })
 		if !exists {
-			// Populate type parameter parents for functions. Note that methods
-			// do not appear as objects in any scope, so they have to be dealt
-			// with separately in extractMethods.
-			if funcObj, ok := obj.(*types.Func); ok {
-				populateTypeParamParentsFromFunction(funcObj)
-			}
-			// Populate type parameter parents for defined types and alias types.
-			if typeNameObj, ok := obj.(*types.TypeName); ok {
-				// `types.TypeName` represents a type with a name: a defined
-				// type, an alias type, a type parameter, or a predeclared
-				// type such as `int` or `error`. We can distinguish these
-				// using `typeNameObj.Type()`, except that we need to be
-				// careful with alias types because before Go 1.24 they would
-				// return the underlying type.
-				if tp, ok := typeNameObj.Type().(*types.Named); ok && !typeNameObj.IsAlias() {
-					populateTypeParamParents(tp.TypeParams(), obj, false)
-				} else if tp, ok := typeNameObj.Type().(*types.Alias); ok {
-					populateTypeParamParents(tp.TypeParams(), obj, false)
-				}
-			}
+			populateTypeParamParentsFromObject(obj)
 			extractObject(tw, obj, lbl)
 		}
 
@@ -2050,16 +2031,29 @@ func populateTypeParamParentsFromFunction(funcObj *types.Func) {
 
 func populateTypeParamParentsFromPackage(pkg *packages.Package) {
 	for _, obj := range pkg.TypesInfo.Defs {
-		switch obj := obj.(type) {
-		case *types.Func:
-			populateTypeParamParentsFromFunction(obj)
-		case *types.TypeName:
-			switch tp := obj.Type().(type) {
-			case *types.Named:
-				populateTypeParamParents(tp.TypeParams(), obj, false)
-			case *types.Alias:
-				populateTypeParamParents(tp.TypeParams(), obj, false)
-			}
+		populateTypeParamParentsFromObject(obj)
+	}
+}
+
+func populateTypeParamParentsFromObject(obj types.Object) {
+	// Populate type parameter parents for functions. Note that methods
+	// do not appear as objects in any scope, so they have to be dealt
+	// with separately in extractMethods.
+	if funcObj, ok := obj.(*types.Func); ok {
+		populateTypeParamParentsFromFunction(funcObj)
+	}
+	// Populate type parameter parents for defined types and alias types.
+	if typeNameObj, ok := obj.(*types.TypeName); ok {
+		// `types.TypeName` represents a type with a name: a defined
+		// type, an alias type, a type parameter, or a predeclared
+		// type such as `int` or `error`. We can distinguish these
+		// using `typeNameObj.Type()`, except that we need to be
+		// careful with alias types because before Go 1.24 they would
+		// return the underlying type.
+		if tp, ok := typeNameObj.Type().(*types.Named); ok && !typeNameObj.IsAlias() {
+			populateTypeParamParents(tp.TypeParams(), obj, false)
+		} else if tp, ok := typeNameObj.Type().(*types.Alias); ok {
+			populateTypeParamParents(tp.TypeParams(), obj, false)
 		}
 	}
 }
