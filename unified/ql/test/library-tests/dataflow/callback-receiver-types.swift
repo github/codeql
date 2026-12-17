@@ -31,11 +31,11 @@ func testDataCallbackConversions() {
         sink(byte)  // $ hasTaintFlow=data.conversion
     }
     for byte in flattened {
-        sink(byte)  // $ MISSING: hasTaintFlow=data.conversion
+        sink(byte)  // $ hasTaintFlow=data.conversion
     }
     sink(Data(mapped))  // $ hasTaintFlow=data.conversion
     sink(Data(compacted))  // $ hasTaintFlow=data.conversion
-    sink(Data(flattened))  // $ MISSING: hasTaintFlow=data.conversion
+    sink(Data(flattened))  // $ hasTaintFlow=data.conversion
 
     sink(Data(bytes.map { _ in UInt8(0) }))
 }
@@ -45,9 +45,9 @@ func testStringCallbackConversion() {
     sink(String(characters))  // $ hasTaintFlow=string.conversion
     let mapped = characters.map { $0 }
     for character in mapped {
-        sink(character)  // $ MISSING: hasTaintFlow=string.conversion
+        sink(character)  // $ hasTaintFlow=string.conversion
     }
-    sink(String(mapped))  // $ MISSING: hasTaintFlow=string.conversion
+    sink(String(mapped))  // $ hasTaintFlow=string.conversion
     sink(String([source("string.element", returning: Character("a"))]))  // $ hasTaintFlow=string.element
 }
 
@@ -61,7 +61,7 @@ class UnrelatedMapReceiver {}
 
 func testUnknownCollectionMap(unknown: UnknownType, unrelated: UnrelatedMapReceiver) {
     for value in unknown.map({ _ in source("map.unknown.output") }) {
-        sink(value)  // $ MISSING: hasValueFlow=map.unknown.output
+        sink(value)  // $ hasValueFlow=map.unknown.output
     }
 
     for value in unrelated.map({ _ in source("map.unrelated.output") }) {

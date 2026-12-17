@@ -15,7 +15,7 @@ func test(url: URL, string: String) {
         usedEncoding: .utf8)  // $ isSource=local
 
     FileManager.default.createDirectory(
-        atPath: string,  // $ MISSING: isSink=path-injection // FileManager.default has no inferred type
+        atPath: string,  // $ isSink=path-injection
         withIntermediateDirectories: true, attributes: nil)
 
     string.md5()  // $ isSink=weak-hash-input-MD5

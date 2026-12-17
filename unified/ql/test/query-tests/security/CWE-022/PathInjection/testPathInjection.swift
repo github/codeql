@@ -534,11 +534,11 @@ func testPathInjection2(
     let u3 = NSURL(string: "")!
     Data("").write(to: u3.filePathURL!, options: [])
     Data("").write(to: u3.appendingPathComponent("")!, options: [])
-    Data("").write(to: u3.appendingPathComponent(remoteString)!, options: [])  // $ MISSING: Alert
+    Data("").write(to: u3.appendingPathComponent(remoteString)!, options: [])  // $ Alert
 
     let u4 = NSURL(string: remoteString)!
     Data("").write(to: u4.filePathURL!, options: [])  // $ Alert
-    Data("").write(to: u4.appendingPathComponent("")!, options: [])  // $ MISSING: Alert
+    Data("").write(to: u4.appendingPathComponent("")!, options: [])  // $ Alert
 
     _ = NSData(contentsOfFile: remoteString)!  // $ Alert
     _ = NSData(contentsOfMappedFile: remoteString)!  // $ Alert
