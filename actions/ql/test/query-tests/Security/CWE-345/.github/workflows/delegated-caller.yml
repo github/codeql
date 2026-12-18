@@ -1,0 +1,7 @@
+name: Call delegated publisher with OIDC
+on: workflow_dispatch
+jobs:
+  publish:
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/delegated.yml

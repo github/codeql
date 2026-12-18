@@ -1,0 +1,14 @@
+name: publish with unrelated external reusable workflow
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: docker push ghcr.io/example/app } # $ Alert
+  audit:
+    uses: vendor/workflows/.github/workflows/audit.yml@v1
+    permissions:
+      contents: read
+      issues: write

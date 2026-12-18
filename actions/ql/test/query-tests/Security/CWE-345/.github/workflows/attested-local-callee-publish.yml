@@ -1,0 +1,11 @@
+name: publish with local attestation callee
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app
+  attest:
+    uses: ./.github/workflows/attest.yml

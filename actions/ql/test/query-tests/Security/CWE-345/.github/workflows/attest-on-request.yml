@@ -1,0 +1,13 @@
+name: Attest on upload request
+on:
+  workflow_run:
+    workflows: [Upload assets]
+    types: requested
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
