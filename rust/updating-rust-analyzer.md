@@ -15,11 +15,11 @@ libssl-dev pkg-config`.
 > Prefer using the script.
 
 1. Update rust-analyzer dependencies.
-   1. From the root of the `codeql` repo checkout, run
-      `cargo upgrade --incompatible --pinned`, passing `--package <name>` for
-      each `ra_ap_` dependency in `rust/extractor/Cargo.toml`. Without these
-      package filters, Cargo upgrades unrelated dependencies throughout the
-      workspace, even if `--manifest-path` points at the extractor.
+   1. From the root of the `codeql` repo checkout, run `cargo upgrade
+      --compatible ignore --incompatible --pinned`, passing `--package <name>`
+      for each `ra_ap_` dependency in `rust/extractor/Cargo.toml`. Without
+      these package filters, Cargo upgrades unrelated dependencies throughout
+      the workspace, even if `--manifest-path` points at the extractor.
    2. Look at the diff of `rust/extractor/Cargo.toml`: if all `ra_ap_` prefixed
       dependencies have been updated to the same number, go on to the next
       step. Otherwise, it means the latest `rust-analyzer` update has not been
@@ -52,7 +52,12 @@ libssl-dev pkg-config`.
 
    Commit the changes: `git commit -am 'Rust: Update fixed toolchain'`
 
-4. Regenerate vendored bazel files (these allow faster builds, particularly on
+4. Add a `minorAnalysis` change note in `rust/ql/lib/change-notes` naming the
+   new rust-analyzer version. If the fixed Rust toolchain version changed,
+   mention the new Rust version too. The updater script also creates and
+   commits this note.
+
+5. Regenerate vendored bazel files (these allow faster builds, particularly on
    CI where it has to start from scratch each time), commit the changes:
    ```
    misc/bazel/3rdparty/update_rust_workspace_deps.sh
@@ -60,7 +65,7 @@ libssl-dev pkg-config`.
    git commit -am 'Bazel: regenerate vendored cargo dependencies' --no-verify
    ```
    > [!NOTE]
-   > If in step 6 you also bump `rules_rust` or the Rust toolchain used for
+   > If in step 7 you also bump `rules_rust` or the Rust toolchain used for
    > building the extractor, those changes invalidate _all_ vendored files
    > (including the Python ones under `misc/bazel/3rdparty/py_deps`), not just
    > the Rust workspace ones. In that case run the umbrella script
@@ -68,7 +73,7 @@ libssl-dev pkg-config`.
    > `py_deps` and `rust_workspace_deps`, and runs `bazel mod tidy`),
    > then commit all the regenerated files.
 
-5. Run codegen
+6. Run codegen
    ```
    bazel run //rust/codegen
    ```
@@ -84,7 +89,7 @@ libssl-dev pkg-config`.
    new tests and/or downgrade/upgrade scripts down the line.
 
 
-6. Try compiling
+7. Try compiling
    ```
    bazel run //rust:install
    ```
@@ -102,7 +107,7 @@ libssl-dev pkg-config`.
         to a more recent date while you're at it.
       * a toolchain and/or `rules_rust` bump invalidates the vendored files, so
        re-run `misc/bazel/3rdparty/update_all_rust_deps.sh` (see the note in step
-       4) and commit the regenerated files.
+       5) and commit the regenerated files.
    * if it fails while compiling rust extractor code, you will need to adapt it
      to the new library version.
       * for example updating annotations in `annotations.py`, adding / removing
@@ -112,12 +117,12 @@ libssl-dev pkg-config`.
    toolchain, running `rust/lint.py` might reformat or apply new lints to the
    code.
 
-7. Update `.expected` files by running:
+8. Update `.expected` files by running:
    ```
    codeql test run --learn --search-path=rust/extractor-pack:. \
      --consistency-queries=rust/ql/consistency-queries rust/ql/test
    ```
-   The search path selects the newly built extractor from step 6.
+   The search path selects the newly built extractor from step 7.
 
    If there are changes, commit the updated expectations:
    ```
@@ -125,22 +130,24 @@ libssl-dev pkg-config`.
    git commit -m 'Rust: Update test expectations'
    ```
 
-8. Check the `.expected` files for `testFailures` and fix the underlying
+9. Check the `.expected` files for `testFailures` and fix the underlying
    problems.
 
    For each separate problem address the issue, regenerate the `.expected`
-   files with the command from step 7, and create a commit.
+   files with the command from step 8, and create a commit.
 
    Repeat until no rows under `testFailures` remain and the tests pass.
 
-9. If in step 5 the schema was updated, add upgrade/downgrade scripts and a
-   change note. This is best done last to reduce the chance of merge conflicts
-   (none of the other testing depends on having upgrade and downgrade scripts
-   in place). See [Upgrading a language database
-   schema](docs/prepare-db-upgrade.md).
+10. If in step 6 the schema was updated, add upgrade/downgrade scripts. This is
+    best done last to reduce the chance of merge conflicts (none of the other
+    testing depends on having upgrade and downgrade scripts in place). See
+    [Upgrading a language database schema](docs/prepare-db-upgrade.md).
 
-10. Create a PR with the changes thus far.
+11. Extend the change note if any of the changes warrant it. For example,
+    changes to the AST schema should be noted.
 
-11. Check with CI if everything is in order.
+12. Create a PR with the changes thus far.
 
-12. Run DCA with database caching disabled. Iterate on the code if needed.
+13. Check with CI if everything is in order.
+
+14. Run DCA with database caching disabled. Iterate on the code if needed.
