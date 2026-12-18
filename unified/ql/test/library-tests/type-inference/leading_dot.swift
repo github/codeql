@@ -32,8 +32,8 @@ func leadingDotOptionalContext() {
 class LeadingBox<T, U> {
     init(_ value: T) {}
 
-    func getValue() -> T { fatalError() }
-    func getOther() -> U { fatalError() }
+    func getValue() -> T { fatalError() }  // $ target=fatalError
+    func getOther() -> U { fatalError() }  // $ target=fatalError
 }
 
 class LeadingDerived<V>: LeadingBox<LeadingColor, V> {}

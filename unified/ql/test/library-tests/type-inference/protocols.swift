@@ -55,11 +55,11 @@ struct IntContainer: Container {
   }
 
   func getItem() -> Int {
-    return items[0]  // $ field=IntContainer.items
+    return items[0]  // $ field=IntContainer.items target=Array.subscript $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   }
 
   func count() -> Int {
-    return items.count  // $ field=IntContainer.items
+    return items.count  // $ field=IntContainer.items accessor=Array.count $ SPURIOUS: accessor=Collection.count // protocol requirement not yet shadowed by Array's implementation
   }
 }
 

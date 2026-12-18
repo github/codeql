@@ -13,9 +13,9 @@ class BuiltinsFolder extends Folder {
   }
 }
 
-private class BuiltinsTypesFile extends File {
-  BuiltinsTypesFile() {
-    this.getBaseName() = "types.swift" and
+private class SwiftBuiltinsFile extends File {
+  SwiftBuiltinsFile() {
+    this.getBaseName() = ["stdlib.swift", "types.swift"] and
     this.getParentContainer() instanceof BuiltinsFolder
   }
 }
@@ -26,5 +26,5 @@ private class BuiltinsTypesFile extends File {
  * Builtin types are represented as class-like declarations.
  */
 class BuiltinClassLikeDeclaration extends ClassLikeDeclaration {
-  BuiltinClassLikeDeclaration() { this.getFile() instanceof BuiltinsTypesFile }
+  BuiltinClassLikeDeclaration() { this.getFile() instanceof SwiftBuiltinsFile }
 }
