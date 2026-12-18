@@ -764,3 +764,8 @@ module.exports.indirectPositional = function (name) { // $ Source
 	cp.spawn("sh", ["-c", 'rm -rf -- "$1"', "sh", "prefix/" + name], cb);
 	cp.spawn("sh", ["-c", "rm -rf " + name, "sh", "unused"], cb); // $ Alert
 }
+
+module.exports.launcher = function (name) { // $ Source
+	cp.spawn("env", ["sh", "-c", "rm -rf " + name]); // $ Alert
+	cp.spawn("nice", ["echo", "sh", "-c", "rm -rf " + name]);
+}
