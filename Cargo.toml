@@ -36,6 +36,8 @@ edition = "2024"
 
 [workspace.lints.rust]
 redundant_imports = "warn"
+# set by Bazel builds only, see `codeql_rust_binary`
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(codeql_jemalloc)"] }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
