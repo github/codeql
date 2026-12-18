@@ -995,7 +995,9 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
                         class_supertypes(type_name, &node.dbscheme_name, &direct_supertypes);
                     supertypes.insert(ql::Type::Facade("Token"));
                     classes.push(ql::TopLevel::Class(ql::Class {
-                        qldoc: Some(format!("A class representing `{}` tokens.", type_name.kind)),
+                        qldoc: node.doc.clone().or_else(|| {
+                            Some(format!("A class representing `{}` tokens.", type_name.kind))
+                        }),
                         name: &node.ql_class_name,
                         is_abstract: false,
                         is_final: false,
@@ -1024,7 +1026,7 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
                     })
                     .collect();
                 classes.push(ql::TopLevel::Class(ql::Class {
-                    qldoc: None,
+                    qldoc: node.doc.clone(),
                     name: &node.ql_class_name,
                     is_abstract: false,
                     is_final: false,
@@ -1059,7 +1061,9 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
 
                 let main_class_name = &node.ql_class_name;
                 let mut main_class = ql::Class {
-                    qldoc: Some(format!("A class representing `{}` nodes.", type_name.kind)),
+                    qldoc: node.doc.clone().or_else(|| {
+                        Some(format!("A class representing `{}` nodes.", type_name.kind))
+                    }),
                     name: main_class_name,
                     is_abstract: false,
                     is_final: false,
@@ -1228,34 +1232,32 @@ mod tests {
 
     #[test]
     fn indexes_predicate_signatures_exposed_by_classes() {
-        let yaml = r"
-supertypes:
-  callable:
-    subtypes: [function_like]
-    fields:
-      parameter*: parameter
-      body?: block
-  function_like:
-    subtypes: [function]
-    fields:
-      name: identifier
-named:
-  function:
-    parameter*: parameter
-    body?: block
-    name: identifier
-  parameter:
-  block:
-  identifier:
-";
-        let json = yeast::node_types_yaml::convert(yaml).unwrap();
-        let nodes = node_types::read_node_types_str("test", &json).unwrap();
+        let json = r#"[
+          {"type": "callable", "named": true,
+           "subtypes": [{"type": "function_like", "named": true}],
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
+           }},
+          {"type": "function_like", "named": true,
+           "subtypes": [{"type": "function", "named": true}],
+           "fields": {
+             "name": {"multiple": false, "required": true, "types": [{"type": "identifier", "named": true}]}
+           }},
+          {"type": "function", "named": true,
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]},
+             "name": {"multiple": false, "required": true, "types": [{"type": "identifier", "named": true}]}
+           }},
+          {"type": "parameter", "named": true},
+          {"type": "block", "named": true},
+          {"type": "identifier", "named": true}
+        ]"#;
+        let nodes = node_types::read_node_types_str("test", json).unwrap();
         let signatures = compute_exposed_predicate_signatures(&nodes);
         let function = signatures
-            .get(&node_types::TypeName {
-                kind: "function".to_owned(),
-                named: true,
-            })
+            .get(&node_types::TypeName::new("function", true))
             .unwrap();
 
         assert!(function.contains(&PredicateSignature {
@@ -1278,28 +1280,34 @@ named:
 
     #[test]
     fn generates_supertype_getters_and_concrete_overrides() {
-        let yaml = r"
-supertypes:
-  callable:
-    subtypes: [function]
-    fields:
-      parameter*: parameter
-      body?: block
-named:
-  function:
-    parameter*: parameter
-    body?: block
-  parameter:
-  block:
-";
-        let json = yeast::node_types_yaml::convert(yaml).unwrap();
-        let nodes = node_types::read_node_types_str("test", &json).unwrap();
+        let json = r#"[
+          {"type": "callable", "named": true,
+           "subtypes": [{"type": "function", "named": true}],
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
+           }},
+          {"type": "function", "named": true,
+           "fields": {
+             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
+             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
+           }},
+          {"type": "parameter", "named": true},
+          {"type": "block", "named": true}
+        ]"#;
+        let nodes = node_types::read_node_types_str("test", json).unwrap();
+        let mut nodes = nodes;
+        nodes
+            .get_mut(&node_types::TypeName::new("callable", true))
+            .unwrap()
+            .doc = Some("Callable.\nSecond line.".into());
         let generated = convert_nodes(&nodes)
             .into_iter()
             .map(|element| element.to_string())
             .collect::<Vec<_>>()
             .join("\n");
 
+        assert!(generated.contains("/**\n * Callable.\n * Second line.\n */class Callable"));
         assert!(generated.contains("F::Parameter getParameter(int i) { none() }"));
         assert!(generated.contains("F::Parameter getAParameter() { none() }"));
         assert!(generated.contains("F::Block getBody() { none() }"));

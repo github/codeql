@@ -74,24 +74,9 @@ pub fn generate(
         let trivia_token_name = format!("{prefix}_trivia_token");
         let trivia_tokeninfo_name = format!("{prefix}_trivia_tokeninfo");
         let reserved_word_name = format!("{prefix}_reserved_word");
-        // When a desugaring is configured, comments and other `extra` nodes are
-        // preserved from the original parse tree as `TriviaToken`s.
-        let has_trivia_tokens = language.desugar.is_some();
-        let effective_node_types: String = match language
-            .desugar
-            .as_ref()
-            .and_then(|c| c.output_node_types_yaml)
-        {
-            Some(yaml) => yeast::node_types_yaml::convert(yaml).map_err(|e| {
-                std::io::Error::other(format!(
-                    "Failed to convert YAML node-types to JSON for {}: {e}",
-                    language.name
-                ))
-            })?,
-            None => language.node_types.to_string(),
-        };
-        let nodes = node_types::read_node_types_str(&prefix, &effective_node_types)?;
-        let (dbscheme_entries, mut ast_node_members, token_kinds) = convert_nodes(&nodes);
+        let has_trivia_tokens = language.has_trivia_tokens;
+        let nodes = &language.node_types;
+        let (dbscheme_entries, mut ast_node_members, token_kinds) = convert_nodes(nodes);
         ast_node_members.insert(&token_name);
         if has_trivia_tokens {
             ast_node_members.insert(&trivia_token_name);
@@ -185,8 +170,8 @@ pub fn generate(
             ql_gen::create_discard_ast_node_predicate(&ast_node_name),
         ));
 
-        body.append(&mut ql_gen::convert_nodes(&nodes));
-        body.push(ql_gen::create_print_ast_module(&nodes));
+        body.append(&mut ql_gen::convert_nodes(nodes));
+        body.push(ql_gen::create_print_ast_module(nodes));
         let mut final_body = if use_facade_ast {
             vec![
                 ql::TopLevel::Import(ql::Import {
