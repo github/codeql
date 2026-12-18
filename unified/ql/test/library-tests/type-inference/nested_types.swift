@@ -34,7 +34,7 @@ class Outer<TOuter> {
         }
 
         func swap() -> Outer<TInner>.Inner<TOuter> {
-            return Outer<TInner>.Inner(innerValue: self.outerValue, outerValue: self.innerValue)  // $ field=Outer.Inner.innerValue field=Outer.Inner.outerValue target=Outer.Inner.init $ SPURIOUS: target=Outer.Inner.init_conv
+            return Outer<TInner>.Inner(innerValue: self.outerValue, outerValue: self.innerValue)  // $ field=Outer.Inner.innerValue field=Outer.Inner.outerValue target=Outer.Inner.init
         }
 
         func getSelf1() -> Inner<TInner> {
@@ -49,7 +49,7 @@ class Outer<TOuter> {
     class SubInner<TSubInner>: Inner<TSubInner> {}
 
     static func createInner(outerValue: TOuter) -> Inner<Int> {
-        return Inner(innerValue: 0, outerValue: outerValue)  // $ target=Outer.Inner.init $ SPURIOUS: target=Outer.Inner.init_conv
+        return Inner(innerValue: 0, outerValue: outerValue)  // $ target=Outer.Inner.init
     }
 
     typealias InnerAlias = Inner
@@ -150,14 +150,14 @@ func extractOuter<Ta, Tb>(_ inner: Outer<Ta>.Inner<Tb>) -> Ta {
     return inner.getOuter()  // $ target=Outer.Inner.getOuter
 }
 
-var inner1 = Outer.Inner(innerValue: 42, outerValue: "")  // $ target=Outer.Inner.init $ SPURIOUS: target=Outer.Inner.init_conv
+var inner1 = Outer.Inner(innerValue: 42, outerValue: "")  // $ target=Outer.Inner.init
 var x1a = inner1.getInner()  // $ type=x1a:Int target=Outer.Inner.getInner
 var x1b = extractInner(inner1)  // $ type=x1b:Int target=extractInner
 var y1a = inner1.getOuter()  // $ type=y1a:String target=Outer.Inner.getOuter
 var y1b = extractOuter(inner1)  // $ type=y1b:String target=extractOuter
 var b1 = inner1.getBase()  // $ type=b1:Int target=Base.getBase
 
-var inner2 = Outer<String>.Inner(innerValue: 42)  // $ target=Outer.Inner.init_conv $ SPURIOUS: target=Outer.Inner.init
+var inner2 = Outer<String>.Inner(innerValue: 42)  // $ target=Outer.Inner.init_conv
 var x2a = inner2.getInner()  // $ type=x2a:Int target=Outer.Inner.getInner
 var x2b = extractInner(inner2)  // $ type=x2b:Int target=extractInner
 var y2a = inner2.getOuter()  // $ type=y2a:String target=Outer.Inner.getOuter
@@ -184,7 +184,7 @@ var x6 = inner6.getInner()  // $ type=x6:Int target=Outer.Inner.getInner
 var y6 = inner6.getOuter()  // $ type=y6:Bool target=Outer.Inner.getOuter
 var b6 = inner6.getBase()  // $ type=b6:Int target=Base.getBase
 
-var inner7 = Outer.InnerAlias(innerValue: 0, outerValue: false)  // $ target=Outer.Inner.init $ SPURIOUS: target=Outer.Inner.init_conv
+var inner7 = Outer.InnerAlias(innerValue: 0, outerValue: false)  // $ target=Outer.Inner.init
 var x11 = inner7.getInner()  // $ type=x11:Int target=Outer.Inner.getInner
 var y11 = inner7.getOuter()  // $ type=y11:Bool target=Outer.Inner.getOuter
 
@@ -223,17 +223,17 @@ var subOuter = SubOuter<Int>.createInner(outerValue: [42])  // $ target=Outer.cr
 var x8 = subOuter.getInner()  // $ type=x8:Int target=Outer.Inner.getInner
 var y8 = subOuter.getOuter()  // $ type=y8@Array<Element>:Int target=Outer.Inner.getOuter
 
-var subInner = Outer.SubInner(innerValue: true, outerValue: 0)  // $ target=Outer.Inner.init $ SPURIOUS: target=Outer.Inner.init_conv
+var subInner = Outer.SubInner(innerValue: true, outerValue: 0)  // $ target=Outer.Inner.init
 var x9 = subInner.getInner()  // $ type=x9:Bool target=Outer.Inner.getInner
 var y9 = subInner.getOuter()  // $ type=y9:Int target=Outer.Inner.getOuter
 
-let subInner2: Outer<String>.SubInner<Int> = Outer.SubInner(innerValue: 1)  // $ target=Outer.Inner.init_conv $ SPURIOUS: target=Outer.Inner.init
+let subInner2: Outer<String>.SubInner<Int> = Outer.SubInner(innerValue: 1)  // $ target=Outer.Inner.init_conv
 let x12 = subInner2.getInner()  // $ target=Outer.Inner.getInner type=x12:Int
 let y12 = subInner2.getOuter()  // $ target=Outer.Inner.getOuter type=y12:String
 
 class SubInnerOutside<TSubInner>: Outer<TSubInner>.Inner<TSubInner> {}
 
-var subInnerOutside = SubInnerOutside(innerValue: true, outerValue: false)  // $ target=Outer.Inner.init $ SPURIOUS: target=Outer.Inner.init_conv
+var subInnerOutside = SubInnerOutside(innerValue: true, outerValue: false)  // $ target=Outer.Inner.init
 var x10 = subInnerOutside.getInner()  // $ type=x10:Bool target=Outer.Inner.getInner
 var y10 = subInnerOutside.getOuter()  // $ type=y10:Bool target=Outer.Inner.getOuter
 
@@ -248,7 +248,7 @@ class Node {
 
 class Holder { typealias Fixed = Outer<Int>.Inner }
 
-let holder = Holder.Fixed(innerValue: "")  // $ target=Outer.Inner.init_conv $ SPURIOUS: target=Outer.Inner.init
+let holder = Holder.Fixed(innerValue: "")  // $ target=Outer.Inner.init_conv
 let x13 = holder.getInner()  // $ target=Outer.Inner.getInner type=x13:String
 let y13 = holder.getOuter()  // $ target=Outer.Inner.getOuter type=y13:Int
 

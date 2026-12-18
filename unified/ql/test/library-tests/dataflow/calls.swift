@@ -124,3 +124,69 @@ func t8() {
         }
     }
 }
+
+func trailingClosureFlow() {
+    func invoke(completion: (String) -> Void) {
+        completion(source("trailing.1"))
+    }
+    invoke {
+        sink($0)  // $ hasValueFlow=trailing.1
+    }
+}
+
+func multipleTrailingClosureFlow() {
+    func invoke(first: (String) -> Void, second: (String) -> Void) {
+        first(source("trailing.2"))
+        second(source("trailing.3"))
+    }
+    invoke {
+        sink($0)  // $ hasValueFlow=trailing.2
+    } second: {
+        sink($0)  // $ hasValueFlow=trailing.3
+    }
+}
+
+func targetSpecificTrailingFlow() {
+    func invoke(first: (String) -> Void, second: (String) -> Void = { _ in }) {
+        first(source("target-specific.1"))
+        second(source("target-specific.2"))
+    }
+    func invoke(first: (String) -> Void = { _ in }, third: (String) -> Void) {
+        first(source("target-specific.3"))
+        third(source("target-specific.4"))
+    }
+    invoke {
+        sink($0)  // $ hasValueFlow=target-specific.1 hasValueFlow=target-specific.4
+    }
+}
+
+func namedFunctionValueFlow() {
+    func callback(_ value: String) {
+        sink(value)  // $ hasValueFlow=function-value.1
+    }
+    let f = callback
+    f(source("function-value.1"))
+}
+
+func namedFunctionValueLabelFlow() {
+    func callback(value: String) {
+        sink(value)  // $ hasValueFlow=function-value.2
+    }
+    let f: (String) -> Void = callback
+    f(source("function-value.2"))
+}
+
+func namedFunctionModelCallbackFlow() {
+    func callback(_ value: String) {
+        sink(value)  // $ hasValueFlow=function-value.3
+    }
+    TestType.intoCallback(source("function-value.3"), callback)
+}
+
+func rejectedSignatureFlow() {
+    func target(value: String) {
+        sink(value)
+    }
+    target(source("rejected-signature.1"))
+    target(unknown: source("rejected-signature.2"))
+}

@@ -3,6 +3,7 @@ private import AllDataFlow
 private import AllDataFlow as D
 private import codeql.dataflow.DataFlow
 private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.typeinference.TypeInference as TI
 private import codeql.util.Void
 private import codeql.util.Unit
 
@@ -99,9 +100,14 @@ module DataFlowInput implements InputSig<Location> {
   }
 
   private predicate isArgumentNodeImpl(Node n, DataFlowCall call, ArgumentPosition pos) {
-    exists(Argument arg |
-      n.asExpr() = arg.getValue() and
-      pos = getArgumentPosition(call.getCallExpr(), arg)
+    exists(Argument arg | n.asExpr() = arg.getValue() |
+      pos = getArgumentPosition(call.asSetterCall(), arg)
+      or
+      exists(CallExpr ce | ce = call.asExplicitCall() |
+        if TI::mayInvokeFunctionValue(ce) and exists(getFunctionValueArgumentPosition(ce, arg))
+        then pos = getFunctionValueArgumentPosition(ce, arg)
+        else pos = getArgumentPosition(ce, arg)
+      )
     )
     or
     n.(BuilderNode).isImplicitArgument(call, pos, false)
@@ -109,8 +115,8 @@ module DataFlowInput implements InputSig<Location> {
     n.(BuilderNode).isSetterValueArgument(call) and
     (
       if call.asSetterCall() instanceof CallExpr
-      then pos = setterValueArgumentPosition(true)
-      else pos = setterValueArgumentPosition(false)
+      then pos = setterValueArgumentPosition()
+      else pos = propertySetterValueArgumentPosition()
     )
     or
     exists(FlowSummaryOutput::SummaryNode callee |

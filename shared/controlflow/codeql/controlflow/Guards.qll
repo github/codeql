@@ -239,6 +239,7 @@ signature module InputSig<LocationSig Location, TypSig ControlFlowNode, TypSig B
    * Holds if the parameter position `ppos` matches the argument position
    * `apos`.
    */
+  bindingset[ppos, apos]
   predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos);
 
   /** A non-overridable method. */

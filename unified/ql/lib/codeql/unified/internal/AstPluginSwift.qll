@@ -69,8 +69,18 @@ private class AstPluginSwift extends AstPlugin {
   override predicate defaultConstructorParameter(
     ConstructorDeclaration cd, int i, string name, boolean hasDefault
   ) {
-    name = rank[i](int j, string s | structHasParameterForField(cd, _, j, s, _) | s order by j) and
-    structHasParameterForField(cd, _, _, name, hasDefault)
+    // Alternative declarations of the same field contribute one parameter, in
+    // first declaration order. The argument can be omitted if any variant has a default.
+    name =
+      rank[i](int j, string s |
+        structHasParameterForField(cd, _, j, s, _) and
+        not exists(int earlier | earlier < j and structHasParameterForField(cd, _, earlier, s, _))
+      |
+        s order by j
+      ) and
+    if structHasParameterForField(cd, _, _, name, true)
+    then hasDefault = true
+    else hasDefault = false
   }
 
   bindingset[cd]
