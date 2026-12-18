@@ -1,0 +1,3 @@
+| build/action.yml:5:13:5:29 | covered/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'covered/action' with ref 'v1', not a pinned commit hash | build/action.yml:5:7:5:40 | Uses Step | Uses Step |
+| deploy/action.yml:6:13:6:29 | covered/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'covered/action' with ref 'v1', not a pinned commit hash | deploy/action.yml:6:7:6:40 | Uses Step | Uses Step |
+| deploy/nested/action.yml:5:13:5:29 | covered/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'covered/action' with ref 'v1', not a pinned commit hash | deploy/nested/action.yml:5:7:5:40 | Uses Step | Uses Step |

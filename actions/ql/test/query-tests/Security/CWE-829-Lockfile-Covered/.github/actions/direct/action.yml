@@ -1,0 +1,6 @@
+name: Directly covered composite action
+runs:
+  using: composite
+  steps:
+    - uses: CoVeReD/DiReCt/subaction@v1 # Pinned by primary.yml.
+    - uses: malformed/action@v1 # $ Alert

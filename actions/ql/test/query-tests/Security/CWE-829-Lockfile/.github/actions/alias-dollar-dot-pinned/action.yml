@@ -1,0 +1,5 @@
+name: Composite action called through dot segments in a locked workflow
+runs:
+  using: composite
+  steps:
+    - uses: covered/action@v1

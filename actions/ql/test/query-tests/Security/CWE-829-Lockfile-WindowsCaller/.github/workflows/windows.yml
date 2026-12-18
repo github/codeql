@@ -1,0 +1,6 @@
+on: push
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: .\.github\actions\direct

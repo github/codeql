@@ -1,0 +1,5 @@
+name: Composite action called through several workspace parent segments
+runs:
+  using: composite
+  steps:
+    - uses: covered/action@v1 # $ Alert
