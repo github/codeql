@@ -11,10 +11,10 @@ func transmitMyData(connection : NWConnection, faveSong : String, creditCardNo :
 	// GOOD: not sensitive information
 	connection.send(content: faveSong, completion: .idempotent)
 
-	// BAD: sensitive information saved in cleartext
+	// BAD: sensitive information transmitted in cleartext
 	connection.send(content: creditCardNo, completion: .idempotent)
 
-	// GOOD: encrypted sensitive information saved
+	// GOOD: encrypted sensitive information transmitted
 	connection.send(content: encrypt(creditCardNo, encryptionKey), completion: .idempotent)
 
 	// ...
