@@ -365,7 +365,8 @@ class ReflectiveGetMethodCall extends ClassMethodCall {
     ) and
     // Only consider instances where the method name is provided as a `StringLiteral`.
     result.hasName(this.getArgument(0).(StringLiteral).getValue()) and
-    this.matchesParameterTypes(result.getSourceDeclaration())
+    // A compiler-generated bridge can also expose the erased signature of an overridden method.
+    this.matchesParameterTypes(result.getSourceDeclaration().getASourceOverriddenMethod*())
   }
 
   /** Gets a parameter type literal supplied directly or in an inline varargs array. */
