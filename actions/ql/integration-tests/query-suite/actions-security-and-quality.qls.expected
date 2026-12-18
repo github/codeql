@@ -12,6 +12,7 @@ ql/actions/ql/src/Security/CWE-285/ImproperAccessControl.ql
 ql/actions/ql/src/Security/CWE-312/ExcessiveSecretsExposure.ql
 ql/actions/ql/src/Security/CWE-312/SecretsInArtifacts.ql
 ql/actions/ql/src/Security/CWE-312/UnmaskedSecretExposure.ql
+ql/actions/ql/src/Security/CWE-345/MissingProvenanceAttestation.ql
 ql/actions/ql/src/Security/CWE-349/CachePoisoningViaCodeInjection.ql
 ql/actions/ql/src/Security/CWE-349/CachePoisoningViaDirectCache.ql
 ql/actions/ql/src/Security/CWE-349/CachePoisoningViaPoisonableStep.ql

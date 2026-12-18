@@ -1,0 +1,9 @@
+name: Reusable and independently triggered
+on:
+  workflow_call:
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app # $ Alert

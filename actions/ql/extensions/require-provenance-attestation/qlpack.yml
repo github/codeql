@@ -1,0 +1,11 @@
+# Model pack that turns on `actions/missing-provenance-attestation` by listing the types of published
+# artifacts that must have provenance. Without this pack, the query reports nothing.
+name: codeql/require-provenance-attestation
+version: 0.0.1-dev
+library: true
+warnOnImplicitThis: true
+extensionTargets:
+  codeql/actions-all: ">=0.4.3 <2.0.0"
+dataExtensions:
+  - ext/**/*.yml
+  - ext/**/*.json

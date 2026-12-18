@@ -1,0 +1,22 @@
+name: Attest in a later job
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
+    steps:
+      - run: docker push ghcr.io/example/app:latest
+      - id: digest
+        run: echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/example/app:latest | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+  attest:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: ${{ needs.publish.outputs.digest }}

@@ -1,0 +1,12 @@
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: docker push ghcr.io/example/app } # $ Alert
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+          predicate-type: https://example.com/predicate/v1
+          predicate-path: dist/predicate.json
