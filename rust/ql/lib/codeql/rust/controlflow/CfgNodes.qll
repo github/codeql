@@ -1,19 +1,33 @@
 /**
- * Provides subclasses of `CfgNode` that represents different types of nodes in
+ * Provides subclasses of `ControlFlowNode` that represents different types of nodes in
  * the control flow graph.
  */
 
 private import rust
 private import ControlFlowGraph
-private import internal.ControlFlowGraphImpl as CfgImpl
 private import internal.CfgNodes
 import Nodes
 
-class AstCfgNode = CfgImpl::AstCfgNode;
+/**
+ * A CFG node that uniquely represents an AST node.
+ */
+class AstCfgNode extends ControlFlowNode {
+  private AstNode n;
 
-class ExitCfgNode = CfgImpl::ExitNode;
+  AstCfgNode() { this.injects(n) }
 
-class AnnotatedExitCfgNode = CfgImpl::AnnotatedExitNode;
+  /** Gets the represented AST node. */
+  AstNode getAstNode() { result = n }
+}
+
+/** A CFG node representing the final exit from a callable. */
+class ExitCfgNode extends ControlFlowNode instanceof ControlFlow::ExitNode { }
+
+/** A CFG node representing a normal or exceptional exit from a callable. */
+class AnnotatedExitCfgNode extends ControlFlowNode instanceof ControlFlow::AnnotatedExitNode {
+  /** Holds if this node represents a normal exit. */
+  predicate isNormal() { this instanceof ControlFlow::NormalExitNode }
+}
 
 /** A variable access. */
 final class VariableAccessCfgNode extends PathExprBaseCfgNode {
@@ -306,7 +320,7 @@ final class MacroCallCfgNode extends Nodes::MacroCallCfgNode {
   MacroCallCfgNode() { node = this.getAstNode() }
 
   /** Gets the CFG node for the expansion of this macro call, if it exists. */
-  CfgNode getExpandedNode() {
+  ControlFlowNode getExpandedNode() {
     any(ChildMapping mapping).hasCfgChild(node, node.getMacroCallExpansion(), this, result)
   }
 }
