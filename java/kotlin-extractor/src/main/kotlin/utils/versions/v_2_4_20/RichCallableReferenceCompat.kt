@@ -1,17 +1,17 @@
 package com.github.codeql.utils.versions
 
-import com.github.codeql.utils.RichCallableReference
+import com.github.codeql.utils.CallableReference
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrRichFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrRichPropertyReference
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 
-fun IrExpression.asRichCallableReference(): RichCallableReference? =
+fun IrExpression.asRichCallableReference(): CallableReference? =
     when (this) {
         is IrRichFunctionReference ->
-            RichCallableReference.Function(boundValues, reflectionTargetSymbol, invokeFunction)
+            CallableReference.Function.Rich(boundValues, reflectionTargetSymbol, invokeFunction)
         is IrRichPropertyReference ->
-            RichCallableReference.Property(
+            CallableReference.Property(
                 boundValues,
                 reflectionTargetSymbol,
                 getterFunction,
