@@ -389,3 +389,29 @@ func modelGuards(pointer *int) {
 	modelExceptionGuard(pointer)
 	valueSink("model no exception", pointer) // model-no-exception barrier
 }
+
+func deferredExceptionGuardDoesNotGuardBody(pointer *int) {
+	defer ensureNotNil(pointer)
+	sink("after deferred assertion") // No pointer fact: assertion runs at function exit.
+}
+
+func isNotNilWithRecoverWrapper(pointer *int, xs []int) bool {
+	defer func() { recover() }()
+	_ = xs[0]
+	return pointer != nil
+}
+
+func isNotNilWithSafeClosureDeferWrapper(pointer *int) bool {
+	defer func() {}()
+	return (pointer != nil)
+}
+
+func deferGuardWrappers(pointer *int, xs []int) {
+	if !isNotNilWithRecoverWrapper(pointer, xs) {
+		sink("recover wrapper false branch") // No pointer == nil fact: panic recovery may return false.
+	}
+	if (isNotNilWithSafeClosureDeferWrapper)((pointer)) {
+		sink("safe closure defer wrapper") // pointer is not null
+	}
+}
+
