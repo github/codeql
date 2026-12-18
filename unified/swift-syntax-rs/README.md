@@ -169,6 +169,23 @@ check`) to skip building the native Swift shim. Do not set this variable for
 `cargo build`, `cargo test` or `cargo run` as they need the native library at
 link time.
 
+### Profiling the extractor front end
+
+From the repository root, put one Swift source path per line in a manifest, then run:
+
+```sh
+cargo run --release -p codeql-extractor-unified --example benchmark_swift -- files.list --iterations 7
+```
+
+The benchmark preloads source files and runs one unmeasured warmup. Each CSV row
+reports parsing/operator folding/JSON production, JSON-to-AST adaptation,
+desugaring, and total wall time in milliseconds. It includes result destruction
+but excludes file I/O and TRAP generation. File paths in the manifest are relative
+to the working directory. Use the same manifest, release build, and iteration
+count when comparing revisions; compare medians without a profiler attached.
+The executable in `target/release/examples/benchmark_swift` can also be run under
+a sampling profiler.
+
 ## Regenerating the extractor node types
 
 After updating the pinned swift-syntax version, regenerate the unified

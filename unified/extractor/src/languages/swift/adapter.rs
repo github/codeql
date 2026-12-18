@@ -21,6 +21,7 @@
 //! in [`super::swift`] match those names directly.
 
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
 use codeql_extractor::extractor::ExtraToken;
 use serde::Deserialize;
@@ -323,6 +324,9 @@ fn trivia_kind_id(kind: &str) -> usize {
 /// a name absent from a given file's tree.
 const SWIFT_NODE_TYPES: &str = include_str!("../../../swift_node_types.yml");
 
+static SWIFT_SCHEMA: LazyLock<Result<yeast::schema::Schema, String>> =
+    LazyLock::new(|| yeast::node_types_yaml::schema_from_yaml(SWIFT_NODE_TYPES));
+
 /// Convert a swift-syntax JSON tree (as produced by [`crate::parse_to_json`])
 /// into a [`yeast::Ast`] plus the comment/`unexpectedText` trivia harvested
 /// from it. Both are produced in a single traversal. The AST is seeded with the
@@ -337,7 +341,7 @@ pub fn json_to_ast(json: &str) -> Result<AdaptedTree, String> {
         .map_err(|e| format!("invalid JSON: {e}"))?;
     let locations = LocationTable::from_root(&root)?;
 
-    let mut ast = Ast::with_schema(yeast::node_types_yaml::schema_from_yaml(SWIFT_NODE_TYPES)?);
+    let mut ast = Ast::with_schema(SWIFT_SCHEMA.as_ref().map_err(Clone::clone)?.clone());
     let mut extras = Vec::new();
     let root_id = build(&root, &locations, &mut ast, &mut extras)?;
     ast.set_root(root_id);
