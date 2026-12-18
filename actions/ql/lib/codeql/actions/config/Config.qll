@@ -127,6 +127,15 @@ predicate vulnerableActionsDataModel(
 predicate immutableActionsDataModel(string action) { Extensions::immutableActionsDataModel(action) }
 
 /**
+ * MaD models for types of published artifacts that must have provenance
+ * Fields:
+ *    - artifact_type: artifact type, such as `container`
+ */
+predicate provenanceRequiredDataModel(string artifact_type) {
+  Extensions::provenanceRequiredDataModel(artifact_type)
+}
+
+/**
  * MaD models for trusted actions owners
  * Fields:
  *    - owner: owner name

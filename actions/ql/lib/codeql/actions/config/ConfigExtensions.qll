@@ -64,6 +64,11 @@ extensible predicate vulnerableActionsDataModel(
 extensible predicate immutableActionsDataModel(string action);
 
 /**
+ * Holds if published artifacts of type `artifact_type`, such as `container`, must have provenance.
+ */
+extensible predicate provenanceRequiredDataModel(string artifact_type);
+
+/**
  * Holds for trusted Actions owners.
  */
 extensible predicate trustedActionsOwnerDataModel(string owner);

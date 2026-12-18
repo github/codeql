@@ -1,0 +1,14 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/actions-all",
+        "extensible": "provenanceRequiredDataModel"
+      },
+      "data": [
+        // Container images need a GitHub artifact attestation for build provenance.
+        ["container"]
+      ]
+    }
+  ]
+}

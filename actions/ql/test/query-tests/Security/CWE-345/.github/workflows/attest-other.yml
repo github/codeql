@@ -1,0 +1,13 @@
+name: Attest other workflow
+on:
+  workflow_run:
+    workflows: ["Something else"]
+    types: [completed]
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

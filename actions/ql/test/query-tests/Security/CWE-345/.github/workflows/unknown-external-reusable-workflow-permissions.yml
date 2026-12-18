@@ -1,0 +1,15 @@
+name: publish with workflow-level id-token permission
+
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+  attestations: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app
+  external-attestation:
+    uses: vendor/workflows/.github/workflows/attest.yml@v1
