@@ -311,10 +311,13 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
     exists(AstNode declaration |
       bindingContext(pattern, scope, declaration) and
       // Generic parameters take precedence over same-named type aliases in the class body.
+      // Aliases in extensions are resolved through the extended type after local name binding.
       // Keep aliases in bindingContext so qualified lookup can still find them.
       not exists(ClassLikeDeclaration cls, TypeAliasDeclaration alias |
         declaration = alias and
-        alias = cls.getAMember() and
+        alias = cls.getAMember()
+      |
+        exists(cls.getExtensionTarget()) or
         alias.getName() = cls.getATypeParameter().getName()
       )
     )
@@ -350,9 +353,17 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
       name = any(NameBindingPlugin p).getStaticSelfName(cls) and
       scope = cls
     )
+    or
+    // A reference to an alias's own name in its RHS cannot refer to the alias itself.
+    isLocalVariable = false and name = getImplicitAliasName(scope)
   }
 
   predicate implicitDeclInScope(string name, AstNode scope) { implicitDeclInScope(name, scope, _) }
+
+  predicate lookupStartsAt(AstNode n, AstNode scope) {
+    // A bare identifier can itself be the RHS scope.
+    n = scope and n.(PotentialLocalNameAccess).getName() = getImplicitAliasName(scope)
+  }
 
   predicate accessCand(AstNode n, string name) {
     n.(PotentialLocalNameAccess).getName() = name and not n instanceof NameBinding
@@ -369,9 +380,22 @@ private module LocalNameBindingInput implements LocalNameBindingInputSig<Locatio
   }
 }
 
+private string getImplicitAliasName(AstNode rhs) {
+  exists(TypeAliasDeclaration alias |
+    rhs = alias.getType() and
+    result = alias.getName() and
+    not alias.getATypeParameter().getName() = result
+  )
+}
+
 predicate bindingContext = LocalNameBindingInput::bindingContext/3;
 
 module LocalNameBindingOutput = LocalNameBinding<Location, LocalNameBindingInput>;
+
+/** Gets the alias whose RHS implicitly binds `local`. */
+TypeAliasDeclaration getRhsAlias(LocalNameBindingOutput::ImplicitLocal local) {
+  local.hasNameAndScope(_, result.getType())
+}
 
 private LocalNameBindingOutput::Local resolveId(AstNode n) {
   // For local names in binding position, resolve to the scope where they are declared.

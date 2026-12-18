@@ -223,6 +223,18 @@ predicate readStep(NameBindingNode node1, string name, NameBindingNode node2) {
     node2.isIdentifier(access)
   )
   or
+  // A self-reference in the RHS of an alias in an extension may refer to a generic
+  // parameter of the extended type.
+  exists(
+    LocalNameBindingOutput::ImplicitLocal local, ClassLikeDeclaration ext, NamespaceNode target
+  |
+    node2.isLocalName(local) and
+    ext.getAMember() = getRhsAlias(local) and
+    target.ref() = getNodeFromRef(ext.getExtensionTarget()) and
+    node1 = target.toTypeParameterNamespace() and
+    name = local.getName()
+  )
+  or
   exists(Identifier expr |
     isImportPrefix(expr) and
     node1.isModuleRoot() and
@@ -342,6 +354,15 @@ private MaD::TypeSelector getMetaTypeOrRoot(MaD::TypeSelector type) {
 }
 
 predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
+  // A self-reference in the RHS of a member alias may refer to a generic parameter of its class.
+  exists(LocalNameBindingOutput::ImplicitLocal local, TypeAliasDeclaration alias, TypeParameter tp |
+    node2.isLocalName(local) and
+    alias = getRhsAlias(local) and
+    tp = any(ClassLikeDeclaration cls | alias = cls.getAMember()).getATypeParameter() and
+    tp.getName() = alias.getName() and
+    node1.isIdentifier(tp.getNameNode())
+  )
+  or
   exists(PotentialLocalNameAccess access |
     access.isBindingSite() and
     node1.isIdentifier(access) and
