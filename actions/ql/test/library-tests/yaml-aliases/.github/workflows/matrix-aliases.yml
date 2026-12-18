@@ -1,0 +1,39 @@
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        type: string
+
+x-branch-val: &branch-val ${{ inputs.branch }}
+
+x-shared-strategy: &shared-strategy
+  matrix:
+    branch: *branch-val
+
+x-base-matrix: &base-matrix
+  branch: "safe-default"
+  env_name: "staging"
+
+jobs:
+  matrix-job-1:
+    runs-on: ubuntu-latest
+    strategy: *shared-strategy
+    steps:
+      - run: echo ${{ matrix.branch }}
+
+  matrix-job-2:
+    runs-on: ubuntu-latest
+    strategy: *shared-strategy
+    steps:
+      - run: echo ${{ matrix.branch }}
+
+  merged-matrix-job:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        <<: *base-matrix
+        branch: *branch-val
+        include:
+          - if: "not-an-expression"
+    steps:
+      - run: echo ${{ matrix.branch }} ${{ matrix.env_name }}

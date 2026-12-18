@@ -1,0 +1,52 @@
+on:
+  workflow_dispatch:
+    inputs:
+      head_sha:
+        required: true
+        type: string
+
+x-checkout: &checkout
+  env:
+    HEAD_SHA: ${{ github.event.inputs.head_sha }}
+  run: |
+    git fetch origin "$HEAD_SHA"
+    git checkout "$HEAD_SHA"
+
+x-noop: &noop
+  run: echo "noop"
+
+x-install: &install
+  run: npm install
+
+x-shared-steps: &shared-steps
+  - *checkout
+  - *install
+
+jobs:
+  aliased-checkout-and-sink:
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *noop
+      - *install
+
+  steps-alias-job:
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps: *shared-steps
+
+  merged-safe-override:
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - <<: *checkout
+        run: echo "overridden to safe"
+      - run: npm install
+
+  merged-checkout:
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - <<: *checkout
+      - run: npm install

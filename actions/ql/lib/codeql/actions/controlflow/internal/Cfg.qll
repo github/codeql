@@ -6,74 +6,150 @@ private import codeql.util.Void
 private class ActionsAstNode = AstNode;
 
 module CfgImpl {
-  private predicate isDeclaredEnvExpr(AstNode parent, AstNode child) {
-    exists(Workflow workflow | parent = workflow and child = workflow.getEnv().getAnEnvVarExpr())
-    or
-    exists(Job job | parent = job and child = job.getEnv().getAnEnvVarExpr())
-    or
-    exists(Step step | parent = step and child = step.getEnv().getAnEnvVarExpr())
+  private predicate isDeclaredEnvExpr(AstNode parent, string varName, Expression child) {
+    exists(Env env |
+      (
+        env = parent.(Workflow).getEnv() or
+        env = parent.(Job).getEnv() or
+        env = parent.(Step).getEnv()
+      ) and
+      child = env.getEnvVarExpr(varName)
+    )
   }
 
-  private predicate isCfgChild(AstNode parent, AstNode child) {
-    isDeclaredEnvExpr(parent, child)
+  /**
+   * Holds if `child` is a CFG child of `parent` with structural ordering key
+   * `(category, stringKey, intKey)`.
+   *
+   * Categories reflect evaluation order within a parent:
+   * - `0`: inputs
+   * - `1`: declared `env` expressions
+   * - `2`: `strategy`
+   * - `3`: `uses` (`with`) argument expressions
+   * - `4`: primary body children (`runs`, jobs, steps, script/output/matrix expressions)
+   * - `5`: `run` shell script
+   * - `6`: `outputs`
+   */
+  private predicate cfgChildKey(
+    AstNode parent, AstNode child, int category, string stringKey, int intKey
+  ) {
+    category = 0 and
+    intKey = 0 and
+    (
+      child = parent.(CompositeAction).getAnInput() or
+      child = parent.(ReusableWorkflow).getAnInput()
+    ) and
+    stringKey = child.(InputImpl).getNode().getValue()
     or
-    exists(CompositeAction action |
-      parent = action and
-      (child = action.getAnInput() or child = action.getOutputs() or child = action.getRuns())
+    category = 1 and
+    isDeclaredEnvExpr(parent, _, child) and
+    stringKey = min(string name | isDeclaredEnvExpr(parent, name, child) | name) and
+    intKey = child.(ExpressionImpl).getOffset()
+    or
+    category = 2 and
+    stringKey = "" and
+    intKey = 0 and
+    (
+      child = parent.(Workflow).getStrategy() or
+      child = parent.(LocalJob).getStrategy() or
+      child = parent.(ExternalJob).getStrategy()
     )
     or
-    exists(ReusableWorkflow workflow |
-      parent = workflow and
-      (
-        child = workflow.getAnInput() or
-        child = workflow.getOutputs() or
-        child = workflow.getStrategy() or
-        child = workflow.getAJob()
+    category = 3 and
+    exists(Uses uses |
+      parent = uses and
+      child = uses.getArgumentExpr(_) and
+      stringKey = min(string arg | child = uses.getArgumentExpr(arg) | arg) and
+      intKey = child.(ExpressionImpl).getOffset()
+    )
+    or
+    category = 4 and
+    (
+      child = parent.(CompositeAction).getRuns() and
+      stringKey = "" and
+      intKey = 0
+      or
+      child = parent.(Workflow).getAJob() and
+      stringKey = child.(Job).getId() and
+      intKey = 0
+      or
+      child = parent.(StepsContainer).getStep(intKey) and
+      stringKey = ""
+      or
+      exists(Outputs outputs |
+        parent = outputs and
+        child = outputs.getAnOutputExpr() and
+        stringKey = min(string name | child = outputs.getOutputExpr(name) | name) and
+        intKey = child.(ExpressionImpl).getOffset()
       )
+      or
+      child = parent.(Strategy).getAMatrixVarExpr() and
+      stringKey = "" and
+      intKey = child.(ExpressionImpl).getOffset()
+      or
+      child = parent.(Run).getAnScriptExpr() and
+      stringKey = "" and
+      intKey = child.(ExpressionImpl).getOffset()
     )
     or
-    exists(Workflow workflow |
-      parent = workflow and
-      not workflow instanceof ReusableWorkflow and
-      (child = workflow.getStrategy() or child = workflow.getAJob())
+    category = 5 and
+    child = parent.(Run).getScript() and
+    stringKey = "" and
+    intKey = 0
+    or
+    category = 6 and
+    stringKey = "" and
+    intKey = 0 and
+    (
+      child = parent.(CompositeAction).getOutputs() or
+      child = parent.(ReusableWorkflow).getOutputs() or
+      child = parent.(LocalJob).getOutputs() or
+      child = parent.(ExternalJob).getOutputs()
     )
+  }
+
+  private Location getEntryLocation0(AstNode child) {
+    if child instanceof Expression
+    then result = child.getParentNode().getLocation()
+    else result = child.getLocation()
+  }
+
+  /**
+   * Gets the syntactic entry location of `child`, falling back to `EmptyLocation`
+   * so CFG construction never drops a child without a location. Used only as a
+   * final tie-breaker if malformed YAML contains duplicate keys or anchors.
+   */
+  private Location getEntryLocation(AstNode child) {
+    result = getEntryLocation0(child)
     or
-    exists(Runs runs | parent = runs and child = runs.getStep(_))
+    not exists(getEntryLocation0(child)) and result instanceof EmptyLocation
+  }
+
+  private Location getValueLocation0(AstNode child) {
+    if child instanceof Expression
+    then result = child.getParentNode().(AstNodeImpl).getNode().getLocation()
+    else result = child.(AstNodeImpl).getNode().getLocation()
+  }
+
+  private Location getValueLocation(AstNode child) {
+    result = getValueLocation0(child)
     or
-    exists(Outputs outputs | parent = outputs and child = outputs.getAnOutputExpr())
-    or
-    exists(Strategy strategy | parent = strategy and child = strategy.getAMatrixVarExpr())
-    or
-    exists(LocalJob job |
-      parent = job and
-      (child = job.getAStep() or child = job.getOutputs() or child = job.getStrategy())
-    )
-    or
-    exists(ExternalJob job |
-      parent = job and
-      (
-        child = job.getArgumentExpr(_) or
-        child = job.getOutputs() or
-        child = job.getStrategy()
-      )
-    )
-    or
-    exists(UsesStep uses | parent = uses and child = uses.getArgumentExpr(_))
-    or
-    exists(Run run |
-      parent = run and
-      (child = run.getAnScriptExpr() or child = run.getScript())
-    )
+    not exists(getValueLocation0(child)) and result instanceof EmptyLocation
   }
 
   private AstNode getCfgChild(AstNode parent, int index) {
     result =
-      rank[index](AstNode child, Location l |
-        isCfgChild(parent, child) and l = child.getLocation()
+      rank[index](AstNode child, int category, string stringKey, int intKey, Location el,
+        Location vl |
+        cfgChildKey(parent, child, category, stringKey, intKey) and
+        el = getEntryLocation(child) and
+        vl = getValueLocation(child)
       |
         child
         order by
-          l.getStartLine(), l.getStartColumn(), l.getEndColumn(), l.getEndLine(), child.toString()
+          category, stringKey, intKey, el.getStartLine(), el.getStartColumn(), el.getEndLine(),
+          el.getEndColumn(), vl.getStartLine(), vl.getStartColumn(), vl.getEndLine(),
+          vl.getEndColumn()
       )
   }
 
@@ -95,9 +171,6 @@ module CfgImpl {
 
     /**
      * Gets the unique callable containing `node`.
-     *
-     * An Actions AST node may have multiple parent paths, but they converge on
-     * the same root.
      */
     Callable getEnclosingCallable(AstNode node) {
       result = node
