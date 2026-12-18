@@ -116,7 +116,7 @@ extension GenericBox {  // $ access=GenericBox
     typealias Element = OtherElement  // $ access=OtherElement
 }
 extension GenericBox {  // $ access=GenericBox
-    func useItem(_: Element.Item) {}  // $ MISSING: access=Element $ SPURIOUS: access=GenericBox.Element access=OtherElement.Item
+    func useItem(_: Element.Item) {}  // $ MISSING: access=Element access=ItemProvider.Item $ SPURIOUS: access=GenericBox.Element access=OtherElement.Item
 }
 
 class Collision {}  // name=OuterCollision

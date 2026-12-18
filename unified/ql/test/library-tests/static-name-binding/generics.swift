@@ -55,10 +55,10 @@ class NestedAliasBase {
 
 class NestedAliasDerived: NestedAliasBase {  // $ access=NestedAliasBase
     // Not valid Swift: type alias 'A' references itself
-    typealias A = A  // $ MISSING: access=NestedAliasBase.A
+    typealias A = A
 }
 
-func testNestedAlias(_: NestedAliasDerived.A.Nested) {}  // $ access=NestedAliasDerived access=NestedAliasDerived.A $ MISSING: access=NestedAliasBase.A.Nested
+func testNestedAlias(_: NestedAliasDerived.A.Nested) {}  // $ access=NestedAliasDerived access=NestedAliasDerived.A
 
 class ExtensionAliasTarget {}
 
