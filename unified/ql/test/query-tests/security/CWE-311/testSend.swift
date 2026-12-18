@@ -52,6 +52,12 @@ struct MyStruct {
 	var BankCardNo: String
 	var MyCreditRating: String
 	var OneTimeCode: String
+
+	struct Value {
+		var value: String
+	}
+	var TelephoneValue: Value
+	var HarmlessValue: Value
 }
 
 func test2(password : String, license_key: String, ms: MyStruct, connection : NWConnection) {
@@ -79,6 +85,11 @@ func test2(password : String, license_key: String, ms: MyStruct, connection : NW
 	connection.send(content: ms.BankCardNo, completion: .idempotent) // $ Alert[unified/swift/cleartext-transmission]
 	connection.send(content: ms.MyCreditRating, completion: .idempotent) // $ Alert[unified/swift/cleartext-transmission]
 	connection.send(content: ms.OneTimeCode, completion: .idempotent) // $ MISSING: Alert[unified/swift/cleartext-transmission]
+	connection.send(content: ms.TelephoneValue.value, completion: .idempotent) // $ Alert[unified/swift/cleartext-transmission]
+	connection.send(content: ms.HarmlessValue.value, completion: .idempotent) // GOOD
+
+	let str7 = ms.TelephoneValue.value // $ Source[unified/swift/cleartext-transmission]
+	connection.send(content: str7, completion: .idempotent) // $ Alert[unified/swift/cleartext-transmission]
 }
 
 struct MyOuter {
