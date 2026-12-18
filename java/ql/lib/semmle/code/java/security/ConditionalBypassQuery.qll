@@ -15,14 +15,14 @@ predicate conditionControlsMethod(MethodCall ma, Expr e) {
   not e instanceof AndLogicalExpr and
   not e instanceof OrLogicalExpr and
   not e instanceof LogNotExpr and
-  exists(ConditionBlock cb, SensitiveExecutionMethod m, boolean cond |
+  exists(SensitiveExecutionMethod m, boolean cond |
     ma.getMethod() = m and
-    cb.controls(e, ma.getBasicBlock(), cond) and
-    not any(ConditionBlock other)
-        .controls(e, any(SensitiveExecutionMethod sem).getAReference().getBasicBlock(),
+    e.(Guard).controls(ma.getBasicBlock(), cond) and
+    not e.(Guard)
+        .controls(any(SensitiveExecutionMethod sem).getAReference().getBasicBlock(),
           cond.booleanNot()) and
-    not any(ConditionBlock other).controls(e, any(ThrowStmt t).getBasicBlock(), cond.booleanNot()) and
-    not any(ConditionBlock other).controls(e, any(ReturnStmt r).getBasicBlock(), cond.booleanNot())
+    not e.(Guard).controls(any(ThrowStmt t).getBasicBlock(), cond.booleanNot()) and
+    not e.(Guard).controls(any(ReturnStmt r).getBasicBlock(), cond.booleanNot())
   )
 }
 

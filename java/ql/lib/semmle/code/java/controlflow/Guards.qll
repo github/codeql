@@ -12,8 +12,12 @@ private import semmle.code.java.controlflow.internal.SwitchCases
 private import codeql.controlflow.Guards as SharedGuards
 private import codeql.controlflow.SuccessorType
 
-/** A basic block that contains a condition. */
-class ConditionBlock extends BasicBlock {
+/**
+ * DEPRECATED: Use `Guard` and its member predicates instead.
+ *
+ * A basic block that contains a condition.
+ */
+deprecated class ConditionBlock extends BasicBlock {
   private ConditionNode cn;
 
   ConditionBlock() {
