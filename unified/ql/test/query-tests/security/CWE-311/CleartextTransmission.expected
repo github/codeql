@@ -64,13 +64,9 @@ edges
 | testSend.swift:69:27:69:34 | password | testSend.swift:41:12:41:15 | data | provenance |  |
 | testSend.swift:69:27:69:34 | password | testSend.swift:69:23:69:35 | pad(...) | provenance |  |
 | testSend.swift:88:27:88:43 | ... .TelephoneValue | testSend.swift:88:27:88:49 | ... .value | provenance |  |
-| testSend.swift:88:27:88:43 | ... .TelephoneValue | testSend.swift:88:27:88:49 | ... .value | provenance | Config |
 | testSend.swift:91:6:91:9 | str7 | testSend.swift:92:27:92:30 | str7 | provenance |  |
-| testSend.swift:91:13:91:29 | ... .TelephoneValue | testSend.swift:91:13:91:35 | ... .value | provenance |  |
-| testSend.swift:91:13:91:29 | ... .TelephoneValue | testSend.swift:91:13:91:35 | ... .value | provenance | Config |
-| testSend.swift:91:13:91:35 | ... .value | testSend.swift:91:6:91:9 | str7 | provenance |  |
+| testSend.swift:91:13:91:29 | ... .TelephoneValue | testSend.swift:91:6:91:9 | str7 | provenance |  |
 | testSend.swift:105:27:105:37 | ... .password | testSend.swift:105:27:105:43 | ... .value | provenance |  |
-| testSend.swift:105:27:105:37 | ... .password | testSend.swift:105:27:105:43 | ... .value | provenance | Config |
 | testURL.swift:39:50:39:55 | passwd | testURL.swift:39:18:39:55 | ... + ... | provenance |  |
 | testURL.swift:41:51:41:60 | account_no | testURL.swift:41:18:41:60 | ... + ... | provenance |  |
 | testURL.swift:42:51:42:64 | credit_card_no | testURL.swift:42:18:42:64 | ... + ... | provenance |  |
@@ -138,7 +134,6 @@ nodes
 | testSend.swift:88:27:88:49 | ... .value | semmle.label | ... .value |
 | testSend.swift:91:6:91:9 | str7 | semmle.label | str7 |
 | testSend.swift:91:13:91:29 | ... .TelephoneValue | semmle.label | ... .TelephoneValue |
-| testSend.swift:91:13:91:35 | ... .value | semmle.label | ... .value |
 | testSend.swift:92:27:92:30 | str7 | semmle.label | str7 |
 | testSend.swift:105:27:105:37 | ... .password | semmle.label | ... .password |
 | testSend.swift:105:27:105:43 | ... .value | semmle.label | ... .value |

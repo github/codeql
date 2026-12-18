@@ -55,11 +55,6 @@ module CleartextTransmissionConfig implements DataFlow::ConfigSig {
     none() // TODO: Port encryption and boolean barriers from original Swift
   }
 
-  predicate isAdditionalFlowStep(DataFlow::Node nodeFrom, DataFlow::Node nodeTo) {
-    // If an object is sensitive, its fields are also sensitive.
-    nodeTo.asExpr().(MemberAccessExpr).getBase() = nodeFrom.asExpr()
-  }
-
   predicate isBarrierIn(DataFlow::Node node) {
     // Make sources barriers so that we only report the closest instance.
     isSource(node)
