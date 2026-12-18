@@ -7,15 +7,17 @@
 | testNSUbiquitousKeyValueStore.swift:61:40:61:40 | z | testNSUbiquitousKeyValueStore.swift:57:10:57:15 | passwd | testNSUbiquitousKeyValueStore.swift:61:40:61:40 | z | This operation may store unencrypted sensitive data from $@ in a preference store. | testNSUbiquitousKeyValueStore.swift:57:10:57:15 | passwd | passwd |
 | testNSUbiquitousKeyValueStore.swift:67:40:67:40 | x | testNSUbiquitousKeyValueStore.swift:55:10:55:15 | passwd | testNSUbiquitousKeyValueStore.swift:67:40:67:40 | x | This operation may store unencrypted sensitive data from $@ in a preference store. | testNSUbiquitousKeyValueStore.swift:55:10:55:15 | passwd | passwd |
 | testNSUbiquitousKeyValueStore.swift:68:40:68:40 | y | testNSUbiquitousKeyValueStore.swift:56:10:56:15 | passwd | testNSUbiquitousKeyValueStore.swift:68:40:68:40 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testNSUbiquitousKeyValueStore.swift:56:10:56:15 | passwd | passwd |
-| testUserDefaults.swift:28:15:28:22 | password | testUserDefaults.swift:28:15:28:22 | password | testUserDefaults.swift:28:15:28:22 | password | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:28:15:28:22 | password | password |
-| testUserDefaults.swift:45:28:45:28 | y | testUserDefaults.swift:44:10:44:22 | getPassword(...) | testUserDefaults.swift:45:28:45:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:44:10:44:22 | getPassword(...) | getPassword(...) |
-| testUserDefaults.swift:49:28:49:37 | ... .password | testUserDefaults.swift:49:28:49:37 | ... .password | testUserDefaults.swift:49:28:49:37 | ... .password | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:49:28:49:37 | ... .password | ... .password |
-| testUserDefaults.swift:59:28:59:28 | x | testUserDefaults.swift:55:10:55:15 | passwd | testUserDefaults.swift:59:28:59:28 | x | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:55:10:55:15 | passwd | passwd |
-| testUserDefaults.swift:60:28:60:28 | y | testUserDefaults.swift:56:10:56:15 | passwd | testUserDefaults.swift:60:28:60:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:56:10:56:15 | passwd | passwd |
-| testUserDefaults.swift:61:28:61:28 | z | testUserDefaults.swift:57:10:57:15 | passwd | testUserDefaults.swift:61:28:61:28 | z | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:57:10:57:15 | passwd | passwd |
-| testUserDefaults.swift:67:28:67:28 | x | testUserDefaults.swift:55:10:55:15 | passwd | testUserDefaults.swift:67:28:67:28 | x | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:55:10:55:15 | passwd | passwd |
-| testUserDefaults.swift:68:28:68:28 | y | testUserDefaults.swift:56:10:56:15 | passwd | testUserDefaults.swift:68:28:68:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:56:10:56:15 | passwd | passwd |
-| testUserDefaults.swift:82:28:82:44 | ... .value | testUserDefaults.swift:82:28:82:38 | ... .password | testUserDefaults.swift:82:28:82:44 | ... .value | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:82:28:82:38 | ... .password | ... .password |
+| testUserDefaults.swift:29:15:29:22 | password | testUserDefaults.swift:29:15:29:22 | password | testUserDefaults.swift:29:15:29:22 | password | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:29:15:29:22 | password | password |
+| testUserDefaults.swift:31:15:31:30 | passwordRequired | testUserDefaults.swift:31:15:31:30 | passwordRequired | testUserDefaults.swift:31:15:31:30 | passwordRequired | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:31:15:31:30 | passwordRequired | passwordRequired |
+| testUserDefaults.swift:48:28:48:28 | y | testUserDefaults.swift:47:10:47:22 | getPassword(...) | testUserDefaults.swift:48:28:48:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:47:10:47:22 | getPassword(...) | getPassword(...) |
+| testUserDefaults.swift:52:28:52:37 | ... .password | testUserDefaults.swift:52:28:52:37 | ... .password | testUserDefaults.swift:52:28:52:37 | ... .password | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:52:28:52:37 | ... .password | ... .password |
+| testUserDefaults.swift:62:28:62:28 | x | testUserDefaults.swift:58:10:58:15 | passwd | testUserDefaults.swift:62:28:62:28 | x | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:58:10:58:15 | passwd | passwd |
+| testUserDefaults.swift:63:28:63:28 | y | testUserDefaults.swift:59:10:59:15 | passwd | testUserDefaults.swift:63:28:63:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:59:10:59:15 | passwd | passwd |
+| testUserDefaults.swift:64:28:64:28 | z | testUserDefaults.swift:60:10:60:15 | passwd | testUserDefaults.swift:64:28:64:28 | z | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:60:10:60:15 | passwd | passwd |
+| testUserDefaults.swift:70:28:70:28 | x | testUserDefaults.swift:58:10:58:15 | passwd | testUserDefaults.swift:70:28:70:28 | x | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:58:10:58:15 | passwd | passwd |
+| testUserDefaults.swift:71:28:71:28 | y | testUserDefaults.swift:59:10:59:15 | passwd | testUserDefaults.swift:71:28:71:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:59:10:59:15 | passwd | passwd |
+| testUserDefaults.swift:90:28:90:44 | ... .value | testUserDefaults.swift:90:28:90:38 | ... .password | testUserDefaults.swift:90:28:90:44 | ... .value | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:90:28:90:38 | ... .password | ... .password |
+| testUserDefaults.swift:94:12:94:19 | password | testUserDefaults.swift:94:12:94:19 | password | testUserDefaults.swift:94:12:94:19 | password | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:94:12:94:19 | password | password |
 edges
 | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | testNSUbiquitousKeyValueStore.swift:17:49:17:52 | data | provenance |  |
 | testNSUbiquitousKeyValueStore.swift:44:6:44:6 | y | testNSUbiquitousKeyValueStore.swift:45:40:45:40 | y | provenance |  |
@@ -32,22 +34,22 @@ edges
 | testNSUbiquitousKeyValueStore.swift:63:6:63:15 | encrypt(...) | testNSUbiquitousKeyValueStore.swift:63:2:63:2 | x | provenance |  |
 | testNSUbiquitousKeyValueStore.swift:63:14:63:14 | x | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | provenance |  |
 | testNSUbiquitousKeyValueStore.swift:63:14:63:14 | x | testNSUbiquitousKeyValueStore.swift:63:6:63:15 | encrypt(...) | provenance |  |
-| testUserDefaults.swift:17:16:17:19 | data | testUserDefaults.swift:17:49:17:52 | data | provenance |  |
-| testUserDefaults.swift:44:6:44:6 | y | testUserDefaults.swift:45:28:45:28 | y | provenance |  |
-| testUserDefaults.swift:44:10:44:22 | getPassword(...) | testUserDefaults.swift:44:6:44:6 | y | provenance |  |
-| testUserDefaults.swift:55:6:55:6 | x | testUserDefaults.swift:59:28:59:28 | x | provenance |  |
-| testUserDefaults.swift:55:6:55:6 | x | testUserDefaults.swift:63:14:63:14 | x | provenance |  |
-| testUserDefaults.swift:55:10:55:15 | passwd | testUserDefaults.swift:55:6:55:6 | x | provenance |  |
-| testUserDefaults.swift:56:6:56:6 | y | testUserDefaults.swift:60:28:60:28 | y | provenance |  |
-| testUserDefaults.swift:56:6:56:6 | y | testUserDefaults.swift:68:28:68:28 | y | provenance |  |
-| testUserDefaults.swift:56:10:56:15 | passwd | testUserDefaults.swift:56:6:56:6 | y | provenance |  |
-| testUserDefaults.swift:57:6:57:6 | z | testUserDefaults.swift:61:28:61:28 | z | provenance |  |
-| testUserDefaults.swift:57:10:57:15 | passwd | testUserDefaults.swift:57:6:57:6 | z | provenance |  |
-| testUserDefaults.swift:63:2:63:2 | x | testUserDefaults.swift:67:28:67:28 | x | provenance |  |
-| testUserDefaults.swift:63:6:63:15 | encrypt(...) | testUserDefaults.swift:63:2:63:2 | x | provenance |  |
-| testUserDefaults.swift:63:14:63:14 | x | testUserDefaults.swift:17:16:17:19 | data | provenance |  |
-| testUserDefaults.swift:63:14:63:14 | x | testUserDefaults.swift:63:6:63:15 | encrypt(...) | provenance |  |
-| testUserDefaults.swift:82:28:82:38 | ... .password | testUserDefaults.swift:82:28:82:44 | ... .value | provenance |  |
+| testUserDefaults.swift:18:16:18:19 | data | testUserDefaults.swift:18:49:18:52 | data | provenance |  |
+| testUserDefaults.swift:47:6:47:6 | y | testUserDefaults.swift:48:28:48:28 | y | provenance |  |
+| testUserDefaults.swift:47:10:47:22 | getPassword(...) | testUserDefaults.swift:47:6:47:6 | y | provenance |  |
+| testUserDefaults.swift:58:6:58:6 | x | testUserDefaults.swift:62:28:62:28 | x | provenance |  |
+| testUserDefaults.swift:58:6:58:6 | x | testUserDefaults.swift:66:14:66:14 | x | provenance |  |
+| testUserDefaults.swift:58:10:58:15 | passwd | testUserDefaults.swift:58:6:58:6 | x | provenance |  |
+| testUserDefaults.swift:59:6:59:6 | y | testUserDefaults.swift:63:28:63:28 | y | provenance |  |
+| testUserDefaults.swift:59:6:59:6 | y | testUserDefaults.swift:71:28:71:28 | y | provenance |  |
+| testUserDefaults.swift:59:10:59:15 | passwd | testUserDefaults.swift:59:6:59:6 | y | provenance |  |
+| testUserDefaults.swift:60:6:60:6 | z | testUserDefaults.swift:64:28:64:28 | z | provenance |  |
+| testUserDefaults.swift:60:10:60:15 | passwd | testUserDefaults.swift:60:6:60:6 | z | provenance |  |
+| testUserDefaults.swift:66:2:66:2 | x | testUserDefaults.swift:70:28:70:28 | x | provenance |  |
+| testUserDefaults.swift:66:6:66:15 | encrypt(...) | testUserDefaults.swift:66:2:66:2 | x | provenance |  |
+| testUserDefaults.swift:66:14:66:14 | x | testUserDefaults.swift:18:16:18:19 | data | provenance |  |
+| testUserDefaults.swift:66:14:66:14 | x | testUserDefaults.swift:66:6:66:15 | encrypt(...) | provenance |  |
+| testUserDefaults.swift:90:28:90:38 | ... .password | testUserDefaults.swift:90:28:90:44 | ... .value | provenance |  |
 nodes
 | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | semmle.label | data |
 | testNSUbiquitousKeyValueStore.swift:17:49:17:52 | data | semmle.label | data |
@@ -70,29 +72,31 @@ nodes
 | testNSUbiquitousKeyValueStore.swift:63:14:63:14 | x | semmle.label | x |
 | testNSUbiquitousKeyValueStore.swift:67:40:67:40 | x | semmle.label | x |
 | testNSUbiquitousKeyValueStore.swift:68:40:68:40 | y | semmle.label | y |
-| testUserDefaults.swift:17:16:17:19 | data | semmle.label | data |
-| testUserDefaults.swift:17:49:17:52 | data | semmle.label | data |
-| testUserDefaults.swift:28:15:28:22 | password | semmle.label | password |
-| testUserDefaults.swift:44:6:44:6 | y | semmle.label | y |
-| testUserDefaults.swift:44:10:44:22 | getPassword(...) | semmle.label | getPassword(...) |
-| testUserDefaults.swift:45:28:45:28 | y | semmle.label | y |
-| testUserDefaults.swift:49:28:49:37 | ... .password | semmle.label | ... .password |
-| testUserDefaults.swift:55:6:55:6 | x | semmle.label | x |
-| testUserDefaults.swift:55:10:55:15 | passwd | semmle.label | passwd |
-| testUserDefaults.swift:56:6:56:6 | y | semmle.label | y |
-| testUserDefaults.swift:56:10:56:15 | passwd | semmle.label | passwd |
-| testUserDefaults.swift:57:6:57:6 | z | semmle.label | z |
-| testUserDefaults.swift:57:10:57:15 | passwd | semmle.label | passwd |
-| testUserDefaults.swift:59:28:59:28 | x | semmle.label | x |
-| testUserDefaults.swift:60:28:60:28 | y | semmle.label | y |
-| testUserDefaults.swift:61:28:61:28 | z | semmle.label | z |
-| testUserDefaults.swift:63:2:63:2 | x | semmle.label | x |
-| testUserDefaults.swift:63:6:63:15 | encrypt(...) | semmle.label | encrypt(...) |
-| testUserDefaults.swift:63:14:63:14 | x | semmle.label | x |
-| testUserDefaults.swift:67:28:67:28 | x | semmle.label | x |
-| testUserDefaults.swift:68:28:68:28 | y | semmle.label | y |
-| testUserDefaults.swift:82:28:82:38 | ... .password | semmle.label | ... .password |
-| testUserDefaults.swift:82:28:82:44 | ... .value | semmle.label | ... .value |
+| testUserDefaults.swift:18:16:18:19 | data | semmle.label | data |
+| testUserDefaults.swift:18:49:18:52 | data | semmle.label | data |
+| testUserDefaults.swift:29:15:29:22 | password | semmle.label | password |
+| testUserDefaults.swift:31:15:31:30 | passwordRequired | semmle.label | passwordRequired |
+| testUserDefaults.swift:47:6:47:6 | y | semmle.label | y |
+| testUserDefaults.swift:47:10:47:22 | getPassword(...) | semmle.label | getPassword(...) |
+| testUserDefaults.swift:48:28:48:28 | y | semmle.label | y |
+| testUserDefaults.swift:52:28:52:37 | ... .password | semmle.label | ... .password |
+| testUserDefaults.swift:58:6:58:6 | x | semmle.label | x |
+| testUserDefaults.swift:58:10:58:15 | passwd | semmle.label | passwd |
+| testUserDefaults.swift:59:6:59:6 | y | semmle.label | y |
+| testUserDefaults.swift:59:10:59:15 | passwd | semmle.label | passwd |
+| testUserDefaults.swift:60:6:60:6 | z | semmle.label | z |
+| testUserDefaults.swift:60:10:60:15 | passwd | semmle.label | passwd |
+| testUserDefaults.swift:62:28:62:28 | x | semmle.label | x |
+| testUserDefaults.swift:63:28:63:28 | y | semmle.label | y |
+| testUserDefaults.swift:64:28:64:28 | z | semmle.label | z |
+| testUserDefaults.swift:66:2:66:2 | x | semmle.label | x |
+| testUserDefaults.swift:66:6:66:15 | encrypt(...) | semmle.label | encrypt(...) |
+| testUserDefaults.swift:66:14:66:14 | x | semmle.label | x |
+| testUserDefaults.swift:70:28:70:28 | x | semmle.label | x |
+| testUserDefaults.swift:71:28:71:28 | y | semmle.label | y |
+| testUserDefaults.swift:90:28:90:38 | ... .password | semmle.label | ... .password |
+| testUserDefaults.swift:90:28:90:44 | ... .value | semmle.label | ... .value |
+| testUserDefaults.swift:94:12:94:19 | password | semmle.label | password |
 subpaths
 | testNSUbiquitousKeyValueStore.swift:63:14:63:14 | x | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | testNSUbiquitousKeyValueStore.swift:17:49:17:52 | data | testNSUbiquitousKeyValueStore.swift:63:6:63:15 | encrypt(...) |
-| testUserDefaults.swift:63:14:63:14 | x | testUserDefaults.swift:17:16:17:19 | data | testUserDefaults.swift:17:49:17:52 | data | testUserDefaults.swift:63:6:63:15 | encrypt(...) |
+| testUserDefaults.swift:66:14:66:14 | x | testUserDefaults.swift:18:16:18:19 | data | testUserDefaults.swift:18:49:18:52 | data | testUserDefaults.swift:66:6:66:15 | encrypt(...) |

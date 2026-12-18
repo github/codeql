@@ -1,3 +1,4 @@
+import Security
 
 // --- stubs ---
 
@@ -22,11 +23,13 @@ func doSomething(password: String) { }
 
 // --- tests ---
 
-func test1(password: String, passwordHash : String) {
+func test1(password: String, passwordHash : String, passwordRequired: Bool, userId: String) {
 	let defaults = UserDefaults.standard
 
 	defaults.set(password, forKey: "myKey") // $ Alert
 	defaults.set(passwordHash, forKey: "myKey") // GOOD (not sensitive)
+	defaults.set(passwordRequired, forKey: "passwordRequired") // $ SPURIOUS: Alert
+	defaults.set(userId, forKey: "userId") // ID classification is excluded
 }
 
 class MyClass {
@@ -78,7 +81,19 @@ struct MyOuter {
 	var harmless: MyInner
 }
 
-func test5(mo : MyOuter) {
+class InMemoryCache {
+	func set(_ value: String, forKey key: String) {}
+}
+
+func test5(mo: MyOuter, cache: InMemoryCache, password: String, key: SecKey) {
+	// storing sensitive data from nested structures
 	UserDefaults.standard.set(mo.password.value, forKey: "myKey") // $ Alert
 	UserDefaults.standard.set(mo.harmless.value, forKey: "myKey") // GOOD
+
+	// storing sensitive data in an unrelated object (not UserDefaults)
+	cache.set(password, forKey: "password") // $ SPURIOUS: Alert (the receiver is not a UserDefaults instance)
+
+	// storing sensitive data from a modeled key
+	let representation = SecKeyCopyExternalRepresentation(key, nil) // $ MISSING: Source
+	UserDefaults.standard.set(representation, forKey: "myKey") // $ MISSING: Alert
 }
