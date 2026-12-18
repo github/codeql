@@ -447,7 +447,7 @@ private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInpu
      */
     predicate hasValueBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue branch) {
       exists(Cfg::ConditionalSuccessor s |
-        this.getBasicBlock() = bb1 and
+        this = bb1.getLastNode() and
         bb2 = bb1.getASuccessor(s) and
         s.getValue() = branch
       )
