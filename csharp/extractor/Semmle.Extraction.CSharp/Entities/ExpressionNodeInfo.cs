@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using Semmle.Extraction.CSharp.Populators;
 using Semmle.Extraction.Kinds;
 
@@ -180,6 +181,13 @@ namespace Semmle.Extraction.CSharp.Entities
                 return cachedSymbolInfo;
             }
         }
+
+        // Roslyn can report overload resolution failure for a natural method group
+        // conversion even when the operation has a bound target.
+        public IMethodSymbol? GetMethodGroupTarget() =>
+            SymbolInfo.CandidateReason == CandidateReason.OverloadResolutionFailure
+                ? (Model.GetOperation(Node) as IMethodReferenceOperation)?.Method
+                : null;
 
         public NullableFlowState FlowState => TypeInfo.Nullability.FlowState;
 

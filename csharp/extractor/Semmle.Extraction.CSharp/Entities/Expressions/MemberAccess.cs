@@ -50,14 +50,15 @@ namespace Semmle.Extraction.CSharp.Entities.Expressions
             }
 
             var target = info.SymbolInfo;
+            var symbol = target.Symbol ?? info.GetMethodGroupTarget();
 
-            if (target.CandidateReason == CandidateReason.OverloadResolutionFailure)
+            if (symbol is null && target.CandidateReason == CandidateReason.OverloadResolutionFailure)
             {
                 // Roslyn workaround. Even if we can't resolve a method, we know it's a method.
                 return Create(info.Context, expression, info.Parent, info.Child);
             }
 
-            var symbol = target.Symbol ?? info.Context.GetSymbolInfo(name).Symbol;
+            symbol ??= info.Context.GetSymbolInfo(name).Symbol;
 
             if (symbol is null && target.CandidateSymbols.Length >= 1)
             {
