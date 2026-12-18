@@ -1,4 +1,5 @@
 import CryptoKit
+import Foundation
 
 private func encrypt(_ text: String, _ encryptionKey: SymmetricKey) -> String {
 	let sealedBox = try! AES.GCM.seal(Data(text.utf8), using: encryptionKey)
