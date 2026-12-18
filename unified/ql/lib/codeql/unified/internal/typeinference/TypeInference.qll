@@ -21,6 +21,7 @@ private import codeql.unified.internal.ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
 private import codeql.unified.internal.mad.LegacyMaD as MaD
+private import codeql.unified.internal.NameBindingPlugin as NameBindingPlugin
 private import utils.test.InlineExpectationsTest
 private import Type
 private import Type as T
@@ -294,13 +295,28 @@ module Input3 implements InputSig3 {
     abstract Field getField();
   }
 
+  /**
+   * Holds if the member `name` accessed by `mae` should be looked up in `ns`, based on the
+   * inferred type of its base.
+   *
+   * If the base is an instance of a class, `ns` contains the instance members of that class. If
+   * the base has a meta type, such as `X.Type`, or is a leading dot, `ns` contains the static
+   * members of `X`.
+   */
   pragma[nomagic]
   private predicate lookupMemberNamespace(MemberAccessExpr mae, NamespaceNode ns, string name) {
     not exists(getStaticBindingTargetFromRef(mae)) and // if a static member can be resolved, use it
     name = mae.getMemberName() and
     if mae.getBase() instanceof InferredTypeExpr
     then ns.isStaticMemberNamespace(LeadingDot::inferQualifierType(mae, TypePath::nil()).asClass())
-    else ns.isInstanceMemberNamespace(inferType(mae.getBase()).asClass())
+    else (
+      ns.isInstanceMemberNamespace(inferType(mae.getBase()).asClass())
+      or
+      ns.isStaticMemberNamespace(inferType(mae.getBase())
+            .(MetaType)
+            .getInstanceType()
+            .getClassLikeDeclaration())
+    )
   }
 
   pragma[nomagic]
@@ -336,6 +352,9 @@ module Input3 implements InputSig3 {
 
   additional Type inferTypeFromVariable(LocalVariable v, TypePath path) {
     result = inferType(v.getABinding(), path)
+    or
+    result = getStaticReceiverType(v) and
+    path.isEmpty()
     or
     exists(Parameter param |
       implicitParameterDecl(param, v) and
@@ -409,7 +428,9 @@ module Input3 implements InputSig3 {
         this = c.getParameter(pos) and
         result = c.getDeclaringType()
       |
-        pos.isReceiver() or pos.isCallee()
+        pos.isReceiver() and not isStaticCallable(c.getCallable(), _)
+        or
+        pos.isCallee()
       )
     }
 
@@ -418,6 +439,27 @@ module Input3 implements InputSig3 {
     override string toString() { result = p.toString() }
 
     override Location getLocation() { result = p.getLocation() }
+  }
+
+  /**
+   * Holds if `c` is a static member of `cls`, such as a `static` or `class` function in Swift,
+   * whose implicit receiver is the type itself rather than an instance.
+   */
+  private predicate isStaticCallable(Unified::Callable c, ClassLikeDeclaration cls) {
+    c = cls.getAMember() and
+    not NameBindingPlugin::isInstanceMember(c)
+  }
+
+  /**
+   * Gets the meta type of the implicit receiver `v` of a static member, as `self` refers to the
+   * enclosing type itself in a static context.
+   */
+  private MetaType getStaticReceiverType(LocalVariable v) {
+    exists(Unified::Callable c, ClassLikeDeclaration cls |
+      v.isImplicitReceiverParameter(c) and
+      isStaticCallable(c, cls) and
+      result.getClassLikeElement() = cls.getClassLikeElement()
+    )
   }
 
   predicate implicitParameterDecl(Parameter p, Variable v) {
@@ -944,10 +986,21 @@ module Input3 implements InputSig3 {
     }
   }
 
+  /**
+   * Gets the type qualifying the leading-dot access `access`, such as `T` in `let x: T = .foo`.
+   */
+  additional Type inferLeadingDotQualifierType(MemberAccessExpr access) {
+    result = LeadingDot::inferQualifierType(access, TypePath::nil())
+  }
+
   Type inferTypeLanguageSpecific(AstNode n, TypePath path) {
     result = Plugin::inferType(n, path)
     or
     result = LeadingDot::inferLeadingDotType(n, path)
+    or
+    // `self` in a static context refers to the type itself
+    result = getStaticReceiverType(n.(LocalVariableAccess).getLocalVariable()) and
+    path.isEmpty()
     or
     n instanceof BooleanLiteral and
     result instanceof BoolType and
@@ -1013,11 +1066,40 @@ Type inferVariableType(LocalVariable variable) {
   result = Input3::inferTypeFromVariable(variable, _)
 }
 
-/** Gets the type of the given base of `access`. */
+/**
+ * Gets the type of the given base of `access`.
+ *
+ * If the base is a reference to a class-like type, as in `Foo.bar`, is a leading dot, as in
+ * `.bar`, or is an implicit reference to the enclosing type in a static context, the result is
+ * a `MetaType`.
+ */
 Type inferBaseType(MemberAccess access) {
-  result = inferType(access.(MemberAccessExpr).getBase())
+  exists(Expr base | base = access.(MemberAccessExpr).getBase() |
+    // A reference to a type, as in `Foo.bar`. Note that the receiver of a construction, as in
+    // `Foo.init()`, has the instance type as its inferred type, but its base type is still the
+    // meta type.
+    result.(MetaType).getInstanceType() = base.(TypeMention).getType()
+    or
+    // A leading dot, as in `.bar`, refers to the contextual type
+    base instanceof InferredTypeExpr and
+    result.(MetaType).getInstanceType() = Input3::inferLeadingDotQualifierType(access)
+    or
+    not base instanceof TypeMention and
+    not base instanceof InferredTypeExpr and
+    result = inferType(base)
+  )
   or
-  result = inferVariableType(access.(UnqualifiedMemberAccess).getImplicitQualifierVariable())
+  access =
+    any(UnqualifiedMemberAccess uma |
+      uma.isInstanceAccess() and
+      result = inferVariableType(uma.getImplicitQualifierVariable())
+    )
+  or
+  access =
+    any(UnqualifiedMemberAccess uma |
+      not uma.isInstanceAccess() and
+      result.(MetaType).getClassLikeElement() = uma.getAccessingClass().getClassLikeElement()
+    )
 }
 
 module Consistency = M3::Consistency;

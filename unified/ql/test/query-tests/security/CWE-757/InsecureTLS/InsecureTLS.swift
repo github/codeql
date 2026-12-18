@@ -203,8 +203,8 @@ func case_22(config: URLSessionConfiguration) {
 }
 
 func testLeadingDotVersions(config: URLSessionConfiguration) {
-  config.tlsMinimumSupportedProtocolVersion = .TLSv10 // $ MISSING: Alert
-  config.tlsMinimumSupportedProtocol = .tlsProtocol11 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = .TLSv10 // $ Alert
+  config.tlsMinimumSupportedProtocol = .tlsProtocol11 // $ Alert
   config.tlsMinimumSupportedProtocolVersion = .TLSv12 // GOOD
   config.tlsMinimumSupportedProtocol = .tlsProtocol12 // GOOD
 }
@@ -217,8 +217,8 @@ func testModuleQualifiedVersions(config: URLSessionConfiguration) {
 func testAliasedVersions(config: URLSessionConfiguration) {
   typealias Version = tls_protocol_version_t
   typealias LegacyVersion = SSLProtocol
-  config.tlsMinimumSupportedProtocolVersion = Version.TLSv10 // $ MISSING: Alert
-  config.tlsMinimumSupportedProtocol = LegacyVersion.tlsProtocol11 // $ MISSING: Alert
+  config.tlsMinimumSupportedProtocolVersion = Version.TLSv10 // $ Alert
+  config.tlsMinimumSupportedProtocol = LegacyVersion.tlsProtocol11 // $ Alert
 }
 
 extension URLSessionConfiguration {

@@ -284,6 +284,15 @@ class ExprTypeMention extends TypeMentionImpl, Expr {
     or
     MaD::getTypeSelector(result.(ClassLikeType).getClassLikeElement()).getAnUnexpandedStaticRef() =
       this
+    or
+    // A meta type, such as `X.Type`, unless `Type` refers to a nested type named `Type`
+    not exists(getTypeFromRef(this)) and
+    exists(Expr operand | operand = Plugin::getMetaTypeOperand(this) |
+      result.(MetaType).getInstanceType().getNameNode() = getExpandedTypeFromRef(operand)
+      or
+      MaD::getTypeSelector(result.(MetaType).getClassLikeElement()).getAnUnexpandedStaticRef() =
+        operand
+    )
   }
 
   override Type getUnexpandedType() {

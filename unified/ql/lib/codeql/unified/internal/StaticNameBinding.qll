@@ -78,6 +78,16 @@ class NameBindingNode extends TNameBindingNode {
    */
   predicate isTypeSelector(MaD::TypeSelector type) { this = TTypeSelector(type) }
 
+  /**
+   * Holds if this represents the static members of the given type from a model, that is, the
+   * members of its meta type, or the root namespace itself if `type` is the root.
+   */
+  predicate isTypeSelectorStaticNamespace(MaD::TypeSelector type) {
+    this.isTypeSelector(type.getMetaType())
+    or
+    type = "" and this.isTypeSelector("")
+  }
+
   /** Holds if this represents the member identified by `member` from a model. */
   predicate isMemberSelector(MaD::MemberSelector member) { this = TMemberSelector(member) }
 
@@ -287,9 +297,9 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
   exists(MaD::TypeSelector type, MaD::TypeSelector nested |
     nested = type.append(name) and
     not nested.isMetaType() and
-    node1.isTypeSelector(nested.getMetaType())
+    node1.isTypeSelectorStaticNamespace(nested)
   |
-    node2.isTypeSelector(getMetaTypeOrRoot(type))
+    node2.isTypeSelectorStaticNamespace(type)
     or
     // If the enclosing type is also declared in the database, expose the nested type in the
     // static namespace of the declaration as well
@@ -341,16 +351,6 @@ private string getSyntacticQualifiedName(ClassLikeDeclaration cls) {
 pragma[nomagic]
 private predicate isDeclarationOfTypeSelector(ClassLikeDeclaration cls, MaD::TypeSelector type) {
   getSyntacticQualifiedName(cls) = type
-}
-
-/**
- * Gets the meta type of `type`, whose members are accessible through a reference to `type`,
- * or the root type selector itself if `type` is the root.
- */
-private MaD::TypeSelector getMetaTypeOrRoot(MaD::TypeSelector type) {
-  result = type.getMetaType()
-  or
-  type = "" and result = ""
 }
 
 predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
@@ -567,7 +567,7 @@ class NamespaceNode extends NameBindingNode {
     )
     or
     exists(MaD::TypeSelector type |
-      this.isTypeSelector(type.getMetaType()) and
+      this.isTypeSelectorStaticNamespace(type) and
       result.isTypeSelector(type)
     )
   }
@@ -734,7 +734,7 @@ private NameBindingNode trackNameBinding(NameBinding decl) {
  */
 NameBindingNode trackTypeSelector(MaD::TypeSelector type) {
   exists(NameBindingNode start |
-    start.isTypeSelector(getMetaTypeOrRoot(type)) and
+    start.isTypeSelectorStaticNamespace(type) and
     result = TrackNameBinding::track(start)
   )
 }
@@ -750,7 +750,7 @@ NameBindingNode trackMemberSelector(MaD::MemberSelector member) {
 /** Gets a name-binding node that may refer to the given model type through type aliases. */
 NameBindingNode trackTypeSelectorThroughAliases(MaD::TypeSelector type) {
   exists(NameBindingNode start |
-    start.isTypeSelector(getMetaTypeOrRoot(type)) and
+    start.isTypeSelectorStaticNamespace(type) and
     result = TrackTypeSelectorThroughAliases::track(start)
   )
 }
@@ -957,7 +957,7 @@ private NamespaceNode getMemberLookupNamespace(ClassLikeDeclaration scope, boole
     result.isTypeSelector(type)
     or
     instanceAccess = false and
-    result.isTypeSelector(type.getMetaType())
+    result.isTypeSelectorStaticNamespace(type)
   )
 }
 
