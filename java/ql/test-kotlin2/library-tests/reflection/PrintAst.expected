@@ -54,22 +54,22 @@ reflection.kt:
 #   51|                 -4: [AnonymousClass] new KProperty0<Character>(...) { ... }
 #   51|                   1: [Constructor] 
 #-----|                     4: (Parameters)
-#   51|                       0: [Parameter] <extensionReceiver>
+#   51|                       0: [Parameter] <capture0>
 #   51|                     5: [BlockStmt] { ... }
 #   51|                       0: [SuperConstructorInvocationStmt] super(...)
 #   51|                       1: [ExprStmt] <Expr>;
 #   51|                         0: [AssignExpr] ...=...
-#   51|                           0: [VarAccess] this.<extensionReceiver>
+#   51|                           0: [VarAccess] this.<capture0>
 #   51|                             -1: [ThisAccess] this
-#   51|                           1: [VarAccess] <extensionReceiver>
-#   51|                   2: [FieldDeclaration] String <extensionReceiver>;
+#   51|                           1: [VarAccess] <capture0>
+#   51|                   2: [FieldDeclaration] String <capture0>;
 #   51|                     -1: [TypeAccess] String
 #   51|                   3: [Method] get
 #   51|                     5: [BlockStmt] { ... }
 #   51|                       0: [ReturnStmt] return ...
 #   51|                         0: [MethodCall] getLastChar(...)
 #   51|                           -1: [TypeAccess] ReflectionKt
-#   51|                           0: [VarAccess] this.<extensionReceiver>
+#   51|                           0: [VarAccess] this.<capture0>
 #   51|                             -1: [ThisAccess] this
 #   51|                   4: [Method] invoke
 #   51|                     5: [BlockStmt] { ... }
@@ -174,16 +174,16 @@ reflection.kt:
 #   99|               -4: [AnonymousClass] new Function1<String,Inner<String>>(...) { ... }
 #   99|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   99|                     0: [Parameter] <dispatchReceiver>
+#   99|                     0: [Parameter] <capture0>
 #   99|                   5: [BlockStmt] { ... }
 #   99|                     0: [SuperConstructorInvocationStmt] super(...)
 #   99|                       0: [IntegerLiteral] 1
 #   99|                     1: [ExprStmt] <Expr>;
 #   99|                       0: [AssignExpr] ...=...
-#   99|                         0: [VarAccess] this.<dispatchReceiver>
+#   99|                         0: [VarAccess] this.<capture0>
 #   99|                           -1: [ThisAccess] this
-#   99|                         1: [VarAccess] <dispatchReceiver>
-#   99|                 2: [FieldDeclaration] Class2<Integer> <dispatchReceiver>;
+#   99|                         1: [VarAccess] <capture0>
+#   99|                 2: [FieldDeclaration] Class2<Integer> <capture0>;
 #   99|                   -1: [TypeAccess] Class2<Integer>
 #   99|                     0: [TypeAccess] Integer
 #   99|                 3: [Method] invoke
@@ -194,13 +194,14 @@ reflection.kt:
 #   99|                       0: [ClassInstanceExpr] new Inner<String>(...)
 #   99|                         -3: [TypeAccess] Inner<String>
 #   99|                           0: [TypeAccess] String
-#   99|                         -2: [VarAccess] this.<dispatchReceiver>
+#   99|                         -2: [VarAccess] this.<capture0>
 #   99|                           -1: [ThisAccess] this
 #   99|                         0: [VarAccess] a0
 #   99|               -3: [TypeAccess] Function1<String,Inner<String>>
 #   99|                 0: [TypeAccess] String
 #   99|                 1: [TypeAccess] Inner<String>
 #   99|                   0: [TypeAccess] String
+#   99|                   1: [TypeAccess] Integer
 #   99|               0: [ClassInstanceExpr] new Class2<Integer>(...)
 #   99|                 -3: [TypeAccess] Class2<Integer>
 #   99|                   0: [TypeAccess] Integer
@@ -256,36 +257,21 @@ reflection.kt:
 #  126|         0: [ExprStmt] <Expr>;
 #  126|           0: [MethodCall] fn2(...)
 #  126|             -1: [TypeAccess] ReflectionKt
-#  126|             0: [StmtExpr] <Stmt>
-#  126|               0: [BlockStmt] { ... }
-#  126|                 0: [LocalTypeDeclStmt] class ...
-#  126|                   0: [LocalClass] 
-#  126|                     1: [Constructor] 
-#  126|                       5: [BlockStmt] { ... }
-#  126|                         0: [SuperConstructorInvocationStmt] super(...)
-#  126|                     2: [Method] fn1
-#  126|                       3: [TypeAccess] Unit
-#  126|                       5: [BlockStmt] { ... }
-#  126|                         0: [ExprStmt] <Expr>;
-#  126|                           0: [ImplicitCoercionToUnitExpr] <implicit coercion to unit>
-#  126|                             0: [TypeAccess] Unit
-#  126|                             1: [MethodCall] fn1(...)
-#  126|                               -1: [TypeAccess] ReflectionKt
-#  126|                 1: [ExprStmt] <Expr>;
-#  126|                   0: [MemberRefExpr] ...::...
-#  126|                     -4: [AnonymousClass] new Function0<Unit>(...) { ... }
-#  126|                       1: [Constructor] 
-#  126|                         5: [BlockStmt] { ... }
-#  126|                           0: [SuperConstructorInvocationStmt] super(...)
-#  126|                             0: [IntegerLiteral] 0
-#  126|                       2: [Method] invoke
-#  126|                         5: [BlockStmt] { ... }
-#  126|                           0: [ReturnStmt] return ...
-#  126|                             0: [MethodCall] fn1(...)
-#  126|                               -1: [ClassInstanceExpr] new (...)
-#  126|                                 -3: [TypeAccess] Object
-#  126|                     -3: [TypeAccess] Function0<Unit>
-#  126|                       0: [TypeAccess] Unit
+#  126|             0: [MemberRefExpr] ...::...
+#  126|               -4: [AnonymousClass] new Function0<Unit>(...) { ... }
+#  126|                 1: [Constructor] 
+#  126|                   5: [BlockStmt] { ... }
+#  126|                     0: [SuperConstructorInvocationStmt] super(...)
+#  126|                       0: [IntegerLiteral] 0
+#  126|                 2: [Method] invoke
+#  126|                   5: [BlockStmt] { ... }
+#  126|                     0: [ReturnStmt] return ...
+#  126|                       0: [ImplicitCoercionToUnitExpr] <implicit coercion to unit>
+#  126|                         0: [TypeAccess] Unit
+#  126|                         1: [MethodCall] fn1(...)
+#  126|                           -1: [TypeAccess] ReflectionKt
+#  126|               -3: [TypeAccess] Function0<Unit>
+#  126|                 0: [TypeAccess] Unit
 #  129|     12: [Method] expectsOneParam
 #  129|       3: [TypeAccess] int
 #-----|       4: (Parameters)
@@ -346,45 +332,26 @@ reflection.kt:
 #  134|             0: [TypeAccess] Unit
 #  134|             1: [MethodCall] expectsOneParam(...)
 #  134|               -1: [TypeAccess] ReflectionKt
-#  134|               0: [StmtExpr] <Stmt>
-#  134|                 0: [BlockStmt] { ... }
-#  134|                   0: [LocalTypeDeclStmt] class ...
-#  134|                     0: [LocalClass] 
-#  134|                       1: [Constructor] 
-#  134|                         5: [BlockStmt] { ... }
-#  134|                           0: [SuperConstructorInvocationStmt] super(...)
-#  134|                       2: [Method] takesOptionalParam
-#  134|                         3: [TypeAccess] int
-#-----|                         4: (Parameters)
-#  134|                           0: [Parameter] p0
-#  134|                             0: [TypeAccess] int
-#  134|                         5: [BlockStmt] { ... }
-#  134|                           0: [ReturnStmt] return ...
-#  134|                             0: [MethodCall] takesOptionalParam$default(...)
-#  134|                               -1: [TypeAccess] ReflectionKt
-#  134|                               0: [VarAccess] p0
-#    1|                               1: [IntegerLiteral] 0
-#    1|                               2: [IntegerLiteral] 1
-#    1|                               3: [NullLiteral] null
-#  134|                   1: [ExprStmt] <Expr>;
-#  134|                     0: [MemberRefExpr] ...::...
-#  134|                       -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
-#  134|                         1: [Constructor] 
-#  134|                           5: [BlockStmt] { ... }
-#  134|                             0: [SuperConstructorInvocationStmt] super(...)
-#  134|                               0: [IntegerLiteral] 1
-#  134|                         2: [Method] invoke
-#-----|                           4: (Parameters)
-#  134|                             0: [Parameter] a0
-#  134|                           5: [BlockStmt] { ... }
-#  134|                             0: [ReturnStmt] return ...
-#  134|                               0: [MethodCall] takesOptionalParam(...)
-#  134|                                 -1: [ClassInstanceExpr] new (...)
-#  134|                                   -3: [TypeAccess] Object
-#  134|                                 0: [VarAccess] a0
-#  134|                       -3: [TypeAccess] Function1<Integer,Integer>
-#  134|                         0: [TypeAccess] Integer
-#  134|                         1: [TypeAccess] Integer
+#  134|               0: [MemberRefExpr] ...::...
+#  134|                 -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
+#  134|                   1: [Constructor] 
+#  134|                     5: [BlockStmt] { ... }
+#  134|                       0: [SuperConstructorInvocationStmt] super(...)
+#  134|                         0: [IntegerLiteral] 1
+#  134|                   2: [Method] invoke
+#-----|                     4: (Parameters)
+#  134|                       0: [Parameter] a0
+#  134|                     5: [BlockStmt] { ... }
+#  134|                       0: [ReturnStmt] return ...
+#  134|                         0: [MethodCall] takesOptionalParam$default(...)
+#  134|                           -1: [TypeAccess] ReflectionKt
+#  134|                           0: [VarAccess] a0
+#    1|                           1: [IntegerLiteral] 0
+#    1|                           2: [IntegerLiteral] 1
+#    1|                           3: [NullLiteral] null
+#  134|                 -3: [TypeAccess] Function1<Integer,Integer>
+#  134|                   0: [TypeAccess] Integer
+#  134|                   1: [TypeAccess] Integer
 #  137|     16: [Method] expectsOneParamAndReceiver
 #  137|       3: [TypeAccess] Unit
 #-----|       4: (Parameters)
@@ -407,108 +374,64 @@ reflection.kt:
 #  144|             0: [TypeAccess] Unit
 #  144|             1: [MethodCall] expectsOneParam(...)
 #  144|               -1: [TypeAccess] ReflectionKt
-#  144|               0: [StmtExpr] <Stmt>
-#  144|                 0: [BlockStmt] { ... }
-#  144|                   0: [LocalTypeDeclStmt] class ...
-#  144|                     0: [LocalClass] 
-#  144|                       1: [Constructor] 
-#  144|                         5: [BlockStmt] { ... }
-#  144|                           0: [SuperConstructorInvocationStmt] super(...)
-#  144|                       2: [ExtensionMethod] takesOptionalParam
-#  144|                         3: [TypeAccess] int
-#-----|                         4: (Parameters)
-#  144|                           0: [Parameter] receiver
-#  144|                             0: [TypeAccess] MemberOptionalsTest
-#  144|                           1: [Parameter] p0
-#  144|                             0: [TypeAccess] int
-#  144|                         5: [BlockStmt] { ... }
-#  144|                           0: [ReturnStmt] return ...
-#  144|                             0: [MethodCall] takesOptionalParam$default(...)
-#  144|                               -1: [TypeAccess] MemberOptionalsTest
-#  144|                               0: [ExtensionReceiverAccess] this
-#  144|                               1: [VarAccess] p0
-#    1|                               2: [IntegerLiteral] 0
-#    1|                               3: [IntegerLiteral] 1
-#    1|                               4: [NullLiteral] null
-#  144|                   1: [ExprStmt] <Expr>;
-#  144|                     0: [MemberRefExpr] ...::...
-#  144|                       -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
-#  144|                         1: [Constructor] 
-#-----|                           4: (Parameters)
-#  144|                             0: [Parameter] <extensionReceiver>
-#  144|                           5: [BlockStmt] { ... }
-#  144|                             0: [SuperConstructorInvocationStmt] super(...)
-#  144|                               0: [IntegerLiteral] 1
-#  144|                             1: [ExprStmt] <Expr>;
-#  144|                               0: [AssignExpr] ...=...
-#  144|                                 0: [VarAccess] this.<extensionReceiver>
-#  144|                                   -1: [ThisAccess] this
-#  144|                                 1: [VarAccess] <extensionReceiver>
-#  144|                         2: [FieldDeclaration] MemberOptionalsTest <extensionReceiver>;
+#  144|               0: [MemberRefExpr] ...::...
+#  144|                 -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
+#  144|                   1: [Constructor] 
+#-----|                     4: (Parameters)
+#  144|                       0: [Parameter] <capture0>
+#  144|                     5: [BlockStmt] { ... }
+#  144|                       0: [SuperConstructorInvocationStmt] super(...)
+#  144|                         0: [IntegerLiteral] 1
+#  144|                       1: [ExprStmt] <Expr>;
+#  144|                         0: [AssignExpr] ...=...
+#  144|                           0: [VarAccess] this.<capture0>
+#  144|                             -1: [ThisAccess] this
+#  144|                           1: [VarAccess] <capture0>
+#  144|                   2: [FieldDeclaration] MemberOptionalsTest <capture0>;
+#  144|                     -1: [TypeAccess] MemberOptionalsTest
+#  144|                   3: [Method] invoke
+#-----|                     4: (Parameters)
+#  144|                       0: [Parameter] a0
+#  144|                     5: [BlockStmt] { ... }
+#  144|                       0: [ReturnStmt] return ...
+#  144|                         0: [MethodCall] takesOptionalParam$default(...)
 #  144|                           -1: [TypeAccess] MemberOptionalsTest
-#  144|                         3: [Method] invoke
-#-----|                           4: (Parameters)
-#  144|                             0: [Parameter] a0
-#  144|                           5: [BlockStmt] { ... }
-#  144|                             0: [ReturnStmt] return ...
-#  144|                               0: [MethodCall] takesOptionalParam(...)
-#  144|                                 -1: [ClassInstanceExpr] new (...)
-#  144|                                   -3: [TypeAccess] Object
-#  144|                                 0: [VarAccess] this.<extensionReceiver>
-#  144|                                   -1: [ThisAccess] this
-#  144|                                 1: [VarAccess] a0
-#  144|                       -3: [TypeAccess] Function1<Integer,Integer>
-#  144|                         0: [TypeAccess] Integer
-#  144|                         1: [TypeAccess] Integer
-#  144|                       0: [VarAccess] m
+#  144|                           0: [VarAccess] this.<capture0>
+#  144|                             -1: [ThisAccess] this
+#  144|                           1: [VarAccess] a0
+#    1|                           2: [IntegerLiteral] 0
+#    1|                           3: [IntegerLiteral] 1
+#    1|                           4: [NullLiteral] null
+#  144|                 -3: [TypeAccess] Function1<Integer,Integer>
+#  144|                   0: [TypeAccess] Integer
+#  144|                   1: [TypeAccess] Integer
+#  144|                 0: [VarAccess] m
 #  145|         1: [ExprStmt] <Expr>;
 #  145|           0: [MethodCall] expectsOneParamAndReceiver(...)
 #  145|             -1: [TypeAccess] ReflectionKt
-#  145|             0: [StmtExpr] <Stmt>
-#  145|               0: [BlockStmt] { ... }
-#  145|                 0: [LocalTypeDeclStmt] class ...
-#  145|                   0: [LocalClass] 
-#  145|                     1: [Constructor] 
-#  145|                       5: [BlockStmt] { ... }
-#  145|                         0: [SuperConstructorInvocationStmt] super(...)
-#  145|                     2: [Method] takesOptionalParam
-#  145|                       3: [TypeAccess] int
-#-----|                       4: (Parameters)
-#  145|                         0: [Parameter] p0
-#  145|                           0: [TypeAccess] MemberOptionalsTest
-#  145|                         1: [Parameter] p1
-#  145|                           0: [TypeAccess] int
-#  145|                       5: [BlockStmt] { ... }
-#  145|                         0: [ReturnStmt] return ...
-#  145|                           0: [MethodCall] takesOptionalParam$default(...)
-#  145|                             -1: [TypeAccess] MemberOptionalsTest
-#  145|                             0: [VarAccess] p0
-#  145|                             1: [VarAccess] p1
-#    1|                             2: [IntegerLiteral] 0
-#    1|                             3: [IntegerLiteral] 1
-#    1|                             4: [NullLiteral] null
-#  145|                 1: [ExprStmt] <Expr>;
-#  145|                   0: [MemberRefExpr] ...::...
-#  145|                     -4: [AnonymousClass] new Function2<MemberOptionalsTest,Integer,Integer>(...) { ... }
-#  145|                       1: [Constructor] 
-#  145|                         5: [BlockStmt] { ... }
-#  145|                           0: [SuperConstructorInvocationStmt] super(...)
-#  145|                             0: [IntegerLiteral] 2
-#  145|                       2: [Method] invoke
-#-----|                         4: (Parameters)
-#  145|                           0: [Parameter] a0
-#  145|                           1: [Parameter] a1
-#  145|                         5: [BlockStmt] { ... }
-#  145|                           0: [ReturnStmt] return ...
-#  145|                             0: [MethodCall] takesOptionalParam(...)
-#  145|                               -1: [ClassInstanceExpr] new (...)
-#  145|                                 -3: [TypeAccess] Object
-#  145|                               0: [VarAccess] a0
-#  145|                               1: [VarAccess] a1
-#  145|                     -3: [TypeAccess] Function2<MemberOptionalsTest,Integer,Integer>
-#  145|                       0: [TypeAccess] MemberOptionalsTest
-#  145|                       1: [TypeAccess] Integer
-#  145|                       2: [TypeAccess] Integer
+#  145|             0: [MemberRefExpr] ...::...
+#  145|               -4: [AnonymousClass] new Function2<MemberOptionalsTest,Integer,Integer>(...) { ... }
+#  145|                 1: [Constructor] 
+#  145|                   5: [BlockStmt] { ... }
+#  145|                     0: [SuperConstructorInvocationStmt] super(...)
+#  145|                       0: [IntegerLiteral] 2
+#  145|                 2: [Method] invoke
+#-----|                   4: (Parameters)
+#  145|                     0: [Parameter] a0
+#  145|                     1: [Parameter] a1
+#  145|                   5: [BlockStmt] { ... }
+#  145|                     0: [ReturnStmt] return ...
+#  145|                       0: [MethodCall] takesOptionalParam$default(...)
+#  145|                         -1: [TypeAccess] MemberOptionalsTest
+#  145|                         0: [VarAccess] a0
+#  145|                         1: [VarAccess] a1
+#    1|                         2: [IntegerLiteral] 0
+#    1|                         3: [IntegerLiteral] 1
+#    1|                         4: [NullLiteral] null
+#  145|               -3: [TypeAccess] Function2<MemberOptionalsTest,Integer,Integer>
+#  145|                 0: [TypeAccess] MemberOptionalsTest
+#  145|                 1: [TypeAccess] Integer
+#  145|                 2: [TypeAccess] Integer
 #  148|     18: [Method] expectsOneParamAndExtension
 #  148|       3: [TypeAccess] Unit
 #-----|       4: (Parameters)
@@ -575,108 +498,64 @@ reflection.kt:
 #  153|             0: [TypeAccess] Unit
 #  153|             1: [MethodCall] expectsOneParam(...)
 #  153|               -1: [TypeAccess] ReflectionKt
-#  153|               0: [StmtExpr] <Stmt>
-#  153|                 0: [BlockStmt] { ... }
-#  153|                   0: [LocalTypeDeclStmt] class ...
-#  153|                     0: [LocalClass] 
-#  153|                       1: [Constructor] 
-#  153|                         5: [BlockStmt] { ... }
-#  153|                           0: [SuperConstructorInvocationStmt] super(...)
-#  153|                       2: [ExtensionMethod] extTakesOptionalParam
-#  153|                         3: [TypeAccess] int
-#-----|                         4: (Parameters)
-#  153|                           0: [Parameter] receiver
-#  153|                             0: [TypeAccess] String
-#  153|                           1: [Parameter] p0
-#  153|                             0: [TypeAccess] int
-#  153|                         5: [BlockStmt] { ... }
-#  153|                           0: [ReturnStmt] return ...
-#  153|                             0: [MethodCall] extTakesOptionalParam$default(...)
-#  153|                               -1: [TypeAccess] ReflectionKt
-#  153|                               0: [ExtensionReceiverAccess] this
-#  153|                               1: [VarAccess] p0
-#    1|                               2: [IntegerLiteral] 0
-#    1|                               3: [IntegerLiteral] 1
-#    1|                               4: [NullLiteral] null
-#  153|                   1: [ExprStmt] <Expr>;
-#  153|                     0: [MemberRefExpr] ...::...
-#  153|                       -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
-#  153|                         1: [Constructor] 
-#-----|                           4: (Parameters)
-#  153|                             0: [Parameter] <extensionReceiver>
-#  153|                           5: [BlockStmt] { ... }
-#  153|                             0: [SuperConstructorInvocationStmt] super(...)
-#  153|                               0: [IntegerLiteral] 1
-#  153|                             1: [ExprStmt] <Expr>;
-#  153|                               0: [AssignExpr] ...=...
-#  153|                                 0: [VarAccess] this.<extensionReceiver>
-#  153|                                   -1: [ThisAccess] this
-#  153|                                 1: [VarAccess] <extensionReceiver>
-#  153|                         2: [FieldDeclaration] String <extensionReceiver>;
-#  153|                           -1: [TypeAccess] String
-#  153|                         3: [Method] invoke
-#-----|                           4: (Parameters)
-#  153|                             0: [Parameter] a0
-#  153|                           5: [BlockStmt] { ... }
-#  153|                             0: [ReturnStmt] return ...
-#  153|                               0: [MethodCall] extTakesOptionalParam(...)
-#  153|                                 -1: [ClassInstanceExpr] new (...)
-#  153|                                   -3: [TypeAccess] Object
-#  153|                                 0: [VarAccess] this.<extensionReceiver>
-#  153|                                   -1: [ThisAccess] this
-#  153|                                 1: [VarAccess] a0
-#  153|                       -3: [TypeAccess] Function1<Integer,Integer>
-#  153|                         0: [TypeAccess] Integer
-#  153|                         1: [TypeAccess] Integer
-#  153|                       0: [VarAccess] s
+#  153|               0: [MemberRefExpr] ...::...
+#  153|                 -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
+#  153|                   1: [Constructor] 
+#-----|                     4: (Parameters)
+#  153|                       0: [Parameter] <capture0>
+#  153|                     5: [BlockStmt] { ... }
+#  153|                       0: [SuperConstructorInvocationStmt] super(...)
+#  153|                         0: [IntegerLiteral] 1
+#  153|                       1: [ExprStmt] <Expr>;
+#  153|                         0: [AssignExpr] ...=...
+#  153|                           0: [VarAccess] this.<capture0>
+#  153|                             -1: [ThisAccess] this
+#  153|                           1: [VarAccess] <capture0>
+#  153|                   2: [FieldDeclaration] String <capture0>;
+#  153|                     -1: [TypeAccess] String
+#  153|                   3: [Method] invoke
+#-----|                     4: (Parameters)
+#  153|                       0: [Parameter] a0
+#  153|                     5: [BlockStmt] { ... }
+#  153|                       0: [ReturnStmt] return ...
+#  153|                         0: [MethodCall] extTakesOptionalParam$default(...)
+#  153|                           -1: [TypeAccess] ReflectionKt
+#  153|                           0: [VarAccess] this.<capture0>
+#  153|                             -1: [ThisAccess] this
+#  153|                           1: [VarAccess] a0
+#    1|                           2: [IntegerLiteral] 0
+#    1|                           3: [IntegerLiteral] 1
+#    1|                           4: [NullLiteral] null
+#  153|                 -3: [TypeAccess] Function1<Integer,Integer>
+#  153|                   0: [TypeAccess] Integer
+#  153|                   1: [TypeAccess] Integer
+#  153|                 0: [VarAccess] s
 #  154|         1: [ExprStmt] <Expr>;
 #  154|           0: [MethodCall] expectsOneParamAndExtension(...)
 #  154|             -1: [TypeAccess] ReflectionKt
-#  154|             0: [StmtExpr] <Stmt>
-#  154|               0: [BlockStmt] { ... }
-#  154|                 0: [LocalTypeDeclStmt] class ...
-#  154|                   0: [LocalClass] 
-#  154|                     1: [Constructor] 
-#  154|                       5: [BlockStmt] { ... }
-#  154|                         0: [SuperConstructorInvocationStmt] super(...)
-#  154|                     2: [Method] extTakesOptionalParam
-#  154|                       3: [TypeAccess] int
-#-----|                       4: (Parameters)
-#  154|                         0: [Parameter] p0
-#  154|                           0: [TypeAccess] String
-#  154|                         1: [Parameter] p1
-#  154|                           0: [TypeAccess] int
-#  154|                       5: [BlockStmt] { ... }
-#  154|                         0: [ReturnStmt] return ...
-#  154|                           0: [MethodCall] extTakesOptionalParam$default(...)
-#  154|                             -1: [TypeAccess] ReflectionKt
-#  154|                             0: [VarAccess] p0
-#  154|                             1: [VarAccess] p1
-#    1|                             2: [IntegerLiteral] 0
-#    1|                             3: [IntegerLiteral] 1
-#    1|                             4: [NullLiteral] null
-#  154|                 1: [ExprStmt] <Expr>;
-#  154|                   0: [MemberRefExpr] ...::...
-#  154|                     -4: [AnonymousClass] new Function2<String,Integer,Integer>(...) { ... }
-#  154|                       1: [Constructor] 
-#  154|                         5: [BlockStmt] { ... }
-#  154|                           0: [SuperConstructorInvocationStmt] super(...)
-#  154|                             0: [IntegerLiteral] 2
-#  154|                       2: [Method] invoke
-#-----|                         4: (Parameters)
-#  154|                           0: [Parameter] a0
-#  154|                           1: [Parameter] a1
-#  154|                         5: [BlockStmt] { ... }
-#  154|                           0: [ReturnStmt] return ...
-#  154|                             0: [MethodCall] extTakesOptionalParam(...)
-#  154|                               -1: [ClassInstanceExpr] new (...)
-#  154|                                 -3: [TypeAccess] Object
-#  154|                               0: [VarAccess] a0
-#  154|                               1: [VarAccess] a1
-#  154|                     -3: [TypeAccess] Function2<String,Integer,Integer>
-#  154|                       0: [TypeAccess] String
-#  154|                       1: [TypeAccess] Integer
-#  154|                       2: [TypeAccess] Integer
+#  154|             0: [MemberRefExpr] ...::...
+#  154|               -4: [AnonymousClass] new Function2<String,Integer,Integer>(...) { ... }
+#  154|                 1: [Constructor] 
+#  154|                   5: [BlockStmt] { ... }
+#  154|                     0: [SuperConstructorInvocationStmt] super(...)
+#  154|                       0: [IntegerLiteral] 2
+#  154|                 2: [Method] invoke
+#-----|                   4: (Parameters)
+#  154|                     0: [Parameter] a0
+#  154|                     1: [Parameter] a1
+#  154|                   5: [BlockStmt] { ... }
+#  154|                     0: [ReturnStmt] return ...
+#  154|                       0: [MethodCall] extTakesOptionalParam$default(...)
+#  154|                         -1: [TypeAccess] ReflectionKt
+#  154|                         0: [VarAccess] a0
+#  154|                         1: [VarAccess] a1
+#    1|                         2: [IntegerLiteral] 0
+#    1|                         3: [IntegerLiteral] 1
+#    1|                         4: [NullLiteral] null
+#  154|               -3: [TypeAccess] Function2<String,Integer,Integer>
+#  154|                 0: [TypeAccess] String
+#  154|                 1: [TypeAccess] Integer
+#  154|                 2: [TypeAccess] Integer
 #  159|     22: [Method] expectsOneParamCons
 #  159|       3: [TypeAccess] ConstructorOptional
 #-----|       4: (Parameters)
@@ -698,45 +577,26 @@ reflection.kt:
 #  162|             0: [TypeAccess] Unit
 #  162|             1: [MethodCall] expectsOneParamCons(...)
 #  162|               -1: [TypeAccess] ReflectionKt
-#  162|               0: [StmtExpr] <Stmt>
-#  162|                 0: [BlockStmt] { ... }
-#  162|                   0: [LocalTypeDeclStmt] class ...
-#  162|                     0: [LocalClass] 
-#  162|                       1: [Constructor] 
-#  162|                         5: [BlockStmt] { ... }
-#  162|                           0: [SuperConstructorInvocationStmt] super(...)
-#  162|                       2: [Method] <init>
-#  162|                         3: [TypeAccess] ConstructorOptional
-#-----|                         4: (Parameters)
-#  162|                           0: [Parameter] p0
-#  162|                             0: [TypeAccess] int
-#  162|                         5: [BlockStmt] { ... }
-#  162|                           0: [ReturnStmt] return ...
-#  162|                             0: [ClassInstanceExpr] new ConstructorOptional(...)
-#  162|                               -3: [TypeAccess] ConstructorOptional
-#  162|                               0: [VarAccess] p0
-#    1|                               1: [IntegerLiteral] 0
-#    1|                               2: [IntegerLiteral] 1
-#    1|                               3: [NullLiteral] null
-#  162|                   1: [ExprStmt] <Expr>;
-#  162|                     0: [MemberRefExpr] ...::...
-#  162|                       -4: [AnonymousClass] new Function1<Integer,ConstructorOptional>(...) { ... }
-#  162|                         1: [Constructor] 
-#  162|                           5: [BlockStmt] { ... }
-#  162|                             0: [SuperConstructorInvocationStmt] super(...)
-#  162|                               0: [IntegerLiteral] 1
-#  162|                         2: [Method] invoke
-#-----|                           4: (Parameters)
-#  162|                             0: [Parameter] a0
-#  162|                           5: [BlockStmt] { ... }
-#  162|                             0: [ReturnStmt] return ...
-#  162|                               0: [MethodCall] <init>(...)
-#  162|                                 -1: [ClassInstanceExpr] new (...)
-#  162|                                   -3: [TypeAccess] Object
-#  162|                                 0: [VarAccess] a0
-#  162|                       -3: [TypeAccess] Function1<Integer,ConstructorOptional>
-#  162|                         0: [TypeAccess] Integer
-#  162|                         1: [TypeAccess] ConstructorOptional
+#  162|               0: [MemberRefExpr] ...::...
+#  162|                 -4: [AnonymousClass] new Function1<Integer,ConstructorOptional>(...) { ... }
+#  162|                   1: [Constructor] 
+#  162|                     5: [BlockStmt] { ... }
+#  162|                       0: [SuperConstructorInvocationStmt] super(...)
+#  162|                         0: [IntegerLiteral] 1
+#  162|                   2: [Method] invoke
+#-----|                     4: (Parameters)
+#  162|                       0: [Parameter] a0
+#  162|                     5: [BlockStmt] { ... }
+#  162|                       0: [ReturnStmt] return ...
+#  162|                         0: [ClassInstanceExpr] new ConstructorOptional(...)
+#  162|                           -3: [TypeAccess] ConstructorOptional
+#  162|                           0: [VarAccess] a0
+#    1|                           1: [IntegerLiteral] 0
+#    1|                           2: [IntegerLiteral] 1
+#    1|                           3: [NullLiteral] null
+#  162|                 -3: [TypeAccess] Function1<Integer,ConstructorOptional>
+#  162|                   0: [TypeAccess] Integer
+#  162|                   1: [TypeAccess] ConstructorOptional
 #    5|   2: [Class] Reflection
 #    5|     1: [Constructor] Reflection
 #    5|       5: [BlockStmt] { ... }
@@ -816,16 +676,16 @@ reflection.kt:
 #   14|               -4: [AnonymousClass] new Function1<C,Integer>(...) { ... }
 #   14|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   14|                     0: [Parameter] <dispatchReceiver>
+#   14|                     0: [Parameter] <capture0>
 #   14|                   5: [BlockStmt] { ... }
 #   14|                     0: [SuperConstructorInvocationStmt] super(...)
 #   14|                       0: [IntegerLiteral] 1
 #   14|                     1: [ExprStmt] <Expr>;
 #   14|                       0: [AssignExpr] ...=...
-#   14|                         0: [VarAccess] this.<dispatchReceiver>
+#   14|                         0: [VarAccess] this.<capture0>
 #   14|                           -1: [ThisAccess] this
-#   14|                         1: [VarAccess] <dispatchReceiver>
-#   14|                 2: [FieldDeclaration] KProperty1<C,Integer> <dispatchReceiver>;
+#   14|                         1: [VarAccess] <capture0>
+#   14|                 2: [FieldDeclaration] KProperty1<C,Integer> <capture0>;
 #   14|                   -1: [TypeAccess] KProperty1<C,Integer>
 #   14|                     0: [TypeAccess] C
 #   14|                     1: [TypeAccess] Integer
@@ -835,7 +695,7 @@ reflection.kt:
 #   14|                   5: [BlockStmt] { ... }
 #   14|                     0: [ReturnStmt] return ...
 #   14|                       0: [MethodCall] get(...)
-#   14|                         -1: [VarAccess] this.<dispatchReceiver>
+#   14|                         -1: [VarAccess] this.<capture0>
 #   14|                           -1: [ThisAccess] this
 #   14|                         0: [VarAccess] a0
 #   14|               -3: [TypeAccess] Function1<C,Integer>
@@ -848,21 +708,21 @@ reflection.kt:
 #   15|               -4: [AnonymousClass] new KProperty0<Integer>(...) { ... }
 #   15|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   15|                     0: [Parameter] <dispatchReceiver>
+#   15|                     0: [Parameter] <capture0>
 #   15|                   5: [BlockStmt] { ... }
 #   15|                     0: [SuperConstructorInvocationStmt] super(...)
 #   15|                     1: [ExprStmt] <Expr>;
 #   15|                       0: [AssignExpr] ...=...
-#   15|                         0: [VarAccess] this.<dispatchReceiver>
+#   15|                         0: [VarAccess] this.<capture0>
 #   15|                           -1: [ThisAccess] this
-#   15|                         1: [VarAccess] <dispatchReceiver>
-#   15|                 2: [FieldDeclaration] C <dispatchReceiver>;
+#   15|                         1: [VarAccess] <capture0>
+#   15|                 2: [FieldDeclaration] C <capture0>;
 #   15|                   -1: [TypeAccess] C
 #   15|                 3: [Method] get
 #   15|                   5: [BlockStmt] { ... }
 #   15|                     0: [ReturnStmt] return ...
 #   15|                       0: [MethodCall] getP0(...)
-#   15|                         -1: [VarAccess] this.<dispatchReceiver>
+#   15|                         -1: [VarAccess] this.<capture0>
 #   15|                           -1: [ThisAccess] this
 #   15|                 4: [Method] invoke
 #   15|                   5: [BlockStmt] { ... }
@@ -928,16 +788,16 @@ reflection.kt:
 #   21|               -4: [AnonymousClass] new Function2<C,Integer,Unit>(...) { ... }
 #   21|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   21|                     0: [Parameter] <dispatchReceiver>
+#   21|                     0: [Parameter] <capture0>
 #   21|                   5: [BlockStmt] { ... }
 #   21|                     0: [SuperConstructorInvocationStmt] super(...)
 #   21|                       0: [IntegerLiteral] 2
 #   21|                     1: [ExprStmt] <Expr>;
 #   21|                       0: [AssignExpr] ...=...
-#   21|                         0: [VarAccess] this.<dispatchReceiver>
+#   21|                         0: [VarAccess] this.<capture0>
 #   21|                           -1: [ThisAccess] this
-#   21|                         1: [VarAccess] <dispatchReceiver>
-#   21|                 2: [FieldDeclaration] KMutableProperty1<C,Integer> <dispatchReceiver>;
+#   21|                         1: [VarAccess] <capture0>
+#   21|                 2: [FieldDeclaration] KMutableProperty1<C,Integer> <capture0>;
 #   21|                   -1: [TypeAccess] KMutableProperty1<C,Integer>
 #   21|                     0: [TypeAccess] C
 #   21|                     1: [TypeAccess] Integer
@@ -948,7 +808,7 @@ reflection.kt:
 #   21|                   5: [BlockStmt] { ... }
 #   21|                     0: [ReturnStmt] return ...
 #   21|                       0: [MethodCall] set(...)
-#   21|                         -1: [VarAccess] this.<dispatchReceiver>
+#   21|                         -1: [VarAccess] this.<capture0>
 #   21|                           -1: [ThisAccess] this
 #   21|                         0: [VarAccess] a0
 #   21|                         1: [VarAccess] a1
@@ -963,21 +823,21 @@ reflection.kt:
 #   22|               -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #   22|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   22|                     0: [Parameter] <dispatchReceiver>
+#   22|                     0: [Parameter] <capture0>
 #   22|                   5: [BlockStmt] { ... }
 #   22|                     0: [SuperConstructorInvocationStmt] super(...)
 #   22|                     1: [ExprStmt] <Expr>;
 #   22|                       0: [AssignExpr] ...=...
-#   22|                         0: [VarAccess] this.<dispatchReceiver>
+#   22|                         0: [VarAccess] this.<capture0>
 #   22|                           -1: [ThisAccess] this
-#   22|                         1: [VarAccess] <dispatchReceiver>
-#   22|                 2: [FieldDeclaration] C <dispatchReceiver>;
+#   22|                         1: [VarAccess] <capture0>
+#   22|                 2: [FieldDeclaration] C <capture0>;
 #   22|                   -1: [TypeAccess] C
 #   22|                 3: [Method] get
 #   22|                   5: [BlockStmt] { ... }
 #   22|                     0: [ReturnStmt] return ...
 #   22|                       0: [MethodCall] getP1(...)
-#   22|                         -1: [VarAccess] this.<dispatchReceiver>
+#   22|                         -1: [VarAccess] this.<capture0>
 #   22|                           -1: [ThisAccess] this
 #   22|                 4: [Method] invoke
 #   22|                   5: [BlockStmt] { ... }
@@ -990,7 +850,7 @@ reflection.kt:
 #   22|                   5: [BlockStmt] { ... }
 #   22|                     0: [ReturnStmt] return ...
 #   22|                       0: [MethodCall] setP1(...)
-#   22|                         -1: [VarAccess] this.<dispatchReceiver>
+#   22|                         -1: [VarAccess] this.<capture0>
 #   22|                           -1: [ThisAccess] this
 #   22|                         0: [VarAccess] a0
 #   22|               -3: [TypeAccess] KMutableProperty0<Integer>
@@ -1159,16 +1019,16 @@ reflection.kt:
 #   61|               -4: [AnonymousClass] new Function1<Integer,String>(...) { ... }
 #   61|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   61|                     0: [Parameter] <dispatchReceiver>
+#   61|                     0: [Parameter] <capture0>
 #   61|                   5: [BlockStmt] { ... }
 #   61|                     0: [SuperConstructorInvocationStmt] super(...)
 #   61|                       0: [IntegerLiteral] 1
 #   61|                     1: [ExprStmt] <Expr>;
 #   61|                       0: [AssignExpr] ...=...
-#   61|                         0: [VarAccess] this.<dispatchReceiver>
+#   61|                         0: [VarAccess] this.<capture0>
 #   61|                           -1: [ThisAccess] this
-#   61|                         1: [VarAccess] <dispatchReceiver>
-#   61|                 2: [FieldDeclaration] Generic<Integer> <dispatchReceiver>;
+#   61|                         1: [VarAccess] <capture0>
+#   61|                 2: [FieldDeclaration] Generic<Integer> <capture0>;
 #   61|                   -1: [TypeAccess] Generic<Integer>
 #   61|                     0: [TypeAccess] Integer
 #   61|                 3: [Method] invoke
@@ -1177,7 +1037,7 @@ reflection.kt:
 #   61|                   5: [BlockStmt] { ... }
 #   61|                     0: [ReturnStmt] return ...
 #   61|                       0: [MethodCall] m1(...)
-#   61|                         -1: [VarAccess] this.<dispatchReceiver>
+#   61|                         -1: [VarAccess] this.<capture0>
 #   61|                           -1: [ThisAccess] this
 #   61|                         0: [VarAccess] a0
 #   61|               -3: [TypeAccess] Function1<Integer,String>
@@ -1215,16 +1075,16 @@ reflection.kt:
 #   63|               -4: [AnonymousClass] new Function0<String>(...) { ... }
 #   63|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   63|                     0: [Parameter] <extensionReceiver>
+#   63|                     0: [Parameter] <capture0>
 #   63|                   5: [BlockStmt] { ... }
 #   63|                     0: [SuperConstructorInvocationStmt] super(...)
 #   63|                       0: [IntegerLiteral] 0
 #   63|                     1: [ExprStmt] <Expr>;
 #   63|                       0: [AssignExpr] ...=...
-#   63|                         0: [VarAccess] this.<extensionReceiver>
+#   63|                         0: [VarAccess] this.<capture0>
 #   63|                           -1: [ThisAccess] this
-#   63|                         1: [VarAccess] <extensionReceiver>
-#   63|                 2: [FieldDeclaration] Generic<Integer> <extensionReceiver>;
+#   63|                         1: [VarAccess] <capture0>
+#   63|                 2: [FieldDeclaration] Generic<Integer> <capture0>;
 #   63|                   -1: [TypeAccess] Generic<Integer>
 #   63|                     0: [TypeAccess] Integer
 #   63|                 3: [Method] invoke
@@ -1233,7 +1093,7 @@ reflection.kt:
 #   63|                       0: [MethodCall] ext1(...)
 #   63|                         -2: [TypeAccess] Integer
 #   63|                         -1: [TypeAccess] ReflectionKt
-#   63|                         0: [VarAccess] this.<extensionReceiver>
+#   63|                         0: [VarAccess] this.<capture0>
 #   63|                           -1: [ThisAccess] this
 #   63|               -3: [TypeAccess] Function0<String>
 #   63|                 0: [TypeAccess] String
@@ -1268,16 +1128,16 @@ reflection.kt:
 #   65|               -4: [AnonymousClass] new Function0<String>(...) { ... }
 #   65|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   65|                     0: [Parameter] <extensionReceiver>
+#   65|                     0: [Parameter] <capture0>
 #   65|                   5: [BlockStmt] { ... }
 #   65|                     0: [SuperConstructorInvocationStmt] super(...)
 #   65|                       0: [IntegerLiteral] 0
 #   65|                     1: [ExprStmt] <Expr>;
 #   65|                       0: [AssignExpr] ...=...
-#   65|                         0: [VarAccess] this.<extensionReceiver>
+#   65|                         0: [VarAccess] this.<capture0>
 #   65|                           -1: [ThisAccess] this
-#   65|                         1: [VarAccess] <extensionReceiver>
-#   65|                 2: [FieldDeclaration] Generic<Integer> <extensionReceiver>;
+#   65|                         1: [VarAccess] <capture0>
+#   65|                 2: [FieldDeclaration] Generic<Integer> <capture0>;
 #   65|                   -1: [TypeAccess] Generic<Integer>
 #   65|                     0: [TypeAccess] Integer
 #   65|                 3: [Method] invoke
@@ -1285,7 +1145,7 @@ reflection.kt:
 #   65|                     0: [ReturnStmt] return ...
 #   65|                       0: [MethodCall] ext2(...)
 #   65|                         -1: [TypeAccess] ReflectionKt
-#   65|                         0: [VarAccess] this.<extensionReceiver>
+#   65|                         0: [VarAccess] this.<capture0>
 #   65|                           -1: [ThisAccess] this
 #   65|               -3: [TypeAccess] Function0<String>
 #   65|                 0: [TypeAccess] String
@@ -1335,22 +1195,22 @@ reflection.kt:
 #   68|               -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #   68|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   68|                     0: [Parameter] <dispatchReceiver>
+#   68|                     0: [Parameter] <capture0>
 #   68|                   5: [BlockStmt] { ... }
 #   68|                     0: [SuperConstructorInvocationStmt] super(...)
 #   68|                     1: [ExprStmt] <Expr>;
 #   68|                       0: [AssignExpr] ...=...
-#   68|                         0: [VarAccess] this.<dispatchReceiver>
+#   68|                         0: [VarAccess] this.<capture0>
 #   68|                           -1: [ThisAccess] this
-#   68|                         1: [VarAccess] <dispatchReceiver>
-#   68|                 2: [FieldDeclaration] Generic<Integer> <dispatchReceiver>;
+#   68|                         1: [VarAccess] <capture0>
+#   68|                 2: [FieldDeclaration] Generic<Integer> <capture0>;
 #   68|                   -1: [TypeAccess] Generic<Integer>
 #   68|                     0: [TypeAccess] Integer
 #   68|                 3: [Method] get
 #   68|                   5: [BlockStmt] { ... }
 #   68|                     0: [ReturnStmt] return ...
 #   68|                       0: [MethodCall] getP2(...)
-#   68|                         -1: [VarAccess] this.<dispatchReceiver>
+#   68|                         -1: [VarAccess] this.<capture0>
 #   68|                           -1: [ThisAccess] this
 #   68|                 4: [Method] invoke
 #   68|                   5: [BlockStmt] { ... }
@@ -1363,7 +1223,7 @@ reflection.kt:
 #   68|                   5: [BlockStmt] { ... }
 #   68|                     0: [ReturnStmt] return ...
 #   68|                       0: [MethodCall] setP2(...)
-#   68|                         -1: [VarAccess] this.<dispatchReceiver>
+#   68|                         -1: [VarAccess] this.<capture0>
 #   68|                           -1: [ThisAccess] this
 #   68|                         0: [VarAccess] a0
 #   68|               -3: [TypeAccess] KMutableProperty0<Integer>
@@ -1378,22 +1238,20 @@ reflection.kt:
 #   70|               -4: [AnonymousClass] new KProperty0<Integer>(...) { ... }
 #   70|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   70|                     0: [Parameter] <dispatchReceiver>
+#   70|                     0: [Parameter] <capture0>
 #   70|                   5: [BlockStmt] { ... }
 #   70|                     0: [SuperConstructorInvocationStmt] super(...)
 #   70|                     1: [ExprStmt] <Expr>;
 #   70|                       0: [AssignExpr] ...=...
-#   70|                         0: [VarAccess] this.<dispatchReceiver>
+#   70|                         0: [VarAccess] this.<capture0>
 #   70|                           -1: [ThisAccess] this
-#   70|                         1: [VarAccess] <dispatchReceiver>
-#   70|                 2: [FieldDeclaration] IntCompanionObject <dispatchReceiver>;
+#   70|                         1: [VarAccess] <capture0>
+#   70|                 2: [FieldDeclaration] IntCompanionObject <capture0>;
 #   70|                   -1: [TypeAccess] IntCompanionObject
 #   70|                 3: [Method] get
 #   70|                   5: [BlockStmt] { ... }
 #   70|                     0: [ReturnStmt] return ...
-#   70|                       0: [MethodCall] getMAX_VALUE(...)
-#   70|                         -1: [VarAccess] this.<dispatchReceiver>
-#   70|                           -1: [ThisAccess] this
+#   70|                       0: [IntegerLiteral] 2147483647
 #   70|                 4: [Method] invoke
 #   70|                   5: [BlockStmt] { ... }
 #   70|                     0: [ReturnStmt] return ...
@@ -1413,7 +1271,7 @@ reflection.kt:
 #   71|                 2: [Method] get
 #   71|                   5: [BlockStmt] { ... }
 #   71|                     0: [ReturnStmt] return ...
-#   71|                       0: [VarAccess] MAX_VALUE
+#   71|                       0: [IntegerLiteral] 2147483647
 #   71|                 3: [Method] invoke
 #   71|                   5: [BlockStmt] { ... }
 #   71|                     0: [ReturnStmt] return ...
@@ -1428,21 +1286,21 @@ reflection.kt:
 #   72|               -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #   72|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   72|                     0: [Parameter] <dispatchReceiver>
+#   72|                     0: [Parameter] <capture0>
 #   72|                   5: [BlockStmt] { ... }
 #   72|                     0: [SuperConstructorInvocationStmt] super(...)
 #   72|                     1: [ExprStmt] <Expr>;
 #   72|                       0: [AssignExpr] ...=...
-#   72|                         0: [VarAccess] this.<dispatchReceiver>
+#   72|                         0: [VarAccess] this.<capture0>
 #   72|                           -1: [ThisAccess] this
-#   72|                         1: [VarAccess] <dispatchReceiver>
-#   72|                 2: [FieldDeclaration] Rectangle <dispatchReceiver>;
+#   72|                         1: [VarAccess] <capture0>
+#   72|                 2: [FieldDeclaration] Rectangle <capture0>;
 #   72|                   -1: [TypeAccess] Rectangle
 #   72|                 3: [Method] get
 #   72|                   5: [BlockStmt] { ... }
 #   72|                     0: [ReturnStmt] return ...
-#   72|                       0: [VarAccess] this.<dispatchReceiver>.height
-#   72|                         -1: [VarAccess] this.<dispatchReceiver>
+#   72|                       0: [VarAccess] this.<capture0>.height
+#   72|                         -1: [VarAccess] this.<capture0>
 #   72|                           -1: [ThisAccess] this
 #   72|                 4: [Method] invoke
 #   72|                   5: [BlockStmt] { ... }
@@ -1453,10 +1311,10 @@ reflection.kt:
 #-----|                   4: (Parameters)
 #   72|                     0: [Parameter] a0
 #   72|                   5: [BlockStmt] { ... }
-#   72|                     0: [ExprStmt] <Expr>;
+#   72|                     0: [ReturnStmt] return ...
 #   72|                       0: [AssignExpr] ...=...
-#   72|                         0: [VarAccess] this.<dispatchReceiver>.height
-#   72|                           -1: [VarAccess] this.<dispatchReceiver>
+#   72|                         0: [VarAccess] this.<capture0>.height
+#   72|                           -1: [VarAccess] this.<capture0>
 #   72|                             -1: [ThisAccess] this
 #   72|                         1: [VarAccess] a0
 #   72|               -3: [TypeAccess] KMutableProperty0<Integer>
@@ -1539,16 +1397,16 @@ reflection.kt:
 #   90|               -4: [AnonymousClass] new Function1<String,Inner<String>>(...) { ... }
 #   90|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   90|                     0: [Parameter] <dispatchReceiver>
+#   90|                     0: [Parameter] <capture0>
 #   90|                   5: [BlockStmt] { ... }
 #   90|                     0: [SuperConstructorInvocationStmt] super(...)
 #   90|                       0: [IntegerLiteral] 1
 #   90|                     1: [ExprStmt] <Expr>;
 #   90|                       0: [AssignExpr] ...=...
-#   90|                         0: [VarAccess] this.<dispatchReceiver>
+#   90|                         0: [VarAccess] this.<capture0>
 #   90|                           -1: [ThisAccess] this
-#   90|                         1: [VarAccess] <dispatchReceiver>
-#   90|                 2: [FieldDeclaration] Class2 <dispatchReceiver>;
+#   90|                         1: [VarAccess] <capture0>
+#   90|                 2: [FieldDeclaration] Class2 <capture0>;
 #   90|                   -1: [TypeAccess] Class2
 #   90|                     0: [TypeAccess] T
 #   90|                 3: [Method] invoke
@@ -1559,13 +1417,14 @@ reflection.kt:
 #   90|                       0: [ClassInstanceExpr] new Inner<String>(...)
 #   90|                         -3: [TypeAccess] Inner<String>
 #   90|                           0: [TypeAccess] String
-#   90|                         -2: [VarAccess] this.<dispatchReceiver>
+#   90|                         -2: [VarAccess] this.<capture0>
 #   90|                           -1: [ThisAccess] this
 #   90|                         0: [VarAccess] a0
 #   90|               -3: [TypeAccess] Function1<String,Inner<String>>
 #   90|                 0: [TypeAccess] String
 #   90|                 1: [TypeAccess] Inner<String>
 #   90|                   0: [TypeAccess] String
+#   90|                   1: [TypeAccess] T
 #   90|               0: [ThisAccess] this
 #  105|   6: [Class] Base1
 #  105|     1: [Constructor] Base1
@@ -1617,21 +1476,21 @@ reflection.kt:
 #  109|               -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #  109|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#  109|                     0: [Parameter] <dispatchReceiver>
+#  109|                     0: [Parameter] <capture0>
 #  109|                   5: [BlockStmt] { ... }
 #  109|                     0: [SuperConstructorInvocationStmt] super(...)
 #  109|                     1: [ExprStmt] <Expr>;
 #  109|                       0: [AssignExpr] ...=...
-#  109|                         0: [VarAccess] this.<dispatchReceiver>
+#  109|                         0: [VarAccess] this.<capture0>
 #  109|                           -1: [ThisAccess] this
-#  109|                         1: [VarAccess] <dispatchReceiver>
-#  109|                 2: [FieldDeclaration] Derived1 <dispatchReceiver>;
+#  109|                         1: [VarAccess] <capture0>
+#  109|                 2: [FieldDeclaration] Derived1 <capture0>;
 #  109|                   -1: [TypeAccess] Derived1
 #  109|                 3: [Method] get
 #  109|                   5: [BlockStmt] { ... }
 #  109|                     0: [ReturnStmt] return ...
 #  109|                       0: [MethodCall] getProp1(...)
-#  109|                         -1: [VarAccess] this.<dispatchReceiver>
+#  109|                         -1: [VarAccess] this.<capture0>
 #  109|                           -1: [ThisAccess] this
 #  109|                 4: [Method] invoke
 #  109|                   5: [BlockStmt] { ... }
@@ -1644,7 +1503,7 @@ reflection.kt:
 #  109|                   5: [BlockStmt] { ... }
 #  109|                     0: [ReturnStmt] return ...
 #  109|                       0: [MethodCall] setProp1(...)
-#  109|                         -1: [VarAccess] this.<dispatchReceiver>
+#  109|                         -1: [VarAccess] this.<capture0>
 #  109|                           -1: [ThisAccess] this
 #  109|                         0: [VarAccess] a0
 #  109|               -3: [TypeAccess] KMutableProperty0<Integer>

@@ -344,7 +344,7 @@
 | delegatedProperties.kt:66:36:66:50 | ...::... | delegatedProperties.kt:66:5:66:50 | setDelegatedToMember1 | PropertyRefExpr |
 | delegatedProperties.kt:66:36:66:50 | ...=... | delegatedProperties.kt:65:14:65:78 | MyClass | KtInitializerAssignExpr |
 | delegatedProperties.kt:66:36:66:50 | ...=... | delegatedProperties.kt:66:36:66:50 |  | AssignExpr |
-| delegatedProperties.kt:66:36:66:50 | <dispatchReceiver> | delegatedProperties.kt:66:36:66:50 |  | VarAccess |
+| delegatedProperties.kt:66:36:66:50 | <capture0> | delegatedProperties.kt:66:36:66:50 |  | VarAccess |
 | delegatedProperties.kt:66:36:66:50 | <set-?> | delegatedProperties.kt:66:5:66:50 | setDelegatedToMember1 | VarAccess |
 | delegatedProperties.kt:66:36:66:50 | Integer | delegatedProperties.kt:65:14:65:78 | MyClass | TypeAccess |
 | delegatedProperties.kt:66:36:66:50 | Integer | delegatedProperties.kt:66:5:66:50 | getDelegatedToMember1 | TypeAccess |
@@ -392,9 +392,9 @@
 | delegatedProperties.kt:66:36:66:50 | this | delegatedProperties.kt:66:36:66:50 | invoke | ThisAccess |
 | delegatedProperties.kt:66:36:66:50 | this | delegatedProperties.kt:66:36:66:50 | invoke | ThisAccess |
 | delegatedProperties.kt:66:36:66:50 | this | delegatedProperties.kt:66:36:66:50 | set | ThisAccess |
-| delegatedProperties.kt:66:36:66:50 | this.<dispatchReceiver> | delegatedProperties.kt:66:36:66:50 |  | VarAccess |
-| delegatedProperties.kt:66:36:66:50 | this.<dispatchReceiver> | delegatedProperties.kt:66:36:66:50 | get | VarAccess |
-| delegatedProperties.kt:66:36:66:50 | this.<dispatchReceiver> | delegatedProperties.kt:66:36:66:50 | set | VarAccess |
+| delegatedProperties.kt:66:36:66:50 | this.<capture0> | delegatedProperties.kt:66:36:66:50 |  | VarAccess |
+| delegatedProperties.kt:66:36:66:50 | this.<capture0> | delegatedProperties.kt:66:36:66:50 | get | VarAccess |
+| delegatedProperties.kt:66:36:66:50 | this.<capture0> | delegatedProperties.kt:66:36:66:50 | set | VarAccess |
 | delegatedProperties.kt:66:36:66:50 | this.delegatedToMember1$delegate | delegatedProperties.kt:66:5:66:50 | getDelegatedToMember1 | VarAccess |
 | delegatedProperties.kt:66:36:66:50 | this.delegatedToMember1$delegate | delegatedProperties.kt:66:5:66:50 | setDelegatedToMember1 | VarAccess |
 | delegatedProperties.kt:67:5:67:53 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
@@ -466,7 +466,7 @@
 | delegatedProperties.kt:69:39:69:56 | ...::... | delegatedProperties.kt:69:5:69:56 | setDelegatedToExtMember1 | PropertyRefExpr |
 | delegatedProperties.kt:69:39:69:56 | ...=... | delegatedProperties.kt:65:14:65:78 | MyClass | KtInitializerAssignExpr |
 | delegatedProperties.kt:69:39:69:56 | ...=... | delegatedProperties.kt:69:39:69:56 |  | AssignExpr |
-| delegatedProperties.kt:69:39:69:56 | <extensionReceiver> | delegatedProperties.kt:69:39:69:56 |  | VarAccess |
+| delegatedProperties.kt:69:39:69:56 | <capture0> | delegatedProperties.kt:69:39:69:56 |  | VarAccess |
 | delegatedProperties.kt:69:39:69:56 | <set-?> | delegatedProperties.kt:69:5:69:56 | setDelegatedToExtMember1 | VarAccess |
 | delegatedProperties.kt:69:39:69:56 | DelegatedPropertiesKt | delegatedProperties.kt:69:39:69:56 | get | TypeAccess |
 | delegatedProperties.kt:69:39:69:56 | DelegatedPropertiesKt | delegatedProperties.kt:69:39:69:56 | set | TypeAccess |
@@ -516,9 +516,9 @@
 | delegatedProperties.kt:69:39:69:56 | this | delegatedProperties.kt:69:39:69:56 | invoke | ThisAccess |
 | delegatedProperties.kt:69:39:69:56 | this | delegatedProperties.kt:69:39:69:56 | invoke | ThisAccess |
 | delegatedProperties.kt:69:39:69:56 | this | delegatedProperties.kt:69:39:69:56 | set | ThisAccess |
-| delegatedProperties.kt:69:39:69:56 | this.<extensionReceiver> | delegatedProperties.kt:69:39:69:56 |  | VarAccess |
-| delegatedProperties.kt:69:39:69:56 | this.<extensionReceiver> | delegatedProperties.kt:69:39:69:56 | get | VarAccess |
-| delegatedProperties.kt:69:39:69:56 | this.<extensionReceiver> | delegatedProperties.kt:69:39:69:56 | set | VarAccess |
+| delegatedProperties.kt:69:39:69:56 | this.<capture0> | delegatedProperties.kt:69:39:69:56 |  | VarAccess |
+| delegatedProperties.kt:69:39:69:56 | this.<capture0> | delegatedProperties.kt:69:39:69:56 | get | VarAccess |
+| delegatedProperties.kt:69:39:69:56 | this.<capture0> | delegatedProperties.kt:69:39:69:56 | set | VarAccess |
 | delegatedProperties.kt:69:39:69:56 | this.delegatedToExtMember1$delegate | delegatedProperties.kt:69:5:69:56 | getDelegatedToExtMember1 | VarAccess |
 | delegatedProperties.kt:69:39:69:56 | this.delegatedToExtMember1$delegate | delegatedProperties.kt:69:5:69:56 | setDelegatedToExtMember1 | VarAccess |
 | delegatedProperties.kt:70:5:70:59 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
@@ -589,7 +589,7 @@
 | delegatedProperties.kt:72:39:72:56 | ...::... | delegatedProperties.kt:72:5:72:56 | getDelegatedToBaseClass1 | PropertyRefExpr |
 | delegatedProperties.kt:72:39:72:56 | ...=... | delegatedProperties.kt:65:14:65:78 | MyClass | KtInitializerAssignExpr |
 | delegatedProperties.kt:72:39:72:56 | ...=... | delegatedProperties.kt:72:39:72:56 |  | AssignExpr |
-| delegatedProperties.kt:72:39:72:56 | <dispatchReceiver> | delegatedProperties.kt:72:39:72:56 |  | VarAccess |
+| delegatedProperties.kt:72:39:72:56 | <capture0> | delegatedProperties.kt:72:39:72:56 |  | VarAccess |
 | delegatedProperties.kt:72:39:72:56 | Integer | delegatedProperties.kt:65:14:65:78 | MyClass | TypeAccess |
 | delegatedProperties.kt:72:39:72:56 | Integer | delegatedProperties.kt:72:5:72:56 | getDelegatedToBaseClass1 | TypeAccess |
 | delegatedProperties.kt:72:39:72:56 | Integer | delegatedProperties.kt:72:5:72:56 | getDelegatedToBaseClass1 | TypeAccess |
@@ -614,8 +614,8 @@
 | delegatedProperties.kt:72:39:72:56 | this | delegatedProperties.kt:72:39:72:56 | get | ThisAccess |
 | delegatedProperties.kt:72:39:72:56 | this | delegatedProperties.kt:72:39:72:56 | invoke | ThisAccess |
 | delegatedProperties.kt:72:39:72:56 | this | delegatedProperties.kt:72:39:72:56 | invoke | ThisAccess |
-| delegatedProperties.kt:72:39:72:56 | this.<dispatchReceiver> | delegatedProperties.kt:72:39:72:56 |  | VarAccess |
-| delegatedProperties.kt:72:39:72:56 | this.<dispatchReceiver> | delegatedProperties.kt:72:39:72:56 | get | VarAccess |
+| delegatedProperties.kt:72:39:72:56 | this.<capture0> | delegatedProperties.kt:72:39:72:56 |  | VarAccess |
+| delegatedProperties.kt:72:39:72:56 | this.<capture0> | delegatedProperties.kt:72:39:72:56 | get | VarAccess |
 | delegatedProperties.kt:72:39:72:56 | this.delegatedToBaseClass1$delegate | delegatedProperties.kt:72:5:72:56 | getDelegatedToBaseClass1 | VarAccess |
 | delegatedProperties.kt:73:5:73:56 | int | file://:0:0:0:0 | <none> | TypeAccess |
 | delegatedProperties.kt:73:39:73:56 | ...::... | delegatedProperties.kt:65:14:65:78 | MyClass | PropertyRefExpr |
@@ -656,7 +656,7 @@
 | delegatedProperties.kt:75:42:75:78 | ...::... | delegatedProperties.kt:75:5:75:78 | getDelegatedToAnotherClass1 | PropertyRefExpr |
 | delegatedProperties.kt:75:42:75:78 | ...=... | delegatedProperties.kt:65:14:65:78 | MyClass | KtInitializerAssignExpr |
 | delegatedProperties.kt:75:42:75:78 | ...=... | delegatedProperties.kt:75:42:75:78 |  | AssignExpr |
-| delegatedProperties.kt:75:42:75:78 | <dispatchReceiver> | delegatedProperties.kt:75:42:75:78 |  | VarAccess |
+| delegatedProperties.kt:75:42:75:78 | <capture0> | delegatedProperties.kt:75:42:75:78 |  | VarAccess |
 | delegatedProperties.kt:75:42:75:78 | ClassWithDelegate | file://:0:0:0:0 | <none> | TypeAccess |
 | delegatedProperties.kt:75:42:75:78 | Integer | delegatedProperties.kt:65:14:65:78 | MyClass | TypeAccess |
 | delegatedProperties.kt:75:42:75:78 | Integer | delegatedProperties.kt:75:5:75:78 | getDelegatedToAnotherClass1 | TypeAccess |
@@ -681,8 +681,8 @@
 | delegatedProperties.kt:75:42:75:78 | this | delegatedProperties.kt:75:42:75:78 | get | ThisAccess |
 | delegatedProperties.kt:75:42:75:78 | this | delegatedProperties.kt:75:42:75:78 | invoke | ThisAccess |
 | delegatedProperties.kt:75:42:75:78 | this | delegatedProperties.kt:75:42:75:78 | invoke | ThisAccess |
-| delegatedProperties.kt:75:42:75:78 | this.<dispatchReceiver> | delegatedProperties.kt:75:42:75:78 |  | VarAccess |
-| delegatedProperties.kt:75:42:75:78 | this.<dispatchReceiver> | delegatedProperties.kt:75:42:75:78 | get | VarAccess |
+| delegatedProperties.kt:75:42:75:78 | this.<capture0> | delegatedProperties.kt:75:42:75:78 |  | VarAccess |
+| delegatedProperties.kt:75:42:75:78 | this.<capture0> | delegatedProperties.kt:75:42:75:78 | get | VarAccess |
 | delegatedProperties.kt:75:42:75:78 | this.delegatedToAnotherClass1$delegate | delegatedProperties.kt:75:5:75:78 | getDelegatedToAnotherClass1 | VarAccess |
 | delegatedProperties.kt:77:5:77:49 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
 | delegatedProperties.kt:77:5:77:49 | int | file://:0:0:0:0 | <none> | TypeAccess |
@@ -739,6 +739,7 @@
 | delegatedProperties.kt:77:37:77:49 | this.delegatedToTopLevel$delegate | delegatedProperties.kt:77:5:77:49 | getDelegatedToTopLevel | VarAccess |
 | delegatedProperties.kt:77:37:77:49 | this.delegatedToTopLevel$delegate | delegatedProperties.kt:77:5:77:49 | setDelegatedToTopLevel | VarAccess |
 | delegatedProperties.kt:79:5:79:38 | int | file://:0:0:0:0 | <none> | TypeAccess |
+| delegatedProperties.kt:79:21:79:38 | 2147483647 | delegatedProperties.kt:79:21:79:38 | get | IntegerLiteral |
 | delegatedProperties.kt:79:21:79:38 | ...::... | delegatedProperties.kt:65:14:65:78 | MyClass | PropertyRefExpr |
 | delegatedProperties.kt:79:21:79:38 | ...::... | delegatedProperties.kt:79:5:79:38 | getMax | PropertyRefExpr |
 | delegatedProperties.kt:79:21:79:38 | ...=... | delegatedProperties.kt:65:14:65:78 | MyClass | KtInitializerAssignExpr |
@@ -749,7 +750,6 @@
 | delegatedProperties.kt:79:21:79:38 | KProperty0<Integer> | delegatedProperties.kt:65:14:65:78 | MyClass | TypeAccess |
 | delegatedProperties.kt:79:21:79:38 | KProperty0<Integer> | file://:0:0:0:0 | <none> | TypeAccess |
 | delegatedProperties.kt:79:21:79:38 | KProperty1<MyClass,Integer> | delegatedProperties.kt:79:5:79:38 | getMax | TypeAccess |
-| delegatedProperties.kt:79:21:79:38 | MAX_VALUE | delegatedProperties.kt:79:21:79:38 | get | VarAccess |
 | delegatedProperties.kt:79:21:79:38 | MyClass | delegatedProperties.kt:79:5:79:38 | getMax | TypeAccess |
 | delegatedProperties.kt:79:21:79:38 | PropertyReferenceDelegatesKt | delegatedProperties.kt:79:5:79:38 | getMax | TypeAccess |
 | delegatedProperties.kt:79:21:79:38 | a0 | delegatedProperties.kt:79:21:79:38 | get | VarAccess |
@@ -774,7 +774,7 @@
 | delegatedProperties.kt:82:40:82:54 | ...::... | delegatedProperties.kt:82:9:82:54 | <get-delegatedToMember3> | PropertyRefExpr |
 | delegatedProperties.kt:82:40:82:54 | ...::... | delegatedProperties.kt:82:9:82:54 | <set-delegatedToMember3> | PropertyRefExpr |
 | delegatedProperties.kt:82:40:82:54 | ...=... | delegatedProperties.kt:82:40:82:54 |  | AssignExpr |
-| delegatedProperties.kt:82:40:82:54 | <dispatchReceiver> | delegatedProperties.kt:82:40:82:54 |  | VarAccess |
+| delegatedProperties.kt:82:40:82:54 | <capture0> | delegatedProperties.kt:82:40:82:54 |  | VarAccess |
 | delegatedProperties.kt:82:40:82:54 | <get-delegatedToMember3>(...) | delegatedProperties.kt:82:40:82:54 | get | MethodCall |
 | delegatedProperties.kt:82:40:82:54 | <get-delegatedToMember3>(...) | delegatedProperties.kt:82:40:82:54 | get | MethodCall |
 | delegatedProperties.kt:82:40:82:54 | <set-?> | delegatedProperties.kt:82:9:82:54 | <set-delegatedToMember3> | VarAccess |
@@ -817,9 +817,9 @@
 | delegatedProperties.kt:82:40:82:54 | this | delegatedProperties.kt:82:40:82:54 | invoke | ThisAccess |
 | delegatedProperties.kt:82:40:82:54 | this | delegatedProperties.kt:82:40:82:54 | invoke | ThisAccess |
 | delegatedProperties.kt:82:40:82:54 | this | delegatedProperties.kt:82:40:82:54 | set | ThisAccess |
-| delegatedProperties.kt:82:40:82:54 | this.<dispatchReceiver> | delegatedProperties.kt:82:40:82:54 |  | VarAccess |
-| delegatedProperties.kt:82:40:82:54 | this.<dispatchReceiver> | delegatedProperties.kt:82:40:82:54 | get | VarAccess |
-| delegatedProperties.kt:82:40:82:54 | this.<dispatchReceiver> | delegatedProperties.kt:82:40:82:54 | set | VarAccess |
+| delegatedProperties.kt:82:40:82:54 | this.<capture0> | delegatedProperties.kt:82:40:82:54 |  | VarAccess |
+| delegatedProperties.kt:82:40:82:54 | this.<capture0> | delegatedProperties.kt:82:40:82:54 | get | VarAccess |
+| delegatedProperties.kt:82:40:82:54 | this.<capture0> | delegatedProperties.kt:82:40:82:54 | set | VarAccess |
 | delegatedProperties.kt:83:9:83:12 | fn(...) | delegatedProperties.kt:81:5:84:5 | fn | MethodCall |
 | delegatedProperties.kt:83:9:83:12 | this | delegatedProperties.kt:81:5:84:5 | fn | ThisAccess |
 | delegatedProperties.kt:87:1:87:46 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
@@ -2074,36 +2074,26 @@
 | funInterfaceReference.kt:5:1:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:1:5:80 | StringTransform | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | 1 | funInterfaceReference.kt:5:64:5:80 |  | IntegerLiteral |
-| funInterfaceReference.kt:5:64:5:80 | (...)... | funInterfaceReference.kt:5:64:5:80 | StringTransform | CastExpr |
-| funInterfaceReference.kt:5:64:5:80 | ...!! | funInterfaceReference.kt:5:64:5:80 | StringTransform | NotNullExpr |
+| funInterfaceReference.kt:5:64:5:80 | (...)... | funInterfaceReference.kt:5:64:5:80 | invoke | CastExpr |
+| funInterfaceReference.kt:5:64:5:80 | ...!! | funInterfaceReference.kt:5:64:5:80 | invoke | NotNullExpr |
 | funInterfaceReference.kt:5:64:5:80 | ...::... | funInterfaceReference.kt:5:1:5:80 | makeTransform | MemberRefExpr |
 | funInterfaceReference.kt:5:64:5:80 | ...=... | funInterfaceReference.kt:5:64:5:80 |  | AssignExpr |
-| funInterfaceReference.kt:5:64:5:80 | <Stmt> | funInterfaceReference.kt:5:1:5:80 | makeTransform | StmtExpr |
 | funInterfaceReference.kt:5:64:5:80 | <fn> | funInterfaceReference.kt:5:64:5:80 |  | VarAccess |
 | funInterfaceReference.kt:5:64:5:80 | <fn> | funInterfaceReference.kt:5:64:5:80 | transform | VarAccess |
-| funInterfaceReference.kt:5:64:5:80 | ? ... | file://:0:0:0:0 | <none> | WildcardTypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | Function1<? super String,String> | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | Function1<Function1<String,String>,StringTransform> | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | Function1<String,String> | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | Function1<String,String> | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | Object | funInterfaceReference.kt:5:64:5:80 | invoke | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | String | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | String | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | StringTransform | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:64:5:80 | StringTransform | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:64:5:80 | StringTransform | TypeAccess |
-| funInterfaceReference.kt:5:64:5:80 | StringTransform(...) | funInterfaceReference.kt:5:64:5:80 | invoke | MethodCall |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:64:5:80 | invoke | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:64:5:80 | invoke | TypeAccess |
 | funInterfaceReference.kt:5:64:5:80 | a0 | funInterfaceReference.kt:5:64:5:80 | invoke | VarAccess |
-| funInterfaceReference.kt:5:64:5:80 | function | funInterfaceReference.kt:5:64:5:80 | StringTransform | VarAccess |
 | funInterfaceReference.kt:5:64:5:80 | invoke(...) | funInterfaceReference.kt:5:64:5:80 | transform | MethodCall |
-| funInterfaceReference.kt:5:64:5:80 | new (...) | funInterfaceReference.kt:5:64:5:80 | StringTransform | ClassInstanceExpr |
 | funInterfaceReference.kt:5:64:5:80 | new (...) | funInterfaceReference.kt:5:64:5:80 | invoke | ClassInstanceExpr |
 | funInterfaceReference.kt:5:64:5:80 | s | funInterfaceReference.kt:5:64:5:80 | transform | VarAccess |
 | funInterfaceReference.kt:5:64:5:80 | this | funInterfaceReference.kt:5:64:5:80 |  | ThisAccess |
@@ -2114,15 +2104,10 @@
 | funInterfaceReference.kt:9:1:9:62 | SuspendFunction0<String> | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:9:48:9:62 | 0 | funInterfaceReference.kt:9:48:9:62 |  | IntegerLiteral |
 | funInterfaceReference.kt:9:48:9:62 | ...::... | funInterfaceReference.kt:9:1:9:62 | suspendReference | MemberRefExpr |
-| funInterfaceReference.kt:9:48:9:62 | <Stmt> | funInterfaceReference.kt:9:1:9:62 | suspendReference | StmtExpr |
-| funInterfaceReference.kt:9:48:9:62 | FunInterfaceReferenceKt | funInterfaceReference.kt:9:48:9:62 | suspendTarget | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | FunInterfaceReferenceKt | funInterfaceReference.kt:9:48:9:62 | invoke | TypeAccess |
 | funInterfaceReference.kt:9:48:9:62 | Function0<String> | funInterfaceReference.kt:9:1:9:62 | suspendReference | TypeAccess |
-| funInterfaceReference.kt:9:48:9:62 | Object | funInterfaceReference.kt:9:48:9:62 | invoke | TypeAccess |
-| funInterfaceReference.kt:9:48:9:62 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:9:48:9:62 | String | funInterfaceReference.kt:9:1:9:62 | suspendReference | TypeAccess |
-| funInterfaceReference.kt:9:48:9:62 | new (...) | funInterfaceReference.kt:9:48:9:62 | invoke | ClassInstanceExpr |
 | funInterfaceReference.kt:9:48:9:62 | suspendTarget(...) | funInterfaceReference.kt:9:48:9:62 | invoke | MethodCall |
-| funInterfaceReference.kt:9:48:9:62 | suspendTarget(...) | funInterfaceReference.kt:9:48:9:62 | suspendTarget | MethodCall |
 | funcExprs.kt:1:1:1:46 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:1:26:1:37 | Function0<Integer> | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:1:26:1:37 | Integer | file://:0:0:0:0 | <none> | TypeAccess |
@@ -2800,30 +2785,30 @@
 | funcExprs.kt:38:26:38:38 | 0 | funcExprs.kt:38:26:38:38 |  | IntegerLiteral |
 | funcExprs.kt:38:26:38:38 | ...::... | funcExprs.kt:21:1:52:1 | call | MemberRefExpr |
 | funcExprs.kt:38:26:38:38 | ...=... | funcExprs.kt:38:26:38:38 |  | AssignExpr |
-| funcExprs.kt:38:26:38:38 | <dispatchReceiver> | funcExprs.kt:38:26:38:38 |  | VarAccess |
+| funcExprs.kt:38:26:38:38 | <capture0> | funcExprs.kt:38:26:38:38 |  | VarAccess |
 | funcExprs.kt:38:26:38:38 | FuncRef | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:38:26:38:38 | Function0<Integer> | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:38:26:38:38 | Integer | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:38:26:38:38 | f0(...) | funcExprs.kt:38:26:38:38 | invoke | MethodCall |
 | funcExprs.kt:38:26:38:38 | this | funcExprs.kt:38:26:38:38 |  | ThisAccess |
 | funcExprs.kt:38:26:38:38 | this | funcExprs.kt:38:26:38:38 | invoke | ThisAccess |
-| funcExprs.kt:38:26:38:38 | this.<dispatchReceiver> | funcExprs.kt:38:26:38:38 |  | VarAccess |
-| funcExprs.kt:38:26:38:38 | this.<dispatchReceiver> | funcExprs.kt:38:26:38:38 | invoke | VarAccess |
+| funcExprs.kt:38:26:38:38 | this.<capture0> | funcExprs.kt:38:26:38:38 |  | VarAccess |
+| funcExprs.kt:38:26:38:38 | this.<capture0> | funcExprs.kt:38:26:38:38 | invoke | VarAccess |
 | funcExprs.kt:39:5:39:37 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:39:5:39:37 | functionExpression0a(...) | funcExprs.kt:21:1:52:1 | call | MethodCall |
 | funcExprs.kt:39:26:39:32 | Companion | funcExprs.kt:21:1:52:1 | call | VarAccess |
 | funcExprs.kt:39:26:39:36 | 0 | funcExprs.kt:39:26:39:36 |  | IntegerLiteral |
 | funcExprs.kt:39:26:39:36 | ...::... | funcExprs.kt:21:1:52:1 | call | MemberRefExpr |
 | funcExprs.kt:39:26:39:36 | ...=... | funcExprs.kt:39:26:39:36 |  | AssignExpr |
-| funcExprs.kt:39:26:39:36 | <dispatchReceiver> | funcExprs.kt:39:26:39:36 |  | VarAccess |
+| funcExprs.kt:39:26:39:36 | <capture0> | funcExprs.kt:39:26:39:36 |  | VarAccess |
 | funcExprs.kt:39:26:39:36 | Companion | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:39:26:39:36 | Function0<Integer> | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:39:26:39:36 | Integer | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:39:26:39:36 | f0(...) | funcExprs.kt:39:26:39:36 | invoke | MethodCall |
 | funcExprs.kt:39:26:39:36 | this | funcExprs.kt:39:26:39:36 |  | ThisAccess |
 | funcExprs.kt:39:26:39:36 | this | funcExprs.kt:39:26:39:36 | invoke | ThisAccess |
-| funcExprs.kt:39:26:39:36 | this.<dispatchReceiver> | funcExprs.kt:39:26:39:36 |  | VarAccess |
-| funcExprs.kt:39:26:39:36 | this.<dispatchReceiver> | funcExprs.kt:39:26:39:36 | invoke | VarAccess |
+| funcExprs.kt:39:26:39:36 | this.<capture0> | funcExprs.kt:39:26:39:36 |  | VarAccess |
+| funcExprs.kt:39:26:39:36 | this.<capture0> | funcExprs.kt:39:26:39:36 | invoke | VarAccess |
 | funcExprs.kt:40:5:40:42 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:40:5:40:42 | functionExpression1a(...) | funcExprs.kt:21:1:52:1 | call | MethodCall |
 | funcExprs.kt:40:26:40:26 | 5 | funcExprs.kt:21:1:52:1 | call | IntegerLiteral |
@@ -2832,7 +2817,7 @@
 | funcExprs.kt:40:29:40:41 | 1 | funcExprs.kt:40:29:40:41 |  | IntegerLiteral |
 | funcExprs.kt:40:29:40:41 | ...::... | funcExprs.kt:21:1:52:1 | call | MemberRefExpr |
 | funcExprs.kt:40:29:40:41 | ...=... | funcExprs.kt:40:29:40:41 |  | AssignExpr |
-| funcExprs.kt:40:29:40:41 | <dispatchReceiver> | funcExprs.kt:40:29:40:41 |  | VarAccess |
+| funcExprs.kt:40:29:40:41 | <capture0> | funcExprs.kt:40:29:40:41 |  | VarAccess |
 | funcExprs.kt:40:29:40:41 | FuncRef | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:40:29:40:41 | Function1<Integer,Integer> | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:40:29:40:41 | Integer | funcExprs.kt:21:1:52:1 | call | TypeAccess |
@@ -2841,8 +2826,8 @@
 | funcExprs.kt:40:29:40:41 | f1(...) | funcExprs.kt:40:29:40:41 | invoke | MethodCall |
 | funcExprs.kt:40:29:40:41 | this | funcExprs.kt:40:29:40:41 |  | ThisAccess |
 | funcExprs.kt:40:29:40:41 | this | funcExprs.kt:40:29:40:41 | invoke | ThisAccess |
-| funcExprs.kt:40:29:40:41 | this.<dispatchReceiver> | funcExprs.kt:40:29:40:41 |  | VarAccess |
-| funcExprs.kt:40:29:40:41 | this.<dispatchReceiver> | funcExprs.kt:40:29:40:41 | invoke | VarAccess |
+| funcExprs.kt:40:29:40:41 | this.<capture0> | funcExprs.kt:40:29:40:41 |  | VarAccess |
+| funcExprs.kt:40:29:40:41 | this.<capture0> | funcExprs.kt:40:29:40:41 | invoke | VarAccess |
 | funcExprs.kt:41:5:41:40 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:41:5:41:40 | functionExpression1c(...) | funcExprs.kt:21:1:52:1 | call | MethodCall |
 | funcExprs.kt:41:26:41:26 | 5 | funcExprs.kt:21:1:52:1 | call | IntegerLiteral |
@@ -2862,7 +2847,7 @@
 | funcExprs.kt:42:29:42:33 | 1 | funcExprs.kt:42:29:42:33 |  | IntegerLiteral |
 | funcExprs.kt:42:29:42:33 | ...::... | funcExprs.kt:21:1:52:1 | call | MemberRefExpr |
 | funcExprs.kt:42:29:42:33 | ...=... | funcExprs.kt:42:29:42:33 |  | AssignExpr |
-| funcExprs.kt:42:29:42:33 | <extensionReceiver> | funcExprs.kt:42:29:42:33 |  | VarAccess |
+| funcExprs.kt:42:29:42:33 | <capture0> | funcExprs.kt:42:29:42:33 |  | VarAccess |
 | funcExprs.kt:42:29:42:33 | FuncExprsKt | funcExprs.kt:42:29:42:33 | invoke | TypeAccess |
 | funcExprs.kt:42:29:42:33 | Function1<Integer,Integer> | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:42:29:42:33 | Integer | funcExprs.kt:21:1:52:1 | call | TypeAccess |
@@ -2872,8 +2857,8 @@
 | funcExprs.kt:42:29:42:33 | int | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:42:29:42:33 | this | funcExprs.kt:42:29:42:33 |  | ThisAccess |
 | funcExprs.kt:42:29:42:33 | this | funcExprs.kt:42:29:42:33 | invoke | ThisAccess |
-| funcExprs.kt:42:29:42:33 | this.<extensionReceiver> | funcExprs.kt:42:29:42:33 |  | VarAccess |
-| funcExprs.kt:42:29:42:33 | this.<extensionReceiver> | funcExprs.kt:42:29:42:33 | invoke | VarAccess |
+| funcExprs.kt:42:29:42:33 | this.<capture0> | funcExprs.kt:42:29:42:33 |  | VarAccess |
+| funcExprs.kt:42:29:42:33 | this.<capture0> | funcExprs.kt:42:29:42:33 | invoke | VarAccess |
 | funcExprs.kt:43:5:43:35 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:43:5:43:35 | functionExpression3(...) | funcExprs.kt:21:1:52:1 | call | MethodCall |
 | funcExprs.kt:43:25:43:25 | 5 | funcExprs.kt:21:1:52:1 | call | IntegerLiteral |
@@ -2895,7 +2880,7 @@
 | funcExprs.kt:44:29:44:42 | 22 | funcExprs.kt:44:29:44:42 |  | IntegerLiteral |
 | funcExprs.kt:44:29:44:42 | ...::... | funcExprs.kt:21:1:52:1 | call | MemberRefExpr |
 | funcExprs.kt:44:29:44:42 | ...=... | funcExprs.kt:44:29:44:42 |  | AssignExpr |
-| funcExprs.kt:44:29:44:42 | <dispatchReceiver> | funcExprs.kt:44:29:44:42 |  | VarAccess |
+| funcExprs.kt:44:29:44:42 | <capture0> | funcExprs.kt:44:29:44:42 |  | VarAccess |
 | funcExprs.kt:44:29:44:42 | FuncRef | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:44:29:44:42 | Function22<Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Unit> | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:44:29:44:42 | Integer | funcExprs.kt:21:1:52:1 | call | TypeAccess |
@@ -2946,8 +2931,8 @@
 | funcExprs.kt:44:29:44:42 | f22(...) | funcExprs.kt:44:29:44:42 | invoke | MethodCall |
 | funcExprs.kt:44:29:44:42 | this | funcExprs.kt:44:29:44:42 |  | ThisAccess |
 | funcExprs.kt:44:29:44:42 | this | funcExprs.kt:44:29:44:42 | invoke | ThisAccess |
-| funcExprs.kt:44:29:44:42 | this.<dispatchReceiver> | funcExprs.kt:44:29:44:42 |  | VarAccess |
-| funcExprs.kt:44:29:44:42 | this.<dispatchReceiver> | funcExprs.kt:44:29:44:42 | invoke | VarAccess |
+| funcExprs.kt:44:29:44:42 | this.<capture0> | funcExprs.kt:44:29:44:42 |  | VarAccess |
+| funcExprs.kt:44:29:44:42 | this.<capture0> | funcExprs.kt:44:29:44:42 | invoke | VarAccess |
 | funcExprs.kt:45:5:45:43 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:45:5:45:43 | functionExpression23(...) | funcExprs.kt:21:1:52:1 | call | MethodCall |
 | funcExprs.kt:45:26:45:26 | 5 | funcExprs.kt:21:1:52:1 | call | IntegerLiteral |
@@ -3025,7 +3010,7 @@
 | funcExprs.kt:45:29:45:42 | ...[...] | funcExprs.kt:45:29:45:42 | invoke | ArrayAccess |
 | funcExprs.kt:45:29:45:42 | ...[...] | funcExprs.kt:45:29:45:42 | invoke | ArrayAccess |
 | funcExprs.kt:45:29:45:42 | ...[...] | funcExprs.kt:45:29:45:42 | invoke | ArrayAccess |
-| funcExprs.kt:45:29:45:42 | <dispatchReceiver> | funcExprs.kt:45:29:45:42 |  | VarAccess |
+| funcExprs.kt:45:29:45:42 | <capture0> | funcExprs.kt:45:29:45:42 |  | VarAccess |
 | funcExprs.kt:45:29:45:42 | FuncRef | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:45:29:45:42 | FunctionN<String> | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:45:29:45:42 | String | funcExprs.kt:21:1:52:1 | call | TypeAccess |
@@ -3052,6 +3037,29 @@
 | funcExprs.kt:45:29:45:42 | a0 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
 | funcExprs.kt:45:29:45:42 | a0 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
 | funcExprs.kt:45:29:45:42 | a0 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a0 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a1 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a2 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a3 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a4 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a5 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a6 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a7 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a8 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a9 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a10 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a11 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a12 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a13 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a14 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a15 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a16 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a17 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a18 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a19 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a20 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a21 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | a22 | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
 | funcExprs.kt:45:29:45:42 | f23(...) | funcExprs.kt:45:29:45:42 | invoke | MethodCall |
 | funcExprs.kt:45:29:45:42 | int | funcExprs.kt:45:29:45:42 | invoke | TypeAccess |
 | funcExprs.kt:45:29:45:42 | int | funcExprs.kt:45:29:45:42 | invoke | TypeAccess |
@@ -3076,10 +3084,12 @@
 | funcExprs.kt:45:29:45:42 | int | funcExprs.kt:45:29:45:42 | invoke | TypeAccess |
 | funcExprs.kt:45:29:45:42 | int | funcExprs.kt:45:29:45:42 | invoke | TypeAccess |
 | funcExprs.kt:45:29:45:42 | int | funcExprs.kt:45:29:45:42 | invoke | TypeAccess |
+| funcExprs.kt:45:29:45:42 | invoke(...) | funcExprs.kt:45:29:45:42 | invoke | MethodCall |
 | funcExprs.kt:45:29:45:42 | this | funcExprs.kt:45:29:45:42 |  | ThisAccess |
 | funcExprs.kt:45:29:45:42 | this | funcExprs.kt:45:29:45:42 | invoke | ThisAccess |
-| funcExprs.kt:45:29:45:42 | this.<dispatchReceiver> | funcExprs.kt:45:29:45:42 |  | VarAccess |
-| funcExprs.kt:45:29:45:42 | this.<dispatchReceiver> | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
+| funcExprs.kt:45:29:45:42 | this | funcExprs.kt:45:29:45:42 | invoke | ThisAccess |
+| funcExprs.kt:45:29:45:42 | this.<capture0> | funcExprs.kt:45:29:45:42 |  | VarAccess |
+| funcExprs.kt:45:29:45:42 | this.<capture0> | funcExprs.kt:45:29:45:42 | invoke | VarAccess |
 | funcExprs.kt:46:5:46:42 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
 | funcExprs.kt:46:5:46:42 | functionExpression23c(...) | funcExprs.kt:21:1:52:1 | call | MethodCall |
 | funcExprs.kt:46:27:46:27 | 5 | funcExprs.kt:21:1:52:1 | call | IntegerLiteral |
@@ -3184,6 +3194,30 @@
 | funcExprs.kt:46:30:46:41 | a0 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
 | funcExprs.kt:46:30:46:41 | a0 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
 | funcExprs.kt:46:30:46:41 | a0 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a0 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a1 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a2 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a3 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a4 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a5 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a6 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a7 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a8 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a9 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a10 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a11 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a12 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a13 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a14 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a15 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a16 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a17 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a18 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a19 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a20 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a21 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a22 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
+| funcExprs.kt:46:30:46:41 | a23 | funcExprs.kt:46:30:46:41 | invoke | VarAccess |
 | funcExprs.kt:46:30:46:41 | f23(...) | funcExprs.kt:46:30:46:41 | invoke | MethodCall |
 | funcExprs.kt:46:30:46:41 | int | funcExprs.kt:46:30:46:41 | invoke | TypeAccess |
 | funcExprs.kt:46:30:46:41 | int | funcExprs.kt:46:30:46:41 | invoke | TypeAccess |
@@ -3208,6 +3242,8 @@
 | funcExprs.kt:46:30:46:41 | int | funcExprs.kt:46:30:46:41 | invoke | TypeAccess |
 | funcExprs.kt:46:30:46:41 | int | funcExprs.kt:46:30:46:41 | invoke | TypeAccess |
 | funcExprs.kt:46:30:46:41 | int | funcExprs.kt:46:30:46:41 | invoke | TypeAccess |
+| funcExprs.kt:46:30:46:41 | invoke(...) | funcExprs.kt:46:30:46:41 | invoke | MethodCall |
+| funcExprs.kt:46:30:46:41 | this | funcExprs.kt:46:30:46:41 | invoke | ThisAccess |
 | funcExprs.kt:48:5:48:24 | int | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:48:24:48:24 | 5 | funcExprs.kt:48:5:48:24 | local | IntegerLiteral |
 | funcExprs.kt:49:5:49:33 | FuncExprsKt | funcExprs.kt:21:1:52:1 | call | TypeAccess |
@@ -3607,7 +3643,7 @@
 | kFunctionInvoke.kt:8:44:8:47 | 1 | kFunctionInvoke.kt:8:44:8:47 |  | IntegerLiteral |
 | kFunctionInvoke.kt:8:44:8:47 | ...::... | kFunctionInvoke.kt:7:1:10:1 | useRef | MemberRefExpr |
 | kFunctionInvoke.kt:8:44:8:47 | ...=... | kFunctionInvoke.kt:8:44:8:47 |  | AssignExpr |
-| kFunctionInvoke.kt:8:44:8:47 | <dispatchReceiver> | kFunctionInvoke.kt:8:44:8:47 |  | VarAccess |
+| kFunctionInvoke.kt:8:44:8:47 | <capture0> | kFunctionInvoke.kt:8:44:8:47 |  | VarAccess |
 | kFunctionInvoke.kt:8:44:8:47 | A | file://:0:0:0:0 | <none> | TypeAccess |
 | kFunctionInvoke.kt:8:44:8:47 | Function1<String,Unit> | kFunctionInvoke.kt:7:1:10:1 | useRef | TypeAccess |
 | kFunctionInvoke.kt:8:44:8:47 | String | kFunctionInvoke.kt:7:1:10:1 | useRef | TypeAccess |
@@ -3616,8 +3652,8 @@
 | kFunctionInvoke.kt:8:44:8:47 | f(...) | kFunctionInvoke.kt:8:44:8:47 | invoke | MethodCall |
 | kFunctionInvoke.kt:8:44:8:47 | this | kFunctionInvoke.kt:8:44:8:47 |  | ThisAccess |
 | kFunctionInvoke.kt:8:44:8:47 | this | kFunctionInvoke.kt:8:44:8:47 | invoke | ThisAccess |
-| kFunctionInvoke.kt:8:44:8:47 | this.<dispatchReceiver> | kFunctionInvoke.kt:8:44:8:47 |  | VarAccess |
-| kFunctionInvoke.kt:8:44:8:47 | this.<dispatchReceiver> | kFunctionInvoke.kt:8:44:8:47 | invoke | VarAccess |
+| kFunctionInvoke.kt:8:44:8:47 | this.<capture0> | kFunctionInvoke.kt:8:44:8:47 |  | VarAccess |
+| kFunctionInvoke.kt:8:44:8:47 | this.<capture0> | kFunctionInvoke.kt:8:44:8:47 | invoke | VarAccess |
 | kFunctionInvoke.kt:9:5:9:10 | toCall | kFunctionInvoke.kt:7:1:10:1 | useRef | VarAccess |
 | kFunctionInvoke.kt:9:5:9:13 | invoke(...) | kFunctionInvoke.kt:7:1:10:1 | useRef | MethodCall |
 | kFunctionInvoke.kt:9:12:9:12 | s | kFunctionInvoke.kt:7:1:10:1 | useRef | VarAccess |
@@ -3989,6 +4025,29 @@
 | samConversion.kt:41:13:41:16 | a0 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
 | samConversion.kt:41:13:41:16 | a0 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
 | samConversion.kt:41:13:41:16 | a0 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a0 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a1 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a2 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a3 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a4 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a5 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a6 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a7 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a8 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a9 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a10 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a11 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a12 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a13 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a14 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a15 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a16 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a17 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a18 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a19 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a20 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a21 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
+| samConversion.kt:41:13:41:16 | a22 | samConversion.kt:41:13:41:16 | invoke | VarAccess |
 | samConversion.kt:41:13:41:16 | ff(...) | samConversion.kt:41:13:41:16 | invoke | MethodCall |
 | samConversion.kt:41:13:41:16 | int | samConversion.kt:41:13:41:16 | invoke | TypeAccess |
 | samConversion.kt:41:13:41:16 | int | samConversion.kt:41:13:41:16 | invoke | TypeAccess |
@@ -4013,6 +4072,8 @@
 | samConversion.kt:41:13:41:16 | int | samConversion.kt:41:13:41:16 | invoke | TypeAccess |
 | samConversion.kt:41:13:41:16 | int | samConversion.kt:41:13:41:16 | invoke | TypeAccess |
 | samConversion.kt:41:13:41:16 | int | samConversion.kt:41:13:41:16 | invoke | TypeAccess |
+| samConversion.kt:41:13:41:16 | invoke(...) | samConversion.kt:41:13:41:16 | invoke | MethodCall |
+| samConversion.kt:41:13:41:16 | this | samConversion.kt:41:13:41:16 | invoke | ThisAccess |
 | samConversion.kt:42:5:42:32 | b | samConversion.kt:40:1:47:1 | fn | LocalVariableDeclExpr |
 | samConversion.kt:42:13:42:32 | 23 | samConversion.kt:42:13:42:32 | accept | IntegerLiteral |
 | samConversion.kt:42:13:42:32 | (...)... | samConversion.kt:40:1:47:1 | fn | CastExpr |
@@ -4381,7 +4442,7 @@
 | samConversion.kt:75:27:75:29 | prt | samConversion.kt:74:1:77:1 | propertyRefsTest | VarAccess |
 | samConversion.kt:75:27:75:32 | ...::... | samConversion.kt:74:1:77:1 | propertyRefsTest | PropertyRefExpr |
 | samConversion.kt:75:27:75:32 | ...=... | samConversion.kt:75:27:75:32 |  | AssignExpr |
-| samConversion.kt:75:27:75:32 | <dispatchReceiver> | samConversion.kt:75:27:75:32 |  | VarAccess |
+| samConversion.kt:75:27:75:32 | <capture0> | samConversion.kt:75:27:75:32 |  | VarAccess |
 | samConversion.kt:75:27:75:32 | Integer | samConversion.kt:74:1:77:1 | propertyRefsTest | TypeAccess |
 | samConversion.kt:75:27:75:32 | KProperty0<Integer> | samConversion.kt:74:1:77:1 | propertyRefsTest | TypeAccess |
 | samConversion.kt:75:27:75:32 | PropertyRefsTest | file://:0:0:0:0 | <none> | TypeAccess |
@@ -4390,8 +4451,8 @@
 | samConversion.kt:75:27:75:32 | this | samConversion.kt:75:27:75:32 |  | ThisAccess |
 | samConversion.kt:75:27:75:32 | this | samConversion.kt:75:27:75:32 | get | ThisAccess |
 | samConversion.kt:75:27:75:32 | this | samConversion.kt:75:27:75:32 | invoke | ThisAccess |
-| samConversion.kt:75:27:75:32 | this.<dispatchReceiver> | samConversion.kt:75:27:75:32 |  | VarAccess |
-| samConversion.kt:75:27:75:32 | this.<dispatchReceiver> | samConversion.kt:75:27:75:32 | get | VarAccess |
+| samConversion.kt:75:27:75:32 | this.<capture0> | samConversion.kt:75:27:75:32 |  | VarAccess |
+| samConversion.kt:75:27:75:32 | this.<capture0> | samConversion.kt:75:27:75:32 | get | VarAccess |
 | samConversion.kt:76:5:76:55 | test2 | samConversion.kt:74:1:77:1 | propertyRefsTest | LocalVariableDeclExpr |
 | samConversion.kt:76:17:76:55 | (...)... | samConversion.kt:74:1:77:1 | propertyRefsTest | CastExpr |
 | samConversion.kt:76:17:76:55 | ...=... | samConversion.kt:76:17:76:55 |  | AssignExpr |
