@@ -1,0 +1,26 @@
+<!DOCTYPE qhelp PUBLIC
+  "-//Semmle//qhelp//EN"
+  "qhelp.dtd">
+<qhelp>
+
+<overview>
+<p>
+<code>fetch()</code> resolves when the response headers arrive. Reading the response body can
+continue after that promise settles. Clearing an abort timer before the body is read can leave
+the rest of the transfer without the configured deadline.
+</p>
+</overview>
+
+<recommendation>
+<p>
+If the deadline should cover the entire transfer, keep the abort timer active until the body
+read settles. Await the body read inside the <code>try</code> block and clear the timer in
+<code>finally</code>. A headers-only deadline can be paired with a separate body deadline.
+</p>
+</recommendation>
+
+<references>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch">MDN Web Docs: Using the Fetch API</a></li>
+</references>
+
+</qhelp>
