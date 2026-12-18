@@ -164,6 +164,21 @@ mod tests {
     }
 
     #[test]
+    fn preserves_distinct_unicode_token_spellings() {
+        let composed = "\u{e9}";
+        let decomposed = "e\u{301}";
+        let json = parse_to_json(&format!("let {composed} = 1\nlet {decomposed} = 2")).unwrap();
+        for spelling in [composed, decomposed] {
+            assert!(
+                json.contains(&format!(
+                    r#""text":"{spelling}","tokenKind":"identifier(\"{spelling}\")""#
+                )),
+                "token kind did not preserve the spelling: {json}"
+            );
+        }
+    }
+
+    #[test]
     fn emits_utf8_offsets_with_swift_syntax_line_boundaries() {
         let source = "// é😀\r\nlet x = 1\rlet y = 2\n";
         let json = parse_to_json(source).expect("parsing should succeed");
