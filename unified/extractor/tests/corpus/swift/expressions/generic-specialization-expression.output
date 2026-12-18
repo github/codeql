@@ -1,4 +1,5 @@
 let numbers = Array<Int>()
+let qualified = Swift.Array<Int>()
 
 ---
 
@@ -39,12 +40,52 @@ sourceFile
               pattern:
                 identifierPattern
                   identifier: identifier "numbers"
+    codeBlockItem
+      item:
+        variableDecl
+          attributes:
+          modifiers:
+          bindingSpecifier: let
+          bindings:
+            patternBinding
+              initializer:
+                initializerClause
+                  equal: =
+                  value:
+                    functionCallExpr
+                      leftParen: (
+                      rightParen: )
+                      arguments:
+                      additionalTrailingClosures:
+                      calledExpression:
+                        genericSpecializationExpr
+                          expression:
+                            memberAccessExpr
+                              period: .
+                              declName:
+                                declReferenceExpr
+                                  baseName: identifier "Array"
+                              base:
+                                declReferenceExpr
+                                  baseName: identifier "Swift"
+                          genericArgumentClause:
+                            genericArgumentClause
+                              arguments:
+                                genericArgument
+                                  argument:
+                                    identifierType
+                                      name: identifier "Int"
+                              leftAngle: <
+                              rightAngle: >
+              pattern:
+                identifierPattern
+                  identifier: identifier "qualified"
 
 ---
 
 top_level source="⟨body⟩"
   body:
-    block source="⟨stmt⟩"
+    block source="⟨stmt⟩\n⟨stmt⟩"
       stmt:
         variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
           modifier: modifier "let" source="let"
@@ -55,3 +96,9 @@ top_level source="⟨body⟩"
                 generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
                   base: identifier "Array" source="Array"
                   type_argument: identifier "Int" source="Int"
+        variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
+          modifier: modifier "let" source="let"
+          pattern: identifier "qualified" source="qualified"
+          value:
+            call_expr source="⟨callee⟩()"
+              callee: unhandled_node "Swift.Array<Int>" source="Swift.Array<Int>"
