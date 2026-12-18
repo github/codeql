@@ -34,6 +34,7 @@ private string modelOperand() {
 private newtype TParameterPosition =
   TReceiverParameterPosition() or
   TCalleeParameterPosition() or
+  TSetterValueParameterPosition() or
   TSourceParameterPosition(string signature, int group) { sourceParameter(_, signature, group) } or
   TModeledParameterPosition(string operand) { operand = modelOperand() }
 
@@ -59,6 +60,8 @@ class ParameterPosition extends TParameterPosition {
 
   /** Gets the legacy MaD operand that would select this source parameter. */
   string getSourceOperand() {
+    this = TSetterValueParameterPosition() and result = "#newValue:"
+    or
     exists(ParameterEx p, string signature, int group |
       this.isSourcePosition(signature, group) and sourceParameter(p, signature, group)
     |
@@ -84,24 +87,20 @@ class ParameterPosition extends TParameterPosition {
 private predicate sourceArgument(Argument arg, string signature, int index) {
   exists(CallExpr call |
     arg = call.getArgument(index) and
-    signature = [Signatures::callSignature(call), Signatures::setterCallSignature(call)]
+    signature = Signatures::callSignature(call)
   )
 }
 
-private predicate setterValue(string signature, int index, string operand) {
-  exists(CallExpr call |
-    signature = Signatures::setterCallSignature(call) and index = call.getNumberOfArguments()
-  ) and
-  operand = "#newValue:"
-  or
-  signature = Signatures::propertySetterSignature() and index = 0 and operand = "0"
+private predicate propertySetterValue(string signature, int index) {
+  signature = Signatures::propertySetterSignature() and index = 0
 }
 
 private newtype TArgumentPosition =
   TReceiverArgumentPosition() or
   TCalleeArgumentPosition() or
+  TSetterValueArgumentPosition() or
   TSourceArgumentPosition(string signature, int index) {
-    sourceArgument(_, signature, index) or setterValue(signature, index, _)
+    sourceArgument(_, signature, index) or propertySetterValue(signature, index)
   } or
   TFunctionValueArgumentPosition(string signature, int index) {
     exists(CallExpr call |
@@ -132,6 +131,8 @@ class ArgumentPosition extends TArgumentPosition {
 
   /** Gets the legacy MaD operand that would select this source argument. */
   string getSourceOperand() {
+    this = TSetterValueArgumentPosition() and result = "#newValue:"
+    or
     exists(string signature, int index |
       this = TSourceArgumentPosition(signature, index)
       or
@@ -142,7 +143,7 @@ class ArgumentPosition extends TArgumentPosition {
         result = [arg.getName() + ":", arg.getPositionalIndex().toString()]
       )
       or
-      setterValue(signature, index, result)
+      propertySetterValue(signature, index) and result = "0"
     )
   }
 
@@ -168,6 +169,8 @@ predicate typeInferenceParameterMatch(ParameterPosition ppos, ArgumentPosition a
   ppos.isReceiver() and apos.isReceiver()
   or
   ppos.isCallee() and apos.isCallee()
+  or
+  ppos = TSetterValueParameterPosition() and apos = TSetterValueArgumentPosition()
   or
   exists(string parameters, string arguments, int group, int index |
     ppos.isSourcePosition(parameters, group) and
@@ -199,6 +202,8 @@ ParameterPosition getParameterExPosition(ParameterEx p) {
   or
   p.isImplicitCalleeParameter(_) and result.isCallee()
   or
+  p.getExternalName() = "#newValue" and result = TSetterValueParameterPosition()
+  or
   exists(string signature, int group |
     sourceParameter(p, signature, group) and result = TSourceParameterPosition(signature, group)
   )
@@ -214,13 +219,6 @@ ArgumentPosition getArgumentPosition(CallExpr call, Argument arg) {
   )
 }
 
-ArgumentPosition getSetterArgumentPosition(CallExpr call, Argument arg) {
-  exists(int index | arg = call.getArgument(index) |
-    result =
-      TSourceArgumentPosition(pragma[only_bind_out](Signatures::setterCallSignature(call)), index)
-  )
-}
-
 ArgumentPosition getFunctionValueArgumentPosition(CallExpr call, Argument arg) {
   exists(int index | arg = call.getArgument(index) and arg.isPositional() |
     result = TFunctionValueArgumentPosition(Signatures::callSignature(call), index)
@@ -228,10 +226,7 @@ ArgumentPosition getFunctionValueArgumentPosition(CallExpr call, Argument arg) {
 }
 
 /** Gets the position of the new value passed to a subscript setter. */
-ArgumentPosition setterValueArgumentPosition(CallExpr call) {
-  result =
-    TSourceArgumentPosition(Signatures::setterCallSignature(call), call.getNumberOfArguments())
-}
+ArgumentPosition setterValueArgumentPosition() { result = TSetterValueArgumentPosition() }
 
 /** Gets the position of the new value passed to a property setter. */
 ArgumentPosition propertySetterValueArgumentPosition() {

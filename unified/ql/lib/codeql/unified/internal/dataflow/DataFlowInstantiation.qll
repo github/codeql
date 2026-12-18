@@ -101,7 +101,7 @@ module DataFlowInput implements InputSig<Location> {
 
   private predicate isArgumentNodeImpl(Node n, DataFlowCall call, ArgumentPosition pos) {
     exists(Argument arg | n.asExpr() = arg.getValue() |
-      pos = getSetterArgumentPosition(call.asSetterCall(), arg)
+      pos = getArgumentPosition(call.asSetterCall(), arg)
       or
       exists(CallExpr ce | ce = call.asExplicitCall() |
         if TI::mayInvokeFunctionValue(ce) and exists(getFunctionValueArgumentPosition(ce, arg))
@@ -114,10 +114,9 @@ module DataFlowInput implements InputSig<Location> {
     or
     n.(BuilderNode).isSetterValueArgument(call) and
     (
-      pos = setterValueArgumentPosition(call.asSetterCall())
-      or
-      not call.asSetterCall() instanceof CallExpr and
-      pos = propertySetterValueArgumentPosition()
+      if call.asSetterCall() instanceof CallExpr
+      then pos = setterValueArgumentPosition()
+      else pos = propertySetterValueArgumentPosition()
     )
     or
     exists(FlowSummaryOutput::SummaryNode callee |

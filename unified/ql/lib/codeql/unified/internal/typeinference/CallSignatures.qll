@@ -12,9 +12,11 @@ private import TypeInference as TI
 private import TypeMention
 private import TypeInferencePluginSwift
 
-/** Holds if `p` belongs to `target` at the given signature slot. */
+/** Holds if `p` belongs to `target` at the given explicit signature slot. */
+pragma[nomagic]
 predicate parameterSlot(Callable target, int slot, ParameterEx p) {
-  p.asParameter() = target.getParameter(slot - 1)
+  p.asParameter() = target.getParameter(slot - 1) and
+  not p.getExternalName() = "#newValue"
   or
   p.isImplicitFunctionExprParameter(target, slot - 1)
   or
@@ -35,10 +37,6 @@ string callSignature(CallExpr call) {
     |
       argumentLabel(arg) + ":" + index + ";" order by index
     )
-}
-
-string setterCallSignature(CallExpr call) {
-  result = callSignature(call) + "#newValue:" + call.getNumberOfArguments() + ";"
 }
 
 string propertySetterSignature() { result = "_:0;" }
@@ -153,18 +151,11 @@ private string focusedRegexp(string signature, int group) {
     )
 }
 
-bindingset[call, target]
-private string callSignatureForTarget(CallExpr call, Callable target) {
-  if target instanceof SetterMethodDeclaration
-  then result = setterCallSignature(call)
-  else result = callSignature(call)
-}
-
-/** Holds if all arguments can be consumed by the declaration's signature. */
+/** Holds if all explicit arguments can be consumed by the declaration's signature. */
 bindingset[call, target]
 pragma[inline_late]
 predicate matchesCall(CallExpr call, Callable target) {
-  callSignatureForTarget(call, target).regexpMatch(parameterRegexp(parameterSignature(target)))
+  callSignature(call).regexpMatch(parameterRegexp(parameterSignature(target)))
 }
 
 /**
@@ -210,6 +201,6 @@ bindingset[call, target]
 pragma[inline_late]
 predicate argumentParameter(CallExpr call, Callable target, int argument, int slot) {
   exists(call.getArgument(argument)) and
-  matchesPosition(callSignatureForTarget(call, target), argument, parameterSignature(target),
+  matchesPosition(callSignature(call), argument, parameterSignature(target),
     parameterGroup(target, slot))
 }
