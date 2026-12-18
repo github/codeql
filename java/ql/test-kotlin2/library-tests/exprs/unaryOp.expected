@@ -21,3 +21,4 @@
 | exprs.kt:342:5:342:11 | ~... | exprs.kt:342:5:342:5 | l |
 | exprs.kt:344:5:344:6 | +... | exprs.kt:344:6:344:6 | f |
 | exprs.kt:345:5:345:6 | -... | exprs.kt:345:6:345:6 | f |
+| funInterfaceReference.kt:5:64:5:80 | ...!! | funInterfaceReference.kt:5:64:5:80 | a0 |

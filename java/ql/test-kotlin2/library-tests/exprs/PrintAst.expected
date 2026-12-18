@@ -977,21 +977,21 @@ delegatedProperties.kt:
 #   66|         -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #   66|           1: [Constructor] 
 #-----|             4: (Parameters)
-#   66|               0: [Parameter] <dispatchReceiver>
+#   66|               0: [Parameter] <capture0>
 #   66|             5: [BlockStmt] { ... }
 #   66|               0: [SuperConstructorInvocationStmt] super(...)
 #   66|               1: [ExprStmt] <Expr>;
 #   66|                 0: [AssignExpr] ...=...
-#   66|                   0: [VarAccess] this.<dispatchReceiver>
+#   66|                   0: [VarAccess] this.<capture0>
 #   66|                     -1: [ThisAccess] this
-#   66|                   1: [VarAccess] <dispatchReceiver>
-#   66|           2: [FieldDeclaration] MyClass <dispatchReceiver>;
+#   66|                   1: [VarAccess] <capture0>
+#   66|           2: [FieldDeclaration] MyClass <capture0>;
 #   66|             -1: [TypeAccess] MyClass
 #   66|           3: [Method] get
 #   66|             5: [BlockStmt] { ... }
 #   66|               0: [ReturnStmt] return ...
 #   66|                 0: [MethodCall] getMemberInt(...)
-#   66|                   -1: [VarAccess] this.<dispatchReceiver>
+#   66|                   -1: [VarAccess] this.<capture0>
 #   66|                     -1: [ThisAccess] this
 #   66|           4: [Method] invoke
 #   66|             5: [BlockStmt] { ... }
@@ -1004,7 +1004,7 @@ delegatedProperties.kt:
 #   66|             5: [BlockStmt] { ... }
 #   66|               0: [ReturnStmt] return ...
 #   66|                 0: [MethodCall] setMemberInt(...)
-#   66|                   -1: [VarAccess] this.<dispatchReceiver>
+#   66|                   -1: [VarAccess] this.<capture0>
 #   66|                     -1: [ThisAccess] this
 #   66|                   0: [VarAccess] a0
 #   66|         -3: [TypeAccess] KMutableProperty0<Integer>
@@ -1232,22 +1232,22 @@ delegatedProperties.kt:
 #   69|         -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #   69|           1: [Constructor] 
 #-----|             4: (Parameters)
-#   69|               0: [Parameter] <extensionReceiver>
+#   69|               0: [Parameter] <capture0>
 #   69|             5: [BlockStmt] { ... }
 #   69|               0: [SuperConstructorInvocationStmt] super(...)
 #   69|               1: [ExprStmt] <Expr>;
 #   69|                 0: [AssignExpr] ...=...
-#   69|                   0: [VarAccess] this.<extensionReceiver>
+#   69|                   0: [VarAccess] this.<capture0>
 #   69|                     -1: [ThisAccess] this
-#   69|                   1: [VarAccess] <extensionReceiver>
-#   69|           2: [FieldDeclaration] MyClass <extensionReceiver>;
+#   69|                   1: [VarAccess] <capture0>
+#   69|           2: [FieldDeclaration] MyClass <capture0>;
 #   69|             -1: [TypeAccess] MyClass
 #   69|           3: [Method] get
 #   69|             5: [BlockStmt] { ... }
 #   69|               0: [ReturnStmt] return ...
 #   69|                 0: [MethodCall] getExtDelegated(...)
 #   69|                   -1: [TypeAccess] DelegatedPropertiesKt
-#   69|                   0: [VarAccess] this.<extensionReceiver>
+#   69|                   0: [VarAccess] this.<capture0>
 #   69|                     -1: [ThisAccess] this
 #   69|           4: [Method] invoke
 #   69|             5: [BlockStmt] { ... }
@@ -1261,7 +1261,7 @@ delegatedProperties.kt:
 #   69|               0: [ReturnStmt] return ...
 #   69|                 0: [MethodCall] setExtDelegated(...)
 #   69|                   -1: [TypeAccess] DelegatedPropertiesKt
-#   69|                   0: [VarAccess] this.<extensionReceiver>
+#   69|                   0: [VarAccess] this.<capture0>
 #   69|                     -1: [ThisAccess] this
 #   69|                   1: [VarAccess] a0
 #   69|         -3: [TypeAccess] KMutableProperty0<Integer>
@@ -1436,21 +1436,21 @@ delegatedProperties.kt:
 #   72|         -4: [AnonymousClass] new KProperty0<Integer>(...) { ... }
 #   72|           1: [Constructor] 
 #-----|             4: (Parameters)
-#   72|               0: [Parameter] <dispatchReceiver>
+#   72|               0: [Parameter] <capture0>
 #   72|             5: [BlockStmt] { ... }
 #   72|               0: [SuperConstructorInvocationStmt] super(...)
 #   72|               1: [ExprStmt] <Expr>;
 #   72|                 0: [AssignExpr] ...=...
-#   72|                   0: [VarAccess] this.<dispatchReceiver>
+#   72|                   0: [VarAccess] this.<capture0>
 #   72|                     -1: [ThisAccess] this
-#   72|                   1: [VarAccess] <dispatchReceiver>
-#   72|           2: [FieldDeclaration] MyClass <dispatchReceiver>;
+#   72|                   1: [VarAccess] <capture0>
+#   72|           2: [FieldDeclaration] MyClass <capture0>;
 #   72|             -1: [TypeAccess] MyClass
 #   72|           3: [Method] get
 #   72|             5: [BlockStmt] { ... }
 #   72|               0: [ReturnStmt] return ...
 #   72|                 0: [MethodCall] getBaseClassInt(...)
-#   72|                   -1: [VarAccess] this.<dispatchReceiver>
+#   72|                   -1: [VarAccess] this.<capture0>
 #   72|                     -1: [ThisAccess] this
 #   72|           4: [Method] invoke
 #   72|             5: [BlockStmt] { ... }
@@ -1562,21 +1562,21 @@ delegatedProperties.kt:
 #   75|         -4: [AnonymousClass] new KProperty0<Integer>(...) { ... }
 #   75|           1: [Constructor] 
 #-----|             4: (Parameters)
-#   75|               0: [Parameter] <dispatchReceiver>
+#   75|               0: [Parameter] <capture0>
 #   75|             5: [BlockStmt] { ... }
 #   75|               0: [SuperConstructorInvocationStmt] super(...)
 #   75|               1: [ExprStmt] <Expr>;
 #   75|                 0: [AssignExpr] ...=...
-#   75|                   0: [VarAccess] this.<dispatchReceiver>
+#   75|                   0: [VarAccess] this.<capture0>
 #   75|                     -1: [ThisAccess] this
-#   75|                   1: [VarAccess] <dispatchReceiver>
-#   75|           2: [FieldDeclaration] ClassWithDelegate <dispatchReceiver>;
+#   75|                   1: [VarAccess] <capture0>
+#   75|           2: [FieldDeclaration] ClassWithDelegate <capture0>;
 #   75|             -1: [TypeAccess] ClassWithDelegate
 #   75|           3: [Method] get
 #   75|             5: [BlockStmt] { ... }
 #   75|               0: [ReturnStmt] return ...
 #   75|                 0: [MethodCall] getAnotherClassInt(...)
-#   75|                   -1: [VarAccess] this.<dispatchReceiver>
+#   75|                   -1: [VarAccess] this.<capture0>
 #   75|                     -1: [ThisAccess] this
 #   75|           4: [Method] invoke
 #   75|             5: [BlockStmt] { ... }
@@ -1748,7 +1748,7 @@ delegatedProperties.kt:
 #   79|           2: [Method] get
 #   79|             5: [BlockStmt] { ... }
 #   79|               0: [ReturnStmt] return ...
-#   79|                 0: [VarAccess] MAX_VALUE
+#   79|                 0: [IntegerLiteral] 2147483647
 #   79|           3: [Method] invoke
 #   79|             5: [BlockStmt] { ... }
 #   79|               0: [ReturnStmt] return ...
@@ -1766,21 +1766,21 @@ delegatedProperties.kt:
 #   82|                 -4: [AnonymousClass] new KMutableProperty0<Integer>(...) { ... }
 #   82|                   1: [Constructor] 
 #-----|                     4: (Parameters)
-#   82|                       0: [Parameter] <dispatchReceiver>
+#   82|                       0: [Parameter] <capture0>
 #   82|                     5: [BlockStmt] { ... }
 #   82|                       0: [SuperConstructorInvocationStmt] super(...)
 #   82|                       1: [ExprStmt] <Expr>;
 #   82|                         0: [AssignExpr] ...=...
-#   82|                           0: [VarAccess] this.<dispatchReceiver>
+#   82|                           0: [VarAccess] this.<capture0>
 #   82|                             -1: [ThisAccess] this
-#   82|                           1: [VarAccess] <dispatchReceiver>
-#   82|                   2: [FieldDeclaration] MyClass <dispatchReceiver>;
+#   82|                           1: [VarAccess] <capture0>
+#   82|                   2: [FieldDeclaration] MyClass <capture0>;
 #   82|                     -1: [TypeAccess] MyClass
 #   82|                   3: [Method] get
 #   82|                     5: [BlockStmt] { ... }
 #   82|                       0: [ReturnStmt] return ...
 #   82|                         0: [MethodCall] getMemberInt(...)
-#   82|                           -1: [VarAccess] this.<dispatchReceiver>
+#   82|                           -1: [VarAccess] this.<capture0>
 #   82|                             -1: [ThisAccess] this
 #   82|                   4: [Method] invoke
 #   82|                     5: [BlockStmt] { ... }
@@ -1793,7 +1793,7 @@ delegatedProperties.kt:
 #   82|                     5: [BlockStmt] { ... }
 #   82|                       0: [ReturnStmt] return ...
 #   82|                         0: [MethodCall] setMemberInt(...)
-#   82|                           -1: [VarAccess] this.<dispatchReceiver>
+#   82|                           -1: [VarAccess] this.<capture0>
 #   82|                             -1: [ThisAccess] this
 #   82|                           0: [VarAccess] a0
 #   82|                 -3: [TypeAccess] KMutableProperty0<Integer>
@@ -3547,6 +3547,93 @@ exprs.kt:
 #  224|       5: [BlockStmt] { ... }
 #  224|         0: [SuperConstructorInvocationStmt] super(...)
 #  224|         1: [BlockStmt] { ... }
+funInterfaceReference.kt:
+#    0| [CompilationUnit] funInterfaceReference
+#    0|   1: [Class] FunInterfaceReferenceKt
+#    5|     1: [Method] makeTransform
+#    5|       3: [TypeAccess] Function1<Function1<String,String>,StringTransform>
+#    5|         0: [TypeAccess] Function1<String,String>
+#    5|           0: [TypeAccess] String
+#    5|           1: [TypeAccess] String
+#    5|         1: [TypeAccess] StringTransform
+#    5|       5: [BlockStmt] { ... }
+#    5|         0: [ReturnStmt] return ...
+#    5|           0: [MemberRefExpr] ...::...
+#    5|             -4: [AnonymousClass] new Function1<Function1<String,String>,StringTransform>(...) { ... }
+#    5|               1: [Constructor] 
+#    5|                 5: [BlockStmt] { ... }
+#    5|                   0: [SuperConstructorInvocationStmt] super(...)
+#    5|                     0: [IntegerLiteral] 1
+#    5|               2: [Method] invoke
+#-----|                 4: (Parameters)
+#    5|                   0: [Parameter] a0
+#    5|                 5: [BlockStmt] { ... }
+#    5|                   0: [ReturnStmt] return ...
+#    5|                     0: [CastExpr] (...)...
+#    5|                       0: [TypeAccess] StringTransform
+#    5|                       1: [ClassInstanceExpr] new (...)
+#    5|                         -4: [AnonymousClass] new StringTransform(...) { ... }
+#    5|                           1: [Constructor] 
+#-----|                             4: (Parameters)
+#    5|                               0: [Parameter] <fn>
+#    5|                             5: [BlockStmt] { ... }
+#    5|                               0: [SuperConstructorInvocationStmt] super(...)
+#    5|                               1: [ExprStmt] <Expr>;
+#    5|                                 0: [AssignExpr] ...=...
+#    5|                                   0: [VarAccess] this.<fn>
+#    5|                                     -1: [ThisAccess] this
+#    5|                                   1: [VarAccess] <fn>
+#    5|                           2: [FieldDeclaration] Function1<String,String> <fn>;
+#    5|                             -1: [TypeAccess] Function1<String,String>
+#    5|                               0: [TypeAccess] String
+#    5|                               1: [TypeAccess] String
+#    5|                           3: [Method] transform
+#    5|                             3: [TypeAccess] String
+#-----|                             4: (Parameters)
+#    5|                               0: [Parameter] s
+#    5|                                 0: [TypeAccess] String
+#    5|                             5: [BlockStmt] { ... }
+#    5|                               0: [ReturnStmt] return ...
+#    5|                                 0: [MethodCall] invoke(...)
+#    5|                                   -1: [VarAccess] <fn>
+#    5|                                   0: [VarAccess] s
+#    5|                         -3: [TypeAccess] StringTransform
+#    5|                         0: [NotNullExpr] ...!!
+#    5|                           0: [VarAccess] a0
+#    5|             -3: [TypeAccess] Function1<Function1<String,String>,StringTransform>
+#    5|               0: [TypeAccess] Function1<String,String>
+#    5|                 0: [TypeAccess] String
+#    5|                 1: [TypeAccess] String
+#    5|               1: [TypeAccess] StringTransform
+#    7|     2: [Method] suspendTarget
+#    7|       3: [TypeAccess] String
+#    7|       5: [BlockStmt] { ... }
+#    7|         0: [ReturnStmt] return ...
+#    7|           0: [StringLiteral] "result"
+#    9|     3: [Method] suspendReference
+#    9|       3: [TypeAccess] SuspendFunction0<String>
+#    9|         0: [TypeAccess] String
+#    9|       5: [BlockStmt] { ... }
+#    9|         0: [ReturnStmt] return ...
+#    9|           0: [MemberRefExpr] ...::...
+#    9|             -4: [AnonymousClass] new Function0<String>(...) { ... }
+#    9|               1: [Constructor] 
+#    9|                 5: [BlockStmt] { ... }
+#    9|                   0: [SuperConstructorInvocationStmt] super(...)
+#    9|                     0: [IntegerLiteral] 0
+#    9|               2: [Method] invoke
+#    9|                 5: [BlockStmt] { ... }
+#    9|                   0: [ReturnStmt] return ...
+#    9|                     0: [MethodCall] suspendTarget(...)
+#    9|                       -1: [TypeAccess] FunInterfaceReferenceKt
+#    9|             -3: [TypeAccess] Function0<String>
+#    9|               0: [TypeAccess] String
+#    1|   2: [Interface] StringTransform
+#    2|     1: [Method] transform
+#    2|       3: [TypeAccess] String
+#-----|       4: (Parameters)
+#    2|         0: [Parameter] s
+#    2|           0: [TypeAccess] String
 funcExprs.kt:
 #    0| [CompilationUnit] funcExprs
 #    0|   1: [Class] FuncExprsKt
@@ -4483,22 +4570,22 @@ funcExprs.kt:
 #   38|               -4: [AnonymousClass] new Function0<Integer>(...) { ... }
 #   38|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   38|                     0: [Parameter] <dispatchReceiver>
+#   38|                     0: [Parameter] <capture0>
 #   38|                   5: [BlockStmt] { ... }
 #   38|                     0: [SuperConstructorInvocationStmt] super(...)
 #   38|                       0: [IntegerLiteral] 0
 #   38|                     1: [ExprStmt] <Expr>;
 #   38|                       0: [AssignExpr] ...=...
-#   38|                         0: [VarAccess] this.<dispatchReceiver>
+#   38|                         0: [VarAccess] this.<capture0>
 #   38|                           -1: [ThisAccess] this
-#   38|                         1: [VarAccess] <dispatchReceiver>
-#   38|                 2: [FieldDeclaration] FuncRef <dispatchReceiver>;
+#   38|                         1: [VarAccess] <capture0>
+#   38|                 2: [FieldDeclaration] FuncRef <capture0>;
 #   38|                   -1: [TypeAccess] FuncRef
 #   38|                 3: [Method] invoke
 #   38|                   5: [BlockStmt] { ... }
 #   38|                     0: [ReturnStmt] return ...
 #   38|                       0: [MethodCall] f0(...)
-#   38|                         -1: [VarAccess] this.<dispatchReceiver>
+#   38|                         -1: [VarAccess] this.<capture0>
 #   38|                           -1: [ThisAccess] this
 #   38|               -3: [TypeAccess] Function0<Integer>
 #   38|                 0: [TypeAccess] Integer
@@ -4511,22 +4598,22 @@ funcExprs.kt:
 #   39|               -4: [AnonymousClass] new Function0<Integer>(...) { ... }
 #   39|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   39|                     0: [Parameter] <dispatchReceiver>
+#   39|                     0: [Parameter] <capture0>
 #   39|                   5: [BlockStmt] { ... }
 #   39|                     0: [SuperConstructorInvocationStmt] super(...)
 #   39|                       0: [IntegerLiteral] 0
 #   39|                     1: [ExprStmt] <Expr>;
 #   39|                       0: [AssignExpr] ...=...
-#   39|                         0: [VarAccess] this.<dispatchReceiver>
+#   39|                         0: [VarAccess] this.<capture0>
 #   39|                           -1: [ThisAccess] this
-#   39|                         1: [VarAccess] <dispatchReceiver>
-#   39|                 2: [FieldDeclaration] Companion <dispatchReceiver>;
+#   39|                         1: [VarAccess] <capture0>
+#   39|                 2: [FieldDeclaration] Companion <capture0>;
 #   39|                   -1: [TypeAccess] Companion
 #   39|                 3: [Method] invoke
 #   39|                   5: [BlockStmt] { ... }
 #   39|                     0: [ReturnStmt] return ...
 #   39|                       0: [MethodCall] f0(...)
-#   39|                         -1: [VarAccess] this.<dispatchReceiver>
+#   39|                         -1: [VarAccess] this.<capture0>
 #   39|                           -1: [ThisAccess] this
 #   39|               -3: [TypeAccess] Function0<Integer>
 #   39|                 0: [TypeAccess] Integer
@@ -4539,16 +4626,16 @@ funcExprs.kt:
 #   40|               -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
 #   40|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   40|                     0: [Parameter] <dispatchReceiver>
+#   40|                     0: [Parameter] <capture0>
 #   40|                   5: [BlockStmt] { ... }
 #   40|                     0: [SuperConstructorInvocationStmt] super(...)
 #   40|                       0: [IntegerLiteral] 1
 #   40|                     1: [ExprStmt] <Expr>;
 #   40|                       0: [AssignExpr] ...=...
-#   40|                         0: [VarAccess] this.<dispatchReceiver>
+#   40|                         0: [VarAccess] this.<capture0>
 #   40|                           -1: [ThisAccess] this
-#   40|                         1: [VarAccess] <dispatchReceiver>
-#   40|                 2: [FieldDeclaration] FuncRef <dispatchReceiver>;
+#   40|                         1: [VarAccess] <capture0>
+#   40|                 2: [FieldDeclaration] FuncRef <capture0>;
 #   40|                   -1: [TypeAccess] FuncRef
 #   40|                 3: [Method] invoke
 #-----|                   4: (Parameters)
@@ -4556,7 +4643,7 @@ funcExprs.kt:
 #   40|                   5: [BlockStmt] { ... }
 #   40|                     0: [ReturnStmt] return ...
 #   40|                       0: [MethodCall] f1(...)
-#   40|                         -1: [VarAccess] this.<dispatchReceiver>
+#   40|                         -1: [VarAccess] this.<capture0>
 #   40|                           -1: [ThisAccess] this
 #   40|                         0: [VarAccess] a0
 #   40|               -3: [TypeAccess] Function1<Integer,Integer>
@@ -4595,16 +4682,16 @@ funcExprs.kt:
 #   42|               -4: [AnonymousClass] new Function1<Integer,Integer>(...) { ... }
 #   42|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   42|                     0: [Parameter] <extensionReceiver>
+#   42|                     0: [Parameter] <capture0>
 #   42|                   5: [BlockStmt] { ... }
 #   42|                     0: [SuperConstructorInvocationStmt] super(...)
 #   42|                       0: [IntegerLiteral] 1
 #   42|                     1: [ExprStmt] <Expr>;
 #   42|                       0: [AssignExpr] ...=...
-#   42|                         0: [VarAccess] this.<extensionReceiver>
+#   42|                         0: [VarAccess] this.<capture0>
 #   42|                           -1: [ThisAccess] this
-#   42|                         1: [VarAccess] <extensionReceiver>
-#   42|                 2: [FieldDeclaration] int <extensionReceiver>;
+#   42|                         1: [VarAccess] <capture0>
+#   42|                 2: [FieldDeclaration] int <capture0>;
 #   42|                   -1: [TypeAccess] int
 #   42|                 3: [Method] invoke
 #-----|                   4: (Parameters)
@@ -4613,7 +4700,7 @@ funcExprs.kt:
 #   42|                     0: [ReturnStmt] return ...
 #   42|                       0: [MethodCall] f3(...)
 #   42|                         -1: [TypeAccess] FuncExprsKt
-#   42|                         0: [VarAccess] this.<extensionReceiver>
+#   42|                         0: [VarAccess] this.<capture0>
 #   42|                           -1: [ThisAccess] this
 #   42|                         1: [VarAccess] a0
 #   42|               -3: [TypeAccess] Function1<Integer,Integer>
@@ -4652,16 +4739,16 @@ funcExprs.kt:
 #   44|               -4: [AnonymousClass] new Function22<Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Integer,Unit>(...) { ... }
 #   44|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   44|                     0: [Parameter] <dispatchReceiver>
+#   44|                     0: [Parameter] <capture0>
 #   44|                   5: [BlockStmt] { ... }
 #   44|                     0: [SuperConstructorInvocationStmt] super(...)
 #   44|                       0: [IntegerLiteral] 22
 #   44|                     1: [ExprStmt] <Expr>;
 #   44|                       0: [AssignExpr] ...=...
-#   44|                         0: [VarAccess] this.<dispatchReceiver>
+#   44|                         0: [VarAccess] this.<capture0>
 #   44|                           -1: [ThisAccess] this
-#   44|                         1: [VarAccess] <dispatchReceiver>
-#   44|                 2: [FieldDeclaration] FuncRef <dispatchReceiver>;
+#   44|                         1: [VarAccess] <capture0>
+#   44|                 2: [FieldDeclaration] FuncRef <capture0>;
 #   44|                   -1: [TypeAccess] FuncRef
 #   44|                 3: [Method] invoke
 #-----|                   4: (Parameters)
@@ -4690,7 +4777,7 @@ funcExprs.kt:
 #   44|                   5: [BlockStmt] { ... }
 #   44|                     0: [ReturnStmt] return ...
 #   44|                       0: [MethodCall] f22(...)
-#   44|                         -1: [VarAccess] this.<dispatchReceiver>
+#   44|                         -1: [VarAccess] this.<capture0>
 #   44|                           -1: [ThisAccess] this
 #   44|                         0: [VarAccess] a0
 #   44|                         1: [VarAccess] a1
@@ -4748,25 +4835,24 @@ funcExprs.kt:
 #   45|               -4: [AnonymousClass] new FunctionN<String>(...) { ... }
 #   45|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#   45|                     0: [Parameter] <dispatchReceiver>
+#   45|                     0: [Parameter] <capture0>
 #   45|                   5: [BlockStmt] { ... }
 #   45|                     0: [SuperConstructorInvocationStmt] super(...)
 #   45|                       0: [IntegerLiteral] 23
 #   45|                     1: [ExprStmt] <Expr>;
 #   45|                       0: [AssignExpr] ...=...
-#   45|                         0: [VarAccess] this.<dispatchReceiver>
+#   45|                         0: [VarAccess] this.<capture0>
 #   45|                           -1: [ThisAccess] this
-#   45|                         1: [VarAccess] <dispatchReceiver>
-#   45|                 2: [FieldDeclaration] FuncRef <dispatchReceiver>;
+#   45|                         1: [VarAccess] <capture0>
+#   45|                 2: [FieldDeclaration] FuncRef <capture0>;
 #   45|                   -1: [TypeAccess] FuncRef
 #   45|                 3: [Method] invoke
 #-----|                   4: (Parameters)
 #   45|                     0: [Parameter] a0
 #   45|                   5: [BlockStmt] { ... }
 #   45|                     0: [ReturnStmt] return ...
-#   45|                       0: [MethodCall] f23(...)
-#   45|                         -1: [VarAccess] this.<dispatchReceiver>
-#   45|                           -1: [ThisAccess] this
+#   45|                       0: [MethodCall] invoke(...)
+#   45|                         -1: [ThisAccess] this
 #   45|                         0: [CastExpr] (...)...
 #   45|                           0: [TypeAccess] int
 #   45|                           1: [ArrayAccess] ...[...]
@@ -4882,6 +4968,59 @@ funcExprs.kt:
 #   45|                           1: [ArrayAccess] ...[...]
 #   45|                             0: [VarAccess] a0
 #   45|                             1: [IntegerLiteral] 22
+#   45|                 4: [Method] invoke
+#-----|                   4: (Parameters)
+#   45|                     0: [Parameter] a0
+#   45|                     1: [Parameter] a1
+#   45|                     2: [Parameter] a2
+#   45|                     3: [Parameter] a3
+#   45|                     4: [Parameter] a4
+#   45|                     5: [Parameter] a5
+#   45|                     6: [Parameter] a6
+#   45|                     7: [Parameter] a7
+#   45|                     8: [Parameter] a8
+#   45|                     9: [Parameter] a9
+#   45|                     10: [Parameter] a10
+#   45|                     11: [Parameter] a11
+#   45|                     12: [Parameter] a12
+#   45|                     13: [Parameter] a13
+#   45|                     14: [Parameter] a14
+#   45|                     15: [Parameter] a15
+#   45|                     16: [Parameter] a16
+#   45|                     17: [Parameter] a17
+#   45|                     18: [Parameter] a18
+#   45|                     19: [Parameter] a19
+#   45|                     20: [Parameter] a20
+#   45|                     21: [Parameter] a21
+#   45|                     22: [Parameter] a22
+#   45|                   5: [BlockStmt] { ... }
+#   45|                     0: [ReturnStmt] return ...
+#   45|                       0: [MethodCall] f23(...)
+#   45|                         -1: [VarAccess] this.<capture0>
+#   45|                           -1: [ThisAccess] this
+#   45|                         0: [VarAccess] a0
+#   45|                         1: [VarAccess] a1
+#   45|                         2: [VarAccess] a2
+#   45|                         3: [VarAccess] a3
+#   45|                         4: [VarAccess] a4
+#   45|                         5: [VarAccess] a5
+#   45|                         6: [VarAccess] a6
+#   45|                         7: [VarAccess] a7
+#   45|                         8: [VarAccess] a8
+#   45|                         9: [VarAccess] a9
+#   45|                         10: [VarAccess] a10
+#   45|                         11: [VarAccess] a11
+#   45|                         12: [VarAccess] a12
+#   45|                         13: [VarAccess] a13
+#   45|                         14: [VarAccess] a14
+#   45|                         15: [VarAccess] a15
+#   45|                         16: [VarAccess] a16
+#   45|                         17: [VarAccess] a17
+#   45|                         18: [VarAccess] a18
+#   45|                         19: [VarAccess] a19
+#   45|                         20: [VarAccess] a20
+#   45|                         21: [VarAccess] a21
+#   45|                         22: [VarAccess] a22
 #   45|               -3: [TypeAccess] FunctionN<String>
 #   45|                 0: [TypeAccess] String
 #   45|               0: [ClassInstanceExpr] new FuncRef(...)
@@ -4899,125 +5038,179 @@ funcExprs.kt:
 #   46|                 2: [Method] invoke
 #-----|                   4: (Parameters)
 #   46|                     0: [Parameter] a0
+#   46|                     1: [Parameter] a1
+#   46|                     2: [Parameter] a2
+#   46|                     3: [Parameter] a3
+#   46|                     4: [Parameter] a4
+#   46|                     5: [Parameter] a5
+#   46|                     6: [Parameter] a6
+#   46|                     7: [Parameter] a7
+#   46|                     8: [Parameter] a8
+#   46|                     9: [Parameter] a9
+#   46|                     10: [Parameter] a10
+#   46|                     11: [Parameter] a11
+#   46|                     12: [Parameter] a12
+#   46|                     13: [Parameter] a13
+#   46|                     14: [Parameter] a14
+#   46|                     15: [Parameter] a15
+#   46|                     16: [Parameter] a16
+#   46|                     17: [Parameter] a17
+#   46|                     18: [Parameter] a18
+#   46|                     19: [Parameter] a19
+#   46|                     20: [Parameter] a20
+#   46|                     21: [Parameter] a21
+#   46|                     22: [Parameter] a22
+#   46|                     23: [Parameter] a23
 #   46|                   5: [BlockStmt] { ... }
 #   46|                     0: [ReturnStmt] return ...
 #   46|                       0: [MethodCall] f23(...)
-#   46|                         -1: [CastExpr] (...)...
+#   46|                         -1: [VarAccess] a0
+#   46|                         0: [VarAccess] a1
+#   46|                         1: [VarAccess] a2
+#   46|                         2: [VarAccess] a3
+#   46|                         3: [VarAccess] a4
+#   46|                         4: [VarAccess] a5
+#   46|                         5: [VarAccess] a6
+#   46|                         6: [VarAccess] a7
+#   46|                         7: [VarAccess] a8
+#   46|                         8: [VarAccess] a9
+#   46|                         9: [VarAccess] a10
+#   46|                         10: [VarAccess] a11
+#   46|                         11: [VarAccess] a12
+#   46|                         12: [VarAccess] a13
+#   46|                         13: [VarAccess] a14
+#   46|                         14: [VarAccess] a15
+#   46|                         15: [VarAccess] a16
+#   46|                         16: [VarAccess] a17
+#   46|                         17: [VarAccess] a18
+#   46|                         18: [VarAccess] a19
+#   46|                         19: [VarAccess] a20
+#   46|                         20: [VarAccess] a21
+#   46|                         21: [VarAccess] a22
+#   46|                         22: [VarAccess] a23
+#   46|                 3: [Method] invoke
+#-----|                   4: (Parameters)
+#   46|                     0: [Parameter] a0
+#   46|                   5: [BlockStmt] { ... }
+#   46|                     0: [ReturnStmt] return ...
+#   46|                       0: [MethodCall] invoke(...)
+#   46|                         -1: [ThisAccess] this
+#   46|                         0: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] FuncRef
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
 #   46|                             1: [IntegerLiteral] 0
-#   46|                         0: [CastExpr] (...)...
-#   46|                           0: [TypeAccess] int
-#   46|                           1: [ArrayAccess] ...[...]
-#   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 1
 #   46|                         1: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 2
+#   46|                             1: [IntegerLiteral] 1
 #   46|                         2: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 3
+#   46|                             1: [IntegerLiteral] 2
 #   46|                         3: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 4
+#   46|                             1: [IntegerLiteral] 3
 #   46|                         4: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 5
+#   46|                             1: [IntegerLiteral] 4
 #   46|                         5: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 6
+#   46|                             1: [IntegerLiteral] 5
 #   46|                         6: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 7
+#   46|                             1: [IntegerLiteral] 6
 #   46|                         7: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 8
+#   46|                             1: [IntegerLiteral] 7
 #   46|                         8: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 9
+#   46|                             1: [IntegerLiteral] 8
 #   46|                         9: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 10
+#   46|                             1: [IntegerLiteral] 9
 #   46|                         10: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 11
+#   46|                             1: [IntegerLiteral] 10
 #   46|                         11: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 12
+#   46|                             1: [IntegerLiteral] 11
 #   46|                         12: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 13
+#   46|                             1: [IntegerLiteral] 12
 #   46|                         13: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 14
+#   46|                             1: [IntegerLiteral] 13
 #   46|                         14: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 15
+#   46|                             1: [IntegerLiteral] 14
 #   46|                         15: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 16
+#   46|                             1: [IntegerLiteral] 15
 #   46|                         16: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 17
+#   46|                             1: [IntegerLiteral] 16
 #   46|                         17: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 18
+#   46|                             1: [IntegerLiteral] 17
 #   46|                         18: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 19
+#   46|                             1: [IntegerLiteral] 18
 #   46|                         19: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 20
+#   46|                             1: [IntegerLiteral] 19
 #   46|                         20: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 21
+#   46|                             1: [IntegerLiteral] 20
 #   46|                         21: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
-#   46|                             1: [IntegerLiteral] 22
+#   46|                             1: [IntegerLiteral] 21
 #   46|                         22: [CastExpr] (...)...
+#   46|                           0: [TypeAccess] int
+#   46|                           1: [ArrayAccess] ...[...]
+#   46|                             0: [VarAccess] a0
+#   46|                             1: [IntegerLiteral] 22
+#   46|                         23: [CastExpr] (...)...
 #   46|                           0: [TypeAccess] int
 #   46|                           1: [ArrayAccess] ...[...]
 #   46|                             0: [VarAccess] a0
@@ -5671,16 +5864,16 @@ kFunctionInvoke.kt:
 #    8|               -4: [AnonymousClass] new Function1<String,Unit>(...) { ... }
 #    8|                 1: [Constructor] 
 #-----|                   4: (Parameters)
-#    8|                     0: [Parameter] <dispatchReceiver>
+#    8|                     0: [Parameter] <capture0>
 #    8|                   5: [BlockStmt] { ... }
 #    8|                     0: [SuperConstructorInvocationStmt] super(...)
 #    8|                       0: [IntegerLiteral] 1
 #    8|                     1: [ExprStmt] <Expr>;
 #    8|                       0: [AssignExpr] ...=...
-#    8|                         0: [VarAccess] this.<dispatchReceiver>
+#    8|                         0: [VarAccess] this.<capture0>
 #    8|                           -1: [ThisAccess] this
-#    8|                         1: [VarAccess] <dispatchReceiver>
-#    8|                 2: [FieldDeclaration] A <dispatchReceiver>;
+#    8|                         1: [VarAccess] <capture0>
+#    8|                 2: [FieldDeclaration] A <capture0>;
 #    8|                   -1: [TypeAccess] A
 #    8|                 3: [Method] invoke
 #-----|                   4: (Parameters)
@@ -5688,7 +5881,7 @@ kFunctionInvoke.kt:
 #    8|                   5: [BlockStmt] { ... }
 #    8|                     0: [ReturnStmt] return ...
 #    8|                       0: [MethodCall] f(...)
-#    8|                         -1: [VarAccess] this.<dispatchReceiver>
+#    8|                         -1: [VarAccess] this.<capture0>
 #    8|                           -1: [ThisAccess] this
 #    8|                         0: [VarAccess] a0
 #    8|               -3: [TypeAccess] Function1<String,Unit>
@@ -6181,8 +6374,8 @@ samConversion.kt:
 #   41|                     0: [Parameter] a0
 #   41|                   5: [BlockStmt] { ... }
 #   41|                     0: [ReturnStmt] return ...
-#   41|                       0: [MethodCall] ff(...)
-#   41|                         -1: [TypeAccess] SamConversionKt
+#   41|                       0: [MethodCall] invoke(...)
+#   41|                         -1: [ThisAccess] this
 #   41|                         0: [CastExpr] (...)...
 #   41|                           0: [TypeAccess] int
 #   41|                           1: [ArrayAccess] ...[...]
@@ -6298,6 +6491,58 @@ samConversion.kt:
 #   41|                           1: [ArrayAccess] ...[...]
 #   41|                             0: [VarAccess] a0
 #   41|                             1: [IntegerLiteral] 22
+#   41|                 3: [Method] invoke
+#-----|                   4: (Parameters)
+#   41|                     0: [Parameter] a0
+#   41|                     1: [Parameter] a1
+#   41|                     2: [Parameter] a2
+#   41|                     3: [Parameter] a3
+#   41|                     4: [Parameter] a4
+#   41|                     5: [Parameter] a5
+#   41|                     6: [Parameter] a6
+#   41|                     7: [Parameter] a7
+#   41|                     8: [Parameter] a8
+#   41|                     9: [Parameter] a9
+#   41|                     10: [Parameter] a10
+#   41|                     11: [Parameter] a11
+#   41|                     12: [Parameter] a12
+#   41|                     13: [Parameter] a13
+#   41|                     14: [Parameter] a14
+#   41|                     15: [Parameter] a15
+#   41|                     16: [Parameter] a16
+#   41|                     17: [Parameter] a17
+#   41|                     18: [Parameter] a18
+#   41|                     19: [Parameter] a19
+#   41|                     20: [Parameter] a20
+#   41|                     21: [Parameter] a21
+#   41|                     22: [Parameter] a22
+#   41|                   5: [BlockStmt] { ... }
+#   41|                     0: [ReturnStmt] return ...
+#   41|                       0: [MethodCall] ff(...)
+#   41|                         -1: [TypeAccess] SamConversionKt
+#   41|                         0: [VarAccess] a0
+#   41|                         1: [VarAccess] a1
+#   41|                         2: [VarAccess] a2
+#   41|                         3: [VarAccess] a3
+#   41|                         4: [VarAccess] a4
+#   41|                         5: [VarAccess] a5
+#   41|                         6: [VarAccess] a6
+#   41|                         7: [VarAccess] a7
+#   41|                         8: [VarAccess] a8
+#   41|                         9: [VarAccess] a9
+#   41|                         10: [VarAccess] a10
+#   41|                         11: [VarAccess] a11
+#   41|                         12: [VarAccess] a12
+#   41|                         13: [VarAccess] a13
+#   41|                         14: [VarAccess] a14
+#   41|                         15: [VarAccess] a15
+#   41|                         16: [VarAccess] a16
+#   41|                         17: [VarAccess] a17
+#   41|                         18: [VarAccess] a18
+#   41|                         19: [VarAccess] a19
+#   41|                         20: [VarAccess] a20
+#   41|                         21: [VarAccess] a21
+#   41|                         22: [VarAccess] a22
 #   41|               -3: [TypeAccess] FunctionN<Boolean>
 #   41|                 0: [TypeAccess] Boolean
 #   42|         1: [LocalVariableDeclStmt] var ...;
@@ -6829,21 +7074,21 @@ samConversion.kt:
 #   75|                   -4: [AnonymousClass] new KProperty0<Integer>(...) { ... }
 #   75|                     1: [Constructor] 
 #-----|                       4: (Parameters)
-#   75|                         0: [Parameter] <dispatchReceiver>
+#   75|                         0: [Parameter] <capture0>
 #   75|                       5: [BlockStmt] { ... }
 #   75|                         0: [SuperConstructorInvocationStmt] super(...)
 #   75|                         1: [ExprStmt] <Expr>;
 #   75|                           0: [AssignExpr] ...=...
-#   75|                             0: [VarAccess] this.<dispatchReceiver>
+#   75|                             0: [VarAccess] this.<capture0>
 #   75|                               -1: [ThisAccess] this
-#   75|                             1: [VarAccess] <dispatchReceiver>
-#   75|                     2: [FieldDeclaration] PropertyRefsTest <dispatchReceiver>;
+#   75|                             1: [VarAccess] <capture0>
+#   75|                     2: [FieldDeclaration] PropertyRefsTest <capture0>;
 #   75|                       -1: [TypeAccess] PropertyRefsTest
 #   75|                     3: [Method] get
 #   75|                       5: [BlockStmt] { ... }
 #   75|                         0: [ReturnStmt] return ...
 #   75|                           0: [MethodCall] getX(...)
-#   75|                             -1: [VarAccess] this.<dispatchReceiver>
+#   75|                             -1: [VarAccess] this.<capture0>
 #   75|                               -1: [ThisAccess] this
 #   75|                     4: [Method] invoke
 #   75|                       5: [BlockStmt] { ... }

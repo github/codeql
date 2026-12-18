@@ -5,9 +5,10 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 
 fun parameterIndexExcludingReceivers(vp: IrValueParameter): Int {
-    val offset =
-        (vp.parent as? IrFunction)?.let { f ->
-            f.parameters.count { it.kind == IrParameterKind.DispatchReceiver || it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.Context }
-        } ?: 0
-    return vp.indexInParameters - offset
+    val function = vp.parent as? IrFunction ?: return vp.indexInParameters
+    return when (vp.kind) {
+        IrParameterKind.DispatchReceiver -> if (function.codeQlExtensionReceiverParameter == null) -1 else -2
+        IrParameterKind.ExtensionReceiver -> -1
+        else -> function.codeQlValueParameters.indexOf(vp)
+    }
 }

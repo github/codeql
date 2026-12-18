@@ -53,21 +53,21 @@ test.kt:
 #   10|                   -4: [AnonymousClass] new KMutableProperty0<LateInit>(...) { ... }
 #   10|                     1: [Constructor] 
 #-----|                       4: (Parameters)
-#   10|                         0: [Parameter] <dispatchReceiver>
+#   10|                         0: [Parameter] <capture0>
 #   10|                       5: [BlockStmt] { ... }
 #   10|                         0: [SuperConstructorInvocationStmt] super(...)
 #   10|                         1: [ExprStmt] <Expr>;
 #   10|                           0: [AssignExpr] ...=...
-#   10|                             0: [VarAccess] this.<dispatchReceiver>
+#   10|                             0: [VarAccess] this.<capture0>
 #   10|                               -1: [ThisAccess] this
-#   10|                             1: [VarAccess] <dispatchReceiver>
-#   10|                     2: [FieldDeclaration] LateInit <dispatchReceiver>;
+#   10|                             1: [VarAccess] <capture0>
+#   10|                     2: [FieldDeclaration] LateInit <capture0>;
 #   10|                       -1: [TypeAccess] LateInit
 #   10|                     3: [Method] get
 #   10|                       5: [BlockStmt] { ... }
 #   10|                         0: [ReturnStmt] return ...
 #   10|                           0: [MethodCall] getTest0$private(...)
-#   10|                             -1: [VarAccess] this.<dispatchReceiver>
+#   10|                             -1: [VarAccess] this.<capture0>
 #   10|                               -1: [ThisAccess] this
 #   10|                     4: [Method] invoke
 #   10|                       5: [BlockStmt] { ... }
@@ -80,7 +80,7 @@ test.kt:
 #   10|                       5: [BlockStmt] { ... }
 #   10|                         0: [ReturnStmt] return ...
 #   10|                           0: [MethodCall] setTest0$private(...)
-#   10|                             -1: [VarAccess] this.<dispatchReceiver>
+#   10|                             -1: [VarAccess] this.<capture0>
 #   10|                               -1: [ThisAccess] this
 #   10|                             0: [VarAccess] a0
 #   10|                   -3: [TypeAccess] KMutableProperty0<LateInit>
