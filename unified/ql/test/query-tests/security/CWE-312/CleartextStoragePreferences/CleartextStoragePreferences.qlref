@@ -1,2 +1,2 @@
-query: queries/Security/CWE-312/CleartextStoragePreferences.ql
+query: queries/security/CWE-312/CleartextStoragePreferences.ql
 postprocess: utils/test/InlineExpectationsTestQuery.ql
