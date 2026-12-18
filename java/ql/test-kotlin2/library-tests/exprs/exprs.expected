@@ -2066,6 +2066,63 @@
 | exprs.kt:345:5:345:6 | <implicit coercion to unit> | exprs.kt:285:1:346:1 | unaryExprs | ImplicitCoercionToUnitExpr |
 | exprs.kt:345:5:345:6 | Unit | exprs.kt:285:1:346:1 | unaryExprs | TypeAccess |
 | exprs.kt:345:6:345:6 | f | exprs.kt:285:1:346:1 | unaryExprs | VarAccess |
+| funInterfaceReference.kt:2:5:2:36 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:2:19:2:27 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:1:5:80 | Function1<Function1<String,String>,StringTransform> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:1:5:80 | Function1<String,String> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:1:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:1:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:1:5:80 | StringTransform | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | 1 | funInterfaceReference.kt:5:64:5:80 |  | IntegerLiteral |
+| funInterfaceReference.kt:5:64:5:80 | (...)... | funInterfaceReference.kt:5:64:5:80 | StringTransform | CastExpr |
+| funInterfaceReference.kt:5:64:5:80 | ...!! | funInterfaceReference.kt:5:64:5:80 | StringTransform | NotNullExpr |
+| funInterfaceReference.kt:5:64:5:80 | ...::... | funInterfaceReference.kt:5:1:5:80 | makeTransform | MemberRefExpr |
+| funInterfaceReference.kt:5:64:5:80 | ...=... | funInterfaceReference.kt:5:64:5:80 |  | AssignExpr |
+| funInterfaceReference.kt:5:64:5:80 | <Stmt> | funInterfaceReference.kt:5:1:5:80 | makeTransform | StmtExpr |
+| funInterfaceReference.kt:5:64:5:80 | <fn> | funInterfaceReference.kt:5:64:5:80 |  | VarAccess |
+| funInterfaceReference.kt:5:64:5:80 | <fn> | funInterfaceReference.kt:5:64:5:80 | transform | VarAccess |
+| funInterfaceReference.kt:5:64:5:80 | ? ... | file://:0:0:0:0 | <none> | WildcardTypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | Function1<? super String,String> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | Function1<Function1<String,String>,StringTransform> | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | Function1<String,String> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | Function1<String,String> | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | Object | funInterfaceReference.kt:5:64:5:80 | invoke | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | String | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:1:5:80 | makeTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:64:5:80 | StringTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform | funInterfaceReference.kt:5:64:5:80 | StringTransform | TypeAccess |
+| funInterfaceReference.kt:5:64:5:80 | StringTransform(...) | funInterfaceReference.kt:5:64:5:80 | invoke | MethodCall |
+| funInterfaceReference.kt:5:64:5:80 | a0 | funInterfaceReference.kt:5:64:5:80 | invoke | VarAccess |
+| funInterfaceReference.kt:5:64:5:80 | function | funInterfaceReference.kt:5:64:5:80 | StringTransform | VarAccess |
+| funInterfaceReference.kt:5:64:5:80 | invoke(...) | funInterfaceReference.kt:5:64:5:80 | transform | MethodCall |
+| funInterfaceReference.kt:5:64:5:80 | new (...) | funInterfaceReference.kt:5:64:5:80 | StringTransform | ClassInstanceExpr |
+| funInterfaceReference.kt:5:64:5:80 | new (...) | funInterfaceReference.kt:5:64:5:80 | invoke | ClassInstanceExpr |
+| funInterfaceReference.kt:5:64:5:80 | s | funInterfaceReference.kt:5:64:5:80 | transform | VarAccess |
+| funInterfaceReference.kt:5:64:5:80 | this | funInterfaceReference.kt:5:64:5:80 |  | ThisAccess |
+| funInterfaceReference.kt:5:64:5:80 | this.<fn> | funInterfaceReference.kt:5:64:5:80 |  | VarAccess |
+| funInterfaceReference.kt:7:1:7:30 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:7:23:7:30 | "result" | funInterfaceReference.kt:7:1:7:30 | suspendTarget | StringLiteral |
+| funInterfaceReference.kt:9:1:9:62 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:9:1:9:62 | SuspendFunction0<String> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | 0 | funInterfaceReference.kt:9:48:9:62 |  | IntegerLiteral |
+| funInterfaceReference.kt:9:48:9:62 | ...::... | funInterfaceReference.kt:9:1:9:62 | suspendReference | MemberRefExpr |
+| funInterfaceReference.kt:9:48:9:62 | <Stmt> | funInterfaceReference.kt:9:1:9:62 | suspendReference | StmtExpr |
+| funInterfaceReference.kt:9:48:9:62 | FunInterfaceReferenceKt | funInterfaceReference.kt:9:48:9:62 | suspendTarget | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | Function0<String> | funInterfaceReference.kt:9:1:9:62 | suspendReference | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | Object | funInterfaceReference.kt:9:48:9:62 | invoke | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | String | funInterfaceReference.kt:9:1:9:62 | suspendReference | TypeAccess |
+| funInterfaceReference.kt:9:48:9:62 | new (...) | funInterfaceReference.kt:9:48:9:62 | invoke | ClassInstanceExpr |
+| funInterfaceReference.kt:9:48:9:62 | suspendTarget(...) | funInterfaceReference.kt:9:48:9:62 | invoke | MethodCall |
+| funInterfaceReference.kt:9:48:9:62 | suspendTarget(...) | funInterfaceReference.kt:9:48:9:62 | suspendTarget | MethodCall |
 | funcExprs.kt:1:1:1:46 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:1:26:1:37 | Function0<Integer> | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:1:26:1:37 | Integer | file://:0:0:0:0 | <none> | TypeAccess |
