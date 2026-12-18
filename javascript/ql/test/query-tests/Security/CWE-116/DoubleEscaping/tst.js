@@ -112,3 +112,11 @@ function goodEncode(s) {
           .replace(new RegExp("\'", unknownFlags()), "&apos;")
           .replace(new RegExp("&", unknownFlags()), "&amp;");
 }
+
+function testWithLoopPhi(s, cond) {
+  while (cond()) {
+    s = s.replace(/&/g, "&amp;")
+         .replace(/"/g, "&quot;");
+    console.log(s);
+  }
+}

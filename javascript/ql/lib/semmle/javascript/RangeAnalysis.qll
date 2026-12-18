@@ -79,43 +79,183 @@ import javascript
  */
 module RangeAnalysis {
   /**
-   * Holds if the given node is relevant for range analysis.
+   * Gets a direct data flow predecessor of `node` considered by range analysis.
    */
-  private predicate isRelevant(DataFlow::Node node) {
-    node = any(Comparison cmp).getAnOperand().flow()
+  private DataFlow::Node getADataFlowPredecessor(DataFlow::Node node) {
+    result = node.getAPredecessor() or
+    result = node.getImmediatePredecessor()
+  }
+
+  /**
+   * Gets an operand node of `e` that may be referenced by a linear definition or sum step.
+   */
+  private DataFlow::Node getARelevantExprOperand(Expr e) {
+    exists(BinaryExpr bin | bin = e |
+      (bin instanceof AddExpr or bin instanceof SubExpr) and
+      result = bin.getAnOperand().flow()
+    )
     or
-    node = any(ConditionGuardNode guard).getTest().flow()
+    not exists(e.getIntValue()) and
+    result = e.(NegExpr).getOperand().flow()
     or
-    exists(DataFlow::Node succ | isRelevant(succ) |
-      succ = node.getASuccessor()
+    result = e.(UpdateExpr).getOperand().flow()
+    or
+    exists(CompoundAssignExpr assign | assign = e |
+      (assign instanceof AssignAddExpr or assign instanceof AssignSubExpr) and
+      exists(assign.getRhs().getIntValue()) and
+      result = assign.getLhs().flow()
+    )
+  }
+
+  /**
+   * Gets an operand node of `def` that may be referenced by a linear definition step.
+   */
+  private DataFlow::Node getARelevantSsaOperand(SsaExplicitDefinition def) {
+    exists(UpdateExpr update | def = Ssa::definition(update) | result = update.getOperand().flow())
+    or
+    exists(CompoundAssignExpr assign |
+      (assign instanceof AssignAddExpr or assign instanceof AssignSubExpr) and
+      exists(assign.getRhs().getIntValue()) and
+      def = Ssa::definition(assign)
+    |
+      result = assign.getLhs().flow()
+    )
+  }
+
+  /**
+   * Holds if `node` is a non-SSA data flow node relevant for range analysis.
+   */
+  private predicate isRelevantDataFlowNode(DataFlow::Node node) {
+    not node instanceof DataFlow::SsaDefinitionNode and
+    (
+      node = any(Comparison cmp).getAnOperand().flow()
       or
-      linearDefinitionStep(succ, node, _, _)
+      node = any(ConditionGuardNode guard).getTest().flow()
       or
-      exists(BinaryExpr bin | bin instanceof AddExpr or bin instanceof SubExpr |
-        succ.asExpr() = bin and
-        bin.getAnOperand().flow() = node
+      exists(DataFlow::Node succ | isRelevantDataFlowNode(succ) |
+        node = getADataFlowPredecessor(succ)
+        or
+        node = getARelevantExprOperand(succ.asExpr())
+      )
+      or
+      exists(SsaExplicitDefinition succ | isRelevantSsaDef(succ) |
+        node = succ.getRhsNode()
+        or
+        node = DataFlow::ssaDefinitionNode(succ).getAPredecessor()
+        or
+        node = getARelevantSsaOperand(succ)
       )
     )
   }
 
   /**
-   * Gets a data flow node holding the result of the add/subtract operation in
-   * the given increment/decrement expression.
+   * Holds if `def` is an SSA definition relevant for range analysis.
    */
-  private DataFlow::Node updateExprResult(UpdateExpr expr) {
-    result = DataFlow::ssaDefinitionNode(Ssa::definition(expr))
+  private predicate isRelevantSsaDef(SsaDefinition def) {
+    exists(DataFlow::Node succ | isRelevantDataFlowNode(succ) |
+      exists(SsaVariable v | v.getAUse() = succ.asExpr() and def = v.getDefinition())
+      or
+      def =
+        getADataFlowPredecessor(succ).(DataFlow::SsaDefinitionNode).getSsaVariable().getDefinition()
+    )
     or
-    expr.isPrefix() and
-    result = expr.flow()
+    exists(SsaExplicitDefinition succ | isRelevantSsaDef(succ) |
+      exists(DataFlow::SsaDefinitionNode pred |
+        pred = succ.getRhsNode()
+        or
+        pred = DataFlow::ssaDefinitionNode(succ).getAPredecessor()
+      |
+        def = pred.getSsaVariable().getDefinition()
+      )
+    )
+    or
+    exists(SsaPseudoDefinition succ | isRelevantSsaDef(succ) |
+      def = succ.getAnInput().getDefinition()
+    )
+    or
+    exists(SsaPhiNode succ | isRelevantSsaDef(succ) |
+      def = succ.getRephinedVariable().getDefinition()
+    )
   }
 
   /**
-   * Gets a data flow node holding the result of the given componund assignment.
+   * A constraint variable in the range analysis: either a relevant SSA definition
+   * or a relevant non-SSA data flow node.
+   *
+   * Representing SSA definitions directly avoids assuming that every `SsaPhiNode`
+   * has a corresponding `DataFlow::SsaDefinitionNode`, and restricting the type to
+   * relevant nodes avoids materializing wrappers for the entire database.
    */
-  private DataFlow::Node compoundAssignResult(CompoundAssignExpr expr) {
-    result = DataFlow::ssaDefinitionNode(Ssa::definition(expr))
+  private newtype TRangeNode =
+    TDataFlowRangeNode(DataFlow::Node node) { isRelevantDataFlowNode(node) } or
+    TSsaRangeNode(SsaDefinition def) { isRelevantSsaDef(def) }
+
+  private RangeNode fromDataFlowNode(DataFlow::Node node) {
+    result = TDataFlowRangeNode(node)
     or
-    result = expr.flow()
+    result = TSsaRangeNode(node.(DataFlow::SsaDefinitionNode).getSsaVariable().getDefinition())
+  }
+
+  private RangeNode fromExpr(Expr e) { result = TDataFlowRangeNode(e.flow()) }
+
+  private class RangeNode extends TRangeNode {
+    string toString() {
+      exists(DataFlow::Node node | this = TDataFlowRangeNode(node) and result = node.toString())
+      or
+      exists(SsaDefinition def | this = TSsaRangeNode(def) and result = def.toString())
+    }
+
+    Expr asExpr() {
+      exists(DataFlow::Node node | this = TDataFlowRangeNode(node) and result = node.asExpr())
+    }
+
+    BasicBlock getBasicBlock() {
+      exists(DataFlow::Node node |
+        this = TDataFlowRangeNode(node) and result = node.getBasicBlock()
+      )
+      or
+      exists(SsaDefinition def | this = TSsaRangeNode(def) and result = def.getBasicBlock())
+    }
+
+    RangeNode getImmediatePredecessor() {
+      exists(DataFlow::Node node | this = TDataFlowRangeNode(node) |
+        exists(SsaVariable v |
+          v.getAUse() = node.asExpr() and
+          result = TSsaRangeNode(v.getDefinition())
+        )
+        or
+        not exists(SsaVariable v | v.getAUse() = node.asExpr()) and
+        result = fromDataFlowNode(node.getImmediatePredecessor())
+      )
+      or
+      exists(SsaDefinition def | this = TSsaRangeNode(def) |
+        result = fromDataFlowNode(def.(SsaExplicitDefinition).getRhsNode())
+        or
+        result = TSsaRangeNode(def.(SsaRefinementNode).getAnInput().getDefinition())
+        or
+        result = TSsaRangeNode(def.(SsaPhiNode).getRephinedVariable().getDefinition())
+      )
+    }
+  }
+
+  /**
+   * Gets a range node holding the result of the add/subtract operation in
+   * the given increment/decrement expression.
+   */
+  private RangeNode updateExprResult(UpdateExpr expr) {
+    result = TSsaRangeNode(Ssa::definition(expr))
+    or
+    expr.isPrefix() and
+    result = fromExpr(expr)
+  }
+
+  /**
+   * Gets a range node holding the result of the given compound assignment.
+   */
+  private RangeNode compoundAssignResult(CompoundAssignExpr expr) {
+    result = TSsaRangeNode(Ssa::definition(expr))
+    or
+    result = fromExpr(expr)
   }
 
   /**
@@ -135,43 +275,43 @@ module RangeAnalysis {
    * Only looks "one step", that is, does not follow data flow and does not recursively
    * unfold nested arithmetic expressions.
    */
-  private predicate linearDefinitionStep(DataFlow::Node r, DataFlow::Node root, int sign, Bias bias) {
+  private predicate linearDefinitionStep(RangeNode r, RangeNode root, int sign, Bias bias) {
     not exists(r.asExpr().getIntValue()) and
     (
       exists(AddExpr expr | r.asExpr() = expr |
         // r = root + k
-        root = expr.getLeftOperand().flow() and
+        root = fromExpr(expr.getLeftOperand()) and
         bias = expr.getRightOperand().getIntValue() and
         sign = 1
         or
         // r = k + root
         bias = expr.getLeftOperand().getIntValue() and
-        root = expr.getRightOperand().flow() and
+        root = fromExpr(expr.getRightOperand()) and
         sign = 1
       )
       or
       exists(SubExpr expr | r.asExpr() = expr |
         // r = root - k
-        root = expr.getLeftOperand().flow() and
+        root = fromExpr(expr.getLeftOperand()) and
         bias = -expr.getRightOperand().getIntValue() and
         sign = 1
         or
         // r = k - root
         bias = expr.getLeftOperand().getIntValue() and
-        root = expr.getRightOperand().flow() and
+        root = fromExpr(expr.getRightOperand()) and
         sign = -1
       )
       or
       exists(NegExpr expr | r.asExpr() = expr |
         // r = -root
-        root = expr.getOperand().flow() and
+        root = fromExpr(expr.getOperand()) and
         bias = 0 and
         sign = -1
       )
       or
       exists(UpdateExpr update | r = updateExprResult(update) |
         // r = ++root
-        root = update.getOperand().flow() and
+        root = fromExpr(update.getOperand()) and
         sign = 1 and
         if update instanceof IncExpr then bias = 1 else bias = -1
       )
@@ -180,14 +320,14 @@ module RangeAnalysis {
         r.asExpr() = update // Return value of x++ is just x (coerced to an int)
       |
         // r = root++
-        root = update.getOperand().flow() and
+        root = fromExpr(update.getOperand()) and
         not update.isPrefix() and
         sign = 1 and
         bias = 0
       )
       or
       exists(CompoundAssignExpr assign | r = compoundAssignResult(assign) |
-        root = assign.getLhs().flow() and
+        root = fromExpr(assign.getLhs()) and
         sign = 1 and
         (
           // r = root += k
@@ -202,30 +342,61 @@ module RangeAnalysis {
     )
   }
 
-  /**
-   * Holds if `r` can be modeled as `r = root * sign + bias`.
-   */
-  predicate linearDefinition(DataFlow::Node r, DataFlow::Node root, int sign, Bias bias) {
+  private predicate linearDefinitionImpl(RangeNode r, RangeNode root, int sign, Bias bias) {
     if exists(r.getImmediatePredecessor())
-    then linearDefinition(r.getImmediatePredecessor(), root, sign, bias)
+    then linearDefinitionImpl(r.getImmediatePredecessor(), root, sign, bias)
     else
       if linearDefinitionStep(r, _, _, _)
       then
-        exists(DataFlow::Node pred, int sign1, int bias1, int sign2, int bias2 |
+        exists(RangeNode pred, int sign1, int bias1, int sign2, int bias2 |
           // r = pred * sign1 + bias1
           linearDefinitionStep(r, pred, sign1, bias1) and
           // pred = root * sign2 + bias2
-          linearDefinition(pred, root, sign2, bias2) and
+          linearDefinitionImpl(pred, root, sign2, bias2) and
           // r = (root * sign2 + bias2) * sign1 + bias1
           sign = sign1 * sign2 and
           bias = bias1 + sign1 * bias2
         )
       else (
-        isRelevant(r) and
         root = r and
         sign = 1 and
         bias = 0
       )
+  }
+
+  /**
+   * Holds if `r` can be modeled as `r = root * sign + bias`.
+   */
+  predicate linearDefinition(DataFlow::Node r, DataFlow::Node root, int sign, Bias bias) {
+    linearDefinitionImpl(fromDataFlowNode(r), fromDataFlowNode(root), sign, bias)
+  }
+
+  private predicate linearDefinitionSumImpl(
+    RangeNode r, RangeNode xroot, int xsign, RangeNode yroot, int ysign, Bias bias
+  ) {
+    if exists(r.getImmediatePredecessor())
+    then linearDefinitionSumImpl(r.getImmediatePredecessor(), xroot, xsign, yroot, ysign, bias)
+    else (
+      not exists(r.asExpr().getIntValue()) and // do not model constants as sums
+      (
+        exists(AddExpr add, int bias1, int bias2 | r.asExpr() = add |
+          // r = r1 + r2
+          linearDefinitionImpl(fromExpr(add.getLeftOperand()), xroot, xsign, bias1) and
+          linearDefinitionImpl(fromExpr(add.getRightOperand()), yroot, ysign, bias2) and
+          bias = bias1 + bias2
+        )
+        or
+        exists(SubExpr sub, int bias1, int bias2 | r.asExpr() = sub |
+          // r = r1 - r2
+          linearDefinitionImpl(fromExpr(sub.getLeftOperand()), xroot, xsign, bias1) and
+          linearDefinitionImpl(fromExpr(sub.getRightOperand()), yroot, -ysign, -bias2) and // Negate right-hand operand
+          bias = bias1 + bias2
+        )
+        or
+        linearDefinitionSumImpl(fromExpr(r.asExpr().(NegExpr).getOperand()), xroot, -xsign, yroot,
+          -ysign, -bias)
+      )
+    )
   }
 
   /**
@@ -234,28 +405,30 @@ module RangeAnalysis {
   predicate linearDefinitionSum(
     DataFlow::Node r, DataFlow::Node xroot, int xsign, DataFlow::Node yroot, int ysign, Bias bias
   ) {
-    if exists(r.getImmediatePredecessor())
-    then linearDefinitionSum(r.getImmediatePredecessor(), xroot, xsign, yroot, ysign, bias)
-    else (
-      not exists(r.asExpr().getIntValue()) and // do not model constants as sums
-      (
-        exists(AddExpr add, int bias1, int bias2 | r.asExpr() = add |
-          // r = r1 + r2
-          linearDefinition(add.getLeftOperand().flow(), xroot, xsign, bias1) and
-          linearDefinition(add.getRightOperand().flow(), yroot, ysign, bias2) and
-          bias = bias1 + bias2
-        )
-        or
-        exists(SubExpr sub, int bias1, int bias2 | r.asExpr() = sub |
-          // r = r1 - r2
-          linearDefinition(sub.getLeftOperand().flow(), xroot, xsign, bias1) and
-          linearDefinition(sub.getRightOperand().flow(), yroot, -ysign, -bias2) and // Negate right-hand operand
-          bias = bias1 + bias2
-        )
-        or
-        linearDefinitionSum(r.asExpr().(NegExpr).getOperand().flow(), xroot, -xsign, yroot, -ysign,
-          -bias)
-      )
+    linearDefinitionSumImpl(fromDataFlowNode(r), fromDataFlowNode(xroot), xsign,
+      fromDataFlowNode(yroot), ysign, bias)
+  }
+
+  private predicate linearComparisonImpl(
+    Comparison comparison, RangeNode a, int asign, RangeNode b, int bsign, Bias bias
+  ) {
+    exists(Expr left, Expr right, int bias1, int bias2 |
+      left = comparison.getLeftOperand() and right = comparison.getRightOperand()
+    |
+      // A <= B + c
+      linearDefinitionImpl(fromExpr(left), a, asign, bias1) and
+      linearDefinitionImpl(fromExpr(right), b, bsign, bias2) and
+      bias = bias2 - bias1
+      or
+      // A - B + c1 <= c2  becomes  A <= B + (c2 - c1)
+      linearDefinitionSumImpl(fromExpr(left), a, asign, b, -bsign, bias1) and
+      right.getIntValue() = bias2 and
+      bias = bias2 - bias1
+      or
+      // c1 <= -A + B + c2  becomes  A <= B + (c2 - c1)
+      left.getIntValue() = bias1 and
+      linearDefinitionSumImpl(fromExpr(right), a, -asign, b, bsign, bias2) and
+      bias = bias2 - bias1
     )
   }
 
@@ -266,24 +439,7 @@ module RangeAnalysis {
   predicate linearComparison(
     Comparison comparison, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias bias
   ) {
-    exists(Expr left, Expr right, int bias1, int bias2 |
-      left = comparison.getLeftOperand() and right = comparison.getRightOperand()
-    |
-      // A <= B + c
-      linearDefinition(left.flow(), a, asign, bias1) and
-      linearDefinition(right.flow(), b, bsign, bias2) and
-      bias = bias2 - bias1
-      or
-      // A - B + c1 <= c2  becomes  A <= B + (c2 - c1)
-      linearDefinitionSum(left.flow(), a, asign, b, -bsign, bias1) and
-      right.getIntValue() = bias2 and
-      bias = bias2 - bias1
-      or
-      // c1 <= -A + B + c2  becomes  A <= B + (c2 - c1)
-      left.getIntValue() = bias1 and
-      linearDefinitionSum(right.flow(), a, -asign, b, bsign, bias2) and
-      bias = bias2 - bias1
-    )
+    linearComparisonImpl(comparison, fromDataFlowNode(a), asign, fromDataFlowNode(b), bsign, bias)
   }
 
   /**
@@ -306,16 +462,12 @@ module RangeAnalysis {
     )
   }
 
-  /**
-   * Holds if `guard` asserts that the outcome of `A <op> B + bias` is true, where `<op>` is a comparison operator.
-   */
-  predicate linearComparisonGuard(
-    ConditionGuardNode guard, DataFlow::Node a, int asign, string op, DataFlow::Node b, int bsign,
-    Bias bias
+  private predicate linearComparisonGuardImpl(
+    ConditionGuardNode guard, RangeNode a, int asign, string op, RangeNode b, int bsign, Bias bias
   ) {
     exists(Comparison compare |
-      compare = guard.getTest().flow().getImmediatePredecessor*().asExpr() and
-      linearComparison(compare, a, asign, b, bsign, bias) and
+      compare = fromExpr(guard.getTest()).getImmediatePredecessor*().asExpr() and
+      linearComparisonImpl(compare, a, asign, b, bsign, bias) and
       (
         guard.getOutcome() = true and op = compare.getOperator()
         or
@@ -324,6 +476,17 @@ module RangeAnalysis {
         op = negateOperator(compare.getOperator())
       )
     )
+  }
+
+  /**
+   * Holds if `guard` asserts that the outcome of `A <op> B + bias` is true, where `<op>` is a comparison operator.
+   */
+  predicate linearComparisonGuard(
+    ConditionGuardNode guard, DataFlow::Node a, int asign, string op, DataFlow::Node b, int bsign,
+    Bias bias
+  ) {
+    linearComparisonGuardImpl(guard, fromDataFlowNode(a), asign, op, fromDataFlowNode(b), bsign,
+      bias)
   }
 
   /**
@@ -341,6 +504,34 @@ module RangeAnalysis {
     operator = negateOperator(result)
   }
 
+  private predicate comparisonEdgeImpl(
+    ControlFlowNode cfg, RangeNode a, int asign, RangeNode b, int bsign, Bias bias, boolean sharp
+  ) {
+    // A <= B + c
+    linearComparisonGuardImpl(cfg, a, asign, "<=", b, bsign, bias) and
+    sharp = false
+    or
+    // A < B + c
+    linearComparisonGuardImpl(cfg, a, asign, "<", b, bsign, bias) and
+    sharp = true
+    or
+    // A <= B + c   iff   B >= A - c
+    linearComparisonGuardImpl(cfg, b, bsign, ">=", a, asign, -bias) and
+    sharp = false
+    or
+    // A < B + c   iff   B > A - c
+    linearComparisonGuardImpl(cfg, b, bsign, ">", a, asign, -bias) and
+    sharp = true
+    or
+    sharp = false and
+    exists(string operator | operator = "==" or operator = "===" |
+      // A == B + c   iff   A <= B + c  and  B <= A - c
+      linearComparisonGuardImpl(cfg, a, asign, operator, b, bsign, bias)
+      or
+      linearComparisonGuardImpl(cfg, b, bsign, operator, a, asign, -bias)
+    )
+  }
+
   /**
    * Holds if immediately after `cfg` it becomes known that `A <= B + c`.
    *
@@ -352,28 +543,15 @@ module RangeAnalysis {
     ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias bias,
     boolean sharp
   ) {
-    // A <= B + c
-    linearComparisonGuard(cfg, a, asign, "<=", b, bsign, bias) and
-    sharp = false
-    or
-    // A < B + c
-    linearComparisonGuard(cfg, a, asign, "<", b, bsign, bias) and
-    sharp = true
-    or
-    // A <= B + c   iff   B >= A - c
-    linearComparisonGuard(cfg, b, bsign, ">=", a, asign, -bias) and
-    sharp = false
-    or
-    // A < B + c   iff   B > A - c
-    linearComparisonGuard(cfg, b, bsign, ">", a, asign, -bias) and
-    sharp = true
-    or
-    sharp = false and
-    exists(string operator | operator = "==" or operator = "===" |
-      // A == B + c   iff   A <= B + c  and  B <= A - c
-      linearComparisonGuard(cfg, a, asign, operator, b, bsign, bias)
-      or
-      linearComparisonGuard(cfg, b, bsign, operator, a, asign, -bias)
+    comparisonEdgeImpl(cfg, fromDataFlowNode(a), asign, fromDataFlowNode(b), bsign, bias, sharp)
+  }
+
+  private predicate binaryPhiNodeImpl(RangeNode node, RangeNode left, RangeNode right) {
+    exists(SsaPhiNode phi | node = TSsaRangeNode(phi) |
+      strictcount(phi.getAnInput()) = 2 and
+      left = TSsaRangeNode(phi.getAnInput().getDefinition()) and
+      right = TSsaRangeNode(phi.getAnInput().getDefinition()) and
+      left != right
     )
   }
 
@@ -383,30 +561,21 @@ module RangeAnalysis {
    * Note that this predicate is symmetric: when it holds for (left, right) it also holds for (right, left).
    */
   predicate binaryPhiNode(DataFlow::Node node, DataFlow::Node left, DataFlow::Node right) {
-    exists(SsaPhiNode phi | node = DataFlow::ssaDefinitionNode(phi) |
-      isRelevant(node) and
-      strictcount(phi.getAnInput()) = 2 and
-      left = DataFlow::ssaDefinitionNode(phi.getAnInput()) and
-      right = DataFlow::ssaDefinitionNode(phi.getAnInput()) and
-      left != right
-    )
+    binaryPhiNodeImpl(fromDataFlowNode(node), fromDataFlowNode(left), fromDataFlowNode(right))
   }
 
-  /**
-   * Holds if `A <= B + c` can be determined based on a phi node.
-   */
-  predicate phiEdge(
-    ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c
+  private predicate phiEdgeImpl(
+    ControlFlowNode cfg, RangeNode a, int asign, RangeNode b, int bsign, Bias c
   ) {
-    exists(DataFlow::Node phi, DataFlow::Node left, DataFlow::Node right |
-      binaryPhiNode(phi, left, right) and
+    exists(RangeNode phi, RangeNode left, RangeNode right |
+      binaryPhiNodeImpl(phi, left, right) and
       cfg = phi.getBasicBlock()
     |
       // Both inputs are defined in terms of the same root:
       //  phi = PHI(root + bias1, root + bias2)
-      exists(DataFlow::Node root, int sign, Bias bias1, Bias bias2 |
-        linearDefinition(left, root, sign, bias1) and
-        linearDefinition(right, root, sign, bias2) and
+      exists(RangeNode root, int sign, Bias bias1, Bias bias2 |
+        linearDefinitionImpl(left, root, sign, bias1) and
+        linearDefinitionImpl(right, root, sign, bias2) and
         bias1 < bias2 and
         // root + bias1 <= phi <= root + bias2
         (
@@ -428,9 +597,9 @@ module RangeAnalysis {
       or
       // One input is defined in terms of the phi node itself:
       //  phi = PHI(phi + increment, x)
-      exists(int increment, DataFlow::Node root, int sign, Bias bias |
-        linearDefinition(left, phi, 1, increment) and
-        linearDefinition(right, root, sign, bias) and
+      exists(int increment, RangeNode root, int sign, Bias bias |
+        linearDefinitionImpl(left, phi, 1, increment) and
+        linearDefinitionImpl(right, root, sign, bias) and
         (
           // If increment is positive (or zero):
           //   phi >= right' + bias
@@ -455,22 +624,25 @@ module RangeAnalysis {
   }
 
   /**
-   * Holds if a comparison implies that `A <= B + c`.
-   *
-   * Comparisons where one operand is really a constant are converted into a unary constraint.
+   * Holds if `A <= B + c` can be determined based on a phi node.
    */
-  predicate foldedComparisonEdge(
-    ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c,
-    boolean sharp
+  predicate phiEdge(
+    ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c
+  ) {
+    phiEdgeImpl(cfg, fromDataFlowNode(a), asign, fromDataFlowNode(b), bsign, c)
+  }
+
+  private predicate foldedComparisonEdgeImpl(
+    ControlFlowNode cfg, RangeNode a, int asign, RangeNode b, int bsign, Bias c, boolean sharp
   ) {
     // A <= B + c    (where A and B are not constants)
-    comparisonEdge(cfg, a, asign, b, bsign, c, sharp) and
+    comparisonEdgeImpl(cfg, a, asign, b, bsign, c, sharp) and
     not exists(a.asExpr().getIntValue()) and
     not exists(b.asExpr().getIntValue())
     or
     // A - k <= c  becomes  A - (-A) <= 2*(k + c)
-    exists(DataFlow::Node k, int ksign, Bias kbias, Bias value |
-      comparisonEdge(cfg, a, asign, k, ksign, kbias, sharp) and
+    exists(RangeNode k, int ksign, Bias kbias, Bias value |
+      comparisonEdgeImpl(cfg, a, asign, k, ksign, kbias, sharp) and
       value = k.asExpr().getIntValue() and
       b = a and
       bsign = -asign and
@@ -478,8 +650,8 @@ module RangeAnalysis {
     )
     or
     // k - A <= c   becomes   -A - A <= 2(-k + c)
-    exists(DataFlow::Node k, int ksign, Bias kbias, Bias value |
-      comparisonEdge(cfg, k, ksign, b, bsign, kbias, sharp) and
+    exists(RangeNode k, int ksign, Bias kbias, Bias value |
+      comparisonEdgeImpl(cfg, k, ksign, b, bsign, kbias, sharp) and
       value = k.asExpr().getIntValue() and
       a = b and
       asign = -bsign and
@@ -487,8 +659,8 @@ module RangeAnalysis {
     )
     or
     // For completeness, generate a contradictory constraint for trivially false conditions.
-    exists(DataFlow::Node k, int ksign, Bias bias, int avalue, int kvalue |
-      comparisonEdge(cfg, a, asign, k, ksign, bias, sharp) and
+    exists(RangeNode k, int ksign, Bias bias, int avalue, int kvalue |
+      comparisonEdgeImpl(cfg, a, asign, k, ksign, bias, sharp) and
       avalue = a.asExpr().getIntValue() * asign and
       kvalue = k.asExpr().getIntValue() * ksign and
       (
@@ -503,26 +675,43 @@ module RangeAnalysis {
   }
 
   /**
+   * Holds if a comparison implies that `A <= B + c`.
+   *
+   * Comparisons where one operand is really a constant are converted into a unary constraint.
+   */
+  predicate foldedComparisonEdge(
+    ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c,
+    boolean sharp
+  ) {
+    foldedComparisonEdgeImpl(cfg, fromDataFlowNode(a), asign, fromDataFlowNode(b), bsign, c, sharp)
+  }
+
+  private predicate seedEdgeImpl(
+    ControlFlowNode cfg, RangeNode a, int asign, RangeNode b, int bsign, Bias c, boolean sharp
+  ) {
+    foldedComparisonEdgeImpl(cfg, a, asign, b, bsign, c, sharp)
+    or
+    phiEdgeImpl(cfg, a, asign, b, bsign, c) and sharp = false
+  }
+
+  /**
    * The set of initial edges including those from dual constraints.
    */
   predicate seedEdge(
     ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c,
     boolean sharp
   ) {
-    foldedComparisonEdge(cfg, a, asign, b, bsign, c, sharp)
-    or
-    phiEdge(cfg, a, asign, b, bsign, c) and sharp = false
+    seedEdgeImpl(cfg, fromDataFlowNode(a), asign, fromDataFlowNode(b), bsign, c, sharp)
   }
 
   private predicate seedEdgeWithDual(
-    ControlFlowNode cfg, DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c,
-    boolean sharp
+    ControlFlowNode cfg, RangeNode a, int asign, RangeNode b, int bsign, Bias c, boolean sharp
   ) {
     // A <= B + c
-    seedEdge(cfg, a, asign, b, bsign, c, sharp)
+    seedEdgeImpl(cfg, a, asign, b, bsign, c, sharp)
     or
     // -B <= -A + c   (dual constraint)
-    seedEdge(cfg, b, -bsign, a, -asign, c, sharp)
+    seedEdgeImpl(cfg, b, -bsign, a, -asign, c, sharp)
   }
 
   /**
@@ -580,8 +769,7 @@ module RangeAnalysis {
    */
   pragma[noopt]
   private predicate extendedEdge(
-    DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c, boolean sharp,
-    ControlFlowNode cfg
+    RangeNode a, int asign, RangeNode b, int bsign, Bias c, boolean sharp, ControlFlowNode cfg
   ) {
     seedEdgeWithDual(cfg, a, asign, b, bsign, c, sharp)
     or
@@ -624,10 +812,10 @@ module RangeAnalysis {
    */
   pragma[nomagic]
   private predicate extendedEdgeCandidate(
-    DataFlow::Node a, int asign, DataFlow::Node b, int bsign, Bias c, boolean sharp,
-    ControlFlowNode cfg1, ControlFlowNode cfg2
+    RangeNode a, int asign, RangeNode b, int bsign, Bias c, boolean sharp, ControlFlowNode cfg1,
+    ControlFlowNode cfg2
   ) {
-    exists(DataFlow::Node mid, int midx, Bias c1, Bias c2, boolean sharp1, boolean sharp2 |
+    exists(RangeNode mid, int midx, Bias c1, Bias c2, boolean sharp1, boolean sharp2 |
       extendedEdge(a, asign, mid, midx, c1, sharp1, cfg1) and
       extendedEdge(mid, midx, b, bsign, c2, sharp2, cfg2) and
       (a != mid or asign != midx) and
@@ -640,9 +828,7 @@ module RangeAnalysis {
   /**
    * Holds if there is a negative-weight edge from src to dst.
    */
-  private predicate negativeEdge(
-    DataFlow::Node a, int asign, DataFlow::Node b, int bsign, ControlFlowNode cfg
-  ) {
+  private predicate negativeEdge(RangeNode a, int asign, RangeNode b, int bsign, ControlFlowNode cfg) {
     exists(int weight, boolean sharp | extendedEdge(a, asign, b, bsign, weight, sharp, cfg) |
       weight = 0 and sharp = true // a strict "< 0" edge counts as negative
       or
@@ -657,11 +843,11 @@ module RangeAnalysis {
    */
   pragma[noopt]
   private predicate reachableByNegativeEdges(
-    DataFlow::Node src, int asign, DataFlow::Node dst, int bsign, ControlFlowNode cfg
+    RangeNode src, int asign, RangeNode dst, int bsign, ControlFlowNode cfg
   ) {
     negativeEdge(src, asign, dst, bsign, cfg)
     or
-    exists(DataFlow::Node mid, int midx, ControlFlowNode midcfg |
+    exists(RangeNode mid, int midx, ControlFlowNode midcfg |
       reachableByNegativeEdges(src, asign, mid, midx, cfg) and
       negativeEdge(mid, midx, dst, bsign, midcfg) and
       exists(BasicBlock bb, int i, int j |
@@ -673,8 +859,8 @@ module RangeAnalysis {
     or
     // Same as above, but where CFG nodes are in different basic blocks
     exists(
-      DataFlow::Node mid, int midx, ControlFlowNode midcfg, BasicBlock midBB,
-      ReachableBasicBlock midRBB, BasicBlock cfgBB
+      RangeNode mid, int midx, ControlFlowNode midcfg, BasicBlock midBB, ReachableBasicBlock midRBB,
+      BasicBlock cfgBB
     |
       reachableByNegativeEdges(src, asign, mid, midx, cfg) and
       negativeEdge(mid, midx, dst, bsign, midcfg) and
@@ -690,6 +876,6 @@ module RangeAnalysis {
    * opposite of the expected outcome.
    */
   predicate isContradictoryGuardNode(ConditionGuardNode guard) {
-    exists(DataFlow::Node a, int asign | reachableByNegativeEdges(a, asign, a, asign, guard))
+    exists(RangeNode a, int asign | reachableByNegativeEdges(a, asign, a, asign, guard))
   }
 }
