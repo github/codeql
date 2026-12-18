@@ -18,6 +18,7 @@
 | testUserDefaults.swift:71:28:71:28 | y | testUserDefaults.swift:59:10:59:15 | passwd | testUserDefaults.swift:71:28:71:28 | y | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:59:10:59:15 | passwd | passwd |
 | testUserDefaults.swift:90:28:90:44 | ... .value | testUserDefaults.swift:90:28:90:38 | ... .password | testUserDefaults.swift:90:28:90:44 | ... .value | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:90:28:90:38 | ... .password | ... .password |
 | testUserDefaults.swift:94:12:94:19 | password | testUserDefaults.swift:94:12:94:19 | password | testUserDefaults.swift:94:12:94:19 | password | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:94:12:94:19 | password | password |
+| testUserDefaults.swift:98:28:98:41 | representation | testUserDefaults.swift:97:23:97:64 | SecKeyCopyExternalRepresentation(...) | testUserDefaults.swift:98:28:98:41 | representation | This operation may store unencrypted sensitive data from $@ in a preference store. | testUserDefaults.swift:97:23:97:64 | SecKeyCopyExternalRepresentation(...) | SecKeyCopyExternalRepresentation(...) |
 edges
 | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | testNSUbiquitousKeyValueStore.swift:17:49:17:52 | data | provenance |  |
 | testNSUbiquitousKeyValueStore.swift:44:6:44:6 | y | testNSUbiquitousKeyValueStore.swift:45:40:45:40 | y | provenance |  |
@@ -50,6 +51,8 @@ edges
 | testUserDefaults.swift:66:14:66:14 | x | testUserDefaults.swift:18:16:18:19 | data | provenance |  |
 | testUserDefaults.swift:66:14:66:14 | x | testUserDefaults.swift:66:6:66:15 | encrypt(...) | provenance |  |
 | testUserDefaults.swift:90:28:90:38 | ... .password | testUserDefaults.swift:90:28:90:44 | ... .value | provenance |  |
+| testUserDefaults.swift:97:6:97:19 | representation | testUserDefaults.swift:98:28:98:41 | representation | provenance |  |
+| testUserDefaults.swift:97:23:97:64 | SecKeyCopyExternalRepresentation(...) | testUserDefaults.swift:97:6:97:19 | representation | provenance |  |
 nodes
 | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | semmle.label | data |
 | testNSUbiquitousKeyValueStore.swift:17:49:17:52 | data | semmle.label | data |
@@ -97,6 +100,9 @@ nodes
 | testUserDefaults.swift:90:28:90:38 | ... .password | semmle.label | ... .password |
 | testUserDefaults.swift:90:28:90:44 | ... .value | semmle.label | ... .value |
 | testUserDefaults.swift:94:12:94:19 | password | semmle.label | password |
+| testUserDefaults.swift:97:6:97:19 | representation | semmle.label | representation |
+| testUserDefaults.swift:97:23:97:64 | SecKeyCopyExternalRepresentation(...) | semmle.label | SecKeyCopyExternalRepresentation(...) |
+| testUserDefaults.swift:98:28:98:41 | representation | semmle.label | representation |
 subpaths
 | testNSUbiquitousKeyValueStore.swift:63:14:63:14 | x | testNSUbiquitousKeyValueStore.swift:17:16:17:19 | data | testNSUbiquitousKeyValueStore.swift:17:49:17:52 | data | testNSUbiquitousKeyValueStore.swift:63:6:63:15 | encrypt(...) |
 | testUserDefaults.swift:66:14:66:14 | x | testUserDefaults.swift:18:16:18:19 | data | testUserDefaults.swift:18:49:18:52 | data | testUserDefaults.swift:66:6:66:15 | encrypt(...) |

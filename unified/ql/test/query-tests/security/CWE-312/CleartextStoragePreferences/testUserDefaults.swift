@@ -94,6 +94,6 @@ func test5(mo: MyOuter, cache: InMemoryCache, password: String, key: SecKey) {
 	cache.set(password, forKey: "password") // $ SPURIOUS: Alert (the receiver is not a UserDefaults instance)
 
 	// storing sensitive data from a modeled key
-	let representation = SecKeyCopyExternalRepresentation(key, nil) // $ MISSING: Source
-	UserDefaults.standard.set(representation, forKey: "myKey") // $ MISSING: Alert
+	let representation = SecKeyCopyExternalRepresentation(key, nil) // $ Source
+	UserDefaults.standard.set(representation, forKey: "myKey") // $ Alert
 }

@@ -20,6 +20,8 @@ module CleartextStoragePreferencesConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node node) {
     // Exclude the "ID" category until it is more accurately scoped to sensitive IDs.
     node.(SensitiveData).getClassification() != SensitiveDataClassification::id()
+    or
+    Models::isSource(node, ["sensitive-password", "sensitive-credential", "sensitive-private-info"])
   }
 
   predicate isSink(DataFlow::Node node) { Models::isSink(node, "preferences-store") }
