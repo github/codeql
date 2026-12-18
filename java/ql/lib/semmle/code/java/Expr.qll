@@ -1358,7 +1358,17 @@ class MemberRefExpr extends FunctionalExpr, @memberref {
    * (if the reference is to a constructor) or an array creation expression (if the reference
    * is to an array constructor).
    */
-  override Method asMethod() { result = this.getAnonymousClass().getAMethod() }
+  override Method asMethod() {
+    result = this.getAnonymousClass().getAMethod() and
+    // A big-arity Kotlin reference can also have a typed adapter called by the array bridge.
+    (
+      result.getNumberOfParameters() = 1 or
+      not exists(RefType r |
+        this.getAnonymousClass().extendsOrImplements(r) and
+        r.getSourceDeclaration().hasQualifiedName("kotlin.jvm.functions", "FunctionN")
+      )
+    )
+  }
 
   private Expr getResultExpr() {
     exists(Stmt stmt |

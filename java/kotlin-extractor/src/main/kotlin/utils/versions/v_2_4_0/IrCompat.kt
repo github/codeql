@@ -3,6 +3,7 @@
 package com.github.codeql.utils.versions
 
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrAnnotation
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
@@ -21,33 +22,30 @@ import org.jetbrains.kotlin.ir.types.addAnnotations
  * have been removed. This file provides the 2.4.0 implementations.
  */
 
-// IrFunction: valueParameters -> parameters filtered to Regular kind
+private fun IrValueParameter.isValueParameter() =
+    kind == IrParameterKind.Regular || kind == IrParameterKind.Context
+
 val IrFunction.codeQlValueParameters: List<IrValueParameter>
-    get() = parameters.filter { it.kind == org.jetbrains.kotlin.ir.declarations.IrParameterKind.Regular }
+    get() = parameters.filter { it.isValueParameter() }
 
 // IrFunction: extensionReceiverParameter
 val IrFunction.codeQlExtensionReceiverParameter: IrValueParameter?
     get() = parameters.firstOrNull { it.kind == org.jetbrains.kotlin.ir.declarations.IrParameterKind.ExtensionReceiver }
 
-// Helper: get the offset of value arguments in the arguments list
-private fun IrMemberAccessExpression<*>.valueArgumentOffset(): Int {
-    val owner = symbol.owner as? IrFunction ?: return 0
-    return owner.parameters.count { it.kind != org.jetbrains.kotlin.ir.declarations.IrParameterKind.Regular }
-}
-
-// IrMemberAccessExpression: valueArgumentsCount
-// In 2.4.0, arguments[] includes dispatch/extension receivers before regular params
 val IrMemberAccessExpression<*>.codeQlValueArgumentsCount: Int
-    get() = arguments.size - valueArgumentOffset()
+    get() = (symbol.owner as? IrFunction)?.parameters?.count { it.isValueParameter() }
+        ?: arguments.size
 
-// IrMemberAccessExpression: getValueArgument
-// In 2.4.0, arguments[] includes dispatch/extension receivers before regular params
-fun IrMemberAccessExpression<*>.codeQlGetValueArgument(index: Int): IrExpression? = arguments[index + valueArgumentOffset()]
+// Context parameters appear before the extension receiver in IR. The extractor
+// represents the extension receiver separately from the value arguments.
+private fun IrMemberAccessExpression<*>.valueArgumentIndex(index: Int): Int =
+    (symbol.owner as? IrFunction)?.codeQlValueParameters?.get(index)?.indexInParameters ?: index
 
-// IrMemberAccessExpression: putValueArgument
-// In 2.4.0, arguments[] includes dispatch/extension receivers before regular params
+fun IrMemberAccessExpression<*>.codeQlGetValueArgument(index: Int): IrExpression? =
+    arguments[valueArgumentIndex(index)]
+
 fun IrMemberAccessExpression<*>.codeQlPutValueArgument(index: Int, value: IrExpression?) {
-    arguments[index + valueArgumentOffset()] = value
+    arguments[valueArgumentIndex(index)] = value
 }
 
 // Re-add accessor for the extensionReceiver property removed in Kotlin 2.4.0.

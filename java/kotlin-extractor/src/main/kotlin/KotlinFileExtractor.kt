@@ -6035,7 +6035,28 @@ open class KotlinFileExtractor(
                 is IrGetValue -> {
                     val exprParent = parent.expr(e, callable)
                     val owner = e.symbol.owner
-                    if (owner is IrValueParameter && isDispatchReceiver(owner)) {
+                    val adapterParameter =
+                        ((owner as? IrValueParameter)?.parent as? IrFunction)?.let {
+                            declarationStack.findOverriddenAttributes(it)
+                                ?.adapterParameters
+                                ?.get(owner)
+                        }
+                    if (adapterParameter != null) {
+                        val locId = tw.getLocation(e)
+                        val accessId =
+                            extractVariableAccess(
+                                adapterParameter.variable,
+                                e.type,
+                                locId,
+                                exprParent.parent,
+                                exprParent.idx,
+                                callable,
+                                exprParent.enclosingStmt
+                            )
+                        adapterParameter.receiver?.let {
+                            extractThisAccess(it, callable, accessId, -1, exprParent.enclosingStmt, locId)
+                        }
+                    } else if (owner is IrValueParameter && isDispatchReceiver(owner)) {
                         extractThisAccess(e, owner.parent, exprParent, callable)
                     } else {
                         val isAnnotationClassParameter =
@@ -6425,7 +6446,9 @@ open class KotlinFileExtractor(
 
                     val isBigArity = types.size > BuiltInFunctionArity.BIG_ARITY
                     if (isBigArity) {
-                        implementFunctionNInvoke(e.function, ids, locId, parameters)
+                        implementFunctionNInvoke(
+                            ids.function, ids, locId, parameters.map { it.type }, e.function.returnType
+                        )
                     } else {
                         addModifiers(ids.function, "override")
                     }
@@ -6506,7 +6529,12 @@ open class KotlinFileExtractor(
                     )
                 }
                 else -> {
-                    logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
+                    val reference = e.asRichCallableReference()
+                    if (reference == null) {
+                        logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
+                    } else {
+                        extractRichCallableReference(e, reference, parent, callable)
+                    }
                 }
             }
             return
@@ -6992,6 +7020,30 @@ open class KotlinFileExtractor(
     ) {
         protected val classId = ids.type.javaResult.id.cast<DbClassorinterface>()
 
+        fun extractPropertyReferenceInvoke(
+            getId: Label<DbMethod>,
+            getterParameterTypes: List<IrType>,
+            getterReturnType: IrType
+        ) {
+            // The inherited raw invoke method does not expose the flow through the typed getter.
+            val invoke =
+                addFunctionInvoke(tw.getFreshIdLabel(), getterParameterTypes, getterReturnType, classId, locId)
+            val retId = tw.getFreshIdLabel<DbReturnstmt>()
+            tw.writeStmts_returnstmt(retId, invoke.blockId, 0, invoke.methodId)
+            tw.writeHasLocation(retId, locId)
+
+            val callType = useType(getterReturnType)
+            val callId = tw.getFreshIdLabel<DbMethodaccess>()
+            tw.writeExprs_methodaccess(callId, callType.javaResult.id, retId, 0)
+            tw.writeExprsKotlinType(callId, callType.kotlinResult.id)
+            extractExprContext(callId, locId, invoke.methodId, retId)
+            tw.writeCallableBinding(callId, getId)
+            extractThisAccess(ids.type, invoke.methodId, callId, -1, retId, locId)
+            invoke.parameters.forEachIndexed { index, (parameter, type) ->
+                extractVariableAccess(parameter, type, locId, callId, index, invoke.methodId, retId)
+            }
+        }
+
         /**
          * Extract a parameter to field assignment, such as `this.field = paramName` below:
          * ```
@@ -7087,18 +7139,20 @@ open class KotlinFileExtractor(
      * `::someReceiver::someCallable`.
      */
     private open inner class CallableReferenceHelper(
-        protected val callableReferenceExpr: IrCallableReference<out IrSymbol>,
+        protected val callableReferenceExpr: IrExpression,
         locId: Label<DbLocation>,
         ids: GeneratedClassLabels
     ) : GeneratedClassHelper(locId, ids) {
 
+        private val classicReference = callableReferenceExpr as? IrCallableReference<*>
+
         // Only one of the receivers can be non-null, but we defensively handle the case when both
         // are null anyway
         private val dispatchReceiverInfo =
-            makeReceiverInfo(callableReferenceExpr.dispatchReceiver, 0)
+            makeReceiverInfo(classicReference?.dispatchReceiver, 0)
         private val extensionReceiverInfo =
             makeReceiverInfo(
-                callableReferenceExpr.codeQlExtensionReceiver,
+                classicReference?.codeQlExtensionReceiver,
                 if (dispatchReceiverInfo == null) 0 else 1
             )
 
@@ -7462,68 +7516,253 @@ open class KotlinFileExtractor(
         }
     }
 
-    private inner class PropertyReferenceHelper(
-        callableReferenceExpr: IrCallableReference<out IrSymbol>,
-        locId: Label<DbLocation>,
-        ids: GeneratedClassLabels
-    ) : CallableReferenceHelper(callableReferenceExpr, locId, ids) {
-
-        fun extractPropertyReferenceInvoke(
-            getId: Label<DbMethod>,
-            getterParameterTypes: List<IrType>,
-            getterReturnType: IrType
-        ) {
-            // Extracting this method is not (strictly) needed for interface member implementation.
-            // `[Mutable]PropertyReferenceX` already implements it, but its signature doesn't match
-            // the
-            // generic one, because it's a raw method implementation. Also, by adding the `invoke`
-            // explicitly,
-            // we have better data flow analysis support.
-            val invokeLabels =
-                addFunctionManual(
-                    tw.getFreshIdLabel(),
-                    OperatorNameConventions.INVOKE.asString(),
-                    getterParameterTypes,
-                    getterReturnType,
-                    classId,
-                    locId
-                )
-
-            // return this.get(a0, a1, ...)
-            val retId = tw.getFreshIdLabel<DbReturnstmt>()
-            tw.writeStmts_returnstmt(retId, invokeLabels.blockId, 0, invokeLabels.methodId)
-            tw.writeHasLocation(retId, locId)
-
-            // Call to target function:
-            val callType = useType(getterReturnType)
-            val callId = tw.getFreshIdLabel<DbMethodaccess>()
-            tw.writeExprs_methodaccess(callId, callType.javaResult.id, retId, 0)
-            tw.writeExprsKotlinType(callId, callType.kotlinResult.id)
-            extractExprContext(callId, locId, invokeLabels.methodId, retId)
-
-            tw.writeCallableBinding(callId, getId)
-
-            this.writeThisAccess(callId, invokeLabels.methodId, retId)
-            for ((pIdx, p) in invokeLabels.parameters.withIndex()) {
-                this.writeVariableAccessInFunctionBody(
-                    p.second,
-                    pIdx,
-                    p.first,
-                    callId,
-                    invokeLabels.methodId,
-                    retId
-                )
-            }
-        }
-    }
-
     private val propertyRefType by lazy {
         referenceExternalClass("kotlin.jvm.internal.PropertyReference")?.typeWith()
     }
 
+    private fun extractRichCallableReference(
+        expression: IrExpression,
+        reference: RichCallableReference,
+        parent: StmtExprParent,
+        callable: Label<out DbCallable>
+    ) {
+        if (reference is RichCallableReference.Property && reference.metadataOnly) {
+            // Metadata passed to a local delegate has no adapter body. The source property
+            // still provides the accessor symbols used by the classic extractor.
+            val property = reference.target?.owner as? IrLocalDelegatedProperty
+            if (property == null || reference.boundValues.isNotEmpty()) {
+                logger.errorElement("Unexpected metadata-only rich property reference", expression)
+                return
+            }
+            extractPropertyReference(
+                "local delegated property reference",
+                expression,
+                property.getter.symbol,
+                property.setter?.symbol,
+                null,
+                parent,
+                callable
+            )
+            return
+        }
+        val type = expression.type as? IrSimpleType
+        if (type == null || type.arguments.isEmpty()) {
+            logger.errorElement("Expected a parameterised type for a rich callable reference", expression)
+            return
+        }
+        val declarationParent = peekDeclStackAsDeclarationParent(expression) ?: return
+        val interfaceType =
+            when (reference) {
+                is RichCallableReference.Function -> getFunctionalInterfaceTypeWithTypeArgs(type.arguments)
+                is RichCallableReference.Property -> type
+            }
+        if (interfaceType == null) {
+            logger.errorElement("Cannot find functional interface for a rich callable reference", expression)
+            return
+        }
+        val locId = tw.getLocation(expression)
+        val javaResult = TypeResult(tw.getFreshIdLabel<DbClassorinterface>(), "", "")
+        val kotlinResult = TypeResult(tw.getFreshIdLabel<DbKt_notnull_type>(), "", "")
+        tw.writeKt_notnull_types(kotlinResult.id, javaResult.id)
+        val ids =
+            GeneratedClassLabels(
+                TypeResults(javaResult, kotlinResult),
+                constructor = tw.getFreshIdLabel(),
+                constructorBlock = tw.getFreshIdLabel()
+            )
+        val functionReference = reference is RichCallableReference.Function
+        val baseClass =
+            (if (functionReference) functionRefType else propertyRefType)
+                ?: pluginContext.irBuiltIns.anyType
+        val functionReferenceSuper = functionReference && functionRefType != null
+        val classId =
+            extractGeneratedClass(
+                ids,
+                listOf(baseClass, interfaceType),
+                locId,
+                expression,
+                declarationParent,
+                superConstructorSelector = {
+                    it.codeQlValueParameters.size == if (functionReferenceSuper) 1 else 0
+                }
+            ) {
+                if (functionReferenceSuper) {
+                    extractConstantInteger(type.arguments.size - 1, locId, it, 0, ids.constructor, it)
+                }
+            }
+        val helper = GeneratedClassHelper(locId, ids)
+        val capturedFields =
+            reference.boundValues.mapIndexed { i, value ->
+                val fieldId = tw.getFreshIdLabel<DbField>()
+                val name = "<capture$i>"
+                extractField(
+                    fieldId,
+                    name,
+                    value.type,
+                    classId,
+                    locId,
+                    DescriptorVisibilities.PRIVATE,
+                    expression,
+                    isExternalDeclaration = false,
+                    isFinal = true,
+                    isStatic = false
+                )
+                helper.extractParameterToFieldAssignmentInConstructor(name, value.type, fieldId, i, i + 1)
+                fieldId
+            }
+
+        fun extractAdapter(
+            adapter: IrSimpleFunction,
+            name: String,
+            overridesInterface: Boolean = true
+        ): FunctionLabels? {
+            val params = adapter.codeQlValueParameters
+            val body = adapter.body as? IrBlockBody
+            if (
+                body == null || params.size < capturedFields.size ||
+                    adapter.dispatchReceiverParameter != null || adapter.codeQlExtensionReceiverParameter != null
+            ) {
+                logger.errorElement("Invalid adapter for a rich callable reference", adapter)
+                return null
+            }
+            val labels =
+                addFunctionManual(
+                    tw.getFreshIdLabel(),
+                    name,
+                    params.drop(capturedFields.size).map { it.type },
+                    adapter.returnType,
+                    classId,
+                    locId,
+                    overridesInterface = overridesInterface
+                )
+            if (adapter.isSuspend) {
+                addModifiers(labels.methodId, "suspend")
+            }
+            // Kotlin prepends parameters for bound values to each adapter's parameter list.
+            val bindings =
+                params.zip(
+                    capturedFields.map { AdapterParameter(it, ids.type) } +
+                        labels.parameters.map { AdapterParameter(it.first) }
+                ).toMap()
+            DeclarationStackAdjuster(
+                adapter,
+                OverriddenFunctionAttributes(id = labels.methodId, adapterParameters = bindings)
+            ).use {
+                body.statements.forEachIndexed { index, statement ->
+                    if (statement is IrReturn && statement.startOffset == UNDEFINED_OFFSET) {
+                        val returnId = tw.getFreshIdLabel<DbReturnstmt>()
+                        tw.writeStmts_returnstmt(returnId, labels.blockId, index, labels.methodId)
+                        tw.writeHasLocation(returnId, locId)
+                        extractExpressionExpr(statement.value, labels.methodId, returnId, 0, returnId)
+                    } else {
+                        extractStatement(statement, labels.methodId, labels.blockId, index)
+                    }
+                }
+            }
+            return labels
+        }
+
+        val exprParent = parent.expr(expression, callable)
+        val id: Label<out DbClassinstancexpr> =
+            when (reference) {
+                is RichCallableReference.Function -> {
+                    val parameterTypes =
+                        reference.invoke.codeQlValueParameters.drop(capturedFields.size).map { it.type }
+                    val needsBridge = parameterTypes.size + 1 > BuiltInFunctionArity.BIG_ARITY
+                    val labels = extractAdapter(
+                        reference.invoke,
+                        OperatorNameConventions.INVOKE.asString(),
+                        overridesInterface = !needsBridge
+                    ) ?: return
+                    if (needsBridge) {
+                        implementFunctionNInvoke(
+                            labels.methodId, ids, locId, parameterTypes, reference.invoke.returnType
+                        )
+                    }
+                    val refId = tw.getFreshIdLabel<DbMemberref>()
+                    tw.writeExprs_memberref(refId, classId, exprParent.parent, exprParent.idx)
+                    reference.target?.let { target ->
+                        val targetId =
+                            if (target == reference.invoke.symbol) labels.methodId
+                            else richReferenceTarget(target, reference.invoke)
+                        if (targetId != null) {
+                            tw.writeMemberRefBinding(refId, targetId)
+                        }
+                    }
+                    refId
+                }
+                is RichCallableReference.Property -> {
+                    val getter = extractAdapter(reference.getter, OperatorNameConventions.GET.asString())
+                        ?: return
+                    helper.extractPropertyReferenceInvoke(
+                        getter.methodId,
+                        reference.getter.codeQlValueParameters.drop(capturedFields.size).map { it.type },
+                        reference.getter.returnType
+                    )
+                    reference.setter?.let { extractAdapter(it, OperatorNameConventions.SET.asString()) }
+                    val refId = tw.getFreshIdLabel<DbPropertyref>()
+                    tw.writeExprs_propertyref(refId, classId, exprParent.parent, exprParent.idx)
+                    fun bindAccessors(get: IrSimpleFunction?, set: IrSimpleFunction?) {
+                        get?.let { richReferenceTarget(it.symbol, reference.getter) }?.let {
+                            tw.writePropertyRefGetBinding(refId, it)
+                        }
+                        val setter = reference.setter
+                        if (setter != null) {
+                            set?.let { richReferenceTarget(it.symbol, setter) }?.let {
+                                tw.writePropertyRefSetBinding(refId, it)
+                            }
+                        }
+                    }
+                    when (val target = reference.target?.owner) {
+                        is IrProperty -> {
+                            bindAccessors(target.getter, target.setter)
+                            if (target.getter == null) {
+                                target.backingField?.let {
+                                    tw.writePropertyRefFieldBinding(refId, useField(it))
+                                }
+                            }
+                        }
+                        is IrLocalDelegatedProperty -> bindAccessors(target.getter, target.setter)
+                        null -> Unit
+                        else -> logger.errorElement("Unexpected rich property reference target", expression)
+                    }
+                    refId
+                }
+            }
+
+        tw.writeExprsKotlinType(id, ids.type.kotlinResult.id)
+        extractExprContext(id, locId, callable, exprParent.enclosingStmt)
+        tw.writeCallableBinding(id, ids.constructor)
+        extractTypeAccessRecursive(interfaceType, locId, id, -3, callable, exprParent.enclosingStmt)
+        reference.boundValues.forEachIndexed { index, value ->
+            extractExpressionExpr(value, callable, id, index, exprParent.enclosingStmt)
+        }
+        tw.writeIsAnonymClass(classId, id)
+    }
+
+    private fun richReferenceTarget(
+        target: IrFunctionSymbol,
+        adapter: IrSimpleFunction
+    ): Label<out DbCallable>? {
+        val statement = (adapter.body as? IrBlockBody)?.statements?.singleOrNull() as? IrReturn
+        val call = statement?.value as? IrFunctionAccessExpression
+        val classTypeArguments =
+            if (call?.symbol == target) {
+                val receiverType = if (target is IrConstructorSymbol) call.type else call.dispatchReceiver?.type
+                (receiverType as? IrSimpleType)?.arguments
+            } else {
+                null
+            }
+        return useFunction<DbCallable>(target.owner.realOverrideTarget, classTypeArguments)
+            ?: run {
+                logger.errorElement("Cannot get callable ID for a rich callable reference target", adapter)
+                null
+            }
+    }
+
     private fun extractPropertyReference(
         exprKind: String,
-        propertyReferenceExpr: IrCallableReference<out IrSymbol>,
+        propertyReferenceExpr: IrExpression,
         getter: IrSimpleFunctionSymbol?,
         setter: IrSimpleFunctionSymbol?,
         backingField: IrFieldSymbol?,
@@ -7531,6 +7770,7 @@ open class KotlinFileExtractor(
         callable: Label<out DbCallable>
     ) {
         with(exprKind, propertyReferenceExpr) {
+            val classicReference = propertyReferenceExpr as? IrCallableReference<*>
             /*
              * Extract generated class:
              * ```
@@ -7620,12 +7860,12 @@ open class KotlinFileExtractor(
                     declarationParent
                 )
 
-            val helper = PropertyReferenceHelper(propertyReferenceExpr, locId, ids)
+            val helper = CallableReferenceHelper(propertyReferenceExpr, locId, ids)
 
             helper.extractReceiverField()
 
             val classTypeArguments =
-                (propertyReferenceExpr.dispatchReceiver?.type as? IrSimpleType)?.arguments
+                (classicReference?.dispatchReceiver?.type as? IrSimpleType)?.arguments
                     ?: if (
                         (getter?.owner?.dispatchReceiverParameter
                             ?: setter?.owner?.dispatchReceiverParameter) != null
@@ -7636,9 +7876,11 @@ open class KotlinFileExtractor(
                     }
 
             val expressionTypeArguments =
-                (0 until propertyReferenceExpr.codeQlTypeArgumentsCount).mapNotNull {
-                    propertyReferenceExpr.codeQlGetTypeArgument(it)
-                }
+                classicReference?.let { reference ->
+                    (0 until reference.codeQlTypeArgumentsCount).mapNotNull {
+                        reference.codeQlGetTypeArgument(it)
+                    }
+                }.orEmpty()
 
             val idPropertyRef = tw.getFreshIdLabel<DbPropertyref>()
 
@@ -8140,7 +8382,8 @@ open class KotlinFileExtractor(
         parameterTypes: List<IrType>,
         returnType: IrType,
         parentId: Label<out DbReftype>,
-        locId: Label<DbLocation>
+        locId: Label<DbLocation>,
+        overridesInterface: Boolean = true
     ): FunctionLabels {
 
         val parameters =
@@ -8182,7 +8425,9 @@ open class KotlinFileExtractor(
         tw.writeHasLocation(methodId, locId)
 
         addModifiers(methodId, "public")
-        addModifiers(methodId, "override")
+        if (overridesInterface) {
+            addModifiers(methodId, "override")
+        }
 
         return FunctionLabels(methodId, extractBlockBody(methodId, locId), parameters)
     }
@@ -8198,15 +8443,16 @@ open class KotlinFileExtractor(
      * ```
      * */
     private fun implementFunctionNInvoke(
-        lambda: IrFunction,
-        ids: LocallyVisibleFunctionLabels,
+        target: Label<DbMethod>,
+        ids: GeneratedClassLabels,
         locId: Label<DbLocation>,
-        parameters: List<IrValueParameter>
+        parameterTypes: List<IrType>,
+        returnType: IrType
     ) {
         val funLabels =
             addFunctionNInvoke(
                 tw.getFreshIdLabel(),
-                lambda.returnType,
+                returnType,
                 ids.type.javaResult.id.cast<DbReftype>(),
                 locId
             )
@@ -8218,22 +8464,17 @@ open class KotlinFileExtractor(
 
         // Call to original `invoke`:
         val callId = tw.getFreshIdLabel<DbMethodaccess>()
-        val callType = useType(lambda.returnType)
+        val callType = useType(returnType)
         tw.writeExprs_methodaccess(callId, callType.javaResult.id, retId, 0)
         tw.writeExprsKotlinType(callId, callType.kotlinResult.id)
         extractExprContext(callId, locId, funLabels.methodId, retId)
-        val calledMethodId = useFunction<DbMethod>(lambda)
-        if (calledMethodId == null) {
-            logger.errorElement("Cannot get ID for called lambda", lambda)
-        } else {
-            tw.writeCallableBinding(callId, calledMethodId)
-        }
+        tw.writeCallableBinding(callId, target)
 
         // this access
         extractThisAccess(ids.type, funLabels.methodId, callId, -1, retId, locId)
 
         addArgumentsToInvocationInInvokeNBody(
-            parameters.map { it.type },
+            parameterTypes,
             funLabels,
             retId,
             callId,
@@ -9179,6 +9420,11 @@ open class KotlinFileExtractor(
         fun findOverriddenAttributes(f: IrFunction) = stack.lastOrNull { it.first == f }?.second
     }
 
+    data class AdapterParameter(
+        val variable: Label<out DbVariable>,
+        val receiver: TypeResults? = null,
+    )
+
     data class OverriddenFunctionAttributes(
         val id: Label<out DbCallable>? = null,
         val sourceDeclarationId: Label<out DbCallable>? = null,
@@ -9188,6 +9434,7 @@ open class KotlinFileExtractor(
         val isStatic: Boolean? = null,
         val visibility: DescriptorVisibility? = null,
         val modality: Modality? = null,
+        val adapterParameters: Map<IrValueParameter, AdapterParameter> = emptyMap(),
     )
 
     private fun peekDeclStackAsDeclarationParent(
