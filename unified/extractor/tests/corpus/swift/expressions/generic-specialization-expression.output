@@ -101,4 +101,10 @@ top_level source="⟨body⟩"
           pattern: identifier "qualified" source="qualified"
           value:
             call_expr source="⟨callee⟩()"
-              callee: unhandled_node "Swift.Array<Int>" source="Swift.Array<Int>"
+              callee:
+                generic_type_expr source="⟨base⟩<⟨type_argument⟩>"
+                  base:
+                    member_access_expr source="⟨base⟩.⟨member_name_node⟩"
+                      base: identifier "Swift" source="Swift"
+                      member_name_node: identifier "Array" source="Array"
+                  type_argument: identifier "Int" source="Int"
