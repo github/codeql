@@ -30,5 +30,5 @@ extension ExtensionAlias {
     public typealias Element = Element
 }
 extension ExtensionAlias {
-    public init(repeating value: Element) { fatalError() } // $ MISSING: type=value:Element
+    public init(repeating value: Element) { fatalError() } // $ type=value:Element
 }

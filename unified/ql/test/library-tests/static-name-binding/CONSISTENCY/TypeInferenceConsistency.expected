@@ -1,7 +1,0 @@
-nonUniqueCertainType
-| extensions.swift:145:26:145:26 | _ |  |
-hasAliasType
-| extensions.swift:84:26:84:26 | _ |  | extensions.swift:83:5:83:38 | ExtensionAlias.Element |
-| extensions.swift:87:27:87:31 | value |  | extensions.swift:83:5:83:38 | ExtensionAlias.Element |
-| extensions.swift:89:24:89:24 | _ |  | extensions.swift:83:5:83:38 | ExtensionAlias.Element |
-| extensions.swift:128:23:128:23 | _ |  | extensions.swift:125:5:125:35 | GenericCollision.Collision |

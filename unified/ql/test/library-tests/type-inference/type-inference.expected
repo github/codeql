@@ -1303,7 +1303,7 @@ inferCertainType
 | type_alias.swift:23:13:23:17 | value |  | type_alias.swift:23:8:23:8 | T |
 | type_alias.swift:25:9:25:12 | copy |  | type_alias.swift:23:8:23:8 | T |
 | type_alias.swift:25:23:25:27 | value |  | type_alias.swift:23:8:23:8 | T |
-| type_alias.swift:33:27:33:31 | value |  | type_alias.swift:30:5:30:38 | ExtensionAlias.Element |
+| type_alias.swift:33:27:33:31 | value |  | type_alias.swift:28:39:28:45 | Element |
 | type_constraints.swift:3:29:3:29 | a |  | type_constraints.swift:3:12:3:24 | T |
 | type_constraints.swift:3:37:3:37 | b |  | type_constraints.swift:3:12:3:24 | T |
 | type_constraints.swift:4:6:4:6 | a |  | type_constraints.swift:3:12:3:24 | T |
@@ -5747,7 +5747,7 @@ inferType
 | type_alias.swift:23:13:23:17 | value |  | type_alias.swift:23:8:23:8 | T |
 | type_alias.swift:25:9:25:12 | copy |  | type_alias.swift:23:8:23:8 | T |
 | type_alias.swift:25:23:25:27 | value |  | type_alias.swift:23:8:23:8 | T |
-| type_alias.swift:33:27:33:31 | value |  | type_alias.swift:30:5:30:38 | ExtensionAlias.Element |
+| type_alias.swift:33:27:33:31 | value |  | type_alias.swift:28:39:28:45 | Element |
 | type_constraints.swift:3:29:3:29 | a |  | type_constraints.swift:3:12:3:24 | T |
 | type_constraints.swift:3:37:3:37 | b |  | type_constraints.swift:3:12:3:24 | T |
 | type_constraints.swift:3:48:5:1 | Block |  | type_constraints.swift:3:12:3:24 | T |

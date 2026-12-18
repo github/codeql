@@ -16,7 +16,6 @@ private newtype TNameBindingNode =
   TLocalName(LocalName local) or
   TStaticMemberNamespace(ClassLikeDeclaration cls) or
   TInstanceMemberNamespace(ClassLikeDeclaration cls) or
-  TTypeParameterNamespace(ClassLikeDeclaration cls) or
   TLocalNamespace(AstNode n) {
     n = any(TopLevel t).getBody() or // Imported names come in scope here
     n instanceof ClassLikeDeclaration
@@ -51,11 +50,6 @@ class NameBindingNode extends TNameBindingNode {
 
   predicate isInstanceOrStaticMemberNamespace(ClassLikeDeclaration cls) {
     this.isInstanceMemberNamespace(cls) or this.isStaticMemberNamespace(cls)
-  }
-
-  /** Holds if this represents the type parameters declared by the given class. */
-  predicate isTypeParameterNamespace(ClassLikeDeclaration cls) {
-    this = TTypeParameterNamespace(cls)
   }
 
   /** Holds if this represents the set of members that can be accessed unqualified within the given scope. */
@@ -95,8 +89,6 @@ class NameBindingNode extends TNameBindingNode {
     or
     this.isInstanceMemberNamespace(result)
     or
-    this.isTypeParameterNamespace(result)
-    or
     this.isLocalNamespace(result)
     or
     this.isModuleScopeNode(result)
@@ -115,10 +107,6 @@ class NameBindingNode extends TNameBindingNode {
     or
     exists(ClassLikeDeclaration cls |
       this.isInstanceMemberNamespace(cls) and result = "InstanceMemberNamespace(" + cls + ")"
-    )
-    or
-    exists(ClassLikeDeclaration cls |
-      this.isTypeParameterNamespace(cls) and result = "TypeParameterNamespace(" + cls + ")"
     )
     or
     exists(AstNode n | this.isLocalNamespace(n) and result = "LocalNamespace(" + n + ")")
@@ -153,10 +141,6 @@ class NameBindingNode extends TNameBindingNode {
     or
     exists(ClassLikeDeclaration cls |
       this.isInstanceMemberNamespace(cls) and result = cls.getLocation()
-    )
-    or
-    exists(ClassLikeDeclaration cls |
-      this.isTypeParameterNamespace(cls) and result = cls.getLocation()
     )
     or
     exists(AstNode n | this.isLocalNamespace(n) and result = n.getLocation())
@@ -244,13 +228,6 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
     or
     isStaticMember(member) and
     node2.isStaticMemberNamespace(cls)
-  )
-  or
-  exists(ClassLikeDeclaration cls, NameBinding nameDecl |
-    nameDecl = cls.getATypeParameter().getNameNode() and
-    node1.isIdentifier(nameDecl) and
-    name = nameDecl.getName() and
-    node2.isTypeParameterNamespace(cls)
   )
   or
   exists(TopLevel top, Stmt stmt, NameBinding nameDecl |
@@ -391,14 +368,10 @@ predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
     node2 = getNodeFromRef(p.getSubPattern())
   )
   or
-  // Extensions have unqualified access to the members and type parameters of the type they extend.
-  exists(ClassLikeDeclaration extension | node2.isLocalNamespace(extension) |
+  // Extensions have unqualified access to the members of the type they extend.
+  exists(ClassLikeDeclaration extension |
+    node2.isLocalNamespace(extension) and
     node1 = getNodeFromRef(extension.getExtensionTarget())
-    or
-    exists(NamespaceNode target |
-      target.ref() = getNodeFromRef(extension.getExtensionTarget()) and
-      node1 = target.toTypeParameterNamespace()
-    )
   )
   or
   FolderHeuristic::valueStep(node1, node2)
@@ -447,6 +420,16 @@ signature module TrackInputSig {
     result = namespace.getMember(name)
   }
 
+  default NameBindingNode getNamespaceRef(NamespaceNode namespace) { result = namespace.ref() }
+
+  /** Holds if `target` takes precedence over ordinary lookup at `accessNode`. */
+  default predicate extensionLookupTarget(NameBindingNode accessNode, NameBindingNode target) {
+    exists(PotentialLocalNameAccess access |
+      accessNode.isIdentifier(access) and
+      target = getExtensionLookupTarget(access)
+    )
+  }
+
   default predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) { none() }
 }
 
@@ -466,7 +449,7 @@ module Track<TrackInputSig Input> {
   private predicate derivedStoreReadStep0(
     NamespaceNode namespace, string name, NameBindingNode node2
   ) {
-    readStep(namespace.ref(), name, node2)
+    readStep(getNamespaceRef(namespace), name, node2)
   }
 
   /**
@@ -484,11 +467,16 @@ module Track<TrackInputSig Input> {
   /** Holds if there is an effective value step `node1 -> node2`. */
   pragma[inline]
   private predicate valueStepEx(NameBindingNode node1, NameBindingNode node2) {
-    valueStep(node1, node2)
+    (
+      valueStep(node1, node2)
+      or
+      derivedStoreReadStep(node1, node2)
+      or
+      additionalValueStep(node1, node2)
+    ) and
+    not extensionLookupTarget(node2, _)
     or
-    derivedStoreReadStep(node1, node2)
-    or
-    additionalValueStep(node1, node2)
+    extensionLookupTarget(node2, node1)
   }
 }
 
@@ -529,6 +517,8 @@ class NamespaceNode extends NameBindingNode {
   /** Gets a name-binding node that may refer to this namespace. */
   NameBindingNode ref() { result = TrackNamespace::track(this) }
 
+  private NameBindingNode structuralRef() { result = TrackStructuralNamespace::track(this) }
+
   /** Gets an own (non-inherited) member of this namespace of the given name. */
   NameBindingNode getOwnMember(string name, ShadowingKeyOpt shadowingKey) {
     storeStep(result, name, this) and
@@ -554,15 +544,7 @@ class NamespaceNode extends NameBindingNode {
   /** If this is the instance namespace for a class or model type, gets the corresponding static namespace. */
   NamespaceNode toStaticNamespace() { result.toInstanceNamespace() = this }
 
-  /** If this is the static namespace for a class, gets its type-parameter namespace. */
-  NamespaceNode toTypeParameterNamespace() {
-    exists(ClassLikeDeclaration cls |
-      this.isStaticMemberNamespace(cls) and
-      result.isTypeParameterNamespace(cls)
-    )
-  }
-
-  private NamespaceNode getAnExtension1() { extensionStep(result, this.ref()) }
+  private NamespaceNode getAnExtension1() { extensionStep(result, this.structuralRef()) }
 
   /** Gets a namespace that is an extension (i.e. containing extension methods) of this node. */
   NamespaceNode getAnExtension() {
@@ -573,7 +555,7 @@ class NamespaceNode extends NameBindingNode {
     result = this.toStaticNamespace().getAnExtension1().toInstanceNamespace()
   }
 
-  private NamespaceNode getAnInheritanceParent1() { inheritanceStep(result.ref(), this) }
+  private NamespaceNode getAnInheritanceParent1() { inheritanceStep(result.structuralRef(), this) }
 
   /** Gets a namespace from which this namespace inherits directly. */
   NamespaceNode getAnInheritanceParent() {
@@ -646,12 +628,29 @@ private module TrackNamespaceInput implements TrackInputSig {
     result = namespace.getMemberFull(name, _)
   }
 
-  predicate additionalValueStep(NameBindingNode node1, NameBindingNode node2) {
-    typeAliasValueStep(node1, node2)
-  }
+  predicate additionalValueStep = typeAliasValueStep/2;
 }
 
 private module TrackNamespace = Track<TrackNamespaceInput>;
+
+// Discover extension and inheritance targets before applying extension type-parameter precedence.
+private module TrackStructuralNamespaceInput implements TrackInputSig {
+  predicate shouldTrack = TrackNamespaceInput::shouldTrack/1;
+
+  NameBindingNode getMember(NamespaceNode namespace, string name) {
+    result = TrackNamespaceInput::getMember(namespace, name)
+  }
+
+  NameBindingNode getNamespaceRef(NamespaceNode namespace) {
+    result = TrackStructuralNamespace::track(namespace)
+  }
+
+  predicate extensionLookupTarget(NameBindingNode accessNode, NameBindingNode target) { none() }
+
+  predicate additionalValueStep = typeAliasValueStep/2;
+}
+
+private module TrackStructuralNamespace = Track<TrackStructuralNamespaceInput>;
 
 bindingset[node1, node2]
 pragma[inline_late]
@@ -888,6 +887,46 @@ ClassLikeDeclaration getExtendedDeclaration(ClassLikeDeclaration ext) {
   )
 }
 
+/** Gets a matching type parameter introduced into scope by `ext`. */
+private TypeParameter getExtensionTypeParameter(
+  PotentialLocalNameAccess access, string name, ClassLikeDeclaration ext
+) {
+  not access.isBindingSite() and
+  name = access.getName() and
+  result = getExtendedDeclaration(ext).getATypeParameter() and
+  result.getName() = name and
+  (
+    ext = LocalNameBindingOutput::getAnUncertainScope(access, name)
+    or
+    // The lexical pass cannot see the extended type and may bind a same-extension alias.
+    ext.getAMember().(TypeAliasDeclaration).getNameNode() = access.getLocalName().getABinding()
+  )
+}
+
+private predicate extensionLookupCandidate(
+  PotentialLocalNameAccess access, ClassLikeDeclaration scope, NameBindingNode target
+) {
+  target.isIdentifier(getExtensionTypeParameter(access, _, scope).getNameNode())
+  or
+  exists(ClassLikeDeclaration ext, string name, NamespaceNode ns |
+    exists(getExtensionTypeParameter(access, name, ext)) and
+    scope = LocalNameBindingOutput::getAnUncertainScope(access, name) and
+    scope.getDepth() > ext.getDepth() and
+    // Use declared namespaces so that this does not depend on the tracking it controls.
+    ns.isInstanceOrStaticMemberNamespace(getMemberLookupClass(scope)) and
+    target = ns.getMember(name)
+  )
+}
+
+/** Resolves an extension type parameter or a member that shadows it in a nearer scope. */
+private NameBindingNode getExtensionLookupTarget(PotentialLocalNameAccess access) {
+  exists(ClassLikeDeclaration scope |
+    extensionLookupCandidate(access, scope, result) and
+    scope.getDepth() =
+      max(ClassLikeDeclaration cand | extensionLookupCandidate(access, cand, _) | cand.getDepth())
+  )
+}
+
 /**
  * Gets the class in whose namespace unqualified member accesses in `scope` should be resolved:
  * the extended declaration if `scope` is a resolvable extension, otherwise `scope` itself.
@@ -973,7 +1012,8 @@ private predicate unqualifiedMemberAccessCand(
       accessingClass = getMemberLookupClass(scope) and
       getMemberLookupNamespace(scope, instanceAccess).getMember(name) = target
     )
-  )
+  ) and
+  forall(MemberTargetNode m | m = getExtensionLookupTarget(access) | m = target)
 }
 
 private int unqualifiedMemberAccessDepth(PotentialLocalNameAccess access) {

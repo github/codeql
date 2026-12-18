@@ -18,13 +18,7 @@ unqualifiedMemberAccess
 | extensions.swift:56:9:56:29 | baseMethodDefaultImpl | extensions.swift:47:10:47:30 | baseMethodDefaultImpl | extensions.swift:49:1:58:1 | class X |
 | extensions.swift:66:9:66:18 | baseMethod | extensions.swift:71:10:71:19 | baseMethod | extensions.swift:64:1:69:1 | class Y |
 | extensions.swift:67:9:67:29 | baseMethodDefaultImpl | extensions.swift:72:10:72:30 | baseMethodDefaultImpl | extensions.swift:64:1:69:1 | class Y |
-| extensions.swift:83:32:83:38 | Element | extensions.swift:83:22:83:28 | Element | extensions.swift:82:1:85:1 | extension ExtensionAlias |
-| extensions.swift:84:29:84:35 | Element | extensions.swift:83:22:83:28 | Element | extensions.swift:82:1:85:1 | extension ExtensionAlias |
-| extensions.swift:87:34:87:40 | Element | extensions.swift:83:22:83:28 | Element | extensions.swift:81:1:81:49 | struct ExtensionAlias |
 | extensions.swift:101:9:101:9 | f | extensions.swift:96:19:96:19 | f | extensions.swift:95:1:97:1 | class ShadowingDerived |
-| extensions.swift:119:21:119:27 | Element | extensions.swift:116:15:116:21 | Element | extensions.swift:114:1:114:43 | struct GenericBox |
-| extensions.swift:125:27:125:35 | Collision | extensions.swift:125:15:125:23 | Collision | extensions.swift:124:1:126:1 | extension GenericCollision |
-| extensions.swift:128:26:128:34 | Collision | extensions.swift:125:15:125:23 | Collision | extensions.swift:123:1:123:37 | struct GenericCollision |
 | extensions.swift:133:19:133:23 | Value | extensions.swift:132:12:132:16 | Value | extensions.swift:131:1:135:1 | class NestedShadowingBase |
 | extensions.swift:144:30:144:30 | T | extensions.swift:133:15:133:15 | T | extensions.swift:143:5:147:5 | class NestedShadowingBox.Nested |
 | extensions.swift:145:29:145:36 | Selected | extensions.swift:144:19:144:26 | Selected | extensions.swift:143:5:147:5 | class NestedShadowingBox.Nested |
