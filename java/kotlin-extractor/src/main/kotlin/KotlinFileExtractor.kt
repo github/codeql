@@ -6407,7 +6407,9 @@ open class KotlinFileExtractor(
                     }
                 }
                 is IrFunctionReference -> {
-                    extractFunctionReference(e, CallableReference.Function.Classic(e), parent, callable)
+                    extractFunctionReference(e, parent, callable) { typeArguments ->
+                        CallableReference.Function.fromClassic(e, typeArguments, logger)
+                    }
                 }
                 is IrFunctionExpression -> {
                     /*
@@ -6532,7 +6534,7 @@ open class KotlinFileExtractor(
                     when (val reference = e.asRichCallableReference()) {
                         null -> logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
                         is CallableReference.Function ->
-                            extractFunctionReference(e, reference, parent, callable)
+                            extractFunctionReference(e, parent, callable) { reference }
                         is CallableReference.Property ->
                             extractRichPropertyReference(e, reference, parent, callable)
                     }
@@ -7157,20 +7159,10 @@ open class KotlinFileExtractor(
     private open inner class CallableReferenceHelper(
         protected val callableReferenceExpr: IrExpression,
         locId: Label<DbLocation>,
-        ids: GeneratedClassLabels
+        ids: GeneratedClassLabels,
+        private val dispatchReceiverInfo: ReceiverInfo?,
+        private val extensionReceiverInfo: ReceiverInfo?
     ) : GeneratedClassHelper(locId, ids) {
-
-        private val classicReference = callableReferenceExpr as? IrCallableReference<*>
-
-        // Only one of the receivers can be non-null, but we defensively handle the case when both
-        // are null anyway
-        private val dispatchReceiverInfo =
-            makeReceiverInfo(classicReference?.dispatchReceiver, 0)
-        private val extensionReceiverInfo =
-            makeReceiverInfo(
-                classicReference?.codeQlExtensionReceiver,
-                if (dispatchReceiverInfo == null) 0 else 1
-            )
 
         fun extractReceiverField() {
             if (dispatchReceiverInfo != null) {
@@ -7662,23 +7654,14 @@ open class KotlinFileExtractor(
 
     private fun richReferenceTarget(
         target: IrFunctionSymbol,
-        adapter: IrSimpleFunction
-    ): Label<out DbCallable>? {
-        val statement = (adapter.body as? IrBlockBody)?.statements?.singleOrNull() as? IrReturn
-        val call = statement?.value as? IrFunctionAccessExpression
-        val classTypeArguments =
-            if (call?.symbol == target) {
-                val receiverType = if (target is IrConstructorSymbol) call.type else call.dispatchReceiver?.type
-                (receiverType as? IrSimpleType)?.arguments
-            } else {
-                null
-            }
-        return useFunction<DbCallable>(target.owner.realOverrideTarget, classTypeArguments)
+        adapter: IrSimpleFunction,
+        classTypeArguments: List<IrTypeArgument>? = CallableReference.adapterTargetTypeArguments(target, adapter)
+    ): Label<out DbCallable>? =
+        useFunction<DbCallable>(target.owner.realOverrideTarget, classTypeArguments)
             ?: run {
                 logger.errorElement("Cannot get callable ID for a rich callable reference target", adapter)
                 null
             }
-    }
 
     private fun extractPropertyReference(
         exprKind: String,
@@ -7780,7 +7763,9 @@ open class KotlinFileExtractor(
                     declarationParent
                 )
 
-            val helper = CallableReferenceHelper(propertyReferenceExpr, locId, ids)
+            val dispatch = makeReceiverInfo(classicReference?.dispatchReceiver, 0)
+            val extension = makeReceiverInfo(classicReference?.codeQlExtensionReceiver, if (dispatch == null) 0 else 1)
+            val helper = CallableReferenceHelper(propertyReferenceExpr, locId, ids, dispatch, extension)
 
             helper.extractReceiverField()
 
@@ -7960,20 +7945,18 @@ open class KotlinFileExtractor(
 
     private fun extractFunctionReference(
         expression: IrExpression,
-        reference: CallableReference.Function,
         parent: StmtExprParent,
-        callable: Label<out DbCallable>
+        callable: Label<out DbCallable>,
+        buildReference: (List<IrTypeArgument>) -> CallableReference.Function?
     ) {
         with("function reference", expression) {
-            val type = expression.type as? IrSimpleType
-            if (type == null || type.arguments.isEmpty()) {
+            val typeArguments = (expression.type as? IrSimpleType)?.arguments
+            if (typeArguments.isNullOrEmpty()) {
                 logger.errorElement("Expected a parameterised function reference type", expression)
                 return
             }
-            val classic = (reference as? CallableReference.Function.Classic)?.let {
-                classicReferenceInvocation(it.expression, type) ?: return
-            }
-            val interfaceType = getFunctionalInterfaceTypeWithTypeArgs(type.arguments)
+            val reference = buildReference(typeArguments) ?: return
+            val interfaceType = getFunctionalInterfaceTypeWithTypeArgs(typeArguments)
             if (interfaceType == null) {
                 logger.errorElement("Cannot find functional interface type for function reference", expression)
                 return
@@ -7991,21 +7974,29 @@ open class KotlinFileExtractor(
                 superConstructorSelector = { it.codeQlValueParameters.size == if (baseClass != null) 1 else 0 }
             ) {
                 if (baseClass != null) {
-                    extractConstantInteger(type.arguments.size - 1, locId, it, 0, ids.constructor, it)
+                    extractConstantInteger(typeArguments.size - 1, locId, it, 0, ids.constructor, it)
                 }
             }
             val exprParent = parent.expr(expression, callable)
             val id = tw.getFreshIdLabel<DbMemberref>()
-            val classicHelper = classic?.let { CallableReferenceHelper(expression, locId, ids) }
+            val helper = GeneratedClassHelper(locId, ids)
+            val fields = reference.captures.mapIndexed { i, capture ->
+                helper.extractReferenceCapture(expression, capture.value, capture.name, i)
+            }
+            val invocation = reference.invocation
+            val argumentTypes = reference.argumentTypes
+            val returnType = reference.returnType
+            val useArray = typeArguments.size > BuiltInFunctionArity.BIG_ARITY
             val targetId =
-                when (reference) {
-                    is CallableReference.Function.Classic -> {
-                        checkNotNull(classic)
-                        checkNotNull(classicHelper)
-                        classicHelper.extractReceiverField()
-                        val returnType = classic.parameterTypes.last()
-                        val argumentTypes = classic.parameterTypes.dropLast(1)
-                        val useArray = type.arguments.size > BuiltInFunctionArity.BIG_ARITY
+                when (invocation) {
+                    is CallableReference.Function.Invocation.Synthesised -> {
+                        val capture = reference.captures.singleOrNull()
+                        val receiver = capture?.let { ReceiverInfo(it.value, it.value.type, fields.single(), 0) }
+                        val classicHelper = CallableReferenceHelper(
+                            expression, locId, ids,
+                            receiver.takeIf { capture?.receiver == CallableReference.Function.Receiver.DISPATCH },
+                            receiver.takeIf { capture?.receiver == CallableReference.Function.Receiver.EXTENSION }
+                        )
                         val methodId = tw.getFreshIdLabel<DbMethod>()
                         val labels = if (useArray) {
                             addFunctionNInvoke(methodId, returnType, classId, locId)
@@ -8013,35 +8004,31 @@ open class KotlinFileExtractor(
                             addFunctionInvoke(methodId, argumentTypes, returnType, classId, locId)
                         }
                         classicHelper.extractCallToReflectionTarget(
-                            labels, classic.target, returnType, classic.expressionTypeArguments,
-                            classic.classTypeArguments, classic.dispatchReceiverIdx,
+                            labels, invocation.target, returnType, invocation.expressionTypeArguments,
+                            invocation.classTypeArguments, if (invocation.target is IrConstructorSymbol) -2 else -1,
                             if (useArray) argumentTypes else null
                         )
-                        useFunction<DbCallable>(classic.target.owner.realOverrideTarget, classic.classTypeArguments)
+                        useFunction<DbCallable>(
+                            invocation.target.owner.realOverrideTarget, invocation.classTypeArguments
+                        )
                             ?: run {
                                 logger.errorElement("Cannot get ID for function reference callable", expression)
                                 null
                             }
                     }
-                    is CallableReference.Function.Rich -> {
-                        val helper = GeneratedClassHelper(locId, ids)
-                        val fields = reference.boundValues.mapIndexed { i, value ->
-                            helper.extractReferenceCapture(expression, value, "<capture$i>", i)
-                        }
-                        val argumentTypes = reference.invoke.codeQlValueParameters.drop(fields.size).map { it.type }
+                    is CallableReference.Function.Invocation.Adapter -> {
+                        val adapter = invocation.function
                         val needsBridge = argumentTypes.size + 1 > BuiltInFunctionArity.BIG_ARITY
                         val labels = extractReferenceAdapter(
-                            reference.invoke, OperatorNameConventions.INVOKE.asString(), fields, ids, locId,
+                            adapter, OperatorNameConventions.INVOKE.asString(), fields, ids, locId,
                             overridesInterface = !needsBridge
                         ) ?: return
                         if (needsBridge) {
-                            implementFunctionNInvoke(
-                                labels.methodId, ids, locId, argumentTypes, reference.invoke.returnType
-                            )
+                            implementFunctionNInvoke(labels.methodId, ids, locId, argumentTypes, returnType)
                         }
-                        reference.target?.let { target ->
-                            if (target == reference.invoke.symbol) labels.methodId
-                            else richReferenceTarget(target, reference.invoke)
+                        invocation.target?.let { target ->
+                            if (target == adapter.symbol) labels.methodId
+                            else richReferenceTarget(target, adapter, invocation.classTypeArguments)
                         }
                     }
                 }
@@ -8051,93 +8038,30 @@ open class KotlinFileExtractor(
             tw.writeCallableBinding(id, ids.constructor)
             targetId?.let { tw.writeMemberRefBinding(id, it) }
 
-            val classicConstructor = classic?.target as? IrConstructorSymbol
+            val classicConstructor =
+                (invocation as? CallableReference.Function.Invocation.Synthesised)?.target as? IrConstructorSymbol
             if (classicConstructor != null) {
-                val typeArguments = if (type.arguments.size > BuiltInFunctionArity.BIG_ARITY) {
-                    listOf(classic.parameterTypes.last())
-                } else {
-                    classic.parameterTypes
-                }
+                val interfaceArgumentTypes = if (useArray) emptyList() else argumentTypes
                 val typeAccessId = extractTypeAccess(
                     useType(interfaceType, TypeContext.OTHER), locId, id, -3, callable, exprParent.enclosingStmt
                 )
-                typeArguments.dropLast(1).forEachIndexed { index, arg ->
+                interfaceArgumentTypes.forEachIndexed { index, arg ->
                     extractTypeAccessRecursive(
                         arg, locId, typeAccessId, index, callable, exprParent.enclosingStmt, TypeContext.GENERIC_ARGUMENT
                     )
                 }
-                val returnType = typeArguments.last()
                 extractConstructorTypeAccess(
                     returnType, useType(returnType), classicConstructor, locId, typeAccessId,
-                    typeArguments.lastIndex, callable, exprParent.enclosingStmt
+                    interfaceArgumentTypes.size, callable, exprParent.enclosingStmt
                 )
             } else {
                 extractTypeAccessRecursive(interfaceType, locId, id, -3, callable, exprParent.enclosingStmt)
             }
-            when (reference) {
-                is CallableReference.Function.Classic ->
-                    checkNotNull(classicHelper).extractConstructorArguments(callable, id, exprParent.enclosingStmt)
-                is CallableReference.Function.Rich ->
-                    reference.boundValues.forEachIndexed { i, value ->
-                        extractExpressionExpr(value, callable, id, i, exprParent.enclosingStmt)
-                    }
+            reference.captures.forEachIndexed { i, capture ->
+                extractExpressionExpr(capture.value, callable, id, i, exprParent.enclosingStmt)
             }
             tw.writeIsAnonymClass(classId, id)
         }
-    }
-
-    private data class ClassicReferenceInvocation(
-        val target: IrFunctionSymbol,
-        val parameterTypes: List<IrType>,
-        val expressionTypeArguments: List<IrType>,
-        val classTypeArguments: List<IrTypeArgument>?,
-        val dispatchReceiverIdx: Int
-    )
-
-    private fun classicReferenceInvocation(
-        expression: IrFunctionReference,
-        type: IrSimpleType
-    ): ClassicReferenceInvocation? {
-        // For an adapted reference the symbol is the adapter; the reflection target is the source callable.
-        val target =
-            if (expression.origin == IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE) expression.symbol
-            else expression.reflectionTarget ?: run {
-                logger.warnElement(
-                    "Expected to find reflection target for function reference. Using underlying symbol instead.",
-                    expression
-                )
-                expression.symbol
-            }
-        if (expression.dispatchReceiver != null && expression.codeQlExtensionReceiver != null) {
-            logger.errorElement("Unexpected: dispatchReceiver and extensionReceiver are both non-null", expression)
-            return null
-        }
-        if (target.owner.dispatchReceiverParameter != null && target.owner.codeQlExtensionReceiverParameter != null) {
-            logger.errorElement("Unexpected: dispatch and extension parameters are both non-null", expression)
-            return null
-        }
-        val parameterTypes = type.arguments.map {
-            it as? IrType ?: run {
-                logger.errorElement("Unexpected: Non-IrType (${it.javaClass}) function reference parameter.", expression)
-                return null
-            }
-        }
-        if (target is IrConstructorSymbol) {
-            val returnType = parameterTypes.last()
-            return ClassicReferenceInvocation(
-                target, parameterTypes, listOf(returnType), (returnType as? IrSimpleType)?.arguments, -2
-            )
-        }
-        val receiverType = (expression.dispatchReceiver?.type as? IrSimpleType)
-            ?: (parameterTypes.firstOrNull() as? IrSimpleType)
-                .takeIf { target.owner.dispatchReceiverParameter != null }
-        return ClassicReferenceInvocation(
-            target,
-            parameterTypes,
-            (0 until expression.codeQlTypeArgumentsCount).mapNotNull { expression.codeQlGetTypeArgument(it) },
-            receiverType?.arguments,
-            -1
-        )
     }
 
     private fun getFunctionalInterfaceType(functionNTypeArguments: List<IrType>) =

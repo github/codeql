@@ -9,7 +9,7 @@ import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 fun IrExpression.asRichCallableReference(): CallableReference? =
     when (this) {
         is IrRichFunctionReference ->
-            CallableReference.Function.Rich(boundValues, reflectionTargetSymbol, invokeFunction)
+            CallableReference.Function.fromAdapter(boundValues, reflectionTargetSymbol, invokeFunction)
         is IrRichPropertyReference ->
             CallableReference.Property(
                 boundValues,
