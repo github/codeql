@@ -16,6 +16,7 @@ private import sharedlib.FlowSummaryImpl as FlowSummaryImpl
 private import semmle.javascript.dataflow.internal.FlowSummaryPrivate as FlowSummaryPrivate
 private import semmle.javascript.dataflow.FlowSummary as FlowSummary
 private import semmle.javascript.dataflow.internal.BarrierGuards
+private import codeql.util.Boolean
 
 class DataFlowSecondLevelScope = Unit;
 
@@ -32,7 +33,7 @@ class SsaUseNode extends DataFlow::Node, TSsaUseNode {
   override string toString() { result = "[ssa-use] " + expr.toString() }
 
   cached
-  override StmtContainer getContainer() { result = expr.getContainer() }
+  override StmtContainer getContainer() { result = expr.getBasicBlock().getContainer() }
 
   cached
   override Location getLocation() { result = expr.getLocation() }
@@ -47,9 +48,7 @@ class SsaSynthReadNode extends DataFlow::Node, TSsaSynthReadNode {
   override string toString() { result = "[ssa-synth-read] " + read.getSourceVariable().getName() }
 
   cached
-  override StmtContainer getContainer() {
-    result = read.getSourceVariable().getDeclaringContainer()
-  }
+  override StmtContainer getContainer() { result = read.getBasicBlock().getContainer() }
 
   cached
   override Location getLocation() { result = read.getLocation() }
@@ -541,7 +540,7 @@ predicate isArgumentNode(ArgumentNode n, DataFlowCall call, ArgumentPosition pos
 }
 
 DataFlowCallable nodeGetEnclosingCallable(Node node) {
-  result.asSourceCallable() = node.getContainer()
+  result.asSourceCallable() = node.getContainer().getFunctionBoundary()
   or
   result = node.(FlowSummaryNode).getSummaryNode().getEnclosingCallable()
   or
@@ -551,7 +550,8 @@ DataFlowCallable nodeGetEnclosingCallable(Node node) {
   or
   result.asLibraryCallable() = node.(FlowSummaryDefaultExceptionalReturn).getSummarizedCallable()
   or
-  node = TGenericSynthesizedNode(_, _, result)
+  node = TGenericSynthesizedNode(_, _, result) and
+  not exists(result.asSourceCallable())
   or
   node instanceof DataFlow::HtmlAttributeNode and result.asFileCallable() = node.getFile()
   or
@@ -850,7 +850,7 @@ private class OrdinaryCall extends DataFlowCall, MkOrdinaryCall {
   DataFlow::InvokeNode getNode() { result = node }
 
   override DataFlowCallable getEnclosingCallable() {
-    result.asSourceCallable() = node.getContainer()
+    result.asSourceCallable() = node.getContainer().getFunctionBoundary()
   }
 
   override string toString() { result = node.toString() }
@@ -870,7 +870,7 @@ private class PartialCall extends DataFlowCall, MkPartialCall {
   DataFlow::Node getCallback() { result = callback }
 
   override DataFlowCallable getEnclosingCallable() {
-    result.asSourceCallable() = node.getContainer()
+    result.asSourceCallable() = node.getContainer().getFunctionBoundary()
   }
 
   override string toString() { result = node.toString() + " (as partial invocation)" }
@@ -886,7 +886,7 @@ private class BoundCall extends DataFlowCall, MkBoundCall {
   BoundCall() { this = MkBoundCall(node, boundArgs) }
 
   override DataFlowCallable getEnclosingCallable() {
-    result.asSourceCallable() = node.getContainer()
+    result.asSourceCallable() = node.getContainer().getFunctionBoundary()
   }
 
   override string toString() {
@@ -903,7 +903,7 @@ private class AccessorCall extends DataFlowCall, MkAccessorCall {
   AccessorCall() { this = MkAccessorCall(ref) }
 
   override DataFlowCallable getEnclosingCallable() {
-    result.asSourceCallable() = ref.getContainer()
+    result.asSourceCallable() = ref.getContainer().getFunctionBoundary()
   }
 
   override string toString() { result = ref.toString() + " (as accessor call)" }
@@ -949,7 +949,7 @@ private class ImpliedLambdaCall extends DataFlowCall, MkImpliedLambdaCall {
   override Location getLocation() { result = function.getLocation() }
 
   override DataFlowCallable getEnclosingCallable() {
-    result.asSourceCallable() = function.getEnclosingContainer()
+    result.asSourceCallable() = function.getEnclosingContainer().getFunctionBoundary()
   }
 }
 
@@ -1113,7 +1113,7 @@ bindingset[node, fun]
 overlay[caller?]
 pragma[inline_late]
 private predicate sameContainerAsEnclosingContainer(Node node, Function fun) {
-  node.getContainer() = fun.getEnclosingContainer()
+  node.getContainer().getFunctionBoundary() = fun.getEnclosingContainer().getFunctionBoundary()
 }
 
 overlay[global]
@@ -1196,6 +1196,17 @@ private predicate imprecisePostUpdateStep(DataFlow::PostUpdateNode postUpdate, D
 }
 
 /**
+ * Holds if `node` is a legacy SSA definition node whose outgoing flow is
+ * handled by `Ssa2` instead.
+ */
+pragma[nomagic]
+private predicate isSsa2TrackedDefNode(Node node) {
+  exists(SsaDefinition def | node = TSsaDefNode(def) |
+    exists(Ssa2::SsaConfig::SourceVariable v | v.asLocalVariable() = def.getSourceVariable())
+  )
+}
+
+/**
  * Holds if there is a value-preserving steps `node1` -> `node2` that might
  * be cross function boundaries.
  */
@@ -1204,7 +1215,10 @@ private predicate valuePreservingStep(Node node1, Node node2) {
   node1.getASuccessor() = node2 and
   not isBlockedLegacyNode(node1) and
   not isBlockedLegacyNode(node2) and
-  not isThisNodeTrackedByVariableCapture(node1)
+  not isThisNodeTrackedByVariableCapture(node1) and
+  not isSsa2TrackedDefNode(node1)
+  or
+  useUseFlow(node1, node2)
   or
   imprecisePostUpdateStep(node1, node2)
   or
@@ -1230,6 +1244,20 @@ private predicate samePhi(SsaPhiNode legacyPhi, Ssa2::PhiNode newPhi) {
 
 cached
 Node getNodeFromSsa2(Ssa2::Node node) {
+  exists(
+    SsaDefinition legacyDef, Ssa2::WriteDefinition ssaDef, BasicBlock bb, int i,
+    LocalVariableOrThis v
+  |
+    node.(Ssa2::WriteDefSourceNode).getDefinition() = ssaDef and
+    ssaDef.definesAt(v, bb, i) and
+    (
+      legacyDef.(SsaExplicitDefinition).definesAt(bb, i, v.asLocalVariable())
+      or
+      i = -1 and legacyDef.(SsaImplicitInit).definesAt(bb, _, v.asLocalVariable())
+    ) and
+    result = TSsaDefNode(legacyDef)
+  )
+  or
   result = TSsaUseNode(node.(Ssa2::ReadNode).getControlFlowNode())
   or
   result = TExprPostUpdateNode(node.(Ssa2::PostUpdateReadNode).getControlFlowNode())
@@ -1248,23 +1276,47 @@ Node getNodeFromSsa2(Ssa2::Node node) {
   )
 }
 
+private predicate guardChecksFalsy(
+  Ssa2::SsaDataflowInput::Guard g, Ssa2::Definition def, Boolean outcome
+) {
+  exists(ConditionGuardNode guard |
+    guard.getTest() = g and
+    guard.getOutcome() = outcome and
+    g instanceof VarAccess and
+    g = Ssa2::getARead(def) and
+    outcome = false
+  )
+}
+
+/**
+ * Holds if `node` occurs after a variable tracked by `Ssa2` has been checked to be falsy.
+ */
+predicate varAccessBarrier(Node node) {
+  node = getNodeFromSsa2(Ssa2::SsaBarrierGuard<guardChecksFalsy/3>::getABarrierNode())
+}
+
+overlay[global]
 private predicate useUseFlow(Node node1, Node node2) {
-  exists(Ssa2::Node ssa1, Ssa2::Node ssa2 |
-    Ssa2::localFlowStep(_, ssa1, ssa2, _) and
-    node1 = getNodeFromSsa2(ssa1) and
-    node2 = getNodeFromSsa2(ssa2) and
-    not node1.getTopLevel().isExterns()
-  )
-  or
-  exists(Expr use |
-    node1 = TSsaUseNode(use) and
-    node2 = TValueNode(use)
-  )
-  or
-  exists(ImplicitThisUse use |
-    node1 = TSsaUseNode(use) and
-    node2 = TImplicitThisUse(use, false)
-  )
+  (
+    exists(Ssa2::Node ssa1, Ssa2::Node ssa2 |
+      Ssa2::localFlowStep(_, ssa1, ssa2, _) and
+      node1 = getNodeFromSsa2(ssa1) and
+      node2 = getNodeFromSsa2(ssa2) and
+      not node1.getTopLevel().isExterns()
+    )
+    or
+    exists(Expr use |
+      node1 = TSsaUseNode(use) and
+      node2 = TValueNode(use)
+    )
+    or
+    exists(ImplicitThisUse use |
+      node1 = TSsaUseNode(use) and
+      node2 = TImplicitThisUse(use, false)
+    )
+  ) and
+  not isBlockedLegacyNode(node1) and
+  not isBlockedLegacyNode(node2)
 }
 
 overlay[global]
@@ -1277,8 +1329,6 @@ predicate simpleLocalFlowStep(Node node1, Node node2) {
   valuePreservingStep(node1, node2) and
   nodeGetEnclosingCallable(pragma[only_bind_out](node1)) =
     nodeGetEnclosingCallable(pragma[only_bind_out](node2))
-  or
-  useUseFlow(node1, node2)
   or
   exists(FlowSummaryImpl::Private::SummaryNode input, FlowSummaryImpl::Private::SummaryNode output |
     FlowSummaryPrivate::Steps::summaryStoreStep(input, MkAwaited(), output) and
@@ -1363,7 +1413,7 @@ private predicate excludedJumpStep(Node node1, Node node2) {
 overlay[global]
 predicate jumpStep(Node node1, Node node2) {
   valuePreservingStep(node1, node2) and
-  node1.getContainer() != node2.getContainer() and
+  node1.getContainer().getFunctionBoundary() != node2.getContainer().getFunctionBoundary() and
   not excludedJumpStep(node1, node2)
   or
   FlowSummaryPrivate::Steps::summaryJumpStep(node1, node2)
