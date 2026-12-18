@@ -100,7 +100,7 @@ struct IntArray: ElementContainer {
   }
 
   func first() -> Int {
-    return items[0]  // $ field=IntArray.items
+    return items[0]  // $ field=IntArray.items target=Array.subscript $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   }
 }
 
@@ -113,7 +113,7 @@ struct StringArray: ElementContainer {
   }
 
   func first() -> String {
-    return items[0]  // $ field=StringArray.items
+    return items[0]  // $ field=StringArray.items target=Array.subscript $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   }
 }
 
@@ -205,13 +205,13 @@ struct Accumulator<T> {
   }
 
   func count() -> Int {
-    return values.count  // $ field=Accumulator.values
+    return values.count  // $ field=Accumulator.values accessor=Array.count $ SPURIOUS: accessor=Collection.count // protocol requirement not yet shadowed by Array's implementation
   }
 }
 
 extension Accumulator where T: Summable {
   func total() -> T {
-    return values[0] + values[1]  // $ field=Accumulator.values $ MISSING: target=Summable.+
+    return values[0] + values[1]  // $ field=Accumulator.values target=Array.subscript $ MISSING: target=Summable.+ $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   }
 }
 
@@ -219,7 +219,7 @@ extension Accumulator where T: Equatable {
   func contains(_ item: T) -> Bool {
     return values.contains(where: {  // $ field=Accumulator.values
       $0 == item  //  $ MISSING: target=Equatable.==
-    })
+    })  // $ target=Sequence.contains
   }
 }
 
@@ -234,7 +234,7 @@ func testConstrainedExtensions() {
 
 class Transformer {
   func transform<T: Summable>(_ items: [T]) -> T {
-    return items[0] + items[1]  // $ MISSING: target=Summable.+
+    return items[0] + items[1]  // $ target=Array.subscript $ MISSING: target=Summable.+ $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   }
 
   func merge<A: Equatable, B: Equatable>(_ a: A, _ b: B) -> Bool {
