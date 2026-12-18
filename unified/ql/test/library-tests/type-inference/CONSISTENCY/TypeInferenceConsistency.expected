@@ -1,2 +1,4 @@
 nonUniqueCertainType
 | nested_types.swift:134:8:134:8 | x |  |
+hasAliasType
+| type_alias.swift:33:27:33:31 | value |  | type_alias.swift:30:5:30:38 | ExtensionAlias.Element |
