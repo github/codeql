@@ -165,3 +165,15 @@ func CipherRc4() {
 	c, _ := rc4.NewCipher(nil)
 	c.XORKeyStream(dst, getUserID()) // $ Alert[go/weak-cryptographic-algorithm] CryptographicOperation="RC4. init from 0 lines above."
 }
+
+func DeferredStreamCipher() cipher.StreamReader {
+	block, _ := des.NewCipher(nil)
+	ctrStream := cipher.NewCTR(block, nil)
+
+	ctrStreamWriter := &cipher.StreamWriter{S: ctrStream, W: os.Stdout} // $ Alert[go/weak-cryptographic-algorithm] CryptographicOperation="DES. blockMode: CTR. init from 2,3 lines above."
+	defer io.Copy(ctrStreamWriter, bytes.NewReader(secretByteSlice))    // $ Alert[go/weak-cryptographic-algorithm] CryptographicOperation="DES. blockMode: CTR. init from 3,4 lines above."
+
+	sr := cipher.StreamReader{S: ctrStream, R: bytes.NewReader(secretByteSlice)} // $ Alert[go/weak-cryptographic-algorithm] CryptographicOperation="DES. blockMode: CTR. init from 5,6 lines above."
+	defer io.Copy(os.Stdout, sr)                                                 // $ Alert[go/weak-cryptographic-algorithm] CryptographicOperation="DES. blockMode: CTR. init from 6,7 lines above."
+	return sr                                                                    // $ Alert[go/weak-cryptographic-algorithm] CryptographicOperation="DES. blockMode: CTR. init from 7,8 lines above."
+}

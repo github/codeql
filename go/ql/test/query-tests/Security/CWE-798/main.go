@@ -58,4 +58,5 @@ func main() {
 	fmt.Println(certsDir)
 	accountParameter := "ACCOUNT" // OK
 	fmt.Println(accountParameter)
+	defer fmt.Println(totallyNotAPrivateKey) // $ Alert // NOT OK
 }

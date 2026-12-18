@@ -89,3 +89,9 @@ func GetPasswordHashGood(password string) []byte {
 	key, _ := pbkdf2.Key(sha512.New, password, salt, 4096, 32)
 	return key
 }
+
+func DeferredWeakHashes() {
+	h := md5.New()
+	defer h.Write(secretByteSlice)        // $ Alert[go/weak-sensitive-data-hashing] CryptographicOperation="MD5. init from 1 lines above."
+	defer io.WriteString(h, secretString) // $ Alert[go/weak-sensitive-data-hashing] CryptographicOperation="MD5. init from 2 lines above."
+}

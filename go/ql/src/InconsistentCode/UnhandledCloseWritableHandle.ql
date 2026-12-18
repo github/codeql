@@ -114,6 +114,13 @@ predicate isHandledSync(DataFlow::Node sink, DataFlow::CallNode syncCall) {
   not unhandledCall(syncCall)
 }
 
+/** Gets an immediate copy source of `receiver`, without following SSA phi inputs. */
+private DataFlow::Node receiverCopySource(DataFlow::Node receiver) {
+  exists(DataFlow::SsaNode ssa | ssa.getAUse() = receiver | result = ssa.getInit())
+  or
+  result.asInstruction() = receiver.asInstruction().(IR::DeferReadInstruction).getSavedInstruction()
+}
+
 module UnhandledFileCloseConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node source) { isWritableFileHandle(source, _) }
 
@@ -130,19 +137,25 @@ module UnhandledFileCloseConfig implements DataFlow::ConfigSig {
         // check that the call to `os.File.Sync` is handled
         isHandledSync(syncReceiver, syncCall) and
         // check that `os.File.Sync` is called on the same object as `os.File.Close`
-        exists(DataFlow::SsaNode ssa | ssa.getAUse() = sink and ssa.getAUse() = syncReceiver)
+        exists(DataFlow::SsaNode ssa |
+          ssa.getAUse() = receiverCopySource*(sink) and ssa.getAUse() = syncReceiver
+        )
       |
         if exists(DeferStmt defer | defer.getCall() = closeCall.asExpr())
         then
           // When the call to `os.File.Close` is deferred it runs when the enclosing function
-          // returns, but the receiver of the deferred call is evaluated where the `defer`
-          // statement appears. It is therefore enough for the handled call to `os.File.Sync`
-          // to post-dominate that point, since that guarantees `os.File.Sync` runs before the
-          // deferred `os.File.Close` on every path on which the `os.File.Close` is registered.
+          // returns, but the `defer` statement is registered where it appears. It is therefore
+          // enough for the handled call to `os.File.Sync` to post-dominate that registration
+          // point, since that guarantees `os.File.Sync` runs before the deferred `os.File.Close`
+          // on every path on which the `os.File.Close` is registered.
           // We cannot reuse the domination check below because the control-flow graph splices
           // the deferred call in at the function exit, where it may be reachable along paths
           // that do not pass through the call to `os.File.Sync`.
-          postDominatesNode(syncCall.asInstruction(), sink.asInstruction())
+          exists(DeferStmt defer, ControlFlow::Node reg |
+            defer.getCall() = closeCall.asExpr() and
+            reg.isIn(defer) and
+            postDominatesNode(syncCall.asInstruction(), reg)
+          )
         else
           // Otherwise the call to `os.File.Close` is executed where it appears, so we require
           // the handled call to `os.File.Sync` to dominate it.
