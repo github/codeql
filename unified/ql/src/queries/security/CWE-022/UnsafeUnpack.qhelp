@@ -1,0 +1,41 @@
+<!DOCTYPE qhelp PUBLIC
+  "-//Semmle//qhelp//EN"
+  "qhelp.dtd">
+<qhelp>
+
+<overview>
+<p>
+
+Extracting a malicious ZIP archive can allow an attacker to write files outside
+the intended extraction directory. This can happen if the extraction code does
+not validate entry paths or allows symlinks to point outside the directory.
+An attacker could overwrite sensitive user data or, in some cases, execute code
+by overwriting an application's shared object file.
+</p>
+</overview>
+
+<recommendation>
+<p>Use an up-to-date archive library that validates entry paths and symlink targets,
+such as <code>ZipArchive</code>. Keep these validation checks enabled.</p>
+</recommendation>
+
+<example>
+<p>
+The following example uses <code>Zip.unzipFile()</code> to extract a ZIP archive
+from a remote source. Version 2.1.2 of Zip does not validate archive entry paths,
+making it vulnerable to path traversal.
+</p>
+<sample src="UnsafeUnpackBad.swift" />
+
+<p>The following example uses <code>ZipArchive</code> to extract an archive.
+Up-to-date versions of <code>ZipArchive</code> validate entry paths and symlink targets.</p>
+<sample src="UnsafeUnpackGood.swift" />
+</example>
+
+<references>
+<li>
+Ostorlab:
+<a href="https://blog.ostorlab.co/zip-packages-exploitation.html">Zip Packages Exploitation</a>.
+</li>
+</references>
+</qhelp>

@@ -560,6 +560,13 @@ func testPathInjection2(
 
     _ = fm.fileAttributes(atPath: remoteString, traverseLink: true)  // $ Alert
     _ = try fm.attributesOfItem(atPath: remoteString)  // $ Alert
+
+    // FP pattern - the path/URL does not become tainted by tainted data written to it's target
+    let remoteData = Data(contentsOf: URL(string: "https://example.com/")!) // $ SPURIOUS: Source
+    let cleanURL = URL(fileURLWithPath: cleanPath)
+    fileManager.removeItem(at: cleanURL)
+    try remoteData.write(to: cleanURL, options: [])
+    fileManager.removeItem(at: cleanURL) // $ SPURIOUS: Alert
 }
 
 // ---
