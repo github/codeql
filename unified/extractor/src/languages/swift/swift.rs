@@ -2141,13 +2141,13 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
         .with_ignored_location_fields(["trailingComma"])
         .add_phase("translate", translation_rules())
         .with_output_node_types_yaml(desugared_ast_schema);
-    desugaring::LanguageSpecBuilder {
+    desugaring::LanguageSpec {
         prefix: "swift",
         parser: Box::new(super::swift_parse::parse),
-        desugaring: config,
+        desugarer: Box::new(
+            yeast::ConcreteDesugarer::without_language(config)
+                .expect("failed to build Swift desugarer"),
+        ),
         file_globs: vec!["*.swift".into(), "*.swiftinterface".into()],
-        post_extract: None,
     }
-    .build()
-    .expect("failed to build Swift desugarer")
 }
