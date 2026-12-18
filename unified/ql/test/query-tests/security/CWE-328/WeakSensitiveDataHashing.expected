@@ -1,0 +1,348 @@
+#select
+| testCryptoKit.swift:86:43:86:46 | cert | testCryptoKit.swift:86:43:86:46 | cert | testCryptoKit.swift:86:43:86:46 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:86:43:86:46 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:86:43:86:46 | cert | testCryptoKit.swift:86:43:86:46 | cert | testCryptoKit.swift:86:43:86:46 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:86:43:86:46 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:88:43:88:52 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:88:43:88:52 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:88:43:88:52 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | testCryptoKit.swift:88:43:88:52 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:88:43:88:52 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:89:43:89:56 | credit_card_no | testCryptoKit.swift:89:43:89:56 | credit_card_no | testCryptoKit.swift:89:43:89:56 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:89:43:89:56 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:89:43:89:56 | credit_card_no | testCryptoKit.swift:89:43:89:56 | credit_card_no | testCryptoKit.swift:89:43:89:56 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:89:43:89:56 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:93:36:93:39 | cert | testCryptoKit.swift:93:36:93:39 | cert | testCryptoKit.swift:93:36:93:39 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:93:36:93:39 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:93:36:93:39 | cert | testCryptoKit.swift:93:36:93:39 | cert | testCryptoKit.swift:93:36:93:39 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:93:36:93:39 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:95:36:95:45 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:95:36:95:45 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:95:36:95:45 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | testCryptoKit.swift:95:36:95:45 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:95:36:95:45 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:96:36:96:49 | credit_card_no | testCryptoKit.swift:96:36:96:49 | credit_card_no | testCryptoKit.swift:96:36:96:49 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:96:36:96:49 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:96:36:96:49 | credit_card_no | testCryptoKit.swift:96:36:96:49 | credit_card_no | testCryptoKit.swift:96:36:96:49 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:96:36:96:49 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:100:44:100:47 | cert | testCryptoKit.swift:100:44:100:47 | cert | testCryptoKit.swift:100:44:100:47 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:100:44:100:47 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:100:44:100:47 | cert | testCryptoKit.swift:100:44:100:47 | cert | testCryptoKit.swift:100:44:100:47 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:100:44:100:47 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:102:44:102:53 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:102:44:102:53 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:102:44:102:53 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | testCryptoKit.swift:102:44:102:53 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:102:44:102:53 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:103:44:103:57 | credit_card_no | testCryptoKit.swift:103:44:103:57 | credit_card_no | testCryptoKit.swift:103:44:103:57 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:103:44:103:57 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:103:44:103:57 | credit_card_no | testCryptoKit.swift:103:44:103:57 | credit_card_no | testCryptoKit.swift:103:44:103:57 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:103:44:103:57 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:107:37:107:40 | cert | testCryptoKit.swift:107:37:107:40 | cert | testCryptoKit.swift:107:37:107:40 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:107:37:107:40 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:107:37:107:40 | cert | testCryptoKit.swift:107:37:107:40 | cert | testCryptoKit.swift:107:37:107:40 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:107:37:107:40 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:109:37:109:46 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:109:37:109:46 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:109:37:109:46 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | testCryptoKit.swift:109:37:109:46 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:109:37:109:46 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:110:37:110:50 | credit_card_no | testCryptoKit.swift:110:37:110:50 | credit_card_no | testCryptoKit.swift:110:37:110:50 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:110:37:110:50 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:110:37:110:50 | credit_card_no | testCryptoKit.swift:110:37:110:50 | credit_card_no | testCryptoKit.swift:110:37:110:50 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:110:37:110:50 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:114:37:114:40 | cert | testCryptoKit.swift:114:37:114:40 | cert | testCryptoKit.swift:114:37:114:40 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:114:37:114:40 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:114:37:114:40 | cert | testCryptoKit.swift:114:37:114:40 | cert | testCryptoKit.swift:114:37:114:40 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:114:37:114:40 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:116:37:116:46 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:116:37:116:46 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:116:37:116:46 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | testCryptoKit.swift:116:37:116:46 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:116:37:116:46 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:117:37:117:50 | credit_card_no | testCryptoKit.swift:117:37:117:50 | credit_card_no | testCryptoKit.swift:117:37:117:50 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:117:37:117:50 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:117:37:117:50 | credit_card_no | testCryptoKit.swift:117:37:117:50 | credit_card_no | testCryptoKit.swift:117:37:117:50 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:117:37:117:50 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:121:37:121:40 | cert | testCryptoKit.swift:121:37:121:40 | cert | testCryptoKit.swift:121:37:121:40 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:121:37:121:40 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:121:37:121:40 | cert | testCryptoKit.swift:121:37:121:40 | cert | testCryptoKit.swift:121:37:121:40 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:121:37:121:40 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:123:37:123:46 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:123:37:123:46 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:123:37:123:46 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | testCryptoKit.swift:123:37:123:46 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:123:37:123:46 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:124:37:124:50 | credit_card_no | testCryptoKit.swift:124:37:124:50 | credit_card_no | testCryptoKit.swift:124:37:124:50 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:124:37:124:50 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:124:37:124:50 | credit_card_no | testCryptoKit.swift:124:37:124:50 | credit_card_no | testCryptoKit.swift:124:37:124:50 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:124:37:124:50 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:130:23:130:26 | cert | testCryptoKit.swift:130:23:130:26 | cert | testCryptoKit.swift:130:23:130:26 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:130:23:130:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:130:23:130:26 | cert | testCryptoKit.swift:130:23:130:26 | cert | testCryptoKit.swift:130:23:130:26 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:130:23:130:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:132:23:132:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:132:23:132:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:132:23:132:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | testCryptoKit.swift:132:23:132:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:132:23:132:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:133:23:133:36 | credit_card_no | testCryptoKit.swift:133:23:133:36 | credit_card_no | testCryptoKit.swift:133:23:133:36 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:133:23:133:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:133:23:133:36 | credit_card_no | testCryptoKit.swift:133:23:133:36 | credit_card_no | testCryptoKit.swift:133:23:133:36 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:133:23:133:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:139:23:139:26 | cert | testCryptoKit.swift:139:23:139:26 | cert | testCryptoKit.swift:139:23:139:26 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:139:23:139:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:139:23:139:26 | cert | testCryptoKit.swift:139:23:139:26 | cert | testCryptoKit.swift:139:23:139:26 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:139:23:139:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:141:23:141:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:141:23:141:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:141:23:141:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | testCryptoKit.swift:141:23:141:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:141:23:141:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:142:23:142:36 | credit_card_no | testCryptoKit.swift:142:23:142:36 | credit_card_no | testCryptoKit.swift:142:23:142:36 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:142:23:142:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:142:23:142:36 | credit_card_no | testCryptoKit.swift:142:23:142:36 | credit_card_no | testCryptoKit.swift:142:23:142:36 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:142:23:142:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:148:23:148:26 | cert | testCryptoKit.swift:148:23:148:26 | cert | testCryptoKit.swift:148:23:148:26 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:148:23:148:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:148:23:148:26 | cert | testCryptoKit.swift:148:23:148:26 | cert | testCryptoKit.swift:148:23:148:26 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:148:23:148:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:150:23:150:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:150:23:150:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:150:23:150:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | testCryptoKit.swift:150:23:150:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:150:23:150:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:151:23:151:36 | credit_card_no | testCryptoKit.swift:151:23:151:36 | credit_card_no | testCryptoKit.swift:151:23:151:36 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:151:23:151:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:151:23:151:36 | credit_card_no | testCryptoKit.swift:151:23:151:36 | credit_card_no | testCryptoKit.swift:151:23:151:36 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:151:23:151:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:157:23:157:26 | cert | testCryptoKit.swift:157:23:157:26 | cert | testCryptoKit.swift:157:23:157:26 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:157:23:157:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:157:23:157:26 | cert | testCryptoKit.swift:157:23:157:26 | cert | testCryptoKit.swift:157:23:157:26 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:157:23:157:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:159:23:159:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:159:23:159:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:159:23:159:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | testCryptoKit.swift:159:23:159:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:159:23:159:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:160:23:160:36 | credit_card_no | testCryptoKit.swift:160:23:160:36 | credit_card_no | testCryptoKit.swift:160:23:160:36 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:160:23:160:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:160:23:160:36 | credit_card_no | testCryptoKit.swift:160:23:160:36 | credit_card_no | testCryptoKit.swift:160:23:160:36 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:160:23:160:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:166:23:166:26 | cert | testCryptoKit.swift:166:23:166:26 | cert | testCryptoKit.swift:166:23:166:26 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:166:23:166:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:166:23:166:26 | cert | testCryptoKit.swift:166:23:166:26 | cert | testCryptoKit.swift:166:23:166:26 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:166:23:166:26 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:168:23:168:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:168:23:168:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:168:23:168:32 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | testCryptoKit.swift:168:23:168:32 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:168:23:168:32 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:169:23:169:36 | credit_card_no | testCryptoKit.swift:169:23:169:36 | credit_card_no | testCryptoKit.swift:169:23:169:36 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:169:23:169:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:169:23:169:36 | credit_card_no | testCryptoKit.swift:169:23:169:36 | credit_card_no | testCryptoKit.swift:169:23:169:36 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:169:23:169:36 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:175:32:175:35 | cert | testCryptoKit.swift:175:32:175:35 | cert | testCryptoKit.swift:175:32:175:35 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:175:32:175:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:175:32:175:35 | cert | testCryptoKit.swift:175:32:175:35 | cert | testCryptoKit.swift:175:32:175:35 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:175:32:175:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:177:32:177:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:177:32:177:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:177:32:177:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | testCryptoKit.swift:177:32:177:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:177:32:177:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:178:32:178:45 | credit_card_no | testCryptoKit.swift:178:32:178:45 | credit_card_no | testCryptoKit.swift:178:32:178:45 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:178:32:178:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:178:32:178:45 | credit_card_no | testCryptoKit.swift:178:32:178:45 | credit_card_no | testCryptoKit.swift:178:32:178:45 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:178:32:178:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:184:32:184:35 | cert | testCryptoKit.swift:184:32:184:35 | cert | testCryptoKit.swift:184:32:184:35 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:184:32:184:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:184:32:184:35 | cert | testCryptoKit.swift:184:32:184:35 | cert | testCryptoKit.swift:184:32:184:35 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:184:32:184:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:186:32:186:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:186:32:186:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:186:32:186:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | testCryptoKit.swift:186:32:186:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:186:32:186:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:187:32:187:45 | credit_card_no | testCryptoKit.swift:187:32:187:45 | credit_card_no | testCryptoKit.swift:187:32:187:45 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:187:32:187:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:187:32:187:45 | credit_card_no | testCryptoKit.swift:187:32:187:45 | credit_card_no | testCryptoKit.swift:187:32:187:45 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:187:32:187:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:193:32:193:35 | cert | testCryptoKit.swift:193:32:193:35 | cert | testCryptoKit.swift:193:32:193:35 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:193:32:193:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:193:32:193:35 | cert | testCryptoKit.swift:193:32:193:35 | cert | testCryptoKit.swift:193:32:193:35 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:193:32:193:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:195:32:195:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:195:32:195:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:195:32:195:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | testCryptoKit.swift:195:32:195:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:195:32:195:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:196:32:196:45 | credit_card_no | testCryptoKit.swift:196:32:196:45 | credit_card_no | testCryptoKit.swift:196:32:196:45 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:196:32:196:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:196:32:196:45 | credit_card_no | testCryptoKit.swift:196:32:196:45 | credit_card_no | testCryptoKit.swift:196:32:196:45 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:196:32:196:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:202:32:202:35 | cert | testCryptoKit.swift:202:32:202:35 | cert | testCryptoKit.swift:202:32:202:35 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:202:32:202:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:202:32:202:35 | cert | testCryptoKit.swift:202:32:202:35 | cert | testCryptoKit.swift:202:32:202:35 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:202:32:202:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:204:32:204:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:204:32:204:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:204:32:204:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | testCryptoKit.swift:204:32:204:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:204:32:204:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:205:32:205:45 | credit_card_no | testCryptoKit.swift:205:32:205:45 | credit_card_no | testCryptoKit.swift:205:32:205:45 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:205:32:205:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:205:32:205:45 | credit_card_no | testCryptoKit.swift:205:32:205:45 | credit_card_no | testCryptoKit.swift:205:32:205:45 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:205:32:205:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:211:32:211:35 | cert | testCryptoKit.swift:211:32:211:35 | cert | testCryptoKit.swift:211:32:211:35 | cert | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:211:32:211:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:211:32:211:35 | cert | testCryptoKit.swift:211:32:211:35 | cert | testCryptoKit.swift:211:32:211:35 | cert | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:211:32:211:35 | cert | sensitive data (certificate cert) |
+| testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:213:32:213:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:213:32:213:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:213:32:213:41 | account_no | sensitive data (id account_no) |
+| testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | testCryptoKit.swift:213:32:213:41 | account_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:213:32:213:41 | account_no | sensitive data (private account_no) |
+| testCryptoKit.swift:214:32:214:45 | credit_card_no | testCryptoKit.swift:214:32:214:45 | credit_card_no | testCryptoKit.swift:214:32:214:45 | credit_card_no | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:214:32:214:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:214:32:214:45 | credit_card_no | testCryptoKit.swift:214:32:214:45 | credit_card_no | testCryptoKit.swift:214:32:214:45 | credit_card_no | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:214:32:214:45 | credit_card_no | sensitive data (private credit_card_no) |
+| testCryptoKit.swift:231:44:231:49 | value1 | testCryptoKit.swift:230:23:230:32 | cardNumber | testCryptoKit.swift:231:44:231:49 | value1 | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:230:23:230:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:231:44:231:49 | value1 | testCryptoKit.swift:230:23:230:32 | cardNumber | testCryptoKit.swift:231:44:231:49 | value1 | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:230:23:230:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:235:39:235:44 | value2 | testCryptoKit.swift:233:23:233:32 | cardNumber | testCryptoKit.swift:235:39:235:44 | value2 | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:233:23:233:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:235:39:235:44 | value2 | testCryptoKit.swift:233:23:233:32 | cardNumber | testCryptoKit.swift:235:39:235:44 | value2 | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:233:23:233:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:238:51:238:56 | value3 | testCryptoKit.swift:237:23:237:32 | cardNumber | testCryptoKit.swift:238:51:238:56 | value3 | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:237:23:237:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:238:51:238:56 | value3 | testCryptoKit.swift:237:23:237:32 | cardNumber | testCryptoKit.swift:238:51:238:56 | value3 | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:237:23:237:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:255:43:255:47 | value | testCryptoKit.swift:240:23:240:32 | cardNumber | testCryptoKit.swift:255:43:255:47 | value | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:240:23:240:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:255:43:255:47 | value | testCryptoKit.swift:240:23:240:32 | cardNumber | testCryptoKit.swift:255:43:255:47 | value | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:240:23:240:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:259:37:259:41 | value | testCryptoKit.swift:243:23:243:32 | cardNumber | testCryptoKit.swift:259:37:259:41 | value | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:243:23:243:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:259:37:259:41 | value | testCryptoKit.swift:243:23:243:32 | cardNumber | testCryptoKit.swift:259:37:259:41 | value | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:243:23:243:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:263:37:263:41 | value | testCryptoKit.swift:246:23:246:32 | cardNumber | testCryptoKit.swift:263:37:263:41 | value | Insecure hashing algorithm (MD5) depends on $@. | testCryptoKit.swift:246:23:246:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoKit.swift:263:37:263:41 | value | testCryptoKit.swift:246:23:246:32 | cardNumber | testCryptoKit.swift:263:37:263:41 | value | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoKit.swift:246:23:246:32 | cardNumber | sensitive data (private cardNumber) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:175:21:175:36 | phoneNumberArray | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:175:21:175:36 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:175:21:175:36 | phoneNumberArray | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:175:21:175:36 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:191:9:191:24 | phoneNumberArray | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:191:9:191:24 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:191:9:191:24 | phoneNumberArray | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:191:9:191:24 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:209:9:209:19 | medicalData | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:209:9:209:19 | medicalData | sensitive data (private medicalData) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:209:9:209:19 | medicalData | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:209:9:209:19 | medicalData | sensitive data (private medicalData) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:227:9:227:24 | creditCardNumber | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:227:9:227:24 | creditCardNumber | sensitive data (private creditCardNumber) |
+| testCryptoSwift.swift:63:54:63:58 | bytes | testCryptoSwift.swift:227:9:227:24 | creditCardNumber | testCryptoSwift.swift:63:54:63:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:227:9:227:24 | creditCardNumber | sensitive data (private creditCardNumber) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:178:21:178:36 | phoneNumberArray | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:178:21:178:36 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:178:21:178:36 | phoneNumberArray | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:178:21:178:36 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:194:9:194:24 | phoneNumberArray | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:194:9:194:24 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:194:9:194:24 | phoneNumberArray | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:194:9:194:24 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:212:9:212:19 | medicalData | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:212:9:212:19 | medicalData | sensitive data (private medicalData) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:212:9:212:19 | medicalData | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:212:9:212:19 | medicalData | sensitive data (private medicalData) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:230:9:230:24 | creditCardNumber | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:230:9:230:24 | creditCardNumber | sensitive data (private creditCardNumber) |
+| testCryptoSwift.swift:67:54:67:58 | bytes | testCryptoSwift.swift:230:9:230:24 | creditCardNumber | testCryptoSwift.swift:67:54:67:58 | bytes | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:230:9:230:24 | creditCardNumber | sensitive data (private creditCardNumber) |
+| testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:166:20:166:35 | phoneNumberArray | testCryptoSwift.swift:166:20:166:35 | phoneNumberArray | testCryptoSwift.swift:166:20:166:35 | phoneNumberArray | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:166:20:166:35 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:169:21:169:36 | phoneNumberArray | testCryptoSwift.swift:169:21:169:36 | phoneNumberArray | testCryptoSwift.swift:169:21:169:36 | phoneNumberArray | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:169:21:169:36 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:182:9:182:30 | [self arg] ... .md5(...) | testCryptoSwift.swift:182:9:182:24 | phoneNumberArray | testCryptoSwift.swift:182:9:182:30 | [self arg] ... .md5(...) | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:182:9:182:24 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:185:9:185:31 | [self arg] ... .sha1(...) | testCryptoSwift.swift:185:9:185:24 | phoneNumberArray | testCryptoSwift.swift:185:9:185:31 | [self arg] ... .sha1(...) | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:185:9:185:24 | phoneNumberArray | sensitive data (private phoneNumberArray) |
+| testCryptoSwift.swift:200:9:200:25 | [self arg] ... .md5(...) | testCryptoSwift.swift:200:9:200:19 | medicalData | testCryptoSwift.swift:200:9:200:25 | [self arg] ... .md5(...) | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:200:9:200:19 | medicalData | sensitive data (private medicalData) |
+| testCryptoSwift.swift:203:9:203:26 | [self arg] ... .sha1(...) | testCryptoSwift.swift:203:9:203:19 | medicalData | testCryptoSwift.swift:203:9:203:26 | [self arg] ... .sha1(...) | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:203:9:203:19 | medicalData | sensitive data (private medicalData) |
+| testCryptoSwift.swift:218:9:218:30 | [self arg] ... .md5(...) | testCryptoSwift.swift:218:9:218:24 | creditCardNumber | testCryptoSwift.swift:218:9:218:30 | [self arg] ... .md5(...) | Insecure hashing algorithm (MD5) depends on $@. | testCryptoSwift.swift:218:9:218:24 | creditCardNumber | sensitive data (private creditCardNumber) |
+| testCryptoSwift.swift:221:9:221:31 | [self arg] ... .sha1(...) | testCryptoSwift.swift:221:9:221:24 | creditCardNumber | testCryptoSwift.swift:221:9:221:31 | [self arg] ... .sha1(...) | Insecure hashing algorithm (SHA1) depends on $@. | testCryptoSwift.swift:221:9:221:24 | creditCardNumber | sensitive data (private creditCardNumber) |
+edges
+| testCryptoKit.swift:230:9:230:14 | value1 | testCryptoKit.swift:231:44:231:49 | value1 | provenance |  |
+| testCryptoKit.swift:230:18:230:38 | Data(...) | testCryptoKit.swift:230:9:230:14 | value1 | provenance |  |
+| testCryptoKit.swift:230:23:230:32 | cardNumber | testCryptoKit.swift:230:23:230:37 | ... .utf8 | provenance |  |
+| testCryptoKit.swift:230:23:230:37 | ... .utf8 | testCryptoKit.swift:230:18:230:38 | Data(...) | provenance |  |
+| testCryptoKit.swift:233:9:233:14 | value2 | testCryptoKit.swift:235:39:235:44 | value2 | provenance |  |
+| testCryptoKit.swift:233:18:233:38 | Data(...) | testCryptoKit.swift:233:9:233:14 | value2 | provenance |  |
+| testCryptoKit.swift:233:23:233:32 | cardNumber | testCryptoKit.swift:233:23:233:37 | ... .utf8 | provenance |  |
+| testCryptoKit.swift:233:23:233:37 | ... .utf8 | testCryptoKit.swift:233:18:233:38 | Data(...) | provenance |  |
+| testCryptoKit.swift:237:9:237:14 | value3 | testCryptoKit.swift:238:51:238:56 | value3 | provenance |  |
+| testCryptoKit.swift:237:18:237:38 | Data(...) | testCryptoKit.swift:237:9:237:14 | value3 | provenance |  |
+| testCryptoKit.swift:237:23:237:32 | cardNumber | testCryptoKit.swift:237:23:237:37 | ... .utf8 | provenance |  |
+| testCryptoKit.swift:237:23:237:37 | ... .utf8 | testCryptoKit.swift:237:18:237:38 | Data(...) | provenance |  |
+| testCryptoKit.swift:240:9:240:14 | value4 | testCryptoKit.swift:241:26:241:31 | value4 | provenance |  |
+| testCryptoKit.swift:240:18:240:38 | Data(...) | testCryptoKit.swift:240:9:240:14 | value4 | provenance |  |
+| testCryptoKit.swift:240:23:240:32 | cardNumber | testCryptoKit.swift:240:23:240:37 | ... .utf8 | provenance |  |
+| testCryptoKit.swift:240:23:240:37 | ... .utf8 | testCryptoKit.swift:240:18:240:38 | Data(...) | provenance |  |
+| testCryptoKit.swift:241:26:241:31 | value4 | testCryptoKit.swift:254:20:254:24 | value | provenance |  |
+| testCryptoKit.swift:243:9:243:14 | value5 | testCryptoKit.swift:244:53:244:58 | value5 | provenance |  |
+| testCryptoKit.swift:243:18:243:38 | Data(...) | testCryptoKit.swift:243:9:243:14 | value5 | provenance |  |
+| testCryptoKit.swift:243:23:243:32 | cardNumber | testCryptoKit.swift:243:23:243:37 | ... .utf8 | provenance |  |
+| testCryptoKit.swift:243:23:243:37 | ... .utf8 | testCryptoKit.swift:243:18:243:38 | Data(...) | provenance |  |
+| testCryptoKit.swift:244:53:244:58 | value5 | testCryptoKit.swift:258:47:258:51 | value | provenance |  |
+| testCryptoKit.swift:246:9:246:14 | value6 | testCryptoKit.swift:247:53:247:58 | value6 | provenance |  |
+| testCryptoKit.swift:246:18:246:38 | Data(...) | testCryptoKit.swift:246:9:246:14 | value6 | provenance |  |
+| testCryptoKit.swift:246:23:246:32 | cardNumber | testCryptoKit.swift:246:23:246:37 | ... .utf8 | provenance |  |
+| testCryptoKit.swift:246:23:246:37 | ... .utf8 | testCryptoKit.swift:246:18:246:38 | Data(...) | provenance |  |
+| testCryptoKit.swift:247:53:247:58 | value6 | testCryptoKit.swift:262:53:262:57 | value | provenance |  |
+| testCryptoKit.swift:254:20:254:24 | value | testCryptoKit.swift:255:43:255:47 | value | provenance |  |
+| testCryptoKit.swift:258:47:258:51 | value | testCryptoKit.swift:259:37:259:41 | value | provenance |  |
+| testCryptoKit.swift:262:53:262:57 | value | testCryptoKit.swift:263:37:263:41 | value | provenance |  |
+| testCryptoSwift.swift:62:24:62:28 | bytes | testCryptoSwift.swift:63:54:63:58 | bytes | provenance |  |
+| testCryptoSwift.swift:66:24:66:28 | bytes | testCryptoSwift.swift:67:54:67:58 | bytes | provenance |  |
+| testCryptoSwift.swift:89:28:89:31 | self | testCryptoSwift.swift:62:24:62:28 | bytes | provenance |  |
+| testCryptoSwift.swift:93:28:93:31 | self | testCryptoSwift.swift:66:24:66:28 | bytes | provenance |  |
+| testCryptoSwift.swift:115:33:115:37 | bytes | testCryptoSwift.swift:62:24:62:28 | bytes | provenance |  |
+| testCryptoSwift.swift:119:33:119:37 | bytes | testCryptoSwift.swift:66:24:66:28 | bytes | provenance |  |
+| testCryptoSwift.swift:141:16:141:19 | self | testCryptoSwift.swift:89:28:89:31 | self | provenance |  |
+| testCryptoSwift.swift:145:16:145:19 | self | testCryptoSwift.swift:93:28:93:31 | self | provenance |  |
+| testCryptoSwift.swift:175:21:175:36 | phoneNumberArray | testCryptoSwift.swift:62:24:62:28 | bytes | provenance |  |
+| testCryptoSwift.swift:178:21:178:36 | phoneNumberArray | testCryptoSwift.swift:66:24:66:28 | bytes | provenance |  |
+| testCryptoSwift.swift:182:9:182:24 | phoneNumberArray | testCryptoSwift.swift:182:9:182:30 | [self arg] ... .md5(...) | provenance |  |
+| testCryptoSwift.swift:185:9:185:24 | phoneNumberArray | testCryptoSwift.swift:185:9:185:31 | [self arg] ... .sha1(...) | provenance |  |
+| testCryptoSwift.swift:191:9:191:24 | phoneNumberArray | testCryptoSwift.swift:89:28:89:31 | self | provenance |  |
+| testCryptoSwift.swift:194:9:194:24 | phoneNumberArray | testCryptoSwift.swift:93:28:93:31 | self | provenance |  |
+| testCryptoSwift.swift:200:9:200:19 | medicalData | testCryptoSwift.swift:200:9:200:25 | [self arg] ... .md5(...) | provenance |  |
+| testCryptoSwift.swift:203:9:203:19 | medicalData | testCryptoSwift.swift:203:9:203:26 | [self arg] ... .sha1(...) | provenance |  |
+| testCryptoSwift.swift:209:9:209:19 | medicalData | testCryptoSwift.swift:115:33:115:37 | bytes | provenance |  |
+| testCryptoSwift.swift:212:9:212:19 | medicalData | testCryptoSwift.swift:119:33:119:37 | bytes | provenance |  |
+| testCryptoSwift.swift:218:9:218:24 | creditCardNumber | testCryptoSwift.swift:218:9:218:30 | [self arg] ... .md5(...) | provenance |  |
+| testCryptoSwift.swift:221:9:221:24 | creditCardNumber | testCryptoSwift.swift:221:9:221:31 | [self arg] ... .sha1(...) | provenance |  |
+| testCryptoSwift.swift:227:9:227:24 | creditCardNumber | testCryptoSwift.swift:141:16:141:19 | self | provenance |  |
+| testCryptoSwift.swift:230:9:230:24 | creditCardNumber | testCryptoSwift.swift:145:16:145:19 | self | provenance |  |
+nodes
+| testCryptoKit.swift:86:43:86:46 | cert | semmle.label | cert |
+| testCryptoKit.swift:88:43:88:52 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:89:43:89:56 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:93:36:93:39 | cert | semmle.label | cert |
+| testCryptoKit.swift:95:36:95:45 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:96:36:96:49 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:100:44:100:47 | cert | semmle.label | cert |
+| testCryptoKit.swift:102:44:102:53 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:103:44:103:57 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:107:37:107:40 | cert | semmle.label | cert |
+| testCryptoKit.swift:109:37:109:46 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:110:37:110:50 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:114:37:114:40 | cert | semmle.label | cert |
+| testCryptoKit.swift:116:37:116:46 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:117:37:117:50 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:121:37:121:40 | cert | semmle.label | cert |
+| testCryptoKit.swift:123:37:123:46 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:124:37:124:50 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:130:23:130:26 | cert | semmle.label | cert |
+| testCryptoKit.swift:132:23:132:32 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:133:23:133:36 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:139:23:139:26 | cert | semmle.label | cert |
+| testCryptoKit.swift:141:23:141:32 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:142:23:142:36 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:148:23:148:26 | cert | semmle.label | cert |
+| testCryptoKit.swift:150:23:150:32 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:151:23:151:36 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:157:23:157:26 | cert | semmle.label | cert |
+| testCryptoKit.swift:159:23:159:32 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:160:23:160:36 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:166:23:166:26 | cert | semmle.label | cert |
+| testCryptoKit.swift:168:23:168:32 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:169:23:169:36 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:175:32:175:35 | cert | semmle.label | cert |
+| testCryptoKit.swift:177:32:177:41 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:178:32:178:45 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:184:32:184:35 | cert | semmle.label | cert |
+| testCryptoKit.swift:186:32:186:41 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:187:32:187:45 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:193:32:193:35 | cert | semmle.label | cert |
+| testCryptoKit.swift:195:32:195:41 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:196:32:196:45 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:202:32:202:35 | cert | semmle.label | cert |
+| testCryptoKit.swift:204:32:204:41 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:205:32:205:45 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:211:32:211:35 | cert | semmle.label | cert |
+| testCryptoKit.swift:213:32:213:41 | account_no | semmle.label | account_no |
+| testCryptoKit.swift:214:32:214:45 | credit_card_no | semmle.label | credit_card_no |
+| testCryptoKit.swift:230:9:230:14 | value1 | semmle.label | value1 |
+| testCryptoKit.swift:230:18:230:38 | Data(...) | semmle.label | Data(...) |
+| testCryptoKit.swift:230:23:230:32 | cardNumber | semmle.label | cardNumber |
+| testCryptoKit.swift:230:23:230:37 | ... .utf8 | semmle.label | ... .utf8 |
+| testCryptoKit.swift:231:44:231:49 | value1 | semmle.label | value1 |
+| testCryptoKit.swift:233:9:233:14 | value2 | semmle.label | value2 |
+| testCryptoKit.swift:233:18:233:38 | Data(...) | semmle.label | Data(...) |
+| testCryptoKit.swift:233:23:233:32 | cardNumber | semmle.label | cardNumber |
+| testCryptoKit.swift:233:23:233:37 | ... .utf8 | semmle.label | ... .utf8 |
+| testCryptoKit.swift:235:39:235:44 | value2 | semmle.label | value2 |
+| testCryptoKit.swift:237:9:237:14 | value3 | semmle.label | value3 |
+| testCryptoKit.swift:237:18:237:38 | Data(...) | semmle.label | Data(...) |
+| testCryptoKit.swift:237:23:237:32 | cardNumber | semmle.label | cardNumber |
+| testCryptoKit.swift:237:23:237:37 | ... .utf8 | semmle.label | ... .utf8 |
+| testCryptoKit.swift:238:51:238:56 | value3 | semmle.label | value3 |
+| testCryptoKit.swift:240:9:240:14 | value4 | semmle.label | value4 |
+| testCryptoKit.swift:240:18:240:38 | Data(...) | semmle.label | Data(...) |
+| testCryptoKit.swift:240:23:240:32 | cardNumber | semmle.label | cardNumber |
+| testCryptoKit.swift:240:23:240:37 | ... .utf8 | semmle.label | ... .utf8 |
+| testCryptoKit.swift:241:26:241:31 | value4 | semmle.label | value4 |
+| testCryptoKit.swift:243:9:243:14 | value5 | semmle.label | value5 |
+| testCryptoKit.swift:243:18:243:38 | Data(...) | semmle.label | Data(...) |
+| testCryptoKit.swift:243:23:243:32 | cardNumber | semmle.label | cardNumber |
+| testCryptoKit.swift:243:23:243:37 | ... .utf8 | semmle.label | ... .utf8 |
+| testCryptoKit.swift:244:53:244:58 | value5 | semmle.label | value5 |
+| testCryptoKit.swift:246:9:246:14 | value6 | semmle.label | value6 |
+| testCryptoKit.swift:246:18:246:38 | Data(...) | semmle.label | Data(...) |
+| testCryptoKit.swift:246:23:246:32 | cardNumber | semmle.label | cardNumber |
+| testCryptoKit.swift:246:23:246:37 | ... .utf8 | semmle.label | ... .utf8 |
+| testCryptoKit.swift:247:53:247:58 | value6 | semmle.label | value6 |
+| testCryptoKit.swift:254:20:254:24 | value | semmle.label | value |
+| testCryptoKit.swift:255:43:255:47 | value | semmle.label | value |
+| testCryptoKit.swift:258:47:258:51 | value | semmle.label | value |
+| testCryptoKit.swift:259:37:259:41 | value | semmle.label | value |
+| testCryptoKit.swift:262:53:262:57 | value | semmle.label | value |
+| testCryptoKit.swift:263:37:263:41 | value | semmle.label | value |
+| testCryptoSwift.swift:62:24:62:28 | bytes | semmle.label | bytes |
+| testCryptoSwift.swift:63:54:63:58 | bytes | semmle.label | bytes |
+| testCryptoSwift.swift:66:24:66:28 | bytes | semmle.label | bytes |
+| testCryptoSwift.swift:67:54:67:58 | bytes | semmle.label | bytes |
+| testCryptoSwift.swift:89:28:89:31 | self | semmle.label | self |
+| testCryptoSwift.swift:93:28:93:31 | self | semmle.label | self |
+| testCryptoSwift.swift:115:33:115:37 | bytes | semmle.label | bytes |
+| testCryptoSwift.swift:119:33:119:37 | bytes | semmle.label | bytes |
+| testCryptoSwift.swift:141:16:141:19 | self | semmle.label | self |
+| testCryptoSwift.swift:145:16:145:19 | self | semmle.label | self |
+| testCryptoSwift.swift:153:30:153:45 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:156:31:156:46 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:159:47:159:62 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:162:47:162:62 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:166:20:166:35 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:169:21:169:36 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:175:21:175:36 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:178:21:178:36 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:182:9:182:24 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:182:9:182:30 | [self arg] ... .md5(...) | semmle.label | [self arg] ... .md5(...) |
+| testCryptoSwift.swift:185:9:185:24 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:185:9:185:31 | [self arg] ... .sha1(...) | semmle.label | [self arg] ... .sha1(...) |
+| testCryptoSwift.swift:191:9:191:24 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:194:9:194:24 | phoneNumberArray | semmle.label | phoneNumberArray |
+| testCryptoSwift.swift:200:9:200:19 | medicalData | semmle.label | medicalData |
+| testCryptoSwift.swift:200:9:200:25 | [self arg] ... .md5(...) | semmle.label | [self arg] ... .md5(...) |
+| testCryptoSwift.swift:203:9:203:19 | medicalData | semmle.label | medicalData |
+| testCryptoSwift.swift:203:9:203:26 | [self arg] ... .sha1(...) | semmle.label | [self arg] ... .sha1(...) |
+| testCryptoSwift.swift:209:9:209:19 | medicalData | semmle.label | medicalData |
+| testCryptoSwift.swift:212:9:212:19 | medicalData | semmle.label | medicalData |
+| testCryptoSwift.swift:218:9:218:24 | creditCardNumber | semmle.label | creditCardNumber |
+| testCryptoSwift.swift:218:9:218:30 | [self arg] ... .md5(...) | semmle.label | [self arg] ... .md5(...) |
+| testCryptoSwift.swift:221:9:221:24 | creditCardNumber | semmle.label | creditCardNumber |
+| testCryptoSwift.swift:221:9:221:31 | [self arg] ... .sha1(...) | semmle.label | [self arg] ... .sha1(...) |
+| testCryptoSwift.swift:227:9:227:24 | creditCardNumber | semmle.label | creditCardNumber |
+| testCryptoSwift.swift:230:9:230:24 | creditCardNumber | semmle.label | creditCardNumber |
+subpaths
