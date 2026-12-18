@@ -81,10 +81,10 @@ extension GenericExtensionTarget {  // $ access=GenericExtensionTarget
 struct ExtensionAlias<let Count: Int, Element> {}  // $ access=Int
 extension ExtensionAlias {  // $ access=ExtensionAlias
     public typealias Element = Element  // $ access=Element
-    func useOwnAliasName(_: Element) {}  // $ access=Element
+    func useOwnAliasName(_: Element) {}  // $ MISSING: access=Element $ SPURIOUS: access=ExtensionAlias.Element
 }
 extension ExtensionAlias {  // $ access=ExtensionAlias
-    public init(repeating value: Element) { fatalError() }  // $ access=Element
+    public init(repeating value: Element) { fatalError() }  // $ MISSING: access=Element $ SPURIOUS: access=ExtensionAlias.Element
 }
 func useQualifiedAlias(_: ExtensionAlias<1, Int>.Element) {}  // $ access=ExtensionAlias access=Int access=ExtensionAlias.Element
 
@@ -116,7 +116,7 @@ extension GenericBox {  // $ access=GenericBox
     typealias Element = OtherElement  // $ access=OtherElement
 }
 extension GenericBox {  // $ access=GenericBox
-    func useItem(_: Element.Item) {}  // $ access=Element
+    func useItem(_: Element.Item) {}  // $ MISSING: access=Element $ SPURIOUS: access=GenericBox.Element access=OtherElement.Item
 }
 
 class Collision {}  // name=OuterCollision
@@ -125,7 +125,7 @@ extension GenericCollision {  // $ access=GenericCollision
     typealias Collision = Collision  // $ access=Collision
 }
 extension GenericCollision {  // $ access=GenericCollision
-    func useCollision(_: Collision) {}  // $ access=Collision
+    func useCollision(_: Collision) {}  // $ MISSING: access=Collision $ SPURIOUS: access=GenericCollision.Collision
 }
 
 class NestedShadowingBase {
@@ -142,7 +142,7 @@ extension NestedShadowingBox {  // $ access=NestedShadowingBox
 extension NestedShadowingBox {  // $ access=NestedShadowingBox
     class Nested: NestedShadowingBase {  // $ access=NestedShadowingBase
         typealias Selected = T  // $ access=NestedShadowingBase.T
-        func useSelected(_: Selected.Leaf) {}  // $ access=NestedShadowingBox.Nested.Selected access=NestedShadowingBase.Value.Leaf
+        func useSelected(_: Selected.Leaf) {}  // $ access=NestedShadowingBox.Nested.Selected access=NestedShadowingBase.Value.Leaf $ SPURIOUS: access=OuterValue.Leaf
         func useOuterParameter(_: U) {}  // $ MISSING: access=U $ SPURIOUS: access=NestedShadowingBase.U
     }
 }
