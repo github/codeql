@@ -9,17 +9,17 @@ import (
 // Bad: escaping only double quotes turns an existing backslash before a quote
 // into a trailing backslash, so the literal ends early.
 func quotedB(v interface{}) string {
-	j, _ := json.Marshal(v) // $ MISSING: Source[go/unsafe-quoting]
+	j, _ := json.Marshal(v) // $ Source[go/unsafe-quoting]
 	escaped := strings.ReplaceAll(string(j), "\"", "\\\"")
-	return "\"" + escaped + "\"" // $ MISSING: Alert[go/unsafe-quoting]
+	return "\"" + escaped + "\"" // $ Alert[go/unsafe-quoting]
 }
 
 // Bad: double quotes are escaped before backslashes.
 func quotedC(v interface{}) string {
-	j, _ := json.Marshal(v) // $ MISSING: Source[go/unsafe-quoting]
+	j, _ := json.Marshal(v) // $ Source[go/unsafe-quoting]
 	escaped := strings.ReplaceAll(string(j), "\"", "\\\"")
 	escaped = strings.ReplaceAll(escaped, `\`, `\\`)
-	return "\"" + escaped + "\"" // $ MISSING: Alert[go/unsafe-quoting]
+	return "\"" + escaped + "\"" // $ Alert[go/unsafe-quoting]
 }
 
 // Good: backslashes are escaped before double quotes.
@@ -39,17 +39,17 @@ func quotedReplacer(v interface{}) string {
 
 // Bad: a Replacer that only escapes double quotes.
 func quotedBadReplacer(v interface{}) string {
-	j, _ := json.Marshal(v) // $ MISSING: Source[go/unsafe-quoting]
+	j, _ := json.Marshal(v) // $ Source[go/unsafe-quoting]
 	escaped := strings.NewReplacer("\"", "\\\"").Replace(string(j))
-	return "\"" + escaped + "\"" // $ MISSING: Alert[go/unsafe-quoting]
+	return "\"" + escaped + "\"" // $ Alert[go/unsafe-quoting]
 }
 
 // Bad: WriteString escapes only double quotes.
 func quotedBadReplacerWriteString(v interface{}) string {
-	j, _ := json.Marshal(v) // $ MISSING: Source[go/unsafe-quoting]
+	j, _ := json.Marshal(v) // $ Source[go/unsafe-quoting]
 	var buf strings.Builder
 	strings.NewReplacer("\"", "\\\"").WriteString(&buf, string(j))
-	return "\"" + buf.String() + "\"" // $ MISSING: Alert[go/unsafe-quoting]
+	return "\"" + buf.String() + "\"" // $ Alert[go/unsafe-quoting]
 }
 
 // Good: bytes.ReplaceAll escapes backslashes before converting to string.

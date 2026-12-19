@@ -183,6 +183,17 @@ module StringOps {
      * Gets the `old` in `strings.ReplaceAll(s, old, new)`.
      */
     string getReplacedString() { result = super.getReplacedString() }
+
+    /**
+     * Gets the `s` in `strings.ReplaceAll(s, old, new)`.
+     */
+    DataFlow::Node getBaseString() { result = super.getBaseString() }
+
+    /**
+     * Gets the `new` in `strings.ReplaceAll(s, old, new)` where `old` is the
+     * replaced string.
+     */
+    string getReplacementString(string old) { result = super.getReplacementString(old) }
   }
 
   /** Provides predicates and classes for working with prefix checks. */
@@ -198,6 +209,17 @@ module StringOps {
        * Gets the `old` in `strings.ReplaceAll(s, old, new)`.
        */
       abstract string getReplacedString();
+
+      /**
+       * Gets the `s` in `strings.ReplaceAll(s, old, new)`.
+       */
+      DataFlow::Node getBaseString() { none() }
+
+      /**
+       * Gets the `new` in `strings.ReplaceAll(s, old, new)` where `old` is the
+       * replaced string.
+       */
+      string getReplacementString(string old) { none() }
     }
 
     /**
@@ -215,6 +237,13 @@ module StringOps {
       }
 
       override string getReplacedString() { result = this.getArgument(1).getStringValue() }
+
+      override DataFlow::Node getBaseString() { result = this.getArgument(0) }
+
+      override string getReplacementString(string old) {
+        old = this.getReplacedString() and
+        result = this.getArgument(2).getStringValue()
+      }
     }
 
     /**
@@ -254,23 +283,37 @@ module StringOps {
      */
     private class StringsReplacerReplaceOrWriteString extends Range {
       string replacedString;
+      DataFlow::Node base;
+      StringsNewReplacerCall source;
 
       StringsReplacerReplaceOrWriteString() {
-        exists(StringsNewReplacerCall source, DataFlow::Node sink, DataFlow::MethodCallNode call |
+        exists(DataFlow::Node sink, DataFlow::MethodCallNode call |
           StringsNewReplacerFlow::flow(source, sink) and
           sink = call.getReceiver() and
           replacedString = source.getAReplacedArgument().getStringValue() and
           (
             call.getTarget().hasQualifiedName("strings", "Replacer", "Replace") and
-            this = call.getResult()
+            this = call.getResult() and
+            base = call.getArgument(0)
             or
             call.getTarget().hasQualifiedName("strings", "Replacer", "WriteString") and
-            this = call.getArgument(1)
+            this = call.getArgument(1) and
+            base = call.getArgument(1)
           )
         )
       }
 
       override string getReplacedString() { result = replacedString }
+
+      override DataFlow::Node getBaseString() { result = base }
+
+      override string getReplacementString(string old) {
+        exists(int n |
+          n % 2 = 0 and
+          source.getSyntacticArgument(n).getStringValue() = old and
+          result = source.getSyntacticArgument(n + 1).getStringValue()
+        )
+      }
     }
   }
 
