@@ -828,3 +828,23 @@ func handlerGood5(req *http.Request) {
 	object := req.URL.Query()["username"][0]
 	log.Printf("found object of type %T.\n", object)
 }
+
+// zap structured fields are encoded as JSON, so their values cannot forge log entries.
+func handlerZapFieldArgs(req *http.Request) {
+	username := req.URL.Query()["username"][0]
+	logger, _ := zap.NewProduction()
+	sLogger := logger.Sugar()
+
+	logger.Info("login", zap.String("user", username))     // $ SPURIOUS: hasTaintFlow="username"
+	logger.Info("login", zap.Any("user", username))        // $ SPURIOUS: hasTaintFlow="username"
+	logger.With(zap.String("user", username)).Info("login") // $ SPURIOUS: hasTaintFlow="username"
+	sLogger.Infow("login", "user", username)               // $ SPURIOUS: hasTaintFlow="username"
+	sLogger.With("user", username).Info("login")           // $ SPURIOUS: hasTaintFlow="username"
+
+	// The message itself is still a sink.
+	logger.Info("login " + username) // $ hasTaintFlow="username"
+	sLogger.Infof("login %s", username) // $ hasTaintFlow="username"
+
+	// %q formatting is safe.
+	sLogger.Infof("login %q", username)
+}
