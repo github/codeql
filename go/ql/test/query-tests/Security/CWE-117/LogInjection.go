@@ -835,11 +835,11 @@ func handlerZapFieldArgs(req *http.Request) {
 	logger, _ := zap.NewProduction()
 	sLogger := logger.Sugar()
 
-	logger.Info("login", zap.String("user", username))     // $ SPURIOUS: hasTaintFlow="username"
-	logger.Info("login", zap.Any("user", username))        // $ SPURIOUS: hasTaintFlow="username"
-	logger.With(zap.String("user", username)).Info("login") // $ SPURIOUS: hasTaintFlow="username"
-	sLogger.Infow("login", "user", username)               // $ SPURIOUS: hasTaintFlow="username"
-	sLogger.With("user", username).Info("login")           // $ SPURIOUS: hasTaintFlow="username"
+	logger.Info("login", zap.String("user", username))
+	logger.Info("login", zap.Any("user", username))
+	logger.With(zap.String("user", username)).Info("login")
+	sLogger.Infow("login", "user", username)
+	sLogger.With("user", username).Info("login")
 
 	// The message itself is still a sink.
 	logger.Info("login " + username) // $ hasTaintFlow="username"
