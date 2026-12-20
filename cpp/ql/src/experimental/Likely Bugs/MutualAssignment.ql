@@ -16,13 +16,10 @@ import cpp
 private StackVariable base(PointerFieldAccess f) {
   result = f.getQualifier().(VariableAccess).getTarget() and
   not result.getType().resolveTypedefs().isVolatile() and
-  not result
-      .getType()
-      .stripTopLevelSpecifiers()
-      .(PointerType)
-      .getBaseType()
-      .resolveTypedefs()
-      .isVolatile() and
+  exists(PointerType ptr |
+    ptr = result.getType().stripTopLevelSpecifiers() and
+    not ptr.getBaseType().resolveTypedefs().isVolatile()
+  ) and
   not f.getQualifier().getConversion+() instanceof Cast
 }
 
@@ -65,9 +62,9 @@ private predicate mayChange(ControlFlowNode n, StackVariable original, VariableA
       v.getTarget() != original and
       v.getTarget() != read.getTarget() and
       not v.getTarget() = base(read) and
+      not v.getTarget().getUnspecifiedType() instanceof ReferenceType and
       (
-        v.getTarget() instanceof StackVariable and
-        not v.getTarget().getUnspecifiedType() instanceof ReferenceType
+        v.getTarget() instanceof StackVariable
         or
         v instanceof PointerFieldAccess and
         not v.(FieldAccess).getTarget().getDeclaringType() instanceof Union
@@ -80,6 +77,8 @@ from
   AssignExpr back, VariableAccess read, StackVariable original, ControlFlowNode first,
   BasicBlock block, int i, int j
 where
+  // A sibling argument can run before the copy back, even if the CFG places it later.
+  back = any(ExprStmt stmt).getExpr() and
   original = back.getLValue().(VariableAccess).getTarget() and
   read = back.getRValue() and
   not read.getConversion+() instanceof Cast and

@@ -1,8 +1,4 @@
 | test.c:6:3:6:7 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.c:4:10:4:11 | initializer for b | earlier copy |
 | test.c:12:3:12:7 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.c:11:3:11:7 | ... = ... | earlier copy |
 | test.c:25:3:25:14 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.c:23:3:23:14 | ... = ... | earlier copy |
-| test.cpp:35:3:35:10 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.cpp:34:3:34:10 | ... = ... | earlier copy |
-| test.cpp:43:3:43:10 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.cpp:41:3:41:10 | ... = ... | earlier copy |
-| test.cpp:54:3:54:7 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.cpp:52:10:52:11 | initializer for b | earlier copy |
-| test.cpp:62:11:62:15 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.cpp:61:10:61:11 | initializer for b | earlier copy |
 | test.cpp:68:3:68:10 | ... = ... | This assignment copies the value of 'a' back from the $@. | test.cpp:67:3:67:10 | ... = ... | earlier copy |
