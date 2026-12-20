@@ -156,7 +156,7 @@ extension InheritedViaMain {  // $ access=InheritedViaMain
 }
 struct ShadowViaMain: InheritedViaMain {  // $ access=InheritedViaMain
     func test() {
-        foo()  // $ access=ShadowViaMain.foo $ SPURIOUS: access=InheritedViaMain.foo
+        foo()  // $ access=ShadowViaMain.foo
         bar(x: 0)  // $ access=InheritedViaMain.bar $ SPURIOUS: access=ShadowViaMain.bar -- argument labels are not taken into account
         bar(y: 0)  // $ access=ShadowViaMain.bar $ SPURIOUS: access=InheritedViaMain.bar -- argument labels are not taken into account
     }
@@ -173,7 +173,7 @@ protocol InheritedViaExtension {
 }
 struct ShadowViaExtension {
     func test() {
-        foo()  // $ access=ShadowViaExtension.foo $ SPURIOUS: access=InheritedViaExtension.foo
+        foo()  // $ access=ShadowViaExtension.foo
     }
 }
 extension ShadowViaExtension {  // $ access=ShadowViaExtension
@@ -194,7 +194,7 @@ struct ShadowInMain {
 extension ShadowInMain: InheritedViaOtherExtension {}  // $ access=ShadowInMain access=InheritedViaOtherExtension
 extension ShadowInMain {  // $ access=ShadowInMain
     func test2() {
-        foo()  // $ access=ShadowInMain.foo $ SPURIOUS: access=InheritedViaOtherExtension.foo
+        foo()  // $ access=ShadowInMain.foo
     }
 }
 
@@ -208,7 +208,7 @@ extension ChildProtocol {  // $ access=ChildProtocol
 }
 struct ShadowViaProtocolExtension: ChildProtocol {  // $ access=ChildProtocol
     func test() {
-        foo()  // $ access=ChildProtocol.foo $ SPURIOUS: access=ParentProtocol.foo
+        foo()  // $ access=ChildProtocol.foo
     }
 }
 
@@ -220,7 +220,7 @@ extension InheritedConstrained {  // $ access=InheritedConstrained
 }
 struct ShadowViaConstrainedExtension<T>: InheritedConstrained {  // $ access=InheritedConstrained
     func test() {
-        foo()  // $ access=InheritedConstrained.foo $ SPURIOUS: access=ShadowViaConstrainedExtension.foo -- `where` clauses are not taken into account
+        foo()  // $ SPURIOUS: access=ShadowViaConstrainedExtension.foo $ MISSING: access=InheritedConstrained.foo -- `where` clauses are not taken into account, so the constrained extension member shadows the inherited one
     }
 }
 extension ShadowViaConstrainedExtension where T == Int {  // $ access=ShadowViaConstrainedExtension
