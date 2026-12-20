@@ -29,3 +29,42 @@ int indirect(int a) {
   a = b;
   return a;
 }
+
+int volatilePointerRef(volatile S *&p, int a) {
+  p->x = a;
+  a = p->x;
+  return a;
+}
+
+int redirected(S *q, S *other, int a) {
+  S *&p = q;
+  p->x = a;
+  q = other;
+  a = p->x;
+  return a;
+}
+
+struct R { int &r; };
+
+int referenceField(int a) {
+  R obj{a};
+  R *p = &obj;
+  int b = a;
+  p->r = 42;
+  a = b;
+  return a;
+}
+
+void consume(int, int);
+
+int argumentOrder(int a) {
+  int b = a;
+  consume(a = b, b = 42);
+  return a;
+}
+
+int ordinaryPointer(S *p, int a) {
+  p->x = a;
+  a = p->x; // BAD
+  return a;
+}
