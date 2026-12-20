@@ -146,3 +146,86 @@ extension NestedShadowingBox {  // $ access=NestedShadowingBox
         func useOuterParameter(_: U) {}  // $ MISSING: access=U $ SPURIOUS: access=NestedShadowingBase.U
     }
 }
+
+// A member declared in an extension shadows a protocol member inherited via the main declaration.
+protocol InheritedViaMain {
+    func foo()  // name=InheritedViaMain.foo
+}
+extension InheritedViaMain {  // $ access=InheritedViaMain
+    func bar(x: Int) {}  // $ access=Int // name=InheritedViaMain.bar
+}
+struct ShadowViaMain: InheritedViaMain {  // $ access=InheritedViaMain
+    func test() {
+        foo()  // $ access=ShadowViaMain.foo $ SPURIOUS: access=InheritedViaMain.foo
+        bar(x: 0)  // $ access=InheritedViaMain.bar $ SPURIOUS: access=ShadowViaMain.bar -- argument labels are not taken into account
+        bar(y: 0)  // $ access=ShadowViaMain.bar $ SPURIOUS: access=InheritedViaMain.bar -- argument labels are not taken into account
+    }
+}
+extension ShadowViaMain {  // $ access=ShadowViaMain
+    func foo() {}  // name=ShadowViaMain.foo
+    // Different argument label, so `InheritedViaMain.bar(x:)` is not shadowed.
+    func bar(y: Int) {}  // $ access=Int // name=ShadowViaMain.bar
+}
+
+// A member declared in an extension shadows a protocol member inherited via another extension.
+protocol InheritedViaExtension {
+    func foo()  // name=InheritedViaExtension.foo
+}
+struct ShadowViaExtension {
+    func test() {
+        foo()  // $ access=ShadowViaExtension.foo $ SPURIOUS: access=InheritedViaExtension.foo
+    }
+}
+extension ShadowViaExtension {  // $ access=ShadowViaExtension
+    func foo() {}  // name=ShadowViaExtension.foo
+}
+extension ShadowViaExtension: InheritedViaExtension {}  // $ access=ShadowViaExtension access=InheritedViaExtension
+
+// A member declared in the main declaration shadows a protocol member inherited via an extension.
+protocol InheritedViaOtherExtension {
+    func foo()  // name=InheritedViaOtherExtension.foo
+}
+struct ShadowInMain {
+    func foo() {}  // name=ShadowInMain.foo
+    func test() {
+        foo()  // $ access=ShadowInMain.foo
+    }
+}
+extension ShadowInMain: InheritedViaOtherExtension {}  // $ access=ShadowInMain access=InheritedViaOtherExtension
+extension ShadowInMain {  // $ access=ShadowInMain
+    func test2() {
+        foo()  // $ access=ShadowInMain.foo $ SPURIOUS: access=InheritedViaOtherExtension.foo
+    }
+}
+
+// A member declared in a protocol extension shadows a member of the parent protocol.
+protocol ParentProtocol {
+    func foo()  // name=ParentProtocol.foo
+}
+protocol ChildProtocol: ParentProtocol {}  // $ access=ParentProtocol
+extension ChildProtocol {  // $ access=ChildProtocol
+    func foo() {}  // name=ChildProtocol.foo
+}
+struct ShadowViaProtocolExtension: ChildProtocol {  // $ access=ChildProtocol
+    func test() {
+        foo()  // $ access=ChildProtocol.foo $ SPURIOUS: access=ParentProtocol.foo
+    }
+}
+
+// A member declared in a `where`-constrained extension shadows an inherited member,
+// even when the constraint does not hold.
+protocol InheritedConstrained {}
+extension InheritedConstrained {  // $ access=InheritedConstrained
+    func foo() {}  // name=InheritedConstrained.foo
+}
+struct ShadowViaConstrainedExtension<T>: InheritedConstrained {  // $ access=InheritedConstrained
+    func test() {
+        foo()  // $ access=InheritedConstrained.foo $ SPURIOUS: access=ShadowViaConstrainedExtension.foo -- `where` clauses are not taken into account
+    }
+}
+extension ShadowViaConstrainedExtension where T == Int {  // $ access=ShadowViaConstrainedExtension
+    func foo() {}  // name=ShadowViaConstrainedExtension.foo
+    func test2() {
+        foo()  // $ access=ShadowViaConstrainedExtension.foo
+    }
+}
