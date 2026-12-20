@@ -30,13 +30,14 @@ private string argumentLabel(Argument arg) {
   if arg.isTrailingClosure() then result = "~" else result = "_"
 }
 
+pragma[nomagic]
+private string argumentLabel(CallExpr call, int index) {
+  result = argumentLabel(call.getArgument(index)) + ":" + index + ";"
+}
+
+pragma[nomagic]
 string callSignature(CallExpr call) {
-  result =
-    concat(Argument arg, int index |
-      arg = call.getArgument(index)
-    |
-      argumentLabel(arg) + ":" + index + ";" order by index
-    )
+  result = concat(string arg, int index | arg = argumentLabel(call, index) | arg order by index)
 }
 
 string propertySetterSignature() { result = "_:0;" }
@@ -99,6 +100,7 @@ private string parameterPart(ParameterEx p) {
  * Gets the declaration signature as an ordered list of regexp templates.
  * Each template includes exactly one capture group; `@` stands for an argument index.
  */
+pragma[nomagic]
 string parameterSignature(Callable target) {
   result =
     concat(int slot, string part |
@@ -109,6 +111,7 @@ string parameterSignature(Callable target) {
 }
 
 /** Gets the one-based capture group for a declaration slot. */
+pragma[nomagic]
 int parameterGroup(Callable target, int slot) {
   parameterSlot(target, slot, _) and
   result = 1 + count(int before | parameterSlot(target, before, _) and before < slot)
@@ -118,6 +121,7 @@ int parameterGroup(Callable target, int slot) {
  * Gets the exact call signature for a fixed-arity declaration when all arguments
  * supply their normal labels.
  */
+pragma[nomagic]
 private string fixedCallSignature(string parameters) {
   exists(Callable target |
     parameters = parameterSignature(target) and
@@ -197,10 +201,10 @@ private predicate capturesPosition(string arguments, int index, string parameter
  * complete alignment. Unlike one greedy capture, this preserves ambiguity.
  * All arguments of a variadic run are consumed by the variadic parameter.
  */
-bindingset[call, target]
+bindingset[call, target, argument]
 pragma[inline_late]
 predicate argumentParameter(CallExpr call, Callable target, int argument, int slot) {
-  exists(call.getArgument(argument)) and
+  // exists(call.getArgument(argument)) and
   matchesPosition(callSignature(call), argument, parameterSignature(target),
     parameterGroup(target, slot))
 }

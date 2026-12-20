@@ -14,6 +14,7 @@ where
   (if Signatures::matchesCall(call, target) then matches = true else matches = false) and
   mapping =
     concat(int argument, int slot |
+      exists(call.getArgument(argument)) and
       Signatures::argumentParameter(call, target, argument, slot)
     |
       argument + "->" + slot, ", " order by argument, slot

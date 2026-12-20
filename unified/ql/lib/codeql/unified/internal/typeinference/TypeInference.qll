@@ -588,6 +588,7 @@ module Input3 implements InputSig3 {
 
     Type getTypeArgument(int i, TypePath path) { none() }
 
+    pragma[nomagic]
     Argument getArgument(ArgumentPosition pos) {
       pos.isCallee() and
       result = CallExpr.super.getCallee()
@@ -1158,14 +1159,24 @@ predicate mayInvokeFunctionValue(CallExpr ce) {
   not exists(ce.(Input3::Invocation).getADirectTargetCandidate())
 }
 
+pragma[nomagic]
+private predicate resolveArgumentParameter0(CallExpr ce, Callable target, Argument arg, int slot) {
+  target = [resolveCallTarget(ce), resolveSetterCallTarget(ce)] and
+  exists(int index |
+    arg = ce.getArgument(index) and
+    Signatures::argumentParameter(ce, target, index, slot)
+  )
+}
+
 /** Holds if `arg` may be passed to `parameter` of a resolved `target`. */
 cached
 predicate resolveArgumentParameter(CallExpr ce, Callable target, Argument arg, ParameterEx parameter) {
   CachedStage::ref() and
-  target = [resolveCallTarget(ce), resolveSetterCallTarget(ce)] and
-  exists(int slot, int index |
-    arg = ce.getArgument(index) and
-    Signatures::argumentParameter(ce, target, index, slot) and
+  // target = [resolveCallTarget(ce), resolveSetterCallTarget(ce)] and
+  exists(int slot |
+    resolveArgumentParameter0(ce, target, arg, slot) and
+    // arg = ce.getArgument(index) and
+    // Signatures::argumentParameter(ce, target, index, slot) and
     Signatures::parameterSlot(target, slot, parameter)
   )
 }
