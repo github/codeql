@@ -356,19 +356,20 @@ _NORMAL_DEPENDENCIES = {
     },
     "crates/extractor-common": {
         _COMMON_CONDITION: {
+            "chrono": Label("@vendor_rs//chrono-0.4.45"),
             "flate2": Label("@vendor_rs//flate2-1.1.9"),
+            "globset": Label("@vendor_rs//globset-0.4.18"),
+            "num_cpus": Label("@vendor_rs//num_cpus-1.17.0"),
+            "rayon": Label("@vendor_rs//rayon-1.12.0"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
+            "tracing": Label("@vendor_rs//tracing-0.1.44"),
             "tracing-subscriber": Label("@vendor_rs//tracing-subscriber-0.3.23"),
             "zstd": Label("@vendor_rs//zstd-0.14.2"),
         },
     },
     "crates/tree-sitter-extractor": {
         _COMMON_CONDITION: {
-            "chrono": Label("@vendor_rs//chrono-0.4.45"),
-            "globset": Label("@vendor_rs//globset-0.4.18"),
-            "num_cpus": Label("@vendor_rs//num_cpus-1.17.0"),
-            "rayon": Label("@vendor_rs//rayon-1.12.0"),
-            "regex": Label("@vendor_rs//regex-1.13.1"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
             "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "tracing": Label("@vendor_rs//tracing-0.1.44"),
@@ -376,15 +377,6 @@ _NORMAL_DEPENDENCIES = {
         },
     },
     "crates/yeast": {
-        _COMMON_CONDITION: {
-            "clap": Label("@vendor_rs//clap-4.6.7"),
-            "serde": Label("@vendor_rs//serde-1.0.229"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
-            "serde_yaml": Label("@vendor_rs//serde_yaml-0.9.34+deprecated"),
-            "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
-            "tree-sitter-python": Label("@vendor_rs//tree-sitter-python-0.25.0"),
-            "tree-sitter-ruby": Label("@vendor_rs//tree-sitter-ruby-0.23.1"),
-        },
     },
     "crates/yeast-macros": {
         _COMMON_CONDITION: {
@@ -398,7 +390,6 @@ _NORMAL_DEPENDENCIES = {
             "indexmap": Label("@vendor_rs//indexmap-2.14.2"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
             "serde-saphyr": Label("@vendor_rs//serde-saphyr-3.1.0"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
         },
     },
     "python/extractor/yeast-python": {
@@ -505,12 +496,9 @@ _NORMAL_DEPENDENCIES = {
     "unified/extractor": {
         _COMMON_CONDITION: {
             "clap": Label("@vendor_rs//clap-4.6.7"),
-            "rayon": Label("@vendor_rs//rayon-1.12.0"),
-            "regex": Label("@vendor_rs//regex-1.13.1"),
             "serde": Label("@vendor_rs//serde-1.0.229"),
             "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
             "tracing": Label("@vendor_rs//tracing-0.1.44"),
-            "tracing-subscriber": Label("@vendor_rs//tracing-subscriber-0.3.23"),
         },
     },
     "unified/extractor-unsupported-os": {
@@ -533,8 +521,6 @@ _NORMAL_ALIASES = {
         },
     },
     "crates/yeast": {
-        _COMMON_CONDITION: {
-        },
     },
     "crates/yeast-macros": {
         _COMMON_CONDITION: {
@@ -589,6 +575,9 @@ _NORMAL_DEV_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
     "crates/extractor-common": {
+        _COMMON_CONDITION: {
+            "rand": Label("@vendor_rs//rand-0.10.3"),
+        },
     },
     "crates/tree-sitter-extractor": {
         _COMMON_CONDITION: {
@@ -632,6 +621,8 @@ _NORMAL_DEV_ALIASES = {
     "cpp/extractor/bmn": {
     },
     "crates/extractor-common": {
+        _COMMON_CONDITION: {
+        },
     },
     "crates/tree-sitter-extractor": {
         _COMMON_CONDITION: {
@@ -782,6 +773,8 @@ _PROC_MACRO_DEV_ALIASES = {
     "cpp/extractor/bmn": {
     },
     "crates/extractor-common": {
+        _COMMON_CONDITION: {
+        },
     },
     "crates/tree-sitter-extractor": {
         _COMMON_CONDITION: {
@@ -4135,16 +4128,6 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "vendor_rs__tree-sitter-python-0.25.0",
-        sha256 = "6bf85fd39652e740bf60f46f4cda9492c3a9ad75880575bf14960f775cb74a1c",
-        type = "tar.gz",
-        urls = ["https://static.crates.io/crates/tree-sitter-python/0.25.0/download"],
-        strip_prefix = "tree-sitter-python-0.25.0",
-        build_file = Label("//misc/bazel/3rdparty/rust_workspace_deps:BUILD.tree-sitter-python-0.25.0.bazel"),
-    )
-
-    maybe(
-        http_archive,
         name = "vendor_rs__tree-sitter-ql-0.23.1",
         sha256 = "80b7bcaf39acefbb199417a6ec2fd0c038083ba115da3e4f4426c820dc76d386",
         type = "tar.gz",
@@ -4740,7 +4723,6 @@ def crate_repositories():
         struct(repo = "vendor_rs__serde-saphyr-3.1.0", is_dev_dep = False),
         struct(repo = "vendor_rs__serde_json-1.0.154", is_dev_dep = False),
         struct(repo = "vendor_rs__serde_with-1.14.0", is_dev_dep = False),
-        struct(repo = "vendor_rs__serde_yaml-0.9.34-deprecated", is_dev_dep = False),
         struct(repo = "vendor_rs__syn-3.0.9", is_dev_dep = False),
         struct(repo = "vendor_rs__tempfile-3.27.0", is_dev_dep = False),
         struct(repo = "vendor_rs__toml-1.1.8-spec-1.1.0", is_dev_dep = False),
@@ -4751,7 +4733,6 @@ def crate_repositories():
         struct(repo = "vendor_rs__tree-sitter-embedded-template-0.25.0", is_dev_dep = False),
         struct(repo = "vendor_rs__tree-sitter-json-0.23.0", is_dev_dep = False),
         struct(repo = "vendor_rs__tree-sitter-language-0.1.7", is_dev_dep = False),
-        struct(repo = "vendor_rs__tree-sitter-python-0.25.0", is_dev_dep = False),
         struct(repo = "vendor_rs__tree-sitter-ql-0.23.1", is_dev_dep = False),
         struct(repo = "vendor_rs__tree-sitter-ql-dbscheme-0.23.0", is_dev_dep = False),
         struct(repo = "vendor_rs__tree-sitter-ruby-0.23.1", is_dev_dep = False),

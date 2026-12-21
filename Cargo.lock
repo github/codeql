@@ -461,20 +461,14 @@ dependencies = [
 name = "codeql-extractor"
 version = "0.2.0"
 dependencies = [
- "chrono",
  "extractor-common",
- "globset",
- "num_cpus",
  "rand",
- "rayon",
- "regex",
  "serde",
  "serde_json",
  "tracing",
  "tree-sitter",
  "tree-sitter-json 0.24.8",
  "tree-sitter-ql 0.23.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "yeast",
  "zstd",
 ]
 
@@ -519,15 +513,11 @@ name = "codeql-extractor-unified"
 version = "0.1.0"
 dependencies = [
  "clap",
- "codeql-extractor",
  "extractor-common",
- "rayon",
- "regex",
  "serde",
  "serde_json",
  "swift-syntax-rs",
  "tracing",
- "tracing-subscriber",
  "yeast",
 ]
 
@@ -977,8 +967,15 @@ dependencies = [
 name = "extractor-common"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "flate2",
+ "globset",
+ "num_cpus",
+ "rand",
+ "rayon",
  "serde",
+ "serde_json",
+ "tracing",
  "tracing-subscriber",
  "zstd",
 ]
@@ -3268,16 +3265,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009994f150cc0cd50ff54917d5bc8bffe8cad10ca10d81c34da2ec421ae61782"
 
 [[package]]
-name = "tree-sitter-python"
-version = "0.25.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bf85fd39652e740bf60f46f4cda9492c3a9ad75880575bf14960f775cb74a1c"
-dependencies = [
- "cc",
- "tree-sitter-language",
-]
-
-[[package]]
 name = "tree-sitter-ql"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3653,13 +3640,7 @@ checksum = "cfe53a6657fd280eaa890a3bc59152892ffa3e30101319d168b781ed6529b049"
 name = "yeast"
 version = "0.1.0"
 dependencies = [
- "clap",
- "serde",
- "serde_json",
- "serde_yaml",
- "tree-sitter",
- "tree-sitter-python",
- "tree-sitter-ruby",
+ "extractor-common",
  "yeast-macros",
  "yeast-schema",
 ]
@@ -3695,7 +3676,6 @@ dependencies = [
  "indexmap",
  "serde",
  "serde-saphyr",
- "serde_json",
 ]
 
 [[package]]
