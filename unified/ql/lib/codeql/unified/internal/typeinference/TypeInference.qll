@@ -30,8 +30,7 @@ private import TypeAbstraction as TA
 private import TypeMention
 private import TypeInferencePlugin
 private import TypeInferencePlugin as Plugin
-private import CallSignatures as Signatures
-private import codeql.unified.internal.ParameterPositions as PP
+private import codeql.unified.internal.CallSignatures as Signatures
 
 class Type = T::Type;
 
@@ -530,7 +529,7 @@ module Input3 implements InputSig3 {
       exists(ParameterEx param |
         result.getParameterEx() = param and
         param.getCallable() = c and
-        pos = param.getPosition() and
+        pos = getParameterPosition(param) and
         // Closure calls pass all type information through the callee argument.
         if c = getFunctionInvoke(_) then pos.isCallee() else not pos.isCallee()
       )
@@ -545,9 +544,104 @@ module Input3 implements InputSig3 {
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
 
-  class ParameterPosition = PP::ParameterPosition;
+  /*
+   * Type inference resolves call targets itself, so arguments cannot be positioned by
+   * their resolved parameters as in data flow. Instead, an argument is identified by its
+   * index in the call signature, and matched against a parameter's capture group in the
+   * declaration signature.
+   */
 
-  import TypeInferencePositions
+  private newtype TParameterPosition =
+    TReceiverParameterPosition() or
+    TCalleeParameterPosition() or
+    TSourceParameterPosition(string signature, int group) {
+      Signatures::sourceParameter(_, signature, group)
+    }
+
+  /** A position of a parameter, as seen by type inference. */
+  class ParameterPosition extends TParameterPosition {
+    predicate isReceiver() { this = TReceiverParameterPosition() }
+
+    predicate isCallee() { this = TCalleeParameterPosition() }
+
+    /** Holds if this is capture group `group` in declaration signature `signature`. */
+    predicate isSourcePosition(string signature, int group) {
+      this = TSourceParameterPosition(signature, group)
+    }
+
+    string toString() {
+      this.isReceiver() and result = "receiver"
+      or
+      this.isCallee() and result = "callee"
+      or
+      exists(string signature, int group | this.isSourcePosition(signature, group) |
+        result = "group " + group + " of " + signature.replaceAll("\n", "")
+      )
+    }
+  }
+
+  /** Gets the type inference position of `p`. */
+  private ParameterPosition getParameterPosition(ParameterEx p) {
+    p.isImplicitReceiverParameter(_) and result.isReceiver()
+    or
+    p.isImplicitCalleeParameter(_) and result.isCallee()
+    or
+    exists(string signature, int group |
+      Signatures::sourceParameter(p, signature, group) and
+      result = TSourceParameterPosition(signature, group)
+    )
+  }
+
+  private newtype TArgumentPosition =
+    TReceiverArgumentPosition() or
+    TCalleeArgumentPosition() or
+    TSourceArgumentPosition(string signature, int index) {
+      exists(CallExpr call |
+        exists(call.getArgument(index)) and signature = Signatures::callSignature(call)
+      )
+    }
+
+  /** A position of an argument, as seen by type inference. */
+  class ArgumentPosition extends TArgumentPosition {
+    predicate isReceiver() { this = TReceiverArgumentPosition() }
+
+    predicate isCallee() { this = TCalleeArgumentPosition() }
+
+    /** Holds if this is raw argument `index` in call signature `signature`. */
+    predicate isSourcePosition(string signature, int index) {
+      this = TSourceArgumentPosition(signature, index)
+    }
+
+    string toString() {
+      this.isReceiver() and result = "receiver"
+      or
+      this.isCallee() and result = "callee"
+      or
+      exists(string signature, int index | this.isSourcePosition(signature, index) |
+        result = "argument " + index + " of " + signature
+      )
+    }
+  }
+
+  bindingset[ppos, apos]
+  pragma[inline_late]
+  predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
+    ppos.isReceiver() and apos.isReceiver()
+    or
+    ppos.isCallee() and apos.isCallee()
+    or
+    exists(string parameters, string arguments, int group, int index |
+      ppos.isSourcePosition(parameters, group) and
+      apos.isSourcePosition(arguments, index) and
+      Signatures::matchesPosition(arguments, index, parameters, group)
+    )
+  }
+
+  private ArgumentPosition getArgumentPosition(CallExpr call, Unified::Argument arg) {
+    exists(int index | arg = call.getArgument(index) |
+      result = TSourceArgumentPosition(Signatures::callSignature(call), index)
+    )
+  }
 
   class InvocationResolutionContext = Unit;
 

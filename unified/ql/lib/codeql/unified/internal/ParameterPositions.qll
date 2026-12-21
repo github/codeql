@@ -1,23 +1,13 @@
 /**
- * Provides parameter positions, shared by type inference, guards and data flow, and the
- * argument positions used by guards and data flow.
+ * Provides the parameter and argument positions used by guards and data flow.
  *
- * Type inference uses its own raw call-site argument positions; see
- * `typeinference/TypeInferencePositions.qll`.
+ * Type inference uses its own positions, defined in `typeinference/TypeInference.qll`.
  */
 
 private import unified
 private import ParameterEx
-private import typeinference.CallSignatures as Signatures
+private import CallSignatures as Signatures
 private import typeinference.TypeInference as TI
-
-private predicate sourceParameter(ParameterEx p, string signature, int group) {
-  exists(Callable target, int slot |
-    Signatures::parameterSlot(target, slot, p) and
-    signature = Signatures::parameterSignature(target) and
-    group = Signatures::parameterGroup(target, slot)
-  )
-}
 
 private string modelOperand() {
   exists(int i |
@@ -39,8 +29,10 @@ private newtype TParameterPosition =
   TReceiverParameterPosition() or
   TCalleeParameterPosition() or
   TSetterValueParameterPosition() or
-  TSourceParameterPosition(string signature, int group) { sourceParameter(_, signature, group) } or
-  TPositionalParameterPosition(int index) { sourceParameter(_, _, index + 1) } or
+  TSourceParameterPosition(string signature, int group) {
+    Signatures::sourceParameter(_, signature, group)
+  } or
+  TPositionalParameterPosition(int index) { Signatures::sourceParameter(_, _, index + 1) } or
   TModeledParameterPosition(string operand) { operand = modelOperand() }
 
 /** A position of a parameter. */
@@ -74,7 +66,7 @@ class ParameterPosition extends TParameterPosition {
     this = TSetterValueParameterPosition() and result = "#newValue:"
     or
     exists(ParameterEx p, string signature, int group |
-      this.isSourcePosition(signature, group) and sourceParameter(p, signature, group)
+      this.isSourcePosition(signature, group) and Signatures::sourceParameter(p, signature, group)
     |
       result = p.getExternalName() + ":"
       or
@@ -102,7 +94,9 @@ private newtype TArgumentPosition =
   TCalleeArgumentPosition() or
   TSetterValueArgumentPosition() or
   TPropertySetterValueArgumentPosition() or
-  TResolvedArgumentPosition(string signature, int group) { sourceParameter(_, signature, group) } or
+  TResolvedArgumentPosition(string signature, int group) {
+    Signatures::sourceParameter(_, signature, group)
+  } or
   TLegacySourceArgumentPosition(string operand) { operand = modelOperand() } or
   TFunctionValueArgumentPosition(int index) { any(CallExpr call).getArgument(index).isPositional() } or
   TModeledArgumentPosition(string operand) { operand = modelOperand() }
@@ -194,7 +188,8 @@ ParameterPosition getParameterExPosition(ParameterEx p) {
   p.getExternalName() = "#newValue" and result = TSetterValueParameterPosition()
   or
   exists(string signature, int group |
-    sourceParameter(p, signature, group) and result = TSourceParameterPosition(signature, group)
+    Signatures::sourceParameter(p, signature, group) and
+    result = TSourceParameterPosition(signature, group)
   )
 }
 
@@ -205,7 +200,7 @@ ParameterPosition getParameterPosition(Parameter p) {
 /** Gets the additional signature-independent position of `p`, used only by data flow. */
 ParameterPosition getPositionalParameterExPosition(ParameterEx p) {
   exists(int group |
-    sourceParameter(p, _, group) and result = TPositionalParameterPosition(group - 1)
+    Signatures::sourceParameter(p, _, group) and result = TPositionalParameterPosition(group - 1)
   )
 }
 
@@ -215,7 +210,7 @@ ArgumentPosition getResolvedArgumentPosition(CallExpr call, Argument arg, boolea
   exists(Callable target, ParameterEx p, string signature, int group |
     TI::resolveArgumentParameter(call, target, arg, p) and
     (if target instanceof SetterMethodDeclaration then setter = true else setter = false) and
-    sourceParameter(p, signature, group) and
+    Signatures::sourceParameter(p, signature, group) and
     result = TResolvedArgumentPosition(signature, group)
   )
 }

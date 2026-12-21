@@ -6,11 +6,11 @@
  */
 
 private import unified
-private import codeql.unified.internal.ParameterEx
-private import Type as T
-private import TypeInference as TI
-private import TypeMention
-private import TypeInferencePluginSwift
+private import ParameterEx
+private import typeinference.Type as T
+private import typeinference.TypeInference as TI
+private import typeinference.TypeMention
+private import typeinference.TypeInferencePluginSwift
 
 /** Holds if `p` belongs to `target` at the given explicit signature slot. */
 pragma[nomagic]
@@ -113,6 +113,15 @@ pragma[nomagic]
 int parameterGroup(Callable target, int slot) {
   parameterSlot(target, slot, _) and
   result = 1 + count(int before | parameterSlot(target, before, _) and before < slot)
+}
+
+/** Holds if `p` is capture group `group` in declaration signature `signature`. */
+predicate sourceParameter(ParameterEx p, string signature, int group) {
+  exists(Callable target, int slot |
+    parameterSlot(target, slot, p) and
+    signature = parameterSignature(target) and
+    group = parameterGroup(target, slot)
+  )
 }
 
 /**

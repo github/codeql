@@ -1,5 +1,5 @@
 import unified
-private import codeql.unified.internal.typeinference.CallSignatures as Signatures
+private import codeql.unified.internal.CallSignatures as Signatures
 
 from CallExpr call, Callable target, boolean matches, string mapping
 where

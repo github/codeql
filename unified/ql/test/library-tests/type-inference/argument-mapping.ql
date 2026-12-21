@@ -1,6 +1,6 @@
 import unified
 private import codeql.unified.internal.typeinference.TypeInference as T
-private import codeql.unified.internal.typeinference.CallSignatures as Signatures
+private import codeql.unified.internal.CallSignatures as Signatures
 
 from CallExpr call, Callable target, int argument, int slot
 where
