@@ -40,8 +40,6 @@ string callSignature(CallExpr call) {
   result = concat(string arg, int index | arg = argumentLabel(call, index) | arg order by index)
 }
 
-string propertySetterSignature() { result = "_:0;" }
-
 private predicate mayAcceptTrailingClosureAt(TypeMention mention, TI::TypePath path) {
   exists(T::Type t | t = mention.getTypeAt(path) |
     t instanceof FunctionType

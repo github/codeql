@@ -208,7 +208,9 @@ private module GuardsInput implements SharedGuards::InputSig<Location, ControlFl
     NonOverridableMethod getMethod() { result = T::resolveCallTarget(this) }
 
     Expr getArgument(ArgumentPosition apos) {
-      exists(Argument arg | apos = getArgumentPosition(this, arg) and result = arg.getValue())
+      exists(Argument arg |
+        apos = getResolvedArgumentPosition(this, arg, false) and result = arg.getValue()
+      )
     }
   }
 }

@@ -1,11 +1,15 @@
 /**
- * Provides positions used to match arguments and parameters in type inference,
- * guards and data flow.
+ * Provides parameter positions, shared by type inference, guards and data flow, and the
+ * argument positions used by guards and data flow.
+ *
+ * Type inference uses its own raw call-site argument positions; see
+ * `typeinference/TypeInferencePositions.qll`.
  */
 
 private import unified
 private import ParameterEx
 private import typeinference.CallSignatures as Signatures
+private import typeinference.TypeInference as TI
 
 private predicate sourceParameter(ParameterEx p, string signature, int group) {
   exists(Callable target, int slot |
@@ -84,41 +88,21 @@ class ParameterPosition extends TParameterPosition {
   }
 }
 
-private predicate sourceArgument(Argument arg, string signature, int index) {
-  exists(CallExpr call |
-    arg = call.getArgument(index) and
-    signature = Signatures::callSignature(call)
-  )
-}
-
-private predicate propertySetterValue(string signature, int index) {
-  signature = Signatures::propertySetterSignature() and index = 0
-}
-
 private newtype TArgumentPosition =
   TReceiverArgumentPosition() or
   TCalleeArgumentPosition() or
   TSetterValueArgumentPosition() or
-  TSourceArgumentPosition(string signature, int index) {
-    sourceArgument(_, signature, index) or propertySetterValue(signature, index)
-  } or
-  TFunctionValueArgumentPosition(string signature, int index) {
-    exists(CallExpr call |
-      signature = Signatures::callSignature(call) and call.getArgument(index).isPositional()
-    )
-  } or
+  TPropertySetterValueArgumentPosition() or
+  TResolvedArgumentPosition(string signature, int group) { sourceParameter(_, signature, group) } or
+  TLegacySourceArgumentPosition(string operand) { operand = modelOperand() } or
+  TFunctionValueArgumentPosition(int index) { any(CallExpr call).getArgument(index).isPositional() } or
   TModeledArgumentPosition(string operand) { operand = modelOperand() }
 
-/** A position of an argument. */
+/** A position of an argument in guards and data flow. */
 class ArgumentPosition extends TArgumentPosition {
   predicate isReceiver() { this = TReceiverArgumentPosition() }
 
   predicate isCallee() { this = TCalleeArgumentPosition() }
-
-  /** Holds if this is raw argument `index` in call signature `signature`. */
-  predicate isSourcePosition(string signature, int index) {
-    this = TSourceArgumentPosition(signature, index)
-  }
 
   /** Gets the legacy MaD operand for a position used in a flow summary. */
   string getModelOperand() {
@@ -133,18 +117,9 @@ class ArgumentPosition extends TArgumentPosition {
   string getSourceOperand() {
     this = TSetterValueArgumentPosition() and result = "#newValue:"
     or
-    exists(string signature, int index |
-      this = TSourceArgumentPosition(signature, index)
-      or
-      this = TFunctionValueArgumentPosition(signature, index)
-    |
-      exists(Argument arg |
-        sourceArgument(arg, signature, index) and
-        result = [arg.getName() + ":", arg.getPositionalIndex().toString()]
-      )
-      or
-      propertySetterValue(signature, index) and result = "0"
-    )
+    this = TPropertySetterValueArgumentPosition() and result = "0"
+    or
+    this = TLegacySourceArgumentPosition(result)
   }
 
   string toString() {
@@ -153,6 +128,15 @@ class ArgumentPosition extends TArgumentPosition {
     this.isCallee() and result = "callee"
     or
     this = TModeledArgumentPosition(result)
+    or
+    exists(int index |
+      this = TFunctionValueArgumentPosition(index) and result = "function-value argument: " + index
+    )
+    or
+    exists(string signature, int group |
+      this = TResolvedArgumentPosition(signature, group) and
+      result = "argument for " + TSourceParameterPosition(signature, group).(ParameterPosition)
+    )
     or
     result = "argument: " + this.getSourceOperand()
   }
@@ -163,30 +147,27 @@ class ImplicitArgumentPosition extends ArgumentPosition {
   ImplicitArgumentPosition() { this.isReceiver() or this.isCallee() }
 }
 
-bindingset[ppos, apos]
-pragma[inline_late]
-predicate typeInferenceParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
+predicate dataFlowParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
   ppos.isReceiver() and apos.isReceiver()
   or
   ppos.isCallee() and apos.isCallee()
   or
   ppos = TSetterValueParameterPosition() and apos = TSetterValueArgumentPosition()
   or
-  exists(string parameters, string arguments, int group, int index |
-    ppos.isSourcePosition(parameters, group) and
-    apos.isSourcePosition(arguments, index) and
-    Signatures::matchesPosition(arguments, index, parameters, group)
+  exists(string signature, int group |
+    apos = TResolvedArgumentPosition(signature, group) and ppos.isSourcePosition(signature, group)
   )
-}
-
-bindingset[ppos, apos]
-pragma[inline_late]
-predicate dataFlowParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
-  typeInferenceParameterMatch(ppos, apos)
+  or
+  // Property setters are resolved as accessor calls, not as call expressions.
+  apos = TPropertySetterValueArgumentPosition() and
+  exists(ParameterEx p |
+    Signatures::parameterSlot(any(SetterDeclaration setter), 1, p) and
+    ppos = getParameterExPosition(p)
+  )
   or
   // Function values are called without the declaration's original external labels.
   exists(int index |
-    apos = TFunctionValueArgumentPosition(_, index) and ppos.isSourcePosition(_, index + 1)
+    apos = TFunctionValueArgumentPosition(index) and ppos.isSourcePosition(_, index + 1)
   )
   or
   // Legacy MaD does not distinguish repeated labels and counts only unlabeled arguments.
@@ -213,15 +194,26 @@ ParameterPosition getParameterPosition(Parameter p) {
   result = getParameterExPosition(any(ParameterEx ex | ex.asParameter() = p))
 }
 
-ArgumentPosition getArgumentPosition(CallExpr call, Argument arg) {
-  exists(int index | arg = call.getArgument(index) |
-    result = TSourceArgumentPosition(Signatures::callSignature(call), index)
+/** Gets the declaration signature and group of each resolved parameter for `arg`. */
+pragma[nomagic]
+ArgumentPosition getResolvedArgumentPosition(CallExpr call, Argument arg, boolean setter) {
+  exists(Callable target, ParameterEx p, string signature, int group |
+    TI::resolveArgumentParameter(call, target, arg, p) and
+    (if target instanceof SetterMethodDeclaration then setter = true else setter = false) and
+    sourceParameter(p, signature, group) and
+    result = TResolvedArgumentPosition(signature, group)
   )
+}
+
+/** Gets the call-site operand independently of the resolved parameter's label or index. */
+ArgumentPosition getLegacySourceArgumentPosition(CallExpr call, Argument arg) {
+  arg = call.getAnArgument() and
+  result = TLegacySourceArgumentPosition([arg.getName() + ":", arg.getPositionalIndex().toString()])
 }
 
 ArgumentPosition getFunctionValueArgumentPosition(CallExpr call, Argument arg) {
   exists(int index | arg = call.getArgument(index) and arg.isPositional() |
-    result = TFunctionValueArgumentPosition(Signatures::callSignature(call), index)
+    result = TFunctionValueArgumentPosition(index)
   )
 }
 
@@ -230,5 +222,5 @@ ArgumentPosition setterValueArgumentPosition() { result = TSetterValueArgumentPo
 
 /** Gets the position of the new value passed to a property setter. */
 ArgumentPosition propertySetterValueArgumentPosition() {
-  result = TSourceArgumentPosition(Signatures::propertySetterSignature(), 0)
+  result = TPropertySetterValueArgumentPosition()
 }

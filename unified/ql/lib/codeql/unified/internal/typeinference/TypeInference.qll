@@ -31,6 +31,7 @@ private import TypeMention
 private import TypeInferencePlugin
 private import TypeInferencePlugin as Plugin
 private import CallSignatures as Signatures
+private import codeql.unified.internal.ParameterPositions as PP
 
 class Type = T::Type;
 
@@ -544,9 +545,9 @@ module Input3 implements InputSig3 {
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
 
-  import codeql.unified.internal.ParameterPositions
+  class ParameterPosition = PP::ParameterPosition;
 
-  predicate parameterMatch = typeInferenceParameterMatch/2;
+  import TypeInferencePositions
 
   class InvocationResolutionContext = Unit;
 
