@@ -223,10 +223,6 @@ fn collect_extras(node: Node<'_>, source: &[u8], out: &mut Vec<ExtraToken>) {
 }
 
 /// Extract a desugared YEAST AST and its side-channel `extra` tokens.
-///
-/// Returns every TRAP label allocated for each reachable [`yeast::OutputId`].
-/// A single output id may have multiple labels when it occurs in multiple
-/// structural positions.
 #[allow(clippy::too_many_arguments)]
 pub fn extract_output_ast(
     language_prefix: &str,
@@ -238,7 +234,7 @@ pub fn extract_output_ast(
     source: &[u8],
     ast: &yeast::OutputAst,
     extras: &[ExtraToken],
-) -> Result<BTreeMap<yeast::OutputId, Vec<trap::Label>>, String> {
+) {
     let path_str = file_paths::normalize_and_transform_path(path, transformer);
     let source_root = std::env::current_dir()
         .ok()
@@ -263,7 +259,6 @@ pub fn extract_output_ast(
     for extra in extras {
         visitor.emit_extra(extra);
     }
-    Ok(visitor.output_labels)
 }
 
 /// A lightweight [`AstNode`] over a piece of side-channel `extra` content
@@ -346,7 +341,6 @@ struct Visitor<'a> {
     /// matched against the dbscheme for the node. If the expectations are met
     /// the corresponding row definitions are added to the trap output.
     stack: Vec<(trap::Label, usize, Vec<ChildNode>)>,
-    output_labels: BTreeMap<yeast::OutputId, Vec<trap::Label>>,
 }
 
 impl<'a> Visitor<'a> {
@@ -371,20 +365,11 @@ impl<'a> Visitor<'a> {
             trivia_tokeninfo_table_name: format!("{language_prefix}_trivia_tokeninfo"),
             schema,
             stack: Vec::new(),
-            output_labels: BTreeMap::new(),
         }
     }
 
-    fn enter_output_node<N: AstNode>(&mut self, id: yeast::OutputId, node: &N) -> bool {
-        if scalar_type(node).is_some() {
-            return false;
-        }
-        let recurse = self.enter_node(node);
-        if recurse {
-            let label = self.stack.last().expect("entered node must be on stack").0;
-            self.output_labels.entry(id).or_default().push(label);
-        }
-        recurse
+    fn enter_output_node<N: AstNode>(&mut self, node: &N) -> bool {
+        scalar_type(node).is_none() && self.enter_node(node)
     }
 
     /// Emit an `extra` token (a location row plus a `trivia_tokeninfo` row) for
@@ -899,7 +884,7 @@ fn traverse(tree: &Tree, visitor: &mut Visitor) {
 fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
     let node = |id| tree.get_node(id).expect("child id must be in the AST");
     let root = tree.get_root();
-    visitor.enter_output_node(root, node(root));
+    visitor.enter_output_node(node(root));
 
     // Use an explicit stack to visit all nodes in depth-first order. We
     // could've used recursion, but this avoids overflowing the call stack on
@@ -907,7 +892,7 @@ fn traverse_yeast(tree: &yeast::OutputAst, visitor: &mut Visitor) {
     let mut stack = vec![(None, root, tree.children(root))];
     while let Some((_, _, children)) = stack.last_mut() {
         if let Some((field_name, child)) = children.next() {
-            if visitor.enter_output_node(child, node(child)) {
+            if visitor.enter_output_node(node(child)) {
                 stack.push((field_name, child, tree.children(child)));
             } else {
                 visitor.leave_output_node(field_name, node(child));
@@ -931,7 +916,7 @@ mod tests {
             ("Boolean", "True", "false"),
             ("Boolean", "1", "false"),
         ] {
-            let (trap, _, _) = extract_scalar_fields(scalar, text, valid);
+            let trap = extract_scalar_fields(scalar, text, valid);
             assert!(
                 trap.contains(&format!("Invalid {scalar} scalar value.")),
                 "{trap}"
@@ -942,6 +927,8 @@ mod tests {
 
     #[test]
     fn scalar_fields_are_values_not_child_nodes() {
+        let labels =
+            regex::Regex::new(r"test_string_literal_def\((#[0-9a-f]+),(#[0-9a-f]+),").unwrap();
         for (scalar, value, other, expected, other_expected) in [
             ("String", "\"raw\"", "", "\"\"\"raw\"\"\"", "\"\""),
             ("Int", "123", "456", "123", "456"),
@@ -950,8 +937,12 @@ mod tests {
             ("Float", "-inf", "1e999", "-1e999", "Infinity"),
             ("Boolean", "true", "false", "true", "false"),
         ] {
-            let (trap, root_label, child_label) = extract_scalar_fields(scalar, value, other);
+            let trap = extract_scalar_fields(scalar, value, other);
             assert!(!trap.contains("diagnostics("), "{trap}");
+            let labels = labels.captures(&trap).expect("missing string literal");
+            let root_label = &labels[1];
+            let child_label = &labels[2];
+            assert_eq!(trap.matches("test_ast_node_location(").count(), 2);
             assert!(
                 trap.contains(&format!(
                     "test_string_literal_def({root_label},{child_label},{other_expected},{expected})"
@@ -978,11 +969,7 @@ mod tests {
         }
     }
 
-    fn extract_scalar_fields(
-        scalar: &'static str,
-        value: &str,
-        other: &str,
-    ) -> (String, trap::Label, trap::Label) {
+    fn extract_scalar_fields(scalar: &'static str, value: &str, other: &str) -> String {
         let yaml = format!(
             r"
 named:
@@ -1019,7 +1006,7 @@ named:
 
         let mut diagnostics_writer = diagnostics::DiagnosticLoggers::new("test").logger();
         let mut writer = trap::Writer::new();
-        let labels = extract_output_ast(
+        extract_output_ast(
             "test",
             &node_types,
             &mut diagnostics_writer,
@@ -1029,11 +1016,7 @@ named:
             b"",
             &ast,
             &[],
-        )
-        .unwrap();
-        assert_eq!(labels.len(), 2);
-        let root_label = labels[&root][0];
-        let child_label = labels[&child][0];
+        );
         let trap_path = std::env::temp_dir().join(format!(
             "codeql-scalar-fields-{}.trap",
             rand::random::<u64>()
@@ -1044,7 +1027,7 @@ named:
         let trap = std::fs::read_to_string(&trap_path).unwrap();
         std::fs::remove_file(trap_path).unwrap();
 
-        (trap, root_label, child_label)
+        trap
     }
 
     #[test]
@@ -1091,7 +1074,7 @@ named:
 
         let mut diagnostics_writer = diagnostics::DiagnosticLoggers::new("test").logger();
         let mut trap_writer = trap::Writer::new();
-        let labels = extract_output_ast(
+        extract_output_ast(
             "test",
             &node_types,
             &mut diagnostics_writer,
@@ -1101,22 +1084,7 @@ named:
             b"",
             &ast,
             &[],
-        )
-        .unwrap();
-
-        let literal_labels = &labels[&literal];
-        assert_eq!(literal_labels.len(), 2);
-        assert_ne!(literal_labels[0], literal_labels[1]);
-        let root_label = labels[&root][0];
-        let first_container_label = labels[&first_container][0];
-        let second_container_label = labels[&second_container][0];
-
-        for label in literal_labels {
-            trap_writer.add_tuple(
-                "test_string_literal_interpreted",
-                [(*label).into(), "value".into()],
-            );
-        }
+        );
 
         let trap_path = std::env::temp_dir().join(format!(
             "codeql-output-reuse-{}.trap",
@@ -1128,27 +1096,28 @@ named:
         let trap = std::fs::read_to_string(&trap_path).unwrap();
         std::fs::remove_file(trap_path).unwrap();
 
-        assert!(trap.contains(&format!(
-            "test_ast_node_parent({first_container_label},{root_label},0)"
-        )));
-        assert!(trap.contains(&format!(
-            "test_ast_node_parent({second_container_label},{root_label},1)"
-        )));
-        assert!(trap.contains(&format!(
-            "test_ast_node_parent({},{first_container_label},0)",
-            literal_labels[0]
-        )));
-        assert!(trap.contains(&format!(
-            "test_ast_node_parent({},{second_container_label},0)",
-            literal_labels[1]
-        )));
-        assert!(trap.contains(&format!(
-            "test_string_literal_interpreted({},\"value\")",
-            literal_labels[0]
-        )));
-        assert!(trap.contains(&format!(
-            "test_string_literal_interpreted({},\"value\")",
-            literal_labels[1]
-        )));
+        assert!(!trap.contains("diagnostics("), "{trap}");
+        let container_pattern =
+            regex::Regex::new(r"test_container_def\((#[0-9a-f]+),(#[0-9a-f]+)\)").unwrap();
+        let containers: Vec<_> = container_pattern.captures_iter(&trap).collect();
+        assert_eq!(containers.len(), 2, "{trap}");
+        assert_ne!(containers[0][1], containers[1][1]);
+        assert_ne!(containers[0][2], containers[1][2]);
+        let root_pattern = regex::Regex::new(r"test_root_node\((#[0-9a-f]+),0,").unwrap();
+        let root = root_pattern.captures(&trap).expect("missing root");
+        for (index, container) in containers.iter().enumerate() {
+            let container_label = &container[1];
+            let literal_label = &container[2];
+            let root_label = &root[1];
+            assert!(trap.contains(&format!(
+                "test_ast_node_parent({container_label},{root_label},{index})"
+            )));
+            assert!(trap.contains(&format!(
+                "test_ast_node_parent({literal_label},{container_label},0)"
+            )));
+            assert!(trap.contains(&format!(
+                "test_root_node({root_label},{index},{container_label})"
+            )));
+        }
     }
 }
