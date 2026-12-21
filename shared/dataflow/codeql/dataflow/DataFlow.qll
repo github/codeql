@@ -236,7 +236,6 @@ signature module InputSig<LocationSig Location> {
    * Holds if the parameter position `ppos` matches the argument position
    * `apos`.
    */
-  bindingset[ppos, apos]
   predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos);
 
   /**

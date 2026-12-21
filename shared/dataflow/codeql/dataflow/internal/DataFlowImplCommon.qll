@@ -196,8 +196,7 @@ module MakeImplCommon<LocationSig Location, InputSig<Location> Lang> {
    * Holds if `arg` is an argument of `call` with an argument position that matches
    * parameter position `ppos`.
    */
-  bindingset[ppos]
-  pragma[inline_late]
+  pragma[noinline]
   predicate argumentPositionMatch(Call call, ArgNode arg, ParameterPosition ppos) {
     exists(ArgumentPosition apos |
       arg.argumentOf(call, apos) and
@@ -390,7 +389,7 @@ module MakeImplCommon<LocationSig Location, InputSig<Location> Lang> {
       CallOption lastCall
     ) {
       revLambdaFlow(lambdaCall, kind, out, t, _, toJump, lastCall) and
-      exists(ValueReturnKind rk |
+      exists(ReturnKindExt rk |
         out = getAnOutNodeExt(call, rk) and
         lambdaCall(call, _, _)
       )
@@ -1046,7 +1045,6 @@ module MakeImplCommon<LocationSig Location, InputSig<Location> Lang> {
 
     cached
     OutNodeEx getAnOutNodeEx(Call call, ReturnKindExt k) {
-      exists(viableReturnPos(call, k)) and
       result.asNode() = getAnOutNodeExt(call, k)
     }
 
@@ -2379,7 +2377,7 @@ module MakeImplCommon<LocationSig Location, InputSig<Location> Lang> {
     OutNodeExt() { outNodeExt(this) }
   }
 
-  bindingset[k]
+  pragma[nomagic]
   OutNodeExt getAnOutNodeExt(Call call, ReturnKindExt k) {
     result = getAnOutNode(call, k.(ValueReturnKind).getKind())
     or
@@ -2419,7 +2417,7 @@ module MakeImplCommon<LocationSig Location, InputSig<Location> Lang> {
 
     ParameterPosition getPosition() { result = pos }
 
-    bindingset[this, result]
+    pragma[nomagic]
     ArgumentPosition getAMatchingArgumentPosition() { parameterMatch(pos, result) }
 
     override string toString() { result = "param update " + pos }
