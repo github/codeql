@@ -1,62 +1,22 @@
-//! Converts the swift-syntax JSON syntax tree into a [`yeast::Ast`], the
-//! in-memory format the CodeQL desugaring rules operate on.
-//!
-//! The JSON tree is produced by the `swift-syntax-rs` crate's Swift FFI shim
-//! (`parse_to_json`). This module needs no Swift toolchain, so the extractor
-//! consumes swift-syntax output out-of-process.
-//!
-//! The mapping mirrors tree-sitter's node model, which is what yeast (and the
-//! extractor's rewrite rules) expect:
-//!
-//! * **Layout nodes** (e.g. `functionDecl`) and **varying tokens** (identifiers,
-//!   literals, operators — the ones whose text is not determined by their kind)
-//!   become **named** nodes, keyed by their kind name.
-//! * **Fixed tokens** (keywords and punctuation, whose text is fully determined
-//!   by their kind) become **anonymous** nodes, keyed by their text — exactly
-//!   how tree-sitter models anonymous tokens (e.g. `"func"`, `"->"`).
-//! * Collection nodes are already elided to JSON arrays upstream, so a
-//!   list-valued field maps directly to that field holding several children.
-//!
-//! Note: this preserves swift-syntax's own kind/field names; the rewrite rules
-//! in [`super::swift`] match those names directly.
+//! Decode swift-syntax layout nodes, tokens and trivia into the Swift arena.
 
-use std::collections::BTreeMap;
-
-use codeql_extractor::extractor::ExtraToken;
+use super::{InputAst, syntax};
 use serde::Deserialize;
 use serde_json::Value;
-use yeast::{Ast, Id, NodeContent, Point, Range};
+use yeast::{Id, Point, Range};
 
-/// The result of adapting a swift-syntax JSON tree: the [`yeast::Ast`] plus the
-/// comment/`unexpectedText` [`ExtraToken`]s harvested from it (in source order).
-///
-/// The extra tokens are collected into a side channel rather than embedded in
-/// the [`yeast::Ast`], mirroring how the extractor treats tree-sitter `extra`
-/// nodes: they carry a location and text but are not attached to a parent.
-pub struct AdaptedTree {
-    pub ast: Ast,
-    pub extras: Vec<ExtraToken>,
+/// A comment or unexpected text recovered from trivia, outside the AST.
+pub struct ExtraToken {
+    /// Written verbatim into the `unified_trivia_tokeninfo` table.
+    pub kind: usize,
+    pub range: Range,
+    pub text: String,
 }
 
-/// swift-syntax `TokenKind` cases whose text is *not* determined by the kind
-/// (i.e. `TokenKind.defaultText == nil`). These carry varying information and
-/// are modelled as named leaf nodes; every other token is a fixed
-/// keyword/punctuation token modelled as an anonymous token keyed by its text.
-const VARYING_TOKEN_KINDS: &[&str] = &[
-    "identifier",
-    "integerLiteral",
-    "floatLiteral",
-    "stringSegment",
-    "binaryOperator",
-    "prefixOperator",
-    "postfixOperator",
-    "dollarIdentifier",
-    "regexLiteralPattern",
-    "rawStringPoundDelimiter",
-    "regexPoundDelimiter",
-    "shebang",
-    "unknown",
-];
+pub struct AdaptedTree {
+    pub ast: InputAst,
+    pub extras: Vec<ExtraToken>,
+}
 
 /// Keys of a node object that carry metadata rather than a structural child.
 fn is_metadata_key(key: &str) -> bool {
@@ -74,7 +34,7 @@ fn is_metadata_key(key: &str) -> bool {
     )
 }
 
-/// Converts compact UTF-8 byte offsets into tree-sitter-style points.
+/// Converts compact UTF-8 byte offsets into line and column positions.
 struct LocationTable {
     line_starts: Vec<usize>,
 }
@@ -128,83 +88,53 @@ impl LocationTable {
     }
 }
 
-/// The classification of a JSON node into a yeast kind name and named-ness.
-struct KindInfo {
-    /// The name under which the kind is registered in the schema.
-    name: String,
-    /// `true` for named nodes (layout nodes + varying tokens), `false` for
-    /// anonymous tokens (fixed keywords/punctuation).
-    is_named: bool,
-    /// The leaf text for tokens or the interpreted value of a numeric literal
-    /// expression.
-    text: String,
-}
-
-/// Determine the kind name / named-ness / text for a JSON node object.
-fn classify(node: &Value) -> Result<KindInfo, String> {
-    let kind = node
-        .get("kind")
-        .and_then(Value::as_str)
-        .ok_or("node object is missing a string `kind`")?;
-
-    if kind != "token" {
-        // Layout node: named, keyed by its kind, no leaf text.
-        return Ok(KindInfo {
-            name: kind.to_string(),
-            is_named: true,
-            text: node
-                .get("$literalValue")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned(),
-        });
-    }
-
-    let token_kind = node
-        .get("tokenKind")
-        .and_then(Value::as_str)
-        .ok_or("token is missing a string `tokenKind`")?;
-    let text = node
-        .get("text")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
-
-    // The case name is the part before any `(payload)` in the debug rendering.
-    let case_name = token_kind.split('(').next().unwrap_or(token_kind);
-
-    if VARYING_TOKEN_KINDS.contains(&case_name) {
-        // Varying token: named leaf, keyed by its case name.
-        Ok(KindInfo {
-            name: case_name.to_string(),
-            is_named: true,
-            text,
-        })
+fn build(
+    node: &Value,
+    locations: &LocationTable,
+    ast: &mut InputAst,
+    extras: &mut Vec<ExtraToken>,
+) -> Result<Id, String> {
+    let kind = node["kind"]
+        .as_str()
+        .ok_or("node is missing a string `kind`")?;
+    let mut range = locations.range(node);
+    let (data, value) = if kind == "token" {
+        collect_extras(node, locations, extras);
+        let token = node["tokenKind"]
+            .as_str()
+            .ok_or("token is missing `tokenKind`")?;
+        let case = token.split('(').next().unwrap();
+        let data =
+            syntax::Node::parse(case, |_| None).unwrap_or(syntax::Node::Token(syntax::Token {}));
+        (data, node["text"].as_str())
     } else {
-        // Fixed token: anonymous, keyed by its text (as tree-sitter does).
-        // `endOfFile` has empty text, so fall back to the case name there.
-        let name = if text.is_empty() {
-            case_name.to_string()
-        } else {
-            text.clone()
-        };
-        Ok(KindInfo {
-            name,
-            is_named: false,
-            text,
+        // Visit even recovery children that are not part of the regular
+        // layout, so that their trivia and source extents are preserved.
+        let mut fields = Vec::new();
+        for (key, value) in node.as_object().unwrap() {
+            if is_metadata_key(key) {
+                continue;
+            }
+            let mut ids = Vec::new();
+            for child in children_of(value) {
+                let id = build(child, locations, ast, extras)?;
+                if let Some(child) = ast[id].source_range() {
+                    range = Some(range.map_or(child, |r| r.union(child)));
+                }
+                ids.push(id);
+            }
+            fields.push((key, ids));
+        }
+        let data = syntax::Node::parse(kind, |key| {
+            fields
+                .iter_mut()
+                .find(|(k, _)| *k == key)
+                .map(|(_, ids)| std::mem::take(ids))
         })
-    }
-}
-
-/// Iterate over a node object's structural (field, value) pairs in a stable
-/// order, skipping metadata keys.
-fn field_entries(node: &Value) -> Vec<(&str, &Value)> {
-    node.as_object().map_or_default(|map| {
-        map.iter()
-            .filter(|(k, _)| !is_metadata_key(k))
-            .map(|(k, v)| (k.as_str(), v))
-            .collect()
-    })
+        .ok_or_else(|| format!("unknown Swift syntax kind `{kind}`"))?;
+        (data, node["$literalValue"].as_str())
+    };
+    Ok(ast.insert(data, range, value.map(str::to_owned)))
 }
 
 /// The child node objects held by a field value.
@@ -226,48 +156,6 @@ fn children_of(value: &Value) -> Vec<&Value> {
     let mut children = Vec::new();
     collect(value, &mut children);
     children
-}
-
-/// Recursively build `node` (and its descendants) into `ast`, returning its id.
-///
-/// This is a single traversal: each node's kind and field names are registered
-/// in the schema on the fly, immediately before the node is created. Children
-/// are built first so a parent's field lists reference existing ids. Any
-/// comment/`unexpectedText` trivia carried by a token is harvested into
-/// `extras` (as [`ExtraToken`]s) during the same pass rather than embedded in
-/// the tree.
-fn build(
-    node: &Value,
-    locations: &LocationTable,
-    ast: &mut Ast,
-    extras: &mut Vec<ExtraToken>,
-) -> Result<Id, String> {
-    let info = classify(node)?;
-    collect_extras(node, locations, extras);
-
-    let mut fields: BTreeMap<u16, Vec<Id>> = BTreeMap::new();
-    for (field, value) in field_entries(node) {
-        let field_id = ast.register_field(field);
-        let mut ids = Vec::new();
-        for child in children_of(value) {
-            ids.push(build(child, locations, ast, extras)?);
-        }
-        fields.insert(field_id, ids);
-    }
-
-    let kind_id = if info.is_named {
-        ast.register_kind(&info.name)
-    } else {
-        ast.register_unnamed_kind(&info.name)
-    };
-
-    Ok(ast.create_node_with_range(
-        kind_id,
-        NodeContent::DynamicString(info.text),
-        fields,
-        info.is_named,
-        locations.range(node),
-    ))
 }
 
 /// Harvest a token's `leadingTrivia`/`trailingTrivia` pieces (each already
@@ -315,19 +203,6 @@ fn trivia_kind_id(kind: &str) -> usize {
     }
 }
 
-/// The authoritative swift-syntax input node-types schema, generated from
-/// swift-syntax by `swift-syntax-rs/schemagen` (run
-/// `unified/scripts/regenerate-node-types.sh` to refresh it).
-/// [`json_to_ast`] seeds every parse with the schema built from this,
-/// pre-registering every input kind and field so rule matching never references
-/// a name absent from a given file's tree.
-const SWIFT_NODE_TYPES: &str = include_str!("../../../swift_node_types.yml");
-
-/// Convert a swift-syntax JSON tree (as produced by [`crate::parse_to_json`])
-/// into a [`yeast::Ast`] plus the comment/`unexpectedText` trivia harvested
-/// from it. Both are produced in a single traversal. The AST is seeded with the
-/// authoritative swift-syntax schema ([`SWIFT_NODE_TYPES`]); the adapter only
-/// ever consumes swift-syntax input, so the schema is not a parameter.
 pub fn json_to_ast(json: &str) -> Result<AdaptedTree, String> {
     let mut deserializer = serde_json::Deserializer::from_str(json);
     deserializer.disable_recursion_limit();
@@ -337,7 +212,7 @@ pub fn json_to_ast(json: &str) -> Result<AdaptedTree, String> {
         .map_err(|e| format!("invalid JSON: {e}"))?;
     let locations = LocationTable::from_root(&root)?;
 
-    let mut ast = Ast::with_schema(yeast::node_types_yaml::schema_from_yaml(SWIFT_NODE_TYPES)?);
+    let mut ast = InputAst::default();
     let mut extras = Vec::new();
     let root_id = build(&root, &locations, &mut ast, &mut extras)?;
     ast.set_root(root_id);
@@ -399,30 +274,28 @@ mod tests {
             .expect("adapter should succeed")
             .ast;
         let root = ast.get_root();
-        let root_node = ast.get_node(root).expect("root exists");
-        assert_eq!(root_node.kind_name(), "sourceFile");
-        assert!(root_node.is_named());
+        let syntax::Node::SourceFile(file) = syntax::view(&ast, root) else {
+            panic!()
+        };
+        assert_eq!(file.statements.len(), 1);
+        assert!(file.end_of_file_token.is_none());
     }
 
     #[test]
-    fn classifies_named_and_anonymous_tokens() {
+    fn distinguishes_fixed_and_varying_tokens() {
         let ast = json_to_ast(sample_json())
             .expect("adapter should succeed")
             .ast;
-        // Walk all nodes and collect (kind_name, is_named) for the two tokens.
-        let mut let_named = None;
-        let mut ident_named = None;
-        for node in ast.nodes() {
-            match node.kind_name() {
-                "let" => let_named = Some(node.is_named()),
-                "identifier" => ident_named = Some(node.is_named()),
-                _ => {}
-            }
-        }
-        // Fixed keyword `let` is anonymous (keyed by its text "let").
-        assert_eq!(let_named, Some(false));
-        // Varying `identifier` is a named leaf.
-        assert_eq!(ident_named, Some(true));
+        assert!(
+            ast.nodes()
+                .iter()
+                .any(|n| matches!(n.data, syntax::Node::Token(_)) && n.text() == Some("let"))
+        );
+        assert!(
+            ast.nodes()
+                .iter()
+                .any(|n| matches!(n.data, syntax::Node::Identifier(_)) && n.text() == Some("x"))
+        );
     }
 
     #[test]
@@ -451,10 +324,11 @@ mod tests {
             .find(|n| n.kind_name() == "identifier")
             .expect("identifier node exists");
         // `x` is at UTF-8 byte range 4..5 on the first line.
-        assert_eq!(ident.start_byte(), 4);
-        assert_eq!(ident.end_byte(), 5);
-        assert_eq!(ident.start_position(), Point::new(0, 4));
-        assert_eq!(ident.end_position(), Point::new(0, 5));
+        let range = ident.source_range().unwrap();
+        assert_eq!(range.start_byte, 4);
+        assert_eq!(range.end_byte, 5);
+        assert_eq!(range.start_point, Point::new(0, 4));
+        assert_eq!(range.end_point, Point::new(0, 5));
     }
 
     #[test]
@@ -480,10 +354,11 @@ mod tests {
             .iter()
             .find(|n| n.kind_name() == "identifier")
             .expect("identifier node exists");
-        assert_eq!(ident.start_byte(), 15);
-        assert_eq!(ident.end_byte(), 16);
-        assert_eq!(ident.start_position(), Point::new(1, 4));
-        assert_eq!(ident.end_position(), Point::new(1, 5));
+        let range = ident.source_range().unwrap();
+        assert_eq!(range.start_byte, 15);
+        assert_eq!(range.end_byte, 16);
+        assert_eq!(range.start_point, Point::new(1, 4));
+        assert_eq!(range.end_point, Point::new(1, 5));
     }
 
     #[test]

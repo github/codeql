@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::Path;
 
-use codeql_extractor::extractor::desugaring;
-use yeast::OutputAst as Ast;
-use yeast::dump::{DumpOptions, dump_ast, dump_ast_with_type_errors_and_options};
+#[path = "common/dump.rs"]
+mod dump;
+use dump::dump;
 
 #[path = "../src/languages/mod.rs"]
 mod languages;
@@ -59,22 +59,6 @@ fn render_corpus(case: &CorpusCase) -> String {
     )
 }
 
-/// Parse `input` through the language's parser and desugar it, returning the
-/// mapped AST.
-fn run_desugaring(lang: &desugaring::LanguageSpec, input: &str) -> Result<Ast, String> {
-    let parsed = lang.parse(input.as_bytes())?;
-    lang.desugar(parsed.ast)
-        .map_err(|e| format!("Desugaring failed: {e}"))
-}
-
-/// Produce the raw (pre-desugar) parse tree dump for `input` — the `yeast::Ast`
-/// the language's parser builds, before any desugaring rules. Useful for seeing
-/// what the mapping rules operate on.
-fn dump_raw_parse(lang: &desugaring::LanguageSpec, input: &str) -> Result<String, String> {
-    let parsed = lang.parse(input.as_bytes())?;
-    Ok(dump_ast(&parsed.ast, parsed.ast.get_root(), input))
-}
-
 /// Collect the set of corpus test "stems" (paths without an extension) under
 /// `dir`. A stem is discovered from either a `.swift` source file or a
 /// `.output` file, so that a `.swift` with no `.output` (a freshly added test)
@@ -116,133 +100,105 @@ fn corpus_dir() -> std::path::PathBuf {
 #[allow(clippy::too_many_lines)]
 fn test_corpus() {
     let update_mode = update_mode_enabled();
-    let all_languages = languages::all_language_specs();
-    let corpus_dir = corpus_dir();
+    let lang_corpus_dir = corpus_dir().join("swift");
+    let output_schema = yeast::Schema::parse(include_str!("../ast_types.yml"))
+        .expect("Failed to parse ast_types.yml");
 
-    for lang in all_languages {
-        let output_schema = yeast::node_types_yaml::schema_from_yaml(languages::OUTPUT_AST_SCHEMA)
-            .expect("Failed to parse OUTPUT_AST_SCHEMA YAML");
+    let mut stems = Vec::new();
+    collect_corpus_stems(&lang_corpus_dir, &mut stems);
+    stems.sort();
+    stems.dedup();
 
-        let lang_corpus_dir = corpus_dir.join(lang.prefix);
-        if !lang_corpus_dir.exists() {
-            continue;
-        }
+    for stem in stems {
+        let swift_path = stem.with_extension("swift");
+        let output_path = stem.with_extension("output");
+        let mut failures = Vec::new();
 
-        let mut stems = Vec::new();
-        collect_corpus_stems(&lang_corpus_dir, &mut stems);
-        stems.sort();
-        stems.dedup();
+        // The canonical test case lives in the `.swift` file and is the
+        // source of truth. An `.output` file without a `.swift` sibling is
+        // an orphan: there is nothing to drive it from.
+        assert!(
+            swift_path.exists(),
+            "Found {} with no corresponding test case; add {} or remove the output file",
+            output_path.display(),
+            swift_path.display()
+        );
 
-        for stem in stems {
-            let swift_path = stem.with_extension("swift");
-            let output_path = stem.with_extension("output");
-            let mut failures = Vec::new();
+        let swift_input = fs::read_to_string(&swift_path)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", swift_path.display()))
+            .trim()
+            .to_string();
 
-            // The canonical test case lives in the `.swift` file and is the
-            // source of truth. An `.output` file without a `.swift` sibling is
-            // an orphan: there is nothing to drive it from.
-            assert!(
-                swift_path.exists(),
-                "Found {} with no corresponding test case; add {} or remove the output file",
-                output_path.display(),
-                swift_path.display()
-            );
+        // Build the case from the existing `.output` file when present.
+        // When it is missing (a freshly added `.swift`), start from an
+        // empty case: update mode will generate it, and a normal test run
+        // reports the missing output.
+        let mut case = if output_path.exists() {
+            let content = fs::read_to_string(&output_path)
+                .unwrap_or_else(|e| panic!("Failed to read {}: {e}", output_path.display()));
+            parse_corpus(&content)
+        } else {
+            if !update_mode {
+                failures.push(format!(
+                    "Missing output file {}; run scripts/update-corpus.sh to generate it",
+                    output_path.display()
+                ));
+            }
+            CorpusCase {
+                input: String::new(),
+                raw: String::new(),
+                expected: String::new(),
+            }
+        };
 
-            let swift_input = fs::read_to_string(&swift_path)
-                .unwrap_or_else(|e| panic!("Failed to read {}: {e}", swift_path.display()))
-                .trim()
-                .to_string();
+        {
+            // The input section in the `.output` file is a generated copy
+            // of the `.swift` source, kept only so reviewers can see the
+            // source alongside its printed ASTs.
+            if update_mode {
+                case.input = swift_input.clone();
+            } else if output_path.exists() && case.input.trim() != swift_input {
+                failures.push(format!(
+                    "Test case copy out of date in {}; rerun update-corpus to regenerate from {}",
+                    output_path.display(),
+                    swift_path.display()
+                ));
+            }
+            // Ensure the AST passes below operate on the source of truth.
+            let case_input = swift_input;
 
-            // Build the case from the existing `.output` file when present.
-            // When it is missing (a freshly added `.swift`), start from an
-            // empty case: update mode will generate it, and a normal test run
-            // reports the missing output.
-            let mut case = if output_path.exists() {
-                let content = fs::read_to_string(&output_path)
-                    .unwrap_or_else(|e| panic!("Failed to read {}: {e}", output_path.display()));
-                parse_corpus(&content)
-            } else {
-                if !update_mode {
+            let parsed = languages::parse_swift(case_input.as_bytes())
+                .unwrap_or_else(|e| panic!("Raw parse failed in {}: {e}", output_path.display()));
+            let actual_raw = dump(&parsed.ast, &case_input, None);
+            if update_mode {
+                case.raw = actual_raw.trim().to_string();
+            } else if output_path.exists() && case.raw.trim() != actual_raw.trim() {
+                failures.push(format!(
+                    "Raw parse mismatch in {}:\nEXPECTED:\n\n{}\n\nACTUAL:\n\n{}",
+                    output_path.display(),
+                    case.raw.trim(),
+                    actual_raw.trim()
+                ));
+            }
+            match languages::desugar(parsed.ast) {
+                Err(e) => {
                     failures.push(format!(
-                        "Missing output file {}; run scripts/update-corpus.sh to generate it",
-                        output_path.display()
-                    ));
-                }
-                CorpusCase {
-                    input: String::new(),
-                    raw: String::new(),
-                    expected: String::new(),
-                }
-            };
-
-            {
-                // The input section in the `.output` file is a generated copy
-                // of the `.swift` source, kept only so reviewers can see the
-                // source alongside its printed ASTs.
-                if update_mode {
-                    case.input = swift_input.clone();
-                } else if output_path.exists() && case.input.trim() != swift_input {
-                    failures.push(format!(
-                        "Test case copy out of date in {}; rerun update-corpus to regenerate from {}",
+                        "Desugaring failed in {}: {}",
                         output_path.display(),
-                        swift_path.display()
+                        e
                     ));
                 }
-                // Ensure the AST passes below operate on the source of truth.
-                let case_input = swift_input;
-
-                match dump_raw_parse(&lang, &case_input) {
-                    Err(e) => {
+                Ok(actual) => {
+                    let actual_dump = dump(&actual, &case_input, Some(&output_schema));
+                    if update_mode {
+                        case.expected = actual_dump.trim().to_string();
+                    } else if output_path.exists() && case.expected.trim() != actual_dump.trim() {
                         failures.push(format!(
-                            "Raw parse failed in {}: {}",
+                            "Test failed in {}:\nEXPECTED:\n\n{}\n\nACTUAL:\n\n{}",
                             output_path.display(),
-                            e
+                            case.expected.trim(),
+                            actual_dump.trim()
                         ));
-                    }
-                    Ok(actual_raw) => {
-                        if update_mode {
-                            case.raw = actual_raw.trim().to_string();
-                        } else if output_path.exists() && case.raw.trim() != actual_raw.trim() {
-                            failures.push(format!(
-                                "Raw parse mismatch in {}:\nEXPECTED:\n\n{}\n\nACTUAL:\n\n{}",
-                                output_path.display(),
-                                case.raw.trim(),
-                                actual_raw.trim()
-                            ));
-                        }
-                    }
-                }
-
-                match run_desugaring(&lang, &case_input) {
-                    Err(e) => {
-                        failures.push(format!(
-                            "Desugaring failed in {}: {}",
-                            output_path.display(),
-                            e
-                        ));
-                    }
-                    Ok(actual) => {
-                        let actual_dump = dump_ast_with_type_errors_and_options(
-                            &actual,
-                            actual.get_root(),
-                            &case_input,
-                            &output_schema,
-                            &DumpOptions {
-                                show_abridged_source: true,
-                                ..DumpOptions::default()
-                            },
-                        );
-                        if update_mode {
-                            case.expected = actual_dump.trim().to_string();
-                        } else if output_path.exists() && case.expected.trim() != actual_dump.trim()
-                        {
-                            failures.push(format!(
-                                "Test failed in {}:\nEXPECTED:\n\n{}\n\nACTUAL:\n\n{}",
-                                output_path.display(),
-                                case.expected.trim(),
-                                actual_dump.trim()
-                            ));
-                        }
                     }
                 }
             }
