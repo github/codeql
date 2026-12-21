@@ -83,7 +83,7 @@ module DataFlowInput implements InputSig<Location> {
     exists(ParameterEx p |
       p = n.(BuilderNode).asParameterEx() and
       c.asSourceCallable() = p.getCallable() and
-      pos = p.getPosition()
+      pos = [p.getPosition(), getPositionalParameterExPosition(p)]
     )
     or
     FlowSummaryOutput::summaryParameterNode(getSummaryNode(n), pos) and

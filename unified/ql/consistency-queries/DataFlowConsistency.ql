@@ -27,6 +27,13 @@ module ConsistencyInput implements InputSig<Location, DataFlowInput> {
     // a getter and a setter, which share the explicit arguments.
     exists(CallExpr e | e = call.asSetterCall() | arg.asExpr() = e.getAnArgument().getValue())
   }
+
+  predicate uniqueParameterNodePositionExclude(
+    DataFlowCallable c, DataFlowInput::ParameterPosition pos, DataFlow::Node p
+  ) {
+    // Source parameters additionally have a positional position, for calls to function values.
+    pos.isPositional(_) and exists(c) and exists(p)
+  }
 }
 
 module ConsistencyOutput =

@@ -40,6 +40,7 @@ private newtype TParameterPosition =
   TCalleeParameterPosition() or
   TSetterValueParameterPosition() or
   TSourceParameterPosition(string signature, int group) { sourceParameter(_, signature, group) } or
+  TPositionalParameterPosition(int index) { sourceParameter(_, _, index + 1) } or
   TModeledParameterPosition(string operand) { operand = modelOperand() }
 
 /** A position of a parameter. */
@@ -52,6 +53,12 @@ class ParameterPosition extends TParameterPosition {
   predicate isSourcePosition(string signature, int group) {
     this = TSourceParameterPosition(signature, group)
   }
+
+  /**
+   * Holds if this is the zero-based `index`, ignoring the signature. Data flow gives
+   * each source parameter this as an additional position, for calls to function values.
+   */
+  predicate isPositional(int index) { this = TPositionalParameterPosition(index) }
 
   /** Gets the legacy MaD operand for a position used in a flow summary. */
   string getModelOperand() {
@@ -83,6 +90,8 @@ class ParameterPosition extends TParameterPosition {
     this.isCallee() and result = "callee"
     or
     this = TModeledParameterPosition(result)
+    or
+    exists(int index | this.isPositional(index) and result = "positional parameter: " + index)
     or
     result = "parameter: " + this.getSourceOperand()
   }
@@ -147,6 +156,7 @@ class ImplicitArgumentPosition extends ArgumentPosition {
   ImplicitArgumentPosition() { this.isReceiver() or this.isCallee() }
 }
 
+pragma[nomagic]
 predicate dataFlowParameterMatch(ParameterPosition ppos, ArgumentPosition apos) {
   ppos.isReceiver() and apos.isReceiver()
   or
@@ -166,9 +176,7 @@ predicate dataFlowParameterMatch(ParameterPosition ppos, ArgumentPosition apos) 
   )
   or
   // Function values are called without the declaration's original external labels.
-  exists(int index |
-    apos = TFunctionValueArgumentPosition(index) and ppos.isSourcePosition(_, index + 1)
-  )
+  exists(int index | apos = TFunctionValueArgumentPosition(index) and ppos.isPositional(index))
   or
   // Legacy MaD does not distinguish repeated labels and counts only unlabeled arguments.
   ppos.getModelOperand() = apos.getSourceOperand()
@@ -192,6 +200,13 @@ ParameterPosition getParameterExPosition(ParameterEx p) {
 
 ParameterPosition getParameterPosition(Parameter p) {
   result = getParameterExPosition(any(ParameterEx ex | ex.asParameter() = p))
+}
+
+/** Gets the additional signature-independent position of `p`, used only by data flow. */
+ParameterPosition getPositionalParameterExPosition(ParameterEx p) {
+  exists(int group |
+    sourceParameter(p, _, group) and result = TPositionalParameterPosition(group - 1)
+  )
 }
 
 /** Gets the declaration signature and group of each resolved parameter for `arg`. */
