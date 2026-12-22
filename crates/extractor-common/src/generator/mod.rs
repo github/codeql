@@ -359,7 +359,7 @@ fn add_field_for_column_storage<'a>(
     )
 }
 
-/// Converts the given tree-sitter node types into CodeQL dbscheme entries.
+/// Converts the given node types into CodeQL dbscheme entries.
 /// Returns a tuple containing:
 ///
 /// 1. A vector of dbscheme entries.
@@ -385,7 +385,7 @@ fn convert_nodes(
             node_types::EntryKind::Union {
                 members: n_members, ..
             } => {
-                // It's a tree-sitter supertype node, for which we create a union
+                // It's a supertype node, for which we create a union
                 // type.
                 let members: Set<&str> = n_members
                     .iter()

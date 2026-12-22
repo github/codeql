@@ -9,12 +9,8 @@ rust_library(
         "src/**/*.rs",
     ]),
     aliases = aliases(),
-    compile_data = [
-        "src/generator/prefix.dbscheme",
-    ],
     deps = all_crate_deps() + [
         "//crates/extractor-common",
-        "//crates/yeast",
     ],
 )
 
@@ -22,9 +18,4 @@ alias(
     name = "tree-sitter-extractor",
     actual = ":codeql-extractor",
     visibility = ["//visibility:public"],
-)
-
-filegroup(
-    name = "dbscheme-prefix",
-    srcs = ["src/generator/prefix.dbscheme"],
 )

@@ -1,12 +1,9 @@
 //! Shared multi-file extraction driver.
 //!
-//! The `simple` (direct tree-sitter) and `desugaring` (parse + desugar)
-//! extractors differ only in how a language's schema is built and how a single
-//! file is extracted. Everything else — threading, matching files to languages
-//! by glob, writing TRAP, and copying into the source archive — is identical
-//! and lives here, parameterised over the [`LanguageExtractor`] trait.
+//! Each [`LanguageExtractor`] builds a schema and extracts one file. This
+//! module handles threading, glob matching, TRAP files and the source archive.
 
-use extractor_common::{file_paths, trap};
+use crate::{file_paths, trap};
 use globset::{GlobBuilder, GlobSetBuilder};
 use rayon::prelude::*;
 use std::fs::File;
@@ -18,10 +15,6 @@ use crate::node_types::NodeTypeMap;
 
 /// A language that [`run_extractor`] can process: it knows its file globs, its
 /// TRAP schema, and how to extract a single file.
-///
-/// Implemented by
-/// [`super::simple::LanguageSpec`] (direct tree-sitter extraction) and
-/// [`super::desugaring::LanguageSpec`] (parse into an AST and desugar it).
 pub trait LanguageExtractor: Sync {
     /// The file-name globs that select files for this language.
     fn file_globs(&self) -> &[String];
@@ -204,7 +197,7 @@ pub fn run_extractor<L: LanguageExtractor>(
 
     let path = PathBuf::from("extras");
     let mut trap_writer = trap::Writer::new();
-    extractor_common::extractor::populate_empty_location(&mut trap_writer);
+    super::populate_empty_location(&mut trap_writer);
 
     let res = write_trap(trap_dir, &path, &trap_writer, trap_compression);
     tracing::info!("Extraction complete");

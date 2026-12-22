@@ -516,7 +516,7 @@ pub fn create_discardable_location_predicate() -> ql::Predicate<'static> {
 
 /// Creates a discard predicate for `@location_default` entities.
 ///
-/// This is necessary because the tree-sitter extractors use `*` IDs for
+/// This is necessary because the extractors use `*` IDs for
 /// locations, which means that locations don't get shared between the base
 /// and overlay databases.
 pub fn create_discard_location_predicate() -> ql::Predicate<'static> {
@@ -1010,7 +1010,7 @@ pub fn convert_nodes(nodes: &node_types::NodeTypeMap) -> Vec<ql::TopLevel<'_>> {
                 }
             }
             node_types::EntryKind::Union { fields, .. } => {
-                // It's a tree-sitter supertype node, so we're wrapping a dbscheme
+                // It's a supertype node, so we're wrapping a dbscheme
                 // union type.
                 let predicates = fields
                     .iter()
@@ -1229,32 +1229,25 @@ pub fn create_print_ast_module(nodes: &node_types::NodeTypeMap) -> ql::TopLevel<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cardinality::Cardinality;
+    use crate::node_types::definition;
 
     #[test]
     fn indexes_predicate_signatures_exposed_by_classes() {
-        let json = r#"[
-          {"type": "callable", "named": true,
-           "subtypes": [{"type": "function_like", "named": true}],
-           "fields": {
-             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
-             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
-           }},
-          {"type": "function_like", "named": true,
-           "subtypes": [{"type": "function", "named": true}],
-           "fields": {
-             "name": {"multiple": false, "required": true, "types": [{"type": "identifier", "named": true}]}
-           }},
-          {"type": "function", "named": true,
-           "fields": {
-             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
-             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]},
-             "name": {"multiple": false, "required": true, "types": [{"type": "identifier", "named": true}]}
-           }},
-          {"type": "parameter", "named": true},
-          {"type": "block", "named": true},
-          {"type": "identifier", "named": true}
-        ]"#;
-        let nodes = node_types::read_node_types_str("test", json).unwrap();
+        let parameter = ("parameter", Cardinality::ZERO_OR_MORE, "parameter");
+        let body = ("body", Cardinality::OPTIONAL, "block");
+        let name = ("name", Cardinality::SINGLE, "identifier");
+        let nodes = node_types::convert_nodes(
+            "test",
+            vec![
+                definition("callable", &["function_like"], &[body, parameter]),
+                definition("function_like", &["function"], &[name]),
+                definition("function", &[], &[body, name, parameter]),
+                definition("parameter", &[], &[]),
+                definition("block", &[], &[]),
+                definition("identifier", &[], &[]),
+            ],
+        );
         let signatures = compute_exposed_predicate_signatures(&nodes);
         let function = signatures
             .get(&node_types::TypeName::new("function", true))
@@ -1280,27 +1273,21 @@ mod tests {
 
     #[test]
     fn generates_supertype_getters_and_concrete_overrides() {
-        let json = r#"[
-          {"type": "callable", "named": true,
-           "subtypes": [{"type": "function", "named": true}],
-           "fields": {
-             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
-             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
-           }},
-          {"type": "function", "named": true,
-           "fields": {
-             "parameter": {"multiple": true, "required": false, "types": [{"type": "parameter", "named": true}]},
-             "body": {"multiple": false, "required": false, "types": [{"type": "block", "named": true}]}
-           }},
-          {"type": "parameter", "named": true},
-          {"type": "block", "named": true}
-        ]"#;
-        let nodes = node_types::read_node_types_str("test", json).unwrap();
-        let mut nodes = nodes;
-        nodes
-            .get_mut(&node_types::TypeName::new("callable", true))
-            .unwrap()
-            .doc = Some("Callable.\nSecond line.".into());
+        let fields = [
+            ("body", Cardinality::OPTIONAL, "block"),
+            ("parameter", Cardinality::ZERO_OR_MORE, "parameter"),
+        ];
+        let mut callable = definition("callable", &["function"], &fields);
+        callable.doc = Some("Callable.\nSecond line.".into());
+        let nodes = node_types::convert_nodes(
+            "test",
+            vec![
+                callable,
+                definition("function", &[], &fields),
+                definition("parameter", &[], &[]),
+                definition("block", &[], &[]),
+            ],
+        );
         let generated = convert_nodes(&nodes)
             .into_iter()
             .map(|element| element.to_string())

@@ -1,5 +1,4 @@
-pub mod diagnostics;
 pub mod extractor;
 pub mod generator;
 pub mod node_types;
-pub mod options;
+pub use extractor_common::{diagnostics, options};

@@ -32,6 +32,10 @@ impl Default for Writer {
 }
 
 impl Writer {
+    pub fn into_string(self) -> String {
+        self.trap_output
+    }
+
     pub fn new() -> Writer {
         Writer {
             counter: 0,

@@ -1,6 +1,6 @@
 from misc.codegen.lib.schemadefs import *
 
-include("../crates/tree-sitter-extractor/src/generator/prefix.dbscheme")
+include("../crates/extractor-common/src/generator/prefix.dbscheme")
 include("prefix.dbscheme")
 
 File = imported("File", "codeql.files.FileSystem")

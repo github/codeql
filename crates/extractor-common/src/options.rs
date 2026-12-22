@@ -18,7 +18,7 @@ pub fn num_threads() -> Result<usize, String> {
 /// # Examples
 ///
 /// ```
-/// use codeql_extractor::options::parse_codeql_threads;
+/// use extractor_common::options::parse_codeql_threads;
 ///
 /// assert_eq!(parse_codeql_threads("1", 4), Some(1));
 /// assert_eq!(parse_codeql_threads("5", 4), Some(5));
