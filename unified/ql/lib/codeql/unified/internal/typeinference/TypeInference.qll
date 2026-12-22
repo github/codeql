@@ -1267,11 +1267,8 @@ private predicate resolveArgumentParameter0(CallExpr ce, Callable target, Argume
 cached
 predicate resolveArgumentParameter(CallExpr ce, Callable target, Argument arg, ParameterEx parameter) {
   CachedStage::ref() and
-  // target = [resolveCallTarget(ce), resolveSetterCallTarget(ce)] and
   exists(int slot |
     resolveArgumentParameter0(ce, target, arg, slot) and
-    // arg = ce.getArgument(index) and
-    // Signatures::argumentParameter(ce, target, index, slot) and
     Signatures::parameterSlot(target, slot, parameter)
   )
 }

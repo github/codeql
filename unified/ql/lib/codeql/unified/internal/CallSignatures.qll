@@ -94,18 +94,30 @@ private string parameterPart(ParameterEx p) {
   )
 }
 
+pragma[nomagic]
+private string signaturePart(Callable target, int i) {
+  // signature = parameterSignature(target) and
+  result =
+    rank[i + 1](int slot, string part |
+      exists(ParameterEx p | parameterSlot(target, slot, p) and part = parameterPart(p))
+    |
+      part order by slot, part
+    )
+}
+
 /**
  * Gets the declaration signature as an ordered list of regexp templates.
  * Each template includes exactly one capture group; `@` stands for an argument index.
  */
 pragma[nomagic]
 string parameterSignature(Callable target) {
-  result =
-    concat(int slot, string part |
-      exists(ParameterEx p | parameterSlot(target, slot, p) and part = parameterPart(p))
-    |
-      part, "\n" order by slot, part
-    )
+  result = concat(int i, string part | part = signaturePart(target, i) | part, "\n" order by i)
+}
+
+pragma[nomagic]
+private string signaturePart(Callable target, string signature, int i) {
+  signature = parameterSignature(target) and
+  result = signaturePart(target, i)
 }
 
 /** Gets the one-based capture group for a declaration slot. */
@@ -146,19 +158,31 @@ private string fixedCallSignature(string parameters) {
   )
 }
 
-bindingset[signature]
-private string parameterRegexp(string signature) {
-  result = signature.replaceAll("\n", "").replaceAll("@", "[0-9]+")
+pragma[nomagic]
+private string parameterRegexp(Callable target, string signature) {
+  signature = parameterSignature(target) and
+  result =
+    concat(string part, int i |
+      part = signaturePart(target, signature, i).replaceAll("@", "[0-9]+")
+    |
+      part order by i
+    )
+}
+
+pragma[nomagic]
+private string focusedRegexpPart(string signature, int i) {
+  not exists(fixedCallSignature(signature)) and
+  result = signaturePart(_, signature, i)
 }
 
 bindingset[signature, group]
 private string focusedRegexp(string signature, int group) {
   result =
     concat(int i, string part, string index |
-      part = signature.splitAt("\n", i) and
+      part = focusedRegexpPart(signature, i).replaceAll("@", index) and
       if i = group - 1 then index = "!?[0-9]+" else index = "[0-9]+"
     |
-      part.replaceAll("@", index) order by i
+      part order by i
     )
 }
 
@@ -166,7 +190,7 @@ private string focusedRegexp(string signature, int group) {
 bindingset[call, target]
 pragma[inline_late]
 predicate matchesCall(CallExpr call, Callable target) {
-  callSignature(call).regexpMatch(parameterRegexp(parameterSignature(target)))
+  callSignature(call).regexpMatch(parameterRegexp(target, _))
 }
 
 /**
@@ -177,17 +201,17 @@ predicate matchesCall(CallExpr call, Callable target) {
 bindingset[arguments, parameters, index, group]
 pragma[inline_late]
 predicate matchesPosition(string arguments, int index, string parameters, int group) {
-  if exists(fixedCallSignature(parameters))
-  then
-    group = index + 1 and
-    arguments.indexOf(":" + index + ";") >= 0 and
-    (
-      // An unlabeled trailing closure may stand in for a parameter label.
-      if arguments.indexOf("~:") >= 0
-      then arguments.regexpMatch(parameterRegexp(parameters))
-      else arguments = fixedCallSignature(parameters)
-    )
-  else capturesPosition(arguments, index, parameters, group)
+  exists(fixedCallSignature(parameters)) and
+  group = index + 1 and
+  arguments.indexOf(":" + index + ";") >= 0 and
+  (
+    // An unlabeled trailing closure may stand in for a parameter label.
+    if arguments.indexOf("~:") >= 0
+    then arguments.regexpMatch(parameterRegexp(_, parameters))
+    else arguments = fixedCallSignature(parameters)
+  )
+  or
+  capturesPosition(arguments, index, parameters, group)
 }
 
 bindingset[arguments, parameters, index, group]
