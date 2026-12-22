@@ -93,7 +93,6 @@ private newtype TArgumentPosition =
   TReceiverArgumentPosition() or
   TCalleeArgumentPosition() or
   TSetterValueArgumentPosition() or
-  TPropertySetterValueArgumentPosition() or
   TResolvedArgumentPosition(string signature, int group) {
     Signatures::sourceParameter(_, signature, group)
   } or
@@ -119,8 +118,6 @@ class ArgumentPosition extends TArgumentPosition {
   /** Gets the legacy MaD operand that would select this source argument. */
   string getSourceOperand() {
     this = TSetterValueArgumentPosition() and result = "#newValue:"
-    or
-    this = TPropertySetterValueArgumentPosition() and result = "0"
     or
     this = TLegacySourceArgumentPosition(result)
   }
@@ -162,13 +159,6 @@ predicate dataFlowParameterMatch(ParameterPosition ppos, ArgumentPosition apos) 
     apos = TResolvedArgumentPosition(signature, group) and ppos.isSourcePosition(signature, group)
   )
   or
-  // Property setters are resolved as accessor calls, not as call expressions.
-  apos = TPropertySetterValueArgumentPosition() and
-  exists(ParameterEx p |
-    Signatures::parameterSlot(any(SetterDeclaration setter), 1, p) and
-    ppos = getParameterExPosition(p)
-  )
-  or
   // Function values are called without the declaration's original external labels.
   exists(int index | apos = TFunctionValueArgumentPosition(index) and ppos.isPositional(index))
   or
@@ -185,12 +175,23 @@ ParameterPosition getParameterExPosition(ParameterEx p) {
   or
   p.isImplicitCalleeParameter(_) and result.isCallee()
   or
-  p.getExternalName() = "#newValue" and result = TSetterValueParameterPosition()
+  isSetterValueParameter(p) and result = TSetterValueParameterPosition()
   or
+  not isSetterValueParameter(p) and
   exists(string signature, int group |
     Signatures::sourceParameter(p, signature, group) and
     result = TSourceParameterPosition(signature, group)
   )
+}
+
+/**
+ * Holds if `p` receives the new value of a setter: either the `#newValue` parameter of a
+ * setter method, or the parameter of a property setter accessor.
+ */
+private predicate isSetterValueParameter(ParameterEx p) {
+  p.getExternalName() = "#newValue"
+  or
+  Signatures::parameterSlot(any(SetterDeclaration setter), 1, p)
 }
 
 ParameterPosition getParameterPosition(Parameter p) {
@@ -227,10 +228,5 @@ ArgumentPosition getFunctionValueArgumentPosition(CallExpr call, Argument arg) {
   )
 }
 
-/** Gets the position of the new value passed to a subscript setter. */
+/** Gets the position of the new value passed to a setter. */
 ArgumentPosition setterValueArgumentPosition() { result = TSetterValueArgumentPosition() }
-
-/** Gets the position of the new value passed to a property setter. */
-ArgumentPosition propertySetterValueArgumentPosition() {
-  result = TPropertySetterValueArgumentPosition()
-}

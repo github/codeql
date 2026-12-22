@@ -115,11 +115,7 @@ module DataFlowInput implements InputSig<Location> {
     n.(BuilderNode).isImplicitArgument(call, pos, false)
     or
     n.(BuilderNode).isSetterValueArgument(call) and
-    (
-      if call.asSetterCall() instanceof CallExpr
-      then pos = setterValueArgumentPosition()
-      else pos = propertySetterValueArgumentPosition()
-    )
+    pos = setterValueArgumentPosition()
     or
     exists(FlowSummaryOutput::SummaryNode callee |
       FlowSummaryOutput::summaryArgumentNode(callee, getSummaryNode(n), pos) and
