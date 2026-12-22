@@ -1,14 +1,9 @@
-//! Location types for yeast ASTs.
-//!
-//! These are plain owned structs (mirroring tree-sitter's `Point`/`Range`) so
-//! that code building an AST programmatically can populate node locations
-//! without depending on tree-sitter. Conversions from the tree-sitter types
-//! live in the crate root, next to the `from_tree` construction path.
+//! Parser-independent source locations.
 
 use serde::{Deserialize, Serialize};
 
 /// A position in a source file: a 0-based `row` (line) and 0-based `column`
-/// (UTF-8 byte offset within the line), matching tree-sitter's convention.
+/// (UTF-8 byte offset within the line).
 /// Points are ordered by row, then column.
 #[derive(
     Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash,
@@ -25,22 +20,13 @@ impl Point {
 }
 
 /// A half-open source range: byte offsets plus start/end [`Point`]s. The end is
-/// exclusive, matching tree-sitter's convention.
+/// exclusive.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Range {
     pub start_byte: usize,
     pub end_byte: usize,
     pub start_point: Point,
     pub end_point: Point,
-}
-
-impl IntoIterator for Range {
-    type Item = Range;
-    type IntoIter = std::iter::Once<Range>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        std::iter::once(self)
-    }
 }
 
 impl Range {
@@ -80,10 +66,9 @@ impl Range {
         self.start_byte == self.end_byte
     }
 
-    pub(crate) fn ignoring_boundary_ranges(
-        mut self,
-        ignored: impl IntoIterator<Item = Self>,
-    ) -> Self {
+    /// Trim non-empty ignored ranges that touch either boundary.
+    #[must_use]
+    pub fn ignoring_boundary_ranges(mut self, ignored: impl IntoIterator<Item = Self>) -> Self {
         let ignored: Vec<_> = ignored
             .into_iter()
             .filter(|range| !range.is_empty())

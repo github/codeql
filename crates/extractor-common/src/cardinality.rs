@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-/// Multiplicity and optionality of a field, query pattern, or capture.
+/// Multiplicity and optionality of a field.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub struct Cardinality {
     /// Whether more than one node may be present.
@@ -44,15 +44,6 @@ impl Cardinality {
             Self::OPTIONAL => "?",
             Self::ZERO_OR_MORE => "*",
             Self::ONE_OR_MORE => "+",
-        }
-    }
-
-    /// Cardinality of a child nested within a parent of this cardinality.
-    #[must_use]
-    pub fn combine(self, child: Self) -> Self {
-        Self {
-            multiple: self.multiple || child.multiple,
-            required: self.required && child.required,
         }
     }
 }

@@ -1,10 +1,59 @@
-use crate::languages;
+use crate::{generator, languages};
 use clap::Args;
-use codeql_extractor::extractor::run_extractor;
-use extractor_common::trap;
-use std::path::Path;
-use std::path::PathBuf;
+use extractor_common::extractor::{Emitter, LanguageExtractor, run_extractor};
+use extractor_common::node_types::NodeTypeMap;
+use extractor_common::{diagnostics, trap};
+use std::path::{Path, PathBuf};
 use std::{env, fs};
+
+struct Swift {
+    globs: [String; 2],
+}
+
+impl LanguageExtractor for Swift {
+    fn file_globs(&self) -> &[String] {
+        &self.globs
+    }
+
+    fn build_schema(&self) -> std::io::Result<NodeTypeMap> {
+        generator::output_node_types()
+    }
+
+    fn extract_file(
+        &self,
+        schema: &NodeTypeMap,
+        diagnostics_writer: &mut diagnostics::LogWriter,
+        trap_writer: &mut trap::Writer,
+        path: &Path,
+        source: &[u8],
+    ) -> Result<(), String> {
+        let _span = tracing::trace_span!("extract", file = %path.display()).entered();
+        let parsed = languages::parse_swift(source)?;
+        let ast = languages::desugar(parsed.ast)?;
+        let mut out = Emitter::new(
+            "unified",
+            diagnostics_writer,
+            trap_writer,
+            None,
+            path,
+            source,
+        );
+        ast.emit(schema, &mut out);
+        for extra in parsed.extras {
+            let id = out.fresh_id();
+            let loc = out.location(extra.range);
+            out.node(id, loc, None);
+            let row = [
+                trap::Arg::Label(id),
+                trap::Arg::Int(extra.kind),
+                trap::Arg::String(extra.text),
+            ];
+            out.trap_writer.add_tuple("unified_trivia_tokeninfo", row);
+        }
+        Ok(())
+    }
+}
+
 #[derive(Args)]
 pub struct Options {
     /// Sets a custom source archive folder
@@ -22,14 +71,6 @@ pub struct Options {
 
 pub fn run(options: Options) -> std::io::Result<()> {
     extractor_common::extractor::set_tracing_level("unified");
-
-    // The generated dbscheme/QL library uses the unified_* relation namespace.
-    // Keep per-language specs for parser/rules/file globs, but normalize the
-    // extraction table prefix so emitted TRAP relations match the dbscheme.
-    let mut languages = languages::all_language_specs();
-    for lang in &mut languages {
-        lang.prefix = "unified";
-    }
 
     let scratch_dir = std::env::var("CODEQL_EXTRACTOR_UNIFIED_SCRATCH_DIR")
         .expect("failed to read CODEQL_EXTRACTOR_UNIFIED_SCRATCH_DIR environment variable");
@@ -60,7 +101,9 @@ pub fn run(options: Options) -> std::io::Result<()> {
 
     run_extractor(
         "unified",
-        &languages,
+        &[Swift {
+            globs: ["*.swift".into(), "*.swiftinterface".into()],
+        }],
         &options.output_dir,
         &options.source_archive_dir,
         &[options.file_list, builtins_list],

@@ -590,18 +590,6 @@ alias(
 )
 
 alias(
-    name = "serde_yaml-0.9.34+deprecated",
-    actual = "@vendor_rs__serde_yaml-0.9.34-deprecated//:serde_yaml",
-    tags = ["manual"],
-)
-
-alias(
-    name = "serde_yaml",
-    actual = "@vendor_rs__serde_yaml-0.9.34-deprecated//:serde_yaml",
-    tags = ["manual"],
-)
-
-alias(
     name = "syn-3.0.9",
     actual = "@vendor_rs__syn-3.0.9//:syn",
     tags = ["manual"],
@@ -718,18 +706,6 @@ alias(
 alias(
     name = "tree-sitter-language",
     actual = "@vendor_rs__tree-sitter-language-0.1.7//:tree_sitter_language",
-    tags = ["manual"],
-)
-
-alias(
-    name = "tree-sitter-python-0.25.0",
-    actual = "@vendor_rs__tree-sitter-python-0.25.0//:tree_sitter_python",
-    tags = ["manual"],
-)
-
-alias(
-    name = "tree-sitter-python",
-    actual = "@vendor_rs__tree-sitter-python-0.25.0//:tree_sitter_python",
     tags = ["manual"],
 )
 

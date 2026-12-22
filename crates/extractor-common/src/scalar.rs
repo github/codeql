@@ -10,7 +10,16 @@ pub enum ScalarType {
 }
 
 impl ScalarType {
-    /// Parse the YEAST name of a primitive scalar type.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Int => "Int",
+            Self::Float => "Float",
+            Self::Boolean => "Boolean",
+            Self::String => "String",
+        }
+    }
+
+    /// Parse the schema name of a primitive scalar type.
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "Int" => Some(Self::Int),

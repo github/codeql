@@ -8,8 +8,6 @@ use crate::node_types::{self, NodeTypeMap};
 /// desugaring.
 ///
 /// Comments and other `extra` nodes are emitted inline as tokens.
-/// Languages that rewrite their syntax tree use
-/// [`crate::extractor::desugaring`] instead.
 pub struct LanguageSpec {
     pub prefix: &'static str,
     pub ts_language: tree_sitter::Language,

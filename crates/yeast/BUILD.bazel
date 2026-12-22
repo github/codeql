@@ -5,16 +5,14 @@ exports_files(["Cargo.toml"])
 
 rust_library(
     name = "yeast",
-    srcs = glob(
-        ["src/**/*.rs"],
-        exclude = ["src/bin/**"],
-    ),
+    srcs = glob(["src/**/*.rs"]),
     aliases = aliases(),
     proc_macro_deps = [
         "//crates/yeast-macros",
     ],
     visibility = ["//visibility:public"],
     deps = all_crate_deps() + [
+        "//crates/extractor-common",
         "//crates/yeast-schema",
     ],
 )

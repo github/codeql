@@ -14,7 +14,6 @@ pub struct Location {
     pub end_column: usize,
 }
 
-#[derive(Clone)]
 pub struct Writer {
     /// The accumulated TRAP output, already formatted
     trap_output: String,
@@ -33,6 +32,10 @@ impl Default for Writer {
 }
 
 impl Writer {
+    pub fn into_string(self) -> String {
+        self.trap_output
+    }
+
     pub fn new() -> Writer {
         Writer {
             counter: 0,

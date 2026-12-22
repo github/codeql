@@ -1,48 +1,38 @@
-//! Integration test for the swift-syntax front-end pipeline:
-//!
-//!   swift-syntax JSON -> `swift_adapter::json_to_ast` -> yeast `Ast`
-//!   -> `Desugarer::run_from_ast` (the real Swift translation rules) -> dump.
-//!
-//! This exercises the whole chain *without* the Swift toolchain: the JSON
-//! fixture is a real `parse_to_json` dump (see the file header) fed through the
-//! pure-Rust adapter module. It verifies the desugarer runs end-to-end over an
-//! externally-built AST.
-
-use yeast::dump::dump_ast;
+//! Exercise the typed translation independently of the native parser.
 
 #[path = "../src/languages/mod.rs"]
 mod languages;
 
-/// A real `swift-syntax-rs` JSON dump of the Swift source `let x = 1`.
-const LET_X_JSON: &str = include_str!("fixtures/let_x.swiftsyntax.json");
+use languages::{out, syntax};
 
 #[test]
 fn swift_syntax_json_runs_through_the_desugarer() {
-    let lang = languages::all_language_specs()
-        .into_iter()
-        .find(|l| l.file_globs.iter().any(|g| g.contains("swift")))
-        .expect("swift language spec");
+    let json = include_str!("fixtures/let_x.swiftsyntax.json");
+    let parsed = languages::swift_adapter::json_to_ast(json).unwrap();
+    assert!(matches!(
+        parsed.ast[parsed.ast.get_root()].data,
+        syntax::Node::SourceFile(_)
+    ));
 
-    // Adapt the swift-syntax JSON into a yeast AST (pure Rust, no Swift FFI).
-    let adapted =
-        languages::swift_adapter::json_to_ast(LET_X_JSON).expect("adapter should succeed");
-    assert_eq!(
-        adapted
-            .ast
-            .get_node(adapted.ast.get_root())
-            .unwrap()
-            .kind_name(),
-        "sourceFile"
-    );
+    let output = languages::desugar(parsed.ast).unwrap();
+    let out::Node::TopLevel(root) = &output[output.get_root()].data else {
+        panic!()
+    };
+    let out::Node::Block(body) = &output[root.body].data else {
+        panic!()
+    };
+    assert!(matches!(
+        output[body.stmt[0]].data,
+        out::Node::VariableDeclaration(_)
+    ));
+}
 
-    // Run the real Swift desugaring rules over the externally-built AST. The
-    // top-level swift-syntax rules map `sourceFile` to `top_level`/`block`;
-    // kinds without swift-syntax rules yet fall back to `unsupported_node`.
-    let desugared = lang
-        .desugar(adapted.ast)
-        .expect("desugaring an externally-built AST should not error");
-
-    let dump = dump_ast(&desugared, desugared.get_root(), "");
-    assert!(dump.contains("top_level"), "unexpected dump: {dump}");
-    assert!(dump.contains("block"), "unexpected dump: {dump}");
+#[test]
+fn missing_required_syntax_does_not_drop_the_file() {
+    let parsed = languages::parse_swift(b"func incomplete( {").unwrap();
+    let output = languages::desugar(parsed.ast).unwrap();
+    assert!(matches!(
+        output[output.get_root()].data,
+        out::Node::TopLevel(_)
+    ));
 }

@@ -1,20 +1,11 @@
-use yeast::OutputAst as Ast;
+use languages::OutputAst as Ast;
 
 #[path = "../src/languages/mod.rs"]
 mod languages;
 
 fn desugar(source: &str) -> Ast {
-    let lang = languages::all_language_specs()
-        .into_iter()
-        .find(|language| {
-            language
-                .file_globs
-                .iter()
-                .any(|glob| glob.contains("swift"))
-        })
-        .expect("Swift language spec");
-    let parsed = lang.parse(source.as_bytes()).expect("Swift should parse");
-    lang.desugar(parsed.ast).expect("Swift should desugar")
+    let parsed = languages::parse_swift(source.as_bytes()).expect("Swift should parse");
+    languages::desugar(parsed.ast).expect("Swift should desugar")
 }
 
 fn spans(ast: &Ast, source: &str, kind: &str, content: Option<&str>) -> Vec<String> {
@@ -28,10 +19,9 @@ fn ranges(ast: &Ast, kind: &str, content: Option<&str>) -> Vec<std::ops::Range<u
     ast.reachable_node_ids()
         .into_iter()
         .filter_map(|id| {
-            let node = ast.get_node(id)?;
+            let node = &ast[id];
             if node.kind_name() != kind
-                || content
-                    .is_some_and(|content| node.opt_string_content().as_deref() != Some(content))
+                || content.is_some_and(|content| node.text() != Some(content))
             {
                 return None;
             }

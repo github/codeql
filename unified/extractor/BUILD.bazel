@@ -23,7 +23,6 @@ codeql_rust_binary(
         normal = True,
     ) + [
         "//crates/extractor-common",
-        "//crates/tree-sitter-extractor",
         "//crates/yeast",
         "//unified/swift-syntax-rs:swift_syntax_rs",
     ],
@@ -31,6 +30,7 @@ codeql_rust_binary(
 
 _TESTS = {
     "corpus_tests": {
+        "srcs": ["tests/common/dump.rs"],
         "data": glob(["tests/corpus/**"]),
         "compile_data": [],
         "size": "medium",
@@ -52,7 +52,7 @@ _TESTS = {
     rust_test(
         name = test_name,
         size = spec["size"],
-        srcs = ["tests/%s.rs" % test_name] + glob(["src/**/*.rs"]),
+        srcs = ["tests/%s.rs" % test_name] + spec.get("srcs", []) + glob(["src/**/*.rs"]),
         aliases = aliases(),
         compile_data = [
             "ast_types.yml",
@@ -70,7 +70,6 @@ _TESTS = {
             normal = True,
         ) + [
             "//crates/extractor-common",
-            "//crates/tree-sitter-extractor",
             "//crates/yeast",
             "//unified/swift-syntax-rs:swift_syntax_rs",
         ],
