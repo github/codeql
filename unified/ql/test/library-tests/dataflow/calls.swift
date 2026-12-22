@@ -190,3 +190,19 @@ func rejectedSignatureFlow() {
     target(source("rejected-signature.1"))
     target(unknown: source("rejected-signature.2"))
 }
+
+func defaultedPositionalFlow() {
+    func target(_ first: String = "", _ second: String) {
+        sink(first)
+        sink(second)  // $ hasValueFlow=defaulted-positional.1
+    }
+    target(source("defaulted-positional.1"))
+}
+
+func repeatedLabelFlow() {
+    func target(a x: String, a y: String) {
+        sink(x)  // $ hasValueFlow=repeated-label.1
+        sink(y)
+    }
+    target(a: source("repeated-label.1"), a: "safe")
+}
