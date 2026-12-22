@@ -102,9 +102,15 @@ top_level source="⟨body⟩"
           callee: identifier "foo" source="foo"
           argument:
             argument source="⟨value⟩"
-              value: int_literal "1" source="1"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "1" source="1"
+                  value: String "1" source=""
             argument source="⟨value⟩"
-              value: int_literal "2" source="2"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "2" source="2"
+                  value: String "2" source=""
         call_expr source="⟨callee⟩ ⟨argument⟩ ⟨argument⟩ ⟨argument⟩"
           callee: identifier "handle" source="handle"
           argument:

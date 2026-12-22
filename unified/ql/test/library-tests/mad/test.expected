@@ -70,8 +70,8 @@ isSink
 | test.swift:388:40:388:45 | string | model-only-init-sink |
 | test.swift:394:22:394:27 | string | instance-sink |
 | test.swift:399:20:399:25 | string | static-sink |
-| test.swift:407:22:407:27 | string | instance-sink |
-| test.swift:412:20:412:25 | string | static-sink |
+| test.swift:409:22:409:27 | string | instance-sink |
+| test.swift:414:20:414:25 | string | static-sink |
 isSource
 | test.swift:4:5:4:27 | String(...) | remote |
 | test.swift:5:5:5:44 | String(...) | remote |
@@ -91,14 +91,20 @@ isSource
 | test.swift:236:13:236:13 | v | subscript-setter-source |
 | test.swift:258:11:258:11 | x | optional-source |
 | test.swift:332:9:332:24 | ... .instanceProp | instance-prop-source |
+| test.swift:333:9:333:29 | ... .staticProp | static-prop-source |
 | test.swift:342:33:342:33 | x | static-subtype-source |
 | test.swift:393:13:393:24 | instanceProp | instance-prop-source |
-| test.swift:400:13:400:24 | instanceProp | instance-prop-source |
-| test.swift:406:13:406:24 | instanceProp | instance-prop-source |
-| test.swift:413:13:413:24 | instanceProp | instance-prop-source |
-| test.swift:421:9:421:21 | ... .innerProp | nested-in-declared-source |
-| test.swift:426:13:426:25 | ... .innerProp | nested-in-declared-source |
-| test.swift:432:13:432:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:398:13:398:22 | staticProp | static-prop-source |
+| test.swift:400:13:400:27 | ... .staticProp | static-prop-source |
+| test.swift:408:13:408:24 | instanceProp | instance-prop-source |
+| test.swift:413:13:413:22 | staticProp | static-prop-source |
+| test.swift:415:13:415:27 | ... .staticProp | static-prop-source |
+| test.swift:424:9:424:21 | ... .innerProp | nested-in-declared-source |
+| test.swift:429:13:429:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:435:13:435:25 | ... .innerProp | nested-in-declared-source |
+| test.swift:442:13:442:21 | modelProp | declared-model-prop-source |
+| test.swift:447:9:447:32 | ... .staticProp | static-prop-source |
+| test.swift:448:9:448:24 | ... .instanceProp | instance-prop-source |
 matchesCryptoCallable
 | test.swift:352:5:352:83 | func StaticKeyMethods.key | RNCryptor.Type.key |
 | test.swift:353:5:353:84 | func StaticKeyMethods.keyForPassword | RNCryptor.Type.keyForPassword |

@@ -83,3 +83,9 @@ type TypeAlias = GenericArray[int]
 
 type GenericSignature[T any] func(t T) T
 type GenericSignatureAlias = GenericSignature[string]
+
+type _[T any] struct{}
+
+type _[T any] = struct {
+	value T
+}

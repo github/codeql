@@ -4,10 +4,18 @@
     {
       "addsTo": {
         "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Extensions.FileSystemGlobbing.Internal.Patterns", "PatternBuilder", false, "Build", "(System.String)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
         "extensible": "neutralModel"
       },
       "data": [
-        ["Microsoft.Extensions.FileSystemGlobbing.Internal.Patterns", "PatternBuilder", "Build", "(System.String)", "summary", "df-generated"],
         ["Microsoft.Extensions.FileSystemGlobbing.Internal.Patterns", "PatternBuilder", "PatternBuilder", "(System.StringComparison)", "summary", "df-generated"],
         ["Microsoft.Extensions.FileSystemGlobbing.Internal.Patterns", "PatternBuilder", "get_ComparisonType", "()", "summary", "df-generated"]
       ]

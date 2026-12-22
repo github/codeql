@@ -156,7 +156,7 @@ module Unified {
   /** An expression */
   class Expr extends G::Expr {
     /** Gets the string value of this expression, if it is a known string constant. */
-    string getStringValue() { result = this.(StringLiteral).getInterpretedValue() }
+    string getStringValue() { result = this.(StringLiteral).getValue() }
 
     /** Gets the immediately-enclosing expression, skipping over intermediate sub-nodes like `Argument`, and without crossing a function boundary. */
     Expr getEnclosingExpr() {
@@ -173,9 +173,24 @@ module Unified {
     BasicBlock getBasicBlock() { result = this.getControlFlowNode().getBasicBlock() }
   }
 
+  /** An integer literal, such as `42` or `0xFF`. */
+  class IntLiteral extends G::IntLiteral {
+    /** Gets the interpreted value of this literal, if it fits in a QL `int`. */
+    int getIntValue() { result = this.getValue().toInt() }
+
+    override string toString() { result = this.getRawText() }
+  }
+
+  /** A floating-point literal, such as `1.25` or `1e3`. */
+  class FloatLiteral extends G::FloatLiteral {
+    /** Gets the interpreted value of this literal as a QL `float`. */
+    float getFloatValue() { result = this.getValue().toFloat() }
+
+    override string toString() { result = this.getRawText() }
+  }
+
   class StringLiteral extends G::StringLiteral {
-    /** Gets the interpreted value of this string literal or constant segment. */
-    string getInterpretedValue() { unified_string_literal_interpreted(this, result) }
+    override string toString() { result = this.getRawText() }
   }
 
   class AccessorDeclaration extends G::AccessorDeclaration {

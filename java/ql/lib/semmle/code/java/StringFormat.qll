@@ -244,6 +244,8 @@ predicate implicitToStringCall(Expr e) {
     or
     exists(AddExpr add | add.getType() instanceof TypeString and add.getAnOperand() = e)
     or
+    exists(AssignAddExpr add | add.getType() instanceof TypeString and add.getRhs() = e)
+    or
     exists(MethodCall ma, Method m, int i |
       ma.getMethod() = m and
       ma.getArgument(i) = e and

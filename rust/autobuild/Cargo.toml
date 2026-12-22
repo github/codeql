@@ -7,4 +7,4 @@ edition.workspace = true
 workspace = true
 
 [dependencies]
-extractor-common = { path = "../../shared/extractor-common" }
+extractor-common = { path = "../../crates/extractor-common" }

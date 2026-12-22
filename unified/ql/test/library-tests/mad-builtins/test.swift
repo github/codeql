@@ -43,3 +43,9 @@ extension String {
         _ = self.count  // $ isSource=string-length
     }
 }
+
+func testStandardStreams(process: Process, stream: Any) {
+    process.standardInput = stream
+    process.standardOutput = stream
+    process.standardError = stream
+}

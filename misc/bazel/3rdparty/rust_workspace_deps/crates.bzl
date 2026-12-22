@@ -315,6 +315,11 @@ def aliases(
 
 _CRATE_EDITIONS = {
     "cpp/extractor/bmn": "2024",
+    "crates/extractor-common": "2024",
+    "crates/tree-sitter-extractor": "2024",
+    "crates/yeast": "2024",
+    "crates/yeast-macros": "2024",
+    "crates/yeast-schema": "2024",
     "python/extractor/yeast-python": "2024",
     "ql/buramu": "2024",
     "ql/buramu/tree-sitter-blame": "2024",
@@ -323,11 +328,6 @@ _CRATE_EDITIONS = {
     "rust/ast-generator": "2024",
     "rust/autobuild": "2024",
     "rust/extractor": "2024",
-    "shared/extractor-common": "2024",
-    "shared/tree-sitter-extractor": "2024",
-    "shared/yeast": "2024",
-    "shared/yeast-macros": "2024",
-    "shared/yeast-schema": "2024",
     "unified/extractor": "2024",
     "unified/extractor-unsupported-os": "2024",
     "unified/swift-syntax-rs": "2024",
@@ -352,6 +352,51 @@ _NORMAL_DEPENDENCIES = {
             "walkdir": Label("@vendor_rs//walkdir-2.5.0"),
             "which": Label("@vendor_rs//which-8.0.6"),
             "zip": Label("@vendor_rs//zip-9.0.5"),
+        },
+    },
+    "crates/extractor-common": {
+        _COMMON_CONDITION: {
+            "flate2": Label("@vendor_rs//flate2-1.1.9"),
+            "tracing-subscriber": Label("@vendor_rs//tracing-subscriber-0.3.23"),
+            "zstd": Label("@vendor_rs//zstd-0.14.2"),
+        },
+    },
+    "crates/tree-sitter-extractor": {
+        _COMMON_CONDITION: {
+            "chrono": Label("@vendor_rs//chrono-0.4.45"),
+            "globset": Label("@vendor_rs//globset-0.4.18"),
+            "num_cpus": Label("@vendor_rs//num_cpus-1.17.0"),
+            "rayon": Label("@vendor_rs//rayon-1.12.0"),
+            "regex": Label("@vendor_rs//regex-1.13.1"),
+            "serde": Label("@vendor_rs//serde-1.0.229"),
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
+            "tracing": Label("@vendor_rs//tracing-0.1.44"),
+            "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
+        },
+    },
+    "crates/yeast": {
+        _COMMON_CONDITION: {
+            "clap": Label("@vendor_rs//clap-4.6.7"),
+            "serde": Label("@vendor_rs//serde-1.0.229"),
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
+            "serde_yaml": Label("@vendor_rs//serde_yaml-0.9.34+deprecated"),
+            "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
+            "tree-sitter-python": Label("@vendor_rs//tree-sitter-python-0.25.0"),
+            "tree-sitter-ruby": Label("@vendor_rs//tree-sitter-ruby-0.23.1"),
+        },
+    },
+    "crates/yeast-macros": {
+        _COMMON_CONDITION: {
+            "proc-macro2": Label("@vendor_rs//proc-macro2-1.0.107"),
+            "quote": Label("@vendor_rs//quote-1.0.47"),
+            "syn": Label("@vendor_rs//syn-3.0.9"),
+        },
+    },
+    "crates/yeast-schema": {
+        _COMMON_CONDITION: {
+            "serde": Label("@vendor_rs//serde-1.0.229"),
+            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
+            "serde_yaml": Label("@vendor_rs//serde_yaml-0.9.34+deprecated"),
         },
     },
     "python/extractor/yeast-python": {
@@ -455,51 +500,6 @@ _NORMAL_DEPENDENCIES = {
             "triomphe": Label("@vendor_rs//triomphe-0.1.17"),
         },
     },
-    "shared/extractor-common": {
-        _COMMON_CONDITION: {
-            "flate2": Label("@vendor_rs//flate2-1.1.9"),
-            "tracing-subscriber": Label("@vendor_rs//tracing-subscriber-0.3.23"),
-            "zstd": Label("@vendor_rs//zstd-0.14.2"),
-        },
-    },
-    "shared/tree-sitter-extractor": {
-        _COMMON_CONDITION: {
-            "chrono": Label("@vendor_rs//chrono-0.4.45"),
-            "globset": Label("@vendor_rs//globset-0.4.18"),
-            "num_cpus": Label("@vendor_rs//num_cpus-1.17.0"),
-            "rayon": Label("@vendor_rs//rayon-1.12.0"),
-            "regex": Label("@vendor_rs//regex-1.13.1"),
-            "serde": Label("@vendor_rs//serde-1.0.229"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
-            "tracing": Label("@vendor_rs//tracing-0.1.44"),
-            "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
-        },
-    },
-    "shared/yeast": {
-        _COMMON_CONDITION: {
-            "clap": Label("@vendor_rs//clap-4.6.7"),
-            "serde": Label("@vendor_rs//serde-1.0.229"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
-            "serde_yaml": Label("@vendor_rs//serde_yaml-0.9.34+deprecated"),
-            "tree-sitter": Label("@vendor_rs//tree-sitter-0.26.9"),
-            "tree-sitter-python": Label("@vendor_rs//tree-sitter-python-0.25.0"),
-            "tree-sitter-ruby": Label("@vendor_rs//tree-sitter-ruby-0.23.1"),
-        },
-    },
-    "shared/yeast-macros": {
-        _COMMON_CONDITION: {
-            "proc-macro2": Label("@vendor_rs//proc-macro2-1.0.107"),
-            "quote": Label("@vendor_rs//quote-1.0.47"),
-            "syn": Label("@vendor_rs//syn-3.0.9"),
-        },
-    },
-    "shared/yeast-schema": {
-        _COMMON_CONDITION: {
-            "serde": Label("@vendor_rs//serde-1.0.229"),
-            "serde_json": Label("@vendor_rs//serde_json-1.0.154"),
-            "serde_yaml": Label("@vendor_rs//serde_yaml-0.9.34+deprecated"),
-        },
-    },
     "unified/extractor": {
         _COMMON_CONDITION: {
             "clap": Label("@vendor_rs//clap-4.6.7"),
@@ -519,6 +519,26 @@ _NORMAL_DEPENDENCIES = {
 
 _NORMAL_ALIASES = {
     "cpp/extractor/bmn": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/extractor-common": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/tree-sitter-extractor": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/yeast": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/yeast-macros": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/yeast-schema": {
         _COMMON_CONDITION: {
         },
     },
@@ -553,26 +573,6 @@ _NORMAL_ALIASES = {
         _COMMON_CONDITION: {
         },
     },
-    "shared/extractor-common": {
-        _COMMON_CONDITION: {
-        },
-    },
-    "shared/tree-sitter-extractor": {
-        _COMMON_CONDITION: {
-        },
-    },
-    "shared/yeast": {
-        _COMMON_CONDITION: {
-        },
-    },
-    "shared/yeast-macros": {
-        _COMMON_CONDITION: {
-        },
-    },
-    "shared/yeast-schema": {
-        _COMMON_CONDITION: {
-        },
-    },
     "unified/extractor": {
         _COMMON_CONDITION: {
         },
@@ -586,6 +586,22 @@ _NORMAL_ALIASES = {
 _NORMAL_DEV_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+        _COMMON_CONDITION: {
+            "rand": Label("@vendor_rs//rand-0.10.3"),
+            "tree-sitter-json": Label("@vendor_rs//tree-sitter-json-0.24.8"),
+            "tree-sitter-ql": Label("@vendor_rs//tree-sitter-ql-0.23.1"),
+            "zstd": Label("@vendor_rs//zstd-0.14.2"),
+        },
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -601,22 +617,6 @@ _NORMAL_DEV_DEPENDENCIES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-        _COMMON_CONDITION: {
-            "rand": Label("@vendor_rs//rand-0.10.3"),
-            "tree-sitter-json": Label("@vendor_rs//tree-sitter-json-0.24.8"),
-            "tree-sitter-ql": Label("@vendor_rs//tree-sitter-ql-0.23.1"),
-            "zstd": Label("@vendor_rs//zstd-0.14.2"),
-        },
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -629,6 +629,18 @@ _NORMAL_DEV_DEPENDENCIES = {
 _NORMAL_DEV_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -644,18 +656,6 @@ _NORMAL_DEV_ALIASES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-        _COMMON_CONDITION: {
-        },
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -668,6 +668,16 @@ _NORMAL_DEV_ALIASES = {
 _PROC_MACRO_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -683,16 +693,6 @@ _PROC_MACRO_DEPENDENCIES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -705,6 +705,16 @@ _PROC_MACRO_DEPENDENCIES = {
 _PROC_MACRO_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -720,16 +730,6 @@ _PROC_MACRO_ALIASES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -742,6 +742,16 @@ _PROC_MACRO_ALIASES = {
 _PROC_MACRO_DEV_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -757,16 +767,6 @@ _PROC_MACRO_DEV_DEPENDENCIES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -779,6 +779,18 @@ _PROC_MACRO_DEV_DEPENDENCIES = {
 _PROC_MACRO_DEV_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+        _COMMON_CONDITION: {
+        },
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -794,18 +806,6 @@ _PROC_MACRO_DEV_ALIASES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-        _COMMON_CONDITION: {
-        },
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -818,6 +818,16 @@ _PROC_MACRO_DEV_ALIASES = {
 _BUILD_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
             "cc": Label("@vendor_rs//cc-1.4.6"),
@@ -839,16 +849,6 @@ _BUILD_DEPENDENCIES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -861,6 +861,16 @@ _BUILD_DEPENDENCIES = {
 _BUILD_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
         _COMMON_CONDITION: {
         },
@@ -880,16 +890,6 @@ _BUILD_ALIASES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -902,6 +902,16 @@ _BUILD_ALIASES = {
 _BUILD_PROC_MACRO_DEPENDENCIES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -917,16 +927,6 @@ _BUILD_PROC_MACRO_DEPENDENCIES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },
@@ -939,6 +939,16 @@ _BUILD_PROC_MACRO_DEPENDENCIES = {
 _BUILD_PROC_MACRO_ALIASES = {
     "cpp/extractor/bmn": {
     },
+    "crates/extractor-common": {
+    },
+    "crates/tree-sitter-extractor": {
+    },
+    "crates/yeast": {
+    },
+    "crates/yeast-macros": {
+    },
+    "crates/yeast-schema": {
+    },
     "python/extractor/yeast-python": {
     },
     "ql/buramu": {
@@ -954,16 +964,6 @@ _BUILD_PROC_MACRO_ALIASES = {
     "rust/autobuild": {
     },
     "rust/extractor": {
-    },
-    "shared/extractor-common": {
-    },
-    "shared/tree-sitter-extractor": {
-    },
-    "shared/yeast": {
-    },
-    "shared/yeast-macros": {
-    },
-    "shared/yeast-schema": {
     },
     "unified/extractor": {
     },

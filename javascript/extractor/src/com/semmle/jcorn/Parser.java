@@ -1687,6 +1687,9 @@ public class Parser {
       node = new ArrayExpression(new SourceLocation(startLoc), elements);
       return this.finishNode(node);
     } else if (this.type == TokenType.braceL) {
+      // A brace after `:` can look like a statement block to the tokenizer (e.g. in `a ? b : {}`).
+      if (this.curContext() == TokContext.b_stat)
+        this.context.set(this.context.size() - 1, TokContext.b_expr);
       return this.parseObj(false);
     } else if (this.type == TokenType._function) {
       Position startLoc = this.startLoc;
@@ -2101,9 +2104,14 @@ public class Parser {
         return;
       }
     }
-    if (this.type == TokenType.num || this.type == TokenType.string)
+    if (this.type == TokenType.num || this.type == TokenType.string) {
       result.key = this.parseExprAtom();
-    else result.key = this.parseIdent(true);
+    } else {
+      // The tokenizer may have treated this property name as the start of a function expression.
+      if (this.type == TokenType._function && this.curContext() == TokContext.f_expr)
+        this.context.pop();
+      result.key = this.parseIdent(true);
+    }
   }
 
   // Parse object or class method.

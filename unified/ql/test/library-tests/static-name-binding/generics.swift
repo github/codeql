@@ -7,3 +7,62 @@ func testGenericEnum() {
     let intValue = GenericEnum.value(42)  // $ access=GenericEnum access=GenericEnum.value
     let stringValue = GenericEnum<String>.novalue  // $ access=GenericEnum access=String access=GenericEnum.novalue
 }
+
+class GenericClass<
+    T  // name=GenericClass.T_alias
+> {
+    typealias T = T  // $ access=GenericClass.T_alias
+    typealias X = T  // $ access=GenericClass.T_alias
+}
+
+func testGenericClass(_: GenericClass<Int>.T) {}  // $ access=GenericClass access=Int access=GenericClass.T
+
+// Not valid Swift: type alias 'RecursiveAlias' references itself
+typealias RecursiveAlias = [RecursiveAlias]  // $ access=Array
+typealias UseRecursiveAlias = RecursiveAlias  // $ access=RecursiveAlias
+
+class AliasScopeBase {
+    typealias Inherited = Int  // $ access=Int
+}
+
+class AliasScope: AliasScopeBase {  // $ access=AliasScopeBase
+    typealias Sibling = String  // $ access=String
+    // Not valid Swift: type alias 'Inherited' references itself
+    typealias Inherited = Inherited
+    typealias Copy = Sibling  // $ access=AliasScope.Sibling
+    typealias Parameter<T> = T  // $ access=T
+    typealias Builtin = [Int]  // $ access=Array access=Int
+}
+
+class QualifiedAlias {
+    // Not valid Swift: type alias 'Nested' is not a member type of 'QualifiedAlias'
+    typealias Nested = QualifiedAlias.Nested  // $ access=QualifiedAlias access=QualifiedAlias.Nested
+}
+
+// Not valid Swift: generic type alias 'RecursiveConstraint' has self-referential generic requirements
+typealias RecursiveConstraint<T: RecursiveConstraint> = T  // $ access=T $ SPURIOUS: access=RecursiveConstraint
+
+class RecursiveMemberAlias {
+    // Not valid Swift: type alias 'R' references itself
+    typealias R = [R]  // $ access=Array
+}
+
+class NestedAliasBase {
+    class A {
+        class Nested {}
+    }
+}
+
+class NestedAliasDerived: NestedAliasBase {  // $ access=NestedAliasBase
+    // Not valid Swift: type alias 'A' references itself
+    typealias A = A
+}
+
+func testNestedAlias(_: NestedAliasDerived.A.Nested) {}  // $ access=NestedAliasDerived access=NestedAliasDerived.A
+
+class ExtensionAliasTarget {}
+
+extension ExtensionAliasTarget {  // $ access=ExtensionAliasTarget
+    // Not valid Swift: type alias 'R' references itself
+    typealias R = [R]  // $ access=Array
+}

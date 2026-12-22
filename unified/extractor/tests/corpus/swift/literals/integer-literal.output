@@ -15,4 +15,7 @@ sourceFile
 top_level source="⟨body⟩"
   body:
     block source="⟨stmt⟩"
-      stmt: int_literal "42" source="42"
+      stmt:
+        int_literal source="⟨raw_text⟩"
+          raw_text: String "42" source="42"
+          value: String "42" source=""

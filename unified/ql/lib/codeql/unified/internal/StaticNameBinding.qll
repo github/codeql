@@ -16,6 +16,7 @@ private newtype TNameBindingNode =
   TLocalName(LocalName local) or
   TStaticMemberNamespace(ClassLikeDeclaration cls) or
   TInstanceMemberNamespace(ClassLikeDeclaration cls) or
+  TTypeParameterNamespace(ClassLikeDeclaration cls) or
   TLocalNamespace(AstNode n) {
     n = any(TopLevel t).getBody() or // Imported names come in scope here
     n instanceof ClassLikeDeclaration
@@ -52,6 +53,11 @@ class NameBindingNode extends TNameBindingNode {
     this.isInstanceMemberNamespace(cls) or this.isStaticMemberNamespace(cls)
   }
 
+  /** Holds if this represents the type parameters declared by the given class. */
+  predicate isTypeParameterNamespace(ClassLikeDeclaration cls) {
+    this = TTypeParameterNamespace(cls)
+  }
+
   /** Holds if this represents the set of members that can be accessed unqualified within the given scope. */
   predicate isLocalNamespace(AstNode n) { this = TLocalNamespace(n) }
 
@@ -72,6 +78,16 @@ class NameBindingNode extends TNameBindingNode {
    */
   predicate isTypeSelector(MaD::TypeSelector type) { this = TTypeSelector(type) }
 
+  /**
+   * Holds if this represents the static members of the given type from a model, that is, the
+   * members of its meta type, or the root namespace itself if `type` is the root.
+   */
+  predicate isTypeSelectorStaticNamespace(MaD::TypeSelector type) {
+    this.isTypeSelector(type.getMetaType())
+    or
+    type = "" and this.isTypeSelector("")
+  }
+
   /** Holds if this represents the member identified by `member` from a model. */
   predicate isMemberSelector(MaD::MemberSelector member) { this = TMemberSelector(member) }
 
@@ -88,6 +104,8 @@ class NameBindingNode extends TNameBindingNode {
     this.isStaticMemberNamespace(result)
     or
     this.isInstanceMemberNamespace(result)
+    or
+    this.isTypeParameterNamespace(result)
     or
     this.isLocalNamespace(result)
     or
@@ -107,6 +125,10 @@ class NameBindingNode extends TNameBindingNode {
     or
     exists(ClassLikeDeclaration cls |
       this.isInstanceMemberNamespace(cls) and result = "InstanceMemberNamespace(" + cls + ")"
+    )
+    or
+    exists(ClassLikeDeclaration cls |
+      this.isTypeParameterNamespace(cls) and result = "TypeParameterNamespace(" + cls + ")"
     )
     or
     exists(AstNode n | this.isLocalNamespace(n) and result = "LocalNamespace(" + n + ")")
@@ -141,6 +163,10 @@ class NameBindingNode extends TNameBindingNode {
     or
     exists(ClassLikeDeclaration cls |
       this.isInstanceMemberNamespace(cls) and result = cls.getLocation()
+    )
+    or
+    exists(ClassLikeDeclaration cls |
+      this.isTypeParameterNamespace(cls) and result = cls.getLocation()
     )
     or
     exists(AstNode n | this.isLocalNamespace(n) and result = n.getLocation())
@@ -207,6 +233,18 @@ predicate readStep(NameBindingNode node1, string name, NameBindingNode node2) {
     node2.isIdentifier(access)
   )
   or
+  // A self-reference in the RHS of an alias in an extension may refer to a generic
+  // parameter of the extended type.
+  exists(
+    LocalNameBindingOutput::ImplicitLocal local, ClassLikeDeclaration ext, NamespaceNode target
+  |
+    node2.isLocalName(local) and
+    ext.getAMember() = getRhsAlias(local) and
+    target.ref() = getNodeFromRef(ext.getExtensionTarget()) and
+    node1 = target.toTypeParameterNamespace() and
+    name = local.getName()
+  )
+  or
   exists(Identifier expr |
     isImportPrefix(expr) and
     node1.isModuleRoot() and
@@ -228,6 +266,13 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
     or
     isStaticMember(member) and
     node2.isStaticMemberNamespace(cls)
+  )
+  or
+  exists(ClassLikeDeclaration cls, NameBinding nameDecl |
+    nameDecl = cls.getATypeParameter().getNameNode() and
+    node1.isIdentifier(nameDecl) and
+    name = nameDecl.getName() and
+    node2.isTypeParameterNamespace(cls)
   )
   or
   exists(TopLevel top, Stmt stmt, NameBinding nameDecl |
@@ -252,9 +297,9 @@ predicate storeStep(NameBindingNode node1, string name, NameBindingNode node2) {
   exists(MaD::TypeSelector type, MaD::TypeSelector nested |
     nested = type.append(name) and
     not nested.isMetaType() and
-    node1.isTypeSelector(nested.getMetaType())
+    node1.isTypeSelectorStaticNamespace(nested)
   |
-    node2.isTypeSelector(getMetaTypeOrRoot(type))
+    node2.isTypeSelectorStaticNamespace(type)
     or
     // If the enclosing type is also declared in the database, expose the nested type in the
     // static namespace of the declaration as well
@@ -308,17 +353,16 @@ private predicate isDeclarationOfTypeSelector(ClassLikeDeclaration cls, MaD::Typ
   getSyntacticQualifiedName(cls) = type
 }
 
-/**
- * Gets the meta type of `type`, whose members are accessible through a reference to `type`,
- * or the root type selector itself if `type` is the root.
- */
-private MaD::TypeSelector getMetaTypeOrRoot(MaD::TypeSelector type) {
-  result = type.getMetaType()
-  or
-  type = "" and result = ""
-}
-
 predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
+  // A self-reference in the RHS of a member alias may refer to a generic parameter of its class.
+  exists(LocalNameBindingOutput::ImplicitLocal local, TypeAliasDeclaration alias, TypeParameter tp |
+    node2.isLocalName(local) and
+    alias = getRhsAlias(local) and
+    tp = any(ClassLikeDeclaration cls | alias = cls.getAMember()).getATypeParameter() and
+    tp.getName() = alias.getName() and
+    node1.isIdentifier(tp.getNameNode())
+  )
+  or
   exists(PotentialLocalNameAccess access |
     access.isBindingSite() and
     node1.isIdentifier(access) and
@@ -368,11 +412,14 @@ predicate valueStep(NameBindingNode node1, NameBindingNode node2) {
     node2 = getNodeFromRef(p.getSubPattern())
   )
   or
-  // Extensions have access to the members of the entity they extend.
-  // TODO: The type parameters of the target type should also be in the local scope (for Swift).
-  exists(ClassLikeDeclaration extension |
-    node1 = getNodeFromRef(extension.getExtensionTarget()) and
-    node2.isLocalNamespace(extension)
+  // Extensions have unqualified access to the members and type parameters of the type they extend.
+  exists(ClassLikeDeclaration extension | node2.isLocalNamespace(extension) |
+    node1 = getNodeFromRef(extension.getExtensionTarget())
+    or
+    exists(NamespaceNode target |
+      target.ref() = getNodeFromRef(extension.getExtensionTarget()) and
+      node1 = target.toTypeParameterNamespace()
+    )
   )
   or
   FolderHeuristic::valueStep(node1, node2)
@@ -520,13 +567,21 @@ class NamespaceNode extends NameBindingNode {
     )
     or
     exists(MaD::TypeSelector type |
-      this.isTypeSelector(type.getMetaType()) and
+      this.isTypeSelectorStaticNamespace(type) and
       result.isTypeSelector(type)
     )
   }
 
   /** If this is the instance namespace for a class or model type, gets the corresponding static namespace. */
   NamespaceNode toStaticNamespace() { result.toInstanceNamespace() = this }
+
+  /** If this is the static namespace for a class, gets its type-parameter namespace. */
+  NamespaceNode toTypeParameterNamespace() {
+    exists(ClassLikeDeclaration cls |
+      this.isStaticMemberNamespace(cls) and
+      result.isTypeParameterNamespace(cls)
+    )
+  }
 
   private NamespaceNode getAnExtension1() { extensionStep(result, this.ref()) }
 
@@ -679,7 +734,7 @@ private NameBindingNode trackNameBinding(NameBinding decl) {
  */
 NameBindingNode trackTypeSelector(MaD::TypeSelector type) {
   exists(NameBindingNode start |
-    start.isTypeSelector(getMetaTypeOrRoot(type)) and
+    start.isTypeSelectorStaticNamespace(type) and
     result = TrackNameBinding::track(start)
   )
 }
@@ -695,7 +750,7 @@ NameBindingNode trackMemberSelector(MaD::MemberSelector member) {
 /** Gets a name-binding node that may refer to the given model type through type aliases. */
 NameBindingNode trackTypeSelectorThroughAliases(MaD::TypeSelector type) {
   exists(NameBindingNode start |
-    start.isTypeSelector(getMetaTypeOrRoot(type)) and
+    start.isTypeSelectorStaticNamespace(type) and
     result = TrackTypeSelectorThroughAliases::track(start)
   )
 }
@@ -902,7 +957,7 @@ private NamespaceNode getMemberLookupNamespace(ClassLikeDeclaration scope, boole
     result.isTypeSelector(type)
     or
     instanceAccess = false and
-    result.isTypeSelector(type.getMetaType())
+    result.isTypeSelectorStaticNamespace(type)
   )
 }
 

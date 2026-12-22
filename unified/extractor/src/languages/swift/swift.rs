@@ -1,8 +1,6 @@
 use std::mem;
 
 use codeql_extractor::extractor::desugaring;
-use std::cell::RefCell;
-use std::rc::Rc;
 use yeast::{DesugaringConfig, Rule};
 
 #[path = "string_literals.rs"]
@@ -30,8 +28,6 @@ yeast::query_match_schema! {
 }
 
 use swift_input_query::query_match as input_query_match;
-
-const STRING_VALUE_TABLE: &str = "unified_string_literal_interpreted";
 
 /// User context propagated from outer rules down to the inner rules that
 /// emit the corresponding output declarations, so that each emitted node
@@ -94,8 +90,6 @@ struct SwiftContext {
     /// the string literal rules before translating their segments so that
     /// escape sequences (`\#n`) are recognised correctly.
     string_pounds: usize,
-    /// Interpreted values keyed by their output string literal.
-    interpreted_strings: Rc<RefCell<Vec<(yeast::OutputId, String)>>>,
 }
 
 /// The parts of a `subscriptDecl` shared by its getter and setter. These are
@@ -124,9 +118,7 @@ impl SwiftContext {
     /// interpolations additionally restore the context after evaluation,
     /// preventing mutations from leaking into sibling fields.
     fn reset(&mut self) {
-        let interpreted_strings = Rc::clone(&self.interpreted_strings);
         *self = SwiftContext::default();
-        self.interpreted_strings = interpreted_strings;
     }
 }
 
@@ -142,11 +134,23 @@ fn make_string_literal(
         .iter()
         .map(|&segment| interpret_string_segment(&ctx.source_text(segment), pounds))
         .collect();
-    let literal = tree!((string_literal #{location}));
-    ctx.interpreted_strings
-        .borrow_mut()
-        .push((literal, interpreted));
-    literal
+    tree!((string_literal
+        raw_text: (String #{location})
+        value: (String #{interpreted})))
+}
+
+fn numeric_literal_parts(
+    ctx: &yeast::build::BuildCtx<'_, SwiftContext>,
+    node: yeast::Id,
+    literal: Option<yeast::Id>,
+) -> (String, Option<String>) {
+    let value = ctx
+        .ast()
+        .get_node(node)
+        .and_then(yeast::Node::opt_string_content)
+        .filter(|value| !value.is_empty());
+    let raw = literal.map_or_default(|literal| ctx.source_text(literal));
+    (raw, value)
 }
 
 /// Gets the number of `#` characters in a raw string delimiter.
@@ -432,14 +436,17 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         ),
         rule!((codeBlockItem item: _* @item) => stmt* { item }),
         // ---- Literals ----
-        // swift-syntax does not distinguish the lexical integer/string forms
-        // (hex/binary/octal, single- vs multi-line, raw): each is a single
-        // `*LiteralExpr` kind, so one rule per literal type suffices.
-        rule!((integerLiteralExpr) @node => expr {
-            tree!((int_literal #{node}))
+        rule!((integerLiteralExpr literal: _? @literal) @node => expr {
+            let (raw, value) = numeric_literal_parts(&ctx, node, literal);
+            tree!((int_literal
+                raw_text: (String #{raw} location: {node})
+                value: [(String #{value})]))
         }),
-        rule!((floatLiteralExpr) @node => expr {
-            tree!((float_literal #{node}))
+        rule!((floatLiteralExpr literal: _? @literal) @node => expr {
+            let (raw, value) = numeric_literal_parts(&ctx, node, literal);
+            tree!((float_literal
+                raw_text: (String #{raw} location: {node})
+                value: [(String #{value})]))
         }),
         rule!((booleanLiteralExpr) @node => expr {
             tree!((boolean_literal #{node}))
@@ -1783,6 +1790,13 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             =>
             (member_access_expr base: {base} member_name_node: (identifier #{name}))
         ),
+        // A metatype (`T.Type`, `P.Protocol`) is represented like a qualified type,
+        // as a member access on the base type.
+        rule!(
+            (metatypeType baseType: @base metatypeSpecifier: @specifier)
+            =>
+            (member_access_expr base: {base} member_name_node: (identifier #{specifier}))
+        ),
         // Sugared types desugar to `generic_type_expr`: `T?` -> Optional<T>,
         // `[T]` -> Array<T>, `[K: V]` -> Dictionary<K, V>.
         rule!(
@@ -1806,7 +1820,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         // Each container sets `ctx.in_function_type` before returning its raw
         // children, so structural interpolation translates them in the right
         // context. The shared `tupleTypeElement` rule below reads it. An
-        // element's label (`firstName`) is optional.
+        // element's label (`firstName`) is optional. A single unlabeled
+        // element without an arrow is just a parenthesized type.
+        rule!(
+            (tupleType
+                elements: (tupleTypeElement firstName: _? @name type: @ty)
+                elements: _* @rest)
+            where name.is_none() && rest.is_empty() => expr { ty }
+        ),
         rule!(
             (tupleType elements: _* @elems)
             =>
@@ -2088,7 +2109,6 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
         rule!((inlineArrayType) => (unsupported_node "")),
         rule!((keyPathExpr) => (unsupported_node "")),
         rule!((macroDecl) => (unsupported_node "")),
-        rule!((metatypeType) => (unsupported_node "")),
         rule!((namedOpaqueReturnType) => (unsupported_node "")),
         rule!((operatorDecl) => (unsupported_node "")),
         rule!((packElementExpr) => (unsupported_node "")),
@@ -2132,25 +2152,7 @@ pub fn language_spec(desugared_ast_schema: &'static str) -> desugaring::Language
         parser: Box::new(super::swift_parse::parse),
         desugaring: config,
         file_globs: vec!["*.swift".into(), "*.swiftinterface".into()],
-        post_extract: Some(Box::new(
-            |context: &SwiftContext,
-             labels: &desugaring::OutputLabels,
-             trap_writer: &mut extractor_common::trap::Writer| {
-                for (node, value) in context.interpreted_strings.borrow().iter() {
-                    let node_labels = labels.get(node).ok_or_else(|| {
-                        format!(
-                            "interpreted string references unreachable output node {}",
-                            node.0
-                        )
-                    })?;
-                    for label in node_labels {
-                        trap_writer
-                            .add_tuple(STRING_VALUE_TABLE, [(*label).into(), value.clone().into()]);
-                    }
-                }
-                Ok(())
-            },
-        )),
+        post_extract: None,
     }
     .build()
     .expect("failed to build Swift desugarer")

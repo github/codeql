@@ -3,7 +3,6 @@
 /*
  * Known limitations:
  * - Pattern matching, including enum destructuring
- * - Inferred qualifiers `.foo`
  * - Type parameter bounds (`foo<T : Protocol>(x : T)`)
  * - Type parameter constraints (`foo<T>(x : T) where T: Protocol`); are currently not extracted
  * - Associated types on type parameters, e.g. `func foo<T : Protocol>(x : T) -> T.AssociatedType`
@@ -22,6 +21,7 @@ private import codeql.unified.internal.ParameterEx
 private import codeql.unified.internal.ExprPositions
 private import codeql.unified.internal.NameBinding
 private import codeql.unified.internal.mad.LegacyMaD as MaD
+private import codeql.unified.internal.NameBindingPlugin as NameBindingPlugin
 private import utils.test.InlineExpectationsTest
 private import Type
 private import Type as T
@@ -210,12 +210,8 @@ module Input3 implements InputSig3 {
     abstract Location getLocation();
 
     pragma[nomagic]
-    predicate isInstanceMemberOf(ClassLikeDeclaration cls, string name) {
-      exists(NamespaceNode ns, Identifier i |
-        ns.isInstanceMemberNamespace(cls) and
-        ns.getMember(name).isIdentifier(i) and
-        i = this.getNameNode()
-      )
+    predicate isMemberOf(NamespaceNode ns, string name) {
+      ns.getMember(name).isIdentifier(this.getNameNode())
     }
 
     Unified::Callable asCallable() { this = TCallableDeclaration(result) }
@@ -299,18 +295,34 @@ module Input3 implements InputSig3 {
     abstract Field getField();
   }
 
+  /**
+   * Holds if the member `name` accessed by `mae` should be looked up in `ns`, based on the
+   * inferred type of its base.
+   *
+   * If the base is an instance of a class, `ns` contains the instance members of that class. If
+   * the base has a meta type, such as `X.Type`, or is a leading dot, `ns` contains the static
+   * members of `X`.
+   */
   pragma[nomagic]
-  private predicate lookupMember0(MemberAccessExpr mae, ClassLikeDeclaration cls, string name) {
+  private predicate lookupMemberNamespace(MemberAccessExpr mae, NamespaceNode ns, string name) {
     not exists(getStaticBindingTargetFromRef(mae)) and // if a static member can be resolved, use it
-    cls = inferType(mae.getBase()).asClass() and
-    name = mae.getMemberName()
+    name = mae.getMemberName() and
+    if mae.getBase() instanceof InferredTypeExpr
+    then ns.isStaticMemberNamespace(LeadingDot::inferQualifierType(mae, TypePath::nil()).asClass())
+    else (
+      ns.isInstanceMemberNamespace(inferType(mae.getBase()).asClass())
+      or
+      ns.isStaticMemberNamespace(inferType(mae.getBase())
+            .(MetaType)
+            .getInstanceType()
+            .getClassLikeDeclaration())
+    )
   }
 
   pragma[nomagic]
-  private Declaration lookupInstanceMember(MemberAccessExpr mae) {
-    exists(ClassLikeDeclaration cls, string name |
-      lookupMember0(mae, cls, name) and
-      result.isInstanceMemberOf(cls, name)
+  private Declaration lookupMember(MemberAccessExpr mae) {
+    exists(NamespaceNode ns, string name |
+      lookupMemberNamespace(mae, ns, name) and result.isMemberOf(ns, name)
     )
   }
 
@@ -325,7 +337,7 @@ module Input3 implements InputSig3 {
 
     override Field getField() {
       // mutual recursion; resolving qualified fields requires resolving types and vice versa
-      result = lookupInstanceMember(this)
+      result = lookupMember(this)
       or
       // also mutual recursion
       exists(TupleType tuple, string name |
@@ -340,6 +352,9 @@ module Input3 implements InputSig3 {
 
   additional Type inferTypeFromVariable(LocalVariable v, TypePath path) {
     result = inferType(v.getABinding(), path)
+    or
+    result = getStaticReceiverType(v) and
+    path.isEmpty()
     or
     exists(Parameter param |
       implicitParameterDecl(param, v) and
@@ -400,8 +415,6 @@ module Input3 implements InputSig3 {
 
     ParameterEx getParameterEx() { result = p }
 
-    string getExternalName() { result = p.getExternalName() }
-
     override AstNode getPattern() { result = p.asParameter().getPattern() }
 
     override AstNode getInitializer() { none() }
@@ -411,10 +424,13 @@ module Input3 implements InputSig3 {
     override TypeMention getType() {
       result = p.getType()
       or
-      exists(Callable c |
-        p.isImplicitReceiverParameter(_) and
-        this = c.getParameter(_) and
+      exists(Callable c, ParameterPosition pos |
+        this = c.getParameter(pos) and
         result = c.getDeclaringType()
+      |
+        pos.isReceiver() and not isStaticCallable(c.getCallable(), _)
+        or
+        pos.isCallee()
       )
     }
 
@@ -423,6 +439,27 @@ module Input3 implements InputSig3 {
     override string toString() { result = p.toString() }
 
     override Location getLocation() { result = p.getLocation() }
+  }
+
+  /**
+   * Holds if `c` is a static member of `cls`, such as a `static` or `class` function in Swift,
+   * whose implicit receiver is the type itself rather than an instance.
+   */
+  private predicate isStaticCallable(Unified::Callable c, ClassLikeDeclaration cls) {
+    c = cls.getAMember() and
+    not NameBindingPlugin::isInstanceMember(c)
+  }
+
+  /**
+   * Gets the meta type of the implicit receiver `v` of a static member, as `self` refers to the
+   * enclosing type itself in a static context.
+   */
+  private MetaType getStaticReceiverType(LocalVariable v) {
+    exists(Unified::Callable c, ClassLikeDeclaration cls |
+      v.isImplicitReceiverParameter(c) and
+      isStaticCallable(c, cls) and
+      result.getClassLikeElement() = cls.getClassLikeElement()
+    )
   }
 
   predicate implicitParameterDecl(Parameter p, Variable v) {
@@ -487,24 +524,13 @@ module Input3 implements InputSig3 {
       )
     }
 
-    Parameter getParameter(int i) {
-      exists(ParameterEx param | param = result.getParameterEx() |
-        if c = getFunctionInvoke(_)
-        then
-          param.isImplicitReceiverParameter(c) and
-          i = -1
-          or
-          param.asParameter() = c.getParameter(-i - 2)
-        else (
-          param.isImplicitReceiverParameter(c) and
-          i = 0
-          or
-          param.asParameter() = c.getParameter(i - 1)
-          or
-          param.isImplicitFunctionExprParameter(c, i - 1)
-          or
-          param.isDefaultConstructorParameter(c, i, _)
-        )
+    Parameter getParameter(ParameterPosition pos) {
+      exists(ParameterEx param |
+        result.getParameterEx() = param and
+        param.getCallable() = c and
+        pos = param.getPosition() and
+        // Closure calls pass all type information through the callee argument.
+        if c = getFunctionInvoke(_) then pos.isCallee() else not pos.isCallee()
       )
     }
 
@@ -517,6 +543,10 @@ module Input3 implements InputSig3 {
 
   Callable getEnclosingCallable(AstNode node) { result.asCallable() = node.getEnclosingCallable() }
 
+  import codeql.unified.internal.ParameterPositions
+
+  predicate parameterMatch = typeInferenceParameterMatch/2;
+
   class InvocationResolutionContext = Unit;
 
   private TypeMention getQualifierTypeMention(CallExpr ce) {
@@ -528,38 +558,28 @@ module Input3 implements InputSig3 {
 
   abstract class Argument extends AstNode {
     abstract Expr getValue();
-
-    abstract string getName();
   }
 
   private class SyntacticArgument extends Argument instanceof Unified::Argument {
     override Expr getValue() { result = Unified::Argument.super.getValue() }
-
-    override string getName() { result = Unified::Argument.super.getName() }
   }
 
   private class CalleeArgument extends Argument {
     CalleeArgument() { this = any(CallExpr ce).getCallee() }
 
     override Expr getValue() { result = this }
-
-    override string getName() { none() }
   }
 
   private class ReceiverArgument extends Argument {
     ReceiverArgument() { this = any(CalleeArgument ce).(MemberAccessExpr).getBase() }
 
     override Expr getValue() { result = this }
-
-    override string getName() { none() }
   }
 
   private class SyntheticConstructorArgument extends Argument {
     SyntheticConstructorArgument() { this = Construction::getSyntheticConstructionReceiver(_) }
 
     override Expr getValue() { result = this }
-
-    override string getName() { none() }
   }
 
   class Invocation extends Expr, CallExpr {
@@ -567,11 +587,11 @@ module Input3 implements InputSig3 {
 
     Type getTypeArgument(int i, TypePath path) { none() }
 
-    Argument getArgument(int i) {
-      i = -1 and
+    Argument getArgument(ArgumentPosition pos) {
+      pos.isCallee() and
       result = CallExpr.super.getCallee()
       or
-      i = 0 and
+      pos.isReceiver() and
       (
         result = Construction::getSyntheticConstructionReceiver(this)
         or
@@ -579,7 +599,7 @@ module Input3 implements InputSig3 {
         result = CallExpr.super.getCallee().(MemberAccessExpr).getBase()
       )
       or
-      result = CallExpr.super.getArgument(i - 1)
+      pos = getArgumentPosition(this, result)
     }
 
     /** Gets the special `invoke` target when the callee evaluates to a function expression. */
@@ -591,9 +611,10 @@ module Input3 implements InputSig3 {
 
     Callable getTargetViaStaticNameBinding() {
       // object creation (including enum constructors): `String(42)`, `Optional.Some(42)`
-      exists(ClassLikeDeclaration cls |
+      exists(ClassLikeDeclaration cls, NamespaceNode ns |
         cls = this.getCallee().(TypeMention).getType().(ClassLikeType).getClassLikeDeclaration() and
-        result.isInstanceMemberOf(cls, _) and
+        ns.isInstanceMemberNamespace(cls) and
+        result.isMemberOf(ns, _) and
         result.asCallable() instanceof ConstructorDeclaration
       )
       or
@@ -607,7 +628,7 @@ module Input3 implements InputSig3 {
     Callable getTarget() {
       (
         // mutual recursion; call with explicit receiver: `obj.foo(42)`
-        result = lookupInstanceMember(this.getCallee())
+        result = lookupMember(this.getCallee())
         or
         // mutual recursion; call to a function expression: `callback(42)`
         result.asCallable() = this.getInvokeTarget(_)
@@ -631,7 +652,7 @@ module Input3 implements InputSig3 {
      * otherwise updated in place.
      */
     Callable getSetterTarget() {
-      result = [lookupInstanceMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
+      result = [lookupMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
       result.asCallable() instanceof SetterMethodDeclaration
     }
 
@@ -639,34 +660,32 @@ module Input3 implements InputSig3 {
   }
 
   /**
-   * Holds if argument `arg` of `ce` should be mapped to position `i` with type
-   * path prefix `prefix`, whenever the target is the `invoke` function.
-   *
-   * We use a unique negative index for `i` which will only be matched when the
-   * target is in fact the `invoke` function.
+   * Holds if the type of argument `arg` of `ce` should be prefixed with `prefix` when
+   * seen as part of the callee argument.
    */
   pragma[nomagic]
-  private predicate inferInvokeArgument(CallExpr ce, int i, TypePath prefix, Unified::Argument arg) {
-    exists(int j |
-      functionInvokeSignature(inferType(ce.getCallee()), ce.getNumberOfArguments(), j, -i - 2,
-        prefix) and
-      arg = ce.getArgument(j)
+  private predicate inferCalleeArgument(CallExpr ce, TypePath prefix, Unified::Argument arg) {
+    exists(int i |
+      prefix =
+        getFunctionExprParameterTypePath(inferType(ce.getCallee()), ce.getNumberOfArguments(), i) and
+      arg = ce.getArgument(i)
     )
   }
 
   Type inferInvocationArgumentType(
-    Invocation invocation, InvocationResolutionContext ctx, int i, TypePath path
+    Invocation invocation, InvocationResolutionContext ctx, ArgumentPosition pos, TypePath path
   ) {
     exists(ctx) and
     (
-      i = 0 and
+      pos.isReceiver() and
       result = getImplicitReceiverType(invocation.getCallee(), path)
       or
-      result = inferType(invocation.getArgument(i), path)
+      result = inferType(invocation.getArgument(pos), path)
       or
       // A call to a function expression
+      pos.isCallee() and
       exists(TypePath prefix, TypePath suffix, Unified::Argument arg |
-        inferInvokeArgument(invocation, i, prefix, arg) and
+        inferCalleeArgument(invocation, prefix, arg) and
         result = inferType(arg, suffix) and
         path = prefix.append(suffix)
       )
@@ -674,14 +693,16 @@ module Input3 implements InputSig3 {
   }
 
   Type inferInvocationArgumentTypeContextual(Argument arg, TypePath path) {
-    exists(Invocation invocation, int pos, TypePath path0 |
+    exists(Invocation invocation, ArgumentPosition pos, TypePath path0 |
       result = M3::inferInvocationArgumentTypeContextualDefault(invocation, _, pos, path0)
     |
       arg = invocation.getArgument(pos) and
       path = path0
       or
+      // A call to a function expression
+      pos.isCallee() and
       exists(TypePath prefix |
-        inferInvokeArgument(invocation, pos, prefix, arg) and
+        inferCalleeArgument(invocation, prefix, arg) and
         path0 = prefix.appendInverse(path)
       )
     )
@@ -795,7 +816,7 @@ module Input3 implements InputSig3 {
       exists(ConstructorDeclaration cd |
         constructor = i.getTarget() and
         cd = constructor.asCallable() and
-        receiver = i.getArgument(0)
+        receiver = i.getArgument(any(ArgumentPosition pos | pos.isReceiver()))
       |
         // For enum case constructors, we want the type of the enum, which means the
         // parent type of the enum case class. For example, for `Optional.some(42)`,
@@ -805,6 +826,22 @@ module Input3 implements InputSig3 {
         or
         not cd instanceof EnumCaseConstructor and
         enumPrefixPath.isEmpty()
+      )
+    }
+
+    Type inferLeadingDotReceiverType(InferredTypeExpr receiver, TypePath path) {
+      exists(Invocation i, Callable constructor, TypePath enumPrefixPath |
+        constructionReceiver(i, constructor, receiver, enumPrefixPath)
+      |
+        // The receiver is the case class; the contextual enum type belongs at its parent path.
+        not enumPrefixPath.isEmpty() and
+        path.isEmpty() and
+        result = constructor.getDeclaringType().getType()
+        or
+        exists(TypePath qualifierPath |
+          result = LeadingDot::inferQualifierType(i.getCallee(), qualifierPath) and
+          path = enumPrefixPath.append(qualifierPath)
+        )
       )
     }
 
@@ -913,8 +950,57 @@ module Input3 implements InputSig3 {
     }
   }
 
+  /**
+   * Provides type inference for leading-dot accesses, such as `.foo()` in `let x: T = .foo()`,
+   * which is short-hand for `T.foo()`.
+   *
+   * When an access chain starts with `InferredTypeExpr`, the innermost access is seen as a static
+   * access on the type `T`, where `T` is the contextual type of the whole chain. The outermost access
+   * is then subsequently checked against its expected type `T`, but we don't currently do this final
+   * check.
+   */
+  private module LeadingDot {
+    /** Gets an access chain whose innermost base is an inferred type, as in `.foo().bar`. */
+    private AccessChain getALeadingDotChain() {
+      result.getInnermostBase() instanceof InferredTypeExpr
+    }
+
+    Type inferQualifierType(MemberAccessExpr access, TypePath path) {
+      exists(AccessChain chain |
+        chain = getALeadingDotChain() and
+        access = chain.getInnermostAccess() and
+        result = inferType(chain.getOutermostAccess(), path) and
+        not result instanceof UnknownType
+      )
+    }
+
+    Type inferLeadingDotType(AstNode n, TypePath path) {
+      // The type of the chain must be inferred from the context. We use `UnknownType` rather
+      // than `allowContextualInference`, as the contextual type may have to flow in through
+      // enclosing nodes, such as arguments and returns.
+      n = getALeadingDotChain().getOutermostAccess() and
+      path.isEmpty() and
+      result instanceof UnknownType
+      or
+      result = Construction::inferLeadingDotReceiverType(n, path)
+    }
+  }
+
+  /**
+   * Gets the type qualifying the leading-dot access `access`, such as `T` in `let x: T = .foo`.
+   */
+  additional Type inferLeadingDotQualifierType(MemberAccessExpr access) {
+    result = LeadingDot::inferQualifierType(access, TypePath::nil())
+  }
+
   Type inferTypeLanguageSpecific(AstNode n, TypePath path) {
     result = Plugin::inferType(n, path)
+    or
+    result = LeadingDot::inferLeadingDotType(n, path)
+    or
+    // `self` in a static context refers to the type itself
+    result = getStaticReceiverType(n.(LocalVariableAccess).getLocalVariable()) and
+    path.isEmpty()
     or
     n instanceof BooleanLiteral and
     result instanceof BoolType and
@@ -980,11 +1066,40 @@ Type inferVariableType(LocalVariable variable) {
   result = Input3::inferTypeFromVariable(variable, _)
 }
 
-/** Gets the type of the given base of `access`. */
+/**
+ * Gets the type of the given base of `access`.
+ *
+ * If the base is a reference to a class-like type, as in `Foo.bar`, is a leading dot, as in
+ * `.bar`, or is an implicit reference to the enclosing type in a static context, the result is
+ * a `MetaType`.
+ */
 Type inferBaseType(MemberAccess access) {
-  result = inferType(access.(MemberAccessExpr).getBase())
+  exists(Expr base | base = access.(MemberAccessExpr).getBase() |
+    // A reference to a type, as in `Foo.bar`. Note that the receiver of a construction, as in
+    // `Foo.init()`, has the instance type as its inferred type, but its base type is still the
+    // meta type.
+    result.(MetaType).getInstanceType() = base.(TypeMention).getType()
+    or
+    // A leading dot, as in `.bar`, refers to the contextual type
+    base instanceof InferredTypeExpr and
+    result.(MetaType).getInstanceType() = Input3::inferLeadingDotQualifierType(access)
+    or
+    not base instanceof TypeMention and
+    not base instanceof InferredTypeExpr and
+    result = inferType(base)
+  )
   or
-  result = inferVariableType(access.(UnqualifiedMemberAccess).getImplicitQualifierVariable())
+  access =
+    any(UnqualifiedMemberAccess uma |
+      uma.isInstanceAccess() and
+      result = inferVariableType(uma.getImplicitQualifierVariable())
+    )
+  or
+  access =
+    any(UnqualifiedMemberAccess uma |
+      not uma.isInstanceAccess() and
+      result.(MetaType).getClassLikeElement() = uma.getAccessingClass().getClassLikeElement()
+    )
 }
 
 module Consistency = M3::Consistency;
