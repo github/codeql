@@ -1,0 +1,45 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/go-all",
+        "extensible": "sourceModel"
+      },
+      "data": [
+        // The arguments of a tool, prompt, resource or completion request are chosen by the MCP client.
+        // The last parameter of a typed tool handler is modeled in `Mcp.qll`.
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolParams", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolParams", true, "RawArguments", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "BindArguments", "", "", "Argument[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetArguments", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetFloat", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetFloatSlice", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetInt", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetIntSlice", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetRawArguments", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetString", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "GetStringSlice", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "RequireFloat", "", "", "ReturnValue[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "RequireFloatSlice", "", "", "ReturnValue[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "RequireInt", "", "", "ReturnValue[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "RequireIntSlice", "", "", "ReturnValue[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "RequireString", "", "", "ReturnValue[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "RequireStringSlice", "", "", "ReturnValue[0]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CompleteArgument", true, "Value", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CompleteContext", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "GetPromptParams", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "ReadResourceParams", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "ReadResourceParams", true, "URI", "", "", "", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "", false, "ParseArgument", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "", false, "ParseInt", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "", false, "ParseString", "", "", "ReturnValue", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "", false, "ParseStringMap", "", "", "ReturnValue", "ai", "manual"],
+        // The headers of the HTTP request that carried the message.
+        ["github.com/mark3labs/mcp-go/mcp", "CallToolRequest", true, "Header", "", "", "", "remote", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "CompleteRequest", true, "Header", "", "", "", "remote", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "GetPromptRequest", true, "Header", "", "", "", "remote", "manual"],
+        ["github.com/mark3labs/mcp-go/mcp", "ReadResourceRequest", true, "Header", "", "", "", "remote", "manual"]
+      ]
+    }
+  ]
+}
