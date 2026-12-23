@@ -17,9 +17,23 @@ type PromptHandlerFunc func(ctx context.Context, request mcp.GetPromptRequest) (
 
 type ResourceHandlerFunc func(ctx context.Context, request mcp.ReadResourceRequest) ([]mcp.ResourceContents, error)
 
+type PromptCompletionProvider interface {
+	CompletePromptArgument(ctx context.Context, promptName string, argument mcp.CompleteArgument, context mcp.CompleteContext) (*mcp.Completion, error)
+}
+
+type ResourceCompletionProvider interface {
+	CompleteResourceArgument(ctx context.Context, uri string, argument mcp.CompleteArgument, context mcp.CompleteContext) (*mcp.Completion, error)
+}
+
+type ServerOption func(*MCPServer)
+
+func WithPromptCompletionProvider(provider PromptCompletionProvider) ServerOption { return nil }
+
+func WithResourceCompletionProvider(provider ResourceCompletionProvider) ServerOption { return nil }
+
 type MCPServer struct{}
 
-func NewMCPServer(name, version string) *MCPServer { return nil }
+func NewMCPServer(name, version string, opts ...ServerOption) *MCPServer { return nil }
 
 func (s *MCPServer) AddTool(tool mcp.Tool, handler ToolHandlerFunc) {}
 

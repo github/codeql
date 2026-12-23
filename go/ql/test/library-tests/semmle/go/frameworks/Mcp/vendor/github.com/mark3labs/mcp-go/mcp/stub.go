@@ -67,6 +67,28 @@ func ParseStringMap(request CallToolRequest, key string, defaultValue map[string
 
 func ParseInt(request CallToolRequest, key string, defaultValue int) int { return 0 }
 
+func ParseFloat32(request CallToolRequest, key string, defaultValue float32) float32 { return 0 }
+
+func ParseFloat64(request CallToolRequest, key string, defaultValue float64) float64 { return 0 }
+
+func ParseInt8(request CallToolRequest, key string, defaultValue int8) int8 { return 0 }
+
+func ParseInt16(request CallToolRequest, key string, defaultValue int16) int16 { return 0 }
+
+func ParseInt32(request CallToolRequest, key string, defaultValue int32) int32 { return 0 }
+
+func ParseInt64(request CallToolRequest, key string, defaultValue int64) int64 { return 0 }
+
+func ParseUInt(request CallToolRequest, key string, defaultValue uint) uint { return 0 }
+
+func ParseUInt8(request CallToolRequest, key string, defaultValue uint8) uint8 { return 0 }
+
+func ParseUInt16(request CallToolRequest, key string, defaultValue uint16) uint16 { return 0 }
+
+func ParseUInt32(request CallToolRequest, key string, defaultValue uint32) uint32 { return 0 }
+
+func ParseUInt64(request CallToolRequest, key string, defaultValue uint64) uint64 { return 0 }
+
 type GetPromptRequest struct {
 	Request
 	Params GetPromptParams

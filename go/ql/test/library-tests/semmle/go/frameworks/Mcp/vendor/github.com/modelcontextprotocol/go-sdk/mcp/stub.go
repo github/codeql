@@ -41,6 +41,7 @@ func (x *CallToolParamsRaw) isParams() {}
 type CompleteParams struct {
 	Argument CompleteParamsArgument
 	Context  *CompleteContext
+	Ref      *CompleteReference
 }
 
 func (x *CompleteParams) isParams() {}
@@ -48,6 +49,12 @@ func (x *CompleteParams) isParams() {}
 type CompleteParamsArgument struct {
 	Name  string
 	Value string
+}
+
+type CompleteReference struct {
+	Type string
+	Name string
+	URI  string
 }
 
 type CompleteContext struct {

@@ -70,14 +70,51 @@ func resource(ctx context.Context, request mcp.ReadResourceRequest) ([]mcp.Resou
 	return nil, nil
 }
 
-func complete(argument mcp.CompleteArgument, previous mcp.CompleteContext) {
+type completer struct{}
+
+func (c *completer) CompletePromptArgument(ctx context.Context, promptName string, argument mcp.CompleteArgument, previous mcp.CompleteContext) (*mcp.Completion, error) {
+	sink(promptName)                 // $ MISSING: hasTaintFlow="promptName"
+	sink(argument.Name)              // $ MISSING: hasTaintFlow="selection of Name"
 	sink(argument.Value)             // $ hasTaintFlow="selection of Value"
 	sink(previous.Arguments["repo"]) // $ hasTaintFlow="index expression"
+	return nil, nil
+}
+
+func (c *completer) CompleteResourceArgument(ctx context.Context, uri string, argument mcp.CompleteArgument, previous mcp.CompleteContext) (*mcp.Completion, error) {
+	sink(uri) // $ MISSING: hasTaintFlow="uri"
+	return nil, nil
+}
+
+func numbers(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	sink(mcp.ParseFloat32(request, "n", 0)) // $ MISSING: hasTaintFlow="call to ParseFloat32"
+	sink(mcp.ParseFloat64(request, "n", 0)) // $ MISSING: hasTaintFlow="call to ParseFloat64"
+	sink(mcp.ParseInt8(request, "n", 0))    // $ MISSING: hasTaintFlow="call to ParseInt8"
+	sink(mcp.ParseInt16(request, "n", 0))   // $ MISSING: hasTaintFlow="call to ParseInt16"
+	sink(mcp.ParseInt32(request, "n", 0))   // $ MISSING: hasTaintFlow="call to ParseInt32"
+	sink(mcp.ParseInt64(request, "n", 0))   // $ MISSING: hasTaintFlow="call to ParseInt64"
+	sink(mcp.ParseUInt(request, "n", 0))    // $ MISSING: hasTaintFlow="call to ParseUInt"
+	sink(mcp.ParseUInt8(request, "n", 0))   // $ MISSING: hasTaintFlow="call to ParseUInt8"
+	sink(mcp.ParseUInt16(request, "n", 0))  // $ MISSING: hasTaintFlow="call to ParseUInt16"
+	sink(mcp.ParseUInt32(request, "n", 0))  // $ MISSING: hasTaintFlow="call to ParseUInt32"
+	sink(mcp.ParseUInt64(request, "n", 0))  // $ MISSING: hasTaintFlow="call to ParseUInt64"
+	return nil, nil
 }
 
 func typedClone(ctx context.Context, request mcp.CallToolRequest, args cloneArgs) (*mcp.CallToolResult, error) {
 	sink(args.URL) // $ hasTaintFlow="selection of URL"
 	return nil, nil
+}
+
+func clonedLater(ctx context.Context, request mcp.CallToolRequest, args cloneArgs) (*mcp.CallToolResult, error) {
+	sink(args.URL) // $ MISSING: hasTaintFlow="selection of URL"
+	return nil, nil
+}
+
+func makeHandler(prefix string) mcp.TypedToolHandlerFunc[cloneArgs] {
+	return func(ctx context.Context, request mcp.CallToolRequest, args cloneArgs) (*mcp.CallToolResult, error) {
+		sink(args.URL) // $ MISSING: hasTaintFlow="selection of URL"
+		return nil, nil
+	}
 }
 
 // Has the signature of a typed handler but is never registered as one.
@@ -87,7 +124,11 @@ func notRegistered(ctx context.Context, request mcp.CallToolRequest, args cloneA
 }
 
 func mcpGoServer() {
-	s := server.NewMCPServer("test", "1.0.0")
+	s := server.NewMCPServer("test", "1.0.0", server.WithPromptCompletionProvider(&completer{}), server.WithResourceCompletionProvider(&completer{}))
+	s.AddTool(mcp.Tool{Name: "numbers"}, numbers)
+	handler := clonedLater
+	s.AddTool(mcp.Tool{Name: "variable"}, mcp.NewTypedToolHandler(handler))
+	s.AddTool(mcp.Tool{Name: "factory"}, mcp.NewTypedToolHandler(makeHandler("x")))
 	s.AddTool(mcp.Tool{Name: "read"}, readFile)
 	s.AddPrompt(mcp.Prompt{Name: "prompt"}, prompt)
 	s.AddResource(mcp.Resource{URI: "repo://"}, resource)
