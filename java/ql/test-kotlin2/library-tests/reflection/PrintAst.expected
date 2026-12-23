@@ -1,3 +1,129 @@
+referenceShapes.kt:
+#    0| [CompilationUnit] referenceShapes
+#    0|   1: [Class] ReferenceShapesKt
+#    1|     1: [Method] unitTarget
+#    1|       3: [TypeAccess] Unit
+#-----|       4: (Parameters)
+#    1|         0: [Parameter] x
+#    1|           0: [TypeAccess] int
+#    1|       5: [BlockStmt] { ... }
+#    1|     2: [Method] unitTarget$default
+#    1|       3: [TypeAccess] Unit
+#-----|       4: (Parameters)
+#    1|         0: [Parameter] p0
+#    1|           0: [TypeAccess] int
+#    1|         1: [Parameter] p1
+#    1|           0: [TypeAccess] int
+#    1|         2: [Parameter] p2
+#    1|           0: [TypeAccess] Object
+#    1|       5: [BlockStmt] { ... }
+#    1|         0: [IfStmt] if (...)
+#    1|           0: [EQExpr] ... == ...
+#    1|             0: [AndBitwiseExpr] ... & ...
+#    1|               0: [IntegerLiteral] 1
+#    1|               1: [VarAccess] p1
+#    1|             1: [IntegerLiteral] 0
+#    1|           1: [ExprStmt] <Expr>;
+#    1|             0: [AssignExpr] ...=...
+#    1|               0: [VarAccess] p0
+#    1|               1: [IntegerLiteral] 0
+#    1|         1: [ReturnStmt] return ...
+#    1|           0: [MethodCall] unitTarget(...)
+#    1|             -1: [TypeAccess] ReferenceShapesKt
+#    1|             0: [VarAccess] p0
+#    3|     3: [Method] unitAdapter
+#    3|       3: [TypeAccess] Function0<Unit>
+#    3|         0: [TypeAccess] Unit
+#    3|       5: [BlockStmt] { ... }
+#    3|         0: [ReturnStmt] return ...
+#    3|           0: [StmtExpr] <Stmt>
+#    3|             0: [BlockStmt] { ... }
+#    3|               0: [LocalTypeDeclStmt] class ...
+#    3|                 0: [LocalClass] 
+#    3|                   1: [Constructor] 
+#    3|                     5: [BlockStmt] { ... }
+#    3|                       0: [SuperConstructorInvocationStmt] super(...)
+#    3|                   2: [Method] unitTarget
+#    3|                     3: [TypeAccess] Unit
+#    3|                     5: [BlockStmt] { ... }
+#    3|                       0: [ExprStmt] <Expr>;
+#    3|                         0: [MethodCall] unitTarget$default(...)
+#    3|                           -1: [TypeAccess] ReferenceShapesKt
+#    1|                           0: [IntegerLiteral] 0
+#    1|                           1: [IntegerLiteral] 0
+#    1|                           2: [NullLiteral] null
+#    3|               1: [ExprStmt] <Expr>;
+#    3|                 0: [MemberRefExpr] ...::...
+#    3|                   -4: [AnonymousClass] new Function0<Unit>(...) { ... }
+#    3|                     1: [Constructor] 
+#    3|                       5: [BlockStmt] { ... }
+#    3|                         0: [SuperConstructorInvocationStmt] super(...)
+#    3|                           0: [IntegerLiteral] 0
+#    3|                     2: [Method] invoke
+#    3|                       5: [BlockStmt] { ... }
+#    3|                         0: [ReturnStmt] return ...
+#    3|                           0: [MethodCall] unitTarget(...)
+#    3|                             -1: [ClassInstanceExpr] new (...)
+#    3|                               -3: [TypeAccess] Object
+#    3|                   -3: [TypeAccess] Function0<Unit>
+#    3|                     0: [TypeAccess] Unit
+#   11|     4: [Method] privateSetterReference
+#   11|       3: [TypeAccess] KProperty1<PrivateSetter,Integer>
+#   11|         0: [TypeAccess] PrivateSetter
+#   11|         1: [TypeAccess] Integer
+#   11|       5: [BlockStmt] { ... }
+#   11|         0: [ReturnStmt] return ...
+#   11|           0: [PropertyRefExpr] ...::...
+#   11|             -4: [AnonymousClass] new KProperty1<PrivateSetter,Integer>(...) { ... }
+#   11|               1: [Constructor] 
+#   11|                 5: [BlockStmt] { ... }
+#   11|                   0: [SuperConstructorInvocationStmt] super(...)
+#   11|               2: [Method] get
+#-----|                 4: (Parameters)
+#   11|                   0: [Parameter] a0
+#   11|                 5: [BlockStmt] { ... }
+#   11|                   0: [ReturnStmt] return ...
+#   11|                     0: [MethodCall] getValue(...)
+#   11|                       -1: [VarAccess] a0
+#   11|               3: [Method] invoke
+#-----|                 4: (Parameters)
+#   11|                   0: [Parameter] a0
+#   11|                 5: [BlockStmt] { ... }
+#   11|                   0: [ReturnStmt] return ...
+#   11|                     0: [MethodCall] get(...)
+#   11|                       -1: [ThisAccess] this
+#   11|                       0: [VarAccess] a0
+#   11|             -3: [TypeAccess] KProperty1<PrivateSetter,Integer>
+#   11|               0: [TypeAccess] PrivateSetter
+#   11|               1: [TypeAccess] Integer
+#    5|   2: [Class] PrivateSetter
+#    5|     1: [Constructor] PrivateSetter
+#    5|       5: [BlockStmt] { ... }
+#    5|         0: [SuperConstructorInvocationStmt] super(...)
+#    5|         1: [BlockStmt] { ... }
+#    6|           0: [ExprStmt] <Expr>;
+#    6|             0: [KtInitializerAssignExpr] ...=...
+#    6|               0: [VarAccess] value
+#    6|     2: [FieldDeclaration] int value;
+#    6|       -1: [TypeAccess] int
+#    6|       0: [IntegerLiteral] 0
+#    7|     3: [Method] getValue
+#    7|       3: [TypeAccess] int
+#    7|       5: [BlockStmt] { ... }
+#    7|         0: [ReturnStmt] return ...
+#    7|           0: [VarAccess] this.value
+#    7|             -1: [ThisAccess] this
+#    8|     4: [Method] setValue$private
+#    8|       3: [TypeAccess] Unit
+#-----|       4: (Parameters)
+#    8|         0: [Parameter] <set-?>
+#    8|           0: [TypeAccess] int
+#    8|       5: [BlockStmt] { ... }
+#    8|         0: [ExprStmt] <Expr>;
+#    8|           0: [AssignExpr] ...=...
+#    8|             0: [VarAccess] this.value
+#    8|               -1: [ThisAccess] this
+#    8|             1: [VarAccess] <set-?>
 reflection.kt:
 #    0| [CompilationUnit] reflection
 #    0|   1: [Class] ReflectionKt

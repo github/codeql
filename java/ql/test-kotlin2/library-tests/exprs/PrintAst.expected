@@ -3547,6 +3547,130 @@ exprs.kt:
 #  224|       5: [BlockStmt] { ... }
 #  224|         0: [SuperConstructorInvocationStmt] super(...)
 #  224|         1: [BlockStmt] { ... }
+funInterfaceReference.kt:
+#    0| [CompilationUnit] funInterfaceReference
+#    0|   1: [Class] FunInterfaceReferenceKt
+#    5|     1: [Method] makeTransform
+#    5|       3: [TypeAccess] Function1<Function1<String,String>,StringTransform>
+#    5|         0: [TypeAccess] Function1<String,String>
+#    5|           0: [TypeAccess] String
+#    5|           1: [TypeAccess] String
+#    5|         1: [TypeAccess] StringTransform
+#    5|       5: [BlockStmt] { ... }
+#    5|         0: [ReturnStmt] return ...
+#    5|           0: [StmtExpr] <Stmt>
+#    5|             0: [BlockStmt] { ... }
+#    5|               0: [LocalTypeDeclStmt] class ...
+#    5|                 0: [LocalClass] 
+#    5|                   1: [Constructor] 
+#    5|                     5: [BlockStmt] { ... }
+#    5|                       0: [SuperConstructorInvocationStmt] super(...)
+#    5|                   2: [Method] StringTransform
+#    5|                     3: [TypeAccess] StringTransform
+#-----|                     4: (Parameters)
+#    5|                       0: [Parameter] function
+#    5|                         0: [TypeAccess] Function1<? super String,String>
+#    5|                           0: [WildcardTypeAccess] ? ...
+#    5|                             1: [TypeAccess] String
+#    5|                           1: [TypeAccess] String
+#    5|                     5: [BlockStmt] { ... }
+#    5|                       0: [ReturnStmt] return ...
+#    5|                         0: [CastExpr] (...)...
+#    5|                           0: [TypeAccess] StringTransform
+#    5|                           1: [ClassInstanceExpr] new (...)
+#    5|                             -4: [AnonymousClass] new StringTransform(...) { ... }
+#    5|                               1: [Constructor] 
+#-----|                                 4: (Parameters)
+#    5|                                   0: [Parameter] <fn>
+#    5|                                 5: [BlockStmt] { ... }
+#    5|                                   0: [SuperConstructorInvocationStmt] super(...)
+#    5|                                   1: [ExprStmt] <Expr>;
+#    5|                                     0: [AssignExpr] ...=...
+#    5|                                       0: [VarAccess] this.<fn>
+#    5|                                         -1: [ThisAccess] this
+#    5|                                       1: [VarAccess] <fn>
+#    5|                               2: [FieldDeclaration] Function1<String,String> <fn>;
+#    5|                                 -1: [TypeAccess] Function1<String,String>
+#    5|                                   0: [TypeAccess] String
+#    5|                                   1: [TypeAccess] String
+#    5|                               3: [Method] transform
+#    5|                                 3: [TypeAccess] String
+#-----|                                 4: (Parameters)
+#    5|                                   0: [Parameter] s
+#    5|                                     0: [TypeAccess] String
+#    5|                                 5: [BlockStmt] { ... }
+#    5|                                   0: [ReturnStmt] return ...
+#    5|                                     0: [MethodCall] invoke(...)
+#    5|                                       -1: [VarAccess] <fn>
+#    5|                                       0: [VarAccess] s
+#    5|                             -3: [TypeAccess] StringTransform
+#    5|                             0: [NotNullExpr] ...!!
+#    5|                               0: [VarAccess] function
+#    5|               1: [ExprStmt] <Expr>;
+#    5|                 0: [MemberRefExpr] ...::...
+#    5|                   -4: [AnonymousClass] new Function1<Function1<String,String>,StringTransform>(...) { ... }
+#    5|                     1: [Constructor] 
+#    5|                       5: [BlockStmt] { ... }
+#    5|                         0: [SuperConstructorInvocationStmt] super(...)
+#    5|                           0: [IntegerLiteral] 1
+#    5|                     2: [Method] invoke
+#-----|                       4: (Parameters)
+#    5|                         0: [Parameter] a0
+#    5|                       5: [BlockStmt] { ... }
+#    5|                         0: [ReturnStmt] return ...
+#    5|                           0: [MethodCall] StringTransform(...)
+#    5|                             -1: [ClassInstanceExpr] new (...)
+#    5|                               -3: [TypeAccess] Object
+#    5|                             0: [VarAccess] a0
+#    5|                   -3: [TypeAccess] Function1<Function1<String,String>,StringTransform>
+#    5|                     0: [TypeAccess] Function1<String,String>
+#    5|                       0: [TypeAccess] String
+#    5|                       1: [TypeAccess] String
+#    5|                     1: [TypeAccess] StringTransform
+#    7|     2: [Method] suspendTarget
+#    7|       3: [TypeAccess] String
+#    7|       5: [BlockStmt] { ... }
+#    7|         0: [ReturnStmt] return ...
+#    7|           0: [StringLiteral] "result"
+#    9|     3: [Method] suspendReference
+#    9|       3: [TypeAccess] SuspendFunction0<String>
+#    9|         0: [TypeAccess] String
+#    9|       5: [BlockStmt] { ... }
+#    9|         0: [ReturnStmt] return ...
+#    9|           0: [StmtExpr] <Stmt>
+#    9|             0: [BlockStmt] { ... }
+#    9|               0: [LocalTypeDeclStmt] class ...
+#    9|                 0: [LocalClass] 
+#    9|                   1: [Constructor] 
+#    9|                     5: [BlockStmt] { ... }
+#    9|                       0: [SuperConstructorInvocationStmt] super(...)
+#    9|                   2: [Method] suspendTarget
+#    9|                     3: [TypeAccess] String
+#    9|                     5: [BlockStmt] { ... }
+#    9|                       0: [ReturnStmt] return ...
+#    9|                         0: [MethodCall] suspendTarget(...)
+#    9|                           -1: [TypeAccess] FunInterfaceReferenceKt
+#    9|               1: [ExprStmt] <Expr>;
+#    9|                 0: [MemberRefExpr] ...::...
+#    9|                   -4: [AnonymousClass] new Function0<String>(...) { ... }
+#    9|                     1: [Constructor] 
+#    9|                       5: [BlockStmt] { ... }
+#    9|                         0: [SuperConstructorInvocationStmt] super(...)
+#    9|                           0: [IntegerLiteral] 0
+#    9|                     2: [Method] invoke
+#    9|                       5: [BlockStmt] { ... }
+#    9|                         0: [ReturnStmt] return ...
+#    9|                           0: [MethodCall] suspendTarget(...)
+#    9|                             -1: [ClassInstanceExpr] new (...)
+#    9|                               -3: [TypeAccess] Object
+#    9|                   -3: [TypeAccess] Function0<String>
+#    9|                     0: [TypeAccess] String
+#    1|   2: [Interface] StringTransform
+#    2|     1: [Method] transform
+#    2|       3: [TypeAccess] String
+#-----|       4: (Parameters)
+#    2|         0: [Parameter] s
+#    2|           0: [TypeAccess] String
 funcExprs.kt:
 #    0| [CompilationUnit] funcExprs
 #    0|   1: [Class] FuncExprsKt
