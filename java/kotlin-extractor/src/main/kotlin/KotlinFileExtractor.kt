@@ -6505,14 +6505,14 @@ open class KotlinFileExtractor(
                     )
                 }
                 else -> {
-                    when (val reference = e.asRichCallableReference(logger)) {
-                        is CallableReference.Function ->
+                    val handled = e.withRichCallableReference(logger) { reference ->
+                        if (reference is CallableReference.Function) {
                             extractFunctionReference(e, reference, parent, callable)
-                        is CallableReference.Property ->
+                        } else if (reference is CallableReference.Property) {
                             extractPropertyReference("property reference", e, reference, parent, callable)
-                        // `else` rather than `null` avoids a compiler-generated throw.
-                        else -> logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
+                        }
                     }
+                    if (!handled) logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
                 }
             }
             return

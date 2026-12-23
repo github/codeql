@@ -13,28 +13,36 @@ import org.jetbrains.kotlin.ir.expressions.IrRichPropertyReference
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 
-fun IrExpression.asRichCallableReference(logger: FileLogger): CallableReference? =
-    when (this) {
-        is IrRichFunctionReference ->
-            CallableReference.fromRichFunction(
-                this,
-                boundValues,
-                reflectionTargetSymbol,
-                invokeFunction,
-                ::toClassicAdapter,
-                logger
-            )
-        is IrRichPropertyReference ->
-            CallableReference.fromRichProperty(
-                this,
-                boundValues,
-                reflectionTargetSymbol,
-                getterFunction,
-                setterFunction != null,
-                logger
-            )
-        else -> null
-    }
+/** Returns whether this is a rich reference, even if normalisation failed and logged an error. */
+fun IrExpression.withRichCallableReference(
+    logger: FileLogger,
+    extract: (CallableReference) -> Unit
+): Boolean {
+    val reference =
+        when (this) {
+            is IrRichFunctionReference ->
+                CallableReference.fromRichFunction(
+                    this,
+                    boundValues,
+                    reflectionTargetSymbol,
+                    invokeFunction,
+                    ::toClassicAdapter,
+                    logger
+                )
+            is IrRichPropertyReference ->
+                CallableReference.fromRichProperty(
+                    this,
+                    boundValues,
+                    reflectionTargetSymbol,
+                    getterFunction,
+                    setterFunction != null,
+                    logger
+                )
+            else -> return false
+        }
+    reference?.let(extract)
+    return true
+}
 
 /**
  * Copies a rich reference's adapter into the shape of the classic adapter: a bound receiver is an

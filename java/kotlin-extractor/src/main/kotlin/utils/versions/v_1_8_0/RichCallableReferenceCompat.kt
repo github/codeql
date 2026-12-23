@@ -5,4 +5,7 @@ import com.github.codeql.utils.CallableReference
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 
 @Suppress("UNUSED_PARAMETER")
-fun IrExpression.asRichCallableReference(logger: FileLogger): CallableReference? = null
+fun IrExpression.withRichCallableReference(
+    logger: FileLogger,
+    extract: (CallableReference) -> Unit
+): Boolean = false
