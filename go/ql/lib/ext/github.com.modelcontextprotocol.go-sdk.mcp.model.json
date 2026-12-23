@@ -10,7 +10,10 @@
         // The last parameter of a typed tool handler is modeled in `Mcp.qll`.
         ["github.com/modelcontextprotocol/go-sdk/mcp", "CallToolParamsRaw", true, "Arguments", "", "", "", "ai", "manual"],
         ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteContext", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteParamsArgument", true, "Name", "", "", "", "ai", "manual"],
         ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteParamsArgument", true, "Value", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteReference", true, "Name", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteReference", true, "URI", "", "", "", "ai", "manual"],
         ["github.com/modelcontextprotocol/go-sdk/mcp", "GetPromptParams", true, "Arguments", "", "", "", "ai", "manual"],
         ["github.com/modelcontextprotocol/go-sdk/mcp", "ReadResourceParams", true, "URI", "", "", "", "ai", "manual"],
         // The headers of the HTTP request that carried the message.

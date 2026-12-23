@@ -25,16 +25,32 @@ private predicate typedToolHandlerArg(Function f, int arg) {
   f.hasQualifiedName(mcpGoPkg(), ["NewTypedToolHandler", "NewStructuredToolHandler"]) and arg = 0
 }
 
+/**
+ * Gets a node that may hold a function that is registered as a typed tool handler.
+ */
+private DataFlow::Node typedToolHandlerNode() {
+  exists(Function f, int arg |
+    typedToolHandlerArg(f, arg) and
+    result = f.getACall().getArgument(arg)
+  )
+  or
+  // the handler is stored in a local variable
+  result = typedToolHandlerNode().getAPredecessor()
+  or
+  // the handler is returned by another function
+  exists(DataFlow::CallNode call, int i, DataFlow::ResultNode res |
+    call.getResult(i) = typedToolHandlerNode() and
+    res.getRoot() = call.getACallee() and
+    res.getIndex() = i and
+    result = res
+  )
+}
+
 /** A function that is registered as a typed tool handler. */
 private class TypedToolHandler extends FuncDef {
   TypedToolHandler() {
-    exists(Function f, int arg, DataFlow::Node handler |
-      typedToolHandlerArg(f, arg) and
-      handler = f.getACall().getArgument(arg)
-    |
-      handler = this.(FuncDecl).getFunction().getARead() or
-      handler = DataFlow::exprNode(this.(FuncLit))
-    )
+    typedToolHandlerNode() = this.(FuncDecl).getFunction().getARead() or
+    typedToolHandlerNode() = DataFlow::exprNode(this.(FuncLit))
   }
 }
 

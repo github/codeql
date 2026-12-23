@@ -33,9 +33,9 @@ func sdkResource(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadRe
 }
 
 func sdkComplete(ctx context.Context, req *mcp.CompleteRequest) (*mcp.CompleteResult, error) {
-	sink(req.Params.Argument.Name)             // $ MISSING: hasTaintFlow="selection of Name"
-	sink(req.Params.Ref.Name)                  // $ MISSING: hasTaintFlow="selection of Name"
-	sink(req.Params.Ref.URI)                   // $ MISSING: hasTaintFlow="selection of URI"
+	sink(req.Params.Argument.Name)             // $ hasTaintFlow="selection of Name"
+	sink(req.Params.Ref.Name)                  // $ hasTaintFlow="selection of Name"
+	sink(req.Params.Ref.URI)                   // $ hasTaintFlow="selection of URI"
 	sink(req.Params.Argument.Value)            // $ hasTaintFlow="selection of Value"
 	sink(req.Params.Context.Arguments["repo"]) // $ hasTaintFlow="index expression"
 	return nil, nil
@@ -47,13 +47,13 @@ func typedSearch(ctx context.Context, req *mcp.CallToolRequest, input searchInpu
 }
 
 func searchedLater(ctx context.Context, req *mcp.CallToolRequest, input searchInput) (*mcp.CallToolResult, any, error) {
-	sink(input.Query) // $ MISSING: hasTaintFlow="selection of Query"
+	sink(input.Query) // $ hasTaintFlow="selection of Query"
 	return nil, nil, nil
 }
 
 func wrap(next mcp.ToolHandlerFor[searchInput, any]) mcp.ToolHandlerFor[searchInput, any] {
 	return func(ctx context.Context, req *mcp.CallToolRequest, input searchInput) (*mcp.CallToolResult, any, error) {
-		sink(input.Query) // $ MISSING: hasTaintFlow="selection of Query"
+		sink(input.Query) // $ hasTaintFlow="selection of Query"
 		return next(ctx, req, input)
 	}
 }
