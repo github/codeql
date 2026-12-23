@@ -6386,7 +6386,7 @@ open class KotlinFileExtractor(
                     }
                 }
                 is IrFunctionReference -> {
-                    extractFunctionReference(e, parent, callable)
+                    extractFunctionReference(e, CallableReference.fromClassic(e, logger), parent, callable)
                 }
                 is IrFunctionExpression -> {
                     /*
@@ -6487,9 +6487,7 @@ open class KotlinFileExtractor(
                     extractPropertyReference(
                         "property reference",
                         e,
-                        e.getter,
-                        e.setter,
-                        e.field,
+                        CallableReference.fromClassic(e),
                         parent,
                         callable
                     )
@@ -6498,15 +6496,20 @@ open class KotlinFileExtractor(
                     extractPropertyReference(
                         "local delegated property reference",
                         e,
-                        e.getter,
-                        e.setter,
-                        null,
+                        CallableReference.fromClassic(e),
                         parent,
                         callable
                     )
                 }
                 else -> {
-                    logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
+                    when (val reference = e.asRichCallableReference(logger)) {
+                        is CallableReference.Function ->
+                            extractFunctionReference(e, reference, parent, callable)
+                        is CallableReference.Property ->
+                            extractPropertyReference("property reference", e, reference, parent, callable)
+                        // `else` rather than `null` avoids a compiler-generated throw.
+                        else -> logger.errorElement("Unrecognised IrExpression: " + e.javaClass, e)
+                    }
                 }
             }
             return
@@ -7087,7 +7090,8 @@ open class KotlinFileExtractor(
      * `::someReceiver::someCallable`.
      */
     private open inner class CallableReferenceHelper(
-        protected val callableReferenceExpr: IrCallableReference<out IrSymbol>,
+        protected val callableReferenceExpr: IrExpression,
+        reference: CallableReference,
         locId: Label<DbLocation>,
         ids: GeneratedClassLabels
     ) : GeneratedClassHelper(locId, ids) {
@@ -7095,10 +7099,10 @@ open class KotlinFileExtractor(
         // Only one of the receivers can be non-null, but we defensively handle the case when both
         // are null anyway
         private val dispatchReceiverInfo =
-            makeReceiverInfo(callableReferenceExpr.dispatchReceiver, 0)
+            makeReceiverInfo(reference.dispatchReceiver, 0)
         private val extensionReceiverInfo =
             makeReceiverInfo(
-                callableReferenceExpr.codeQlExtensionReceiver,
+                reference.extensionReceiver,
                 if (dispatchReceiverInfo == null) 0 else 1
             )
 
@@ -7463,10 +7467,11 @@ open class KotlinFileExtractor(
     }
 
     private inner class PropertyReferenceHelper(
-        callableReferenceExpr: IrCallableReference<out IrSymbol>,
+        callableReferenceExpr: IrExpression,
+        reference: CallableReference.Property,
         locId: Label<DbLocation>,
         ids: GeneratedClassLabels
-    ) : CallableReferenceHelper(callableReferenceExpr, locId, ids) {
+    ) : CallableReferenceHelper(callableReferenceExpr, reference, locId, ids) {
 
         fun extractPropertyReferenceInvoke(
             getId: Label<DbMethod>,
@@ -7523,14 +7528,15 @@ open class KotlinFileExtractor(
 
     private fun extractPropertyReference(
         exprKind: String,
-        propertyReferenceExpr: IrCallableReference<out IrSymbol>,
-        getter: IrSimpleFunctionSymbol?,
-        setter: IrSimpleFunctionSymbol?,
-        backingField: IrFieldSymbol?,
+        propertyReferenceExpr: IrExpression,
+        reference: CallableReference.Property,
         parent: StmtExprParent,
         callable: Label<out DbCallable>
     ) {
         with(exprKind, propertyReferenceExpr) {
+            val getter = reference.getter
+            val setter = reference.setter
+            val backingField = reference.field
             /*
              * Extract generated class:
              * ```
@@ -7620,12 +7626,12 @@ open class KotlinFileExtractor(
                     declarationParent
                 )
 
-            val helper = PropertyReferenceHelper(propertyReferenceExpr, locId, ids)
+            val helper = PropertyReferenceHelper(propertyReferenceExpr, reference, locId, ids)
 
             helper.extractReceiverField()
 
             val classTypeArguments =
-                (propertyReferenceExpr.dispatchReceiver?.type as? IrSimpleType)?.arguments
+                (reference.dispatchReceiver?.type as? IrSimpleType)?.arguments
                     ?: if (
                         (getter?.owner?.dispatchReceiverParameter
                             ?: setter?.owner?.dispatchReceiverParameter) != null
@@ -7635,10 +7641,7 @@ open class KotlinFileExtractor(
                         null
                     }
 
-            val expressionTypeArguments =
-                (0 until propertyReferenceExpr.codeQlTypeArgumentsCount).mapNotNull {
-                    propertyReferenceExpr.codeQlGetTypeArgument(it)
-                }
+            val expressionTypeArguments = reference.typeArguments
 
             val idPropertyRef = tw.getFreshIdLabel<DbPropertyref>()
 
@@ -7785,28 +7788,42 @@ open class KotlinFileExtractor(
         referenceExternalClass("kotlin.jvm.internal.FunctionReference")?.typeWith()
     }
 
-    private fun extractFunctionReference(
-        functionReferenceExpr: IrFunctionReference,
+    /**
+     * Extracts an adapted reference the way classic IR represents it: a block declaring the
+     * adapter as a local function, followed by a reference to it.
+     */
+    private fun extractAdaptedFunctionReference(
+        functionReferenceExpr: IrExpression,
+        reference: CallableReference.Function,
+        adapter: IrSimpleFunction,
         parent: StmtExprParent,
         callable: Label<out DbCallable>
     ) {
+        val stmtParent = parent.stmt(functionReferenceExpr, callable)
+        val blockId = tw.getFreshIdLabel<DbBlock>()
+        tw.writeStmts_block(blockId, stmtParent.parent, stmtParent.idx, callable)
+        tw.writeHasLocation(blockId, tw.getLocation(functionReferenceExpr))
+        extractStatement(adapter, callable, blockId, 0)
+        extractFunctionReference(
+            functionReferenceExpr,
+            reference.copy(adapter = null),
+            StmtParent(blockId, 1),
+            callable
+        )
+    }
+
+    private fun extractFunctionReference(
+        functionReferenceExpr: IrExpression,
+        reference: CallableReference.Function,
+        parent: StmtExprParent,
+        callable: Label<out DbCallable>
+    ) {
+        reference.adapter?.let {
+            extractAdaptedFunctionReference(functionReferenceExpr, reference, it, parent, callable)
+            return
+        }
         with("function reference", functionReferenceExpr) {
-            val target =
-                if (functionReferenceExpr.origin == IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE)
-                // For an adaptation (e.g. to adjust the number or type of arguments or results),
-                // the symbol field points at the adapter while `.reflectionTarget` points at the
-                // source-level target.
-                functionReferenceExpr.symbol
-                else
-                // TODO: Consider whether we could always target the symbol
-                functionReferenceExpr.reflectionTarget
-                        ?: run {
-                            logger.warnElement(
-                                "Expected to find reflection target for function reference. Using underlying symbol instead.",
-                                functionReferenceExpr
-                            )
-                            functionReferenceExpr.symbol
-                        }
+            val target = reference.target
 
             /*
              * Extract generated class:
@@ -7836,10 +7853,7 @@ open class KotlinFileExtractor(
              * ```
              **/
 
-            if (
-                functionReferenceExpr.dispatchReceiver != null &&
-                    functionReferenceExpr.codeQlExtensionReceiver != null
-            ) {
+            if (reference.dispatchReceiver != null && reference.extensionReceiver != null) {
                 logger.errorElement(
                     "Unexpected: dispatchReceiver and extensionReceiver are both non-null",
                     functionReferenceExpr
@@ -7901,16 +7915,13 @@ open class KotlinFileExtractor(
                 dispatchReceiverIdx = -2
             } else {
                 classTypeArguments =
-                    (functionReferenceExpr.dispatchReceiver?.type as? IrSimpleType)?.arguments
+                    (reference.dispatchReceiver?.type as? IrSimpleType)?.arguments
                         ?: if (target.owner.dispatchReceiverParameter != null) {
                             (type.arguments.first() as? IrSimpleType)?.arguments
                         } else {
                             null
                         }
-                expressionTypeArguments =
-                    (0 until functionReferenceExpr.codeQlTypeArgumentsCount).mapNotNull {
-                        functionReferenceExpr.codeQlGetTypeArgument(it)
-                    }
+                expressionTypeArguments = reference.typeArguments
                 dispatchReceiverIdx = -1
             }
 
@@ -7951,7 +7962,7 @@ open class KotlinFileExtractor(
                 tw.writeMemberRefBinding(idMemberRef, targetCallableId)
             }
 
-            val helper = CallableReferenceHelper(functionReferenceExpr, locId, ids)
+            val helper = CallableReferenceHelper(functionReferenceExpr, reference, locId, ids)
 
             val fnInterfaceType = getFunctionalInterfaceTypeWithTypeArgs(type.arguments)
             if (fnInterfaceType == null) {
