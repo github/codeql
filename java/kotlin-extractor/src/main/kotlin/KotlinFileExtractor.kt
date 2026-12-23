@@ -4529,7 +4529,10 @@ open class KotlinFileExtractor(
                     // TODO
                     logger.errorElement("Unhandled builtin", c)
                 }
-                isBuiltinCallInternal(c, "noWhenBranchMatchedException") -> {
+                // Kotlin 2.5 replaces the builtin with a stdlib function that also receives the
+                // `when` subject.
+                isBuiltinCallInternal(c, "noWhenBranchMatchedException") ||
+                    isBuiltinCall(c, "throwNoWhenBranchMatchedException", "kotlin.internal") -> {
                     kotlinNoWhenBranchMatchedConstructor?.let {
                         val locId = tw.getLocation(c)
                         val thrownType = useSimpleTypeClass(it.parentAsClass, listOf(), false)
